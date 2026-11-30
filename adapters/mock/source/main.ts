@@ -3,6 +3,10 @@ import { type AgentManifest, type Host, type PermissionRequest, serve } from "@b
 const completionDelayMilliseconds = 4_000;
 const permissionDelayMilliseconds = 8_000;
 const secondPermissionDelayMilliseconds = 10_000;
+const waitingDelayMilliseconds = 12_000;
+const withdrawnPermissionDelayMilliseconds = 14_000;
+const withdrawalDelayMilliseconds = 20_000;
+const closingDelayMilliseconds = 24_000;
 const defaultAgentCount = 2;
 
 const agents: AgentManifest[] = [
@@ -61,6 +65,18 @@ const previewDeploymentPermission: PermissionRequest = {
   ],
 };
 
+const migrationPermission: PermissionRequest = {
+  sessionId: "equinox-session",
+  toolCall: {
+    toolCallId: "equinox-migration-run",
+    title: "bun run migrate --database staging",
+  },
+  options: [
+    { optionId: "allow", name: "Allow", kind: "allow_once" },
+    { optionId: "reject", name: "Reject", kind: "reject_once" },
+  ],
+};
+
 function play(host: Host): void {
   for (const agent of announcedAgents) {
     host.startSession({ sessionId: `${agent.agentId}-session`, agentId: agent.agentId });
@@ -74,15 +90,45 @@ function play(host: Host): void {
     void ask(host, testSuitePermission);
   }, permissionDelayMilliseconds);
 
-  if (announcedAgents.some((agent) => agent.agentId === "cirrus")) {
+  if (isAnnounced("cirrus")) {
     setTimeout(() => {
       void ask(host, previewDeploymentPermission);
     }, secondPermissionDelayMilliseconds);
   }
+
+  if (isAnnounced("dorado")) {
+    setTimeout(() => {
+      host.updateSession("dorado-session", "requires_action");
+    }, waitingDelayMilliseconds);
+  }
+
+  if (isAnnounced("equinox")) {
+    const answeredInTheTerminal = new AbortController();
+
+    setTimeout(() => {
+      void ask(host, migrationPermission, answeredInTheTerminal.signal);
+    }, withdrawnPermissionDelayMilliseconds);
+
+    setTimeout(() => {
+      answeredInTheTerminal.abort();
+    }, withdrawalDelayMilliseconds);
+
+    setTimeout(() => {
+      host.closeSession("equinox-session");
+    }, closingDelayMilliseconds);
+  }
 }
 
-async function ask(host: Host, permission: PermissionRequest): Promise<void> {
-  const outcome = await host.requestPermission(permission);
+function isAnnounced(agentId: string): boolean {
+  return announcedAgents.some((agent) => agent.agentId === agentId);
+}
+
+async function ask(
+  host: Host,
+  permission: PermissionRequest,
+  withdrawal?: AbortSignal,
+): Promise<void> {
+  const outcome = await host.requestPermission(permission, withdrawal);
   if (outcome.outcome !== "selected") {
     return;
   }

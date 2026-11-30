@@ -28,7 +28,18 @@ export class Connection implements Host {
     });
   }
 
-  requestPermission(request: PermissionRequest): Promise<PermissionOutcome> {
+  closeSession(sessionId: string): void {
+    this.#transport.send({
+      jsonrpc: "2.0",
+      method: "session/closed",
+      params: { sessionId },
+    });
+  }
+
+  requestPermission(
+    request: PermissionRequest,
+    withdrawal?: AbortSignal,
+  ): Promise<PermissionOutcome> {
     const identifier = this.#nextRequestIdentifier++;
     this.#transport.send({
       jsonrpc: "2.0",
@@ -36,8 +47,23 @@ export class Connection implements Host {
       method: "session/request_permission",
       params: request,
     });
+    const withdraw = (): void => {
+      this.#transport.send({
+        jsonrpc: "2.0",
+        method: "$/cancel_request",
+        params: { requestId: identifier },
+      });
+    };
+    if (withdrawal?.aborted) {
+      withdraw();
+    } else {
+      withdrawal?.addEventListener("abort", withdraw, { once: true });
+    }
     return new Promise((resolve) => {
-      this.#pendingPermissions.set(identifier, resolve);
+      this.#pendingPermissions.set(identifier, (outcome) => {
+        withdrawal?.removeEventListener("abort", withdraw);
+        resolve(outcome);
+      });
     });
   }
 

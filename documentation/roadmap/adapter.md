@@ -25,7 +25,7 @@ The meanings below are tested unless a row says otherwise. The last column is th
 | `SessionStart` | A session began, resumed, was cleared or was compacted; `source` says which | A session started, once per `session_id` |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch` | The agent is working. `PreToolUse` names the tool and its input | The session is working |
 | `PreToolUse` for `AskUserQuestion`, or for `ExitPlanMode` (*documented*) | The agent asks something that is not a permission | The session waits for the user |
-| `PermissionRequest` | The agent asks before using a tool | A permission request |
+| `PermissionRequest` | The agent asks before using a tool | A permission request, except for `AskUserQuestion` and `ExitPlanMode` |
 | `Stop` | A turn finished. The session is still open | The session is done, unless `background_tasks` lists a subagent still running |
 | `StopFailure` | A turn ended on an error from the API; `error` names it | The session failed |
 | `SubagentStart`, `SubagentStop` | A subagent ran inside the session. `/compact` fires a `SubagentStop` with an empty `agent_type`, which is not a subagent of the user | No session of its own: the session is working. How many are running waits for peek |
@@ -151,15 +151,23 @@ Done as far as a headless session can show. The answers are under "Confirmed" ab
 
 ### Protocol additions
 
-Follow the recipe "A new message in the adapter protocol" in [../architecture/overview.md](../architecture/overview.md). Check the current Agent Client Protocol first and reuse its names. In order of need:
+Built, following the recipe "A new message in the adapter protocol" in [../architecture/overview.md](../architecture/overview.md) and the names of the Agent Client Protocol. Only what something uses now was added, and nothing existing changed, so the protocol version stays `1`. The messages are described in [../architecture/protocol.md](../architecture/protocol.md).
 
-1. A status for "waiting for the user" that is not a permission, and a clear line between a finished turn and a finished session.
-2. A message for a session that ended, with its reason.
-3. The folder and the title of a session when it starts, and the session a subagent belongs to.
-4. What a permission is about: the command or the path.
-5. The current activity of a session, which live mode and the detail panel need. ACP has tool call updates; use them if they fit.
-6. A reason when a turn fails.
-7. A way for the adapter to withdraw a request that was answered in the terminal.
+1. The status `requires_action`: a session that waits for the user without a request. It needs you and it is not finished.
+2. `session/closed`: a session the user ended in the agent's own interface. It leaves the notch at once and its pending requests are answered `cancelled`. It carries no reason: the host does the same whatever the reason.
+3. `$/cancel_request`: the adapter withdraws a request that was answered in the terminal, and the host answers it `cancelled`.
+
+Two conventions, with no new field:
+
+- `completed` is the end of a turn: the agent finished what it was asked and it is the user's turn. The session stays open until `session/closed`.
+- `toolCall.title` says what a permission is about, in the agent's own words, with the command or the path in it. It is the one text the request panel shows.
+
+Not built yet, on purpose:
+
+- The folder and the title of a session and its current activity wait for the phases that show them: peek, live and detail, in [modes.md](modes.md). Nothing renders them today.
+- A reason when a turn fails has nothing to show it.
+- A subagent needs no message, because it is never a session: its work is reported as its session working and its request as a request of its session, with the subagent named in `toolCall.title`.
+- How many subagents a session is running waits for peek, which shows it.
 
 - Done when: each addition exists in `crates/protocol`, the SDK, the mock and [../architecture/protocol.md](../architecture/protocol.md), with reducer tests for the new states.
 

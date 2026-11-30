@@ -41,9 +41,11 @@ Views do not receive the whole state. The application projects it into a shape m
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
 
-A request that entered the notch state, or that an event raised, is never dropped silently. After every event, wherever it came from, a pure function next to the reducer, `outcomes`, compares the requests that were pending before, the event, and the state after it. Each request that was pending or that the event raised, and is not pending any more, gets one outcome: the selected option when an intent resolved it, cancelled in every other case, such as a dismissed session or a request for a session the notch does not know. The notch derives the outcomes while the state is locked and tells the adapter host to answer each one after releasing the lock, so nothing is written to an adapter while the state is held.
+A request that entered the notch state, or that an event raised, is never dropped silently. After every event, wherever it came from, a pure function next to the reducer, `outcomes`, compares the requests that were pending before, the event, and the state after it. Each request that was pending or that the event raised, and is not pending any more, gets one outcome: the selected option when an intent resolved it, cancelled in every other case, such as a dismissed or closed session, or a request for a session the notch does not know. The notch derives the outcomes while the state is locked and tells the adapter host to answer each one after releasing the lock, so nothing is written to an adapter while the state is held.
 
 When an adapter goes away, because its output ended or because the host dropped it, the adapter host forgets where its requests came from and then raises an event that withdraws each one that was still pending, so the notch drops them. A withdrawn request gets the cancelled outcome like any other, and the adapter host ignores it because it already forgot that request: nothing is written. The sessions of that adapter stay.
+
+An adapter also withdraws a request itself, with `$/cancel_request`, when the user answered it somewhere else. The adapter host looks up the pending request that this adapter sent with that identifier and raises the same event. This time it still remembers where the request came from, so the cancelled outcome is written back. A cancellation that names no pending request of that adapter raises nothing, so an adapter cannot withdraw the request of another.
 
 ### Ports
 

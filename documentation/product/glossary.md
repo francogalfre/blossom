@@ -31,8 +31,10 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
 | **Identity** | Who an agent is: its identifier, display name and appearance. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
-| **Session** | One run of an agent, from its start until the user dismisses it. |
-| **Status** | Where a session stands: working, completed or failed. |
+| **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
+| **Status** | Where a session stands: working, waiting, completed or failed. |
+| **Waiting** | Said of a session whose agent stopped for the user without raising a request. It needs you and it is not finished. |
+| **Closed** | Said of a session the user ended in the agent's own interface. It leaves the notch state at once. |
 | **Subagent** | A helper an agent starts inside a session. It belongs to that session and is never a session itself. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Option** | One of the answers an agent offers with a permission request. |
@@ -48,7 +50,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
 | **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
-| **Withdrawn** | Said of a pending request the host drops because its adapter is gone. Nobody is answered. |
+| **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and nobody is answered. |
 | **Projection** | A view of the state shaped for rendering. The ear and the pending requests are projections. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |

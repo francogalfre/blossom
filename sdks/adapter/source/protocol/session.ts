@@ -3,4 +3,4 @@ export interface SessionStarted {
   agentId: string;
 }
 
-export type SessionStatus = "working" | "completed" | "failed";
+export type SessionStatus = "working" | "requires_action" | "completed" | "failed";

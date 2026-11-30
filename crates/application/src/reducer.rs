@@ -32,6 +32,14 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
                 session.status = status;
             }
         }
+        Event::SessionClosed(session_identifier) => {
+            state
+                .sessions
+                .retain(|session| session.identifier != session_identifier);
+            state
+                .requests
+                .retain(|request| request.session_identifier != session_identifier);
+        }
         Event::RequestRaised(request) => {
             let is_from_a_known_session = state
                 .sessions
@@ -172,6 +180,70 @@ mod tests {
             outcomes(&waiting.requests, &dismissal, &dismissed),
             [cancelled("tests")]
         );
+    }
+
+    #[test]
+    fn a_waiting_session_needs_you_and_survives_a_dismissal() {
+        let waiting = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Waiting,
+            },
+        ]);
+        assert_eq!(Ear::from(&waiting).priority, Priority::NeedsYou);
+
+        let dismissed = reduce(
+            waiting.clone(),
+            Event::IntentReceived(Intent::DismissFinishedSessions),
+        );
+        assert_eq!(dismissed, waiting);
+
+        let resumed = reduce(
+            dismissed,
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Working,
+            },
+        );
+        assert_eq!(Ear::from(&resumed).priority, Priority::Routine);
+    }
+
+    #[test]
+    fn a_closed_session_leaves_at_once_and_cancels_its_request() {
+        let pending = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+            Event::RequestRaised(request("deploy", "second")),
+        ]);
+        let closing = Event::SessionClosed(SessionIdentifier("first".to_owned()));
+
+        let closed = reduce(pending.clone(), closing.clone());
+
+        assert_eq!(closed.sessions, [session("second", "aurora")]);
+        assert_eq!(closed.requests, [request("deploy", "second")]);
+        assert_eq!(
+            outcomes(&pending.requests, &closing, &closed),
+            [cancelled("tests")]
+        );
+    }
+
+    #[test]
+    fn closing_an_unknown_session_changes_nothing() {
+        let pending = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+        let closing = Event::SessionClosed(SessionIdentifier("unknown".to_owned()));
+
+        let unchanged = reduce(pending.clone(), closing.clone());
+
+        assert_eq!(unchanged, pending);
+        assert!(outcomes(&pending.requests, &closing, &unchanged).is_empty());
     }
 
     #[test]

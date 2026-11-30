@@ -16,23 +16,33 @@ pub(super) struct Incompatible;
 pub(super) fn translate(
     message: AdapterMessage,
     remember: impl FnOnce(u64) -> RequestIdentifier,
+    find: impl FnOnce(u64) -> Option<RequestIdentifier>,
 ) -> Result<Vec<Event>, Incompatible> {
     match message {
         AdapterMessage::Response(response) => announce(response.result),
-        AdapterMessage::Notification(notification) => Ok(vec![match notification.call {
-            AdapterNotification::SessionStarted(started) => Event::SessionStarted(Session {
+        AdapterMessage::Notification(notification) => Ok(match notification.call {
+            AdapterNotification::SessionStarted(started) => vec![Event::SessionStarted(Session {
                 identifier: SessionIdentifier(started.session_identifier),
                 agent_identifier: AgentIdentifier(started.agent_identifier),
                 status: SessionStatus::Working,
-            }),
+            })],
             AdapterNotification::SessionUpdate(update) => {
                 let SessionChange::StatusUpdate { status } = update.update;
-                Event::SessionUpdated {
+                vec![Event::SessionUpdated {
                     session_identifier: SessionIdentifier(update.session_identifier),
                     status: session_status(status),
-                }
+                }]
             }
-        }]),
+            AdapterNotification::SessionClosed(closed) => vec![Event::SessionClosed(
+                SessionIdentifier(closed.session_identifier),
+            )],
+            AdapterNotification::CancelRequest(cancellation) => {
+                find(cancellation.request_identifier)
+                    .map(Event::RequestWithdrawn)
+                    .into_iter()
+                    .collect()
+            }
+        }),
         AdapterMessage::Request(request) => {
             let AdapterRequest::RequestPermission(permission) = request.call;
             Ok(vec![Event::RequestRaised(Request {
@@ -78,6 +88,7 @@ fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
 fn session_status(status: session::SessionStatus) -> SessionStatus {
     match status {
         session::SessionStatus::Working => SessionStatus::Working,
+        session::SessionStatus::RequiresAction => SessionStatus::Waiting,
         session::SessionStatus::Completed => SessionStatus::Completed,
         session::SessionStatus::Failed => SessionStatus::Failed,
     }

@@ -34,6 +34,20 @@ impl Origins {
         request_identifier
     }
 
+    pub(super) fn find(
+        &self,
+        connection: &Arc<Connection>,
+        wire_identifier: u64,
+    ) -> Option<RequestIdentifier> {
+        self.by_request
+            .iter()
+            .find(|(_, origin)| {
+                Arc::ptr_eq(&origin.connection, connection)
+                    && origin.wire_identifier == wire_identifier
+            })
+            .map(|(request_identifier, _)| request_identifier.clone())
+    }
+
     pub(super) fn take(&mut self, request_identifier: &RequestIdentifier) -> Option<Origin> {
         self.by_request.remove(request_identifier)
     }

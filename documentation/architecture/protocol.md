@@ -19,6 +19,8 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
 
+An addition does not change the version. The status `requires_action`, `session/closed` and `$/cancel_request` were added within version `1`.
+
 ## Messages
 
 | Method | Direction | Kind | Origin |
@@ -26,7 +28,9 @@ The host sends the latest version it supports. The adapter answers with the same
 | `initialize` | host → adapter | request | ACP |
 | `session/started` | adapter → host | notification | Blossom |
 | `session/update` | adapter → host | notification | ACP |
+| `session/closed` | adapter → host | notification | Blossom |
 | `session/request_permission` | adapter → host | request | ACP |
+| `$/cancel_request` | adapter → host | notification | ACP |
 
 ### initialize
 
@@ -66,7 +70,7 @@ In ACP the client creates sessions. Blossom observes sessions that agents start 
 
 ### session/update
 
-The ACP notification, with a Blossom variant of `sessionUpdate`. Status is `working`, `completed` or `failed`.
+The ACP notification, with a Blossom variant of `sessionUpdate`.
 
 ```json
 {
@@ -79,6 +83,25 @@ The ACP notification, with a Blossom variant of `sessionUpdate`. Status is `work
 }
 ```
 
+| Status | Meaning |
+|---|---|
+| `working` | The agent is doing something. |
+| `requires_action` | The agent waits for the user and raised no request. ACP gives that state the same name. The session needs you, like one with a pending request. |
+| `completed` | The agent finished what it was asked and it is the user's turn: the end of a turn, `end_turn` in ACP. The session is still open. |
+| `failed` | The agent stopped on an error. |
+
+A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
+
+### session/closed
+
+The counterpart of `session/started`: the user ended the session in the agent's own interface. ACP has `session/close`, a request the client sends. Here the adapter reports it, so only the word is shared.
+
+```json
+{ "jsonrpc": "2.0", "method": "session/closed", "params": { "sessionId": "aurora-refactor" } }
+```
+
+The host removes the session at once, with nothing left for the user to dismiss, and answers `cancelled` to each of its requests that was still pending. A session the host does not know is ignored. The message carries no reason: the host does the same whatever the reason.
+
 ### session/request_permission
 
 ```json
@@ -88,7 +111,7 @@ The ACP notification, with a Blossom variant of `sessionUpdate`. Status is `work
   "method": "session/request_permission",
   "params": {
     "sessionId": "borealis-tests",
-    "toolCall": { "toolCallId": "borealis-tests-run", "title": "Run the test suite" },
+    "toolCall": { "toolCallId": "borealis-tests-run", "title": "bun run test --filter notch" },
     "options": [
       { "optionId": "allow", "name": "Allow", "kind": "allow_once" },
       { "optionId": "reject", "name": "Reject", "kind": "reject_once" }
@@ -96,6 +119,8 @@ The ACP notification, with a Blossom variant of `sessionUpdate`. Status is `work
   }
 }
 ```
+
+`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path.
 
 The host keeps the request pending until the user resolves it with one of the options it offered. Then it answers the adapter that asked, with the `id` of the request and the chosen option:
 
@@ -111,12 +136,30 @@ A request that stops being pending without the user resolving it gets the other 
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
 ```
 
-The host sends it in two cases:
+The host sends it in four cases:
 
-- The request names a session the host does not know: one the adapter never announced, or one the user already dismissed. The host answers at once and the request is never pending.
+- The request names a session the host does not know: one the adapter never announced, one it closed, or one the user already dismissed. The host answers at once and the request is never pending.
 - The user dismisses the session while the request is pending.
+- The adapter closes the session with `session/closed` while the request is pending.
+- The adapter cancels the request with `$/cancel_request`.
 
 So a request the host could read gets exactly one response for as long as its adapter is there to read it. A request the host cannot read is skipped like any other message it does not know. When the standard output of the adapter ends, or when the host drops the adapter, the host drops the requests of that adapter that were still pending and sends nothing.
+
+### $/cancel_request
+
+The ACP notification that cancels a request, sent by the side that sent the request. An adapter sends it to withdraw a permission request the user answered somewhere else, such as the agent's own terminal. `requestId` is the `id` of that `session/request_permission`.
+
+```json
+{ "jsonrpc": "2.0", "method": "$/cancel_request", "params": { "requestId": 1 } }
+```
+
+The request stops being pending and, as ACP requires, still gets its response, with the `cancelled` outcome:
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
+```
+
+A `requestId` that names no pending request of that adapter is ignored: one the host never saw, one it already answered, or one another adapter sent. So when a cancellation crosses the answer of the user, the adapter gets that answer and nothing else.
 
 ## JSON Schema
 
@@ -132,6 +175,15 @@ await serve(manifest, (host) => {
   host.updateSession("first", "completed");
 });
 ```
+
+| Method of `host` | Sends |
+|---|---|
+| `startSession(session)` | `session/started` |
+| `updateSession(sessionId, status)` | `session/update` |
+| `closeSession(sessionId)` | `session/closed` |
+| `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
+
+`withdrawal` is an optional `AbortSignal`. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
 `adapters/mock` is a complete example.
 

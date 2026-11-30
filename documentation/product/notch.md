@@ -58,6 +58,8 @@ A session that is done or failed stays in the ear, with its badge, until the use
 
 A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.
 
+Built so far, in the core: a session that waits for the user without a request counts as needs you and is not dismissed with the finished ones; a closed session leaves at once and its pending requests are cancelled.
+
 ## Subagents
 
 An agent may start helpers of its own. A subagent is never a session and never a tile. It belongs to the session that started it:
@@ -116,7 +118,7 @@ An agent may stop and ask. There are two kinds.
 - **Permission.** The agent wants to do something it may not do on its own. The user picks one of the options the agent offers.
 - **Question.** The agent needs information only the user has.
 
-A pending request raises the badge to amber. The core answers a permission request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending. A pending request also ends, and stops counting for the badge, when its session is dismissed, in which case the agent is told it was cancelled, or when its adapter goes away. The user chooses in the request panel.
+A pending request raises the badge to amber. The core answers a permission request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending and no session waits for the user. A pending request also ends, and stops counting for the badge, when its session is dismissed or closed, when the user answers it in the agent's own interface, or when its adapter goes away. In every case but the last the agent is told it was cancelled. The user chooses in the request panel.
 
 ### The request panel
 

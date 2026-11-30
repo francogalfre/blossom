@@ -101,7 +101,8 @@ fn forward_events(
             continue;
         };
         let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
-        let Ok(events) = translate(message, remember) else {
+        let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
+        let Ok(events) = translate(message, remember, find) else {
             return;
         };
         events.into_iter().for_each(|event| sink(event));
@@ -130,6 +131,7 @@ read -r initialize
 printf '%s\n' '{"jsonrpc":"2.0","id":0,"result":{"protocolVersion":1,"manifest":{"displayName":"Fake","agents":[]}}}'
 printf '%s\n' '{"jsonrpc":"2.0","id":7,"method":"session/request_permission","params":{"sessionId":"first","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"}]}}'
 printf '%s\n' '{"jsonrpc":"2.0","id":8,"method":"session/request_permission","params":{"sessionId":"second","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"}]}}'
+[ -z "$2" ] || printf '%s\n' "$2"
 read -r answer
 case "$answer" in
   *'"id":7'*"$1"*) status=completed ;;
@@ -138,10 +140,14 @@ esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
 
+    const CANCELLATION: &str =
+        r#"{"jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":7}}"#;
+
     #[test]
     fn an_answer_reaches_the_request_it_resolves() {
         let host = StdioAdapterHost::default();
-        let (events, [first, second]) = launch(&host, r#""outcome":"selected","optionId":"allow""#);
+        let (events, [first, second]) =
+            launch(&host, &[r#""outcome":"selected","optionId":"allow""#]);
         assert_ne!(first, second);
 
         host.answer(
@@ -155,8 +161,22 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     #[test]
     fn a_cancellation_reaches_the_request_it_cancels() {
         let host = StdioAdapterHost::default();
-        let (events, [first, _]) = launch(&host, r#""outcome":"cancelled""#);
+        let (events, [first, _]) = launch(&host, &[r#""outcome":"cancelled""#]);
 
+        host.answer(&first, &Outcome::Cancelled);
+
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+    }
+
+    #[test]
+    fn a_request_its_adapter_cancels_is_withdrawn_and_answered() {
+        let host = StdioAdapterHost::default();
+        let (events, [first, _]) = launch(&host, &[r#""outcome":"cancelled""#, CANCELLATION]);
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(Event::RequestWithdrawn(first.clone()))
+        );
         host.answer(&first, &Outcome::Cancelled);
 
         assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
@@ -165,7 +185,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     #[test]
     fn a_request_still_pending_is_withdrawn_when_its_adapter_exits() {
         let host = StdioAdapterHost::default();
-        let (events, [answered, pending]) = launch(&host, r#""outcome":"cancelled""#);
+        let (events, [answered, pending]) = launch(&host, &[r#""outcome":"cancelled""#]);
 
         host.answer(&answered, &Outcome::Cancelled);
 
@@ -182,17 +202,16 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
 
     fn launch(
         host: &StdioAdapterHost,
-        expected_answer: &str,
+        script_arguments: &[&str],
     ) -> (Receiver<Event>, [RequestIdentifier; 2]) {
         let (sender, events) = mpsc::channel();
         let command = AdapterCommand {
             program: "sh".to_owned(),
-            arguments: vec![
-                "-c".to_owned(),
-                FAKE_ADAPTER.to_owned(),
-                "adapter".to_owned(),
-                expected_answer.to_owned(),
-            ],
+            arguments: ["-c", FAKE_ADAPTER, "adapter"]
+                .iter()
+                .chain(script_arguments)
+                .map(|&argument| argument.to_owned())
+                .collect(),
             working_directory: PathBuf::from("."),
         };
         host.launch(

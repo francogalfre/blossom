@@ -12,6 +12,7 @@ pub enum Event {
         session_identifier: SessionIdentifier,
         status: SessionStatus,
     },
+    SessionClosed(SessionIdentifier),
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),
     IntentReceived(Intent),
