@@ -58,10 +58,10 @@ const previewDeploymentPermission: PermissionRequest = {
     title: "git push origin release/preview && bun run deploy --environment preview",
   },
   options: [
-    { optionId: "allow", name: "Allow", kind: "allow_once" },
-    { optionId: "allow-always", name: "Always", kind: "allow_always" },
+    { optionId: "allow", name: "Allow once", kind: "allow_once" },
+    { optionId: "allow-always", name: "Always allow", kind: "allow_always" },
     { optionId: "reject", name: "Reject", kind: "reject_once" },
-    { optionId: "reject-always", name: "Never", kind: "reject_always" },
+    { optionId: "reject-always", name: "Always reject", kind: "reject_always" },
   ],
 };
 

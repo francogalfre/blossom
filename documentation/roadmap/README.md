@@ -64,13 +64,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
 | What does "always allow" do when Claude Code suggests no rule to add, as for a file it creates in the project? | "Always allow" for those requests, in phase 3 |
 | Should a `claude -p` run, which opens and closes within seconds, appear in the notch? | Nothing; phase 3 shows them |
-| Is the pointer entering the request panel enough to arm its keys, or should it take a dwell or a click? | Nothing; the request panel |
-| After an answer, the next request appears with the keys still armed, so a second press answers it. Should the keys pause or disarm when the shown request changes? | Nothing; the request panel |
-| What happens when the options of a request do not fit one row? Four options with the labels of the design need more than the 380 of the panel. | Nothing; the request panel |
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
-| What gives way in the first strip of a panel when the notch is wide or the ear is full? | Nothing; every panel |
-| When a request arrives while another was put off, which one does the panel show? | Nothing; the request panel |
-| Should whether the request panel is open move into the core with the mode of phase 6, or earlier? | Phase 6 |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | What are the plugin extension points and host functions? | Phase 9 |

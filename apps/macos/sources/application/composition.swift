@@ -10,15 +10,29 @@ final class Composition {
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
-    let model = NotchModel { intent in
-      core.send(intent: intent)
-    }
-    let panel = NotchPanel {
+    weak var answeringPanel: NotchPanel?
+    let model = NotchModel(
+      canAnswer: {
+        answeringPanel?.canAnswer ?? false
+      },
+      send: { intent in
+        core.send(intent: intent)
+      }
+    )
+    let panel = NotchPanel(
+      armingDwell: ThemeMotion.requestArmingDwell,
+      answerPause: ThemeMotion.requestAnswerPause
+    ) {
       model.pointerEngaged()
     }
+    answeringPanel = panel
     panel.show(
       ShellView(model: model) { [weak panel] region in
-        panel?.interact(within: region?.frame, canTakeKeys: region?.canTakeKeys ?? false)
+        panel?.interact(
+          within: region?.frame,
+          canTakeKeys: region?.canTakeKeys ?? false,
+          showing: region?.subject
+        )
       }
     )
     self.model = model

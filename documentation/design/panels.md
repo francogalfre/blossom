@@ -4,7 +4,7 @@ A panel grows from the notch, centered on it, black, 380 wide with an 18 radius 
 
 ## Frame
 
-- **First strip:** as tall as the notch. A caption on the left in secondary; on the right the stack and the badge, as in the ear. The hardware hides the middle.
+- **First strip:** as tall as the notch. A caption on the left in secondary; on the right the stack and the badge, as in the ear. The hardware hides the middle. When not everything fits, because the notch is wide or the ear is full, the caption on the left gives way first; after it the stack shows fewer tiles and a larger count. This is decided and not built.
 - **Content:** 10 top, 12 sides, 12 bottom, 12 between blocks. Lists use 6 by 8 padding and 8 between groups.
 - **Footer:** see [components.md](components.md).
 
@@ -18,11 +18,11 @@ Footer: "Opened by hovering the ear", then `↑↓` move and `↩` open.
 
 ## Request
 
-Opens by itself when a request arrives. It never takes keyboard focus by itself. Caption: "Request 1 of N".
+Opens by itself when a request arrives, showing the request that arrived: after another was put off with later the caption reads "Request 2 of 2" and `Tab` reaches the one put off. It never takes keyboard focus by itself. Caption: "Request 1 of N".
 
 1. **Header:** the agent's tile at 28, "<agent> needs permission" at title size, and a "Needs you" state chip at the trailing edge.
 2. **What it wants:** the agent's description in a code block, at the request code size.
-3. **Answers:** one button per option the agent offered, in a row, each 32 tall with its keycap. "Allow once" is the primary button.
+3. **Answers:** one button per option the agent offered, each 32 tall with its keycap. "Allow once" is the primary button. Up to three options share one row when their whole labels fit. More than three, or three that do not fit, take two rows, 6 apart: the options that allow above, the options that reject below, so the four options of the table are two rows of two. The buttons of a row share its width, and no label of the table is truncated: three of them that do not fit one row, such as "Allow once", "Always allow" and "Always reject", take the second row.
 
 | Option | Key |
 |---|---|
@@ -36,6 +36,8 @@ Opens by itself when a request arrives. It never takes keyboard focus by itself.
 With more requests pending, a 36 tall strip under a hairline shows the other agent's tile at 20, "<agent> is also waiting" in secondary, and the `Tab` keycap.
 
 Footer: "Keys answer only after you hover or click", then `esc` later.
+
+A hover arms the keys once the pointer has stayed inside the panel for 400 ms; a click arms them at once. When the shown request changes, answers pause for 500 ms: neither a key nor a click on a button answers, while `Tab` and `esc` keep working. A request that appears, the next one after an answer and the one `Tab` shows all start the pause. Nothing in the panel looks different during the dwell or the pause. Both durations are motion tokens in [tokens.md](tokens.md).
 
 Later closes the panel and leaves the request pending; the badge stays amber and hovering the ear opens it again.
 

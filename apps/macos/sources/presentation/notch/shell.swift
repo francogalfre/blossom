@@ -52,6 +52,11 @@ public struct ShellView: View {
 
   private var interactiveRegion: InteractiveRegion? {
     guard !model.requests.isEmpty else { return nil }
-    return InteractiveRegion(frame: shapeFrame, canTakeKeys: model.shownRequest != nil)
+    let request = model.shownRequest
+    return InteractiveRegion(
+      frame: shapeFrame,
+      canTakeKeys: request != nil,
+      subject: request?.identifier
+    )
   }
 }

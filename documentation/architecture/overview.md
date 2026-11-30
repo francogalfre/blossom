@@ -55,7 +55,7 @@ The application declares what it needs as traits in `crates/application/src/port
 
 The core has no async runtime. The adapter host uses one operating system thread per adapter to read its output. Add a runtime only when blocking threads stop being enough, and record that decision.
 
-The core writes to the standard input of adapters, and a write to an adapter that just exited raises `SIGPIPE`, which terminates a process by default. A Rust program ignores that signal at startup, but the core is a static library inside a native app and gets no such startup. So an app that embeds the core ignores `SIGPIPE`, where the system has it, before it starts the core; the macOS app does it first thing in `main.swift`. The write then fails with an error, which the adapter host ignores. Adapters still start with the default behavior: the standard library restores it in the processes it spawns.
+The core writes to the standard input of adapters, and a write to an adapter that just exited raises `SIGPIPE`, which terminates a process by default. A Rust program ignores that signal at startup, but the core is a static library inside a native app and gets no such startup. So an app that embeds the core ignores `SIGPIPE`, where the system has it, before it starts the core; the macOS app does it first thing in `main.swift`. The write then fails with an error, which the adapter host ignores. Adapters still start with the default behavior: the standard library restores it in the processes it spawns. Ignoring the signal stays in each app. This is decided, and it is reconsidered when a second app exists.
 
 ## The bridge
 
@@ -88,8 +88,8 @@ Four targets, declared in `apps/macos/project.yml`:
 5. The reducer produces the next state; observers are called with it.
 6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
 7. The composition root hands each snapshot to the model, and the views render it.
-8. The views report the frame of the visible shape. The composition root passes it to the panel, which watches the pointer inside that frame and tells the model when the user engages.
-9. A view sends an intent through a closure the composition root injected into the model. It travels through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
+8. The views report the frame of the visible shape and which request it shows. The composition root passes both to the panel, which watches the pointer inside that frame and tells the model when the user engages.
+9. A view sends an intent through a closure the composition root injected into the model. Before the model sends an answer it asks the panel, through another injected closure, whether answers are paused. The intent travels through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
 
 ## Composition roots
 

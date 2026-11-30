@@ -72,3 +72,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Platform
+      - target: Presentation
+      - target: Bridge
+      - framework: ../../crates/bridge/generated/core.xcframework
+        embed: false

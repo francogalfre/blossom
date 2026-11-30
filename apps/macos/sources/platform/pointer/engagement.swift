@@ -1,42 +1,92 @@
 import CoreGraphics
+import Foundation
 
 struct PointerEngagement {
   private(set) var hasPointerMovedInside = false
   private(set) var isEngaged = false
+  private(set) var isArmed = false
+  private let armingDwell: TimeInterval
+  private let answerPause: TimeInterval
   private var isPointerInside = false
   private var region: CGRect?
   private var canTakeKeys = false
+  private var subject: String?
+  private var armingInstant: TimeInterval?
+  private var answeringInstant = -TimeInterval.infinity
 
-  var isArmed: Bool { isEngaged && canTakeKeys }
+  init(armingDwell: TimeInterval, answerPause: TimeInterval) {
+    self.armingDwell = armingDwell
+    self.answerPause = answerPause
+  }
+
+  var pendingArmingInstant: TimeInterval? {
+    isArmed ? nil : armingInstant
+  }
+
+  func canAnswer(at instant: TimeInterval) -> Bool {
+    answeringInstant <= instant
+  }
 
   mutating func regionChanged(
     to region: CGRect?,
     canTakeKeys: Bool,
-    pointerAt location: CGPoint
+    showing subject: String?,
+    pointerAt location: CGPoint,
+    at instant: TimeInterval
   ) {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
+    if subject != self.subject {
+      answeringInstant = instant + answerPause
+    }
     self.region = region
     self.canTakeKeys = canTakeKeys
+    self.subject = subject
     isPointerInside = isInsideTheRegion(location)
     isEngaged = isEngaged && isPointerInside && !hasStoppedTakingKeys
     hasPointerMovedInside = isEngaged
+    updateArming(at: instant, after: armingDwell)
   }
 
-  mutating func pointerMoved(to location: CGPoint) {
+  mutating func pointerMoved(to location: CGPoint, at instant: TimeInterval) {
     let wasInside = isPointerInside
     isPointerInside = isInsideTheRegion(location)
     hasPointerMovedInside = isPointerInside
     isEngaged = isPointerInside && (isEngaged || !wasInside)
+    updateArming(at: instant, after: armingDwell)
   }
 
-  mutating func pointerPressed(at location: CGPoint) {
+  mutating func pointerPressed(on location: CGPoint, at instant: TimeInterval) {
     isPointerInside = isInsideTheRegion(location)
     hasPointerMovedInside = isPointerInside
     isEngaged = isPointerInside
+    updateArming(at: instant, after: 0)
+  }
+
+  mutating func timePassed(until instant: TimeInterval, pointerAt location: CGPoint) {
+    isPointerInside = isInsideTheRegion(location)
+    hasPointerMovedInside = hasPointerMovedInside && isPointerInside
+    isEngaged = isEngaged && isPointerInside
+    updateArming(at: instant, after: armingDwell)
   }
 
   mutating func keyboardLost() {
     isEngaged = false
+    disarm()
+  }
+
+  private mutating func updateArming(at instant: TimeInterval, after dwell: TimeInterval) {
+    guard isEngaged, canTakeKeys else {
+      disarm()
+      return
+    }
+    let armingInstant = min(self.armingInstant ?? .infinity, instant + dwell)
+    self.armingInstant = armingInstant
+    isArmed = armingInstant <= instant
+  }
+
+  private mutating func disarm() {
+    armingInstant = nil
+    isArmed = false
   }
 
   private func isInsideTheRegion(_ location: CGPoint) -> Bool {

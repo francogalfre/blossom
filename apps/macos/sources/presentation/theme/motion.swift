@@ -1,6 +1,9 @@
 import SwiftUI
 
-enum ThemeMotion {
+public enum ThemeMotion {
+  public static let requestArmingDwell: TimeInterval = 0.4
+  public static let requestAnswerPause: TimeInterval = 0.5
+
   static func ear(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)
   }

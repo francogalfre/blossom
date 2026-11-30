@@ -18,6 +18,8 @@ The command bar (phase 7). The request panel (phase 2).
 
 The core decides, never the app. The table "Changing mode" in the product specification is a business rule: it belongs in the application layer, as a projection of the state, with reducer tests. Time enters the reducer as events, so the reducer stays pure; the app only reports that a duration from the theme has elapsed.
 
+Whether the request panel is open or was put off, and which pending request it shows, move into the core with this task and not before. Until then the presentation model holds them, as [requests.md](requests.md) says. This is decided: they do not move earlier.
+
 Build this first. Every task below depends on it.
 
 - Layers: application, bridge.

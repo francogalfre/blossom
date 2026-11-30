@@ -6,7 +6,7 @@ struct RequestAnswersView: View {
   let answer: (PermissionOption) -> Void
 
   var body: some View {
-    RequestAnswersLayout {
+    RequestAnswersLayout(arrangements: arrangements) {
       ForEach(options.indices, id: \.self) { index in
         let option = options[index]
         RequestAnswerButton(
@@ -16,6 +16,25 @@ struct RequestAnswersView: View {
           answer(option)
         }
       }
+    }
+  }
+
+  var arrangements: [[[Int]]] {
+    let oneRow = [Array(options.indices)]
+    let rowsByAnswer = [true, false]
+      .map { isAllowing in
+        options.indices.filter { allows(options[$0].kind) == isAllowing }
+      }
+      .filter { !$0.isEmpty }
+    guard rowsByAnswer.count > 1 else { return [oneRow] }
+    guard options.count <= ThemeSizes.requestAnswerRowLimit else { return [rowsByAnswer] }
+    return [oneRow, rowsByAnswer]
+  }
+
+  private func allows(_ kind: PermissionOptionKind) -> Bool {
+    switch kind {
+    case .allowOnce, .allowAlways: true
+    case .rejectOnce, .rejectAlways: false
     }
   }
 }

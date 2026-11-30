@@ -22,7 +22,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
 | **Interactive region** | The bounding rectangle of the visible shape while something can be answered. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves or the keyboard moves to another window. |
-| **Armed** | Said of the notch panel while keys answer: the pointer is engaged and a panel that takes keys is open. |
+| **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
+| **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
+| **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |
 
 ## Domain
 

@@ -99,6 +99,7 @@ Eleven points is the floor.
 | Row, two lines | 42 |
 | Control | 28 |
 | Control, request | 32 |
+| Answers of a request in one row | 3 at most, when they fit |
 | Panel width | 380 |
 | Command bar width | 440 |
 | Toast width | 360 |
@@ -134,7 +135,14 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | Toast | spring 0.40 and 0.82 in, holds 4 s, 200 ms out |
 | Peek | 150 ms hover delay, spring 0.35 and 0.85, closes 300 ms after the pointer leaves |
 | Request | spring 0.40 and 0.80 |
+| Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
+| Request, answers pause | 500 ms after the shown request changes |
 | Command bar | spring 0.30 and 0.90 |
 | Reduce Motion | every spring becomes a 100 ms cross-fade |
 
 Shapes animate their size. They do not fade in.
+
+The two request durations are not animations and do not change with Reduce Motion.
+
+- **400 ms to arm.** It is the response of the request spring, so a panel that opens under the pointer has settled before its keys answer. A pointer crossing 380 points on its way elsewhere is gone well before that, and a user who stops to read never notices the wait. Peek waits 150 ms because opening a list costs nothing; arming a key that can approve does.
+- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the request spring, so the pause ends after the new request is in place. Nobody reads a request in less.

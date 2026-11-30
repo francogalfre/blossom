@@ -11,6 +11,7 @@ public enum ThemeSizes {
   static let hairline: CGFloat = 1
   static let keycap: CGFloat = 16
   static let requestControl: CGFloat = 32
+  static let requestAnswerRowLimit = 3
   static let requestCodeLimit: CGFloat = 160
   static let waitingRow: CGFloat = 36
 }

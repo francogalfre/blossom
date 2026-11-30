@@ -12,13 +12,20 @@ public final class NotchPanel: NSPanel {
   ]
 
   private let onEngage: () -> Void
-  private var engagement = PointerEngagement()
+  private var engagement: PointerEngagement
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
+  private var subject: String?
   private var pointerMonitors: [Any] = []
+  private var pendingDwell: Task<Void, Never>?
 
-  public init(onEngage: @escaping () -> Void) {
+  public init(
+    armingDwell: TimeInterval,
+    answerPause: TimeInterval,
+    onEngage: @escaping () -> Void
+  ) {
     self.onEngage = onEngage
+    engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
     super.init(
       contentRect: .zero,
       styleMask: [.borderless, .nonactivatingPanel],
@@ -38,6 +45,10 @@ public final class NotchPanel: NSPanel {
   public override var canBecomeKey: Bool { engagement.isArmed }
 
   public override var canBecomeMain: Bool { false }
+
+  public var canAnswer: Bool {
+    engagement.canAnswer(at: ProcessInfo.processInfo.systemUptime)
+  }
 
   public override func becomeKey() {
     super.becomeKey()
@@ -76,9 +87,10 @@ public final class NotchPanel: NSPanel {
     regionChanged()
   }
 
-  public func interact(within region: CGRect?, canTakeKeys: Bool) {
+  public func interact(within region: CGRect?, canTakeKeys: Bool, showing subject: String?) {
     interactiveRegion = region
     self.canTakeKeys = canTakeKeys
+    self.subject = subject
     if region == nil {
       stopWatchingThePointer()
     } else {
@@ -120,27 +132,30 @@ public final class NotchPanel: NSPanel {
         height: region.height
       )
     }
-    follow { engagement in
+    follow { engagement, instant in
       engagement.regionChanged(
         to: region,
         canTakeKeys: canTakeKeys,
-        pointerAt: NSEvent.mouseLocation
+        showing: subject,
+        pointerAt: NSEvent.mouseLocation,
+        at: instant
       )
     }
   }
 
   private func pointerMoved() {
-    follow { $0.pointerMoved(to: NSEvent.mouseLocation) }
+    follow { $0.pointerMoved(to: NSEvent.mouseLocation, at: $1) }
   }
 
   private func pointerPressed() {
-    follow { $0.pointerPressed(at: NSEvent.mouseLocation) }
+    follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
   }
 
-  private func follow(_ change: (inout PointerEngagement) -> Void) {
+  private func follow(_ change: (inout PointerEngagement, TimeInterval) -> Void) {
     let wasEngaged = engagement.isEngaged
     let wasArmed = engagement.isArmed
-    change(&engagement)
+    let instant = ProcessInfo.processInfo.systemUptime
+    change(&engagement, instant)
     if ignoresMouseEvents == engagement.hasPointerMovedInside {
       ignoresMouseEvents = !engagement.hasPointerMovedInside
     }
@@ -151,6 +166,18 @@ public final class NotchPanel: NSPanel {
     }
     if engagement.isEngaged, !wasEngaged {
       onEngage()
+    }
+    waitForTheDwell(from: instant)
+  }
+
+  private func waitForTheDwell(from instant: TimeInterval) {
+    pendingDwell?.cancel()
+    pendingDwell = engagement.pendingArmingInstant.map { armingInstant in
+      Task { [weak self] in
+        try? await Task.sleep(for: .seconds(armingInstant - instant))
+        guard !Task.isCancelled else { return }
+        self?.follow { $0.timePassed(until: $1, pointerAt: NSEvent.mouseLocation) }
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 
 @testable import Platform
@@ -8,66 +9,158 @@ struct PointerEngagementTests {
   private let outside = CGPoint(x: 20, y: 20)
   private let inside = CGPoint(x: 200, y: 200)
   private let alsoInside = CGPoint(x: 201, y: 200)
+  private let armingDwell: TimeInterval = 0.4
+  private let answerPause: TimeInterval = 0.5
+  private let start: TimeInterval = 100
 
-  @Test func enteringTheRegionArmsTheKeys() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
+  private var beforeTheDwell: TimeInterval { start + armingDwell / 2 }
+  private var afterTheDwell: TimeInterval { start + armingDwell }
 
-    engagement.pointerMoved(to: inside)
+  @Test func enteringTheRegionTakesTheMouseWithoutArmingTheKeys() {
+    var engagement = engagementOutsideTheRegion()
+
+    engagement.pointerMoved(to: inside, at: start)
 
     #expect(engagement.hasPointerMovedInside)
+    #expect(engagement.isEngaged)
+    #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == afterTheDwell)
+  }
+
+  @Test func stayingInsideForTheDwellArmsTheKeys() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.timePassed(until: beforeTheDwell, pointerAt: inside)
+
+    #expect(!engagement.isArmed)
+
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == nil)
+  }
+
+  @Test func movingInsideDuringTheDwellNeitherArmsNorRestartsIt() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.pointerMoved(to: alsoInside, at: beforeTheDwell)
+
+    #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == afterTheDwell)
+
+    engagement.pointerMoved(to: inside, at: afterTheDwell)
+
     #expect(engagement.isArmed)
   }
 
-  @Test func aRegionThatAppearsUnderARestingPointerNeitherArmsNorTakesTheMouse() {
-    var engagement = PointerEngagement()
+  @Test func crossingTheRegionArmsNothing() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
 
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: inside)
+    engagement.pointerMoved(to: outside, at: beforeTheDwell)
+    engagement.timePassed(until: afterTheDwell, pointerAt: outside)
+
+    #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == nil)
+  }
+
+  @Test func theDwellArmsNothingWhenItFindsThePointerOutside() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.timePassed(until: afterTheDwell, pointerAt: outside)
+
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == nil)
+  }
+
+  @Test func enteringAgainStartsTheDwellAgain() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.pointerMoved(to: outside, at: beforeTheDwell)
+
+    engagement.pointerMoved(to: inside, at: beforeTheDwell)
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(!engagement.isArmed)
+
+    engagement.timePassed(until: beforeTheDwell + armingDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+  }
+
+  @Test func pressingInsideArmsAtOnce() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.pointerPressed(on: inside, at: start)
+
+    #expect(engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == nil)
+  }
+
+  @Test func aRegionThatAppearsUnderARestingPointerNeitherArmsNorTakesTheMouse() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: start
+    )
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
 
     #expect(!engagement.hasPointerMovedInside)
     #expect(!engagement.isEngaged)
     #expect(!engagement.isArmed)
   }
 
-  @Test func movingInsideARegionThatAppearedTakesTheMouseWithoutArming() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: inside)
+  @Test func movingInsideARegionThatAppearedTakesTheMouseWithoutEverArming() {
+    var engagement = engagementRestingInsideTheRegion()
 
-    engagement.pointerMoved(to: alsoInside)
+    engagement.pointerMoved(to: alsoInside, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: alsoInside)
 
     #expect(engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == nil)
   }
 
   @Test func aRegionThatGrowsUnderARestingPointerIgnoresTheMouseUntilItMoves() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: inside)
-    engagement.pointerMoved(to: alsoInside)
+    var engagement = engagementRestingInsideTheRegion()
+    engagement.pointerMoved(to: alsoInside, at: start)
 
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      pointerAt: alsoInside
+      showing: "first",
+      pointerAt: alsoInside,
+      at: start
     )
 
     #expect(!engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
 
-    engagement.pointerMoved(to: inside)
+    engagement.pointerMoved(to: inside, at: afterTheDwell)
 
     #expect(engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
   }
 
-  @Test func aRegionThatGrowsUnderAnEngagedPointerKeepsTheMouseAndTheKeys() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
-    engagement.pointerMoved(to: inside)
+  @Test func aRegionThatGrowsUnderAnArmedPointerKeepsTheMouseAndTheKeys() {
+    var engagement = armedEngagement()
 
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      pointerAt: inside
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell
     )
 
     #expect(engagement.hasPointerMovedInside)
@@ -75,116 +168,351 @@ struct PointerEngagementTests {
   }
 
   @Test func pressingInsideArmsAfterThePointerMovedInside() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: inside)
-    engagement.pointerMoved(to: alsoInside)
+    var engagement = engagementRestingInsideTheRegion()
+    engagement.pointerMoved(to: alsoInside, at: start)
 
-    engagement.pointerPressed(at: alsoInside)
+    engagement.pointerPressed(on: alsoInside, at: start)
 
     #expect(engagement.isArmed)
   }
 
   @Test func pressingOutsideTheRegionDoesNotArm() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
+    var engagement = engagementOutsideTheRegion()
 
-    engagement.pointerPressed(at: outside)
+    engagement.pointerPressed(on: outside, at: start)
 
     #expect(!engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
   }
 
   @Test func leavingTheRegionDisarmsAndGivesTheMouseBack() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
-    engagement.pointerMoved(to: inside)
+    var engagement = armedEngagement()
 
-    engagement.pointerMoved(to: outside)
+    engagement.pointerMoved(to: outside, at: afterTheDwell)
 
     #expect(!engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
   }
 
   @Test func aDragThatLeavesTheRegionDisarmsLikeAnyMovement() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
-    engagement.pointerMoved(to: inside)
-    engagement.pointerPressed(at: inside)
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.pointerPressed(on: inside, at: start)
 
-    engagement.pointerMoved(to: outside)
+    engagement.pointerMoved(to: outside, at: start)
 
     #expect(!engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
   }
 
   @Test func thePointerPushedAgainstTheTopEdgeIsInside() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
+    var engagement = engagementOutsideTheRegion()
 
-    engagement.pointerMoved(to: CGPoint(x: 200, y: region.maxY))
+    let topEdge = CGPoint(x: 200, y: region.maxY)
+
+    engagement.pointerMoved(to: topEdge, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: topEdge)
 
     #expect(engagement.hasPointerMovedInside)
     #expect(engagement.isArmed)
   }
 
   @Test func aRegionThatMovesAwayFromThePointerDisarms() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
-    engagement.pointerMoved(to: inside)
+    var engagement = armedEngagement()
 
     engagement.regionChanged(
       to: region.offsetBy(dx: 1000, dy: 0),
       canTakeKeys: true,
-      pointerAt: inside
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell
     )
 
     #expect(!engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
   }
 
-  @Test func enteringARegionThatTakesNoKeysEngagesWithoutArming() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: false, pointerAt: outside)
+  @Test func theDwellStartsWhenTheRegionStartsTakingKeys() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: false,
+      showing: nil,
+      pointerAt: outside,
+      at: start
+    )
 
-    engagement.pointerMoved(to: inside)
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
 
     #expect(engagement.isEngaged)
     #expect(!engagement.isArmed)
 
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: inside)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(!engagement.isArmed)
+
+    engagement.timePassed(until: afterTheDwell + armingDwell, pointerAt: inside)
 
     #expect(engagement.isArmed)
   }
 
   @Test func aRegionThatStopsTakingKeysDisarmsUntilTheNextInteraction() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
-    engagement.pointerMoved(to: inside)
+    var engagement = armedEngagement()
 
-    engagement.regionChanged(to: region, canTakeKeys: false, pointerAt: inside)
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: inside)
-    engagement.pointerMoved(to: alsoInside)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: false,
+      showing: nil,
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+    engagement.pointerMoved(to: alsoInside, at: afterTheDwell)
+    engagement.timePassed(until: afterTheDwell + armingDwell, pointerAt: alsoInside)
 
     #expect(!engagement.isArmed)
 
-    engagement.pointerPressed(at: alsoInside)
+    engagement.pointerPressed(on: alsoInside, at: afterTheDwell + armingDwell)
 
     #expect(engagement.isArmed)
   }
 
   @Test func losingTheKeyboardDisarmsUntilTheNextInteraction() {
-    var engagement = PointerEngagement()
-    engagement.regionChanged(to: region, canTakeKeys: true, pointerAt: outside)
-    engagement.pointerMoved(to: inside)
+    var engagement = armedEngagement()
 
     engagement.keyboardLost()
-    engagement.pointerMoved(to: alsoInside)
+    engagement.pointerMoved(to: alsoInside, at: afterTheDwell)
+    engagement.timePassed(until: afterTheDwell + armingDwell, pointerAt: alsoInside)
 
     #expect(engagement.hasPointerMovedInside)
     #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == nil)
 
-    engagement.pointerPressed(at: alsoInside)
+    engagement.pointerPressed(on: alsoInside, at: afterTheDwell + armingDwell)
 
     #expect(engagement.isArmed)
+  }
+
+  @Test func enteringAgainAfterLosingTheKeyboardArmsAfterADwell() {
+    var engagement = armedEngagement()
+    engagement.keyboardLost()
+
+    engagement.pointerMoved(to: outside, at: afterTheDwell)
+    engagement.pointerMoved(to: inside, at: afterTheDwell)
+
+    #expect(!engagement.isArmed)
+
+    engagement.timePassed(until: afterTheDwell + armingDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+  }
+
+  @Test func aPressInARegionThatTakesNoKeysArmsOnlyAfterADwellOnceItTakesThem() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: false,
+      showing: nil,
+      pointerAt: outside,
+      at: start
+    )
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.pointerPressed(on: inside, at: start)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: start
+    )
+
+    #expect(engagement.isEngaged)
+    #expect(!engagement.isArmed)
+
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+  }
+
+  @Test func aRegionThatGrowsDuringTheDwellNeitherArmsNorRestartsIt() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.regionChanged(
+      to: region.insetBy(dx: 0, dy: -40),
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: beforeTheDwell
+    )
+
+    #expect(!engagement.isArmed)
+    #expect(engagement.pendingArmingInstant == afterTheDwell)
+  }
+
+  @Test func aSubjectThatChangesDuringTheDwellPausesTheAnswersAndKeepsTheDwell() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "second",
+      pointerAt: inside,
+      at: beforeTheDwell
+    )
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+    #expect(!engagement.canAnswer(at: afterTheDwell))
+    #expect(engagement.canAnswer(at: beforeTheDwell + answerPause))
+  }
+
+  @Test func aSubjectThatChangesPausesTheAnswersAndKeepsTheKeys() {
+    var engagement = armedEngagement()
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "second",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(engagement.isArmed)
+    #expect(engagement.hasPointerMovedInside)
+    #expect(!engagement.canAnswer(at: afterTheDwell))
+    #expect(!engagement.canAnswer(at: afterTheDwell + answerPause / 2))
+    #expect(engagement.canAnswer(at: afterTheDwell + answerPause))
+  }
+
+  @Test func aSubjectThatChangesAgainDuringThePauseStartsThePauseAgain() {
+    var engagement = armedEngagement()
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "second",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell + answerPause / 2
+    )
+
+    #expect(!engagement.canAnswer(at: afterTheDwell + answerPause))
+    #expect(engagement.canAnswer(at: afterTheDwell + answerPause / 2 + answerPause))
+  }
+
+  @Test func aSubjectThatComesBackPausesTheAnswersAgain() {
+    var engagement = armedEngagement()
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: false,
+      showing: nil,
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell + answerPause
+    )
+
+    #expect(!engagement.canAnswer(at: afterTheDwell + answerPause))
+    #expect(engagement.canAnswer(at: afterTheDwell + answerPause + answerPause))
+  }
+
+  @Test func aSubjectThatAppearsPausesTheAnswers() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+
+    #expect(engagement.canAnswer(at: start))
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: outside,
+      at: start
+    )
+
+    #expect(!engagement.canAnswer(at: start))
+    #expect(engagement.canAnswer(at: start + answerPause))
+  }
+
+  @Test func aRegionThatChangesAroundTheSameSubjectPausesNothing() {
+    var engagement = armedEngagement()
+
+    engagement.regionChanged(
+      to: region.insetBy(dx: 0, dy: -40),
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: start + answerPause
+    )
+
+    #expect(engagement.canAnswer(at: start + answerPause))
+  }
+
+  @Test func aPressDuringThePauseArmsWithoutAnswering() {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.pointerPressed(on: inside, at: start)
+
+    #expect(engagement.isArmed)
+    #expect(!engagement.canAnswer(at: start))
+  }
+
+  private func engagementOutsideTheRegion() -> PointerEngagement {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: outside,
+      at: start
+    )
+    return engagement
+  }
+
+  private func engagementRestingInsideTheRegion() -> PointerEngagement {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      showing: "first",
+      pointerAt: inside,
+      at: start
+    )
+    return engagement
+  }
+
+  private func armedEngagement() -> PointerEngagement {
+    var engagement = engagementOutsideTheRegion()
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+    return engagement
   }
 }
