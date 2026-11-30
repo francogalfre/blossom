@@ -1,0 +1,11 @@
+{
+  "name": "@blossom/protocol",
+  "private": true,
+  "scripts": {
+    "generate": "cargo run --package blossom-protocol -- generated/schema.json",
+    "build": "cargo build --package blossom-protocol",
+    "lint": "cargo clippy --package blossom-protocol --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-protocol",
+    "test": "cargo test --package blossom-protocol"
+  }
+}

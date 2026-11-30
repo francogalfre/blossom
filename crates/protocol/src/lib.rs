@@ -1,0 +1,14 @@
+#![deny(unused, dead_code)]
+
+pub mod envelope;
+pub mod initialize;
+pub mod message;
+pub mod permission;
+pub mod plugin;
+pub mod session;
+
+mod schema;
+mod version;
+
+pub use schema::schema;
+pub use version::PROTOCOL_VERSION;
