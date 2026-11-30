@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bun *)",
+      "Bash(bunx *)",
+      "Bash(cargo *)",
+      "Bash(xcodegen *)",
+      "Bash(xcodebuild *)",
+      "Bash(swift-format *)",
+      "Bash(xcrun swift-format *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.ts\""
+          }
+        ]
+      }
+    ]
+  }
+}
