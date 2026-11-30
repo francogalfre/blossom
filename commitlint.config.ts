@@ -16,7 +16,6 @@ const types = [
   "revert",
 ];
 
-/** Scopes mirror the single-word folders of the repository. */
 const scopes = [
   "macos",
   "domain",
@@ -34,13 +33,17 @@ const scopes = [
 ];
 
 const nonAsciiLetter = /(?![a-zA-Z])\p{Letter}/u;
+const coAuthorTrailer = /^co-authored-by:/im;
 
-/** Cheap guard for english-only headers: accents and ñ never appear in english. */
 const english: Plugin = {
   rules: {
     "header-ascii": ({ header }) => [
       !nonAsciiLetter.test(header ?? ""),
       "header must be written in english (ascii letters only)",
+    ],
+    "trailer-authorship": ({ raw }) => [
+      !coAuthorTrailer.test(raw ?? ""),
+      "commits must not credit a co-author",
     ],
   },
 };
@@ -50,8 +53,7 @@ const configuration: UserConfig = {
   plugins: [english],
   parserPreset: {
     parserOpts: {
-      // Trailers start the footer, so the lowercase body rule never sees them.
-      noteKeywords: ["BREAKING CHANGE", "Co-Authored-By", "Signed-off-by"],
+      noteKeywords: ["BREAKING CHANGE", "Signed-off-by"],
     },
   },
   rules: {
@@ -60,6 +62,7 @@ const configuration: UserConfig = {
     "header-max-length": [error, "always", 72],
     "header-case": [error, "always", "lower-case"],
     "header-ascii": [error, "always"],
+    "trailer-authorship": [error, "always"],
     "body-case": [error, "always", "lower-case"],
   },
 };
