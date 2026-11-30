@@ -1,0 +1,86 @@
+# Components
+
+Sizes, colors and radii are in [tokens.md](tokens.md).
+
+## Tile
+
+A rounded square that stands for one agent.
+
+- **With a logo:** the agent's mark in one color, the agent's foreground color, on the agent's background color. The mark fills 60% of the tile.
+- **Without a logo:** up to two initials in the foreground color, semibold.
+- A dark logo gets a light tile. A tile as dark as the notch would vanish.
+- The tile never changes with state. State belongs to the badge.
+- Three sizes: 20 in the ear and in lists, 24 in settings rows, 28 in a panel header.
+
+## Stack
+
+Tiles in the ear, in the order their agents were announced.
+
+- Three at most. Each overlaps the previous by 6 and carries a 1.5 border in the notch color, so the overlap reads as a gap.
+- More than three: the count follows as `+N`, label size, secondary color, tabular figures.
+- Order in the ear: tiles, count, badge.
+
+## Badge
+
+A 7 point circle in a state color. One per ear, showing the most urgent state. No badge when everything is working.
+
+## Status icon
+
+A 14 point icon at the start of a session row.
+
+| State | Icon |
+|---|---|
+| Working | A ring: a track at white 18% and a quarter arc in the text color. With known progress the arc shows it. |
+| Needs you | An 8 point amber dot |
+| Done | A green check, 2 point stroke, round caps |
+| Failed | A red cross, 2 point stroke, round caps |
+
+## Ring
+
+Progress around a point: a 3 point track at white 14% and a round-capped arc in the text color, starting at twelve o'clock. Used in live mode when the agent reports a measurable step.
+
+## Chip
+
+A label with a border, 5 radius, 1 by 6 padding, label size.
+
+- **State chip:** text in the state color, border in the same color at 50%.
+- **Neutral chip:** secondary text, hairline border. In Geist Mono when it shows a path or a branch.
+
+## Button
+
+- **Primary:** primary fill, text on primary, no border. One per surface.
+- **Secondary:** raised fill, hairline border, primary text.
+- Height 28, or 32 in a request. Radius 6. Label at body size, medium.
+- A button that answers to a key shows its keycap after the label.
+
+## Keycap
+
+The key that triggers something: caption size, secondary text, a border at white 18%, radius 5, 16 line height, 5 to 6 horizontal padding. Inside a primary button the border is black at 22% and the text dark.
+
+## Code
+
+Geist Mono on a raised fill with a hairline border, radius 10, padding 10 by 12. Wraps; never scrolls sideways.
+
+## Switch
+
+30 by 18 with a 14 point knob. On: accent fill, white knob. Off: the switch-off token, with a secondary knob on dark and a white knob on light.
+
+## Segmented control
+
+A track with 2 padding and radius 7 holding items 22 tall with radius 5. The selected item is lighter than the track and medium weight.
+
+## Row
+
+The unit of every list.
+
+- 32 tall, or 42 with a second line. Radius 6. 8 to 10 horizontal padding.
+- Leading: a status icon or a tile. Then the title. Trailing: a time, a count, a chip or a keycap.
+- Under the pointer: raised fill. Selected by keyboard: raised fill and a 2 point accent border.
+
+## Group header
+
+A tile at 20, the agent's name at label size, and its session count in tertiary. No background.
+
+## Footer
+
+The last strip of a panel: a hairline above, 8 by 12 by 10 padding, caption size in tertiary. A hint on the left, keycaps with their meaning on the right.

@@ -21,6 +21,7 @@ Read the rest when the task touches it.
 | [product/notch.md](product/notch.md) | How does the notch behave in each mode? |
 | [product/design.md](product/design.md) | Which visual and interaction rules always hold? |
 | [product/glossary.md](product/glossary.md) | What does each domain word mean? |
+| [design/README.md](design/README.md) | What does each surface look like, and which values does it use? |
 | [architecture/overview.md](architecture/overview.md) | Which layer owns what, and how does data flow? |
 | [architecture/protocol.md](architecture/protocol.md) | How does an external adapter talk to Blossom? |
 | [architecture/plugins.md](architecture/plugins.md) | How does a WASM plugin talk to Blossom? |

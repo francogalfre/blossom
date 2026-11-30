@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <path id="shape" d="M50 53C41.5 47 34.5 33 39 21C41 15.5 46.5 18 50 18C53.5 18 59 15.5 61 21C65.5 33 58.5 47 50 53Z"/>
+  </defs>
+  <g fill="#E0489E" transform="rotate(36 50 50)">
+    <use href="#shape"/>
+    <use href="#shape" transform="rotate(72 50 50)"/>
+    <use href="#shape" transform="rotate(144 50 50)"/>
+    <use href="#shape" transform="rotate(216 50 50)"/>
+    <use href="#shape" transform="rotate(288 50 50)"/>
+  </g>
+</svg>
