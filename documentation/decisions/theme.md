@@ -14,4 +14,4 @@ Colors, type, spacing, sizes, radii and motion are tokens in `apps/macos/sources
 
 - The final design is applied in one folder.
 - A view that needs a new value adds a token first.
-- The current values are placeholders with no design intent.
+- The values are specified in `documentation/design/tokens.md`. Where the theme and that document disagree, the document is right.

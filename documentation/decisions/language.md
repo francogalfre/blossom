@@ -14,4 +14,3 @@ The app, the code, the documentation and the commits are in English. Every user-
 
 - Localization later is a translation task, not a refactor.
 - Text that comes from an adapter, such as an agent's name, is shown verbatim and is not a catalog string.
-- The catalog is empty today because the skeleton shows no text of its own.

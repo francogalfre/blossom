@@ -29,17 +29,17 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
 | 3. First real adapter | Connect one real agent | blocked: which agent | [adapter.md](adapter.md) |
-| 4. Visual design | Apply the final design through the theme | blocked: design | none yet |
-| 5. Settings and onboarding | Configure adapters without editing JSON | blocked: specification | none yet |
-| 6. Remaining modes | `hidden`, `live`, `toast`, panel peek and detail | blocked: specification | none yet |
-| 7. Command bar | Act on agents from the keyboard | blocked: specification | none yet |
+| 4. Visual design | Apply the approved design through the theme | ready | [design.md](design.md) |
+| 5. Settings and first launch | Configure adapters without editing JSON | ready, after phase 4 | [settings.md](settings.md) |
+| 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
+| 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
 | 8. Pipelines | Show CI/CD runs and stages | blocked: specification | none yet |
 | 9. Plugins | Extension points, host functions, discovery | blocked: specification | none yet |
 | 10. Distribution | Signing, notarization, Sparkle feed, Homebrew cask | blocked: accounts and keys | none yet |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
-| 12. Logos | Agents and plugins show their own logo | ready, after phase 2 | [logos.md](logos.md) |
+| 12. Logos | Agents and plugins show their own logo | ready, after phase 3 | [logos.md](logos.md) |
 
-Phases 1 and 2 can run in parallel. So can the core work of phase 3 once the agent is chosen.
+Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
 ## Picking a task
 
@@ -60,10 +60,8 @@ Only the owner answers these. Each one blocks the work named next to it.
 
 | Question | Blocks |
 |---|---|
-| What does the final visual design look like? | Phase 4, and the look of every new view |
 | Which agent gets the first real adapter? | Phase 3 |
 | May Blossom ship the logo of Codex and of the other products without a source? | Those products showing a logo instead of initials |
-| What do `live`, `toast`, peek and detail show, and when does the notch switch mode? | Phase 6 |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
 | Is the pointer entering the request panel enough to arm its keys, or should it take a dwell or a click? | Nothing; the request panel |
 | After an answer, the next request appears with the keys still armed, so a second press answers it. Should the keys pause or disarm when the shown request changes? | Nothing; the request panel |
@@ -72,11 +70,10 @@ Only the owner answers these. Each one blocks the work named next to it.
 | What gives way in the first strip of a panel when the notch is wide or the ear is full? | Nothing; every panel |
 | When a request arrives while another was put off, which one does the panel show? | Nothing; the request panel |
 | Should whether the request panel is open move into the core with the mode of phase 6, or earlier? | Phase 6 |
-| Should a session leave the ear by itself when it finishes, or only when dismissed? | When the app sends the dismiss intent |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | What are the plugin extension points and host functions? | Phase 9 |
-| Which bundle identifier, team and signing identity ship? `dev.blossom.macos` is used today. | Phase 10 |
+| Which team and signing identity ship? The bundle identifier is `dev.blossom.macos`. | Phase 10 |
 
 ## Known gaps
 
