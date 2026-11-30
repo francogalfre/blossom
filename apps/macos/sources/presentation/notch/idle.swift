@@ -2,10 +2,15 @@ import Bridge
 import SwiftUI
 
 struct IdleView: View {
-  let tiles: [Tile]
+  let ear: Ear
 
   var body: some View {
-    StackView(tiles: tiles)
-      .padding(.horizontal, ThemeSpacing.earEdge)
+    HStack(spacing: ThemeSpacing.earItem) {
+      StackView(tiles: ear.tiles)
+      if let badge = ear.badge {
+        BadgeView(badge: badge)
+      }
+    }
+    .padding(.horizontal, ThemeSpacing.earEdge)
   }
 }

@@ -12,7 +12,7 @@ public struct ShellView: View {
     HStack(spacing: 0) {
       Color.clear.frame(width: model.notchSize.width)
       if !model.ear.tiles.isEmpty {
-        IdleView(tiles: model.ear.tiles)
+        IdleView(ear: model.ear)
       }
     }
     .frame(height: model.notchSize.height)

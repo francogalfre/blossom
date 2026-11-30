@@ -24,7 +24,7 @@ A mode marked "not specified" needs a specification from the owner before anyone
 - **Badge.** One small badge shows the most urgent state among everything tracked: amber when an agent needs you, red when one failed, green when one is done. No badge when everything is simply working.
 - **Order of urgency.** Needs you, then failed, then done.
 
-Built so far: the ear and its tiles. Not built: the badge, `+N`, logos, and following the screen when displays change. The core already computes the badge and the overflow count.
+Built so far: the ear, its tiles and the badge. Not built: `+N`, logos, and following the screen when displays change. The core already computes the overflow count.
 
 ## Screens
 

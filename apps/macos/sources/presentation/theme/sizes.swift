@@ -5,4 +5,5 @@ public enum ThemeSizes {
   public static let earAllowance: CGFloat = 96
   static let tile: CGFloat = 20
   static let tileBorder: CGFloat = 1.5
+  static let badge: CGFloat = 8
 }

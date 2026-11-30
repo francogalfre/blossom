@@ -1,7 +1,15 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-
+    "An agent failed" : {
+      "extractionState" : "manual"
+    },
+    "An agent is done" : {
+      "extractionState" : "manual"
+    },
+    "An agent needs you" : {
+      "extractionState" : "manual"
+    }
   },
   "version" : "1.0"
 }
