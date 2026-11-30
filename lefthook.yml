@@ -1,0 +1,28 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: naming
+      run: bun scripts/naming.ts {staged_files}
+
+    - name: biome
+      exclude: [".claude/skills/**"]
+      glob: "*.{ts,json}"
+      run: bunx biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+
+    - name: rustfmt
+      exclude: [".claude/skills/**"]
+      glob: "*.rs"
+      run: rustfmt --edition 2024 {staged_files}
+      stage_fixed: true
+
+    - name: swift
+      exclude: [".claude/skills/**"]
+      glob: "*.swift"
+      run: xcrun swift-format format --in-place {staged_files} && xcrun swift-format lint --strict {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: bunx --bun commitlint --edit {1}
