@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/bridge",
+  "private": true,
+  "scripts": {
+    "generate": "sh bindings.sh",
+    "build": "sh xcframework.sh",
+    "lint": "cargo clippy --package blossom-bridge --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-bridge",
+    "test": "cargo test --package blossom-bridge"
+  },
+  "dependencies": {
+    "@blossom/application": "workspace:*",
+    "@blossom/domain": "workspace:*",
+    "@blossom/infrastructure": "workspace:*"
+  }
+}

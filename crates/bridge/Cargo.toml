@@ -1,0 +1,22 @@
+[package]
+name = "blossom-bridge"
+description = "UniFFI facade that exposes the Blossom core to native apps."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["lib", "staticlib"]
+
+[[bin]]
+name = "bindgen"
+path = "src/bindgen.rs"
+
+[dependencies]
+blossom-application.workspace = true
+blossom-domain.workspace = true
+blossom-infrastructure.workspace = true
+thiserror.workspace = true
+uniffi = { workspace = true, features = ["cli"] }
