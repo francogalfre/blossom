@@ -1,0 +1,19 @@
+use std::path::Path;
+
+use thiserror::Error;
+
+pub trait PluginHost {
+    fn load(&self, module: &Path) -> Result<PluginDescription, PluginError>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginDescription {
+    pub display_name: String,
+}
+
+#[derive(Debug, Error)]
+#[error("could not load plugin `{module}`: {reason}")]
+pub struct PluginError {
+    pub module: String,
+    pub reason: String,
+}

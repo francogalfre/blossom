@@ -1,0 +1,13 @@
+{
+  "name": "@blossom/application",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-application",
+    "lint": "cargo clippy --package blossom-application --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-application",
+    "test": "cargo test --package blossom-application"
+  },
+  "dependencies": {
+    "@blossom/domain": "workspace:*"
+  }
+}

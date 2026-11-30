@@ -1,0 +1,12 @@
+[package]
+name = "blossom-application"
+description = "Use cases, state reducer and ports of Blossom."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+blossom-domain.workspace = true
+thiserror.workspace = true
