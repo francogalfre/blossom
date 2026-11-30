@@ -1,0 +1,117 @@
+{
+  "version": 2,
+  "skills": {
+    "codebase-design": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "installMode": "copy"
+    },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "ac7f5e4da794edf7939deeef09bce56c3e5d24de32d63c04eea2b8adb8b05880",
+      "installMode": "copy"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "commit": "281623211e5a315d8c60dc08bf5cd911c1d8fd46",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "installMode": "copy"
+    },
+    "git-guardrails-claude-code": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/misc/git-guardrails-claude-code/SKILL.md",
+      "computedHash": "7aa92e9d469c6cd0b24ed8accb2e4be681c44c1524d71604c06b4055b7b56482",
+      "installMode": "copy"
+    },
+    "macos-app-design": {
+      "source": "petekp/agent-skills",
+      "commit": "0f90f074fd018ffbd7fab9d96d65fee23d44295d",
+      "sourceType": "github",
+      "skillPath": "skills/macos-app-design/SKILL.md",
+      "computedHash": "a2fa7fad9056d1f5f2b8b76e48018d75637b1f455ffb7ae1a7d9bb5992afd993",
+      "installMode": "copy"
+    },
+    "macos-auto-update": {
+      "source": "fayazara/macos-app-skills",
+      "commit": "a60365ae85bfc3d1f2f8b260b080d77bfb2f3ec0",
+      "sourceType": "github",
+      "skillPath": "auto-update/SKILL.md",
+      "computedHash": "51cb90c73ede6235b403dfa70335f8fd25bb39af51f01705032515ca09d79b20",
+      "installMode": "copy"
+    },
+    "macos-build": {
+      "source": "fayazara/macos-app-skills",
+      "commit": "a60365ae85bfc3d1f2f8b260b080d77bfb2f3ec0",
+      "sourceType": "github",
+      "skillPath": "build/SKILL.md",
+      "computedHash": "c6d892ea4d16cd0a1627c4f2c816535eecda2b9493b635e03c12d562ff6fbec1",
+      "installMode": "copy"
+    },
+    "macos-design-guidelines": {
+      "source": "ehmo/platform-design-skills",
+      "commit": "38dad6e1e3c7f0c430a87903b3237f52922e0f4c",
+      "sourceType": "github",
+      "skillPath": "skills/macos/SKILL.md",
+      "computedHash": "d5ad3e4541b2810e3ce01c85ed442bcb9458d585c46293b273fd03d616c91abc",
+      "installMode": "copy"
+    },
+    "macos-notch-ui": {
+      "source": "fayazara/macos-app-skills",
+      "commit": "a60365ae85bfc3d1f2f8b260b080d77bfb2f3ec0",
+      "sourceType": "github",
+      "skillPath": "notch-ui/SKILL.md",
+      "computedHash": "851bc1a6e7377401367ea5aaa37fb3a90e537462ad820b810ebd841ab052c300",
+      "installMode": "copy"
+    },
+    "macos-release": {
+      "source": "fayazara/macos-app-skills",
+      "commit": "a60365ae85bfc3d1f2f8b260b080d77bfb2f3ec0",
+      "sourceType": "github",
+      "skillPath": "release/SKILL.md",
+      "computedHash": "4e0af08a3eb7c6efcf8c95b5248e25e14f0d3f27182ee6bb9fa86f715c13b0e2",
+      "installMode": "copy"
+    },
+    "macos-settings-ui": {
+      "source": "fayazara/macos-app-skills",
+      "commit": "a60365ae85bfc3d1f2f8b260b080d77bfb2f3ec0",
+      "sourceType": "github",
+      "skillPath": "settings-ui/SKILL.md",
+      "computedHash": "f031591aba4764458767c42d44848243636fcd81960c6ff027f4a065810cf1c7",
+      "installMode": "copy"
+    },
+    "rust-skills": {
+      "source": "leonardomso/rust-skills",
+      "commit": "0e94a9e517cb2539bfd30694f5d785f610c27374",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "eb4cf75480d31d48bd1ff4f4ac7d9eabe19b50e294d3166fc558b9d8adf526c4",
+      "installMode": "copy"
+    },
+    "swiftui-ui-patterns": {
+      "source": "Dimillian/Skills",
+      "commit": "05ba982bfeb0d77d3c97d4542b0ee15034d05f84",
+      "sourceType": "github",
+      "skillPath": "swiftui-ui-patterns/SKILL.md",
+      "computedHash": "e23fe9ebf7353b70408a9582c90b7bb2eb8ccdf1ed53e704aff00af45add9986",
+      "installMode": "copy"
+    },
+    "turborepo": {
+      "source": "vercel/turborepo",
+      "commit": "fce8bbdb65868e683f9e2970039cd7500fd86e63",
+      "sourceType": "github",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "installMode": "copy"
+    }
+  }
+}
