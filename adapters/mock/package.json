@@ -1,0 +1,11 @@
+{
+  "name": "@blossom/mock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  }
+}
