@@ -1,5 +1,5 @@
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::request::Request;
+use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 
 use crate::intent::Intent;
@@ -13,5 +13,6 @@ pub enum Event {
         status: SessionStatus,
     },
     RequestRaised(Request),
+    RequestWithdrawn(RequestIdentifier),
     IntentReceived(Intent),
 }

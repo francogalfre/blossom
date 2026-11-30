@@ -105,7 +105,18 @@ The host keeps the request pending until the user resolves it with one of the op
 
 The host gives every request an identifier of its own and matches the answer to the adapter and the `id` the request arrived with. `toolCallId` only has to mean something to the adapter: two pending requests may carry the same one.
 
-The other outcome ACP defines, `{ "outcome": { "outcome": "cancelled" } }`, is part of the contract and an adapter must accept it, but the host does not send it yet. A request for a session the adapter never announced, and a request that stops being pending for any other reason, such as its session being dismissed, get no response.
+A request that stops being pending without the user resolving it gets the other outcome ACP defines, which an adapter must accept:
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
+```
+
+The host sends it in two cases:
+
+- The request names a session the host does not know: one the adapter never announced, or one the user already dismissed. The host answers at once and the request is never pending.
+- The user dismisses the session while the request is pending.
+
+So a request the host could read gets exactly one response for as long as its adapter is there to read it. A request the host cannot read is skipped like any other message it does not know. When the standard output of the adapter ends, or when the host drops the adapter, the host drops the requests of that adapter that were still pending and sends nothing.
 
 ## JSON Schema
 

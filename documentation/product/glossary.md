@@ -39,6 +39,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Event** | Anything that can change the notch state. |
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
+| **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
+| **Withdrawn** | Said of a pending request the host drops because its adapter is gone. Nobody is answered. |
 | **Projection** | A view of the state shaped for rendering. The ear and the pending requests are projections. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |

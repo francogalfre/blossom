@@ -39,7 +39,11 @@ Views do not receive the whole state. The application projects it into a shape m
 
 `Notch` owns the state behind a lock. `Notch::start` loads the configuration and launches every adapter; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
 
-`send` passes an intent through the reducer. When the reducer resolved a request, the notch tells the adapter host to answer it. It decides that while the state is locked and calls the host after releasing the lock, so nothing is written to an adapter while the state is held.
+`send` passes an intent through the reducer, the same way the events of an adapter go.
+
+A request that entered the notch state, or that an event raised, is never dropped silently. After every event, wherever it came from, a pure function next to the reducer, `outcomes`, compares the requests that were pending before, the event, and the state after it. Each request that was pending or that the event raised, and is not pending any more, gets one outcome: the selected option when an intent resolved it, cancelled in every other case, such as a dismissed session or a request for a session the notch does not know. The notch derives the outcomes while the state is locked and tells the adapter host to answer each one after releasing the lock, so nothing is written to an adapter while the state is held.
+
+When an adapter goes away, because its output ended or because the host dropped it, the adapter host forgets where its requests came from and then raises an event that withdraws each one that was still pending, so the notch drops them. A withdrawn request gets the cancelled outcome like any other, and the adapter host ignores it because it already forgot that request: nothing is written. The sessions of that adapter stay.
 
 ### Ports
 
@@ -48,6 +52,8 @@ The application declares what it needs as traits in `crates/application/src/port
 ### Concurrency
 
 The core has no async runtime. The adapter host uses one operating system thread per adapter to read its output. Add a runtime only when blocking threads stop being enough, and record that decision.
+
+The core writes to the standard input of adapters, and a write to an adapter that just exited raises `SIGPIPE`, which terminates a process by default. A Rust program ignores that signal at startup, but the core is a static library inside a native app and gets no such startup. So an app that embeds the core ignores `SIGPIPE`, where the system has it, before it starts the core; the macOS app does it first thing in `main.swift`. The write then fails with an error, which the adapter host ignores. Adapters still start with the default behavior: the standard library restores it in the processes it spawns.
 
 ## The bridge
 
@@ -80,7 +86,7 @@ Four targets, declared in `apps/macos/project.yml`:
 5. The reducer produces the next state; observers are called with it.
 6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
 7. The composition root assigns the ear of each snapshot to the model, and the views render it.
-8. User intents travel back through `Core.send(intent:)` into the reducer. An intent that resolves a request also makes the adapter host write the answer to the adapter that asked.
+8. User intents travel back through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
 
 ## Composition roots
 

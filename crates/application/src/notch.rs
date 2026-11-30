@@ -1,9 +1,11 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use blossom_domain::request::RequestIdentifier;
 use thiserror::Error;
 
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::outcome::{Outcome, outcomes};
 use crate::ports::{AdapterError, AdapterHost, ConfigurationStore, StorageError};
 use crate::reducer::reduce;
 use crate::state::NotchState;
@@ -42,9 +44,11 @@ impl Notch {
 
         for command in &configuration.adapters {
             let shared = Arc::clone(&notch.shared);
-            notch
-                .adapter_host
-                .launch(command, Arc::new(move |event| lock(&shared).apply(event)))?;
+            let adapter_host = Arc::clone(&notch.adapter_host);
+            notch.adapter_host.launch(
+                command,
+                Arc::new(move |event| handle(&shared, adapter_host.as_ref(), event)),
+            )?;
         }
         Ok(notch)
     }
@@ -56,34 +60,29 @@ impl Notch {
     }
 
     pub fn send(&self, intent: Intent) {
-        let Intent::ResolveRequest {
-            request_identifier,
-            option_identifier,
-        } = intent.clone()
-        else {
-            lock(&self.shared).apply(Event::IntentReceived(intent));
-            return;
-        };
-
-        let was_resolved = {
-            let mut shared = lock(&self.shared);
-            let was_pending = shared.state.is_pending(&request_identifier);
-            shared.apply(Event::IntentReceived(intent));
-            was_pending && !shared.state.is_pending(&request_identifier)
-        };
-        if was_resolved {
-            self.adapter_host
-                .answer(&request_identifier, &option_identifier);
-        }
+        handle(
+            &self.shared,
+            self.adapter_host.as_ref(),
+            Event::IntentReceived(intent),
+        );
     }
 }
 
 impl Shared {
-    fn apply(&mut self, event: Event) {
-        self.state = reduce(std::mem::take(&mut self.state), event);
+    fn apply(&mut self, event: Event) -> Vec<(RequestIdentifier, Outcome)> {
+        let previously_pending = self.state.requests.clone();
+        self.state = reduce(std::mem::take(&mut self.state), event.clone());
         for observer in &self.observers {
             observer(&self.state);
         }
+        outcomes(&previously_pending, &event, &self.state)
+    }
+}
+
+fn handle(shared: &Mutex<Shared>, adapter_host: &dyn AdapterHost, event: Event) {
+    let outcomes = lock(shared).apply(event);
+    for (request_identifier, outcome) in outcomes {
+        adapter_host.answer(&request_identifier, &outcome);
     }
 }
 
@@ -98,7 +97,7 @@ mod tests {
     use blossom_domain::agent::AgentIdentifier;
     use blossom_domain::request::{
         PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
-        Request, RequestIdentifier, RequestKind,
+        Request, RequestKind,
     };
     use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 
@@ -106,7 +105,7 @@ mod tests {
     use crate::configuration::{AdapterCommand, Configuration};
     use crate::ports::EventSink;
 
-    type Answer = (RequestIdentifier, PermissionOptionIdentifier);
+    type Answer = (RequestIdentifier, Outcome);
 
     struct SingleAdapterStore;
 
@@ -134,28 +133,17 @@ mod tests {
             Ok(())
         }
 
-        fn answer(
-            &self,
-            request_identifier: &RequestIdentifier,
-            option_identifier: &PermissionOptionIdentifier,
-        ) {
+        fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
             self.answers
                 .lock()
                 .unwrap()
-                .push((request_identifier.clone(), option_identifier.clone()));
+                .push((request_identifier.clone(), outcome.clone()));
         }
     }
 
     #[test]
     fn resolving_a_request_answers_the_adapter_host() {
-        let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(&SingleAdapterStore, host.clone()).unwrap();
-        let sink = host.sink.lock().unwrap().clone().unwrap();
-        sink(Event::SessionStarted(Session {
-            identifier: SessionIdentifier("session".to_owned()),
-            agent_identifier: AgentIdentifier("agent".to_owned()),
-            status: SessionStatus::Working,
-        }));
+        let (notch, host, sink) = notch_with_a_session();
         sink(Event::RequestRaised(request("tests")));
         sink(Event::RequestRaised(request("deploy")));
 
@@ -164,13 +152,45 @@ mod tests {
         assert!(host.answers.lock().unwrap().is_empty());
 
         notch.send(resolve("tests", "allow"));
-        assert_eq!(*host.answers.lock().unwrap(), [answer("tests")]);
+        assert_eq!(*host.answers.lock().unwrap(), [selected("tests")]);
 
         notch.send(resolve("deploy", "allow"));
         assert_eq!(
             *host.answers.lock().unwrap(),
-            [answer("tests"), answer("deploy")]
+            [selected("tests"), selected("deploy")]
         );
+    }
+
+    #[test]
+    fn a_request_without_a_session_is_cancelled() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::RequestRaised(request("tests")));
+        sink(Event::SessionUpdated {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            status: SessionStatus::Failed,
+        });
+        assert!(host.answers.lock().unwrap().is_empty());
+
+        notch.send(Intent::DismissFinishedSessions);
+        assert_eq!(*host.answers.lock().unwrap(), [cancelled("tests")]);
+
+        sink(Event::RequestRaised(request("deploy")));
+        assert_eq!(
+            *host.answers.lock().unwrap(),
+            [cancelled("tests"), cancelled("deploy")]
+        );
+    }
+
+    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, EventSink) {
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(&SingleAdapterStore, host.clone()).unwrap();
+        let sink = host.sink.lock().unwrap().clone().unwrap();
+        sink(Event::SessionStarted(Session {
+            identifier: SessionIdentifier("session".to_owned()),
+            agent_identifier: AgentIdentifier("agent".to_owned()),
+            status: SessionStatus::Working,
+        }));
+        (notch, host, sink)
     }
 
     fn request(identifier: &str) -> Request {
@@ -195,10 +215,17 @@ mod tests {
         }
     }
 
-    fn answer(request_identifier: &str) -> Answer {
+    fn selected(request_identifier: &str) -> Answer {
         (
             RequestIdentifier(request_identifier.to_owned()),
-            PermissionOptionIdentifier("allow".to_owned()),
+            Outcome::Selected(PermissionOptionIdentifier("allow".to_owned())),
+        )
+    }
+
+    fn cancelled(request_identifier: &str) -> Answer {
+        (
+            RequestIdentifier(request_identifier.to_owned()),
+            Outcome::Cancelled,
         )
     }
 }

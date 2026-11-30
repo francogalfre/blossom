@@ -48,4 +48,6 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **An adapter keeps running after Blossom quits.** It must exit when its standard input closes. The TypeScript SDK does this; an adapter in another language has to.
 
+**The app quits by itself when an adapter exits.** A write to a closed pipe raises `SIGPIPE`, which terminates the process by default. The core is a static library, so nothing ignores that signal for it the way the startup of a Rust program would. `main.swift` ignores it before anything else runs. Keep that line first.
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

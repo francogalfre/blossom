@@ -41,6 +41,11 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
                 state.requests.push(request);
             }
         }
+        Event::RequestWithdrawn(request_identifier) => {
+            state
+                .requests
+                .retain(|request| request.identifier != request_identifier);
+        }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             state
                 .sessions
@@ -75,6 +80,7 @@ mod tests {
     use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 
     use super::*;
+    use crate::outcome::{Outcome, outcomes};
     use crate::state::{Ear, PendingRequest};
 
     #[test]
@@ -110,18 +116,20 @@ mod tests {
     }
 
     #[test]
-    fn a_request_from_an_unknown_session_is_ignored() {
+    fn a_request_from_an_unknown_session_is_cancelled() {
         let working = apply([
             Event::AgentAnnounced(agent("aurora")),
             Event::SessionStarted(session("first", "aurora")),
         ]);
+        let raised = Event::RequestRaised(request("tests", "unknown"));
 
-        let unchanged = reduce(
-            working.clone(),
-            Event::RequestRaised(request("tests", "unknown")),
-        );
+        let unchanged = reduce(working.clone(), raised.clone());
 
         assert_eq!(unchanged, working);
+        assert_eq!(
+            outcomes(&working.requests, &raised, &unchanged),
+            [cancelled("tests")]
+        );
     }
 
     #[test]
@@ -143,6 +151,51 @@ mod tests {
     }
 
     #[test]
+    fn dismissing_a_finished_session_cancels_its_request() {
+        let waiting = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+            Event::RequestRaised(request("deploy", "second")),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Failed,
+            },
+        ]);
+        let dismissal = Event::IntentReceived(Intent::DismissFinishedSessions);
+
+        let dismissed = reduce(waiting.clone(), dismissal.clone());
+
+        assert_eq!(dismissed.requests, [request("deploy", "second")]);
+        assert_eq!(
+            outcomes(&waiting.requests, &dismissal, &dismissed),
+            [cancelled("tests")]
+        );
+    }
+
+    #[test]
+    fn a_withdrawn_request_leaves_the_state() {
+        let waiting = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+            Event::RequestRaised(request("deploy", "first")),
+        ]);
+
+        let withdrawal = Event::RequestWithdrawn(RequestIdentifier("tests".to_owned()));
+
+        let withdrawn = reduce(waiting.clone(), withdrawal.clone());
+
+        assert_eq!(withdrawn.requests, [request("deploy", "first")]);
+        assert_eq!(withdrawn.sessions, [session("first", "aurora")]);
+        assert_eq!(
+            outcomes(&waiting.requests, &withdrawal, &withdrawn),
+            [cancelled("tests")]
+        );
+    }
+
+    #[test]
     fn resolving_a_request_takes_an_option_the_agent_offered() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
@@ -152,13 +205,23 @@ mod tests {
         ]);
 
         for ignored in [resolve("tests", "postpone"), resolve("unknown", "allow")] {
-            let unchanged = reduce(waiting.clone(), Event::IntentReceived(ignored));
+            let ignored = Event::IntentReceived(ignored);
+            let unchanged = reduce(waiting.clone(), ignored.clone());
             assert_eq!(unchanged, waiting);
+            assert!(outcomes(&waiting.requests, &ignored, &unchanged).is_empty());
         }
 
-        let resolved = reduce(waiting, Event::IntentReceived(resolve("tests", "allow")));
+        let resolution = Event::IntentReceived(resolve("tests", "allow"));
+        let resolved = reduce(waiting.clone(), resolution.clone());
         assert_eq!(resolved.requests, [request("deploy", "first")]);
         assert_eq!(Ear::from(&resolved).priority, Priority::NeedsYou);
+        assert_eq!(
+            outcomes(&waiting.requests, &resolution, &resolved),
+            [(
+                RequestIdentifier("tests".to_owned()),
+                Outcome::Selected(PermissionOptionIdentifier("allow".to_owned()))
+            )]
+        );
 
         let settled = reduce(resolved, Event::IntentReceived(resolve("deploy", "allow")));
         assert!(settled.requests.is_empty());
@@ -238,5 +301,12 @@ mod tests {
             request_identifier: RequestIdentifier(request_identifier.to_owned()),
             option_identifier: PermissionOptionIdentifier(option_identifier.to_owned()),
         }
+    }
+
+    fn cancelled(request_identifier: &str) -> (RequestIdentifier, Outcome) {
+        (
+            RequestIdentifier(request_identifier.to_owned()),
+            Outcome::Cancelled,
+        )
     }
 }

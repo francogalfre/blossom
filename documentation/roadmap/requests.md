@@ -6,7 +6,7 @@ The user answers a permission request in Blossom, and the agent continues.
 
 ## Scope
 
-The round trip for permission requests: adapter to core to app and back. The core half is fully specified: its answer path is done and the cancelled outcome can start now. The interface half needs the owner's design of the request panel.
+The round trip for permission requests: adapter to core to app and back. The core half is done: the answer path and the cancelled outcome. The interface half needs the owner's design of the request panel.
 
 ## Out of scope
 
@@ -25,8 +25,13 @@ Done. Before it, the host recorded a permission request and never answered, and 
 
 ### Cancelled outcome
 
-- Layers: application, infrastructure.
+Done. Before it, a request that stopped being pending without the user resolving it was dropped silently, and the adapter waited forever.
+
+- Layers: application, infrastructure, macOS app.
 - When a session is dismissed or its adapter goes away while a request is pending, the host answers `cancelled`, as ACP defines it.
+- The adapter host port answers with an outcome, the selected option or cancelled. A pure function next to the reducer derives one outcome for every request that stops being pending, whatever the event, so a request whose session is dismissed and a request for a session the host does not know are both answered `cancelled`.
+- For an adapter that is gone nothing can be written, so the host only drops its pending requests: the infrastructure host raises an event that withdraws each one, and the reducer removes it. The sessions of that adapter stay; that is a known gap in [README.md](README.md).
+- The app ignores `SIGPIPE`, so a write to an adapter that just exited fails instead of terminating Blossom.
 - Done when: a reducer test covers it and no request stays pending for a session that no longer exists.
 
 ### Request panel

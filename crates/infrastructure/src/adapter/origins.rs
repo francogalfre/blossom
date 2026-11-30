@@ -38,8 +38,10 @@ impl Origins {
         self.by_request.remove(request_identifier)
     }
 
-    pub(super) fn forget(&mut self, connection: &Arc<Connection>) {
+    pub(super) fn forget(&mut self, connection: &Arc<Connection>) -> Vec<RequestIdentifier> {
         self.by_request
-            .retain(|_, origin| !Arc::ptr_eq(&origin.connection, connection));
+            .extract_if(|_, origin| Arc::ptr_eq(&origin.connection, connection))
+            .map(|(request_identifier, _)| request_identifier)
+            .collect()
     }
 }

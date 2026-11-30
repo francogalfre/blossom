@@ -4,8 +4,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 use blossom_application::configuration::AdapterCommand;
+use blossom_application::event::Event;
+use blossom_application::outcome::Outcome;
 use blossom_application::ports::{AdapterError, AdapterHost, EventSink};
-use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
+use blossom_domain::request::RequestIdentifier;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::envelope::{JsonRpcVersion, Request, Response};
 use blossom_protocol::initialize::InitializeParameters;
@@ -47,7 +49,10 @@ impl AdapterHost for StdioAdapterHost {
         let origins = Arc::clone(&self.origins);
         thread::spawn(move || {
             forward_events(BufReader::new(output), &connection, &origins, &sink);
-            lock(&origins).forget(&connection);
+            let withdrawn = lock(&origins).forget(&connection);
+            withdrawn
+                .into_iter()
+                .for_each(|request_identifier| sink(Event::RequestWithdrawn(request_identifier)));
             drop(connection);
             let _ = process.kill();
             let _ = process.wait();
@@ -55,11 +60,7 @@ impl AdapterHost for StdioAdapterHost {
         Ok(())
     }
 
-    fn answer(
-        &self,
-        request_identifier: &RequestIdentifier,
-        option_identifier: &PermissionOptionIdentifier,
-    ) {
+    fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
         let Some(origin) = lock(&self.origins).take(request_identifier) else {
             return;
         };
@@ -67,8 +68,11 @@ impl AdapterHost for StdioAdapterHost {
             jsonrpc: JsonRpcVersion::Two,
             id: origin.wire_identifier,
             result: PermissionResult {
-                outcome: PermissionOutcome::Selected {
-                    option_identifier: option_identifier.0.clone(),
+                outcome: match outcome {
+                    Outcome::Selected(option_identifier) => PermissionOutcome::Selected {
+                        option_identifier: option_identifier.0.clone(),
+                    },
+                    Outcome::Cancelled => PermissionOutcome::Cancelled,
                 },
             },
         });
@@ -111,10 +115,10 @@ fn lock(origins: &Mutex<Origins>) -> MutexGuard<'_, Origins> {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
-    use std::sync::mpsc::{self, Receiver};
+    use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
     use std::time::Duration;
 
-    use blossom_application::event::Event;
+    use blossom_domain::request::PermissionOptionIdentifier;
     use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
     use super::*;
@@ -128,7 +132,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":7,"method":"session/request_permission","pa
 printf '%s\n' '{"jsonrpc":"2.0","id":8,"method":"session/request_permission","params":{"sessionId":"second","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"}]}}'
 read -r answer
 case "$answer" in
-  *'"id":7'*'"optionId":"allow"'*) status=completed ;;
+  *'"id":7'*"$1"*) status=completed ;;
   *) status=failed ;;
 esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
@@ -137,10 +141,58 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     #[test]
     fn an_answer_reaches_the_request_it_resolves() {
         let host = StdioAdapterHost::default();
+        let (events, [first, second]) = launch(&host, r#""outcome":"selected","optionId":"allow""#);
+        assert_ne!(first, second);
+
+        host.answer(
+            &first,
+            &Outcome::Selected(PermissionOptionIdentifier("allow".to_owned())),
+        );
+
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+    }
+
+    #[test]
+    fn a_cancellation_reaches_the_request_it_cancels() {
+        let host = StdioAdapterHost::default();
+        let (events, [first, _]) = launch(&host, r#""outcome":"cancelled""#);
+
+        host.answer(&first, &Outcome::Cancelled);
+
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+    }
+
+    #[test]
+    fn a_request_still_pending_is_withdrawn_when_its_adapter_exits() {
+        let host = StdioAdapterHost::default();
+        let (events, [answered, pending]) = launch(&host, r#""outcome":"cancelled""#);
+
+        host.answer(&answered, &Outcome::Cancelled);
+
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(Event::RequestWithdrawn(pending))
+        );
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Err(RecvTimeoutError::Disconnected)
+        );
+    }
+
+    fn launch(
+        host: &StdioAdapterHost,
+        expected_answer: &str,
+    ) -> (Receiver<Event>, [RequestIdentifier; 2]) {
         let (sender, events) = mpsc::channel();
         let command = AdapterCommand {
             program: "sh".to_owned(),
-            arguments: vec!["-c".to_owned(), FAKE_ADAPTER.to_owned()],
+            arguments: vec![
+                "-c".to_owned(),
+                FAKE_ADAPTER.to_owned(),
+                "adapter".to_owned(),
+                expected_answer.to_owned(),
+            ],
             working_directory: PathBuf::from("."),
         };
         host.launch(
@@ -150,20 +202,8 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             }),
         )
         .unwrap();
-
-        let first = raised_request(&events);
-        let second = raised_request(&events);
-        assert_ne!(first, second);
-
-        host.answer(&first, &PermissionOptionIdentifier("allow".to_owned()));
-
-        assert_eq!(
-            events.recv_timeout(PATIENCE),
-            Ok(Event::SessionUpdated {
-                session_identifier: SessionIdentifier("first".to_owned()),
-                status: SessionStatus::Completed,
-            })
-        );
+        let raised = [raised_request(&events), raised_request(&events)];
+        (events, raised)
     }
 
     fn raised_request(events: &Receiver<Event>) -> RequestIdentifier {
@@ -171,5 +211,12 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             panic!("the fake adapter raised no request");
         };
         request.identifier
+    }
+
+    fn confirmation() -> Event {
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            status: SessionStatus::Completed,
+        }
     }
 }
