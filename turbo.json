@@ -1,0 +1,57 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  "globalDependencies": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "biome.json",
+    "tsconfig.json"
+  ],
+  "tasks": {
+    "bootstrap": {
+      "cache": false
+    },
+    "generate": {
+      "dependsOn": ["^generate"],
+      "outputs": ["generated/**"]
+    },
+    "build": {
+      "dependsOn": ["generate", "^build"],
+      "outputs": ["declarations/**"]
+    },
+    "lint": {},
+    "format": {
+      "cache": false
+    },
+    "test": {},
+    "dev": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true
+    },
+    "@blossom/scripts#lint": {
+      "cache": false
+    },
+    "@blossom/bridge#generate": {
+      "outputs": ["generated/swift/**", "generated/headers/**"]
+    },
+    "@blossom/bridge#build": {
+      "dependsOn": ["@blossom/bridge#generate"],
+      "outputs": ["generated/core.xcframework/**"]
+    },
+    "@blossom/macos#generate": {
+      "dependsOn": ["@blossom/bridge#generate"],
+      "outputs": ["blossom.xcodeproj/**", "generated/**"]
+    },
+    "@blossom/macos#build": {
+      "dependsOn": ["@blossom/macos#generate", "@blossom/bridge#build"],
+      "outputs": ["build/Build/Products/**"]
+    },
+    "@blossom/macos#lint": {
+      "dependsOn": ["@blossom/macos#build"]
+    },
+    "@blossom/macos#test": {
+      "dependsOn": ["@blossom/macos#generate", "@blossom/bridge#build"]
+    }
+  }
+}

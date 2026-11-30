@@ -1,0 +1,9 @@
+{
+  "name": "@blossom/scripts",
+  "private": true,
+  "scripts": {
+    "bootstrap": "sh bootstrap.sh",
+    "lint": "bun naming.ts && biome check .. && knip --directory .. && tsc",
+    "format": "biome check --write .."
+  }
+}
