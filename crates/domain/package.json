@@ -1,0 +1,10 @@
+{
+  "name": "@blossom/domain",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-domain",
+    "lint": "cargo clippy --package blossom-domain --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-domain",
+    "test": "cargo test --package blossom-domain"
+  }
+}
