@@ -7,6 +7,9 @@ struct IdleView: View {
   var body: some View {
     HStack(spacing: ThemeSpacing.earItem) {
       StackView(tiles: ear.tiles)
+      if ear.overflowCount > 0 {
+        OverflowView(count: Int(ear.overflowCount))
+      }
       if let badge = ear.badge {
         BadgeView(badge: badge)
       }

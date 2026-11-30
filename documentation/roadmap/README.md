@@ -13,9 +13,9 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Protocol | `initialize`, `session/started`, `session/update`, `session/request_permission`, JSON Schema | Questions, agent logos, error responses |
 | Infrastructure | Adapter host over stdio, configuration file, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send; bindings and xcframework | More FFI records as the state grows |
-| macOS app | Non-activating panel on the measured or virtual notch, agent tiles, badge | `+N`, logos, every other mode, settings |
+| macOS app | Non-activating panel on the measured or virtual notch, agent tiles, badge, `+N` | Logos, every other mode, settings |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
-| Adapters | Mock with two agents | Any real agent |
+| Adapters | Mock with two agents, or five with `overflow.json` | Any real agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
 The one intent, `DismissFinishedSessions`, is handled by the core and not yet sent by the app.

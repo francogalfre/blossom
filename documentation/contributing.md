@@ -13,6 +13,12 @@ Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rust
 
 `bun run dev` runs the app with the mock adapter.
 
+The mock announces two agents. To see the ear overflow, build and then run the app with the five-agent configuration from the repository root:
+
+```sh
+BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).

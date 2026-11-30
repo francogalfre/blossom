@@ -1,19 +1,51 @@
-import { type Host, serve } from "@blossom/adapter";
+import { type AgentManifest, type Host, serve } from "@blossom/adapter";
 
 const completionDelayMilliseconds = 4_000;
 const permissionDelayMilliseconds = 8_000;
+const defaultAgentCount = 2;
+
+const agents: AgentManifest[] = [
+  {
+    agentId: "aurora",
+    displayName: "Aurora Code",
+    colors: { background: "#d97757", foreground: "#ffffff" },
+  },
+  {
+    agentId: "borealis",
+    displayName: "Borealis",
+    colors: { background: "#10a37f", foreground: "#ffffff" },
+  },
+  {
+    agentId: "cirrus",
+    displayName: "Cirrus",
+    colors: { background: "#4285f4", foreground: "#ffffff" },
+  },
+  {
+    agentId: "dorado",
+    displayName: "Dorado",
+    colors: { background: "#f5c518", foreground: "#000000" },
+  },
+  {
+    agentId: "equinox",
+    displayName: "Equinox",
+    colors: { background: "#7c3aed", foreground: "#ffffff" },
+  },
+];
+
+const announcedAgents = agents.slice(0, Number(process.argv[2] ?? defaultAgentCount));
 
 function play(host: Host): void {
-  host.startSession({ sessionId: "aurora-refactor", agentId: "aurora" });
-  host.startSession({ sessionId: "borealis-tests", agentId: "borealis" });
+  for (const agent of announcedAgents) {
+    host.startSession({ sessionId: `${agent.agentId}-session`, agentId: agent.agentId });
+  }
 
   setTimeout(() => {
-    host.updateSession("aurora-refactor", "completed");
+    host.updateSession("aurora-session", "completed");
   }, completionDelayMilliseconds);
 
   setTimeout(() => {
     void host.requestPermission({
-      sessionId: "borealis-tests",
+      sessionId: "borealis-session",
       toolCall: {
         toolCallId: "borealis-tests-run",
         title: "Run the test suite",
@@ -26,21 +58,4 @@ function play(host: Host): void {
   }, permissionDelayMilliseconds);
 }
 
-await serve(
-  {
-    displayName: "Mock",
-    agents: [
-      {
-        agentId: "aurora",
-        displayName: "Aurora Code",
-        colors: { background: "#d97757", foreground: "#ffffff" },
-      },
-      {
-        agentId: "borealis",
-        displayName: "Borealis",
-        colors: { background: "#10a37f", foreground: "#ffffff" },
-      },
-    ],
-  },
-  play,
-);
+await serve({ displayName: "Mock", agents: announcedAgents }, play);
