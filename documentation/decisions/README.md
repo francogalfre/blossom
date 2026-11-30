@@ -18,6 +18,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
+| [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
 | [monorepo.md](monorepo.md) | Bun workspaces and Turborepo drive all three languages. |

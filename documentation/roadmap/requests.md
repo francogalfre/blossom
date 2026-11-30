@@ -6,7 +6,7 @@ The user answers a permission request in Blossom, and the agent continues.
 
 ## Scope
 
-The round trip for permission requests: adapter to core to app and back. The core half is done: the answer path and the cancelled outcome. The interface half needs the owner's design of the request panel.
+The round trip for permission requests: adapter to core to app and back. Both halves are done: the answer path and the cancelled outcome in the core, and the request panel in the app.
 
 ## Out of scope
 
@@ -36,7 +36,13 @@ Done. Before it, a request that stopped being pending without the user resolving
 
 ### Request panel
 
-Blocked: needs the design of the panel and its keys. See the open questions in [README.md](README.md).
+Done. Before it, the app rendered only the ear and sent no intent, so nothing in Blossom could answer a request.
 
-- Layers: presentation, platform, theme.
+- Layers: presentation, platform, theme, macOS app, mock.
 - Whatever the design, the focus rule holds: the panel may open by itself, it never takes keyboard focus by itself, and single-letter shortcuts work only after an explicit interaction.
+- The panel grows from the notch as [../design/panels.md](../design/panels.md) draws it and behaves as [../product/notch.md](../product/notch.md) says under Requests. Every value is a theme token, and the three state colors take the values of the design.
+- How the focus rule is kept, and what was rejected, is in [../decisions/keys.md](../decisions/keys.md).
+- For now the presentation model holds whether the panel is open or was put off, and which pending request is shown. That is a stopgap, not a rule: the owner named only Swift layers for this task, [modes.md](modes.md) puts the mode of the notch in the core, and [../decisions/state.md](../decisions/state.md) rejects view models that own state. Whether it moves with phase 6 or earlier is an open question in [README.md](README.md).
+- The window is a fixed canvas. Presentation reports the frame of the visible shape, and the platform layer watches the pointer inside it and takes the mouse only there.
+- From three agents on, the mock raises a second request while the first is pending, with all four kinds of option.
+- How it was verified, with the mock: the panel opens at the request and a key posted to the app answers nothing; after the pointer enters, each key answers with its option and the mock continues its script; later closes the panel and the ear opens it again; when the pointer leaves, the keyboard is back with the window that had it.

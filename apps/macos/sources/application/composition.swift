@@ -5,17 +5,29 @@ import Presentation
 
 @MainActor
 final class Composition {
-  private let model = NotchModel()
+  private let model: NotchModel
   private let panel: NotchPanel
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
-    panel = NotchPanel(content: ShellView(model: model))
+    let model = NotchModel { intent in
+      core.send(intent: intent)
+    }
+    let panel = NotchPanel {
+      model.pointerEngaged()
+    }
+    panel.show(
+      ShellView(model: model) { [weak panel] region in
+        panel?.interact(within: region?.frame, canTakeKeys: region?.canTakeKeys ?? false)
+      }
+    )
+    self.model = model
+    self.panel = panel
     placeOverTheNotch()
 
-    Task { [model] in
+    Task {
       for await snapshot in core.snapshots() {
-        model.ear = snapshot.ear
+        model.show(snapshot)
       }
     }
 
@@ -32,7 +44,7 @@ final class Composition {
   private func placeOverTheNotch() {
     let geometry = NotchGeometry(virtualSize: ThemeSizes.virtualNotch)
     model.notchSize = geometry.frame.size
-    panel.place(over: geometry.frame, trailingAllowance: ThemeSizes.earAllowance)
+    panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
   }
 
   private static var configurationPath: String {

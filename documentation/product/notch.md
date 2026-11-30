@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | specified, not built |
 | `toast` | A short message that appears and leaves by itself. | specified, not built |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. | specified, not built |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail specified, not built |
 | `command` | A command bar. | specified, not built |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -103,8 +103,10 @@ There is no onboarding window. Blossom introduces itself from the notch in three
 
 A panel that opens by itself never takes keyboard focus. The user is typing somewhere else, and a stolen keystroke could approve something.
 
-- The window is an `NSPanel` with `.nonactivatingPanel` that cannot become key or main.
-- Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut.
+- The window is an `NSPanel` with `.nonactivatingPanel`. It never becomes main, and it becomes key only while armed; see [../decisions/keys.md](../decisions/keys.md).
+- Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut. The pointer entering the panel and a click inside it are built; the global shortcut is not.
+- A panel that opens or grows under a resting pointer is not a hover, and it takes no click until the pointer moves inside it. The user moves and clicks, or leaves and enters again.
+- When the pointer leaves, the keys stop and the keyboard goes back to the window that had it. They also stop when the user moves the keyboard to another window, until the next entry or click.
 - Nothing destructive or irreversible is one accidental keystroke away.
 
 ## Requests
@@ -114,4 +116,18 @@ An agent may stop and ask. There are two kinds.
 - **Permission.** The agent wants to do something it may not do on its own. The user picks one of the options the agent offers.
 - **Question.** The agent needs information only the user has.
 
-A pending request raises the badge to amber. The core answers a permission request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending. A pending request also ends, and stops counting for the badge, when its session is dismissed, in which case the agent is told it was cancelled, or when its adapter goes away. The user will choose in the request panel, which is not built, so nothing in the app resolves a request yet.
+A pending request raises the badge to amber. The core answers a permission request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending. A pending request also ends, and stops counting for the badge, when its session is dismissed, in which case the agent is told it was cancelled, or when its adapter goes away. The user chooses in the request panel.
+
+### The request panel
+
+Built for permission requests. Its look is in [../design/panels.md](../design/panels.md). A line marked *built choice* says what the app does today where the owner has not decided; the questions are listed in [../roadmap/README.md](../roadmap/README.md).
+
+- **Opening.** It opens by itself when a request arrives, also when an earlier one was put off with later. It never takes the keyboard by itself. The toast is not built, so the panel opens directly.
+- **One request at a time.** It shows the agent, what the agent wants to do in the agent's own words, and one button per option the agent offered. Requests keep the order they were raised in. The shown request stays until it stops being pending; then the first pending one is shown, and with none the panel closes. *Built choice:* when a request arrives while another was put off, the panel opens on the one it showed before.
+- **Several pending.** The caption says which request is shown, a row names the agent of the next one, and `Tab` or a click on that row shows it. *Built choice:* after the last comes the first.
+- **Keys.** Each button answers to the key of its kind: allow once `A`, allow always `⇧A`, reject once `D`, reject always `⇧D`. A key that is held answers once: its repeats are ignored. *Built choice:* when an agent offers two options of the same kind, the key answers the first and the others are answered with a click. *Built choice:* after an answer the next request appears with the keys still armed.
+- **Armed keys.** Keys answer only after the pointer enters the panel or a click lands in it, and stop when the pointer leaves, as Focus says. *Built choice:* entering is enough; there is no dwell.
+- **Clicks.** A click on a button answers once the pointer has moved inside the panel. A panel that opens or grows under a resting pointer takes no click until then, so a click that was on its way to the app below still reaches that app.
+- **Later.** `esc`, or a click on later, closes the panel. The request stays pending and the badge stays amber. The pointer entering the ear opens the panel again. *Built choice:* a click on the ear opens it too.
+- **Long text.** The description wraps. *Built choice:* past a fixed height it scrolls inside its block, so the buttons stay in place. *Built choice:* it is drawn without the ligatures of the code font, so no two characters the agent sent are merged into one.
+- **Options that do not fit.** *Built choice:* the widest labels are truncated and the buttons stay in one row.

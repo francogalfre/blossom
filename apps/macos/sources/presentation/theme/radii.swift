@@ -2,5 +2,11 @@ import CoreGraphics
 
 enum ThemeRadii {
   static let notch: CGFloat = 10
+  static let panel: CGFloat = 18
   static let tile: CGFloat = 6
+  static let headerTile: CGFloat = 8
+  static let control: CGFloat = 6
+  static let chip: CGFloat = 5
+  static let keycap: CGFloat = 5
+  static let code: CGFloat = 10
 }

@@ -2,5 +2,24 @@ import SwiftUI
 
 enum ThemeTypography {
   static let tileInitials = Font.system(size: 9, weight: .semibold)
+  static let headerTileInitials = Font.system(size: 12, weight: .semibold)
   static let overflowCount = Font.system(size: 11, weight: .semibold).monospacedDigit()
+  static let title = Font.system(size: 13, weight: .semibold)
+  static let button = Font.system(size: 12, weight: .medium)
+  static let label = Font.system(size: 11, weight: .medium)
+  static let caption = Font.system(size: 11).monospacedDigit()
+  static let requestCode = Font(
+    CTFontCreateWithFontDescriptor(
+      CTFontDescriptorCreateWithAttributes(
+        [
+          kCTFontFamilyNameAttribute: "Geist Mono",
+          kCTFontFeatureSettingsAttribute: [
+            [kCTFontOpenTypeFeatureTag: "liga", kCTFontOpenTypeFeatureValue: 0]
+          ],
+        ] as CFDictionary
+      ),
+      12,
+      nil
+    )
+  )
 }

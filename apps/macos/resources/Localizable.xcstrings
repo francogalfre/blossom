@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "⇧A" : {
+      "extractionState" : "manual"
+    },
+    "⇧D" : {
+      "extractionState" : "manual"
+    },
+    "%@ is also waiting" : {
+      "extractionState" : "manual"
+    },
+    "%@ needs permission" : {
+      "extractionState" : "manual"
+    },
     "%lld more agents" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27,6 +39,9 @@
     "+%lld" : {
       "extractionState" : "manual"
     },
+    "A" : {
+      "extractionState" : "manual"
+    },
     "An agent failed" : {
       "extractionState" : "manual"
     },
@@ -34,6 +49,30 @@
       "extractionState" : "manual"
     },
     "An agent needs you" : {
+      "extractionState" : "manual"
+    },
+    "D" : {
+      "extractionState" : "manual"
+    },
+    "esc" : {
+      "extractionState" : "manual"
+    },
+    "Keys answer only after you hover or click" : {
+      "extractionState" : "manual"
+    },
+    "later" : {
+      "extractionState" : "manual"
+    },
+    "Needs you" : {
+      "extractionState" : "manual"
+    },
+    "Request %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "Show the request of %@" : {
+      "extractionState" : "manual"
+    },
+    "Tab" : {
       "extractionState" : "manual"
     }
   },

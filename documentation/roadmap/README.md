@@ -13,12 +13,12 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Protocol | `initialize`, `session/started`, `session/update`, `session/request_permission`, JSON Schema | Questions, agent logos, error responses |
 | Infrastructure | Adapter host over stdio, configuration file, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send; a snapshot of the ear and the pending requests; bindings and xcframework | More FFI records as the state grows |
-| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N` | Logos, every other mode, settings |
+| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click | Logos, every other mode, settings |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
-| Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered | Any real agent |
+| Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on | Any real agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
-The core handles two intents, `DismissFinishedSessions` and `ResolveRequest`. The app sends neither yet.
+The core handles two intents, `DismissFinishedSessions` and `ResolveRequest`. The app sends `ResolveRequest` from the request panel. Nothing sends `DismissFinishedSessions` yet.
 
 ## Phases
 
@@ -27,7 +27,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | Phase | Goal | State | Specification |
 |---|---|---|---|
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
-| 2. Requests | Answer a permission request from Blossom | core done, panel blocked | [requests.md](requests.md) |
+| 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
 | 3. First real adapter | Connect one real agent | blocked: which agent | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the final design through the theme | blocked: design | none yet |
 | 5. Settings and onboarding | Configure adapters without editing JSON | blocked: specification | none yet |
@@ -64,8 +64,14 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Which agent gets the first real adapter? | Phase 3 |
 | May Blossom ship the logo of Codex and of the other products without a source? | Those products showing a logo instead of initials |
 | What do `live`, `toast`, peek and detail show, and when does the notch switch mode? | Phase 6 |
-| What does the request panel look like, and which keys answer it? | Interface of phase 2 |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
+| Is the pointer entering the request panel enough to arm its keys, or should it take a dwell or a click? | Nothing; the request panel |
+| After an answer, the next request appears with the keys still armed, so a second press answers it. Should the keys pause or disarm when the shown request changes? | Nothing; the request panel |
+| What happens when the options of a request do not fit one row? Four options with the labels of the design need more than the 380 of the panel. | Nothing; the request panel |
+| How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
+| What gives way in the first strip of a panel when the notch is wide or the ear is full? | Nothing; every panel |
+| When a request arrives while another was put off, which one does the panel show? | Nothing; the request panel |
+| Should whether the request panel is open move into the core with the mode of phase 6, or earlier? | Phase 6 |
 | Should a session leave the ear by itself when it finishes, or only when dismissed? | When the app sends the dismiss intent |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |

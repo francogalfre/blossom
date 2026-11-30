@@ -1,7 +1,8 @@
-import { type AgentManifest, type Host, serve } from "@blossom/adapter";
+import { type AgentManifest, type Host, type PermissionRequest, serve } from "@blossom/adapter";
 
 const completionDelayMilliseconds = 4_000;
 const permissionDelayMilliseconds = 8_000;
+const secondPermissionDelayMilliseconds = 10_000;
 const defaultAgentCount = 2;
 
 const agents: AgentManifest[] = [
@@ -34,6 +35,32 @@ const agents: AgentManifest[] = [
 
 const announcedAgents = agents.slice(0, Number(process.argv[2] ?? defaultAgentCount));
 
+const testSuitePermission: PermissionRequest = {
+  sessionId: "borealis-session",
+  toolCall: {
+    toolCallId: "borealis-tests-run",
+    title: "Run the test suite",
+  },
+  options: [
+    { optionId: "allow", name: "Allow", kind: "allow_once" },
+    { optionId: "reject", name: "Reject", kind: "reject_once" },
+  ],
+};
+
+const previewDeploymentPermission: PermissionRequest = {
+  sessionId: "cirrus-session",
+  toolCall: {
+    toolCallId: "cirrus-preview-deploy",
+    title: "git push origin release/preview && bun run deploy --environment preview",
+  },
+  options: [
+    { optionId: "allow", name: "Allow", kind: "allow_once" },
+    { optionId: "allow-always", name: "Always", kind: "allow_always" },
+    { optionId: "reject", name: "Reject", kind: "reject_once" },
+    { optionId: "reject-always", name: "Never", kind: "reject_always" },
+  ],
+};
+
 function play(host: Host): void {
   for (const agent of announcedAgents) {
     host.startSession({ sessionId: `${agent.agentId}-session`, agentId: agent.agentId });
@@ -44,30 +71,26 @@ function play(host: Host): void {
   }, completionDelayMilliseconds);
 
   setTimeout(() => {
-    void askToRunTheTestSuite(host);
+    void ask(host, testSuitePermission);
   }, permissionDelayMilliseconds);
+
+  if (announcedAgents.some((agent) => agent.agentId === "cirrus")) {
+    setTimeout(() => {
+      void ask(host, previewDeploymentPermission);
+    }, secondPermissionDelayMilliseconds);
+  }
 }
 
-async function askToRunTheTestSuite(host: Host): Promise<void> {
-  const outcome = await host.requestPermission({
-    sessionId: "borealis-session",
-    toolCall: {
-      toolCallId: "borealis-tests-run",
-      title: "Run the test suite",
-    },
-    options: [
-      { optionId: "allow", name: "Allow", kind: "allow_once" },
-      { optionId: "reject", name: "Reject", kind: "reject_once" },
-    ],
-  });
+async function ask(host: Host, permission: PermissionRequest): Promise<void> {
+  const outcome = await host.requestPermission(permission);
   if (outcome.outcome !== "selected") {
     return;
   }
 
-  if (outcome.optionId === "allow") {
-    host.updateSession("borealis-session", "completed");
-  } else if (outcome.optionId === "reject") {
-    host.updateSession("borealis-session", "failed");
+  const selected = permission.options.find((option) => option.optionId === outcome.optionId);
+  if (selected !== undefined) {
+    const isAllowed = selected.kind === "allow_once" || selected.kind === "allow_always";
+    host.updateSession(permission.sessionId, isAllowed ? "completed" : "failed");
   }
 }
 

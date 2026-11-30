@@ -8,7 +8,7 @@ Blossom appears while the user types in another app. A panel that takes focus wo
 
 ## Decision
 
-The notch window is a borderless `NSPanel` with `.nonactivatingPanel` that cannot become key or main. Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut.
+The notch window is a borderless `NSPanel` with `.nonactivatingPanel` that never becomes main and never becomes key by itself. When it may become key is decided in [keys.md](keys.md). Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut.
 
 ## Consequences
 

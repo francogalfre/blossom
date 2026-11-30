@@ -23,4 +23,4 @@ None of the craft items is built yet.
 
 ## The theme is behind the design
 
-The theme still holds the placeholder values of the walking skeleton for everything the design has not reached yet. When code and [../design/tokens.md](../design/tokens.md) disagree, the document is right and the code is to be brought to it.
+The request panel and the three state colors use the values of the design. The ear still holds the placeholder values of the walking skeleton, and so does everything else the design has not reached yet. When code and [../design/tokens.md](../design/tokens.md) disagree, the document is right and the code is to be brought to it.

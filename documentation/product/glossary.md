@@ -15,6 +15,14 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
 | **Panel** | The surface below the notch. It has three forms: peek, request and detail. |
+| **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
+| **Chip** | A short label with a border. A state chip takes a state color. |
+| **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
+| **Later** | Putting a request off: the panel closes and the request stays pending. |
+| **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
+| **Interactive region** | The bounding rectangle of the visible shape while something can be answered. The window takes the mouse only while the pointer is inside it and has moved there. |
+| **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves or the keyboard moves to another window. |
+| **Armed** | Said of the notch panel while keys answer: the pointer is engaged and a panel that takes keys is open. |
 
 ## Domain
 

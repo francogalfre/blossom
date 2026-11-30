@@ -73,8 +73,8 @@ Four targets, declared in `apps/macos/project.yml`:
 | `Blossom` | `sources/application`, `resources` | all of the above |
 
 - `Bridge` adds what the generated bindings lack. Today that is an `AsyncStream` of snapshots over the callback interface.
-- `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme.
-- `Platform` holds the non-activating panel and the measurement of the notch.
+- `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme. The model keeps what the snapshot said. For now it also holds whether the request panel is open or was put off and which pending request is shown. That is a stopgap until phase 6 moves the mode of the notch into the core, see [../roadmap/modes.md](../roadmap/modes.md); it is not a rule that view state lives in Swift.
+- `Platform` holds the non-activating panel, the measurement of the notch, and the rule for when the pointer gives the panel the mouse and the keys. See [../decisions/keys.md](../decisions/keys.md).
 - `Blossom` creates the core, the model, the views and the window, and connects them. Nothing else does.
 
 ## Data flow
@@ -85,8 +85,9 @@ Four targets, declared in `apps/macos/project.yml`:
 4. Infrastructure translates wire messages into application events.
 5. The reducer produces the next state; observers are called with it.
 6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
-7. The composition root assigns the ear of each snapshot to the model, and the views render it.
-8. User intents travel back through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
+7. The composition root hands each snapshot to the model, and the views render it.
+8. The views report the frame of the visible shape. The composition root passes it to the panel, which watches the pointer inside that frame and tells the model when the user engages.
+9. A view sends an intent through a closure the composition root injected into the model. It travels through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
 
 ## Composition roots
 

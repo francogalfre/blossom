@@ -3,16 +3,17 @@ import SwiftUI
 
 struct TileView: View {
   let tile: Tile
+  let size: TileSize
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.tile, style: .continuous)
-
     Text(verbatim: tile.initials)
-      .font(ThemeTypography.tileInitials)
+      .font(size.initials)
       .foregroundStyle(Color(tile.foreground))
-      .frame(width: ThemeSizes.tile, height: ThemeSizes.tile)
-      .background(Color(tile.background), in: shape)
-      .overlay(shape.strokeBorder(ThemeColors.notch, lineWidth: ThemeSizes.tileBorder))
+      .frame(width: size.side, height: size.side)
+      .background(
+        Color(tile.background),
+        in: RoundedRectangle(cornerRadius: size.radius, style: .continuous)
+      )
       .accessibilityLabel(Text(verbatim: tile.displayName))
   }
 }
