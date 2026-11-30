@@ -27,7 +27,7 @@ const scopes = [
   "plugin",
   "mock",
   "theme",
-  "docs",
+  "documentation",
   "repo",
   "ci",
 ];
