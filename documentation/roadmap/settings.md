@@ -1,0 +1,56 @@
+# Phase 5: settings and first launch
+
+## Goal
+
+A user sets Blossom up without editing a JSON file.
+
+## Scope
+
+The settings window of [../design/settings.md](../design/settings.md) and the first launch of [../design/panels.md](../design/panels.md).
+
+Start after phases 2 and 4. The Agents pane and the agents step of first launch show real adapters, so they are most useful after phase 3.
+
+## Out of scope
+
+Plugins, which have no pane until they are specified. Checking for updates for real, which belongs to distribution: the button and the switch exist and do nothing yet.
+
+## Tasks
+
+### Preferences in the core
+
+Today the configuration only lists adapters.
+
+- Layers: application, infrastructure, bridge.
+- The configuration gains the preferences of the General pane, each with the default of the specification. The core owns them: it reads them, changes them through intents, writes them back, and notifies observers. The app never writes the file.
+- Done when: a reducer test covers changing a preference; a change survives a restart; a missing or older file yields the defaults.
+
+### The window
+
+- Layers: platform, presentation, theme.
+- A standard window with the sidebar and the four panes, in the light and dark window colors, following the system or the Theme preference. Opened from the context menu and with `⌘,`. Unlike the notch, this window takes focus: the user asked for it.
+- Done when: both themes match the specification; every control is reachable by keyboard and labeled for VoiceOver; every string comes from the String Catalog.
+
+### General
+
+- Layers: presentation, platform.
+- Each row changes its preference through an intent and takes effect at once: opening at login, the screen the notch lives on, hiding in full screen apps, hiding until something needs you, the theme and the accent. Sounds and haptics store their preference; playing them belongs to the phase that builds each mode.
+- Done when: every row of the General table in the specification works and persists.
+
+### Agents
+
+- Layers: application, infrastructure, bridge, presentation.
+- The pane lists the configured adapters with their status, turns each on and off, adds one by its command and removes one. An adapter that stops says why: the core must report a failed launch, an incompatible protocol version or an invalid manifest instead of dropping the adapter silently, which closes three of the known gaps in [README.md](README.md).
+- Adapter commands resolve for an app launched from Finder. How is the owner's open question; do not pick a mechanism without an answer.
+- Done when: turning an adapter off ends its process and removes its sessions; a stopped adapter shows its reason; the list survives a restart.
+
+### Shortcuts and About
+
+- Layers: platform, presentation.
+- Shortcuts records the global shortcut and lists the fixed request keys. About shows the icon, the version and the links.
+- Done when: a recorded shortcut replaces the default and persists; a shortcut already taken by the system is refused with a reason.
+
+### First launch
+
+- Layers: application, presentation.
+- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips.
+- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app.
