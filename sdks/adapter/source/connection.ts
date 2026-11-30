@@ -1,0 +1,49 @@
+import type { Host } from "./host.ts";
+import type { PermissionOutcome, PermissionRequest } from "./protocol/permission.ts";
+import type { SessionStarted, SessionStatus } from "./protocol/session.ts";
+import type { StdioTransport } from "./transport/stdio.ts";
+
+export class Connection implements Host {
+  readonly #transport: StdioTransport;
+  readonly #pendingPermissions = new Map<number, (outcome: PermissionOutcome) => void>();
+  #nextRequestIdentifier = 1;
+
+  constructor(transport: StdioTransport) {
+    this.#transport = transport;
+  }
+
+  startSession(session: SessionStarted): void {
+    this.#transport.send({
+      jsonrpc: "2.0",
+      method: "session/started",
+      params: session,
+    });
+  }
+
+  updateSession(sessionId: string, status: SessionStatus): void {
+    this.#transport.send({
+      jsonrpc: "2.0",
+      method: "session/update",
+      params: { sessionId, update: { sessionUpdate: "status_update", status } },
+    });
+  }
+
+  requestPermission(request: PermissionRequest): Promise<PermissionOutcome> {
+    const identifier = this.#nextRequestIdentifier++;
+    this.#transport.send({
+      jsonrpc: "2.0",
+      id: identifier,
+      method: "session/request_permission",
+      params: request,
+    });
+    return new Promise((resolve) => {
+      this.#pendingPermissions.set(identifier, resolve);
+    });
+  }
+
+  resolve(identifier: number, result: unknown): void {
+    const resolve = this.#pendingPermissions.get(identifier);
+    this.#pendingPermissions.delete(identifier);
+    resolve?.((result as { outcome: PermissionOutcome }).outcome);
+  }
+}

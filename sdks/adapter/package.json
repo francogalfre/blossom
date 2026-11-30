@@ -1,0 +1,21 @@
+{
+  "name": "@blossom/adapter",
+  "version": "0.1.0",
+  "description": "SDK to write external adapters for Blossom.",
+  "license": "MIT",
+  "files": [
+    "source",
+    "declarations"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "bun": "./source/index.ts",
+      "types": "./declarations/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit false",
+    "lint": "tsc --project tsconfig.json"
+  }
+}
