@@ -1,6 +1,6 @@
-use crate::ear::Ear;
+use crate::snapshot::Snapshot;
 
 #[uniffi::export(with_foreign)]
 pub trait StateObserver: Send + Sync {
-    fn state_changed(&self, ear: Ear);
+    fn state_changed(&self, snapshot: Snapshot);
 }

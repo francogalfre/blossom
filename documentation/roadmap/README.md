@@ -8,17 +8,17 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 
 | Area | Works | Missing |
 |---|---|---|
-| Domain | Agent identity, session, request (permission and question), priority | Pipelines |
-| Application | Notch state, reducer, ear projection, ports, the running notch | Modes beyond idle, answering requests |
+| Domain | Agent identity, session, request (permission with the options offered, and question), priority | Pipelines |
+| Application | Notch state, reducer, ear and pending request projections, ports, the running notch, answering a permission request | Modes beyond idle, the cancelled outcome |
 | Protocol | `initialize`, `session/started`, `session/update`, `session/request_permission`, JSON Schema | Questions, agent logos, error responses |
 | Infrastructure | Adapter host over stdio, configuration file, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
-| Bridge | Start, subscribe, send; bindings and xcframework | More FFI records as the state grows |
+| Bridge | Start, subscribe, send; a snapshot of the ear and the pending requests; bindings and xcframework | More FFI records as the state grows |
 | macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N` | Logos, every other mode, settings |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
-| Adapters | Mock with two agents, or five with `overflow.json` | Any real agent |
+| Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered | Any real agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
-The one intent, `DismissFinishedSessions`, is handled by the core and not yet sent by the app.
+The core handles two intents, `DismissFinishedSessions` and `ResolveRequest`. The app sends neither yet.
 
 ## Phases
 
@@ -27,7 +27,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | Phase | Goal | State | Specification |
 |---|---|---|---|
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
-| 2. Requests | Answer a permission request from Blossom | core ready, interface blocked | [requests.md](requests.md) |
+| 2. Requests | Answer a permission request from Blossom | answer path done, cancelled outcome ready, panel blocked | [requests.md](requests.md) |
 | 3. First real adapter | Connect one real agent | blocked: which agent | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the final design through the theme | blocked: design | none yet |
 | 5. Settings and onboarding | Configure adapters without editing JSON | blocked: specification | none yet |
@@ -79,7 +79,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - An adapter that fails to start aborts the launch of the whole core, and the app shows an error and quits.
 - An adapter that speaks another protocol version or sends an invalid manifest is dropped silently. The user is never told.
 - An adapter that exits is not restarted, and its sessions stay in the notch.
-- Agent, session and request identifiers are not namespaced by adapter. Two adapters can collide.
-- The translation from wire messages to events has no tests. The reducer has three.
+- Agent and session identifiers are not namespaced by adapter. Two adapters can collide. Request identifiers cannot: the host mints them.
+- The translation from wire messages to events has no tests of its own. Only the smoke test of the adapter host passes through it.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.

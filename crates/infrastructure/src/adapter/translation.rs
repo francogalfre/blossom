@@ -1,15 +1,22 @@
 use blossom_application::event::Event;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
-use blossom_domain::request::{PermissionRequest, Request, RequestIdentifier, RequestKind};
+use blossom_domain::request::{
+    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    RequestIdentifier, RequestKind,
+};
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
+use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
 pub(super) struct Incompatible;
 
-pub(super) fn translate(message: AdapterMessage) -> Result<Vec<Event>, Incompatible> {
+pub(super) fn translate(
+    message: AdapterMessage,
+    remember: impl FnOnce(u64) -> RequestIdentifier,
+) -> Result<Vec<Event>, Incompatible> {
     match message {
         AdapterMessage::Response(response) => announce(response.result),
         AdapterMessage::Notification(notification) => Ok(vec![match notification.call {
@@ -29,10 +36,15 @@ pub(super) fn translate(message: AdapterMessage) -> Result<Vec<Event>, Incompati
         AdapterMessage::Request(request) => {
             let AdapterRequest::RequestPermission(permission) = request.call;
             Ok(vec![Event::RequestRaised(Request {
-                identifier: RequestIdentifier(permission.tool_call.tool_call_identifier),
+                identifier: remember(request.id),
                 session_identifier: SessionIdentifier(permission.session_identifier),
                 kind: RequestKind::Permission(PermissionRequest {
                     description: permission.tool_call.title,
+                    options: permission
+                        .options
+                        .into_iter()
+                        .map(permission_option)
+                        .collect(),
                 }),
             })])
         }
@@ -68,5 +80,18 @@ fn session_status(status: session::SessionStatus) -> SessionStatus {
         session::SessionStatus::Working => SessionStatus::Working,
         session::SessionStatus::Completed => SessionStatus::Completed,
         session::SessionStatus::Failed => SessionStatus::Failed,
+    }
+}
+
+fn permission_option(option: permission::PermissionOption) -> PermissionOption {
+    PermissionOption {
+        identifier: PermissionOptionIdentifier(option.option_identifier),
+        name: option.name,
+        kind: match option.kind {
+            permission::PermissionOptionKind::AllowOnce => PermissionOptionKind::AllowOnce,
+            permission::PermissionOptionKind::AllowAlways => PermissionOptionKind::AllowAlways,
+            permission::PermissionOptionKind::RejectOnce => PermissionOptionKind::RejectOnce,
+            permission::PermissionOptionKind::RejectAlways => PermissionOptionKind::RejectAlways,
+        },
     }
 }

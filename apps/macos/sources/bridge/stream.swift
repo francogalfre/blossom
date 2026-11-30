@@ -1,5 +1,5 @@
 extension Core {
-  public func ears() -> AsyncStream<Ear> {
+  public func snapshots() -> AsyncStream<Snapshot> {
     AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
       subscribe(observer: StreamingObserver(continuation: continuation))
     }
@@ -7,13 +7,13 @@ extension Core {
 }
 
 private final class StreamingObserver: StateObserver {
-  private let continuation: AsyncStream<Ear>.Continuation
+  private let continuation: AsyncStream<Snapshot>.Continuation
 
-  init(continuation: AsyncStream<Ear>.Continuation) {
+  init(continuation: AsyncStream<Snapshot>.Continuation) {
     self.continuation = continuation
   }
 
-  func stateChanged(ear: Ear) {
-    continuation.yield(ear)
+  func stateChanged(snapshot: Snapshot) {
+    continuation.yield(snapshot)
   }
 }

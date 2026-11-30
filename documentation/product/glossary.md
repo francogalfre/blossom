@@ -27,6 +27,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Status** | Where a session stands: working, completed or failed. |
 | **Subagent** | A helper an agent starts inside a session. It belongs to that session and is never a session itself. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
+| **Option** | One of the answers an agent offers with a permission request. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run with stages. Planned; no code yet. |
 
@@ -38,7 +39,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Event** | Anything that can change the notch state. |
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
-| **Projection** | A view of the state shaped for rendering. The ear is a projection. |
+| **Projection** | A view of the state shaped for rendering. The ear and the pending requests are projections. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |
 
@@ -53,6 +54,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
 | **Core** | Everything written in Rust. Shared by every platform. |
 | **Bridge** | The UniFFI facade that exposes the core to a native app. |
+| **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state, together. |
 | **Theme** | The only place visual values live. |
 
 ## Words to avoid

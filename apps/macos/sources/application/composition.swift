@@ -14,8 +14,8 @@ final class Composition {
     placeOverTheNotch()
 
     Task { [model] in
-      for await ear in core.ears() {
-        model.ear = ear
+      for await snapshot in core.snapshots() {
+        model.ear = snapshot.ear
       }
     }
 

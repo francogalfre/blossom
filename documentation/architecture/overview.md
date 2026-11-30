@@ -33,11 +33,13 @@ A rule of thumb for any new line of code: if another platform would need the sam
 
 ### Projections
 
-Views do not receive the whole state. The application projects it into a shape made for rendering. `Ear` is the projection for idle mode: which tiles to show, how many agents did not fit, and the highest priority. The rule "three tiles, then `+N`" lives there, not in Swift.
+Views do not receive the whole state. The application projects it into a shape made for rendering. `Ear` is the projection for idle mode: which tiles to show, how many agents did not fit, and the highest priority. The rule "three tiles, then `+N`" lives there, not in Swift. `PendingRequest` is the projection of a permission request that waits for an answer: the agent that asked, what it wants to do and the options it offered.
 
 ### The running notch
 
 `Notch` owns the state behind a lock. `Notch::start` loads the configuration and launches every adapter; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
+
+`send` passes an intent through the reducer. When the reducer resolved a request, the notch tells the adapter host to answer it. It decides that while the state is locked and calls the host after releasing the lock, so nothing is written to an adapter while the state is held.
 
 ### Ports
 
@@ -49,7 +51,7 @@ The core has no async runtime. The adapter host uses one operating system thread
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with three operations: start, subscribe and send. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge.
+`crates/bridge` exposes one object, `Core`, with three operations: start, subscribe and send. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the ear and the pending requests, delivered together.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -64,7 +66,7 @@ Four targets, declared in `apps/macos/project.yml`:
 | `Platform` | `sources/platform` | system frameworks only |
 | `Blossom` | `sources/application`, `resources` | all of the above |
 
-- `Bridge` adds what the generated bindings lack. Today that is an `AsyncStream` of ears over the callback interface.
+- `Bridge` adds what the generated bindings lack. Today that is an `AsyncStream` of snapshots over the callback interface.
 - `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme.
 - `Platform` holds the non-activating panel and the measurement of the notch.
 - `Blossom` creates the core, the model, the views and the window, and connects them. Nothing else does.
@@ -75,10 +77,10 @@ Four targets, declared in `apps/macos/project.yml`:
 2. The core launches every adapter listed there and sends `initialize`.
 3. Each adapter answers with its manifest and then reports sessions.
 4. Infrastructure translates wire messages into application events.
-5. The reducer produces the next state; observers receive the ear projected from it.
-6. The bridge maps the ear to FFI records; the Swift wrapper exposes them as an `AsyncStream`.
-7. The composition root assigns each ear to the model, and the views render it.
-8. User intents travel back through `Core.send(intent:)` into the reducer.
+5. The reducer produces the next state; observers are called with it.
+6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
+7. The composition root assigns the ear of each snapshot to the model, and the views render it.
+8. User intents travel back through `Core.send(intent:)` into the reducer. An intent that resolves a request also makes the adapter host write the answer to the adapter that asked.
 
 ## Composition roots
 

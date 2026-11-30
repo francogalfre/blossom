@@ -44,18 +44,31 @@ function play(host: Host): void {
   }, completionDelayMilliseconds);
 
   setTimeout(() => {
-    void host.requestPermission({
-      sessionId: "borealis-session",
-      toolCall: {
-        toolCallId: "borealis-tests-run",
-        title: "Run the test suite",
-      },
-      options: [
-        { optionId: "allow", name: "Allow", kind: "allow_once" },
-        { optionId: "reject", name: "Reject", kind: "reject_once" },
-      ],
-    });
+    void askToRunTheTestSuite(host);
   }, permissionDelayMilliseconds);
+}
+
+async function askToRunTheTestSuite(host: Host): Promise<void> {
+  const outcome = await host.requestPermission({
+    sessionId: "borealis-session",
+    toolCall: {
+      toolCallId: "borealis-tests-run",
+      title: "Run the test suite",
+    },
+    options: [
+      { optionId: "allow", name: "Allow", kind: "allow_once" },
+      { optionId: "reject", name: "Reject", kind: "reject_once" },
+    ],
+  });
+  if (outcome.outcome !== "selected") {
+    return;
+  }
+
+  if (outcome.optionId === "allow") {
+    host.updateSession("borealis-session", "completed");
+  } else if (outcome.optionId === "reject") {
+    host.updateSession("borealis-session", "failed");
+  }
 }
 
 await serve({ displayName: "Mock", agents: announcedAgents }, play);

@@ -1,6 +1,7 @@
-use blossom_domain::agent::AgentIdentity;
+mod color;
 
-use super::TileColor;
+use blossom_domain::agent::AgentIdentity;
+use color::TileColor;
 
 #[derive(uniffi::Record)]
 pub struct Tile {

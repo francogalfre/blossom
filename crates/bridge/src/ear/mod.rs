@@ -1,12 +1,9 @@
 mod badge;
-mod color;
-mod tile;
 
-pub use badge::Badge;
-pub use color::TileColor;
-pub use tile::Tile;
-
+use badge::Badge;
 use blossom_application::state;
+
+use crate::tile::Tile;
 
 #[derive(uniffi::Record)]
 pub struct Ear {

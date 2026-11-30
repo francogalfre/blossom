@@ -114,4 +114,4 @@ An agent may stop and ask. There are two kinds.
 - **Permission.** The agent wants to do something it may not do on its own. The user picks one of the options the agent offers.
 - **Question.** The agent needs information only the user has.
 
-A pending request raises the badge to amber. Answering happens in the request panel, which is not built: today the core records a permission request and never answers it.
+A pending request raises the badge to amber. The core answers a permission request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending. The user will choose in the request panel, which is not built, so nothing in the app resolves a request yet.

@@ -97,9 +97,15 @@ The ACP notification, with a Blossom variant of `sessionUpdate`. Status is `work
 }
 ```
 
-The result is `{ "outcome": { "outcome": "selected", "optionId": "allow" } }` or `{ "outcome": { "outcome": "cancelled" } }`.
+The host keeps the request pending until the user resolves it with one of the options it offered. Then it answers the adapter that asked, with the `id` of the request and the chosen option:
 
-The host records the request but does not answer it yet. The answer arrives with the request panel.
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "selected", "optionId": "allow" } } }
+```
+
+The host gives every request an identifier of its own and matches the answer to the adapter and the `id` the request arrived with. `toolCallId` only has to mean something to the adapter: two pending requests may carry the same one.
+
+The other outcome ACP defines, `{ "outcome": { "outcome": "cancelled" } }`, is part of the contract and an adapter must accept it, but the host does not send it yet. A request for a session the adapter never announced, and a request that stops being pending for any other reason, such as its session being dismissed, get no response.
 
 ## JSON Schema
 

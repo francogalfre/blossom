@@ -1,0 +1,45 @@
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use blossom_domain::request::RequestIdentifier;
+
+use super::connection::Connection;
+
+#[derive(Default)]
+pub(super) struct Origins {
+    by_request: HashMap<RequestIdentifier, Origin>,
+    minted_count: u64,
+}
+
+pub(super) struct Origin {
+    pub connection: Arc<Connection>,
+    pub wire_identifier: u64,
+}
+
+impl Origins {
+    pub(super) fn remember(
+        &mut self,
+        connection: &Arc<Connection>,
+        wire_identifier: u64,
+    ) -> RequestIdentifier {
+        self.minted_count += 1;
+        let request_identifier = RequestIdentifier(self.minted_count.to_string());
+        self.by_request.insert(
+            request_identifier.clone(),
+            Origin {
+                connection: Arc::clone(connection),
+                wire_identifier,
+            },
+        );
+        request_identifier
+    }
+
+    pub(super) fn take(&mut self, request_identifier: &RequestIdentifier) -> Option<Origin> {
+        self.by_request.remove(request_identifier)
+    }
+
+    pub(super) fn forget(&mut self, connection: &Arc<Connection>) {
+        self.by_request
+            .retain(|_, origin| !Arc::ptr_eq(&origin.connection, connection));
+    }
+}

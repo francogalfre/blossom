@@ -5,5 +5,8 @@ mod ear;
 mod error;
 mod intent;
 mod observer;
+mod request;
+mod snapshot;
+mod tile;
 
 uniffi::setup_scaffolding!();
