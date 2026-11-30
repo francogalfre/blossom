@@ -1,0 +1,12 @@
+{
+  "name": "@blossom/plugin",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-plugin",
+    "lint": "cargo clippy --package blossom-plugin --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-plugin"
+  },
+  "dependencies": {
+    "@blossom/protocol": "workspace:*"
+  }
+}
