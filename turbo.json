@@ -4,7 +4,8 @@
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
-    "biome.json",
+    ".oxlintrc.json",
+    ".oxfmtrc.json",
     "tsconfig.json"
   ],
   "tasks": {
@@ -17,7 +18,7 @@
     },
     "build": {
       "dependsOn": ["generate", "^build"],
-      "outputs": ["declarations/**"]
+      "outputs": []
     },
     "lint": {},
     "format": {
@@ -28,6 +29,9 @@
       "dependsOn": ["build"],
       "cache": false,
       "persistent": true
+    },
+    "@blossom/adapter#build": {
+      "outputs": ["declarations/**"]
     },
     "@blossom/scripts#lint": {
       "cache": false
@@ -45,13 +49,14 @@
     },
     "@blossom/macos#build": {
       "dependsOn": ["@blossom/macos#generate", "@blossom/bridge#build"],
-      "outputs": ["build/Build/Products/**"]
+      "cache": false
     },
     "@blossom/macos#lint": {
-      "dependsOn": ["@blossom/macos#build"]
+      "dependsOn": ["@blossom/macos#test"]
     },
     "@blossom/macos#test": {
-      "dependsOn": ["@blossom/macos#generate", "@blossom/bridge#build"]
+      "dependsOn": ["@blossom/macos#build"],
+      "cache": false
     }
   }
 }

@@ -1,5 +1,4 @@
 #!/bin/sh
-# Installs the tools the repository needs beyond `bun install`. Safe to run again.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -15,11 +14,12 @@ require rustup "https://rustup.rs"
 require brew "https://brew.sh"
 require xcodebuild "install Xcode from the App Store"
 
-# Without arguments rustup installs the toolchain pinned in rust-toolchain.toml.
 rustup toolchain install
 
-for formula in xcodegen periphery cargo-machete; do
+for formula in xcodegen periphery; do
   command -v "$formula" >/dev/null 2>&1 || brew install "$formula"
 done
+
+command -v cargo-machete >/dev/null 2>&1 || cargo install cargo-machete --locked
 
 bunx lefthook install

@@ -4,11 +4,16 @@ pre-commit:
     - name: naming
       run: bun scripts/naming.ts {staged_files}
 
-    - name: biome
+    - name: oxfmt
       exclude: [".claude/skills/**"]
       glob: "*.{ts,json}"
-      run: bunx biome check --write --no-errors-on-unmatched {staged_files}
+      run: bunx oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+
+    - name: oxlint
+      exclude: [".claude/skills/**"]
+      glob: "*.ts"
+      run: bunx oxlint --deny-warnings {staged_files}
 
     - name: rustfmt
       exclude: [".claude/skills/**"]

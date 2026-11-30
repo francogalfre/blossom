@@ -1,22 +1,13 @@
-/**
- * Fails when a file or folder name is not one single lowercase word.
- *
- * Usage: `bun scripts/naming.ts [path ...]`. Without paths it checks every
- * file git tracks or would track, so ignored (generated) output never counts.
- */
 import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
 export interface NamingViolation {
-  /** Repository-relative path of the offending file or folder. */
   path: string;
-  /** The single segment of that path that breaks the rule. */
   name: string;
 }
 
 const repositoryRoot = resolve(import.meta.dir, "..");
 
-/** Names a tool mandates; the only exceptions to the rule. */
 const mandatedFileNames = new Set([
   "package.json",
   "bun.lock",
@@ -34,22 +25,22 @@ const mandatedFileNames = new Set([
   "CLAUDE.md",
   "AGENTS.md",
   "SKILL.md",
+  "Localizable.xcstrings",
   "skills-lock.json",
   ".gitignore",
+  ".oxlintrc.json",
+  ".oxfmtrc.json",
   ".editorconfig",
 ]);
 
 const mandatedFolderNames = new Set([".github", ".claude"]);
 
-/** Folders whose contents are laid out by a third party. */
 const vendoredFolders = [".claude/skills"];
 
 const folderPattern = /^[a-z][a-z0-9]*$/;
 const filePattern = /^[a-z][a-z0-9]*(\.[a-z0-9]+)?$/;
 
-export function findNamingViolations(
-  paths: readonly string[],
-): NamingViolation[] {
+export function findNamingViolations(paths: readonly string[]): NamingViolation[] {
   const violations = new Map<string, NamingViolation>();
 
   for (const path of paths) {
@@ -88,10 +79,9 @@ function isOutsideTheRule(relativePath: string): boolean {
 }
 
 function isIgnoredByGit(relativePath: string): boolean {
-  const result = Bun.spawnSync(
-    ["git", "check-ignore", "--quiet", "--", relativePath],
-    { cwd: repositoryRoot },
-  );
+  const result = Bun.spawnSync(["git", "check-ignore", "--quiet", "--", relativePath], {
+    cwd: repositoryRoot,
+  });
   return result.exitCode === 0;
 }
 
