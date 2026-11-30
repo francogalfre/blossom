@@ -64,3 +64,5 @@ The core reads one JSON file. Its path is `~/Library/Application Support/Blossom
 ```
 
 Adapters start in the folder that contains the file, so commands may be relative to it.
+
+An app launched from Finder does not inherit the shell `PATH`. Until the core resolves commands itself, a configuration meant for a Finder launch uses absolute paths, such as `/Users/you/.bun/bin/bun`. `bun run dev` starts the app from the terminal, so the mock configuration can say `bun`.

@@ -117,3 +117,5 @@ await serve(manifest, (host) => {
 ```
 
 `adapters/mock` is a complete example.
+
+The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.
