@@ -1,0 +1,18 @@
+{
+  "name": "@blossom/macos",
+  "private": true,
+  "scripts": {
+    "generate": "xcodegen generate --quiet",
+    "build": "xcodebuild -project blossom.xcodeproj -scheme Blossom -configuration Debug -derivedDataPath build -quiet build",
+    "lint": "xcrun swift-format lint --strict --recursive sources tests && periphery scan --project blossom.xcodeproj --schemes Blossom --strict --quiet --report-exclude '**/generated/**' --retain-assign-only-property-types Composition",
+    "format": "xcrun swift-format format --in-place --recursive sources tests",
+    "test": "xcodebuild -project blossom.xcodeproj -scheme Blossom -configuration Debug -derivedDataPath build -quiet build-for-testing && xcrun xctest build/Build/Products/Debug/Tests.xctest",
+    "dev": "BLOSSOM_CONFIGURATION=../../adapters/mock/configuration.json build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom"
+  },
+  "dependencies": {
+    "@blossom/bridge": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/mock": "workspace:*"
+  }
+}

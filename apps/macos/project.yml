@@ -1,0 +1,74 @@
+name: blossom
+options:
+  bundleIdPrefix: dev.blossom
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    CODE_SIGN_IDENTITY: "-"
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.6.0
+targets:
+  Blossom:
+    type: application
+    platform: macOS
+    sources:
+      - sources/application
+      - resources
+    info:
+      path: generated/Info.plist
+      properties:
+        LSUIElement: true
+        SUEnableAutomaticChecks: false
+        ATSApplicationFontsPath: "."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.blossom.macos
+    dependencies:
+      - target: Presentation
+      - target: Platform
+      - target: Bridge
+      - framework: ../../crates/bridge/generated/core.xcframework
+        embed: false
+      - package: Sparkle
+    scheme:
+      testTargets:
+        - Tests
+  Presentation:
+    type: library.static
+    platform: macOS
+    sources:
+      - sources/presentation
+    dependencies:
+      - target: Bridge
+  Platform:
+    type: library.static
+    platform: macOS
+    sources:
+      - sources/platform
+  Bridge:
+    type: library.static
+    platform: macOS
+    sources:
+      - sources/bridge
+      - ../../crates/bridge/generated/swift
+    dependencies:
+      - framework: ../../crates/bridge/generated/core.xcframework
+        embed: false
+  Tests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - tests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Platform
