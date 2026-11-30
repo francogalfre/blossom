@@ -28,7 +28,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 |---|---|---|---|
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
-| 3. First real adapter | Connect one real agent | blocked: which agent | [adapter.md](adapter.md) |
+| 3. First real adapter | Connect Claude Code | in progress: hooks tested, protocol and adapter next | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the approved design through the theme | ready | [design.md](design.md) |
 | 5. Settings and first launch | Configure adapters without editing JSON | ready, after phase 4 | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
@@ -60,9 +60,10 @@ Only the owner answers these. Each one blocks the work named next to it.
 
 | Question | Blocks |
 |---|---|
-| Which agent gets the first real adapter? | Phase 3 |
 | May Blossom ship the logos of the other products without a source? Codex is decided: yes. | Those products showing a logo instead of initials |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
+| What does "always allow" do when Claude Code suggests no rule to add, as for a file it creates in the project? | "Always allow" for those requests, in phase 3 |
+| Should a `claude -p` run, which opens and closes within seconds, appear in the notch? | Nothing; phase 3 shows them |
 | Is the pointer entering the request panel enough to arm its keys, or should it take a dwell or a click? | Nothing; the request panel |
 | After an answer, the next request appears with the keys still armed, so a second press answers it. Should the keys pause or disarm when the shown request changes? | Nothing; the request panel |
 | What happens when the options of a request do not fit one row? Four options with the labels of the design need more than the 380 of the panel. | Nothing; the request panel |
