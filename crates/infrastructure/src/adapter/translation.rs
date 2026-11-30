@@ -1,0 +1,72 @@
+use blossom_application::event::Event;
+use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
+use blossom_domain::request::{PermissionRequest, Request, RequestIdentifier, RequestKind};
+use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_protocol::PROTOCOL_VERSION;
+use blossom_protocol::initialize::{AgentManifest, InitializeResult};
+use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
+use blossom_protocol::session::{self, SessionChange};
+
+pub(super) struct Incompatible;
+
+pub(super) fn translate(message: AdapterMessage) -> Result<Vec<Event>, Incompatible> {
+    match message {
+        AdapterMessage::Response(response) => announce(response.result),
+        AdapterMessage::Notification(notification) => Ok(vec![match notification.call {
+            AdapterNotification::SessionStarted(started) => Event::SessionStarted(Session {
+                identifier: SessionIdentifier(started.session_identifier),
+                agent_identifier: AgentIdentifier(started.agent_identifier),
+                status: SessionStatus::Working,
+            }),
+            AdapterNotification::SessionUpdate(update) => {
+                let SessionChange::StatusUpdate { status } = update.update;
+                Event::SessionUpdated {
+                    session_identifier: SessionIdentifier(update.session_identifier),
+                    status: session_status(status),
+                }
+            }
+        }]),
+        AdapterMessage::Request(request) => {
+            let AdapterRequest::RequestPermission(permission) = request.call;
+            Ok(vec![Event::RequestRaised(Request {
+                identifier: RequestIdentifier(permission.tool_call.tool_call_identifier),
+                session_identifier: SessionIdentifier(permission.session_identifier),
+                kind: RequestKind::Permission(PermissionRequest {
+                    description: permission.tool_call.title,
+                }),
+            })])
+        }
+    }
+}
+
+fn announce(result: InitializeResult) -> Result<Vec<Event>, Incompatible> {
+    if result.protocol_version != PROTOCOL_VERSION {
+        return Err(Incompatible);
+    }
+    result
+        .manifest
+        .agents
+        .into_iter()
+        .map(|agent| agent_identity(agent).map(Event::AgentAnnounced))
+        .collect::<Result<_, _>>()
+        .map_err(|_| Incompatible)
+}
+
+fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
+    Ok(AgentIdentity {
+        identifier: AgentIdentifier(agent.agent_identifier),
+        display_name: agent.display_name,
+        appearance: AgentAppearance {
+            background: Color::from_hexadecimal(&agent.colors.background)?,
+            foreground: Color::from_hexadecimal(&agent.colors.foreground)?,
+        },
+    })
+}
+
+fn session_status(status: session::SessionStatus) -> SessionStatus {
+    match status {
+        session::SessionStatus::Working => SessionStatus::Working,
+        session::SessionStatus::Completed => SessionStatus::Completed,
+        session::SessionStatus::Failed => SessionStatus::Failed,
+    }
+}

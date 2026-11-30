@@ -1,0 +1,15 @@
+{
+  "name": "@blossom/infrastructure",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-infrastructure",
+    "lint": "cargo clippy --package blossom-infrastructure --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-infrastructure",
+    "test": "cargo test --package blossom-infrastructure"
+  },
+  "dependencies": {
+    "@blossom/application": "workspace:*",
+    "@blossom/domain": "workspace:*",
+    "@blossom/protocol": "workspace:*"
+  }
+}
