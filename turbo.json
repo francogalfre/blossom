@@ -20,11 +20,15 @@
       "dependsOn": ["generate", "^build"],
       "outputs": []
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["^build"]
+    },
     "format": {
       "cache": false
     },
-    "test": {},
+    "test": {
+      "dependsOn": ["^build"]
+    },
     "dev": {
       "dependsOn": ["build"],
       "cache": false,
@@ -37,10 +41,11 @@
       "cache": false
     },
     "@blossom/bridge#generate": {
+      "dependsOn": ["^build"],
       "outputs": ["generated/swift/**", "generated/headers/**"]
     },
     "@blossom/bridge#build": {
-      "dependsOn": ["@blossom/bridge#generate"],
+      "dependsOn": ["@blossom/bridge#generate", "^build"],
       "outputs": ["generated/core.xcframework/**"]
     },
     "@blossom/macos#generate": {
