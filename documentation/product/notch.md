@@ -47,9 +47,24 @@ One session is promoted into the ear: what the agent is doing and for how long. 
 
 The notch drops one message, holds it for four seconds and takes it back. It never takes focus. The toast for "needs you" says so and opens the request when the pointer reaches it.
 
-## Finished sessions
+## Sessions
 
-A session that completed or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel.
+- **Working.** The agent is doing something. No badge.
+- **Done.** The agent finished what it was asked and it is the user's turn. For an agent that works in turns, the end of each turn is done. A new prompt makes the session working again.
+- **Needs you.** The agent stopped to ask: a permission, a question, or anything it cannot continue without.
+- **Failed.** The agent stopped on an error.
+
+A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. A dismissed session comes back if it starts working again.
+
+A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.
+
+## Subagents
+
+An agent may start helpers of its own. A subagent is never a session and never a tile. It belongs to the session that started it:
+
+- while a subagent works, its session is working;
+- a request from a subagent is a request of its session, and says which subagent asks;
+- peek shows how many subagents a session is running.
 
 ## Hidden
 

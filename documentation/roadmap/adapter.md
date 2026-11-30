@@ -59,7 +59,7 @@ One adapter, in `adapters/claude`, written with the TypeScript SDK, and the prot
 
 ## Out of scope
 
-Any other agent. Starting or prompting sessions from Blossom. Reading transcript files. Subagents as separate sessions, until the owner asks for them.
+Any other agent. Starting or prompting sessions from Blossom. Reading transcript files. Subagents as sessions of their own.
 
 ## Tasks
 
@@ -74,7 +74,7 @@ Follow the recipe "A new message in the adapter protocol" in [../architecture/ov
 
 1. A status for "waiting for the user" that is not a permission, and a clear line between a finished turn and a finished session.
 2. A message for a session that ended, with its reason.
-3. The folder and the title of a session when it starts.
+3. The folder and the title of a session when it starts, and the session a subagent belongs to.
 4. What a permission is about: the command or the path.
 5. The current activity of a session, which live mode and the detail panel need. ACP has tool call updates; use them if they fit.
 6. A reason when a turn fails.
@@ -86,11 +86,11 @@ Follow the recipe "A new message in the adapter protocol" in [../architecture/ov
 
 - A new workspace, `adapters/claude`, with its scope added to `commitlint.config.ts` and `CLAUDE.md`.
 - It keeps one entry per `session_id`, tolerates events and fields it does not know, and clears a pending request when its hook times out or the user answers in the terminal.
-- Done when: a real session shows the Claude Code tile; a prompt turns it to working and the end of the turn to done; closing the session removes it as the owner decides below; several sessions at once stay separate; closing Blossom ends the adapter.
+- Done when: a real session shows the Claude Code tile; a prompt turns it to working and the end of the turn to done; closing the session removes it at once; a subagent adds no session and raises the count of its parent; several sessions at once stay separate; closing Blossom ends the adapter.
 
 ### Permissions
 
-- Answering from Blossom allows or denies the tool in Claude Code. "Always allow" adds the rule for the session only, never to a settings file, unless the owner decides otherwise.
+- Answering from Blossom allows or denies the tool in Claude Code. "Always allow" adds the rule for the session only, never to a settings file.
 - Done when: allow, always allow and deny each have the effect they name in a real session; ignoring the request leaves Claude Code's own dialog working.
 
 ### Installing the hooks
@@ -98,11 +98,12 @@ Follow the recipe "A new message in the adapter protocol" in [../architecture/ov
 - The simplest way for a user to install and remove the hooks, documented, and offered from first launch once phase 5 exists.
 - Done when: a user with Claude Code installed gets from nothing to a tile in the notch by following the documentation.
 
-## Questions for the owner
+## Decided by the owner
 
-| Question | Why it matters |
+| Question | Decision |
 |---|---|
-| When a turn finishes and Claude Code waits for the next prompt, is the session "done" (green) or "waiting"? | It decides what the badge means most of the day. |
-| When the user closes a Claude Code session, does it leave the ear at once or stay until dismissed? | Finished sessions stay today, but a closed session can no longer be reopened from Blossom. |
-| May "Always allow" ever write to the user's Claude Code settings? | The safe default is the session only. |
-| Should a subagent show as its own session? | Claude Code reports them separately. |
+| A turn finishes and Claude Code waits for the next prompt | The session is done: green. "Done" means the agent finished what was asked and it is the user's turn. A new prompt makes it working again. |
+| The agent stops mid-task to ask something that is not a permission | The session needs you: amber, like a request. |
+| The user closes a Claude Code session | It leaves the ear at once. A closed session has nothing left to act on. |
+| "Always allow" | Adds the rule for the session only. Blossom never writes to the user's Claude Code settings. |
+| Subagents | Never a session of their own. A subagent belongs to the session that started it: its work counts as that session working, its request is shown as that session's request and names the subagent, and peek shows how many are running. |

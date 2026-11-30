@@ -12,7 +12,7 @@ A panel grows from the notch, centered on it, black, 380 wide with an 18 radius 
 
 Opens when the pointer rests on the ear. Caption: the number of sessions.
 
-Sessions grouped by agent. Each group has a header and its rows. A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill.
+Sessions grouped by agent. Each group has a header and its rows. A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill. A session running subagents shows their number as a neutral chip before its trailing value, such as `3 subagents`.
 
 Footer: "Opened by hovering the ear", then `↑↓` move and `↩` open.
 

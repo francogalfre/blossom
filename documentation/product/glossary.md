@@ -25,6 +25,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Appearance** | The identity colors of an agent. Never used for state. |
 | **Session** | One run of an agent, from its start until the user dismisses it. |
 | **Status** | Where a session stands: working, completed or failed. |
+| **Subagent** | A helper an agent starts inside a session. It belongs to that session and is never a session itself. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run with stages. Planned; no code yet. |
