@@ -2,21 +2,15 @@
 
 The visual design arrives in a later phase. Until then these rules hold, and every visual value sits in the theme so the final design replaces it in one place.
 
-## The notch
-
-- Modes: `hidden`, `idle`, `live`, `toast`, `panel` (peek, request, detail) and `command`. Only `idle` exists.
-- In `idle` with nothing running, the notch looks exactly like the hardware.
-- With activity, one ear on the right shows stacked agent tiles: three at most, then `+N`, and a small status badge.
-- Badge colors: amber means an agent needs you, red means it failed, green means it is done.
-- On screens without a notch Blossom draws a virtual one centered at the top.
+Behavior is specified in [notch.md](notch.md).
 
 ## Rules
 
-- **Theme only.** Colors, type, spacing, sizes, radii and motion come from `apps/macos/sources/presentation/theme/`. Views use no literal values.
+- **Theme only.** Colors, type, spacing, sizes, radii and motion come from `apps/macos/sources/presentation/theme/`. Views use no literal values. A view that needs a value the theme lacks adds the token first.
 - **Type.** SF Pro, the system font, with tabular numbers. Geist Mono is bundled for code only.
 - **No glow, no shadows.** State color lives only in badges, chips and borders.
 - **Identity is not state.** An agent's colors come from its adapter and identify it. They never express state.
-- **Focus.** A panel that opens by itself never takes keyboard focus. It is an `NSPanel` with `.nonactivatingPanel`. Single-letter shortcuts work only after an explicit interaction: hover, click or a global shortcut.
+- **State colors.** Amber: needs you. Red: failed. Green: done.
 - **Accessibility.** Respect Reduce Motion. Every interactive element is reachable by keyboard and labeled for VoiceOver.
 - **Language.** English only, and every user-facing string goes through the String Catalog.
 
@@ -24,5 +18,11 @@ The visual design arrives in a later phase. Until then these rules hold, and eve
 
 - Motion uses the springs defined in the theme and runs at ProMotion refresh rates.
 - Sounds are subtle and optional: request, done, failure.
-- Trackpad haptics on open and approve.
+- Trackpad haptics (`NSHapticFeedbackManager`) on open and approve.
 - Light and dark themes with a configurable accent.
+
+None of the craft items is built yet. The theme holds one spring and the values the tiles need.
+
+## Current values are placeholders
+
+The numbers in the theme today were chosen to make the skeleton visible. They carry no design intent. Replace them freely when the design arrives; do not treat them as a specification.

@@ -1,0 +1,51 @@
+# Troubleshooting
+
+Problems that already cost someone time. Add an entry when you lose more than a few minutes to something a note would have prevented.
+
+## Setup
+
+**`bunx: command not found`.** Some Bun installs lack the `bunx` link. Create it: `ln -s bun ~/.bun/bin/bunx`.
+
+**`error: no such command: machete`.** cargo-machete is not in Homebrew. `bun run bootstrap` installs it with `cargo install`.
+
+**The first build takes minutes.** The bridge compiles the whole core, Extism included, in release mode for two architectures. Later builds are incremental.
+
+## Checks
+
+**The naming check fails.** A file or folder name is not one lowercase word. Rename it and move the context into a folder. Only add a name to the exceptions in `scripts/naming.ts` and `CLAUDE.md` when a tool mandates that exact name.
+
+**Rust fails with "unused" while a change is half done.** Every crate denies unused code. Build the caller and the callee in the same change, or delete what nothing uses.
+
+**periphery reports an unused declaration.** Delete it. The only retention is for the `Composition` property that keeps the app's object graph alive.
+
+**knip reports an unused workspace dependency in a Rust or Swift workspace.** Those `package.json` files exist for turbo, not for imports. Non-TypeScript workspaces are listed under `ignoreWorkspaces` in `knip.json`; add a new one there.
+
+**oxfmt wants to rewrite Markdown, YAML or TOML.** It should not see them. Check the ignore patterns in `.oxfmtrc.json`.
+
+**The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
+
+## Bridge and app
+
+**Swift does not see a new function or field of the core.** Run `bun run generate`, then build. The bindings and the xcframework are derived from the bridge crate.
+
+**A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
+
+**`xcodebuild test` fails under turbo with "Failed to create a bundle instance".** The test runner it spawns cannot open the bundle there. Use `bun run test`, which builds for testing and runs the bundle with `xcrun xctest`.
+
+**The app runs and nothing shows.** Check, in order:
+
+1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.
+2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
+3. The adapter did not start. An app launched from Finder has no shell `PATH`; see below.
+
+**The app quits at launch with an error.** An adapter in the configuration could not be started, or the configuration file is not valid JSON.
+
+## Adapters
+
+**An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Use absolute paths in the configuration until the core resolves commands.
+
+**The host ignores an adapter's messages.** Anything on standard output that is not a protocol message breaks the stream. Log with standard error: `console.error`, never `console.log`.
+
+**An adapter keeps running after Blossom quits.** It must exit when its standard input closes. The TypeScript SDK does this; an adapter in another language has to.
+
+**An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

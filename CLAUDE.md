@@ -1,5 +1,7 @@
 # Blossom
 
+Start with [`documentation/README.md`](documentation/README.md): it maps the product, the architecture, the decisions and the roadmap. This file holds the rules.
+
 ## What Blossom is
 
 Blossom is an open source (MIT) macOS app that lives in the MacBook notch.
@@ -13,7 +15,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - **Business rules live in the Rust core.** The Swift app (`apps/macos`) renders the state it receives and sends user intents back. It decides nothing.
 - **Swift layers are separate targets**: `Bridge` (generated bindings and their wrapper), `Presentation` (SwiftUI views and the theme), `Platform` (AppKit: window, screen, updates) and the `Blossom` app target (entry point and composition root). An illegal import does not compile.
 - **Composition roots.** One per side: `crates/bridge/src/core.rs` wires infrastructure into the application; `apps/macos/sources/application/composition.swift` wires the core, the views and the window.
-- **External adapters** are separate processes that speak versioned JSON-RPC 2.0 over stdio, one message per line. Names and shapes follow the Agent Client Protocol where they overlap. The contract is `crates/protocol`; see `docs/protocol.md`.
+- **External adapters** are separate processes that speak versioned JSON-RPC 2.0 over stdio, one message per line. Names and shapes follow the Agent Client Protocol where they overlap. The contract is `crates/protocol`; see `documentation/architecture/protocol.md`.
 - **WASM plugins** run in process inside an Extism sandbox. Only the host interface exists so far.
 - **Generated code** (`generated/`, `*.xcodeproj`) is never edited or committed. `project.yml` is the source of the Xcode project.
 
@@ -41,7 +43,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 2. **Delete what is not used.** Unused files, types, functions, imports, dependencies, assets, strings, feature flags and configuration are removed in the same change that makes them unused. Never comment code out; git keeps the history.
 3. **No leftovers.** No debug prints, no temporary files, no placeholder code that is not part of the walking skeleton, no TODO without a linked issue number, no empty folders kept "for later".
 4. **Leave every file tidier than you found it**: consistent ordering (types, then initializers, then public API, then private helpers), no duplicated logic.
-5. **No comments in code.** Names, types and structure carry the meaning. If code needs a comment to be understood, rename or restructure it. Reasons that do not fit in a name go in the commit body or in `docs/`.
+5. **No comments in code.** Names, types and structure carry the meaning. If code needs a comment to be understood, rename or restructure it. Reasons that do not fit in a name go in the commit body or in `documentation/`.
 6. **Dependencies are a cost.** Add a third-party dependency only when it saves substantial work and is maintained; prefer the standard library and platform frameworks. Every dependency added is justified in the commit body.
 7. These rules are enforced by tooling (see Commands). A change that fails the unused-code or naming checks is not done.
 
@@ -94,7 +96,7 @@ Checked by commitlint in the `commit-msg` hook.
 
 - Conventional Commits: `type(scope): subject`. English only. Everything lowercase: type, scope, subject and body.
 - Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `theme`, `docs`, `repo`, `ci`. Optional for repository-wide changes.
+- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `theme`, `documentation`, `repo`, `ci`. Optional for repository-wide changes.
 - Header of 72 characters at most, no trailing period, imperative mood (`add`, not `added`), ASCII letters only.
 - **Never credit a co-author.** No `Co-Authored-By` trailer, for people or for agents.
 - The body justifies every dependency the commit adds.
@@ -120,7 +122,7 @@ Project skills live in `.claude/skills/`. Install more with `bunx skills add <so
 | `macos-app-design` | Checking that behavior is native: keyboard, accessibility, menus |
 | `macos-design-guidelines` | Applying Apple's Human Interface Guidelines |
 | `codebase-design` | Designing a module interface or deciding where a seam goes |
-| `domain-modeling` | Naming domain concepts or recording a decision |
+| `domain-modeling` | Naming domain concepts or recording a decision. The glossary is `documentation/product/glossary.md` and decisions go in `documentation/decisions/` |
 | `git-guardrails-claude-code` | Setting up a hook that blocks dangerous git commands |
 | `find-skills` | Looking for a skill that covers a new need |
 
@@ -133,3 +135,4 @@ A change is done when all of this holds:
 3. The unused-code checks (clippy, cargo-machete, knip, periphery) and the naming check pass.
 4. It follows the lean code rules: nothing extra, nothing unused, no comments.
 5. It adds no hardcoded design value outside the theme.
+6. The documentation it made untrue is updated in the same change.

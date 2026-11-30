@@ -1,0 +1,65 @@
+# Glossary
+
+The words below mean one thing each, in conversation, in documentation and in code. Use them exactly. When a new concept appears, name it here in the same change that introduces it.
+
+## Product
+
+| Term | Meaning |
+|---|---|
+| **Notch** | The cutout at the top of the display and, by extension, everything Blossom shows around it. |
+| **Virtual notch** | The notch Blossom draws on a screen that has none. |
+| **Ear** | The area that grows to the right of the notch when agents are running. There is one ear. |
+| **Tile** | The square in the ear that stands for one agent. |
+| **Badge** | The small mark in the ear that shows the most urgent state. |
+| **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
+| **Panel** | The surface below the notch. It has three forms: peek, request and detail. |
+
+## Domain
+
+| Term | Meaning |
+|---|---|
+| **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
+| **Identity** | Who an agent is: its identifier, display name and appearance. |
+| **Appearance** | The identity colors of an agent. Never used for state. |
+| **Session** | One run of an agent, from its start until the user dismisses it. |
+| **Status** | Where a session stands: working, completed or failed. |
+| **Request** | Something a session cannot continue without. Either a permission or a question. |
+| **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
+| **Pipeline** | A CI/CD run with stages. Planned; no code yet. |
+
+## Application
+
+| Term | Meaning |
+|---|---|
+| **Notch state** | The single source of truth: agents, sessions and requests. |
+| **Event** | Anything that can change the notch state. |
+| **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
+| **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
+| **Projection** | A view of the state shaped for rendering. The ear is a projection. |
+| **Port** | A trait the application defines for something it needs from outside. |
+| **Composition root** | The one place per side where implementations are chosen and wired. |
+
+## Integration
+
+| Term | Meaning |
+|---|---|
+| **Adapter** | A separate process that translates one or more agents into the Blossom protocol. |
+| **Host** | Blossom, seen from an adapter or a plugin. |
+| **Manifest** | What an adapter or a plugin says about itself when it connects. |
+| **Protocol** | The versioned JSON-RPC contract between host and adapters. |
+| **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
+| **Core** | Everything written in Rust. Shared by every platform. |
+| **Bridge** | The UniFFI facade that exposes the core to a native app. |
+| **Theme** | The only place visual values live. |
+
+## Words to avoid
+
+| Do not say | Say | Why |
+|---|---|---|
+| island, pill | notch, ear | One name per thing. |
+| bot, assistant, model | agent | An agent is the tool the user runs. |
+| task, job, run | session | A session is the unit Blossom tracks. |
+| prompt, approval | request | Permission and question are the two kinds of request. |
+| integration, connector, provider | adapter | A plugin is something else. |
+| extension, add-on | plugin | An adapter is something else. |
+| action, command (for user input) | intent | A command is the future command bar. |

@@ -105,7 +105,7 @@ Unused code is deleted in the same change, never commented out or kept behind a 
 
 A forwarding layer is not an abstraction. If a type only calls the same method on another type, delete it and call the other type.
 
-Code carries no comments. When something needs explaining, rename it or extract a function whose name says it. The reason for a decision goes in the commit body or in `docs/`.
+Code carries no comments. When something needs explaining, rename it or extract a function whose name says it. The reason for a decision goes in the commit body or in `documentation/`.
 
 ## Theme instead of literals
 

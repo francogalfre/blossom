@@ -1,0 +1,65 @@
+# Decisions
+
+Why Blossom is built the way it is. One decision per file, so agents working in parallel never edit the same one.
+
+Read the decision before changing what it covers. A decision is not a suggestion: to go against one, replace it with a new decision first.
+
+## Index
+
+| Decision | In one line |
+|---|---|
+| [core.md](core.md) | Business rules live in a Rust core shared by every platform. |
+| [layers.md](layers.md) | Clean architecture, with one crate or target per layer. |
+| [state.md](state.md) | One state, one pure reducer, projections for rendering. |
+| [native.md](native.md) | The macOS app is fully native and holds no business rules. |
+| [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
+| [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
+| [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
+| [threads.md](threads.md) | The core uses threads, not an async runtime. |
+| [configuration.md](configuration.md) | One JSON file lists the adapters. |
+| [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
+| [theme.md](theme.md) | Every visual value lives in the theme. |
+| [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
+| [monorepo.md](monorepo.md) | Bun workspaces and Turborepo drive all three languages. |
+| [project.md](project.md) | The Xcode project is generated and never committed. |
+| [naming.md](naming.md) | File and folder names are one lowercase word. |
+| [comments.md](comments.md) | Code carries no comments. |
+| [lean.md](lean.md) | Write only what is needed now, and let tooling enforce it. |
+| [linting.md](linting.md) | oxlint and oxfmt for TypeScript. |
+| [commits.md](commits.md) | Lowercase conventional commits, no co-authors. |
+| [distribution.md](distribution.md) | Homebrew cask and Sparkle, prepared but not active. |
+| [language.md](language.md) | English only, through a String Catalog. |
+
+## When to record one
+
+Record a decision when all three are true:
+
+1. It is hard to reverse.
+2. A future reader would wonder why it was done this way.
+3. There was a real alternative.
+
+Choosing a variable name is not a decision. Choosing a dependency, a boundary, a protocol shape or a rule is.
+
+## Format
+
+Name the file after the subject, one lowercase word. Keep it short.
+
+```markdown
+# Title that states the decision
+
+**Status:** accepted
+
+## Context
+
+What forced a choice.
+
+## Decision
+
+What was chosen.
+
+## Consequences
+
+What follows, good and bad. What was rejected and why.
+```
+
+Status is `accepted` or `replaced by <file>`. A decision is never deleted or rewritten to say the opposite: write the new one and mark the old one replaced. Add the new file to the index in the same change.

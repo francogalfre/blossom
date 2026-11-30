@@ -1,0 +1,43 @@
+# Documentation
+
+Everything needed to continue Blossom without asking anyone. If you are an agent starting a task, read in this order.
+
+## Reading order
+
+1. [`../CLAUDE.md`](../CLAUDE.md): the rules. They are not repeated here.
+2. [product/vision.md](product/vision.md): what Blossom is and where it ends up.
+3. [product/glossary.md](product/glossary.md): the words the code uses.
+4. [architecture/overview.md](architecture/overview.md): layers, data flow and where code goes.
+5. [roadmap/README.md](roadmap/README.md): what exists, what is next, and how to pick a task.
+6. [contributing.md](contributing.md): how to work, alone or in parallel with other agents.
+
+Read the rest when the task touches it.
+
+## Map
+
+| Document | Answers |
+|---|---|
+| [product/vision.md](product/vision.md) | What is Blossom, for whom, and what is the end state? |
+| [product/notch.md](product/notch.md) | How does the notch behave in each mode? |
+| [product/design.md](product/design.md) | Which visual and interaction rules always hold? |
+| [product/glossary.md](product/glossary.md) | What does each domain word mean? |
+| [architecture/overview.md](architecture/overview.md) | Which layer owns what, and how does data flow? |
+| [architecture/protocol.md](architecture/protocol.md) | How does an external adapter talk to Blossom? |
+| [architecture/plugins.md](architecture/plugins.md) | How does a WASM plugin talk to Blossom? |
+| [architecture/pipeline.md](architecture/pipeline.md) | How is everything generated, built, checked and tested? |
+| [technologies.md](technologies.md) | Which tools are used, why, and where are they configured? |
+| [decisions/README.md](decisions/README.md) | Why is it built this way, and what was rejected? |
+| [roadmap/README.md](roadmap/README.md) | What is done, what is next, and what is undecided? |
+| [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
+| [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
+
+## Keeping it true
+
+Documentation is part of the change, not a follow-up.
+
+- **One source per fact.** Rules live in `CLAUDE.md`. Versions live in the manifest that pins them. Wire shapes live in `crates/protocol`. Link to the source instead of copying it.
+- **Describe rules and patterns, not inventories.** A list of files goes stale the day after it is written.
+- **Update in the same commit.** A change that alters behavior, structure, a command or a decision updates the document that describes it.
+- **Record decisions when they are made.** See [decisions/README.md](decisions/README.md).
+- **Mark what is undecided.** Never present a guess as a decision. Open questions belong to the owner and are listed in [roadmap/README.md](roadmap/README.md).
+- **File names follow the repository rule**: one lowercase word, folders for context. `README.md` is the index of a folder.

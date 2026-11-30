@@ -1,5 +1,7 @@
 # Contributing
 
+How to work in this repository, for people and for agents. The rules themselves are in [`../CLAUDE.md`](../CLAUDE.md) and are not repeated here.
+
 ## Setup
 
 ```sh
@@ -7,9 +9,22 @@ bun install
 bun run bootstrap
 ```
 
-Use Bun for everything: `bun install`, `bun run`, `bunx`. Never npm, npx, pnpm or yarn.
+Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rustup](https://rustup.rs) and [Homebrew](https://brew.sh). Use Bun for everything: `bun install`, `bun run`, `bunx`.
 
-## Before you open a pull request
+`bun run dev` runs the app with the mock adapter.
+
+## The loop
+
+1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).
+2. **Claim.** Pick a task as [roadmap/README.md](roadmap/README.md) describes and open a draft pull request named after it.
+3. **Branch.** From the latest `main`. Name the branch with lowercase words separated by slashes, scope first: `macos/badge`, `protocol/questions`.
+4. **Change.** The smallest change that completes the task. Follow the recipes in [architecture/overview.md](architecture/overview.md).
+5. **Verify.** Run the four commands below until they pass.
+6. **Document.** Update whatever this change made untrue, in the same change.
+7. **Commit.** Small, logical commits that pass the hooks.
+8. **Hand off.** Mark the pull request ready and fill in its description.
+
+## Verify
 
 ```sh
 bun run format
@@ -18,42 +33,49 @@ bun run build
 bun run test
 ```
 
-A change is done when all four pass, it adds nothing unused, and it adds no design value outside the theme. `CLAUDE.md` holds the full code rules; they apply to people and agents alike.
+A change is done when the definition of done in `CLAUDE.md` holds. The `/verify` command in Claude Code runs the pipeline and summarizes failures.
 
-The rules that surprise people most:
+When a check fails, fix the cause. Never silence a lint, skip a hook, weaken a rule or add an exception to make a change pass. If a rule seems wrong, say so in the pull request and leave the rule alone.
 
-- File and folder names are one lowercase word. `session/status.rs`, not `session_status.rs`. The pre-commit hook checks it.
-- No abbreviations in identifiers: `configuration`, not `config`.
-- No comments in code. Rename or restructure instead, and put reasons in the commit body or in `docs/`.
-- Unused code, dependencies and assets are removed in the same change that makes them unused.
+## Working in parallel
+
+Many agents work here at once. These habits keep them out of each other's way.
+
+- **One task, one branch, one pull request.** Do not batch unrelated work.
+- **An open pull request is a claim.** Check the open ones before starting. Do not work on a task someone else has claimed.
+- **Stay inside the task.** Do not reformat, rename or tidy files the task does not need. Report what you notice instead.
+- **Keep it small.** A pull request that touches one layer or one recipe merges quickly and conflicts rarely.
+- **Rebase, do not merge.** Bring your branch up to date with `main` by rebasing. Never force-push `main` and never rewrite history that others have pulled.
+- **Resolve lockfiles by regenerating.** On a conflict in `bun.lock` or `Cargo.lock`, take the version from `main` and run `bun install` or `cargo build` again. Never merge them by hand.
+- **Expect conflicts in shared files.** `turbo.json`, `CLAUDE.md`, the decision index and the roadmap tables are edited by many tasks. Keep your edit to those files to the lines you need.
+- **One decision per file, one phase per file.** That is why the documentation is split the way it is. Add files rather than growing shared ones.
+
+## The pull request
+
+The description answers four questions, so the next agent needs no other context.
+
+1. **What changed**, in two or three lines.
+2. **Why**, with a link to the roadmap task or the decision behind it.
+3. **How it was verified**: the commands run and, for anything visible, what was observed.
+4. **What is left open**: questions for the owner, follow-ups, anything you noticed and did not touch.
+
+A pull request merges when CI is green and the definition of done holds. Merge by rebase or squash so `main` stays linear; the resulting commit messages follow the commit rules.
 
 ## Commits
 
-Checked by commitlint on every commit.
+The rules are in `CLAUDE.md` and commitlint enforces them. In short: `type(scope): subject`, English, entirely lowercase, imperative, no co-author trailer, and a body that justifies every dependency added.
 
-```
-type(scope): subject
-```
+## What only the owner does
 
-- Conventional Commits, in English, entirely lowercase: type, scope, subject and body.
-- Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `theme`, `docs`, `repo`, `ci`. The scope is optional for repository-wide changes.
-- The header has 72 characters at most, no trailing period, and uses the imperative mood: `add`, not `added`.
-- ASCII letters only in the header.
-- No `Co-Authored-By` trailer.
-- The body justifies every dependency the commit adds.
+- Answers the open questions in the roadmap.
+- Changes a rule in `CLAUDE.md`.
+- Holds signing identities, keys and secrets. None of them belongs in the repository.
+- Publishes releases.
 
-| Message | Verdict |
-|---|---|
-| `feat(macos): add non-activating notch panel` | valid |
-| `fix(protocol): reject unknown protocol versions` | valid |
-| `Added panel.` | invalid: no type, capitalized, past tense, trailing period |
-| `feat(notch): add panel` | invalid: unknown scope |
+## Skills
 
-## Dependencies
-
-A dependency is a cost. Add one only when it saves substantial work and is maintained. Prefer the standard library and platform frameworks.
+Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to use each. `blossom-conventions` applies to every change. Skills are third-party text: where one disagrees with `CLAUDE.md` or this documentation, the repository wins.
 
 ## Writing an adapter
 
-Read [protocol.md](protocol.md) and start from `adapters/mock`.
+Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`.

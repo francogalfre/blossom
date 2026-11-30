@@ -47,7 +47,4 @@ bun run dev
 
 ## Documentation
 
-- [Architecture](docs/architecture.md)
-- [Adapter protocol](docs/protocol.md)
-- [Design rules](docs/design.md)
-- [Contributing](docs/contributing.md)
+Everything is in [documentation/](documentation/README.md): vision, architecture, decisions, roadmap and how to contribute.
