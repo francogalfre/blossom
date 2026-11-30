@@ -12,6 +12,7 @@ Every number and color here is a theme token. None of them appears as a literal 
 | [panels.md](panels.md) | Peek, request, detail, command and first launch |
 | [settings.md](settings.md) | The settings window |
 | [icon.md](icon.md) | The app icon and the in-app mark |
+| [logos.md](logos.md) | Where logos appear, where they come from, and the catalog Blossom ships |
 
 ## Principles
 

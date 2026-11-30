@@ -6,7 +6,7 @@ Sizes, colors and radii are in [tokens.md](tokens.md).
 
 A rounded square that stands for one agent.
 
-- **With a logo:** the agent's mark in one color, the agent's foreground color, on the agent's background color. The mark fills 60% of the tile.
+- **With a logo:** the agent's mark in one color, the agent's foreground color, on the agent's background color. The mark fills 60% of the tile. Where the logo comes from is in [logos.md](logos.md).
 - **Without a logo:** up to two initials in the foreground color, semibold.
 - A dark logo gets a light tile. A tile as dark as the notch would vanish.
 - The tile never changes with state. State belongs to the badge.

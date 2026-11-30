@@ -37,6 +37,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 9. Plugins | Extension points, host functions, discovery | blocked: specification | none yet |
 | 10. Distribution | Signing, notarization, Sparkle feed, Homebrew cask | blocked: accounts and keys | none yet |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
+| 12. Logos | Agents and plugins show their own logo | ready, after phase 2 | [logos.md](logos.md) |
 
 Phases 1 and 2 can run in parallel. So can the core work of phase 3 once the agent is chosen.
 
@@ -61,7 +62,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 |---|---|
 | What does the final visual design look like? | Phase 4, and the look of every new view |
 | Which agent gets the first real adapter? | Phase 3 |
-| How does an agent's logo reach Blossom: a file path, embedded data, a bundled set? | Logos on tiles |
+| May Blossom ship the logo of Codex and of the other products without a source? | Those products showing a logo instead of initials |
 | What do `live`, `toast`, peek and detail show, and when does the notch switch mode? | Phase 6 |
 | What does the request panel look like, and which keys answer it? | Interface of phase 2 |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |

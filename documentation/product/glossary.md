@@ -11,6 +11,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Ear** | The area that grows to the right of the notch when agents are running. There is one ear. |
 | **Tile** | The square in the ear that stands for one agent. |
 | **Badge** | The small mark in the ear that shows the most urgent state. |
+| **Logo** | The one-color mark of an agent, a pipeline or a plugin, drawn inside its tile. |
+| **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
 | **Panel** | The surface below the notch. It has three forms: peek, request and detail. |
 

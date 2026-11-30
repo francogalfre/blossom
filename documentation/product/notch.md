@@ -33,7 +33,7 @@ Every mode is specified below. Build what is written; where something is missing
 - **Nothing running.** The notch looks exactly like the hardware. On a Mac with a notch Blossom is invisible.
 - **Agents running.** One ear grows to the right of the notch. There is never an ear on the left.
 - **Tiles.** The ear shows one tile per agent that has at least one session, in the order the agents were announced. Three tiles at most; the rest collapse into `+N`.
-- **Tile content.** The agent's logo, as a one-color mark on its identity color. Without a logo, its initials. Logos are not part of the protocol yet, so every tile shows initials.
+- **Tile content.** The agent's logo, as a one-color mark on its identity color. Without a logo, its initials. Logos are not part of the protocol yet, so every tile shows initials; phase 12 of the roadmap adds them.
 - **Badge.** One small badge shows the most urgent state among everything tracked: amber when an agent needs you, red when one failed, green when one is done. No badge when everything is simply working.
 - **Order of urgency.** Needs you, then failed, then done.
 

@@ -23,4 +23,4 @@ The same flower, flat, in one color: the accent. It appears wherever Blossom nam
 
 ## Agent logos
 
-Each agent shows its own logo in its tile, as a one-color mark. See the tile in [components.md](components.md). A logo identifies someone else's product; Blossom never alters its shape and never uses it for anything but that agent's tile.
+Each agent shows its own logo in its tile, as a one-color mark. See [logos.md](logos.md).
