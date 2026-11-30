@@ -5,21 +5,34 @@ import Presentation
 
 @MainActor
 final class Composition {
+  private let model = NotchModel()
   private let panel: NotchPanel
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
-    let geometry = NotchGeometry(virtualSize: ThemeSizes.virtualNotch)
-    let model = NotchModel(notchSize: geometry.frame.size)
-
     panel = NotchPanel(content: ShellView(model: model))
-    panel.place(over: geometry.frame, trailingAllowance: ThemeSizes.earAllowance)
+    placeOverTheNotch()
 
-    Task {
+    Task { [model] in
       for await ear in core.ears() {
         model.ear = ear
       }
     }
+
+    Task { [weak self] in
+      let screenChanges = NotificationCenter.default.notifications(
+        named: NSApplication.didChangeScreenParametersNotification
+      )
+      for await _ in screenChanges {
+        self?.placeOverTheNotch()
+      }
+    }
+  }
+
+  private func placeOverTheNotch() {
+    let geometry = NotchGeometry(virtualSize: ThemeSizes.virtualNotch)
+    model.notchSize = geometry.frame.size
+    panel.place(over: geometry.frame, trailingAllowance: ThemeSizes.earAllowance)
   }
 
   private static var configurationPath: String {

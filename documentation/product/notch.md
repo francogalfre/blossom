@@ -24,13 +24,14 @@ A mode marked "not specified" needs a specification from the owner before anyone
 - **Badge.** One small badge shows the most urgent state among everything tracked: amber when an agent needs you, red when one failed, green when one is done. No badge when everything is simply working.
 - **Order of urgency.** Needs you, then failed, then done.
 
-Built so far: the ear, its tiles, `+N` and the badge. Not built: logos, and following the screen when displays change.
+Built so far: the ear, its tiles, `+N`, the badge, and following the screen when displays change. Not built: logos.
 
 ## Screens
 
 - Blossom lives on the built-in display when it has a notch.
 - On a screen without a notch it draws a virtual notch centered at the top, so the behavior is the same everywhere.
 - The notch is measured, never assumed: `NSScreen.safeAreaInsets` gives its height and the auxiliary top areas give its width.
+- The notch is measured again whenever the screen configuration changes: a display connected or removed, a resolution change, the lid closing. The panel moves without a restart.
 
 ## Focus
 
