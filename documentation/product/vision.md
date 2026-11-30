@@ -34,7 +34,7 @@ The finished product does all of this.
 - **Adapters** for the common agents, maintained in this repository, and an SDK and a public protocol so anyone can write one in any language.
 - **Plugins** in WASM that add indicators, commands and panels without a release of the app.
 - **Settings and onboarding** that take a new user from install to a first connected agent.
-- **Distribution** through a Homebrew cask, with updates delivered by Sparkle.
+- **Distribution** through a Homebrew tap, with updates delivered by Sparkle. Blossom has no Apple Developer ID, so a downloaded build needs one approval in System Settings.
 - **Windows and Linux**, each with its own native interface on top of the same Rust core.
 
 ## What Blossom is not

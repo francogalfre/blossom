@@ -13,5 +13,5 @@ Distribution is a Homebrew cask. Updates use Sparkle. Both are prepared, not act
 ## Consequences
 
 - No update code runs today.
-- Activating updates needs a feed URL, an EdDSA key, signing and notarization.
+- Activating updates needs a feed URL and an EdDSA key. There is no Developer ID and no notarization: see [signing.md](signing.md).
 - No Swift updater class exists until it is used, because unused declarations fail the lint.

@@ -35,6 +35,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [linting.md](linting.md) | oxlint and oxfmt for TypeScript. |
 | [commits.md](commits.md) | Lowercase conventional commits, no co-authors. |
 | [distribution.md](distribution.md) | Homebrew cask and Sparkle, prepared but not active. |
+| [signing.md](signing.md) | No Apple Developer ID: ad hoc signing, no notarization. |
 | [language.md](language.md) | English only, through a String Catalog. |
 
 ## When to record one

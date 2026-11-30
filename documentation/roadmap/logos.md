@@ -36,7 +36,7 @@ Today an agent announces a name and two colors.
 ### The catalog
 
 - Layers: the macOS app resources. The catalog is shapes only; it holds no colors and no rules.
-- Add the logos in the two catalog tables of the specification, each as path data under its catalog name, taken from Simple Icons at the pinned version. Do not add any product from the "wanted" table.
+- Add the logos in the two catalog tables of the specification, each as path data under its catalog name, taken from Simple Icons at the pinned version. Take Codex from OpenAI's official brand assets, as the specification says. Do not add any product from the "wanted" table.
 - Add the trademark notice to the About pane's licenses and to the repository.
 - Done when: every name in the specification resolves to a shape, an unknown name falls back to initials, and nothing that is not in the tables ships.
 

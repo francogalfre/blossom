@@ -35,7 +35,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
 | 8. Pipelines | Show CI/CD runs and stages | blocked: specification | none yet |
 | 9. Plugins | Extension points, host functions, discovery | blocked: specification | none yet |
-| 10. Distribution | Signing, notarization, Sparkle feed, Homebrew cask | blocked: accounts and keys | none yet |
+| 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | blocked: specification | none yet |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
 | 12. Logos | Agents and plugins show their own logo | ready, after phase 3 | [logos.md](logos.md) |
 
@@ -61,7 +61,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Question | Blocks |
 |---|---|
 | Which agent gets the first real adapter? | Phase 3 |
-| May Blossom ship the logo of Codex and of the other products without a source? | Those products showing a logo instead of initials |
+| May Blossom ship the logos of the other products without a source? Codex is decided: yes. | Those products showing a logo instead of initials |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
 | Is the pointer entering the request panel enough to arm its keys, or should it take a dwell or a click? | Nothing; the request panel |
 | After an answer, the next request appears with the keys still armed, so a second press answers it. Should the keys pause or disarm when the shown request changes? | Nothing; the request panel |
@@ -73,7 +73,6 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | What are the plugin extension points and host functions? | Phase 9 |
-| Which team and signing identity ship? The bundle identifier is `dev.blossom.macos`. | Phase 10 |
 
 ## Known gaps
 

@@ -45,7 +45,7 @@ The two colors of the tile always come from the manifest. The catalog holds shap
 
 The logos Blossom ships. A name is one lowercase word and never changes once published, because adapters refer to it.
 
-Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, which publishes them under CC0. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
+Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, which publishes them under CC0, unless the Source column names another origin. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
 
 ### Agents
 
@@ -66,6 +66,7 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `qwen` | Qwen Code | `qwen` | `#6950EF` |
 | `mistral` | Mistral | `mistralai` | `#FA520F` |
 | `v0` | v0 | `v0` | `#F2F2F0` |
+| `codex` | Codex | OpenAI's official brand assets | `#F2F2F0` |
 
 ### Pipelines
 
@@ -96,9 +97,10 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 
 These products matter and Simple Icons does not carry them at the pinned version. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
 
+Codex was in this table. The owner decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
+
 | Product | Note |
 |---|---|
-| Codex (OpenAI) | Not in Simple Icons at this version. Needs OpenAI's brand terms checked before Blossom ships the mark. |
 | Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok | No entry |
 | Azure DevOps, AWS CodeBuild | No entry |
 
