@@ -72,9 +72,9 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | Which panel of first launch offers opening at login, and with which control? The owner decided that it is offered there; the design of the three panels does not show it. | The offer, with first launch in phase 5 |
-| While a shortcut is being recorded, should Blossom turn the system's own shortcuts off, so that pressing one of them shows why it is refused instead of triggering it? | Nothing; the Shortcuts pane |
 | What do "the licenses" in the About pane link to? Today the link opens the `LICENSE` file of the repository; a page with the licenses of what Blossom ships does not exist. | Nothing; the About pane |
-| Should `⌘Q` quit Blossom while the settings window has the keyboard? The main menu has no Quit yet: with it, `⌘Q` over an armed request panel would quit Blossom too, unless the item only works while the app is active. | Nothing; today Blossom quits from the context menu of phase 6, which is not built |
+| Does `⌘Q` quit Blossom while the settings window has the keyboard? And does "the menu" that quits mean the main menu, which has no Quit yet? Decided so far: `⌘Q` does not quit while the notch has the keyboard, and quitting is from the menu. | A Quit item in the main menu, in phase 5 |
+
 ## Decided while the owner was away
 
 The owner delegated these while phase 6 was built. Each one is the most conservative option and easy to undo. They are his to confirm or change; until then they are what the app does.
