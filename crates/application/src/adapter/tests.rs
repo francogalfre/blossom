@@ -355,6 +355,23 @@ fn removing_an_adapter_takes_its_sessions_and_the_agents_only_it_announced() {
 }
 
 #[test]
+fn an_agent_with_a_dismissed_session_stays_when_the_adapter_that_announced_it_is_removed() {
+    let removed = after(
+        working(),
+        [
+            updated("third", SessionStatus::Completed),
+            intent(Intent::DismissFinishedSessions),
+            intent(Intent::RemoveAdapter(identifier("1"))),
+        ],
+    );
+    assert!(removed.sessions.is_empty());
+    assert_eq!(removed.agents, [agent("aurora"), agent("stranger")]);
+
+    let back = reduce(removed, updated("third", SessionStatus::Working));
+    assert_eq!(back.sessions, [session("third", "aurora")]);
+}
+
+#[test]
 fn an_identifier_is_never_given_twice() {
     let removed = after(
         configured(),

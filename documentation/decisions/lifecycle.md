@@ -34,7 +34,7 @@ The adapters are part of the notch state. Each one has an identifier the core gi
 - The Agents pane draws a projection, one row per adapter, and sends intents. It holds no rule.
 - An adapter that crashes leaves its sessions in the notch as they were, which is what happened before this decision. Now the core knows that it stopped and why, and starting it again, turning it off or removing it clears them. Nothing in the notch says so. The owner did not decide this: it is listed in [../roadmap/README.md](../roadmap/README.md) under "Decided while the owner was away".
 - Session identifiers are not namespaced by adapter, a known gap. Two adapters that announce a session under the same identifier replace each other's, and the one that announced it last owns it.
-- Removing an adapter takes the agents that only it announced out of the state. An agent another adapter announced, or that still has a session, stays.
+- Removing an adapter takes the agents that only it announced out of the state. An agent another adapter announced, or that still has a session, listed or dismissed, stays.
 - Which launch of an adapter is the current one is kept by the running notch, next to the state and not in it. It could move into the state, with the number minted by the reducer, and the rule about old launches would then be a reducer test.
 - Ending a launch starts a thread that sleeps for the two seconds and then kills, besides the thread that reads the launch.
 - A stopped adapter is not started again by itself. The user starts it from the pane, or it starts with the next launch of Blossom.
