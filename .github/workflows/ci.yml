@@ -37,9 +37,10 @@ jobs:
       - name: scope
         id: scope
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only "$TURBO_SCM_BASE" HEAD | grep -q '^\.github/'; then
+          compared=$(git diff --name-only "$TURBO_SCM_BASE" HEAD)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! grep -q '^\.github/' <<< "$compared"; then
             scope=--affected
-            changed=$(git diff --name-only "$TURBO_SCM_BASE" HEAD | grep -v '\.md$' || true)
+            changed=$(grep -v '\.md$' <<< "$compared" || true)
             if [ -n "$changed" ]; then
               packages=$(bunx turbo ls --affected --output=json)
             else
@@ -51,17 +52,17 @@ jobs:
             packages=$(bunx turbo ls --output=json)
           fi
           affected=$(printf '%s' "$packages" | jq -r '.packages.items[].path')
-          unchecked=$(printf '%s\n' "$affected" | grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/macos$|scripts$|$)' || true)
+          unchecked=$(grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/macos$|scripts$|$)' <<< "$affected" || true)
           if [ -n "$unchecked" ]; then
             printf 'no job checks these workspaces:\n%s\n' "$unchecked" >&2
             exit 1
           fi
-          matches() { printf '%s\n' "$1" | grep -Eq "$2" && echo true || echo false; }
+          matches() { grep -Eq "$2" <<< "$1" && echo true || echo false; }
           {
             echo "scope=$scope"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$affected" '^crates/')"
-            echo "plugins=$(matches "$(printf '%s\n' "$affected" | grep -v '^sdks/adapter$')" '^(plugins/|sdks/)')"
+            echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected")" '^(plugins/|sdks/)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/bootstrap\.sh$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
