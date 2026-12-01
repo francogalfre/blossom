@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
 use super::{
-    Access, Answer, CommandIdentifier, Contributions, FolderName, InstalledPlugin, OpenPanel,
-    Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent,
-    PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder, RefusedSetting, Rejection,
-    is_setting_value,
+    Access, Answer, Capability, CommandIdentifier, Contributions, FolderName, InstalledPlugin,
+    OpenPanel, Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier,
+    PluginIntent, PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder,
+    RefusedSetting, Rejection, is_setting_value,
 };
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
@@ -121,7 +121,7 @@ impl PluginRegistry {
                                 settings.granted = description.allows(&settings.granted);
                                 settings.values.retain(|key, _| description.declares(key));
                             }
-                            PluginStatus::Loaded(description)
+                            PluginStatus::Loaded(Box::new(description))
                         }
                         Err(failure) => PluginStatus::Failed(failure),
                     };
@@ -139,7 +139,7 @@ impl PluginRegistry {
                 self.settings.insert(identifier.clone(), settings);
                 self.place(InstalledPlugin::new(
                     identifier,
-                    PluginStatus::Loaded(description),
+                    PluginStatus::Loaded(Box::new(description)),
                 ));
                 self.rejection = None;
             }
@@ -277,14 +277,14 @@ impl PluginRegistry {
             }
             PluginIntent::Grant { plugin, capability } => {
                 let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
-                if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
+                if let Some(asks) = asked.cloned() {
                     self.renew(&plugin);
                     self.make_stale(&plugin);
-                    self.settings
-                        .entry(plugin)
-                        .or_default()
-                        .granted
-                        .set(capability, scope);
+                    let granted = &mut self.settings.entry(plugin).or_default().granted;
+                    granted.set(capability, asks.of(capability).clone());
+                    if capability == Capability::Network {
+                        granted.sends = asks.sends;
+                    }
                 }
             }
             PluginIntent::Revoke { plugin, capability } => {
@@ -295,6 +295,9 @@ impl PluginRegistry {
                 }
                 if let Some(settings) = self.settings.get_mut(&plugin) {
                     settings.granted.set(capability, Default::default());
+                    if capability == Capability::Network {
+                        settings.granted.sends.clear();
+                    }
                 }
             }
         }

@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -58,16 +58,33 @@ impl Drop for Server {
 }
 
 fn answer(mut stream: TcpStream, seen: &Mutex<Vec<String>>, address: SocketAddr) {
-    let mut lines = BufReader::new(stream.try_clone().unwrap()).lines();
-    let Some(Ok(request)) = lines.next() else {
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut first = String::new();
+    if reader.read_line(&mut first).is_err() || first.is_empty() {
         return;
-    };
-    for header in lines.by_ref() {
-        if header.is_ok_and(|header| header.is_empty()) {
+    }
+    let request = first.trim_end().to_owned();
+    let mut length = 0;
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).is_err() || line.trim_end().is_empty() {
             break;
         }
+        if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse().unwrap_or(0);
+        }
     }
-    seen.lock().unwrap().push(request.clone());
+    let mut body = vec![0; length];
+    if length > 0 {
+        let _ = reader.read_exact(&mut body);
+    }
+    let body = String::from_utf8_lossy(&body).into_owned();
+    seen.lock().unwrap().push(match body.is_empty() {
+        true => request.clone(),
+        false => format!("{request} {body}"),
+    });
 
     let response = match request.split(' ').nth(1) {
         Some("/redirect") => format!(
@@ -84,6 +101,13 @@ fn answer(mut stream: TcpStream, seen: &Mutex<Vec<String>>, address: SocketAddr)
                 "HTTP/1.1 200 OK\r\nX-RateLimit-Remaining: 42\r\nSet-Cookie: session=secret\r\nX-Long: {}\r\nX-Foreign: caf{foreign}\r\nX-Twice: first\r\nX-Twice: second\r\nX-Unasked: hello\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 "a".repeat(257),
                 body.len()
+            )
+        }
+        Some("/graphql") => {
+            let answer = r#"{"data":{"viewer":{"name":"someone"}}}"#;
+            format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}",
+                answer.len()
             )
         }
         Some("/silent") => {

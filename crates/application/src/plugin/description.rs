@@ -35,6 +35,12 @@ impl PluginDescription {
 
     pub fn allows(&self, granted: &Access) -> Access {
         Access {
+            sends: self
+                .asks
+                .sends
+                .intersection(&granted.sends)
+                .cloned()
+                .collect(),
             hosts: self
                 .asks
                 .hosts

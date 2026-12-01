@@ -173,6 +173,7 @@ fn a_manifest_asks_for_the_hosts_and_the_paths_it_wants() {
         Permissions {
             network: Some(NetworkPermission {
                 hosts: vec!["api.example.com".to_owned()],
+                sends: Vec::new(),
             }),
             files: Some(FilesPermission {
                 paths: vec!["~/.config/weather/place.json".to_owned()],
@@ -244,6 +245,7 @@ fn a_request_names_the_headers_it_wants_back_and_an_older_answer_has_none() {
         url: "https://api.github.com/".to_owned(),
         headers: BTreeMap::new(),
         answer_headers: vec!["x-ratelimit-remaining".to_owned()],
+        post: None,
     };
     let wire = json!({
         "url": "https://api.github.com/",
@@ -361,4 +363,28 @@ fn the_schema_describes_every_export() {
     for definition in ["PluginManifest", "Indicator", "Panel", "Block", "Logo"] {
         assert!(schema["$defs"][definition].is_object(), "{definition}");
     }
+}
+
+#[test]
+fn a_post_carries_its_type_and_its_body_and_a_request_without_one_is_a_get() {
+    let wire = json!({
+        "url": "https://api.linear.app/graphql",
+        "post": { "contentType": "application/json", "body": "{}" }
+    });
+
+    let request: NetworkRequest = serde_json::from_value(wire).unwrap();
+
+    assert_eq!(
+        request.post,
+        Some(NetworkPost {
+            content_type: "application/json".to_owned(),
+            body: "{}".to_owned(),
+        })
+    );
+    let reading: NetworkRequest =
+        serde_json::from_value(json!({ "url": "https://api.linear.app/" })).unwrap();
+    assert_eq!(reading.post, None);
+    let permission: NetworkPermission =
+        serde_json::from_value(json!({ "hosts": ["api.linear.app"] })).unwrap();
+    assert!(permission.sends.is_empty());
 }

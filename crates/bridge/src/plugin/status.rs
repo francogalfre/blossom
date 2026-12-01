@@ -15,7 +15,7 @@ impl From<plugin::PluginStatus> for PluginStatus {
         match status {
             plugin::PluginStatus::Loading => Self::Loading,
             plugin::PluginStatus::Loaded(description) => Self::Loaded {
-                description: description.into(),
+                description: (*description).into(),
             },
             plugin::PluginStatus::Failed(failure) => Self::Failed {
                 failure: failure.into(),

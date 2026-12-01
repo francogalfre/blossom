@@ -374,5 +374,6 @@ fn granted() -> Access {
         paths: ROOTS.into_iter().map(str::to_owned).collect(),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     }
 }

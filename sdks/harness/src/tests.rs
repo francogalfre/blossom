@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use blossom_infrastructure::plugin::Network;
-use blossom_protocol::plugin::{NetworkRequest, Refusal};
+use blossom_protocol::plugin::{NetworkPost, NetworkRequest, Refusal};
 
 use super::*;
 
@@ -47,15 +47,63 @@ fn a_waiting_network_answers_after_its_wait_or_fails_when_the_request_has_less_t
         url: PAGE.to_owned(),
         headers: Default::default(),
         answer_headers: Vec::new(),
+        post: None,
     };
 
     let started = Instant::now();
-    assert_eq!(network.get(&request, false, WAIT * 2), Ok(page));
+    assert_eq!(network.fetch(&request, false, WAIT * 2), Ok(page));
     assert!(started.elapsed() >= WAIT);
 
     let started = Instant::now();
-    assert_eq!(network.get(&request, false, WAIT / 4), Err(Refusal::Failed));
+    assert_eq!(
+        network.fetch(&request, false, WAIT / 4),
+        Err(Refusal::Failed)
+    );
     let waited = started.elapsed();
     assert!(waited >= WAIT / 4 && waited < WAIT);
     assert_eq!(network.asked(), [PAGE, PAGE]);
+}
+
+#[test]
+fn a_recorded_network_keeps_the_method_and_the_body_of_each_request() {
+    let page = NetworkResponse {
+        status: 200,
+        body: "{}".to_owned(),
+        headers: Default::default(),
+    };
+    let network = Recorded::new([(PAGE.to_owned(), page)]);
+    let reading = NetworkRequest {
+        url: PAGE.to_owned(),
+        headers: Default::default(),
+        answer_headers: Vec::new(),
+        post: None,
+    };
+    let posting = NetworkRequest {
+        post: Some(NetworkPost {
+            content_type: "application/json".to_owned(),
+            body: r#"{"query":"{ viewer { name } }"}"#.to_owned(),
+        }),
+        ..reading.clone()
+    };
+
+    let _ = network.fetch(&reading, false, WAIT);
+    let _ = network.fetch(&posting, false, WAIT);
+
+    assert_eq!(
+        network.sent(),
+        [
+            Sent {
+                method: "GET".to_owned(),
+                url: PAGE.to_owned(),
+                content_type: None,
+                body: None,
+            },
+            Sent {
+                method: "POST".to_owned(),
+                url: PAGE.to_owned(),
+                content_type: Some("application/json".to_owned()),
+                body: Some(r#"{"query":"{ viewer { name } }"}"#.to_owned()),
+            },
+        ]
+    );
 }

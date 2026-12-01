@@ -129,6 +129,7 @@ fn describe(&self) -> PluginManifest {
                     "status.claude.com".to_owned(),
                     "status.openai.com".to_owned(),
                 ],
+                sends: Vec::new(),
             }),
             files: None,
         },
@@ -198,7 +199,7 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 
 | Capability | The manifest asks with | The SDK calls |
 |---|---|---|
-| Network | `hosts`, the exact names of the hosts | `network::get(url, headers)`, `network::get_answering(url, headers, names)` |
+| Network | `hosts`, the exact names of the hosts, and `sends`, those it posts to | `network::get(url, headers)`, `network::get_answering(url, headers, names)`, `network::post(url, headers, content_type, body)` |
 | Files | `paths` under the home folder, written `~/…`, and `folders` the user chooses, read as `@name/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
 What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body; `network::get_answering` adds the headers it names, see Limits; a redirect is a status of its own, never followed.
@@ -216,6 +217,17 @@ files: Some(FilesPermission {
 ```
 
 The Plugins pane shows "Choose…" next to the title, and the folder the user picks there is the grant: until then `files::read_text("@repository/.git/HEAD")` answers `NotGranted`, so say what is missing, as branch does with "Choose a repository". The host keeps the plugin inside the folder, follows no `..`, refuses a link that leads out of it, and never tells the plugin where the folder is, though a file inside may. A folder grants every file in it. See [decisions/folders.md](decisions/folders.md).
+
+**Sending.** A service that only answers a `POST`, such as a GraphQL API, is reached with `network::post(url, headers, "application/json", body)`, and only for a host the manifest also names in `sends`:
+
+```rust
+network: Some(NetworkPermission {
+    hosts: vec!["api.linear.app".to_owned()],
+    sends: vec!["api.linear.app".to_owned()],
+}),
+```
+
+The pane says "Sends data to api.linear.app" under the switch. The body is JSON of 64 KiB at most, the type is `application/json` and set by the host, and every other rule of the network holds; a host not in `sends` answers `NotAllowed`. In a test, `Recorded::sent` gives the method, the type and the body of every request, to show what a plugin sends and where. See [decisions/sending.md](decisions/sending.md).
 
 **The time** needs no permission: `blossom_plugin::clock::now()` answers with the seconds since 1970 in UTC and `offset_seconds`, the offset of the local time of the Mac, so a plugin can say "today" or "2 days ago" in the user's time; `plugins/usage` counts the tokens of the local day this way. It is whole seconds and nothing finer, see [decisions/clock.md](decisions/clock.md).
 

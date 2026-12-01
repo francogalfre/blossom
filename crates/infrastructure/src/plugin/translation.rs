@@ -251,9 +251,15 @@ fn folders(asked: Vec<plugin::FolderPermission>) -> Result<Vec<Folder>, String> 
 }
 
 fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
-    let hosts = permissions
+    let (hosts, sends) = permissions
         .network
-        .map_or_else(Vec::new, |network| network.hosts);
+        .map_or_else(Default::default, |network| (network.hosts, network.sends));
+    if let Some(host) = sends.iter().find(|host| !hosts.contains(host)) {
+        return Err(format!(
+            "it sends to the host `{}`, which it does not ask for",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
     let paths = permissions.files.map_or_else(Vec::new, |files| files.paths);
     if let Some(host) = hosts.iter().find(|host| !is_host_name(host)) {
         return Err(format!(
@@ -271,6 +277,7 @@ fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
     }
     Ok(Access {
         hosts: scope(hosts, "hosts")?,
+        sends: scope(sends, "hosts it sends to")?,
         paths: scope(paths, "paths")?,
         folders: BTreeMap::new(),
         settings: BTreeMap::new(),
@@ -375,6 +382,7 @@ mod tests {
                 .into(),
                 folders: Default::default(),
                 settings: Default::default(),
+                sends: Default::default(),
             }
         );
     }
@@ -482,6 +490,8 @@ mod tests {
             r#"{"network":{"hosts":["https://example.com"]}}"#,
             r#"{"network":{"hosts":["example.com:8080"]}}"#,
             r#"{"network":{"hosts":["Example.com"]}}"#,
+            r#"{"network":{"hosts":["api.example.com"],"sends":["other.example.com"]}}"#,
+            r#"{"network":{"hosts":["api.example.com"],"sends":["*.example.com"]}}"#,
             r#"{"network":{"hosts":[""]}}"#,
             r#"{"files":{"paths":["/etc/hosts"]}}"#,
             r#"{"files":{"paths":["~"]}}"#,

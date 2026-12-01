@@ -12,6 +12,7 @@ use ureq::{Agent, Error};
 use super::network::{MAXIMUM_BODY_SIZE, Network};
 
 const USER_AGENT: &str = "blossom-plugin";
+const CONTENT_TYPE: &str = "content-type";
 
 pub(super) struct Internet;
 
@@ -21,7 +22,7 @@ struct Vetting {
 }
 
 impl Network for Internet {
-    fn get(
+    fn fetch(
         &self,
         request: &NetworkRequest,
         is_local: bool,
@@ -41,11 +42,24 @@ impl Network for Internet {
             Vetting { is_local },
         );
 
-        let mut call = agent.get(&request.url);
-        for (name, value) in &request.headers {
-            call = call.header(name, value);
+        let mut response = match &request.post {
+            None => {
+                let mut call = agent.get(&request.url);
+                for (name, value) in &request.headers {
+                    call = call.header(name, value);
+                }
+                call.call()
+            }
+            Some(post) => {
+                let mut call = agent.post(&request.url);
+                for (name, value) in &request.headers {
+                    call = call.header(name, value);
+                }
+                call.header(CONTENT_TYPE, &post.content_type)
+                    .send(post.body.as_str())
+            }
         }
-        let mut response = call.call().map_err(refusal)?;
+        .map_err(refusal)?;
         let body = response
             .body_mut()
             .with_config()

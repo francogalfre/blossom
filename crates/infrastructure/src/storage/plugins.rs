@@ -26,6 +26,8 @@ struct GrantsDocument {
     #[serde(default)]
     network: BTreeSet<String>,
     #[serde(default)]
+    sends: BTreeSet<String>,
+    #[serde(default)]
     files: BTreeSet<String>,
     #[serde(default)]
     folders: Vec<ChosenFolderDocument>,
@@ -47,6 +49,7 @@ pub(super) fn settings(
                 is_enabled: plugin.enabled,
                 granted: Access {
                     hosts: plugin.grants.network,
+                    sends: plugin.grants.sends,
                     paths: plugin.grants.files,
                     folders: plugin
                         .grants
@@ -80,6 +83,7 @@ pub(super) fn document(
                 enabled: settings.is_enabled,
                 grants: GrantsDocument {
                     network: settings.granted.hosts.clone(),
+                    sends: settings.granted.sends.clone(),
                     files: settings.granted.paths.clone(),
                     folders: settings
                         .granted

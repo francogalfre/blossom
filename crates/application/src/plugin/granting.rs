@@ -413,6 +413,56 @@ fn a_module_that_stops_declaring_a_setting_forgets_its_value() {
     assert!(without.plugins.settings[&weather()].values.is_empty());
 }
 
+#[test]
+fn granting_the_network_grants_sending_to_the_hosts_the_manifest_sends_to_then_and_no_later() {
+    let mut sending = description(["api.example.com", "other.example.com"], []);
+    sending.asks.sends = ["api.example.com".to_owned()].into();
+    let state = [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(sending.clone()),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce);
+    assert!(asked_with(&state).sends.is_empty());
+
+    let granted = reduce(state, grant(Capability::Network));
+    assert_eq!(
+        asked_with(&granted).sends,
+        BTreeSet::from(["api.example.com".to_owned()])
+    );
+
+    let mut greedier = sending;
+    greedier.asks.sends = ["api.example.com".to_owned(), "other.example.com".to_owned()].into();
+    let found_again = reduce(
+        granted,
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let described_again = reduce(
+        found_again,
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(greedier),
+        }),
+    );
+    assert_eq!(
+        asked_with(&described_again).sends,
+        BTreeSet::from(["api.example.com".to_owned()])
+    );
+
+    let revoked = reduce(described_again, revoke(Capability::Network));
+    assert!(asked_with(&revoked).sends.is_empty());
+    assert!(
+        revoked.plugins.settings[&weather()]
+            .granted
+            .sends
+            .is_empty()
+    );
+}
+
 fn with_a_setting() -> NotchState {
     let mut description = description([], []);
     description.settings = vec![Setting {
@@ -552,6 +602,7 @@ fn access<const HOSTS: usize, const PATHS: usize>(
         paths: owned(&paths),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

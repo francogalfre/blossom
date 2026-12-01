@@ -31,7 +31,7 @@ pub use files::FilesPermission;
 pub use folder::FolderPermission;
 pub use host::{
     EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, HostReply,
-    Moment, NetworkRequest, NetworkResponse, Refusal, SettingValues,
+    Moment, NetworkPost, NetworkRequest, NetworkResponse, Refusal, SettingValues,
 };
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;

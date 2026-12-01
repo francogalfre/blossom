@@ -25,7 +25,7 @@ const SHORT_TIME: Duration = Duration::from_millis(300);
 const ATTEMPTS_UNDER_LOAD: usize = 3;
 
 #[test]
-fn the_probe_asks_for_one_host_and_one_folder() {
+fn the_probe_asks_for_one_host_it_sends_to_and_one_folder() {
     let description = sandbox::describe(fixture::probe()).unwrap();
 
     assert_eq!(
@@ -35,6 +35,7 @@ fn the_probe_asks_for_one_host_and_one_folder() {
             paths: scope(["~/granted"]),
             folders: Default::default(),
             settings: Default::default(),
+            sends: scope([LOCAL_HOST]),
         }
     );
 }
@@ -129,6 +130,7 @@ fn a_plugin_reads_the_folder_it_was_granted_and_nothing_outside_it() {
         paths: scope(["~/granted"]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     };
 
     let read = probing.run("read", &access);
@@ -174,6 +176,7 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
         paths: scope(["~/granted"]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     };
 
     let fetched = probing.run("fetch", &access);
@@ -210,6 +213,42 @@ fn a_plugin_reads_its_settings_without_a_grant_and_a_change_reaches_the_next_cal
 }
 
 #[test]
+fn a_plugin_posts_only_to_a_host_it_declares_it_sends_to_and_only_json_within_its_size() {
+    let server = Server::start();
+    let probing = Probing::start("posting", &server);
+    let reading_only = Access {
+        hosts: scope([LOCAL_HOST]),
+        paths: scope(["~/granted"]),
+        ..Access::default()
+    };
+    let sending = Access {
+        sends: scope([LOCAL_HOST]),
+        ..reading_only.clone()
+    };
+
+    let refused = probing.run("post", &reading_only);
+    for (tried, outcome) in &refused {
+        if tried != "large" {
+            assert_eq!(outcome, "refused: NotAllowed", "{tried}");
+        }
+    }
+    assert_eq!(server.requests(), Vec::<String>::new());
+
+    let posted = probing.run("post", &sending);
+    assert_eq!(
+        posted["posted"],
+        r#"ok: 200 {"data":{"viewer":{"name":"someone"}}}"#
+    );
+    assert_eq!(posted["plain"], "refused: NotAllowed");
+    assert_eq!(posted["typed"], "refused: NotAllowed");
+    assert_eq!(posted["large"], "refused: TooLarge");
+    assert_eq!(
+        server.requests(),
+        [r#"POST /graphql HTTP/1.1 {"query":"{ viewer { name } }"}"#]
+    );
+}
+
+#[test]
 fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
     let server = Server::start();
     let probing = Probing::start("headers", &server);
@@ -218,6 +257,7 @@ fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
         paths: scope(["~/granted"]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     };
 
     let answered = probing.run("headers", &access);
@@ -246,6 +286,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
         paths: scope(["~/granted"]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     };
 
     let answered =
@@ -272,6 +313,7 @@ fn a_revoked_grant_is_gone_on_the_next_call() {
         paths: scope(["~/granted"]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     };
 
     assert_eq!(probing.run("fetch", &granted)["granted"], "ok: 200 sunny");
@@ -299,11 +341,24 @@ fn a_host_that_was_granted_is_fetched_once_and_a_redirect_is_not_followed() {
     let server = Server::start();
     let hosts = scope([LOCAL_HOST]);
 
-    let fetched = network::get(&request(&server.url("/")), &hosts, None, &Internet).unwrap();
+    let fetched = network::fetch(
+        &request(&server.url("/")),
+        &hosts,
+        &BTreeSet::new(),
+        None,
+        &Internet,
+    )
+    .unwrap();
     assert_eq!((fetched.status, fetched.body.as_str()), (200, "sunny"));
 
-    let redirected =
-        network::get(&request(&server.url("/redirect")), &hosts, None, &Internet).unwrap();
+    let redirected = network::fetch(
+        &request(&server.url("/redirect")),
+        &hosts,
+        &BTreeSet::new(),
+        None,
+        &Internet,
+    )
+    .unwrap();
     assert_eq!(redirected.status, 302);
     assert_eq!(
         server.requests(),
@@ -317,14 +372,21 @@ fn a_body_past_the_limit_and_a_server_that_never_answers_are_refused() {
     let hosts = scope([LOCAL_HOST]);
 
     assert_eq!(
-        network::get(&request(&server.url("/large")), &hosts, None, &Internet),
+        network::fetch(
+            &request(&server.url("/large")),
+            &hosts,
+            &BTreeSet::new(),
+            None,
+            &Internet
+        ),
         Err(Refusal::TooLarge)
     );
     let asked = Instant::now();
     assert_eq!(
-        network::get(
+        network::fetch(
             &request(&server.url("/silent")),
             &hosts,
+            &BTreeSet::new(),
             Some(SHORT_TIME),
             &Internet
         ),
@@ -347,6 +409,7 @@ fn a_request_to_a_server_that_never_answers_ends_in_time_for_the_plugin_to_answe
         paths: scope(["~/granted"]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     };
     assert!(probing.ask(Question::Indicator, &access).is_ok());
     let asked = Instant::now();
@@ -370,9 +433,10 @@ fn a_host_that_was_not_granted_is_never_contacted() {
         (format!("http://127.0.0.1.example.com:{port}/"), LOCAL_HOST),
     ] {
         assert_eq!(
-            network::get(
+            network::fetch(
                 &request(&url),
                 &scope([granted]),
+                &BTreeSet::new(),
                 Some(SHORT_TIME),
                 &Internet
             ),
@@ -416,7 +480,13 @@ fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
         "https://[64:ff9b:1::7f00:1]/",
     ] {
         assert_eq!(
-            network::get(&request(url), &hosts, Some(SHORT_TIME), &Internet),
+            network::fetch(
+                &request(url),
+                &hosts,
+                &BTreeSet::new(),
+                Some(SHORT_TIME),
+                &Internet
+            ),
             Err(Refusal::NotAllowed),
             "{url}"
         );
@@ -431,7 +501,13 @@ fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
         let mut disguised = request("https://example.com/");
         disguised.headers.insert(name.to_owned(), value.to_owned());
         assert_eq!(
-            network::get(&disguised, &hosts, Some(SHORT_TIME), &Internet),
+            network::fetch(
+                &disguised,
+                &hosts,
+                &BTreeSet::new(),
+                Some(SHORT_TIME),
+                &Internet
+            ),
             Err(Refusal::NotAllowed),
             "{name}"
         );
@@ -733,7 +809,7 @@ fn a_recorded_answer_keeps_only_the_plain_headers_named_whatever_their_case() {
     let mut asking = request("https://example.com/headers");
     asking.answer_headers = vec!["x-ratelimit-remaining".to_owned(), "x-long".to_owned()];
 
-    let answered = network::get(&asking, &hosts, None, &recorded).unwrap();
+    let answered = network::fetch(&asking, &hosts, &BTreeSet::new(), None, &recorded).unwrap();
 
     assert_eq!(
         answered.headers,
@@ -742,7 +818,7 @@ fn a_recorded_answer_keeps_only_the_plain_headers_named_whatever_their_case() {
     for withheld in ["set-cookie", "set-cookie2"] {
         asking.answer_headers = vec![withheld.to_owned()];
         assert_eq!(
-            network::get(&asking, &hosts, None, &recorded),
+            network::fetch(&asking, &hosts, &BTreeSet::new(), None, &recorded),
             Err(Refusal::NotAllowed),
             "{withheld}"
         );
@@ -755,9 +831,10 @@ fn a_network_given_to_the_host_is_asked_only_what_was_granted_and_within_its_siz
     let hosts = scope(["example.com"]);
 
     assert_eq!(
-        network::get(
+        network::fetch(
             &request("https://example.com/small"),
             &hosts,
+            &BTreeSet::new(),
             None,
             &recorded
         ),
@@ -768,9 +845,10 @@ fn a_network_given_to_the_host_is_asked_only_what_was_granted_and_within_its_siz
         })
     );
     assert_eq!(
-        network::get(
+        network::fetch(
             &request("https://example.com/large"),
             &hosts,
+            &BTreeSet::new(),
             None,
             &recorded
         ),
@@ -782,7 +860,7 @@ fn a_network_given_to_the_host_is_asked_only_what_was_granted_and_within_its_siz
         "https://example.com:8443/",
     ] {
         assert_eq!(
-            network::get(&request(url), &hosts, None, &recorded),
+            network::fetch(&request(url), &hosts, &BTreeSet::new(), None, &recorded),
             Err(Refusal::NotAllowed),
             "{url}"
         );
@@ -813,7 +891,7 @@ struct Recorded {
 }
 
 impl Network for Recorded {
-    fn get(
+    fn fetch(
         &self,
         request: &NetworkRequest,
         _is_local: bool,
@@ -935,6 +1013,7 @@ fn request(url: &str) -> NetworkRequest {
         url: url.to_owned(),
         headers: BTreeMap::new(),
         answer_headers: Vec::new(),
+        post: None,
     }
 }
 
