@@ -8,6 +8,9 @@ pub enum StopReason {
     InvalidManifest,
     ManifestOverdue,
     Exited,
+    TooManySessions,
+    TooManyRequests,
+    StoppedReading,
 }
 
 impl From<adapter::StopReason> for StopReason {
@@ -19,6 +22,9 @@ impl From<adapter::StopReason> for StopReason {
             adapter::StopReason::InvalidManifest => Self::InvalidManifest,
             adapter::StopReason::ManifestOverdue => Self::ManifestOverdue,
             adapter::StopReason::Exited => Self::Exited,
+            adapter::StopReason::TooManySessions => Self::TooManySessions,
+            adapter::StopReason::TooManyRequests => Self::TooManyRequests,
+            adapter::StopReason::StoppedReading => Self::StoppedReading,
         }
     }
 }

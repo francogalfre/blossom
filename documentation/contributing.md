@@ -75,7 +75,7 @@ When a check fails, fix the cause. Never silence a lint, skip a hook, weaken a r
 
 ## Working in parallel
 
-Many agents work here at once. These habits keep them out of each other's way.
+Many contributors, people and coding agents, work here at once. These habits keep them out of each other's way.
 
 - **One task, one branch, one pull request.** Do not batch unrelated work.
 - **An open pull request is a claim.** Check the open ones before starting. Do not work on a task someone else has claimed.
@@ -88,20 +88,20 @@ Many agents work here at once. These habits keep them out of each other's way.
 
 ## The pull request
 
-The description answers four questions, so the next agent needs no other context.
+The description answers four questions, so the next contributor needs no other context.
 
 1. **What changed**, in two or three lines.
 2. **Why**, with a link to the roadmap task or the decision behind it.
 3. **How it was verified**: the commands run and, for anything visible, what was observed.
-4. **What is left open**: questions for the owner, follow-ups, anything you noticed and did not touch.
+4. **What is left open**: questions for the maintainer, follow-ups, anything you noticed and did not touch.
 
-A pull request merges when CI is green and the definition of done holds. Merge by rebase or squash so `main` stays linear; the resulting commit messages follow the commit rules.
+CI runs the same checks on every pull request, see [architecture/pipeline.md](architecture/pipeline.md#continuous-integration). A pull request merges when CI is green and the definition of done holds. Merge by rebase or squash so `main` stays linear; the resulting commit messages follow the commit rules.
 
 ## Commits
 
 The rules are in `CLAUDE.md` and commitlint enforces them. In short: `type(scope): subject`, English, entirely lowercase, imperative, no co-author trailer, and a body that justifies every dependency added.
 
-## What only the owner does
+## What only the maintainer does
 
 - Answers the open questions in the roadmap.
 - Changes a rule in `CLAUDE.md`.

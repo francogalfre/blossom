@@ -215,6 +215,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-manifest"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "blossom-news"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "blossom-outdated"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "blossom-plugin"
 version = "0.1.0"
 dependencies = [
@@ -235,6 +265,16 @@ name = "blossom-protocol"
 version = "0.1.0"
 dependencies = [
  "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "blossom-releases"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
  "serde",
  "serde_json",
 ]

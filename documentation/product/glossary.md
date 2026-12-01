@@ -79,7 +79,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Signal** | Something the app observed and the user did not ask for: a toast was held for its duration, a full screen app came to the front. A signal enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
 | **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
-| **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and nobody is answered. |
+| **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and answers no one. |
 | **Projection** | A view of the state shaped for rendering. The ear, the mode and the pending requests are projections. |
 | **Concealed** | Said of the notch while a setting hides it and nothing needs you or failed. Its mode is `hidden`. |
 | **Preference** | One choice the user makes in settings. The preferences are part of the notch state and change only through an intent. |

@@ -30,7 +30,7 @@ Read the rest when the task touches it.
 | [technologies.md](technologies.md) | Which tools are used, why, and where are they configured? |
 | [decisions/README.md](decisions/README.md) | Why is it built this way, and what was rejected? |
 | [roadmap/README.md](roadmap/README.md) | What is done, what is next, and what is undecided? |
-| [roadmap/morning.md](roadmap/morning.md) | What is left that only the owner can do or check, and how? |
+| [roadmap/checks.md](roadmap/checks.md) | What is left to check by hand, and how? |
 | [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
@@ -51,5 +51,5 @@ Documentation is part of the change, not a follow-up.
 - **Describe rules and patterns, not inventories.** A list of files goes stale the day after it is written.
 - **Update in the same commit.** A change that alters behavior, structure, a command or a decision updates the document that describes it.
 - **Record decisions when they are made.** See [decisions/README.md](decisions/README.md).
-- **Mark what is undecided.** Never present a guess as a decision. Open questions belong to the owner and are listed in [roadmap/README.md](roadmap/README.md).
+- **Mark what is undecided.** Never present a guess as a decision. Open questions belong to the maintainer and are listed in [roadmap/README.md](roadmap/README.md).
 - **File names follow the repository rule**: one lowercase word, folders for context. `README.md` is the index of a folder.

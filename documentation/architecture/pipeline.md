@@ -80,4 +80,4 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request: install, bootstrap, then `turbo run generate lint build test`. It is the same pipeline as on a laptop, with no step that only exists in CI. While GitHub Actions does not start jobs for this repository, the same commands run on a laptop instead, as "Known gaps" of [../roadmap/README.md](../roadmap/README.md) says.
+`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request: install, bootstrap, then `turbo run generate lint build test`. It is the same pipeline as on a laptop, with no step that only exists in CI. A pull request merges once it is green.

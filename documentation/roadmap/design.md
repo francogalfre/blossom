@@ -34,7 +34,7 @@ New modes, the settings window, logos (phase 12) and the app icon asset, which b
 - The ear and the request panel grow and shrink with the springs of the specification, and content fades in after the shape settles. With Reduce Motion on, a short cross-fade replaces the spring: the shape cross-fades to its new size.
 - Done when: both behaviors are visible with the mock, and toggling Reduce Motion in System Settings changes it without a restart.
 
-Built, and recorded on macOS 26 with Reduce Motion forced in a throwaway build. Nobody has toggled the setting itself, pressed a key while a request fades in, or run it on macOS 14 or 15, so these checks are the owner's:
+Built, and recorded on macOS 26 with Reduce Motion forced in a throwaway build. Not tried by hand: toggling the setting itself, pressing a key while a request fades in, and running it on macOS 14 or 15. The checks:
 
 1. With Reduce Motion off, run `bun run dev`. The ear grows empty and then its two tiles fade in. At 4 s it grows again and the green badge fades in after. At 8 s the panel springs open empty, and the request fades in once the panel has settled.
 2. Leave it running and turn on System Settings, Accessibility, Motion, Reduce Motion. Move the pointer into the panel, wait half a second and press `esc`: the panel fades away where it is, without shrinking, and the ear is left. Move the pointer onto the ear: the panel fades in at its full size, with the request in it.

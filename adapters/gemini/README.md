@@ -9,7 +9,7 @@ You need:
 
 - A built Blossom, from a clone of this repository.
 - [Bun](https://bun.sh), which runs the adapter.
-- Gemini CLI. Read from the source of `v0.71.1` and never run here; hook payloads may change between releases.
+- Gemini CLI. Read from the source of `v0.71.1`, not run against a real Gemini CLI; hook payloads may change between releases.
 - `curl`, which every hook runs as `/usr/bin/curl -q`, and `bash`, which Gemini CLI runs every hook with. macOS ships both.
 - `jq`, only to install or remove the hooks for every session.
 
@@ -150,7 +150,7 @@ A session that got the hooks from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` has nothing 
 - **A failed turn shows as done.** When the request to the model fails, Gemini CLI reports the end of the turn as it does for a turn that worked. The red badge never shows for Gemini CLI.
 - **Headless runs show.** A run of `gemini -p` reports like a session in the terminal: nothing in its hooks tells them apart. It shows while it runs and leaves when it ends.
 - **Every notification makes the session wait.** The only kind Gemini CLI sends is the one of a confirmation, `ToolPermission`, and the hook does not pass the kind on. A later release that adds another kind would show it as waiting too.
-- **`/resume` inside a session leaves the old tile.** Gemini CLI switches to the identifier of the resumed session and reports no end for the old one, so its tile stays, done or waiting, until Gemini CLI exits or you dismiss it. Read in the source, not seen. The same happens when you choose to keep using the fallback model after a quota error: Gemini CLI gives the session a new identifier then.
+- **`/resume` inside a session leaves the old tile.** Gemini CLI switches to the identifier of the resumed session and reports no end for the old one, so its tile stays, done or waiting, until Gemini CLI exits or you dismiss it. Read in the source, not tried. The same happens when you choose to keep using the fallback model after a quota error: Gemini CLI gives the session a new identifier then.
 - **Only safe session identifiers report.** A hook sends the identifier only when it is at most 64 letters, digits, dots, dashes and underscores, as the identifiers Gemini CLI makes are. `--session-id` takes only letters, digits, `-` and `_`, so only a value longer than 64 characters does not report.
 - **Untrusted folders do not report.** Gemini CLI runs no hook from a settings file, yours included, in a folder it does not trust. Hooks of extensions still run there.
 - **Sandboxed sessions are not verified.** With `--sandbox`, Gemini CLI runs inside `sandbox-exec` or a container. A profile that keeps it from your folder, or a container, keeps the hooks from the socket, and the session does not show.
@@ -173,7 +173,7 @@ A session that got the hooks from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` has nothing 
 
 ## Checks by hand
 
-The adapter was tested with its hook commands run by `bash` against the socket, with what they send, and with sequences of events read from the source of Gemini CLI, never captured from a run: Gemini CLI could not be run where it was built. Each check below needs Gemini CLI installed and signed in. Write down what the line in italics asks.
+The adapter was tested with its hook commands run by `bash` against the socket, with what they send, and with sequences of events read from the source of Gemini CLI, never captured from a run: it is not run against a real Gemini CLI. Each check below needs Gemini CLI installed and signed in. Write down what the line in italics asks.
 
 Prepare once. Run Blossom with the adapter, then, in another terminal:
 

@@ -105,6 +105,42 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/manifest": {
+      "name": "@blossom/manifest",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/news": {
+      "name": "@blossom/news",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/outdated": {
+      "name": "@blossom/outdated",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/releases": {
+      "name": "@blossom/releases",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/status": {
       "name": "@blossom/status",
       "dependencies": {
@@ -194,11 +230,19 @@
 
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
 
+    "@blossom/manifest": ["@blossom/manifest@workspace:plugins/manifest"],
+
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
+
+    "@blossom/news": ["@blossom/news@workspace:plugins/news"],
+
+    "@blossom/outdated": ["@blossom/outdated@workspace:plugins/outdated"],
 
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
+
+    "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
 
     "@blossom/scripts": ["@blossom/scripts@workspace:scripts"],
 

@@ -49,8 +49,8 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Plugins live in one folder under Application Support. Settings gains a Plugins pane that follows the Agents pane: a list with the plugin's tile, name and what it asks for, a switch, and a way to add one from a file.
 - Done when: adding, turning off and removing a plugin work without restarting, and a plugin that fails to load says why.
 - The core is built: the folder, the list of plugins with their status in every snapshot, the settings in the configuration file, and the intents that turn a plugin on and off, add one from a file and remove one. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/installation.md](../decisions/installation.md).
-- The Plugins pane is built: the tile, the name and what each plugin asks for, a switch, "Remove", "Add plugin" with the file panel of the system, one switch per capability with its hosts or its paths in sight, and a sentence for each kind of failure with its detail. What the design does not give is in "Built choices" of [../design/tokens.md](../design/tokens.md), and what was decided for the owner in [README.md](README.md).
-- The pane was rendered off screen in both themes and compared with the design of the Agents pane, its model has tests, and a test drives the real core through the bridge: add the sample from a file in a temporary folder, turn it off, add the probe, grant and revoke its network, remove the sample. Nobody has used it with a pointer or a keyboard. Left to try by hand, with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own: "Add plugin" opens the panel of the system over the window and adds the file picked, a sample built with the command of Writing a plugin, without a restart; the switch turns it off and on; "Remove" takes it away and deletes it from the `plugins` folder beside that file; a plugin that asks for the network shows its hosts with the switch off, and its `fetch` is refused until the switch is on; a file that is not a module is refused under the list with why; every switch and button is reached with `Tab` and read by VoiceOver with its plugin, its capability and its hosts or paths.
+- The Plugins pane is built: the tile, the name and what each plugin asks for, a switch, "Remove", "Add plugin" with the file panel of the system, one switch per capability with its hosts or its paths in sight, and a sentence for each kind of failure with its detail. What the design does not give is in "Built choices" of [../design/tokens.md](../design/tokens.md), and the provisional decisions under "Provisional decisions" in [README.md](README.md#provisional-decisions).
+- The pane was rendered off screen in both themes and compared with the design of the Agents pane, its model has tests, and a test drives the real core through the bridge: add the sample from a file in a temporary folder, turn it off, add the probe, grant and revoke its network, remove the sample. Not tried by hand with a pointer or a keyboard. Left to try, with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own: "Add plugin" opens the panel of the system over the window and adds the file picked, a sample built with the command of Writing a plugin, without a restart; the switch turns it off and on; "Remove" takes it away and deletes it from the `plugins` folder beside that file; a plugin that asks for the network shows its hosts with the switch off, and its `fetch` is refused until the switch is on; a file that is not a module is refused under the list with why; every switch and button is reached with `Tab` and read by VoiceOver with its plugin, its capability and its hosts or paths.
 
 ### Drawing the contributions
 
@@ -58,8 +58,8 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - The indicator strip at the foot of peek, the plugin's group in the command bar, and a panel built from blocks, each as the design specifies.
 - Done when: the sample plugin's three contributions look like the rest of Blossom and use no value outside the theme.
 - The group of each plugin in the command bar is built, after "Waiting for you", with its commands, "Open its panel" and the tile of the plugin on every result. The core has reducer tests for the group, for asking the plugin only when the bar offers the command and for opening the panel from the bar; it was rendered off screen by the same script as the rest. Left to try by hand: open the bar with the shortcut, type "tally", pick "Add one" with the arrows and `↩`, open the bar again and pick "Open its panel", and check that the count went up.
-- The strip of indicators is built at the foot of peek, with the signal that ages them 60 seconds after they were asked. It was rendered off screen with chips that wrap, by a script kept out of the repository, and the model has tests; nobody has seen it in peek with a pointer. Left to try by hand: with the sample on and counted at least once, hover the ear and see its chip under the sessions; click it and see its panel; within a minute peek does not ask again, after it does.
-- The plugin panel is built: a form of the panel of the notch with the frame of every panel, the name of the plugin as its caption, the tile at 28 with a title and a secondary line, and only rows, chips, a code block and buttons. What opens and closes it is in [../architecture/plugins.md](../architecture/plugins.md). It was rendered off screen with the four blocks, loading and unavailable, by a script kept out of the repository, its model has tests and its rules have reducer tests; nobody has opened it with a pointer. Left to try by hand: open it, press its buttons with the pointer and with `↑`, `↓` and `↩` after the pointer armed it, close it with `esc` and by leaving it, and check that a double click that opened it does not press a button.
+- The strip of indicators is built at the foot of peek, with the signal that ages them 60 seconds after they were asked. It was rendered off screen with chips that wrap, by a script kept out of the repository, and the model has tests; not tried by hand in peek with a pointer. Left to try by hand: with the sample on and counted at least once, hover the ear and see its chip under the sessions; click it and see its panel; within a minute peek does not ask again, after it does.
+- The plugin panel is built: a form of the panel of the notch with the frame of every panel, the name of the plugin as its caption, the tile at 28 with a title and a secondary line, and only rows, chips, a code block and buttons. What opens and closes it is in [../architecture/plugins.md](../architecture/plugins.md). It was rendered off screen with the four blocks, loading and unavailable, by a script kept out of the repository, its model has tests and its rules have reducer tests; not tried by hand with a pointer. Left to try by hand: open it, press its buttons with the pointer and with `↑`, `↓` and `↩` after the pointer armed it, close it with `esc` and by leaving it, and check that a double click that opened it does not press a button.
 
 ### Listing a folder
 
@@ -72,7 +72,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 
 - Layers: infrastructure, plugin SDK.
 - An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
-- Built: `sdks/harness`, and the host takes its network as a value. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+- Built: `sdks/harness`, and the host takes its network as a value. `Recorded::waiting` answers after a wait, to test a slow server. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
 
 ### The first plugins
 
@@ -81,13 +81,23 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
 - `plugins/branch`: the branch of the repository the user links at `~/.config/blossom/branch`, read from `.git/HEAD` with files granted for that path only. Built; tested with fixtures, and tried once by hand on a real checkout, which showed its branch, and on a real linked worktree.
 - `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
-- `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not checked against real logs, which is left to the owner, see its README.
+- `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not tried against real logs; see its README.
+
+### The second plugins
+
+- Layers: plugins.
+- More plugins worth installing, with the same rules as the first: they describe and Blossom draws, ask for only what they need, say what they miss, show text read from a file or a server only through `text::line`, and use no credential.
+- `plugins/manifest`: the kind, the name and the version of the project the user links at `~/.config/blossom/manifest`, read from its `package.json`, `Cargo.toml` or `pyproject.toml`, with files granted for those three files only. Built; tested with manifests written by hand.
+- `plugins/releases`: the latest release on GitHub of Claude Code, Codex and Gemini CLI, with the network granted for `api.github.com` only, read at most every 30 looks at its indicator and on Refresh, and stopped at once by a rate limit. Built; its fixtures were read once from the real API.
+- `plugins/news`: the headlines of the front page of Hacker News with their points, with the network granted for `hacker-news.firebaseio.com` only; three requests a look, two stories at a time; every headline passes through `text::line`. Built; its fixtures were read once from the real API, and hostile headlines are tested.
+- `plugins/outdated`: how many direct dependencies of the project the user links at `~/.config/blossom/outdated` are a major version behind on npm, the first plugin that asks for both capabilities: files for that `package.json` only, the network for `registry.npmjs.org` only. It sends only plain names with no scope whose range is one plain version, three at most in a call. Built; the answers of npm in its fixtures were read once from the real registry, the project is written by hand.
 
 ### The guide
 
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
+- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
 ### Folders the user picks
 
@@ -98,9 +108,17 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - The plugin reads and lists inside it by its name: `{ "path": "@repository/.git/HEAD" }`. The host replaces the name with the folder stored, and applies the rules of `read` and `list` to the result, so the plugin never learns where the folder is.
 - Done when: a plugin that asks for a folder by name reads nothing until the user picks one, reads inside it once picked, and nothing once revoked; the pane shows the folder picked; the tests of the host cover a name that was not picked, `..` after the name, and a link out of the folder.
 
-## Questions for the owner
+### The headers of an answer
+
+- Layers: protocol, plugin SDK, infrastructure.
+- Specified, not built. An answer of `fetch` is a status and a body, so a plugin cannot read what a service says in its headers, such as how many requests it has left: `plugins/releases` stops at the first 403 or 429 of GitHub instead of reading `x-ratelimit-remaining`.
+- The request gains an optional `answerHeaders`: the names, lowercase, of the headers the plugin wants back, 16 at most, `{ "url": "…", "answerHeaders": ["x-ratelimit-remaining"] }`. The answer gains `headers`, those of them the server sent, each value one line of 256 characters at most, and never `set-cookie`, which a plugin has no use for and which can carry what identifies the user. An older Blossom ignores the key and answers without `headers`, so the version stays; `NetworkResponse` of the SDK gains the field, empty when it is missing.
+- A request that asks for `set-cookie`, for more than 16 names or for a name that is not lowercase letters, digits and hyphens is refused as `not_allowed`, so a plugin learns its mistake. A value past 256 characters, or with a character that is not visible ASCII or a space, is left out of `headers`, never cut. A header the server sends several times keeps its first value. The SDK gains `network::get_answering(url, headers, names)`; `network::get` stays as it is.
+- Done when: `plugins/releases` reads how many requests it has left and stops before GitHub limits it; the tests of the host cover a header not asked for, `set-cookie` asked for, a value too long, and more than 16 names.
+
+## Open questions
 
 | Question | Why it matters |
 |---|---|
-| Which plugin does Blossom ship as the example? A token usage indicator is the obvious one. | The sample proves the contract. Built as a count, `plugins/tally`, while the owner was away: usage is read from the files of the user's agents. |
-| May a plugin's indicator carry a state color? | Today only sessions do. Built without one while the owner was away. |
+| Which plugin does Blossom ship as the example? A token usage indicator is the obvious one. | The sample proves the contract. Built provisionally as a count, `plugins/tally`: usage is read from the files of the user's agents. |
+| May a plugin's indicator carry a state color? | Today only sessions do. Built without one, provisionally. |

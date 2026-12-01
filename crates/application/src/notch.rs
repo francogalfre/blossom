@@ -3,7 +3,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
 
-use crate::adapter::{Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches};
+use crate::adapter::limits::within_limits;
+use crate::adapter::{
+    Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
+};
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
@@ -216,7 +219,9 @@ impl Shared {
         let mut effects = Effects::default();
         for event in events {
             let is_a_withdrawal = matches!(event, Event::RequestWithdrawn(_));
-            if is_a_withdrawal || self.is_current(adapter_identifier, launch_number) {
+            let is_heard = is_a_withdrawal || self.is_current(adapter_identifier, launch_number);
+            if let Some(event) = owned_by(adapter_identifier, event).filter(|_| is_heard) {
+                let event = within_limits(&self.state, adapter_identifier, event);
                 effects.merge(self.apply(event));
             }
         }
@@ -376,7 +381,7 @@ fn lock(running: &Running) -> MutexGuard<'_, Shared> {
 
 #[cfg(test)]
 mod tests {
-    use blossom_domain::agent::AgentIdentifier;
+    use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
     use blossom_domain::request::{
         OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
         RequestKind,
@@ -388,8 +393,12 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::adapter::limits::{MOST_PENDING_REQUESTS, MOST_SESSIONS};
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use crate::configuration::Configuration;
+    use crate::plugin::{
+        Access, Capability, Contributions, PluginDescription, PluginIntent, PluginReport,
+    };
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Scheme};
 
@@ -476,6 +485,19 @@ mod tests {
             self.saved_plugins.lock().unwrap().push(settings.clone());
             Ok(())
         }
+    }
+
+    #[derive(Default)]
+    struct RecordingPlugins {
+        sink: Mutex<Option<EventSink>>,
+    }
+
+    impl PluginHost for RecordingPlugins {
+        fn start(&self, sink: EventSink) {
+            *self.sink.lock().unwrap() = Some(sink);
+        }
+
+        fn perform(&self, _task: PluginTask) {}
     }
 
     struct NoPlugins;
@@ -609,6 +631,52 @@ mod tests {
 
         notch.send(resolve("tests", "allow"));
         assert_eq!(*host.answers.lock().unwrap(), [selected("tests")]);
+    }
+
+    #[test]
+    fn a_grant_cut_to_what_the_manifest_asks_is_saved() {
+        let store = RecordingStore::with(&[]);
+        let plugins = Arc::new(RecordingPlugins::default());
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            plugins.clone(),
+        )
+        .unwrap();
+        let sink = plugins.sink.lock().unwrap().clone().unwrap();
+        let weather = PluginIdentifier("weather".to_owned());
+        let describe = |hosts: &[&str]| {
+            sink(vec![
+                Event::PluginReported(PluginReport::Found(vec![weather.clone()])),
+                Event::PluginReported(PluginReport::Described {
+                    identifier: weather.clone(),
+                    outcome: Ok(PluginDescription {
+                        display_name: "Weather".to_owned(),
+                        logo: None,
+                        contributions: Contributions::default(),
+                        asks: Access {
+                            hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
+                            paths: Default::default(),
+                        },
+                    }),
+                }),
+            ]);
+        };
+        describe(&["api.example.com", "internal.example.com"]);
+        notch.send(Intent::ManagePlugin(PluginIntent::Grant {
+            plugin: weather.clone(),
+            capability: Capability::Network,
+        }));
+
+        describe(&["api.example.com"]);
+
+        let saved = store.saved_plugins.lock().unwrap();
+        assert_eq!(
+            saved
+                .last()
+                .map(|settings| &settings[&weather].granted.hosts),
+            Some(&["api.example.com".to_owned()].into_iter().collect())
+        );
     }
 
     #[test]
@@ -969,6 +1037,185 @@ mod tests {
     }
 
     #[test]
+    fn an_adapter_reaches_only_its_own_sessions_and_agents_under_any_identifier() {
+        let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+        let (owner, intruder) = (host.sink(0), host.sink(1));
+        owner(announced("Owner"));
+        connect(&owner);
+        owner(started("session"));
+        owner(claimed("session"));
+
+        intruder(announced("Intruder"));
+        intruder(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            display_name: "Other".to_owned(),
+            agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
+        });
+        intruder(Event::SessionUpdated {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
+        });
+        intruder(Event::SessionTitled {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            title: "Forged".to_owned(),
+        });
+        intruder(Event::RequestRaised(request("forged")));
+        intruder(Event::SessionClosed(SessionIdentifier(
+            "session".to_owned(),
+        )));
+        intruder(Event::SessionClosed(SessionIdentifier(
+            "1/session".to_owned(),
+        )));
+        intruder(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            display_name: "Forged".to_owned(),
+            agent_identifiers: Vec::new(),
+        });
+        intruder(Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            reason: StopReason::Exited,
+        });
+        owner(Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            session_identifier: SessionIdentifier("session".to_owned()),
+        });
+
+        let state = lock(&notch.running).state.clone();
+        assert_eq!(state.sessions.len(), 1);
+        assert_eq!(state.sessions[0].status, SessionStatus::Working);
+        assert_eq!(state.sessions[0].title, None);
+        assert_eq!(
+            state
+                .agent_of(&state.sessions[0])
+                .map(|agent| &agent.display_name),
+            Some(&"Owner".to_owned())
+        );
+        assert!(state.requests.is_empty());
+        assert_eq!(*host.answers.lock().unwrap(), [cancelled("forged")]);
+
+        intruder(started("session"));
+        intruder(Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            session_identifier: SessionIdentifier("session".to_owned()),
+        });
+        assert_eq!(
+            activities(&notch),
+            [
+                AdapterActivity::Active { session_count: 1 },
+                AdapterActivity::Active { session_count: 1 }
+            ]
+        );
+        let state = lock(&notch.running).state.clone();
+        let agents: Vec<&str> = state
+            .sessions
+            .iter()
+            .filter_map(|session| state.agent_of(session))
+            .map(|agent| agent.display_name.as_str())
+            .collect();
+        assert_eq!(agents, ["Owner", "Intruder"]);
+    }
+
+    #[test]
+    fn an_adapter_that_starts_too_many_sessions_is_stopped_and_ended_and_keeps_the_rest() {
+        let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
+
+        let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![
+            started("one too many"),
+            claimed("one too many"),
+            titled("session"),
+        ]);
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert!(is_untitled(&notch));
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
+
+        sink(stopped(StopReason::Exited));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+    }
+
+    #[test]
+    fn a_dismissed_session_brought_back_past_the_limit_stops_the_adapter() {
+        let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
+
+        sink(updated("1", SessionStatus::Completed));
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+
+        let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![
+            updated("1", SessionStatus::Working),
+            titled("session"),
+        ]);
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert!(is_untitled(&notch));
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
+    }
+
+    #[test]
+    fn a_request_on_a_dismissed_session_past_the_limit_stops_the_adapter() {
+        let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
+
+        sink(Event::RequestRaised(Request {
+            session_identifier: SessionIdentifier("1".to_owned()),
+            ..request("asking")
+        }));
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert!(lock(&notch.running).state.requests.is_empty());
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
+    }
+
+    #[test]
+    fn an_adapter_that_asks_too_much_at_once_is_stopped_and_ended() {
+        let (notch, host, sink) = notch_with_a_session();
+        for index in 0..MOST_PENDING_REQUESTS {
+            sink(Event::RequestRaised(request(&index.to_string())));
+        }
+        assert_eq!(
+            lock(&notch.running).state.requests.len(),
+            MOST_PENDING_REQUESTS
+        );
+
+        let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![
+            Event::RequestRaised(request("one too many")),
+            titled("session"),
+        ]);
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManyRequests)]
+        );
+        assert!(is_untitled(&notch));
+        assert!(
+            !lock(&notch.running)
+                .state
+                .is_pending(&RequestIdentifier("one too many".to_owned()))
+        );
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
+    }
+
+    #[test]
     fn a_withdrawal_counts_whichever_launch_reports_it() {
         let (notch, host, sink) = notch_with_a_session();
         sink(Event::RequestRaised(request("tests")));
@@ -1128,6 +1375,39 @@ mod tests {
         }
     }
 
+    fn notch_at_the_session_limit_with_one_dismissed() -> (Notch, Arc<RecordingHost>, impl Fn(Event))
+    {
+        let (notch, host, sink) = notch_with_a_session();
+        for index in 1..MOST_SESSIONS {
+            sink(started(&index.to_string()));
+            sink(claimed(&index.to_string()));
+        }
+        sink(started("session"));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active {
+                session_count: MOST_SESSIONS
+            }]
+        );
+        sink(updated("1", SessionStatus::Failed));
+        notch.send(Intent::DismissFinishedSessions);
+        assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
+        sink(started("in its place"));
+        sink(claimed("in its place"));
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+        (notch, host, sink)
+    }
+
+    fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            status,
+            reason: None,
+            at: EpochMilliseconds(0),
+        }
+    }
+
     fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, impl Fn(Event)) {
         let host = Arc::new(RecordingHost::default());
         let store = RecordingStore::with(&[adapter("fake", true)]);
@@ -1147,6 +1427,18 @@ mod tests {
         });
     }
 
+    fn announced(display_name: &str) -> Event {
+        Event::AgentAnnounced(AgentIdentity {
+            identifier: AgentIdentifier("agent".to_owned()),
+            display_name: display_name.to_owned(),
+            appearance: AgentAppearance {
+                background: Color::from_hexadecimal("#000000").unwrap(),
+                foreground: Color::from_hexadecimal("#ffffff").unwrap(),
+            },
+            logo: None,
+        })
+    }
+
     fn started(session_identifier: &str) -> Event {
         Event::SessionStarted(Session {
             identifier: SessionIdentifier(session_identifier.to_owned()),
@@ -1164,6 +1456,21 @@ mod tests {
             steps: Vec::new(),
             output: Output::default(),
         })
+    }
+
+    fn titled(session_identifier: &str) -> Event {
+        Event::SessionTitled {
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            title: "Titled".to_owned(),
+        }
+    }
+
+    fn is_untitled(notch: &Notch) -> bool {
+        lock(&notch.running)
+            .state
+            .sessions
+            .iter()
+            .all(|session| session.title.is_none())
     }
 
     fn claimed(session_identifier: &str) -> Event {

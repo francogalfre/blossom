@@ -1,10 +1,10 @@
 # Detail shows what an adapter sends of a turn, within fixed limits
 
-**Status:** accepted. Decided while the owner was away; his to confirm. It answers decisions 2, 3 and 4 of [../roadmap/detail.md](../roadmap/detail.md) with the option that changes least.
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions). It answers decisions 2, 3 and 4 of [../roadmap/detail.md](../roadmap/detail.md) with the option that changes least.
 
 ## Context
 
-[../roadmap/detail.md](../roadmap/detail.md) specifies four messages for the detail panel and peek: the subagents a session runs, its context, the steps of its turn and what it printed. It left three questions to the owner before the steps and the output could be built: whether what an agent says and prints may be shown on a screen someone else can see, which limits to use, and whether a step can fail.
+[../roadmap/detail.md](../roadmap/detail.md) specifies four messages for the detail panel and peek: the subagents a session runs, its context, the steps of its turn and what it printed. It left three questions open before the steps and the output could be built: whether what an agent says and prints may be shown on a screen someone else can see, which limits to use, and whether a step can fail.
 
 ## Decision
 

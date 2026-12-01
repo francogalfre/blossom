@@ -6,7 +6,7 @@ This file is the source. A shorter form of it ships inside the app, as `trademar
 
 ## Notice
 
-Blossom shows the logo of a product only to identify that product, next to the sessions of that product. Every logo, and the name it stands for, is a trademark of its owner. Showing it implies no endorsement by that owner and no affiliation with it. The MIT license of Blossom covers the code of Blossom; it grants no right to any of these marks.
+Blossom shows the logo of a product only to identify that product, next to the sessions of that product. Every logo, and the name it stands for, is a trademark of its holder. Showing it implies no endorsement by that holder and no affiliation with it. The MIT license of Blossom covers the code of Blossom; it grants no right to any of these marks.
 
 One place uses a logo for something else. The mock adapter of this repository, a tool for development that is not part of the app, gives an invented agent the Jenkins logo, so that a tile with a logo of the catalog can be seen without a real agent.
 
@@ -20,7 +20,7 @@ Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 
 - The disclaimer of the package says its license does not make every icon CC0, that Simple Icons "cannot be held responsible for any legal activity raised by a brand", and: "We ask that our users seek the correct permissions to use the icons relevant to their project."
 - Where an icon has a license of its own, or its brand publishes guidelines, the data file of the package records it. The table below repeats what that file records at the pinned version. "none" means the file records nothing, not that the brand has no terms.
 
-**Codex.** Simple Icons carried the logo of OpenAI and took it out on purpose, in November 2025 ([its pull request 13944](https://github.com/simple-icons/simple-icons/pull/13944)). A maintainer had written that OpenAI's terms "state the permission granted is non-transferrable. We would need to seek permission to share the icon" ([12765](https://github.com/simple-icons/simple-icons/pull/12765)), and a later request to add it again was closed for the same reason ([14096](https://github.com/simple-icons/simple-icons/pull/14096)). The owner of Blossom decided to ship a logo for Codex, as [design/logos.md](design/logos.md) says; whether that decision took this into account is his to say, and it is listed with the decisions taken while he was away in [roadmap/README.md](roadmap/README.md).
+**Codex.** Simple Icons carried the logo of OpenAI and took it out on purpose, in November 2025 ([its pull request 13944](https://github.com/simple-icons/simple-icons/pull/13944)). A maintainer had written that OpenAI's terms "state the permission granted is non-transferrable. We would need to seek permission to share the icon" ([12765](https://github.com/simple-icons/simple-icons/pull/12765)), and a later request to add it again was closed for the same reason ([14096](https://github.com/simple-icons/simple-icons/pull/14096)). The maintainer decided to ship a logo for Codex, as [design/logos.md](design/logos.md) says; whether that decision stands in the light of this is for the maintainer to confirm, and it is listed under "Provisional decisions" in [roadmap/README.md](roadmap/README.md#provisional-decisions).
 
 The shape is OpenAI's Blossom logo, from the logo kit OpenAI links on its brand page, <https://openai.com/brand/>: the file `OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg` of <https://cdn.openai.com/brand/openai-logos.zip>, downloaded on 30 November 2026, with SHA-256 `c54e85ab5884228f89f0230dd8effa8d588cad78166fe954135f4afa553222db` for the archive. That kit holds the Blossom logo and the wordmark, and no separate mark for Codex.
 
@@ -73,7 +73,7 @@ One of them carries a license that asks for credit:
 
 ## The logos held back
 
-[decisions/logos.md](decisions/logos.md) says a logo enters the catalog only when its terms allow shipping it. Nine logos of the list the owner approved are known not to meet that, and they are not in the catalog. Simple Icons carries all nine; this is what its data file records for them:
+[decisions/logos.md](decisions/logos.md) says a logo enters the catalog only when its terms allow shipping it. Nine logos of the list the maintainer approved are known not to meet that, and they are not in the catalog. Simple Icons carries all nine; this is what its data file records for them:
 
 | Name | Product | Simple Icons entry | Where Simple Icons took it | License it records | Guidelines it records |
 |---|---|---|---|---|---|
@@ -87,7 +87,7 @@ One of them carries a license that asks for credit:
 | `docker` | Docker | `docker`, Docker | <https://www.docker.com/company/newsroom/media-resources/> | none | <https://www.docker.com/company/newsroom/media-resources/> |
 | `xcode` | Xcode Cloud | `xcode`, Xcode | <https://developer.apple.com/develop> | none | none |
 
-The words that hold each one back are those of its owner's own page, read on 30 November and 1 December 2026:
+The words that hold each one back are those of its trademark holder's own page, read on 30 November and 1 December 2026:
 
 - **Claude.** Anthropic's [trademark guidelines](https://www.anthropic.com/legal/trademark-guidelines): "You may only use our trademarks as specifically permitted by us and only in materials we approve beforehand." and "No alterations of our trademarks (changes to color, font, proportion, or otherwise) are permitted."
 - **Gemini.** Google's [brand guidance](https://about.google/brand-resource-center/guidance/) lists product icons under "Ask first": "You may be able to use our brand elements for the following uses, but you'll need to submit a request first."
@@ -98,12 +98,12 @@ The words that hold each one back are those of its owner's own page, read on 30 
 - **Docker.** Its [trademark guidelines](https://www.docker.com/legal/trademark-guidelines/), after the uses it allows without asking: "All other uses are prohibited except by express written permission, requested in advance, which we may grant or deny in our sole discretion."
 - **Xcode.** Apple's [guidelines for third parties](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) allow its word marks in a phrase that says what a product is compatible with, "but not the Apple Logo or other Apple-owned graphic symbol/logo".
 
-Several of these pages allow some uses without asking, such as saying that a product works with theirs, and whether the tile of Blossom is one of them was not judged here. Holding the nine back is the cautious reading, taken while the owner was away, and his to change: [roadmap/README.md](roadmap/README.md) says how each comes back. Until then the tile of such a product shows initials, also the tile of the Claude Code adapter of this repository.
+Several of these pages allow some uses without asking, such as saying that a product works with theirs, and whether the tile of Blossom is one of them was not judged here. Holding the nine back is the cautious reading, a provisional decision the maintainer may change: [roadmap/README.md](roadmap/README.md) says how each comes back. Until then the tile of such a product shows initials, also the tile of the Claude Code adapter of this repository.
 
-Codex is in the catalog although its terms, quoted above, are no more open: the owner of Blossom decided that before any of this was written, and it is his to confirm.
+Codex is in the catalog although its terms, quoted above, are no more open: the maintainer decided that before these terms were read, and it is the maintainer's to confirm.
 
 ## What was not checked
 
 The page of Cursor was read on 1 December 2026, for the adapter that names its logo. [cursor.com/brand](https://cursor.com/brand) offers the logos of Cursor and states no terms for their use; its only rule is "Refer to us as Cursor. Not Cursor AI or Cursor Code.", and it says "Cursor is now Grok Build". It neither forbids a tile that identifies Cursor next to its own sessions nor grants it in so many words.
 
-The terms behind the other logos were not read with the same care: a few pages were fetched and searched, some gave nothing to read, and most were not opened. They ship as the list the owner approved in [design/logos.md](design/logos.md) has them. Nobody has asked any owner for permission. When the terms of an owner turn out not to allow it, the logo is held back too.
+The terms behind the other logos were not read with the same care: a few pages were fetched and searched, some gave nothing to read, and most were not opened. They ship as the list the maintainer approved in [design/logos.md](design/logos.md) has them. No trademark holder has been asked for permission. When the terms of a holder turn out not to allow it, the logo is held back too.

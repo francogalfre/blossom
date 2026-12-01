@@ -4,7 +4,7 @@
 
 An agent asks the user a question and offers numbered options, and the user answers it from the notch, as the teaser's "Question" view shows: "Which database should I use?" with 1 Postgres, 2 SQLite, 3 Ask me later. Before it, Blossom knew only permission requests, see [concepts.md](concepts.md) and [requests.md](requests.md).
 
-The owner was away. The research below was written before anything was built, and every choice it led to is listed under "Decided while the owner was away" in [README.md](README.md).
+The research below was written before anything was built. Every choice it led to is listed under "Provisional decisions" in [README.md](README.md#provisional-decisions).
 
 ## What the research found
 
@@ -26,7 +26,7 @@ So the shape Blossom follows is `elicitation/create` in form mode with one singl
 
 Read from the hooks reference at `code.claude.com/docs/en/hooks` and the Agent SDK page on user input, and tested on Claude Code 2.1.333 on 1 December 2026.
 
-How it was tested. Every run used a temporary folder, a temporary home folder, the hooks passed with `--settings` and `--setting-sources ""`, and `ANTHROPIC_BASE_URL` pointing at a small server of the test on `127.0.0.1` that answered every model request with one call of `AskUserQuestion`, a question of three options, and then with the word `done`. No model was called, nothing was spent, and nothing under `~/.claude` was read or written: the transcripts went to the temporary home folder. The hooks wrote their payload to a file and printed a decision kept in another. Headless runs used `claude -p` with its stream-json control protocol and `--permission-prompt-tool stdio`, which is what makes a `-p` run offer `AskUserQuestion` at all (*documented*: hooks, "Tools that require user interaction"); the program in the place of the permission host either never answered or denied at once. Interactive runs used `claude` in a pseudo-terminal opened by a script, with a configuration in the temporary home folder that skips the first-run screens, and keys written to that terminal.
+How it was tested. Every run used a temporary folder, a temporary home folder, the hooks passed with `--settings` and `--setting-sources ""`, and `ANTHROPIC_BASE_URL` pointing at a small server of the test on `127.0.0.1` that answered every model request with one call of `AskUserQuestion`, a question of three options, and then with the word `done`. No model was called, and nothing under `~/.claude` was read or written: the transcripts went to the temporary home folder. The hooks wrote their payload to a file and printed a decision kept in another. Headless runs used `claude -p` with its stream-json control protocol and `--permission-prompt-tool stdio`, which is what makes a `-p` run offer `AskUserQuestion` at all (*documented*: hooks, "Tools that require user interaction"); the program in the place of the permission host either never answered or denied at once. Interactive runs used `claude` in a pseudo-terminal opened by a script, with a configuration in the temporary home folder that skips the first-run screens, and keys written to that terminal.
 
 The tool:
 
@@ -52,7 +52,7 @@ The terminal and the hook, interactive:
 - The question appears in the terminal at once, while the `PermissionRequest` hook is still running, and both can answer. When the hook allowed with an answer after eight seconds, the dialog closed and the terminal printed `Answered Claude's questions: · Which database should I use? → SQLite` and `Allowed by PermissionRequest hook` (*tested*).
 - When the key `2` was written to the terminal four seconds into a hook that slept twenty, the question was answered with SQLite at once: `PostToolUse` and `PostToolBatch` fired in that second, and the hook was left running until its own end (*tested*). Its late output changed nothing that could be seen.
 - When the `PermissionRequest` hook ended with nothing printed, after three seconds, the dialog stayed open, and a `permission_prompt` notification came three seconds later (*tested*). That it then takes an answer of the terminal is *supposed*: the run ended without one.
-- A `permission_prompt` notification arrives about six seconds after a question that nobody answered, as for a permission (*tested*).
+- A `permission_prompt` notification arrives about six seconds after a question left unanswered, as for a permission (*tested*).
 - A `PreToolUse` hook that is held delays the question in the terminal: with one that slept eight seconds the dialog appeared only when it ended (*tested*).
 
 So the adapter answers through `PermissionRequest`, the one hook it already holds, and never through `PreToolUse`. Holding `PreToolUse` would hide the question in the terminal for as long as Blossom waits; holding `PermissionRequest` leaves the terminal asking at the same time, so whichever the user uses first answers.
@@ -61,7 +61,7 @@ Not verified, because it needs the desktop app, an IDE extension or a real point
 
 ### Codex: only that it asks
 
-Codex has a tool `request_user_input` that asks one to three short questions (*documented*: the app server, `tool/requestUserInput`). Its `PreToolUse` hook may rewrite the arguments of a local function tool with `updatedInput` (*documented*: Codex hooks, "Tool coverage" and "PreToolUse"), but nothing documents an argument that carries the answer: the answer comes from the client of the app server. So a hook can know that Codex asks, and *supposedly* cannot answer. The adapter already shows the session waiting at that `PreToolUse` (*supposed*, see [codex.md](codex.md)). Not built further, and not run: Codex could not be started on the Mac this was built on.
+Codex has a tool `request_user_input` that asks one to three short questions (*documented*: the app server, `tool/requestUserInput`). Its `PreToolUse` hook may rewrite the arguments of a local function tool with `updatedInput` (*documented*: Codex hooks, "Tool coverage" and "PreToolUse"), but nothing documents an argument that carries the answer: the answer comes from the client of the app server. So a hook can know that Codex asks, and *supposedly* cannot answer. The adapter already shows the session waiting at that `PreToolUse` (*supposed*, see [codex.md](codex.md)). Not built further, and not run against a real Codex.
 
 ### Gemini CLI: nothing
 
@@ -101,7 +101,7 @@ The TypeScript SDK sends one with `askQuestion`, whose promise resolves with the
 
 ## Scope
 
-The question as a kind of request from the domain to the panel, its message in the protocol and the SDK, a question in the mock, and the Claude Code adapter answering a question of `AskUserQuestion` from Blossom. Each of the last two tasks below is a pull request of its own, in that order.
+The question as a kind of request from the domain to the panel, its message in the protocol and the SDK, a question in the mock, and the Claude Code adapter answering a question of `AskUserQuestion` from Blossom.
 
 ## Out of scope
 
@@ -115,7 +115,7 @@ Done: this file, and the specification in the product and design documents.
 
 ### The question in the core, the mock and the panel
 
-Done. How it was verified is in its pull request; what needs a real pointer or keyboard is listed there for the owner.
+Done. What needs a real pointer or keyboard is in [checks.md](checks.md).
 
 - Layers: domain, application, protocol, infrastructure, bridge, SDK, mock, macOS app.
 - The domain has a question of one to four options, each with an identifier and a name, and refuses one it cannot show. The identifier of an option is shared by both kinds of request, so `ResolveRequest`, the outcome and the answer of the adapter host serve both. The pending request carries its kind, and the bridge passes it to the app.

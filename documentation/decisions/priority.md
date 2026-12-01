@@ -12,6 +12,6 @@ Priority, lowest first: routine, done, failed, needs you. The badge shows the hi
 
 ## Consequences
 
-- An agent blocked on the user is costing time every second, so it wins over one that already failed.
+- An agent waiting on the user is costing time every second, so it wins over one that already failed.
 - A failure is never hidden behind a success.
 - The order is one enum in the domain. Changing it changes every platform.

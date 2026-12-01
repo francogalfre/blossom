@@ -4,7 +4,7 @@
 
 ## Context
 
-The notch is black hardware. A surface in another color next to it reads as a window stuck to the screen edge, and a light theme would break the illusion every morning.
+The notch is black hardware. A surface in another color next to it reads as a window stuck to the screen edge, and a light theme would break the illusion every day.
 
 ## Decision
 
