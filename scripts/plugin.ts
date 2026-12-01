@@ -8,7 +8,7 @@ interface Workspace {
 interface Template {
   folder: string;
   packageName: string;
-  test: (name: string) => string;
+  next: (name: string) => string;
 }
 
 const repositoryRoot = resolve(import.meta.dir, "..");
@@ -16,21 +16,26 @@ const templateName = "template";
 const rustTemplate: Template = {
   folder: join(repositoryRoot, "sdks", "template"),
   packageName: "@blossom/template",
-  test: (name) => `cargo test --package blossom-${name}`,
+  next: (name) => `bun install, bun run index, then cargo test --package blossom-${name}`,
 };
 const languageTemplates: Record<string, Template> = {
   assemblyscript: {
     folder: join(repositoryRoot, "sdks", "assemblyscript", "template"),
     packageName: "@blossom/template-assemblyscript",
-    test: (name) => `bun run test in plugins/${name}`,
+    next: (name) =>
+      `bun install, bun run build in plugins/${name}, bun run index, then bun run test there`,
   },
   javascript: {
     folder: join(repositoryRoot, "sdks", "javascript", "template"),
     packageName: "@blossom/template-javascript",
-    test: (name) => `bun run test in plugins/${name}`,
+    next: (name) =>
+      `bun install, bun run build in plugins/${name}, bun run index, then bun run test there`,
   },
 };
 const builtFolders = ["build/", "node_modules/"];
+const cargoManifest = "Cargo.toml";
+const excludeOpening = "\nexclude = [\n";
+const membersPattern = /(\nmembers = \[\n[^\]]*\]\n)/;
 const namePattern = /^[a-z][a-z0-9]*$/;
 const rustKeywords = new Set([
   "abstract",
@@ -138,6 +143,17 @@ function refusal(name: string): string | undefined {
   return undefined;
 }
 
+function excludedFromCargo(name: string): string {
+  const manifest = join(repositoryRoot, cargoManifest);
+  const text = readFileSync(manifest, "utf8");
+  const excluded = `    "plugins/${name}",\n`;
+  const updated = text.includes(excludeOpening)
+    ? text.replace(excludeOpening, `${excludeOpening}${excluded}`)
+    : text.replace(membersPattern, `$1exclude = [\n${excluded}]\n`);
+  writeFileSync(manifest, updated);
+  return cargoManifest;
+}
+
 function create(name: string, template: Template): string[] {
   const templateFiles = [...new Bun.Glob("**/*").scanSync(template.folder)]
     .filter((templateFile) => !builtFolders.some((folder) => templateFile.startsWith(folder)))
@@ -167,4 +183,7 @@ if (refused !== undefined || template === undefined) {
 for (const path of create(name, template)) {
   console.log(path);
 }
-console.log(`\nnext: bun install, bun run index, then ${template.test(name)}`);
+if (template !== rustTemplate) {
+  console.log(excludedFromCargo(name));
+}
+console.log(`\nnext: ${template.next(name)}`);
