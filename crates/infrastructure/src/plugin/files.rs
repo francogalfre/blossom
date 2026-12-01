@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 use std::fs::{self, File, Metadata};
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -26,19 +26,10 @@ pub(super) fn read(
     if !metadata.is_file() {
         return Err(Refusal::Failed);
     }
-    if metadata.len() > MAXIMUM_FILE_SIZE {
-        return Err(Refusal::TooLarge);
+    match request.from {
+        None => whole(&file, &metadata),
+        Some(from) => window(&file, from),
     }
-    let mut bytes = Vec::new();
-    File::open(&file)
-        .and_then(|file| file.take(MAXIMUM_FILE_SIZE + 1).read_to_end(&mut bytes))
-        .map_err(|_| Refusal::Failed)?;
-    if bytes.len() as u64 > MAXIMUM_FILE_SIZE {
-        return Err(Refusal::TooLarge);
-    }
-    String::from_utf8(bytes)
-        .map(|text| FileContent { text })
-        .map_err(|_| Refusal::Failed)
 }
 
 pub(super) fn list(
@@ -93,6 +84,53 @@ fn granted(
     } else {
         Err(Refusal::NotAllowed)
     }
+}
+
+fn whole(file: &Path, metadata: &Metadata) -> Result<FileContent, Refusal> {
+    if metadata.len() > MAXIMUM_FILE_SIZE {
+        return Err(Refusal::TooLarge);
+    }
+    let mut bytes = Vec::new();
+    File::open(file)
+        .and_then(|file| file.take(MAXIMUM_FILE_SIZE + 1).read_to_end(&mut bytes))
+        .map_err(|_| Refusal::Failed)?;
+    if bytes.len() as u64 > MAXIMUM_FILE_SIZE {
+        return Err(Refusal::TooLarge);
+    }
+    String::from_utf8(bytes)
+        .map(|text| FileContent { text })
+        .map_err(|_| Refusal::Failed)
+}
+
+fn window(file: &Path, from: u64) -> Result<FileContent, Refusal> {
+    let mut opened = File::open(file).map_err(|_| Refusal::Failed)?;
+    opened
+        .seek(SeekFrom::Start(from))
+        .map_err(|_| Refusal::Failed)?;
+    let mut bytes = Vec::new();
+    opened
+        .take(MAXIMUM_FILE_SIZE)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Refusal::Failed)?;
+    let started = bytes
+        .iter()
+        .take_while(|byte| is_continuation(**byte))
+        .count();
+    let bytes = &bytes[started..];
+    let whole_characters = match str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(error) if error.error_len().is_none() => {
+            str::from_utf8(&bytes[..error.valid_up_to()]).map_err(|_| Refusal::Failed)?
+        }
+        Err(_) => return Err(Refusal::Failed),
+    };
+    Ok(FileContent {
+        text: whole_characters.to_owned(),
+    })
+}
+
+fn is_continuation(byte: u8) -> bool {
+    byte & 0b1100_0000 == 0b1000_0000
 }
 
 fn described(name: String, metadata: &Metadata) -> FolderEntry {
