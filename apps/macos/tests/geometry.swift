@@ -34,20 +34,20 @@ struct NotchGeometryTests {
     #expect(geometry.sideSpace == 661)
   }
 
-  @Test func theMenuBarIsWhatTheScreenShowsLessTheLineBelowIt() {
-    let height = NotchGeometry.menuBarHeight(shown: 25, ofTheMainMenu: 33, statusBarThickness: 22)
+  @Test func theMenuBarIsOnePointLessThanWhatTheScreenShows() {
+    let height = NotchGeometry.menuBarHeight(shown: 25, statusBarThickness: 22)
 
     #expect(height == 24)
   }
 
-  @Test func aMenuBarThatHidesIsAsTallAsTheMainMenuSays() {
-    let height = NotchGeometry.menuBarHeight(shown: 0, ofTheMainMenu: 25, statusBarThickness: 22)
+  @Test func aMenuBarThatHidesIsTakenAsThinAsTheStatusBar() {
+    let height = NotchGeometry.menuBarHeight(shown: 0, statusBarThickness: 22)
 
-    #expect(height == 24)
+    #expect(height == 22)
   }
 
-  @Test func theMenuBarIsNeverThinnerThanTheStatusBar() {
-    let height = NotchGeometry.menuBarHeight(shown: 0, ofTheMainMenu: 0, statusBarThickness: 22)
+  @Test func theMenuBarIsNeverTakenThinnerThanTheStatusBar() {
+    let height = NotchGeometry.menuBarHeight(shown: 22, statusBarThickness: 22)
 
     #expect(height == 22)
   }
