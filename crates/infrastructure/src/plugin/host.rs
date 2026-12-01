@@ -48,12 +48,12 @@ impl ExtismPluginHost {
         drop(workers);
         if let Err(question) = refused {
             thread::spawn(move || {
-                sink(answered(
+                sink(vec![answered(
                     identifier,
                     generation,
                     question,
                     Err(PluginFailure::Exhausted),
-                ));
+                )]);
             });
         }
     }

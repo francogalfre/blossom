@@ -107,7 +107,7 @@ impl Serving {
                 asked.question,
                 outcome,
             );
-            let _ = panic::catch_unwind(AssertUnwindSafe(|| (asked.sink)(report)));
+            let _ = panic::catch_unwind(AssertUnwindSafe(|| (asked.sink)(vec![report])));
         }
     }
 }

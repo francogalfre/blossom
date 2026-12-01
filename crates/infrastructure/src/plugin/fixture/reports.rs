@@ -56,9 +56,11 @@ impl Reports {
 
 pub(in crate::plugin) fn listening() -> (EventSink, Reports) {
     let (sender, receiver) = mpsc::channel();
-    let sink: EventSink = Arc::new(move |event| {
-        if let Event::PluginReported(report) = event {
-            let _ = sender.send(report);
+    let sink: EventSink = Arc::new(move |events| {
+        for event in events {
+            if let Event::PluginReported(report) = event {
+                let _ = sender.send(report);
+            }
         }
     });
     (sink, Reports(receiver))
