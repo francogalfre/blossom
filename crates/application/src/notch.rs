@@ -260,7 +260,7 @@ mod tests {
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
             stages: Vec::new(),
-            address: None,
+            web_address: None,
         }));
         (notch, host, sink)
     }

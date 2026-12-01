@@ -11,7 +11,7 @@ pub enum Panel {
     Detail {
         session_identifier: SessionIdentifier,
         stages: Vec<Stage>,
-        address: Option<WebAddress>,
+        web_address: Option<WebAddress>,
     },
 }
 
@@ -28,7 +28,7 @@ impl Panel {
                     .map(|session| Self::Detail {
                         session_identifier: session.identifier.clone(),
                         stages: session.stages.clone(),
-                        address: session.address.clone(),
+                        web_address: session.web_address.clone(),
                     })
             }
         }

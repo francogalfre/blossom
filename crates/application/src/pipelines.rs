@@ -113,7 +113,7 @@ fn the_detail_of_a_run_lists_its_stages_and_its_page() {
     let page = WebAddress::parse("https://github.com/galfrevn/blossom/actions/runs/1");
     let detailed = apply([
         Event::SessionStarted(Session {
-            address: page.clone(),
+            web_address: page.clone(),
             ..session("run", "pipeline")
         }),
         stages("run", listed),
@@ -126,7 +126,7 @@ fn the_detail_of_a_run_lists_its_stages_and_its_page() {
         Mode::Panel(Panel::Detail {
             session_identifier: identifier("run"),
             stages: named(listed),
-            address: page,
+            web_address: page,
         })
     );
 }
@@ -228,7 +228,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
         stages: Vec::new(),
-        address: None,
+        web_address: None,
     }
 }
 

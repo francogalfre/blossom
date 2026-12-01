@@ -15,7 +15,7 @@ pub struct Session {
     pub agent_identifier: AgentIdentifier,
     pub status: SessionStatus,
     pub stages: Vec<Stage>,
-    pub address: Option<WebAddress>,
+    pub web_address: Option<WebAddress>,
 }
 
 impl Session {
@@ -99,7 +99,7 @@ mod tests {
                     status,
                 })
                 .collect(),
-            address: None,
+            web_address: None,
         }
     }
 }

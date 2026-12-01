@@ -744,7 +744,7 @@ mod tests {
             agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
             status: SessionStatus::Working,
             stages: Vec::new(),
-            address: None,
+            web_address: None,
         }
     }
 

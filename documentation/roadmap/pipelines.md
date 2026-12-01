@@ -8,7 +8,7 @@ A CI/CD run shows up in the notch next to the agents: which stage it is in, whet
 
 A pipeline is a session with stages. It uses the tile, the badge and the panels an agent uses, and adds one thing: an ordered list of stages. See [../decisions/pipelines.md](../decisions/pipelines.md) and the design in [../design/panels.md](../design/panels.md).
 
-Start after phase 6, which builds peek, detail and toast, and after phase 12, which gives services their logos.
+The stages in the core and the first service did not need to wait. The stages in the interface start after phase 6, which builds peek, detail and toast, and after phase 12, which gives services their logos.
 
 ## Out of scope
 
@@ -29,7 +29,7 @@ Built. The protocol gained the update `stages_update`, described in [../architec
 - The domain: a `Session` carries `stages`, each a `Stage` with a name and a `StageStatus`: pending, working, completed, failed or skipped. A session of an agent has none. A session may also carry a `WebAddress`, its page in the service, which `session/started` sends as `url`. Two rules live there: the current stage is the first that works, or else the first that has not started; the failed stage is the first that failed.
 - The application: the event `StagesUpdated` replaces the stages of a known session and raises no toast and no cue. The status of a run comes from its adapter, never from its stages, so a stage that failed while others still run leaves the run working until the service says it failed.
 - The projections: live carries the current stage of the one working session, with its position and the count of stages; a toast that says failed names the failed stage; detail carries the stages of its session. A toast that says done names no stage, even when one failed.
-- The mock: `adapters/mock/source/pipeline.ts` is a second adapter that announces the service Nimbus CI. Its first run passes four stages, three seconds each; six seconds later a second run fails at the third, or at the stage its first argument names, and the stages after it are skipped. `adapters/mock/pipeline.json` runs it alone, so live shows the run; `bun run dev` is unchanged.
+- The mock: `adapters/mock/source/pipeline.ts` is a second adapter that announces the service Nimbus CI. Its first run passes four stages, three seconds each; six seconds later a second run fails at the third, or at the stage from 1 to 4 its first argument names, and the stages after it are skipped. `adapters/mock/pipeline.json` runs it alone, so live shows the run; `bun run dev` is unchanged.
 
 What the bridge exposes for the interface:
 
