@@ -4,6 +4,7 @@ members = [
     "apps/catalog",
     "crates/*",
     "crates/infrastructure/fixtures/*",
+    "sdks/assemblyscript/parity",
     "sdks/harness",
     "sdks/harness/fixtures/*",
     "sdks/plugin",

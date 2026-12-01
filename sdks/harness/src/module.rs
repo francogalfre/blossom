@@ -3,6 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::member::Member;
+
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const PROFILE: &str = "release";
 const FLAG_SEPARATOR: char = '\u{1f}';
@@ -19,6 +21,18 @@ pub(crate) fn cargo() -> OsString {
 }
 
 pub(crate) fn built(package: &str) -> Vec<u8> {
+    match Member::named(package).module() {
+        Some(module) => fs::read(&module).unwrap_or_else(|_| {
+            panic!(
+                "{} could not be read: build {package} with bun run build first",
+                module.display()
+            )
+        }),
+        None => compiled(package),
+    }
+}
+
+fn compiled(package: &str) -> Vec<u8> {
     let workspace = workspace();
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map_or_else(|| workspace.join("target"), PathBuf::from);

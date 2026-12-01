@@ -5,9 +5,27 @@ interface Workspace {
   packages: { name: string }[];
 }
 
+interface Template {
+  folder: string;
+  packageName: string;
+  test: (name: string) => string;
+}
+
 const repositoryRoot = resolve(import.meta.dir, "..");
-const templateFolder = join(repositoryRoot, "sdks", "template");
 const templateName = "template";
+const rustTemplate: Template = {
+  folder: join(repositoryRoot, "sdks", "template"),
+  packageName: "@blossom/template",
+  test: (name) => `cargo test --package blossom-${name}`,
+};
+const languageTemplates: Record<string, Template> = {
+  assemblyscript: {
+    folder: join(repositoryRoot, "sdks", "assemblyscript", "template"),
+    packageName: "@blossom/template-assemblyscript",
+    test: (name) => `bun run test in plugins/${name}`,
+  },
+};
+const builtFolders = ["build/", "node_modules/"];
 const namePattern = /^[a-z][a-z0-9]*$/;
 const rustKeywords = new Set([
   "abstract",
@@ -67,8 +85,9 @@ function capitalized(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-function renamed(text: string, name: string): string {
+function renamed(text: string, name: string, template: Template): string {
   return text
+    .replaceAll(template.packageName, `@blossom/${templateName}`)
     .replaceAll(templateName, name)
     .replaceAll(capitalized(templateName), capitalized(name));
 }
@@ -114,11 +133,13 @@ function refusal(name: string): string | undefined {
   return undefined;
 }
 
-function create(name: string): string[] {
-  const templateFiles = [...new Bun.Glob("**/*").scanSync(templateFolder)].toSorted();
+function create(name: string, template: Template): string[] {
+  const templateFiles = [...new Bun.Glob("**/*").scanSync(template.folder)]
+    .filter((templateFile) => !builtFolders.some((folder) => templateFile.startsWith(folder)))
+    .toSorted();
   const written = templateFiles.map((templateFile) => ({
-    target: join(repositoryRoot, "plugins", name, renamed(templateFile, name)),
-    content: renamed(readFileSync(join(templateFolder, templateFile), "utf8"), name),
+    target: join(repositoryRoot, "plugins", name, renamed(templateFile, name, template)),
+    content: renamed(readFileSync(join(template.folder, templateFile), "utf8"), name, template),
   }));
   for (const { target, content } of written) {
     mkdirSync(dirname(target), { recursive: true });
@@ -127,14 +148,18 @@ function create(name: string): string[] {
   return written.map(({ target }) => relative(repositoryRoot, target));
 }
 
-const [name = "", ...rest] = process.argv.slice(2);
-const refused = rest.length > 0 ? "it takes one name" : refusal(name);
-if (refused !== undefined) {
+const [name = "", language, ...rest] = process.argv.slice(2);
+const template = language === undefined ? rustTemplate : languageTemplates[language];
+const refused =
+  rest.length > 0 || template === undefined
+    ? `it takes one name, and then ${Object.keys(languageTemplates).join(" or ")} or nothing`
+    : refusal(name);
+if (refused !== undefined || template === undefined) {
   console.error(`plugin: ${refused}`);
-  console.error("usage: bun run plugin <name>");
+  console.error("usage: bun run plugin <name> [assemblyscript]");
   process.exit(1);
 }
-for (const path of create(name)) {
+for (const path of create(name, template)) {
   console.log(path);
 }
-console.log(`\nnext: bun install, bun run index, then cargo test --package blossom-${name}`);
+console.log(`\nnext: bun install, bun run index, then ${template.test(name)}`);

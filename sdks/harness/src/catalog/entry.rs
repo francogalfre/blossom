@@ -87,6 +87,9 @@ fn form(kind: CredentialKind) -> &'static str {
 }
 
 fn runs_the_battery(member: &Member) -> bool {
+    if member.runs_the_battery_from_its_scripts() {
+        return true;
+    }
     let Ok(tests) = fs::read_dir(member.folder().join("tests")) else {
         return false;
     };

@@ -1,0 +1,20 @@
+{
+  "name": "@blossom/parity",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-parity",
+    "lint": "cargo clippy --package blossom-parity --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-parity",
+    "test": "cargo test --package blossom-parity -- --test-threads=1"
+  },
+  "dependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/assemblyscript-manifest": "workspace:*",
+    "@blossom/assemblyscript-memory": "workspace:*",
+    "@blossom/assemblyscript-status": "workspace:*",
+    "@blossom/manifest": "workspace:*",
+    "@blossom/status": "workspace:*"
+  }
+}
