@@ -41,15 +41,22 @@ public struct ShellView: View {
           .id(detail.row.identifier)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let menu = model.shownMenu {
+        MenuView(model: model, menu: menu)
+          .padding(.leading, model.notchSize.width)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
       if let toast {
         ToastMessageView(model: model, toast: toast)
           .id(toast.identifier)
           .transition(ThemeMotion.toastContent(reduceMotion: reduceMotion))
       }
     }
-    .frame(width: form.width)
-    .background(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeFill))
-    .mask(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeMask))
+    .frame(width: form == .menu ? model.notchSize.width + ThemeSizes.menuWidth : form.width)
+    .background(
+      SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeFill)
+    )
+    .mask(SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeMask))
     .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
     .onGeometryChange(for: CGRect.self) { geometry in
       geometry.frame(in: .global)
@@ -58,7 +65,7 @@ public struct ShellView: View {
       panelFrame = model.form == .panel ? panelFrame.union(frame) : .null
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
-      form == .ear ? notchCenter : dimensions.width / 2
+      form == .ear || form == .menu ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .animation(ThemeMotion.request(reduceMotion: reduceMotion), value: request)
@@ -68,6 +75,7 @@ public struct ShellView: View {
     )
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownMenu != nil)
     .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast
@@ -83,13 +91,18 @@ public struct ShellView: View {
     }
   }
 
+  private var menuNotch: CGSize? {
+    model.form == .menu ? model.notchSize : nil
+  }
+
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
+    let takesKeys = model.form == .panel || model.form == .menu
     let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
-      frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
-      canTakeKeys: model.form == .panel,
+      frame: model.form == .ear || model.form == .menu ? earFrame : shapeFrame.union(panelFrame),
+      canTakeKeys: takesKeys,
       hasOpenedWithoutAClick: request?.hasOpenedByItself ?? (model.shownPeek != nil),
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
     )

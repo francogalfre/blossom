@@ -1,5 +1,6 @@
 mod detail;
 mod live;
+mod menu;
 mod panel;
 mod peek;
 mod progress;

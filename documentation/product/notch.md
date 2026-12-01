@@ -155,7 +155,16 @@ A command bar opened with a global shortcut, `⌥ Space` by default. It is the o
 
 Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open.
 
-Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself. The way out is "Quit Blossom" in the main menu, which shows while the settings window is open. Its `⌘Q` quits while the settings window is open and does nothing while the notch has the keyboard, so a `⌘Q` meant for the app in front never quits Blossom. See [../decisions/quit.md](../decisions/quit.md).
+Built. Its look is in [../design/notch.md](../design/notch.md).
+
+- **Opening.** A right click on the ear, or on live, opens it. It is one more form of panel for the core, which decides when it may open: while the mode is idle or live, or from peek. *Built choice:* not over a toast, a request or detail.
+- **Closing.** Choosing an item closes it, and so do `esc` and the pointer once it is away. *Built choice:* a request that arrives while it is open waits, as under peek, and its panel opens when the menu closes.
+- **Settings.** Opens the settings window, as `⌘,` does.
+- **Dismiss finished sessions.** Sends the intent that removes every session that is done or failed, and shows how many there are. With none it is drawn at half strength and does nothing. They come back when they work again, as Sessions says.
+- **Hide until something needs you.** Changes the preference, the same one as the switch in settings. *Built choice:* a check at its trailing edge while it is on.
+- **Quit Blossom.** Quits. *Built choice:* by a click or with `↩` on the selected item only. The design draws `⌘Q` next to it, and the owner decided that `⌘Q` does not quit while the notch has the keyboard, so the key is neither drawn nor answered here.
+- **Keys.** The right click is an explicit interaction, so the keys arm after the dwell: `↓` and `↑` move a selection through the items that can be chosen and stop at the ends, `↩` chooses, `esc` closes.
+- **Width.** *Built choice:* 240, the least that shows "Hide until something needs you" whole with its check; the design says at least 220.
 
 The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
 

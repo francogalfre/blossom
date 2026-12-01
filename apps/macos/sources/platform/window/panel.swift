@@ -117,9 +117,11 @@ public final class NotchPanel: NSPanel {
       self?.pointerMoved()
     }
     let local = NSEvent.addLocalMonitorForEvents(
-      matching: Self.pointerMovements.union(.leftMouseDown)
+      matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown])
     ) { [weak self] event in
-      if event.type == .leftMouseDown {
+      if event.type == .rightMouseDown {
+        self?.secondaryPressed()
+      } else if event.type == .leftMouseDown {
         self?.pointerPressed()
       } else {
         self?.pointerMoved()
@@ -164,6 +166,13 @@ public final class NotchPanel: NSPanel {
     follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
       onPointerChange(.engaged)
+    }
+  }
+
+  private func secondaryPressed() {
+    pointerPressed()
+    if engagement.isPointerInside {
+      onPointerChange(.secondaryPressed)
     }
   }
 

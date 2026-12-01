@@ -19,6 +19,8 @@ pub enum Intent {
     OpenSession(SessionIdentifier),
     OpenSelectedSession,
     ShowSessions,
+    OpenMenu,
+    CloseMenu,
     DismissSession(SessionIdentifier),
     SelectNextSession,
     SelectPreviousSession,

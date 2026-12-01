@@ -191,7 +191,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::MovePointerAway) => {
-            if matches!(state.panel, Some(PanelForm::Peek | PanelForm::Detail(_))) {
+            if matches!(
+                state.panel,
+                Some(PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Menu)
+            ) {
                 state.panel = state.shown_request.is_some().then_some(PanelForm::Request);
                 state.has_panel_opened_by_itself = true;
             }
@@ -210,6 +213,19 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
             open_session(&mut state, session_identifier);
+        }
+        Event::IntentReceived(Intent::OpenMenu) => {
+            let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
+                || state.panel == Some(PanelForm::Peek);
+            if is_on_the_ear && !Ear::from(&state).tiles.is_empty() {
+                state.panel = Some(PanelForm::Menu);
+            }
+        }
+        Event::IntentReceived(Intent::CloseMenu) => {
+            if state.panel == Some(PanelForm::Menu) {
+                state.panel = state.shown_request.is_some().then_some(PanelForm::Request);
+                state.has_panel_opened_by_itself = true;
+            }
         }
         Event::IntentReceived(Intent::ShowSessions) => {
             if let Some(PanelForm::Detail(session_identifier)) = state.panel.clone() {
@@ -339,6 +355,7 @@ fn settle(mut state: NotchState) -> NotchState {
         {
             Some(form)
         }
+        PanelForm::Menu => has_an_ear.then_some(form),
         PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
     });
     state.has_panel_opened_by_itself =

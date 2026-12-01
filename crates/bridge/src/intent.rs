@@ -24,6 +24,8 @@ pub enum Intent {
     },
     OpenSelectedSession,
     ShowSessions,
+    OpenMenu,
+    CloseMenu,
     DismissSession {
         session_identifier: String,
     },
@@ -53,6 +55,8 @@ impl From<Intent> for intent::Intent {
             }
             Intent::OpenSelectedSession => Self::OpenSelectedSession,
             Intent::ShowSessions => Self::ShowSessions,
+            Intent::OpenMenu => Self::OpenMenu,
+            Intent::CloseMenu => Self::CloseMenu,
             Intent::DismissSession { session_identifier } => {
                 Self::DismissSession(SessionIdentifier(session_identifier))
             }

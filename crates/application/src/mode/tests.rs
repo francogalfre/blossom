@@ -8,7 +8,7 @@ use blossom_domain::session::{Activity, Progress, Session, SessionIdentifier, Se
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    LiveSession, Mode, Panel, PeekGroup, SessionDetail, SessionRow, ShownRequest, ShownToast,
+    LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail, SessionRow, ShownRequest, ShownToast,
 };
 use crate::event::Event;
 use crate::intent::Intent;
@@ -881,6 +881,80 @@ fn opening_the_row_of_a_session_that_asks_shows_its_request() {
             Some(pending("tests", "first", "aurora"))
         )
     );
+}
+
+#[test]
+fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
+    let nothing = apply([intent(Intent::OpenMenu)]);
+    assert_eq!(nothing.panel, None);
+
+    let over_a_toast = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        intent(Intent::OpenMenu),
+    ]);
+    assert_eq!(over_a_toast.panel, None);
+
+    let open = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        updated("first", SessionStatus::Completed),
+        updated("second", SessionStatus::Failed),
+        elapsed(1),
+        elapsed(2),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenMenu),
+    ]);
+    assert_eq!(
+        Mode::from(&open),
+        Mode::Panel(Panel::Menu(Menu {
+            finished_count: 2,
+            hides_until_needed: false,
+        }))
+    );
+
+    let dismissed = after(open.clone(), [intent(Intent::DismissFinishedSessions)]);
+    assert_eq!(
+        Mode::from(&dismissed),
+        Mode::Panel(Panel::Menu(Menu {
+            finished_count: 0,
+            hides_until_needed: false,
+        }))
+    );
+
+    let closed = after(open.clone(), [intent(Intent::CloseMenu)]);
+    assert_eq!(Mode::from(&closed), live("borealis"));
+
+    let left = after(open, [intent(Intent::MovePointerAway)]);
+    assert_eq!(Mode::from(&left), live("borealis"));
+}
+
+#[test]
+fn the_menu_keeps_a_request_waiting_and_closes_when_the_notch_hides() {
+    let asked = apply([
+        started("first", "aurora"),
+        intent(Intent::OpenMenu),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert!(matches!(Mode::from(&asked), Mode::Panel(Panel::Menu(_))));
+
+    let closed = after(asked, [intent(Intent::CloseMenu)]);
+    assert_eq!(
+        Mode::from(&closed),
+        shown(pending("tests", "first", "aurora"), 1, 1, None)
+    );
+
+    let hidden = apply([
+        started("first", "aurora"),
+        intent(Intent::OpenMenu),
+        hiding_until_needed(),
+    ]);
+    assert_eq!(Mode::from(&hidden), Mode::Hidden);
+    assert_eq!(hidden.panel, None);
+
+    let unchanged = after(hidden.clone(), [intent(Intent::CloseMenu)]);
+    assert_eq!(unchanged, hidden);
 }
 
 #[test]

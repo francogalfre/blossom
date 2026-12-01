@@ -198,6 +198,12 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Live, ring | 14 across, its stroke inside | The design gives the stroke and the colors, not the size |
 | Live, badge | after the time or the ring | The design lists no badge in live |
 | Live, a side at its widest | also half of what the canvas leaves beside the notch | The design says a third of the space beside the notch, which on a wide display is more than the canvas |
+| Context menu, width | 240 | The design says as wide as the ear and at least 220; 240 shows its longest item whole |
+| Context menu, padding | 6 above and below, 8 at the sides, 2 between items, 8 inside an item | The paddings of a list |
+| Context menu, bottom corners | 10, the radius of the notch | The design gives the radius of an item |
+| Context menu, on state of an item | the `checkmark` symbol at label size, at the trailing edge | The design does not draw it |
+| Context menu, an item that cannot be chosen | half strength | As an agent that is off |
+| Context menu, motion | the spring and the content fade of peek | |
 | Canvas | 680 × 480 | The transparent window everything is drawn in. It is never seen. It was 480 wide until live needed both sides |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

@@ -70,6 +70,7 @@ struct StripView: View {
         IdleView(ear: ear, transition: earContent)
           .fixedSize()
           .frame(width: side, alignment: .leading)
+          .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
           .transition(earContent)
       }
     }

@@ -61,6 +61,8 @@ Done. The protocol gained two additions, the title of a session, as the update A
 - Right-clicking the ear offers the four items of the specification. Dismiss sends the intent that already exists.
 - Done when: every item works, and the menu is reachable by keyboard after an explicit interaction.
 
+Done. The core also changed, though the task names two Swift layers: the menu is a form of panel there, see [../decisions/modes.md](../decisions/modes.md). Checked with reducer tests, model tests and off-screen renders against [../design/notch.md](../design/notch.md). Not checked: the right click, each item and the keys, which need a real pointer; the script is in the pull request.
+
 ### Live
 
 Depends on phase 3: it needs an agent that reports what it is doing.
