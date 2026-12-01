@@ -19,12 +19,12 @@ struct MenuView: View {
       ) {
         choose(.dismissal)
       } trailing: {
-        Text("\(Int(menu.finishedCount))")
+        Text("\(Int(menu.dismissibleCount))")
           .font(ThemeTypography.label)
           .foregroundStyle(ThemeColors.textSecondary)
       }
-      .disabled(menu.finishedCount == 0)
-      .opacity(menu.finishedCount == 0 ? ThemeOpacity.disabled : ThemeOpacity.shown)
+      .disabled(menu.dismissibleCount == 0)
+      .opacity(menu.dismissibleCount == 0 ? ThemeOpacity.disabled : ThemeOpacity.shown)
       MenuEntryView(
         label: "Hide until something needs you",
         accent: selection == .hiding ? model.accent : nil
@@ -54,7 +54,7 @@ struct MenuView: View {
   }
 
   private var choices: [MenuChoice] {
-    MenuChoice.allCases.filter { $0 != .dismissal || menu.finishedCount > 0 }
+    MenuChoice.allCases.filter { $0 != .dismissal || menu.dismissibleCount > 0 }
   }
 
   private var keys: some View {
