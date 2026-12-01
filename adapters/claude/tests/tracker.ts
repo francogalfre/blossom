@@ -365,3 +365,38 @@ test("unknown events, unknown fields and malformed payloads are tolerated", () =
 
   expect(calls).toEqual(["started first claude", "completed first"]);
 });
+
+test("the events cursor-agent posts through the hooks of claude code start and change nothing", () => {
+  const cursorEvents = [
+    "sessionStart",
+    "beforeSubmitPrompt",
+    "preToolUse",
+    "postToolUse",
+    "postToolUseFailure",
+    "subagentStart",
+    "subagentStop",
+    "preCompact",
+    "stop",
+    "sessionEnd",
+  ];
+  const ofCursor = cursorEvents.map((eventName) => ({
+    conversation_id: "first",
+    generation_id: "generation",
+    model: "default",
+    session_id: "first",
+    hook_event_name: eventName,
+    cursor_version: "2026.03.30",
+    workspace_roots: ["/project"],
+    user_email: "someone@example.com",
+    transcript_path: null,
+    prompt: "say hello",
+    tool_name: "Shell",
+    tool_input: { command: "echo hello" },
+    status: "completed",
+  }));
+
+  expect(callsAfter(ofCursor)).toEqual([]);
+  expect(
+    callsAfter([hook("second", "UserPromptSubmit"), ...ofCursor, hook("second", "Stop")]),
+  ).toEqual(callsAfter([hook("second", "UserPromptSubmit"), hook("second", "Stop")]));
+});
