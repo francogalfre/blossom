@@ -1,6 +1,6 @@
 use blossom_domain::agent::AgentIdentity;
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Activity, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::intent::Intent;
@@ -15,6 +15,10 @@ pub enum Event {
         status: SessionStatus,
         reason: Option<String>,
         at: EpochMilliseconds,
+    },
+    SessionActed {
+        session_identifier: SessionIdentifier,
+        activity: Option<Activity>,
     },
     SessionTitled {
         session_identifier: SessionIdentifier,

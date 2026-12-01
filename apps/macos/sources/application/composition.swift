@@ -162,6 +162,7 @@ final class Composition {
       isOnMainDisplay: preferences.screen == .main
     )
     model.notchSize = geometry.frame.size
+    model.notchSideSpace = geometry.sideSpace
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
   }
 

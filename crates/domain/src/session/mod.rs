@@ -1,7 +1,11 @@
+mod activity;
 mod identifier;
+mod progress;
 mod status;
 
+pub use activity::Activity;
 pub use identifier::SessionIdentifier;
+pub use progress::Progress;
 pub use status::SessionStatus;
 
 use crate::agent::AgentIdentifier;
@@ -15,4 +19,5 @@ pub struct Session {
     pub title: Option<String>,
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
+    pub activity: Option<Activity>,
 }

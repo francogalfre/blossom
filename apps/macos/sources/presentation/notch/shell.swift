@@ -55,7 +55,7 @@ public struct ShellView: View {
       geometry.frame(in: .global)
     } action: { frame in
       shapeFrame = frame
-      panelFrame = model.form == .panel ? panelFrame.union(frame) : .null
+      panelFrame = model.form == .panel ? panelFrame.union(frame) : frame
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear ? notchCenter : dimensions.width / 2
@@ -73,6 +73,7 @@ public struct ShellView: View {
       value: toast
     )
     .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.visibleEar)
+    .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.shownLive)
     .animation(
       model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
       value: model.isHidden

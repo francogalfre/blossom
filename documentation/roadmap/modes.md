@@ -69,6 +69,8 @@ Depends on phase 3: it needs an agent that reports what it is doing.
 - The promoted session shows its activity and its elapsed time, or its progress when the agent reports one.
 - Done when: with exactly one working session the ear shows it, and with two it returns to the stack.
 
+Done, with the centered layout of [../decisions/centered.md](../decisions/centered.md): the notch grows to both sides. The protocol gained `activity_update`, an activity with an optional progress, and the mock reports both. Checked with reducer tests, a test of the translation, model tests and off-screen renders measured against [../design/notch.md](../design/notch.md): the tile left of the notch, the activity and the time or the progress and its ring on the right, both sides equally wide, a long activity truncated at a third of the space beside the notch. The two-sided layout was built from the text, as nothing draws it; what the text does not give is in the built choices of [../design/tokens.md](../design/tokens.md). Not checked: the motion between live and the other modes, which needs eyes on a running app.
+
 ### Detail
 
 Depends on phase 3 for steps and output.

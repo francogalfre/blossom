@@ -1,5 +1,5 @@
 use blossom_domain::priority::Priority;
-use blossom_domain::session::{Session, SessionIdentifier};
+use blossom_domain::session::{Progress, Session, SessionIdentifier};
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::state::{NotchState, PendingRequest};
@@ -11,6 +11,7 @@ pub struct SessionRow {
     pub priority: Priority,
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
+    pub progress: Option<Progress>,
     pub is_selected: bool,
 }
 
@@ -34,6 +35,11 @@ impl SessionRow {
             priority,
             reason: reason.filter(|_| matches!(priority, Priority::NeedsYou | Priority::Failed)),
             since: session.since,
+            progress: session
+                .activity
+                .as_ref()
+                .and_then(|activity| activity.progress)
+                .filter(|_| priority == Priority::Routine),
             is_selected: state.selected_session.as_ref() == Some(&session.identifier),
         }
     }

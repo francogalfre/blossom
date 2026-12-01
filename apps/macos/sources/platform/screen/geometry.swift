@@ -2,6 +2,7 @@ import AppKit
 
 public struct NotchGeometry: Equatable, Sendable {
   public let frame: CGRect
+  public let sideSpace: CGFloat
 
   public init(
     screenFrame: CGRect,
@@ -20,6 +21,10 @@ public struct NotchGeometry: Equatable, Sendable {
       ? screenFrame.minX + leftAreaWidth
       : screenFrame.midX - size.width / 2
 
+    sideSpace =
+      hasHardwareNotch
+      ? min(leftAreaWidth, rightAreaWidth)
+      : (screenFrame.width - size.width) / 2
     frame = CGRect(
       x: originX,
       y: screenFrame.maxY - size.height,

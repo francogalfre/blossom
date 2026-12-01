@@ -1,5 +1,6 @@
 import { type AgentManifest, type Host, type PermissionRequest, serve } from "@blossom/adapter";
 
+const companyDelayMilliseconds = 2_000;
 const completionDelayMilliseconds = 4_000;
 const permissionDelayMilliseconds = 8_000;
 const secondPermissionDelayMilliseconds = 10_000;
@@ -90,13 +91,20 @@ const sessionTitles: Record<string, string> = {
 };
 
 function play(host: Host): void {
-  for (const agent of announcedAgents) {
-    host.startSession({ sessionId: `${agent.agentId}-session`, agentId: agent.agentId });
-    const title = sessionTitles[agent.agentId];
-    if (title !== undefined) {
-      host.nameSession(`${agent.agentId}-session`, title);
-    }
+  const [firstAgent, ...otherAgents] = announcedAgents;
+  if (firstAgent !== undefined) {
+    start(host, firstAgent);
+    host.reportActivity("aurora-session", "Reading the reducer");
   }
+
+  setTimeout(() => {
+    for (const agent of otherAgents) {
+      start(host, agent);
+    }
+    if (isAnnounced("borealis")) {
+      host.reportActivity("borealis-session", "Running the tests", { completed: 118, total: 240 });
+    }
+  }, companyDelayMilliseconds);
 
   setTimeout(() => {
     host.updateSession("aurora-session", "completed");
@@ -132,6 +140,14 @@ function play(host: Host): void {
     setTimeout(() => {
       host.closeSession("equinox-session");
     }, closingDelayMilliseconds);
+  }
+}
+
+function start(host: Host, agent: AgentManifest): void {
+  host.startSession({ sessionId: `${agent.agentId}-session`, agentId: agent.agentId });
+  const title = sessionTitles[agent.agentId];
+  if (title !== undefined) {
+    host.nameSession(`${agent.agentId}-session`, title);
   }
 }
 

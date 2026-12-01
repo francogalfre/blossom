@@ -1,3 +1,4 @@
+import Bridge
 import SwiftUI
 
 struct StripView: View {
@@ -7,12 +8,28 @@ struct StripView: View {
   var body: some View {
     let toast = model.shownToast
     let side = model.form.width.map { ($0 - model.notchSize.width) / 2 }
+
+    if let live = model.shownLive {
+      LiveView(
+        session: live,
+        badge: model.visibleEar?.badge,
+        notchSize: model.notchSize,
+        sideLimit: model.liveSideLimit
+      )
+      .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
+    } else {
+      sides(toast: toast, side: side)
+        .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
+    }
+  }
+
+  private func sides(toast: Toast?, side: CGFloat?) -> some View {
     let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
     let toastContent = ThemeMotion.toastContent(reduceMotion: reduceMotion)
     let earContent =
       model.form == .panel ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
 
-    HStack(spacing: 0) {
+    return HStack(spacing: 0) {
       ZStack {
         if model.shownDetail != nil {
           Button {

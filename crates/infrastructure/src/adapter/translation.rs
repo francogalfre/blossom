@@ -4,7 +4,7 @@ use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Activity, Progress, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
@@ -32,6 +32,7 @@ pub(super) fn translate(
                 title: None,
                 reason: None,
                 since: now,
+                activity: None,
             })],
             AdapterNotification::SessionUpdate(update) => {
                 let session_identifier = SessionIdentifier(update.session_identifier);
@@ -42,6 +43,19 @@ pub(super) fn translate(
                             status: session_status(status),
                             reason: reason.filter(|reason| !reason.trim().is_empty()),
                             at: now,
+                        }]
+                    }
+                    SessionChange::ActivityUpdate { activity, progress } => {
+                        vec![Event::SessionActed {
+                            session_identifier,
+                            activity: Some(activity)
+                                .filter(|activity| !activity.trim().is_empty())
+                                .map(|description| Activity {
+                                    description,
+                                    progress: progress.and_then(|progress| {
+                                        Progress::new(progress.completed, progress.total)
+                                    }),
+                                }),
                         }]
                     }
                     SessionChange::SessionInfoUpdate { title } => title
@@ -203,6 +217,7 @@ mod tests {
                 title: None,
                 reason: None,
                 since: EpochMilliseconds(7),
+                activity: None,
             })]
         );
     }
@@ -245,6 +260,49 @@ mod tests {
         );
         assert!(untitled.is_empty());
         assert!(blank.is_empty());
+    }
+
+    #[test]
+    fn an_activity_carries_a_progress_that_makes_sense_and_a_blank_one_withdraws_it() {
+        let acting = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"Running the tests","progress":{"completed":118,"total":240}}}"#,
+        );
+        let blank = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":" "}}"#,
+        );
+
+        let impossible = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"Counting","progress":{"completed":18446744073709551615,"total":1}}}"#,
+        );
+        let first = SessionIdentifier("first".to_owned());
+
+        assert_eq!(
+            acting,
+            [Event::SessionActed {
+                session_identifier: first.clone(),
+                activity: Some(Activity {
+                    description: "Running the tests".to_owned(),
+                    progress: Progress::new(118, 240),
+                }),
+            }]
+        );
+        assert_eq!(
+            blank,
+            [Event::SessionActed {
+                session_identifier: first.clone(),
+                activity: None,
+            }]
+        );
+        assert_eq!(
+            impossible,
+            [Event::SessionActed {
+                session_identifier: first,
+                activity: Some(Activity {
+                    description: "Counting".to_owned(),
+                    progress: None,
+                }),
+            }]
+        );
     }
 
     fn notify(call: &str) -> Vec<Event> {

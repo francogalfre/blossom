@@ -8,7 +8,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 |---|---|---|
 | `hidden` | Nothing, not even the ear. | built, see Hidden; a real full screen app is left for the owner to check |
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
-| `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
+| `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
 | `command` | A command bar. | specified, not built |
@@ -55,6 +55,17 @@ Built so far: the ear, its tiles with their logo, `+N`, the badge, and following
 ## Live
 
 One session is promoted: the notch grows to both sides, inside the menu bar, with the agent on one side and what it is doing and for how long on the other. When the agent reports a measurable step, its progress replaces the clock.
+
+Built. Its look is in [../design/notch.md](../design/notch.md), and when it appears is under Changing mode.
+
+- **What it says.** What the adapter reported the session is doing. *Built choice:* without an activity, the title of the session; without either, only the tile and the time.
+- **Time and progress.** The time counts from the moment the status became working. A reported progress replaces it, as two numbers and a ring, until the next activity or status. *Built choice:* an activity is forgotten when the status changes or the adapter withdraws it with a blank one, and a progress that cannot be, a total of zero or more done than the total, is not shown.
+- **A session nobody prompted.** *Built choice:* the Claude Code adapter announces a session with its first event that is not its opening, so a `claude` that was just opened and waits for its first prompt is not in the notch, and is never promoted. This answers the open question about a session before its first prompt.
+- **The badge.** *Built choice:* live keeps the badge of the ear after the time, so a session that failed or is done next to the working one is not hidden.
+- **Width.** Both sides are as wide as the wider one needs, and no wider than a third of the space beside the notch. *Built choice:* nor wider than the window Blossom draws in allows, 245 points a side beside a notch of 190.
+- **The pointer.** Resting on live opens peek, as on the ear. *Built choice:* the whole shape counts, the notch included, because the tile sits on its other side. Peek is narrower than a wide live, and the pointer that opened it from the far end of live still counts as inside it.
+- **Peek.** A working row shows the progress of its session in place of its time when there is one, and the arc of its status icon shows how far it is.
+- **Not built.** The Claude Code adapter reports no activity yet, so its live shows the folder of the session and the time.
 
 ## Toast
 
@@ -121,7 +132,7 @@ Built. Its look is in [../design/panels.md](../design/panels.md), and when it op
 - **Keys.** Peek opens under a pointer that is resting, and Focus says that is not a hover: it takes no click until the pointer moves inside it and no key until a click lands in it, or the pointer leaves and enters again and stays for the dwell. So a pointer parked on the ear opens peek and never takes the keyboard, and the arrows answer only after a click inside peek, on its header or its footer if no row is to be opened, or after leaving and entering again. Once armed, `↓` and `↑` move a selection through the rows and stop at the ends; `↩` opens the selected row, and a click opens the row under the pointer. *Built choice:* nothing is selected until an arrow is pressed, and an arrow that is held moves one row.
 - **Time.** *Built choice:* the time of a working session counts from the moment its status became working, and keeps counting while one of its requests is pending.
 - **Long lists.** *Built choice:* past 320 points the list scrolls inside the panel and follows the selection.
-- **Not built.** The number of subagents of a session and its progress: the protocol carries neither.
+- **Not built.** The number of subagents of a session: the protocol does not carry it.
 
 ## Detail
 

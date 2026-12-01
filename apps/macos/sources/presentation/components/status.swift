@@ -3,6 +3,7 @@ import SwiftUI
 
 struct StatusIconView: View {
   let badge: Badge?
+  let fraction: Double?
 
   var body: some View {
     icon
@@ -33,7 +34,7 @@ struct StatusIconView: View {
       Circle()
         .stroke(ThemeColors.statusTrack, lineWidth: ThemeSizes.statusStroke)
       Circle()
-        .trim(from: 0, to: ThemeShapes.workingArc)
+        .trim(from: 0, to: fraction ?? ThemeShapes.workingArc)
         .stroke(ThemeColors.text, style: ThemeShapes.statusStroke)
         .rotationEffect(ThemeShapes.twelveOClock)
     }

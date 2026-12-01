@@ -196,7 +196,13 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Detail, reason | body size in secondary, 12 below the header, wrapping, six lines at most | The design has no place for it; it stands where context will |
 | Detail, motion | the spring and the content fade of peek | The design gives none for detail |
 | Detail, back in the first strip | the `chevron.left` symbol at caption size, 4 before "All sessions" | The design says a back chevron |
-| Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
+| Live, tile | 3 from the notch and 10 from the edge of the shape, the paddings of the ear mirrored | The design says against the notch |
+| Live, right side | 3 from the notch, 6 between the text, the time and the badge, 10 to the edge | The paddings and the gap of the ear |
+| Live, time and progress | 13 regular with tabular figures, in secondary | The design gives their color, and 13 medium for the activity |
+| Live, ring | 14 across, its stroke inside | The design gives the stroke and the colors, not the size |
+| Live, badge | after the time or the ring | The design lists no badge in live |
+| Live, a side at its widest | also half of what the canvas leaves beside the notch | The design says a third of the space beside the notch, which on a wide display is more than the canvas |
+| Canvas | 680 × 480 | The transparent window everything is drawn in. It is never seen. It was 480 wide until live needed both sides |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |
 | Settings sidebar, edge | 12 | |

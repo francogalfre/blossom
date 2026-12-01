@@ -12,7 +12,7 @@ struct SessionRowView: View {
 
     Button(action: open) {
       HStack(spacing: ThemeSpacing.rowItem) {
-        StatusIconView(badge: row.badge)
+        StatusIconView(badge: row.badge, fraction: row.progress?.fraction)
           .accessibilityHidden(row.badge != nil)
         VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
           row.displayTitle
@@ -51,9 +51,15 @@ struct SessionRowView: View {
   @ViewBuilder private var trailing: some View {
     switch row.badge {
     case nil:
-      Text(row.statusBeginning, style: .timer)
-        .font(ThemeTypography.caption)
-        .foregroundStyle(ThemeColors.textSecondary)
+      Group {
+        if let progress = row.progress {
+          ProgressCountView(progress: progress)
+        } else {
+          Text(row.statusBeginning, style: .timer)
+        }
+      }
+      .font(ThemeTypography.caption)
+      .foregroundStyle(ThemeColors.textSecondary)
     case .needsYou:
       ChipView(
         label: "Needs you",

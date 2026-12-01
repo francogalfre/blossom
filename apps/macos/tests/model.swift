@@ -1,4 +1,5 @@
 import Bridge
+import CoreGraphics
 import Testing
 
 @testable import Presentation
@@ -70,14 +71,41 @@ struct NotchModelTests {
   @Test func theOtherModesDrawTheEar() {
     let model = model()
 
-    for mode in [Mode.idle, .live(agent: Self.tile)] {
-      model.show(snapshot(in: mode))
+    model.show(snapshot(in: .idle))
 
-      #expect(model.shownRequest == nil)
-      #expect(model.shownToast == nil)
-      #expect(model.form == .ear)
-      #expect(model.visibleEar == ear)
-    }
+    #expect(model.shownRequest == nil)
+    #expect(model.shownToast == nil)
+    #expect(model.shownLive == nil)
+    #expect(model.form == .ear)
+    #expect(model.visibleEar == ear)
+  }
+
+  @Test func theLiveSessionOfTheModeIsShownWithItsOwnForm() {
+    let model = model()
+    let session = LiveSession(
+      agent: Self.tile,
+      activity: "Running the tests",
+      progress: SessionProgress(completed: 118, total: 240, fraction: 0.5),
+      sinceEpochMilliseconds: 0
+    )
+
+    model.show(snapshot(in: .live(session: session)))
+
+    #expect(model.shownLive == session)
+    #expect(model.form == .live)
+  }
+
+  @Test func aLiveSideNeverPassesAThirdOfTheSpaceBesideTheNotchNorTheCanvas() {
+    let model = model()
+    model.notchSize = CGSize(width: 180, height: 32)
+
+    model.notchSideSpace = 300
+
+    #expect(model.liveSideLimit == 100)
+
+    model.notchSideSpace = 3000
+
+    #expect(model.liveSideLimit == (ThemeSizes.canvas.width - 180) / 2)
   }
 
   @Test func peekOfTheModeIsShownAsAPanel() {
@@ -261,6 +289,7 @@ struct NotchModelTests {
       badge: nil,
       reason: nil,
       sinceEpochMilliseconds: 0,
+      progress: nil,
       isSelected: isSelected
     )
   }

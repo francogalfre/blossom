@@ -1,6 +1,6 @@
 import type { Host } from "./host.ts";
 import type { PermissionOutcome, PermissionRequest } from "./protocol/permission.ts";
-import type { SessionStarted, SessionStatus } from "./protocol/session.ts";
+import type { SessionProgress, SessionStarted, SessionStatus } from "./protocol/session.ts";
 import type { StdioTransport } from "./transport/stdio.ts";
 
 export class Connection implements Host {
@@ -33,6 +33,14 @@ export class Connection implements Host {
       jsonrpc: "2.0",
       method: "session/update",
       params: { sessionId, update: { sessionUpdate: "session_info_update", title } },
+    });
+  }
+
+  reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void {
+    this.#transport.send({
+      jsonrpc: "2.0",
+      method: "session/update",
+      params: { sessionId, update: { sessionUpdate: "activity_update", activity, progress } },
     });
   }
 
