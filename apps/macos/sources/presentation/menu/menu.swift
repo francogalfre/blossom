@@ -78,10 +78,6 @@ struct MenuView: View {
         }
       }
       .keyboardShortcut(.return, modifiers: [])
-      Button("Close the menu") {
-        model.closeMenu()
-      }
-      .keyboardShortcut(.cancelAction)
     }
     .buttonStyle(.plain)
     .opacity(ThemeOpacity.hidden)

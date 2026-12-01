@@ -39,6 +39,8 @@ struct PeekView: View {
         Text("move")
         KeycapView(key: "↩", isOnPrimary: false)
         Text("open")
+        KeycapView(key: "esc", isOnPrimary: false)
+        Text("close")
       }
     }
     .background {
