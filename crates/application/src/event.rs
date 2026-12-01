@@ -53,6 +53,7 @@ pub enum Event {
     ConfigurationSaveEnded {
         has_unsaved_preferences: bool,
         has_unsaved_adapters: bool,
+        has_unsaved_plugins: bool,
     },
     PluginReported(PluginReport),
     IntentReceived(Intent),

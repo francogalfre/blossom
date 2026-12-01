@@ -243,9 +243,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
+            has_unsaved_plugins,
         } => {
             state.has_unsaved_preferences = has_unsaved_preferences;
             state.has_unsaved_adapters = has_unsaved_adapters;
+            state.has_unsaved_plugins = has_unsaved_plugins;
         }
         Event::IntentReceived(Intent::SwitchAdapter {
             adapter_identifier,
@@ -916,7 +918,7 @@ mod tests {
         ]);
         assert!(!working.has_unsaved_configuration());
 
-        let behind = reduce(working.clone(), save_ended(true, false));
+        let behind = reduce(working.clone(), save_ended(true, false, false));
 
         assert_eq!(
             behind,
@@ -926,8 +928,9 @@ mod tests {
             }
         );
         assert!(behind.has_unsaved_configuration());
-        assert!(reduce(behind.clone(), save_ended(false, true)).has_unsaved_configuration());
-        assert_eq!(reduce(behind, save_ended(false, false)), working);
+        assert!(reduce(behind.clone(), save_ended(false, true, false)).has_unsaved_configuration());
+        assert!(reduce(behind.clone(), save_ended(false, false, true)).has_unsaved_configuration());
+        assert_eq!(reduce(behind, save_ended(false, false, false)), working);
     }
 
     #[test]
@@ -1337,10 +1340,15 @@ mod tests {
         }
     }
 
-    fn save_ended(has_unsaved_preferences: bool, has_unsaved_adapters: bool) -> Event {
+    fn save_ended(
+        has_unsaved_preferences: bool,
+        has_unsaved_adapters: bool,
+        has_unsaved_plugins: bool,
+    ) -> Event {
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
+            has_unsaved_plugins,
         }
     }
 

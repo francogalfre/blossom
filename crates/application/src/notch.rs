@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
@@ -8,7 +8,7 @@ use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::plugin::{PluginRegistry, PluginTask, tasks};
+use crate::plugin::{PluginIdentifier, PluginRegistry, PluginSettings, PluginTask, tasks};
 use crate::ports::{AdapterHost, ConfigurationStore, EventSink, PluginHost, StorageError};
 use crate::preferences::Preferences;
 use crate::reducer::reduce;
@@ -128,11 +128,11 @@ impl Shared {
         let previous_adapters = self.state.adapters.clone();
         let previous_plugins = self.state.plugins.clone();
         self.state = reduce(std::mem::take(&mut self.state), event.clone());
-        self.save_what_changed(&previous_preferences, &previous_adapters);
-        if self.state.plugins.settings != previous_plugins.settings {
-            self.configuration_store
-                .save_plugins(&self.state.plugins.settings);
-        }
+        self.save_what_changed(
+            &previous_preferences,
+            &previous_adapters,
+            &previous_plugins.settings,
+        );
         for observer in &self.observers {
             observer(&self.state);
         }
@@ -147,15 +147,18 @@ impl Shared {
         &mut self,
         previous_preferences: &Preferences,
         previous_adapters: &[Adapter],
+        previous_plugin_settings: &BTreeMap<PluginIdentifier, PluginSettings>,
     ) {
         let configured = configured(&self.state.adapters);
         let have_preferences_changed = &self.state.preferences != previous_preferences;
         let have_adapters_changed = configured != self::configured(previous_adapters);
-        if !have_preferences_changed && !have_adapters_changed {
+        let have_plugins_changed = &self.state.plugins.settings != previous_plugin_settings;
+        if !have_preferences_changed && !have_adapters_changed && !have_plugins_changed {
             return;
         }
         let mut has_unsaved_preferences = self.state.has_unsaved_preferences;
         let mut has_unsaved_adapters = self.state.has_unsaved_adapters;
+        let mut has_unsaved_plugins = self.state.has_unsaved_plugins;
         if have_preferences_changed || has_unsaved_preferences {
             has_unsaved_preferences = self
                 .configuration_store
@@ -165,11 +168,18 @@ impl Shared {
         if have_adapters_changed || has_unsaved_adapters {
             has_unsaved_adapters = self.configuration_store.save_adapters(&configured).is_err();
         }
+        if have_plugins_changed || has_unsaved_plugins {
+            has_unsaved_plugins = self
+                .configuration_store
+                .save_plugins(&self.state.plugins.settings)
+                .is_err();
+        }
         self.state = reduce(
             std::mem::take(&mut self.state),
             Event::ConfigurationSaveEnded {
                 has_unsaved_preferences,
                 has_unsaved_adapters,
+                has_unsaved_plugins,
             },
         );
     }
@@ -322,12 +332,10 @@ mod tests {
     };
     use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
-    use std::collections::BTreeMap;
 
     use super::*;
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use crate::configuration::Configuration;
-    use crate::plugin::{PluginIdentifier, PluginSettings};
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Scheme};
 
@@ -340,6 +348,7 @@ mod tests {
         is_new: bool,
         saved_preferences: Mutex<Vec<Preferences>>,
         saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
+        saved_plugins: Mutex<Vec<BTreeMap<PluginIdentifier, PluginSettings>>>,
         refused: Mutex<Vec<&'static str>>,
     }
 
@@ -350,6 +359,7 @@ mod tests {
                 is_new: false,
                 saved_preferences: Mutex::default(),
                 saved_adapters: Mutex::default(),
+                saved_plugins: Mutex::default(),
                 refused: Mutex::default(),
             })
         }
@@ -360,6 +370,7 @@ mod tests {
                 is_new: true,
                 saved_preferences: Mutex::default(),
                 saved_adapters: Mutex::default(),
+                saved_plugins: Mutex::default(),
                 refused: Mutex::new(refused.to_vec()),
             })
         }
@@ -402,7 +413,14 @@ mod tests {
             Ok(())
         }
 
-        fn save_plugins(&self, _settings: &BTreeMap<PluginIdentifier, PluginSettings>) {}
+        fn save_plugins(
+            &self,
+            settings: &BTreeMap<PluginIdentifier, PluginSettings>,
+        ) -> Result<(), NotSaved> {
+            self.saved("plugins")?;
+            self.saved_plugins.lock().unwrap().push(settings.clone());
+            Ok(())
+        }
     }
 
     struct NoPlugins;
@@ -710,6 +728,7 @@ mod tests {
             *store.saved_adapters.lock().unwrap(),
             [vec![adapter("fake", false)]]
         );
+        assert!(store.saved_plugins.lock().unwrap().is_empty());
     }
 
     #[test]
