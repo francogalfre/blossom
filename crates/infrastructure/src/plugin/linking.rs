@@ -4,11 +4,12 @@ use std::sync::Arc;
 
 use blossom_application::plugin::Access;
 use blossom_protocol::plugin::{
-    FileContent, FileRequest, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
+    FileContent, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
 };
 use extism::convert::Json;
 use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use super::network::Network;
 use super::surroundings::Surroundings;
@@ -18,7 +19,7 @@ const FETCH_FUNCTION: &str = "fetch";
 const READ_FUNCTION: &str = "read";
 const LIST_FUNCTION: &str = "list";
 
-struct Hosts {
+struct Fetching {
     hosts: BTreeSet<String>,
     network: Arc<dyn Network>,
 }
@@ -28,13 +29,14 @@ struct Reach {
     home: Option<PathBuf>,
 }
 
-type Visit<Answer> = fn(&FileRequest, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
+type Visit<Request, Answer> =
+    fn(&Request, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
 
 pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 3] {
     let fetch = if access.hosts.is_empty() {
         refusing::<NetworkResponse>(FETCH_FUNCTION)
     } else {
-        fetching(Hosts {
+        fetching(Fetching {
             hosts: access.hosts.clone(),
             network: Arc::clone(&surroundings.network),
         })
@@ -73,27 +75,29 @@ fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
     )
 }
 
-fn fetching(hosts: Hosts) -> Function {
+fn fetching(fetching: Fetching) -> Function {
     Function::new(
         FETCH_FUNCTION,
         [PTR],
         [PTR],
-        UserData::new(hosts),
-        |plugin, inputs, outputs, hosts| {
+        UserData::new(fetching),
+        |plugin, inputs, outputs, fetching| {
             let Json(request): Json<NetworkRequest> = plugin.memory_get_val(&inputs[0])?;
-            let hosts = hosts.get()?;
-            let hosts = hosts.lock().map_err(|_| Error::msg("the hosts are gone"))?;
+            let fetching = fetching.get()?;
+            let fetching = fetching
+                .lock()
+                .map_err(|_| Error::msg("the hosts are gone"))?;
             let time_left = plugin.time_remaining();
-            let fetched = network::get(&request, &hosts.hosts, time_left, &*hosts.network);
+            let fetched = network::get(&request, &fetching.hosts, time_left, &*fetching.network);
             reply(plugin, outputs, &settled(fetched))
         },
     )
 }
 
-fn visiting<Answer: Serialize + 'static>(
+fn visiting<Request: DeserializeOwned + 'static, Answer: Serialize + 'static>(
     name: &str,
     reach: Reach,
-    visit: Visit<Answer>,
+    visit: Visit<Request, Answer>,
 ) -> Function {
     Function::new(
         name,
@@ -101,7 +105,7 @@ fn visiting<Answer: Serialize + 'static>(
         [PTR],
         UserData::new(reach),
         move |plugin, inputs, outputs, reach| {
-            let Json(request): Json<FileRequest> = plugin.memory_get_val(&inputs[0])?;
+            let Json(request): Json<Request> = plugin.memory_get_val(&inputs[0])?;
             let reach = reach.get()?;
             let reach = reach.lock().map_err(|_| Error::msg("the paths are gone"))?;
             let visited = visit(&request, &reach.paths, reach.home.as_deref());

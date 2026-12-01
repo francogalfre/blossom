@@ -6,8 +6,7 @@ mod recorded;
 mod temporary;
 
 pub use blossom_application::plugin::{
-    Access, Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginDescription,
-    PluginFailure, Question, Row,
+    Access, Answer, Block, CommandIdentifier, Indicator, Panel, Question, Row,
 };
 pub use blossom_protocol::plugin::NetworkResponse;
 pub use loaded::LoadedPlugin;

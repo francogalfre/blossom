@@ -1,4 +1,6 @@
-use blossom_protocol::plugin::{FileContent, FileRequest, FolderContent, FolderEntry, Refusal};
+use blossom_protocol::plugin::{
+    FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, Refusal,
+};
 
 use crate::reply::asked;
 
@@ -19,7 +21,13 @@ pub fn read_window(path: &str, from: u64) -> Result<String, Refusal> {
 }
 
 pub fn entries(path: &str) -> Result<Vec<FolderEntry>, Refusal> {
-    asked::<_, FolderContent>(list_function, requested(path, None)).map(|content| content.entries)
+    asked::<_, FolderContent>(
+        list_function,
+        FolderRequest {
+            path: path.to_owned(),
+        },
+    )
+    .map(|content| content.entries)
 }
 
 fn read_request(request: FileRequest) -> Result<String, Refusal> {
