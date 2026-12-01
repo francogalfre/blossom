@@ -2,7 +2,7 @@
 
 Not a phase. This is the contract to add before the rest of the detail panel can be built. It separates what is specified, and can be built as written, from what only the owner can decide; the decisions are at the end, and each task says which of them it waits for.
 
-**State.** The owner delegated the decisions while he was away, and each was taken with the option that changes least; they are listed at the end, with where each is recorded, for him to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise.
+**State.** The owner delegated the decisions while he was away, and each was taken with the option that changes least; they are listed at the end, with where each is recorded, for him to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise; the mock sends them, and peek and detail draw them. Tasks 1 to 4 are built.
 
 ## Goal
 

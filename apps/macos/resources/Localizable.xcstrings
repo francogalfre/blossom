@@ -136,6 +136,29 @@
         }
       }
     },
+    "%lld subagents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subagent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subagents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld" : {
       "extractionState" : "manual"
     },
@@ -254,6 +277,9 @@
       "extractionState" : "manual"
     },
     "Command, such as bun run adapter.ts" : {
+      "extractionState" : "manual"
+    },
+    "Context" : {
       "extractionState" : "manual"
     },
     "Continue" : {
@@ -428,6 +454,12 @@
       "extractionState" : "manual"
     },
     "Opened with the global shortcut" : {
+      "extractionState" : "manual"
+    },
+    "Output" : {
+      "extractionState" : "manual"
+    },
+    "Pending" : {
       "extractionState" : "manual"
     },
     "Play a sound when an agent" : {
