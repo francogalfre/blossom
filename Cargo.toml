@@ -25,4 +25,5 @@ thiserror = "2"
 uniffi = "0.33"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 wasmparser = "0.258"
+wasmtime = { version = "49", default-features = false }
 wat = "1"

@@ -13,6 +13,7 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 | serde, serde_json | Wire format of the protocol and the configuration file | The standard for JSON in Rust | `crates/protocol`, `crates/infrastructure` |
 | schemars | JSON Schema of the protocol | Derived from the same types as the wire format | `crates/protocol` |
 | Extism | Host for WASM plugins | A sandbox with a stable plugin interface in many languages | `crates/infrastructure` |
+| wasmtime | The configuration Extism compiles with: one function at a time | The runtime under Extism, named directly only to set that | `crates/infrastructure` |
 | extism-pdk | Guest side for plugins written in Rust | Matches the Extism host | `sdks/plugin` |
 | icu_properties | The Unicode category of each character in the text of a plugin | Already in the tree through Extism, and kept current with Unicode | `crates/infrastructure` |
 | ureq | The `GET` a plugin may send once granted, over rustls with the bundled `webpki-roots` | Blocking, no runtime, and it lets the core vet addresses and refuse redirects; it trusts the roots it ships, not the keychain | `crates/infrastructure` |

@@ -5,6 +5,7 @@ use blossom_application::plugin::{
 };
 use blossom_protocol::plugin::CommandInvocation;
 use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
+use wasmtime::Config;
 
 use super::inspection;
 use super::linking;
@@ -41,6 +42,7 @@ impl Sandbox {
             .with_timeout(TIME_LIMIT);
         PluginBuilder::new(manifest)
             .with_functions(linking::functions(access, home))
+            .with_wasmtime_config(compiling_one_function_at_a_time())
             .with_cache_disabled()
             .with_fuel_limit(FUEL_LIMIT)
             .with_debug_options(DebugOptions {
@@ -88,6 +90,12 @@ impl Sandbox {
 
 pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
     Sandbox::open(module, &Access::default(), None)?.describe()
+}
+
+fn compiling_one_function_at_a_time() -> Config {
+    let mut configuration = Config::new();
+    configuration.parallel_compilation(false);
+    configuration
 }
 
 fn failure(error: &extism::Error) -> PluginFailure {

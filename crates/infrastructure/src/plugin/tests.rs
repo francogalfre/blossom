@@ -128,12 +128,12 @@ fn a_module_the_user_adds_is_copied_into_the_folder_under_a_usable_name() {
 
     host.perform(PluginTask::Install(source.clone()));
 
-    let PluginReport::Installed {
-        identifier,
-        description,
-    } = reports.next()
-    else {
-        panic!("the module was not installed");
+    let (identifier, description) = match reports.next() {
+        PluginReport::Installed {
+            identifier,
+            description,
+        } => (identifier, description),
+        other => panic!("the module was not installed: {other:?}"),
     };
     assert_eq!(identifier, named("blossom-tally"));
     assert_eq!(description.display_name, "Tally");

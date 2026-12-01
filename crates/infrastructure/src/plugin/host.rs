@@ -86,8 +86,17 @@ impl PluginHost for ExtismPluginHost {
                 lock(&self.workers).remove(&identifier);
                 self.folder.remove(&identifier);
             }
-            PluginTask::Unload(identifier) => {
-                lock(&self.workers).remove(&identifier);
+            PluginTask::Unload {
+                identifier,
+                generation,
+            } => {
+                let mut workers = lock(&self.workers);
+                if workers
+                    .get(&identifier)
+                    .is_some_and(|worker| worker.generation() < generation)
+                {
+                    workers.remove(&identifier);
+                }
             }
             PluginTask::Ask {
                 identifier,
