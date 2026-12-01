@@ -8,6 +8,8 @@ declarations/
 generated/
 *.xcodeproj/
 
+adapters/*/local.json
+
 .DS_Store
 .claude/settings.local.json
 .claude/worktrees/
