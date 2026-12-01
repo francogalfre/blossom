@@ -189,6 +189,9 @@
     "A plugin adds an indicator, commands or a panel. It reaches the network or your files only once you turn that on." : {
       "extractionState" : "manual"
     },
+    "A shaded code stands for a character that would not show. An underlined letter may not be what it looks like." : {
+      "extractionState" : "manual"
+    },
     "About" : {
       "extractionState" : "manual"
     },
@@ -234,7 +237,13 @@
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "An agent of another adapter looks the same" : {
+      "extractionState" : "manual"
+    },
     "Another app uses that shortcut. Record another one." : {
+      "extractionState" : "manual"
+    },
+    "Answers to %@" : {
       "extractionState" : "manual"
     },
     "Appearance" : {
@@ -375,6 +384,12 @@
     "Find my agents" : {
       "extractionState" : "manual"
     },
+    "From adapter %lld in Agents settings, “%@”" : {
+      "extractionState" : "manual"
+    },
+    "From an adapter Blossom cannot name" : {
+      "extractionState" : "manual"
+    },
     "General" : {
       "extractionState" : "manual"
     },
@@ -400,6 +415,9 @@
       "extractionState" : "manual"
     },
     "It did not introduce itself in time." : {
+      "extractionState" : "manual"
+    },
+    "It brought more agents than Blossom keeps for one adapter." : {
       "extractionState" : "manual"
     },
     "It described itself or answered in a way Blossom could not accept." : {
@@ -474,6 +492,9 @@
     "Loading" : {
       "extractionState" : "manual"
     },
+    "Look-alike" : {
+      "extractionState" : "manual"
+    },
     "macOS already uses that shortcut. Record another one." : {
       "extractionState" : "manual"
     },
@@ -481,6 +502,9 @@
       "extractionState" : "manual"
     },
     "Main display" : {
+      "extractionState" : "manual"
+    },
+    "More below. Allow waits until you scroll to the end." : {
       "extractionState" : "manual"
     },
     "Needs you" : {
@@ -703,6 +727,9 @@
       "extractionState" : "manual"
     },
     "These keys are fixed. They work only after you hover or click." : {
+      "extractionState" : "manual"
+    },
+    "Too long to show whole, so it cannot be allowed here. Answer it in the agent." : {
       "extractionState" : "manual"
     },
     "Trackpad tap when a panel opens or you approve" : {

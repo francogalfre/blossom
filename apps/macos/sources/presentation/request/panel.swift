@@ -12,15 +12,30 @@ struct RequestPanelView: View {
 
     VStack(spacing: 0) {
       VStack(spacing: ThemeSpacing.panelBlock) {
-        RequestHeaderView(request: request)
+        VStack(spacing: ThemeSpacing.rowLine) {
+          RequestHeaderView(request: request)
+          RequestSourceView(source: request.source)
+        }
         switch request.kind {
-        case .permission(let options):
-          CodeView(
-            code: request.description,
-            font: ThemeTypography.requestCode,
-            tallest: ThemeSizes.requestCodeLimit
-          )
-          RequestAnswersView(options: options) { option in
+        case .permission(let description, let options):
+          VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
+            RequestDescriptionView(description: description) { content, visible, bottom in
+              model.measureDescription(
+                of: request,
+                contentHeight: content,
+                visibleHeight: visible,
+                contentBottom: bottom
+              )
+            }
+            RequestNotesView(
+              description: description,
+              asksToScroll: model.asksToScroll(request)
+            )
+          }
+          RequestAnswersView(
+            options: options,
+            hasBeenRead: model.letsKeysApprove(request)
+          ) { option in
             model.answer(request, with: option.identifier)
           }
         case .question(let options):
@@ -43,7 +58,14 @@ struct RequestPanelView: View {
       .crossFading(at: nextAgent != nil, with: transition, reduceMotion: reduceMotion)
     }
     .onAppear {
-      SpokenAnnouncement.post(RequestHeaderView.title(of: request), request.description)
+      SpokenAnnouncement.post(Self.heading(of: request), request.description)
     }
+  }
+
+  static func heading(of request: PendingRequest) -> String {
+    SpokenAnnouncement.sentence(
+      RequestHeaderView.title(of: request),
+      RequestSourceView.sentence(of: request.source)
+    )
   }
 }

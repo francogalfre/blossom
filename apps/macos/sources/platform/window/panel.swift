@@ -15,6 +15,7 @@ public final class NotchPanel: NSPanel {
   ]
 
   public var onKeyboardLost: () -> Void = {}
+  public var onKeyPressed: (PressedKey) -> Bool = { _ in false }
 
   private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
@@ -93,6 +94,9 @@ public final class NotchPanel: NSPanel {
 
   public override func sendEvent(_ event: NSEvent) {
     if event.type == .keyDown, !hasTheKeyboard || event.isARepeat {
+      return
+    }
+    if event.type == .keyDown, onKeyPressed(PressedKey.of(event)) {
       return
     }
     super.sendEvent(event)

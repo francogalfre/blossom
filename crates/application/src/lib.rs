@@ -5,6 +5,7 @@ pub mod command;
 pub mod configuration;
 pub mod event;
 pub mod intent;
+pub mod keys;
 pub mod mode;
 pub mod notch;
 pub mod outcome;

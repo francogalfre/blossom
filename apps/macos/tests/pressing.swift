@@ -1,0 +1,179 @@
+import Bridge
+import Foundation
+import Testing
+
+@testable import Presentation
+
+@MainActor
+struct PressingTests {
+  private static let tile = Tile(
+    identifier: "aurora",
+    displayName: "Aurora Code",
+    initials: "AC",
+    background: TileColor(red: 0, green: 0, blue: 0),
+    foreground: TileColor(red: 255, green: 255, blue: 255),
+    logo: nil
+  )
+  private static let plain = RequestDescription(parts: [], isCut: false, hasMarks: false)
+
+  @Test func theDigitKeyOfAFrenchKeyboardAnswersAQuestionWithOrWithoutShift() {
+    var sent: [Intent] = []
+    let model = model(showing: question()) { sent.append($0) }
+
+    #expect(model.press(keystroke("&", digitPosition: 1)))
+    #expect(model.press(keystroke("2", digitPosition: 2, holdsShift: true)))
+    #expect(!model.press(keystroke("a")))
+
+    #expect(
+      sent == [
+        .resolveRequest(requestIdentifier: "asked", optionIdentifier: "postgres"),
+        .resolveRequest(requestIdentifier: "asked", optionIdentifier: "sqlite"),
+      ]
+    )
+  }
+
+  @Test func aLetterOfAKeyboardWithoutLatinLettersAnswersByItsLatinLetter() {
+    var sent: [Intent] = []
+    let model = model(showing: permission()) { sent.append($0) }
+    measureAsFitting(model)
+
+    #expect(model.press(keystroke("в", latin: "d")))
+
+    #expect(sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "reject")])
+  }
+
+  @Test func aKeyThatAllowsAnswersNothingUntilTheWholeDescriptionWasShown() {
+    var sent: [Intent] = []
+    let model = model(showing: permission()) { sent.append($0) }
+
+    #expect(!model.press(keystroke("a")))
+    #expect(sent.isEmpty)
+
+    measureAsFitting(model)
+    #expect(model.press(keystroke("a")))
+
+    #expect(sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "allow")])
+  }
+
+  @Test func aKeyHeldWithCommandAnswersNothing() {
+    var sent: [Intent] = []
+    let model = model(showing: question()) { sent.append($0) }
+
+    #expect(!model.press(keystroke("1", digitPosition: 1, holdsAnotherModifier: true)))
+    #expect(sent.isEmpty)
+  }
+
+  @Test func theKeycapSaysTheKeyAsItIsDrawn() {
+    #expect(AnswerLegend.text(of: AnswerKey(character: "a", holdsShift: true)) == "⇧A")
+    #expect(AnswerLegend.text(of: AnswerKey(character: "3", holdsShift: false)) == "3")
+  }
+
+  private func model(showing request: PendingRequest, send: @escaping (Intent) -> Void)
+    -> NotchModel
+  {
+    let model = NotchModel(
+      isArmed: { _ in true },
+      canAnswer: { _ in true },
+      send: send,
+      report: { _ in },
+      play: { _ in },
+      showSettings: {},
+      terminate: {}
+    )
+    let shown = ShownRequest(
+      request: request,
+      position: 1,
+      count: 1,
+      nextAgent: nil,
+      hasOpenedByItself: false
+    )
+    model.show(
+      Snapshot(
+        mode: .panel(panel: .request(request: shown)),
+        ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: .needsYou),
+        cue: nil,
+        approval: nil,
+        preferences: Preferences(
+          opensAtLogin: false,
+          screen: .builtIn,
+          hidesInFullScreen: true,
+          hidesUntilNeeded: false,
+          scheme: .system,
+          accent: .sky,
+          playsNeedsYouSound: true,
+          playsFailedSound: true,
+          playsDoneSound: true,
+          playsHaptics: true,
+          commandShortcut: Shortcut(
+            key: "Space",
+            holdsCommand: false,
+            holdsControl: false,
+            holdsOption: true,
+            holdsShift: false
+          ),
+          checksForUpdates: false
+        ),
+        adapters: [],
+        hasUnsavedConfiguration: false
+      )
+    )
+    return model
+  }
+
+  private func measureAsFitting(_ model: NotchModel) {
+    guard let request = model.shownRequest?.request else { return }
+    model.measureDescription(of: request, contentHeight: 40, visibleHeight: 40, contentBottom: 40)
+  }
+
+  private func question() -> PendingRequest {
+    PendingRequest(
+      identifier: "asked",
+      agent: Self.tile,
+      source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
+      description: "Which database should I use?",
+      kind: .question(options: [
+        QuestionOption(
+          identifier: "postgres", name: "Postgres",
+          key: AnswerKey(character: "1", holdsShift: false)),
+        QuestionOption(
+          identifier: "sqlite", name: "SQLite", key: AnswerKey(character: "2", holdsShift: false)),
+      ])
+    )
+  }
+
+  private func permission() -> PendingRequest {
+    PendingRequest(
+      identifier: "permitted",
+      agent: Self.tile,
+      source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
+      description: "rm -rf build",
+      kind: .permission(
+        description: Self.plain,
+        options: [
+          PermissionOption(
+            identifier: "allow", name: "Allow", kind: .allowOnce, isApproval: true,
+            canBeChosen: true, key: AnswerKey(character: "a", holdsShift: false)),
+          PermissionOption(
+            identifier: "reject", name: "Reject", kind: .rejectOnce, isApproval: false,
+            canBeChosen: true, key: AnswerKey(character: "d", holdsShift: false)),
+        ]
+      )
+    )
+  }
+
+  private func keystroke(
+    _ typed: String,
+    latin: String? = nil,
+    digitPosition: UInt8? = nil,
+    holdsShift: Bool = false,
+    holdsAnotherModifier: Bool = false
+  ) -> Keystroke {
+    Keystroke(
+      typed: typed,
+      latin: latin,
+      digitPosition: digitPosition,
+      holdsShift: holdsShift,
+      holdsAnotherModifier: holdsAnotherModifier
+    )
+  }
+}

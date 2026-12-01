@@ -8,7 +8,7 @@ struct QuestionOptionsView: View {
   var body: some View {
     VStack(spacing: ThemeSpacing.answer) {
       ForEach(options.indices, id: \.self) { index in
-        QuestionOptionButton(option: options[index], position: index + 1) {
+        QuestionOptionButton(option: options[index]) {
           answer(options[index])
         }
       }

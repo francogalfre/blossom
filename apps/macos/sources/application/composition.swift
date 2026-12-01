@@ -67,6 +67,17 @@ final class Composition {
     panel.onKeyboardLost = {
       model.closeCommandBar()
     }
+    panel.onKeyPressed = { pressed in
+      model.press(
+        Keystroke(
+          typed: pressed.typed,
+          latin: pressed.latin,
+          digitPosition: pressed.digitPosition,
+          holdsShift: pressed.holdsShift,
+          holdsAnotherModifier: pressed.holdsAnotherModifier
+        )
+      )
+    }
     panel.show(
       ShellView(model: model) { [weak panel] region in
         panel?.interact(

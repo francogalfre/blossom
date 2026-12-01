@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use blossom_domain::agent::AgentIdentity;
 
 use super::{Adapter, AdapterActivity, AdapterIdentifier, AdapterStatus};
@@ -34,10 +32,7 @@ impl AdapterSummary {
         });
         Self {
             identifier: adapter.identifier.clone(),
-            name: adapter
-                .display_name
-                .clone()
-                .unwrap_or_else(|| name_of(&adapter.command.program)),
+            name: adapter.name(),
             command_line: adapter.command.line(),
             agent: agent.cloned(),
             activity: activity(state, adapter),
@@ -45,14 +40,6 @@ impl AdapterSummary {
             can_be_removed: adapter.status == AdapterStatus::Off,
         }
     }
-}
-
-fn name_of(program: &str) -> String {
-    Path::new(program)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or(program)
-        .to_owned()
 }
 
 fn activity(state: &NotchState, adapter: &Adapter) -> AdapterActivity {

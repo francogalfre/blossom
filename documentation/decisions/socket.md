@@ -23,6 +23,8 @@ The Codex adapter follows the same rules, with its own folder and socket, `~/Lib
 
 The Gemini CLI adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/gemini/socket`, through the same code in the TypeScript SDK. It answers nothing, so its hooks go further: every command sends all it writes, on both streams, to `/dev/null`, so nothing on the socket can make a hook print, and it posts only the identifier of the session and the name of the event, so nothing on the socket reads a prompt. See [../roadmap/gemini.md](../roadmap/gemini.md).
 
+The Cursor CLI adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/cursor/socket`. Like Gemini CLI's, its hooks answer nothing and send all they write to `/dev/null`. Cursor gives a hook no variable with the identifier of the session, so each hook reads the few fields it sends from the payload with one `sed` expression anchored at both ends, and posts a body it builds itself: the session, the event, the name of a tool, the status of the end of a turn and the folder, never a prompt, an input or an output. See [../roadmap/cursor.md](../roadmap/cursor.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

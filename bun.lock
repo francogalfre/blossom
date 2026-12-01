@@ -35,6 +35,12 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/cursor": {
+      "name": "@blossom/cursor",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/gemini": {
       "name": "@blossom/gemini",
       "dependencies": {
@@ -43,6 +49,12 @@
     },
     "adapters/mock": {
       "name": "@blossom/mock",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/opencode": {
+      "name": "@blossom/opencode",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -212,6 +224,8 @@
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
+    "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
+
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
 
     "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
@@ -227,6 +241,8 @@
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
 
     "@blossom/news": ["@blossom/news@workspace:plugins/news"],
+
+    "@blossom/opencode": ["@blossom/opencode@workspace:adapters/opencode"],
 
     "@blossom/outdated": ["@blossom/outdated@workspace:plugins/outdated"],
 

@@ -41,12 +41,16 @@ struct StatusIconView: View {
     .padding(ThemeSizes.statusStroke / 2)
   }
 
-  private var label: Text {
+  static func words(of badge: Badge?) -> String {
     switch badge {
-    case nil: Text("Working")
-    case .needsYou: Text("Needs you")
-    case .done: Text("Done")
-    case .failed: Text("Failed")
+    case nil: String(localized: "Working")
+    case .needsYou: String(localized: "Needs you")
+    case .done: String(localized: "Done")
+    case .failed: String(localized: "Failed")
     }
+  }
+
+  private var label: Text {
+    Text(verbatim: Self.words(of: badge))
   }
 }
