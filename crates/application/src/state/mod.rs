@@ -27,6 +27,7 @@ pub struct NotchState {
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,
+    pub is_cue_held: bool,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub is_request_waiting: bool,
@@ -45,6 +46,16 @@ impl NotchState {
     pub fn session(&self, session_identifier: &SessionIdentifier) -> Option<&Session> {
         self.sessions
             .iter()
+            .find(|session| &session.identifier == session_identifier)
+    }
+
+    pub fn known_session_mut(
+        &mut self,
+        session_identifier: &SessionIdentifier,
+    ) -> Option<&mut Session> {
+        self.sessions
+            .iter_mut()
+            .chain(&mut self.dismissed_sessions)
             .find(|session| &session.identifier == session_identifier)
     }
 
