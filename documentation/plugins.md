@@ -187,7 +187,7 @@ A block of rows, chips or buttons holds one item at least: when there is nothing
 
 Every text has a length it may not pass and must be plain, one line with something to read in it; the limits and the rule are in "Limits" of [architecture/plugins.md](architecture/plugins.md). The host refuses an answer whole when one text breaks them, and the plugin is unavailable until it answers well. Nothing is cut to fit.
 
-So never send text you read from a file or a server as it is. Either say it in your own words, as status does with the indicator of each page, or pass it through `blossom_plugin::text::line(text, length)`, which keeps printable ASCII, makes everything else a space and cuts it to the length, as `plugins/todos` does with a file name and a line. Check what is left: a text made only of spaces becomes `None`.
+So never send text you read from a file or a server as it is. Either say it in your own words, as status does with the indicator of each page, or pass it through `blossom_plugin::text::line(text, length)`, which keeps printable ASCII, makes everything else a space, joins the spaces and cuts it to the length, as `plugins/todos` does with a file name and a line. Check what is left: a text made only of spaces becomes `None`.
 
 ## Permissions
 
@@ -208,7 +208,7 @@ A plugin that asks for both capabilities can send what it reads to the hosts it 
 
 A call has a time, an amount of work and a memory it may not pass, listed in "Loading" of [architecture/plugins.md](architecture/plugins.md); past any of them it is cut off and the plugin is unavailable until its next answer. A request of the network shares the time of its call. Keep each call bounded by what it reads, not by what it finds:
 
-- `plugins/todos` stops at 1 000 folders, 2 000 files and 8 MiB opened, and 12 levels, and adds `+` to its count when it stopped.
+- `plugins/todos` stops at 1 000 folders, 20 000 entries listed, 2 000 files and 8 MiB opened, and 12 levels, and adds `+` to its count when it stopped.
 - `plugins/usage` reads only the logs of one day, back from their end, at most 8 MiB.
 
 Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
@@ -258,7 +258,7 @@ Test at least: the manifest asks for exactly what it should; without a grant it 
 
 ## Writing it down
 
-In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its row in "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). See "Keeping it true" in [README.md](README.md).
+In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). See "Keeping it true" in [README.md](README.md).
 
 ## Installing it
 
