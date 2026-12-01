@@ -130,13 +130,13 @@ A pass with VoiceOver, which nothing here could do. With `bun run dev`, which wr
 
 ## Pull requests
 
-Each depends on `integration` (#78) and touches one thing.
+Each depends on `integration` (#78) and touches one thing. They merge in any order.
 
 | Pull request | What |
 |---|---|
-| `perf(macos): read the outline of a logo once` | The cache of outlines |
-| `perf(macos): stream a snapshot only when it differs from the last` | The stream that leaves out equal snapshots |
-| `fix(macos): say a toast and a request to voiceover when they appear` | The two announcements |
-| `fix(macos): read the ear and the header of detail whole in voiceover` | One element for the ear, no dot in detail |
-| `fix(macos): tell voiceover when a recorded shortcut is refused or taken` | The third note announced |
+| #83 `perf(macos): read the outline of a logo once` | The cache of outlines |
+| #84 `perf(macos): stream a snapshot only when it differs from the last` | The stream that leaves out equal snapshots |
+| #85 `fix(macos): say a toast and a request to voiceover when they appear` | The two announcements |
+| #86 `fix(macos): read the ear and the header of detail whole in voiceover` | One element for the ear, no dot in detail |
+| #87 `fix(macos): tell voiceover when a recorded shortcut is refused or taken` | The third note announced |
 | `docs(documentation): write down the audit of accessibility and cost` | This page and the rows of the roadmap |
