@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use blossom_plugin::{MAXIMUM_INDICATOR_LENGTH, Refusal, network, text};
+use blossom_plugin::{Refusal, network};
 use serde::Deserialize;
 
 use crate::dependency::major;
@@ -10,6 +10,7 @@ pub(crate) const HOST: &str = "registry.npmjs.org";
 const FOUND: u16 = 200;
 const NOT_FOUND: u16 = 404;
 const LIMITED: u16 = 429;
+const LONGEST_VERSION: usize = 32;
 
 pub(crate) enum Lookup {
     Found { version: String, major: u64 },
@@ -33,10 +34,11 @@ impl Lookup {
         match response.status {
             FOUND => Ok(serde_json::from_str::<Latest>(&response.body)
                 .ok()
+                .filter(|latest| latest.version.len() <= LONGEST_VERSION)
                 .and_then(|latest| {
                     Some(Self::Found {
                         major: major(&latest.version)?,
-                        version: text::line(&latest.version, MAXIMUM_INDICATOR_LENGTH)?,
+                        version: latest.version,
                     })
                 })
                 .unwrap_or(Self::Unknown)),

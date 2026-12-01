@@ -195,7 +195,11 @@ fn a_hostile_release_is_shown_plain_or_left_out_and_so_is_a_date_that_is_not_one
     let (_other_home, other, _other_network) = loaded(&[
         (CLAUDE, 200, r#"{"tag_name":"\u200b\u2066 "}"#),
         (CODEX, 200, r#"{"tag_name":"rust-v0.172.0"}"#),
-        (GEMINI, 200, r#"{"tag_name":"v0.71.1","published_at":null}"#),
+        (
+            GEMINI,
+            200,
+            r#"{"tag_name":"v0.71.1","published_at":"2026-11-30garbage"}"#,
+        ),
     ]);
 
     assert_eq!(

@@ -73,7 +73,7 @@ fn shown(project: &Project) -> String {
         .version
         .as_deref()
         .and_then(|version| text::line(version, MAXIMUM_INDICATOR_LENGTH))
-        .filter(|version| version.len() <= LONGEST_VERSION);
+        .filter(|version| version.len() <= LONGEST_VERSION && !version.contains(' '));
     let room = version
         .as_ref()
         .map_or(MAXIMUM_INDICATOR_LENGTH, |version| {
