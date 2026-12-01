@@ -8,7 +8,7 @@
 
 ## Decision
 
-- **Shown without a preference.** The steps, the context and the output are shown in detail for every adapter that sends them. Detail opens only when the user asks for it, with a click or a key on a row of peek or from the command bar; it never opens by itself, and nothing of a turn reaches the ear, live, a toast or peek, apart from the number of subagents. What an adapter sends is its choice: no adapter of this repository sends the output of a real agent.
+- **Shown without a preference.** The steps, the context and the output are shown in detail for every adapter that sends them. Detail opens only when the user asks for it, with a click or a key on a row of peek or from the command bar; it never opens by itself, and nothing of a turn reaches the ear, live, a toast or peek, apart from the number of subagents. What an adapter sends is its choice: no adapter of this repository sends the output of a real agent, see [hooks.md](hooks.md).
 - **The limits of the specification.** 4 labels of context of 40 characters each, 50 steps of 240, and 12 lines of output of 240, with the line being written drawn after them. A text of output is cut to its last 64 KiB.
 - **A step can fail.** `failed` is a status of a plan entry, next to the three of the Agent Client Protocol. An ACP agent never sends it and loses nothing.
 - **The host cleans everything.** Every string but the output is cleaned as a line; the output loses the escapes of a terminal, its controls and the characters that hide or reorder text, keeps its indentation, and never wraps. The rules are in [../architecture/protocol.md](../architecture/protocol.md).

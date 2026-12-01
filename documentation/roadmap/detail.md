@@ -2,7 +2,7 @@
 
 Not a phase. This is the contract to add before the rest of the detail panel can be built. It separates what is specified, and can be built as written, from what only the owner can decide; the decisions are at the end, and each task says which of them it waits for.
 
-**State.** The owner delegated the decisions while he was away, and each was taken with the option that changes least; they are listed at the end, with where each is recorded, for him to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise; the mock sends them, and peek and detail draw them. Tasks 1 to 4 are built.
+**State.** The owner delegated the decisions while he was away, and each was taken with the option that changes least; they are listed at the end, with where each is recorded, for him to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise; the mock sends them, and peek and detail draw them. Tasks 1 to 4 are built. Tasks 5, 6 and 7 are built in the Claude Code adapter as [../decisions/hooks.md](../decisions/hooks.md) says, tested against payloads and not against a real session, which is left to the owner as check 14 of `adapters/claude/README.md`.
 
 ## Goal
 
@@ -113,7 +113,7 @@ Each is one pull request. The first four include the mock; none of them needs th
 
 ## Decisions the owner has to take first
 
-Taken while the owner was away, his to confirm or change: 2, 3 and 4 in [../decisions/detail.md](../decisions/detail.md), 6 in [../decisions/subagents.md](../decisions/subagents.md).
+Taken while the owner was away, his to confirm or change: 2, 3 and 4 in [../decisions/detail.md](../decisions/detail.md), 6 in [../decisions/subagents.md](../decisions/subagents.md), 1 and 5 in [../decisions/hooks.md](../decisions/hooks.md).
 
 1. **Context of a Claude Code session.** Is the folder a chip, and if so does it stay the title too? Without a title every row says "Untitled session", and live and the toast lose what they fall back on. The first prompt as title was already discarded for privacy. And may the adapter read the repository to find the branch?
 2. **What may be shown on a screen someone else can see.** Steps and output put the words of the agent and what its commands printed in the notch. Is that always on, or behind a preference?
