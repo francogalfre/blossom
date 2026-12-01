@@ -17,6 +17,8 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - **Composition roots.** One per side: `crates/bridge/src/core.rs` wires infrastructure into the application; `apps/macos/sources/application/composition.swift` wires the core, the views and the window.
 - **External adapters** are separate processes that speak versioned JSON-RPC 2.0 over stdio, one message per line. Names and shapes follow the Agent Client Protocol where they overlap. The contract is `crates/protocol`; see `documentation/architecture/protocol.md`.
 - **WASM plugins** run in process inside an Extism sandbox, with network and file access off until the user grants it. The contract is `crates/protocol/src/plugin`; see `documentation/architecture/plugins.md` and the guide in `documentation/plugins.md`.
+- **Plugins in JavaScript** are one ES module run by the QuickJS engine Blossom embeds, pinned by hash in `crates/infrastructure/src/plugin/script/engine.rs`. Plugins can also be written in Rust (`sdks/plugin`) and in AssemblyScript (`sdks/assemblyscript`); see `documentation/decisions/javascript.md`.
+- **Catalog.** Plugins of this repository are published as a signed index (`apps/catalog`, `crates/*/src/catalog`). Blossom trusts only the keys in `crates/infrastructure/src/catalog/keys.rs`; see `documentation/decisions/catalog.md`.
 - **Generated code** (`generated/`, `*.xcodeproj`) is never edited or committed. `project.yml` is the source of the Xcode project.
 
 ## Code rules
@@ -76,14 +78,15 @@ Everything runs through `bun run` scripts. They call `turbo`, except the two tha
 | Command | What it does |
 |---|---|
 | `bun install && bun run bootstrap` | Installs dependencies, the pinned Rust toolchain, xcodegen, periphery, cargo-machete and the git hooks |
-| `bun run generate` | UniFFI bindings, protocol JSON Schema, Xcode project |
+| `bun run generate` | UniFFI bindings, protocol JSON Schema, the types of the AssemblyScript and JavaScript SDKs, Xcode project |
 | `bun run build` | Builds every workspace, including the xcframework and the app |
 | `bun run lint` | clippy, cargo-machete, oxlint, oxfmt, knip, tsc, swift-format, periphery and the naming check |
 | `bun run format` | rustfmt, oxfmt and swift-format |
 | `bun run test` | Rust, Swift and adapter tests |
 | `bun run dev` | Runs the app with the mock adapter |
-| `bun run plugin <name>` | Starts a plugin in `plugins/<name>` from `sdks/template` |
+| `bun run plugin <name> [assemblyscript \| javascript]` | Starts a plugin in `plugins/<name>` from the template of that language, Rust by default |
 | `bun run index` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests |
+| `bun run catalog build\|sign --key <path>\|verify\|key --private <path>` | Builds, signs and checks the catalog of plugins in `apps/catalog`; signing is the maintainer's, on their Mac |
 
 Tooling behind `lint`:
 
