@@ -7,12 +7,18 @@ const BELL: char = '\u{7}';
 const TAB_WIDTH: usize = 4;
 
 pub(super) fn printed(text: &str) -> (String, bool) {
-    let is_cut = text.len() > LONGEST_TEXT;
+    let (kept, is_cut) = last_part(text);
+    let cleaned = without_what_a_terminal_reads(kept);
+    let (kept, is_cut_again) = last_part(&cleaned);
+    (kept.to_owned(), is_cut || is_cut_again)
+}
+
+fn last_part(text: &str) -> (&str, bool) {
     let mut start = text.len().saturating_sub(LONGEST_TEXT);
     while !text.is_char_boundary(start) {
         start += 1;
     }
-    (without_what_a_terminal_reads(&text[start..]), is_cut)
+    (&text[start..], start > 0)
 }
 
 fn without_what_a_terminal_reads(text: &str) -> String {
@@ -100,6 +106,14 @@ mod tests {
         assert!(kept.len() <= LONGEST_TEXT);
         assert!(kept.ends_with("end"));
         assert!(kept.starts_with('é'));
+    }
+
+    #[test]
+    fn tabs_that_widen_a_text_past_the_limit_cut_it() {
+        let (kept, is_cut) = printed(&"\t".repeat(LONGEST_TEXT / 2));
+
+        assert!(is_cut);
+        assert_eq!(kept.len(), LONGEST_TEXT);
     }
 
     #[test]

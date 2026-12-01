@@ -9,7 +9,7 @@ pub fn hides_or_reorders(character: char) -> bool {
             | '\u{202A}'..='\u{202E}'
             | '\u{2060}'..='\u{206F}'
             | '\u{FEFF}'
-            | '\u{FFF0}'..='\u{FFF8}'
+            | '\u{FFF0}'..='\u{FFFB}'
             | '\u{E0000}'..='\u{E007F}'
     )
 }
