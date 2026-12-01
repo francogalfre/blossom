@@ -42,12 +42,13 @@ struct PressingTests {
     #expect(sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "reject")])
   }
 
-  @Test func aKeyThatAllowsAnswersNothingUntilTheWholeDescriptionWasShown() {
+  @Test func aKeyThatAllowsAnswersNothingUntilTheWholeDescriptionWasShownAndSaysWhy() {
     var sent: [Intent] = []
     let model = model(showing: permission()) { sent.append($0) }
 
-    #expect(!model.press(keystroke("a")))
+    #expect(model.press(keystroke("a")))
     #expect(sent.isEmpty)
+    #expect(model.heldBackApprovalCount == 1)
 
     measureAsFitting(model)
     #expect(model.press(keystroke("a")))

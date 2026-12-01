@@ -170,6 +170,8 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 6. `⌥ Space`, type `aur` and press `←`: the caret moves. `esc`: the bar closes. `⌥ Space`, open a session with `↓` and `↩`, and press `←` and `esc`: peek, then nothing open.
 7. In first launch and in the panel of a plugin, from peek and from the bar: `←` does nothing and `esc` closes.
 
+**A key that does nothing makes no sound.** With dev and the alert sound audible. Arm each panel and press `X`, `→` and `Tab` where nothing waits: peek, detail, a request with nothing else pending, the context menu, a plugin panel without buttons, first launch. Nothing beeps and nothing happens. In the command bar `⌘A`, `⌘C`, `⌘V`, `←` and `→` still edit the query, and an input method composes as usual. On a request whose description scrolls, press `A` before scrolling to the end: no sound, the line "More below" turns primary for a moment, and with VoiceOver on it is said.
+
 **Dismissing never cancels a request.** With five agents, let the first session complete and dismiss it from the context menu. In the log of the mock, in the terminal, the session whose request comes later is not answered `cancelled`.
 
 ### 5. Command bar and global shortcut

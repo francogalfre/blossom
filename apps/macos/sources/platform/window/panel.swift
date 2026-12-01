@@ -103,6 +103,15 @@ public final class NotchPanel: NSPanel {
     super.sendEvent(event)
   }
 
+  public override func noResponder(for eventSelector: Selector) {
+    guard !Self.isQuiet(eventSelector) else { return }
+    super.noResponder(for: eventSelector)
+  }
+
+  static func isQuiet(_ eventSelector: Selector) -> Bool {
+    eventSelector == #selector(NSResponder.keyDown(with:))
+  }
+
   func takes(_ keyDown: NSEvent) -> Bool {
     guard hasTheKeyboard, !keyDown.isARepeat else { return true }
     switch Int(keyDown.keyCode) {
