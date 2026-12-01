@@ -14,5 +14,5 @@ Events arrive from several adapter threads and from the user. State spread acros
 
 - Every behavior of the notch is testable with plain values.
 - Presentation rules that every platform shares, such as "three tiles, then +N", live in the core.
-- Observers are notified while the state is locked, to keep order. An observer must not call back into the notch.
+- Observers are notified after the state is released, by one thread at a time and in order. A thread that changes the state while another notifies leaves the newest state for that one to deliver, so a slow observer holds only the thread that notifies, and an observer may call back into the notch. An observer that falls behind sees the newest state, not every state between.
 - Rejected: view models that own state in Swift, which would move rules out of the core.

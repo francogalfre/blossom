@@ -13,7 +13,7 @@ The preferences are part of the notch state. The configuration file of [configur
 - **Defaults live in the core.** A missing file, a file without `preferences` and a preference the file does not name all yield the default of the specification.
 - **The file keeps what the core does not understand.** Writing sets the preferences this version knows and leaves every other key as it was, inside `preferences` and outside it, so a file written by a newer Blossom, or by hand, loses nothing. The keys come back in alphabetical order.
 - **The write is whole or absent.** The core writes a temporary file next to the configuration, flushes it to the disk and renames it over it. A configuration that is a link to a file elsewhere stays a link: the file it points to is the one replaced.
-- **The write happens while the state is locked**, like the observers, so two changes are stored in the order they were made.
+- **The write happens while the state is locked**, so two changes are stored in the order they were made.
 - **Words.** The row labeled Theme stores a *scheme*, because [theme](theme.md) already names the place visual values live. The row labeled Show on stores a *screen*.
 
 ## Consequences
