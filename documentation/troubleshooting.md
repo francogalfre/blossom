@@ -18,7 +18,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **periphery reports an unused declaration.** Delete it. The only retention is for the `Composition` property that keeps the app's object graph alive.
 
-**periphery reports an unused declaration in a file of another worktree.** periphery keeps one build folder for the project, in `~/Library/Caches/com.github.peripheryapp`, whatever checkout it runs from, so two worktrees that lint at the same time see each other's declarations. The declaration is the other worktree's to fix. To get your own result, run the scan of `apps/macos/package.json` once by hand with `--clean-build` added, then lint again.
+**periphery reports a declaration you already deleted, or misses one you just added.** It does not build; it reads the index of the last build in `apps/macos/build`. The lint script of `apps/macos` run on its own sees that stale index. Run `bun run lint` from the root, which builds for testing first.
 
 **knip reports an unused workspace dependency in a Rust or Swift workspace.** Those `package.json` files exist for turbo, not for imports. Non-TypeScript workspaces are listed under `ignoreWorkspaces` in `knip.json`; add a new one there.
 
@@ -45,8 +45,6 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 3. One stack is used for both the fill and the mask. In the fill the new copy is solid at once and the old one fades out; in the mask it is the other way round. Their product is what keeps the part both shapes cover solid.
 
 This was measured on macOS 26 only.
-
-**`bun run lint` reports unused Swift declarations in files of another checkout.** periphery keeps one derived data folder per project name, in `~/Library/Caches/com.github.peripheryapp`, so two worktrees of this repository share it and each sees the index of the other. When nothing else is building, delete that folder and run the lint again.
 
 **The app traps at launch, `Trace/BPT trap: 5`, after adding a Combine or key-value observation.** A closure written inside a `@MainActor` declaration is isolated to the main actor, and Swift 6 checks that when it runs. A publisher may call it from another thread. Mark the closure `@Sendable` so it is not isolated, and keep it free of main actor state. `Frontmost` in the platform layer is the example, and it has a test that reads its first value.
 
