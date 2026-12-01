@@ -410,6 +410,7 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | An aborted turn of the Cursor CLI is done; a turn that stops on an error fails. | Leaving an aborted turn working. | `statusAfter` in the tracker of the adapter. |
 | The subagents of a Cursor CLI session are the calls of its `Task` tool that have not ended. | The `subagentStart` and `subagentStop` hooks, whose two conversation fields the research could not tell apart. | `runningSubagentsOf` in `adapters/cursor/source/session/steps.ts`. |
 | The Cursor CLI tile names the logo `cursor` of the catalog on `#f2f2f0`, the light neutral the catalog suggests, with a black mark. Cursor's brand page states no terms for its logo, and says "Cursor is now Grok Build". | Initials. | The manifest in `adapters/cursor/source/main.ts`. |
+| The Cursor CLI adapter keeps sixty-four sessions at most: a sixty-fifth closes the one heard from least recently. The host stops an adapter that lists more than 128, and a session whose `cursor-agent` was killed while its process identifier was taken again would otherwise stay. | Starting every session, which lets anything that posts to the socket get the adapter stopped. | `mostSessionsKept` in `adapters/cursor/source/session/tracker.ts`. |
 | The commits of the Cursor CLI adapter use the scope `adapter`. A scope of its own is for the maintainer to add to the list of `CLAUDE.md` and commitlint. | A new scope. | Add `cursor` to both lists. |
 
 ### Accessibility

@@ -11,6 +11,7 @@ interface TrackedSession {
 }
 
 const eventThatStartsASession = "beforeSubmitPrompt";
+const mostSessionsKept = 64;
 
 export class SessionTracker {
   readonly #host: Host;
@@ -39,6 +40,7 @@ export class SessionTracker {
     }
     const status = statusAfter(event, session.status);
     const steps = stepsAfter(event, session.steps, isFinished(session.status));
+    this.#sessions.delete(event.sessionIdentifier);
     this.#sessions.set(event.sessionIdentifier, {
       status,
       processIdentifier: event.processIdentifier ?? session.processIdentifier,
@@ -64,6 +66,12 @@ export class SessionTracker {
   #startedBy(event: HookEvent): TrackedSession | undefined {
     if (event.name !== eventThatStartsASession) {
       return undefined;
+    }
+    if (this.#sessions.size >= mostSessionsKept) {
+      const leastRecentlyActive = this.#sessions.keys().next().value;
+      if (leastRecentlyActive !== undefined) {
+        this.#close(leastRecentlyActive);
+      }
     }
     this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
     const folder = folderTitle(event.folder);

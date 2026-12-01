@@ -189,3 +189,20 @@ test("a stop without a status, or with one it does not know, is done", () => {
     "completed second",
   ]);
 });
+
+test("past sixty-four sessions the one heard from least recently closes, so the host never stops it", () => {
+  const { host, tracker } = scene();
+
+  for (let index = 0; index < 64; index += 1) {
+    tracker.observe(eventOf(prompt(`session-${index}`)));
+  }
+  tracker.observe(eventOf(hookBody("session-0", "stop", { status: "completed" })));
+  tracker.observe(eventOf(prompt("session-64")));
+  tracker.observe(eventOf(prompt("session-65")));
+
+  expect(host.calls.filter((call) => call.startsWith("closed"))).toEqual([
+    "closed session-1",
+    "closed session-2",
+  ]);
+  expect(host.calls.filter((call) => call.startsWith("started"))).toHaveLength(66);
+});

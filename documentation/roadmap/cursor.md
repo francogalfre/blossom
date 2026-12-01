@@ -117,6 +117,7 @@ Built in `adapters/cursor`, with the commit scope `adapter`: the list of scopes 
 | `sessionEnd` | `session/closed`; nothing for a session it does not know |
 | Any event but `beforeSubmitPrompt` of a session it does not know | Nothing |
 | No event: the process that last reported for a session no longer exists | `session/closed`, asked every five seconds |
+| `beforeSubmitPrompt` of a sixty-fifth session | `session/closed` for the session heard from least recently, then the new one: the host stops an adapter that lists more than 128 |
 
 - Done when the tests cover every row with payloads written from the bundle, every command of the hooks file run by `zsh` and `bash` against a listener, with nothing listening, with a hostile configuration of `curl`, with functions that shadow the programs it runs, with `set -u`, with a payload of several megabytes and with payloads whose fields try to pass for another; and `bun run lint`, `build` and `test` pass.
 
