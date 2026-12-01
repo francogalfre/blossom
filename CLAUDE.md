@@ -16,7 +16,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - **Swift layers are separate targets**: `Bridge` (generated bindings and their wrapper), `Presentation` (SwiftUI views and the theme), `Platform` (AppKit: window, screen, updates) and the `Blossom` app target (entry point and composition root). An illegal import does not compile.
 - **Composition roots.** One per side: `crates/bridge/src/core.rs` wires infrastructure into the application; `apps/macos/sources/application/composition.swift` wires the core, the views and the window.
 - **External adapters** are separate processes that speak versioned JSON-RPC 2.0 over stdio, one message per line. Names and shapes follow the Agent Client Protocol where they overlap. The contract is `crates/protocol`; see `documentation/architecture/protocol.md`.
-- **WASM plugins** run in process inside an Extism sandbox. Only the host interface exists so far.
+- **WASM plugins** run in process inside an Extism sandbox, with network and file access off until the user grants it. The contract is `crates/protocol/src/plugin`; see `documentation/architecture/plugins.md` and the guide in `documentation/plugins.md`.
 - **Generated code** (`generated/`, `*.xcodeproj`) is never edited or committed. `project.yml` is the source of the Xcode project.
 
 ## Code rules
