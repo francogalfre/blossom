@@ -97,6 +97,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
+- Corrected after the second plugins were written by following it: `plugins/manifest` is its second example, for files, and it now says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
 ### Folders the user picks
 
@@ -106,6 +107,14 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - The Plugins pane shows a button per folder, "Choose…", which opens the panel of the system for one folder under the home folder. The core stores the folder picked under `grants.folders` of the plugin, by its name, as `~/…`, and revoking forgets it.
 - The plugin reads and lists inside it by its name: `{ "path": "@repository/.git/HEAD" }`. The host replaces the name with the folder stored, and applies the rules of `read` and `list` to the result, so the plugin never learns where the folder is.
 - Done when: a plugin that asks for a folder by name reads nothing until the user picks one, reads inside it once picked, and nothing once revoked; the pane shows the folder picked; the tests of the host cover a name that was not picked, `..` after the name, and a link out of the folder.
+
+### The headers of an answer
+
+- Layers: protocol, plugin SDK, infrastructure.
+- Specified, not built. An answer of `fetch` is a status and a body, so a plugin cannot read what a service says in its headers, such as how many requests it has left: `plugins/releases` stops at the first 403 or 429 of GitHub instead of reading `x-ratelimit-remaining`.
+- The request gains an optional `answerHeaders`: the names, lowercase, of the headers the plugin wants back, 16 at most, `{ "url": "…", "answerHeaders": ["x-ratelimit-remaining"] }`. The answer gains `headers`, those of them the server sent, each value one line of 256 characters at most, and never `set-cookie`, which a plugin has no use for and which can carry what identifies the user. An older Blossom ignores the key and answers without `headers`, so the version stays; `NetworkResponse` of the SDK gains the field, empty when it is missing.
+- A request that asks for `set-cookie`, for more than 16 names or for a name that is not lowercase letters, digits and hyphens is refused as `not_allowed`, so a plugin learns its mistake. A value past 256 characters, or with a character that is not visible ASCII or a space, is left out of `headers`, never cut. A header the server sends several times keeps its first value. The SDK gains `network::get_answering(url, headers, names)`; `network::get` stays as it is.
+- Done when: `plugins/releases` reads how many requests it has left and stops before GitHub limits it; the tests of the host cover a header not asked for, `set-cookie` asked for, a value too long, and more than 16 names.
 
 ## Questions for the owner
 
