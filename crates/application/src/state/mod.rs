@@ -1,12 +1,17 @@
 mod ear;
+mod panel;
 mod pending;
+mod toast;
 
 pub use ear::Ear;
+pub use panel::PanelForm;
 pub use pending::PendingRequest;
+pub use toast::{Toast, ToastIdentifier, ToastKind};
 
 use blossom_domain::agent::AgentIdentity;
+use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::Session;
+use blossom_domain::session::{Session, SessionIdentifier};
 
 use crate::preferences::Preferences;
 
@@ -16,6 +21,12 @@ pub struct NotchState {
     pub sessions: Vec<Session>,
     pub requests: Vec<Request>,
     pub preferences: Preferences,
+    pub toasts: Vec<Toast>,
+    pub issued_toast_count: u64,
+    pub panel: Option<PanelForm>,
+    pub has_panel_opened_by_itself: bool,
+    pub shown_request: Option<RequestIdentifier>,
+    pub is_full_screen_application_in_front: bool,
 }
 
 impl NotchState {
@@ -23,5 +34,35 @@ impl NotchState {
         self.requests
             .iter()
             .any(|request| &request.identifier == request_identifier)
+    }
+
+    pub fn session(&self, session_identifier: &SessionIdentifier) -> Option<&Session> {
+        self.sessions
+            .iter()
+            .find(|session| &session.identifier == session_identifier)
+    }
+
+    pub fn agent_of(&self, session: &Session) -> Option<&AgentIdentity> {
+        self.agents
+            .iter()
+            .find(|agent| agent.identifier == session.agent_identifier)
+    }
+
+    pub fn priority(&self) -> Priority {
+        if !self.requests.is_empty() {
+            return Priority::NeedsYou;
+        }
+        self.sessions
+            .iter()
+            .map(|session| session.status.priority())
+            .max()
+            .unwrap_or(Priority::Routine)
+    }
+
+    pub fn is_concealed(&self) -> bool {
+        let hides_behind_full_screen =
+            self.preferences.hides_in_full_screen && self.is_full_screen_application_in_front;
+        let hides = self.preferences.hides_until_needed || hides_behind_full_screen;
+        hides && self.priority() < Priority::Failed
     }
 }

@@ -1,4 +1,5 @@
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
+use blossom_domain::session::SessionIdentifier;
 
 use crate::preferences::PreferenceChange;
 
@@ -10,4 +11,10 @@ pub enum Intent {
         option_identifier: PermissionOptionIdentifier,
     },
     ChangePreference(PreferenceChange),
+    EngagePointer,
+    RestPointer,
+    MovePointerAway,
+    ShowNextRequest,
+    PutOffRequest,
+    OpenSession(SessionIdentifier),
 }

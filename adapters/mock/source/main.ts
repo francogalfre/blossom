@@ -8,17 +8,21 @@ const withdrawnPermissionDelayMilliseconds = 14_000;
 const withdrawalDelayMilliseconds = 20_000;
 const closingDelayMilliseconds = 24_000;
 const defaultAgentCount = 2;
+const borealisMark =
+  "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 
 const agents: AgentManifest[] = [
   {
     agentId: "aurora",
     displayName: "Aurora Code",
     colors: { background: "#d97757", foreground: "#ffffff" },
+    logo: { catalog: "claude" },
   },
   {
     agentId: "borealis",
     displayName: "Borealis",
-    colors: { background: "#10a37f", foreground: "#ffffff" },
+    colors: { background: "#f2f2f0", foreground: "#0e0e10" },
+    logo: { path: borealisMark },
   },
   {
     agentId: "cirrus",

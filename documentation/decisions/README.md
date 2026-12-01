@@ -11,17 +11,20 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [core.md](core.md) | Business rules live in a Rust core shared by every platform. |
 | [layers.md](layers.md) | Clean architecture, with one crate or target per layer. |
 | [state.md](state.md) | One state, one pure reducer, projections for rendering. |
+| [modes.md](modes.md) | The core decides the mode of the notch; the app reports time and the pointer. |
 | [native.md](native.md) | The macOS app is fully native and holds no business rules. |
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
+| [centered.md](centered.md) | Every shape that grows from the notch is centered on it. |
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
 | [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
 | [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
+| [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
 | [sessions.md](sessions.md) | Done means it is the user's turn; a subagent belongs to its session. |

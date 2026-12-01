@@ -1,0 +1,29 @@
+# The core decides the mode of the notch
+
+**Status:** accepted
+
+## Context
+
+The notch shows one thing at a time: the ear, a live session, a toast, a panel, or nothing. Which one is a rule of the product, the table "Changing mode" of [../product/notch.md](../product/notch.md), and Windows and Linux will need the same rule. Until phase 6 the presentation model of the macOS app held part of it: whether the request panel was open and which request it showed.
+
+Two things the rule depends on do not come from an adapter or from an intent: time, because a toast leaves after a while, and what only the platform can see, such as a full screen app in front. The reducer has no clock and no window server.
+
+## Decision
+
+The mode is a projection of the notch state, `Mode`, computed in the application layer next to `Ear`. The state holds what the projection needs: the queue of toasts, which form of panel is open and whether it opened by itself, which pending request the request panel shows, and whether a full screen app is in front. The bridge delivers the mode in every snapshot with what it needs to render.
+
+- **One mode at a time, in this order.** An open panel; then hidden, while the notch is concealed; then the first toast of the queue; then live, with exactly one working session; then idle.
+- **Concealed.** The notch is concealed while "Hide until something needs you" is on, or a full screen app is in front and "Hide in full screen apps" is on, and nothing needs you or failed. While it is concealed no panel is open and no toast waits.
+- **The state settles after every event.** A toast that stopped being true leaves the queue: its session is gone or changed status. A panel whose subject is gone closes or falls back: the request panel closes with the last pending request, detail falls back to peek, and peek closes with the ear.
+- **Time and what the platform sees enter as signals.** A signal is an event the app reports and the user did not ask for: a toast was held for its duration, a full screen app came to the front or left it. The durations are theme tokens, so the app owns the clock and the core owns what happens when it runs out.
+- **The pointer enters as intents.** The app reports that the pointer engaged, rested or moved away. What that opens or closes is decided in the reducer.
+
+## Consequences
+
+- Every row of the table is a reducer test, and no platform can disagree about it.
+- The presentation model keeps no state of its own about the request panel. It shows the mode it was given and sends intents.
+- The app still measures the delays: how long the pointer rests before it counts, how long a toast is held. It reports that they elapsed and decides nothing.
+- A toast carries a number, so a report that arrives late names the toast it was about and is ignored once another one is first.
+- The mode `command` is not in the projection yet. It arrives with the command bar in phase 7.
+- Rejected: a clock port in the core. The reducer would stop being a pure function of its events, and the durations would leave the theme.
+- Rejected: leaving the open panel in the presentation model. [state.md](state.md) already rejects view models that own state.

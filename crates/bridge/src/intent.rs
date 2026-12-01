@@ -13,6 +13,9 @@ pub enum Intent {
     ChangePreference {
         change: PreferenceChange,
     },
+    EngagePointer,
+    ShowNextRequest,
+    PutOffRequest,
 }
 
 impl From<Intent> for intent::Intent {
@@ -27,6 +30,9 @@ impl From<Intent> for intent::Intent {
                 option_identifier: PermissionOptionIdentifier(option_identifier),
             },
             Intent::ChangePreference { change } => Self::ChangePreference(change.into()),
+            Intent::EngagePointer => Self::EngagePointer,
+            Intent::ShowNextRequest => Self::ShowNextRequest,
+            Intent::PutOffRequest => Self::PutOffRequest,
         }
     }
 }

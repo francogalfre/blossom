@@ -8,6 +8,8 @@ Black, flush with the top of the screen, with square top corners. The hardware n
 
 The ear continues the notch to the right at the same height. With an ear, the notch keeps its bottom-left radius and the ear takes the bottom-right one, so both read as one shape.
 
+Every other shape is centered on the notch: live, toasts, panels and the command bar grow evenly to both sides. Going from one to another, the shape changes size and never slides sideways. See [../decisions/centered.md](../decisions/centered.md).
+
 ## Idle
 
 - Nothing running: only the hardware. Blossom draws nothing.
@@ -15,17 +17,20 @@ The ear continues the notch to the right at the same height. With an ear, the no
 
 ## Live
 
-One session, promoted into the ear: its tile at 20, what it is doing at live size, and the elapsed time in secondary with tabular figures. When the agent reports a measurable step, the progress as `118 / 240` and a ring replace the time.
+One session, promoted. The notch grows to both sides by the same amount and stays as tall as the menu bar, so it covers no window.
 
-The text truncates with an ellipsis. The ear never grows past a third of the space to the right of the notch.
+- Left of the hardware: the agent's tile at 20, against the notch.
+- Right of the hardware: what it is doing at live size, then the elapsed time in secondary with tabular figures. When the agent reports a measurable step, the progress as `118 / 240` and a ring replace the time.
+
+The side that needs more room sets the width of both. The text truncates with an ellipsis. Neither side grows past a third of the space beside the notch.
 
 ## Toast
 
 The notch and the ear grow downward into one shape, 360 wide with a 16 radius.
 
 - First strip: the height of the notch. The agent's tile and the badge sit at the right edge, never in the middle.
-- Below: a title at title size and one secondary line at caption size.
-- A toast for "needs you" adds "Hover to answer" in tertiary at the trailing edge, and does not leave: it becomes the request panel.
+- Below: a title at title size and one secondary line at caption size, both centered.
+- A toast for "needs you" says what the agent wants in its secondary line. It has no hint at the trailing edge. It is not the step before the request panel: a request opens its panel by itself, see [../decisions/opening.md](../decisions/opening.md).
 
 ## Hidden
 

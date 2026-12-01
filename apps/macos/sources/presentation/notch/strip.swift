@@ -5,15 +5,15 @@ struct StripView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let position = model.shownRequestPosition
-    let side = position == nil ? nil : (ThemeSizes.panelWidth - model.notchSize.width) / 2
+    let request = model.shownRequest
+    let side = request == nil ? nil : (ThemeSizes.panelWidth - model.notchSize.width) / 2
     let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
     let earContent =
-      position == nil ? ThemeMotion.earContent(reduceMotion: reduceMotion) : requestContent
+      request == nil ? ThemeMotion.earContent(reduceMotion: reduceMotion) : requestContent
 
     HStack(spacing: 0) {
-      if let position {
-        Text("Request \(position) of \(model.requests.count)")
+      if let request {
+        Text("Request \(Int(request.position)) of \(Int(request.count))")
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeColors.textSecondary)
           .lineLimit(1)
@@ -22,8 +22,8 @@ struct StripView: View {
           .transition(requestContent)
       }
       Spacer().frame(width: model.notchSize.width)
-      if !model.ear.tiles.isEmpty {
-        IdleView(ear: model.ear, transition: earContent)
+      if let ear = model.visibleEar {
+        IdleView(ear: ear, transition: earContent)
           .fixedSize()
           .frame(width: side, alignment: .leading)
           .transition(earContent)

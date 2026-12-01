@@ -5,102 +5,84 @@ import Testing
 
 @MainActor
 struct NotchModelTests {
-  private let first = NotchModelTests.request("first")
-  private let second = NotchModelTests.request("second")
-  private let third = NotchModelTests.request("third")
+  private static let tile = Tile(
+    identifier: "aurora",
+    displayName: "Aurora Code",
+    initials: "AC",
+    background: TileColor(red: 0, green: 0, blue: 0),
+    foreground: TileColor(red: 255, green: 255, blue: 255),
+    logo: nil
+  )
+  private let ear = Ear(tiles: [NotchModelTests.tile], overflowCount: 0, badge: .needsYou)
+  private let request = PendingRequest(
+    identifier: "first",
+    agent: NotchModelTests.tile,
+    description: "bun run test",
+    options: []
+  )
   private let allow = PermissionOption(identifier: "allow", name: "Allow once", kind: .allowOnce)
 
-  @Test func aRequestThatArrivesOpensThePanelOnIt() {
+  @Test func theRequestOfTheModeIsTheOneShown() {
     let model = NotchModel(canAnswer: { true }, send: { _ in })
+    let shown = ShownRequest(
+      request: request,
+      position: 2,
+      count: 3,
+      nextAgent: Self.tile,
+      hasOpenedByItself: true
+    )
 
-    model.show(snapshot(of: [first]))
+    model.show(snapshot(in: .panel(panel: .request(request: shown))))
 
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == nil)
+    #expect(model.shownRequest == shown)
+    #expect(model.visibleEar == ear)
   }
 
-  @Test func aRequestThatArrivesWhileThePanelIsOpenLeavesTheShownOne() {
+  @Test func noRequestIsShownOutsideTheRequestPanel() {
     let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
 
-    model.show(snapshot(of: [first, second]))
+    for mode in [Mode.idle, .live(agent: Self.tile), .panel(panel: .peek)] {
+      model.show(snapshot(in: mode))
 
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == second)
+      #expect(model.shownRequest == nil)
+      #expect(model.visibleEar == ear)
+    }
   }
 
-  @Test func aRequestThatArrivesAfterLaterIsTheOneShown() {
+  @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {
     let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
 
-    model.show(snapshot(of: [first, second]))
+    model.show(snapshot(in: .hidden))
 
-    #expect(model.shownRequest == second)
-    #expect(model.shownRequestPosition == 2)
-    #expect(model.nextRequest == first)
+    #expect(model.visibleEar == nil)
+
+    model.show(
+      Snapshot(
+        mode: .idle,
+        ear: Ear(tiles: [], overflowCount: 0, badge: nil),
+        preferences: preferences
+      )
+    )
+
+    #expect(model.visibleEar == nil)
   }
 
-  @Test func theRequestPutOffIsReachedWithTheNextOne() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-    model.show(snapshot(of: [first, second]))
-
-    model.showNextRequest()
-
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == second)
-  }
-
-  @Test func theFirstOfSeveralRequestsThatArriveAfterLaterIsShown() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-
-    model.show(snapshot(of: [first, second, third]))
-
-    #expect(model.shownRequest == second)
-  }
-
-  @Test func laterKeepsThePanelClosedUntilARequestArrives() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-
-    model.show(snapshot(of: [first]))
-
-    #expect(model.shownRequest == nil)
-  }
-
-  @Test func openingThePanelAgainShowsTheRequestItShowed() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first, second]))
-    model.showNextRequest()
-    model.putOff()
+  @Test func thePointerTheNextRequestAndLaterAreSentAsIntents() {
+    var sent: [Intent] = []
+    let model = NotchModel(canAnswer: { false }, send: { sent.append($0) })
 
     model.pointerEngaged()
-
-    #expect(model.shownRequest == second)
-  }
-
-  @Test func theFirstPendingRequestFollowsTheOneAnswered() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first, second, third]))
     model.showNextRequest()
+    model.putOff()
 
-    model.show(snapshot(of: [first, third]))
-
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == third)
+    #expect(sent == [.engagePointer, .showNextRequest, .putOffRequest])
   }
 
   @Test func anAnswerSendsTheOptionWhileAnswersAreNotPaused() {
     var sent: [Intent] = []
     let model = NotchModel(canAnswer: { true }, send: { sent.append($0) })
-    model.show(snapshot(of: [first]))
 
-    model.answer(first, with: allow)
+    model.answer(request, with: allow)
 
     #expect(sent == [.resolveRequest(requestIdentifier: "first", optionIdentifier: "allow")])
   }
@@ -108,66 +90,36 @@ struct NotchModelTests {
   @Test func anAnswerDuringThePauseSendsNothing() {
     var sent: [Intent] = []
     let model = NotchModel(canAnswer: { false }, send: { sent.append($0) })
-    model.show(snapshot(of: [first, second]))
 
-    model.answer(first, with: allow)
+    model.answer(request, with: allow)
 
     #expect(sent.isEmpty)
   }
 
-  @Test func thePauseStopsNeitherTheNextRequestNorLater() {
-    let model = NotchModel(canAnswer: { false }, send: { _ in })
-    model.show(snapshot(of: [first, second]))
-
-    model.showNextRequest()
-
-    #expect(model.shownRequest == second)
-
-    model.putOff()
-
-    #expect(model.shownRequest == nil)
+  private func snapshot(in mode: Mode) -> Snapshot {
+    Snapshot(mode: mode, ear: ear, preferences: preferences)
   }
 
-  private func snapshot(of requests: [PendingRequest]) -> Snapshot {
-    Snapshot(
-      ear: Ear(tiles: [], overflowCount: 0, badge: .needsYou),
-      requests: requests,
-      preferences: Preferences(
-        opensAtLogin: true,
-        screen: .builtIn,
-        hidesInFullScreen: true,
-        hidesUntilNeeded: false,
-        scheme: .system,
-        accent: .bloom,
-        playsNeedsYouSound: true,
-        playsFailedSound: true,
-        playsDoneSound: false,
-        playsHaptics: true,
-        commandShortcut: Shortcut(
-          key: "Space",
-          holdsCommand: false,
-          holdsControl: false,
-          holdsOption: true,
-          holdsShift: false
-        ),
-        checksForUpdates: false
-      )
-    )
-  }
-
-  private static func request(_ identifier: String) -> PendingRequest {
-    let color = TileColor(red: 0, green: 0, blue: 0)
-    return PendingRequest(
-      identifier: identifier,
-      agent: Tile(
-        identifier: identifier,
-        displayName: identifier,
-        initials: identifier,
-        background: color,
-        foreground: color
+  private var preferences: Preferences {
+    Preferences(
+      opensAtLogin: true,
+      screen: .builtIn,
+      hidesInFullScreen: true,
+      hidesUntilNeeded: false,
+      scheme: .system,
+      accent: .bloom,
+      playsNeedsYouSound: true,
+      playsFailedSound: true,
+      playsDoneSound: false,
+      playsHaptics: true,
+      commandShortcut: Shortcut(
+        key: "Space",
+        holdsCommand: false,
+        holdsControl: false,
+        holdsOption: true,
+        holdsShift: false
       ),
-      description: identifier,
-      options: []
+      checksForUpdates: false
     )
   }
 }

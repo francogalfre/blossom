@@ -19,7 +19,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
 
-An addition does not change the version. The status `requires_action`, `session/closed` and `$/cancel_request` were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request` and the `logo` of an agent were added within version `1`.
 
 ## Messages
 
@@ -50,7 +50,8 @@ An addition does not change the version. The status `requires_action`, `session/
         {
           "agentId": "aurora",
           "displayName": "Aurora Code",
-          "colors": { "background": "#d97757", "foreground": "#ffffff" }
+          "colors": { "background": "#d97757", "foreground": "#ffffff" },
+          "logo": { "catalog": "claude" }
         }
       ]
     }
@@ -59,6 +60,19 @@ An addition does not change the version. The status `requires_action`, `session/
 ```
 
 One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state.
+
+`logo` is optional and has two forms. It carries exactly one of them. What a logo is and which names exist is in [../design/logos.md](../design/logos.md).
+
+| Form | Meaning |
+|---|---|
+| `{ "catalog": "claude" }` | A logo Blossom ships, by its name: one lowercase word of letters and digits, 32 characters at most. A name the catalog does not have is not an error; the tile shows initials. |
+| `{ "path": "M12 2a10 10 0 1 0 0 20z" }` | A logo the adapter sends: path data for a 24 by 24 box, as SVG writes the `d` attribute of a path. |
+
+Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.
+
+A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read.
+
+The Agent Client Protocol has no logo for an agent. Its second version gives an `Icon` to resource links: a URI to an image, `https:` or `data:`, with a media type and sizes. Blossom does not reuse that shape, because it draws only a shape it was handed and never loads or decodes a file; see [../decisions/logos.md](../decisions/logos.md).
 
 ### session/started
 

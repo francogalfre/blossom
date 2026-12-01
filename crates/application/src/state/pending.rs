@@ -1,11 +1,13 @@
 use blossom_domain::agent::AgentIdentity;
 use blossom_domain::request::{PermissionOption, Request, RequestIdentifier, RequestKind};
+use blossom_domain::session::SessionIdentifier;
 
 use super::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingRequest {
     pub identifier: RequestIdentifier,
+    pub session_identifier: SessionIdentifier,
     pub agent: AgentIdentity,
     pub description: String,
     pub options: Vec<PermissionOption>,
@@ -20,22 +22,16 @@ impl PendingRequest {
             .collect()
     }
 
-    fn project(state: &NotchState, request: &Request) -> Option<Self> {
+    pub fn project(state: &NotchState, request: &Request) -> Option<Self> {
         let RequestKind::Permission(permission) = &request.kind else {
             return None;
         };
-        let session = state
-            .sessions
-            .iter()
-            .find(|session| session.identifier == request.session_identifier)?;
-        let agent = state
-            .agents
-            .iter()
-            .find(|agent| agent.identifier == session.agent_identifier)?;
+        let session = state.session(&request.session_identifier)?;
 
         Some(Self {
             identifier: request.identifier.clone(),
-            agent: agent.clone(),
+            session_identifier: session.identifier.clone(),
+            agent: state.agent_of(session)?.clone(),
             description: permission.description.clone(),
             options: permission.options.clone(),
         })

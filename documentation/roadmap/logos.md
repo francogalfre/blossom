@@ -27,11 +27,24 @@ Today an agent announces a name and two colors.
 - The mock announces one agent with a catalog logo, one with its own path and one with none.
 - Done when: the three cases reach Swift as a catalog name, a path and nothing; a reducer or translation test covers an invalid logo; [../architecture/protocol.md](../architecture/protocol.md) describes the field.
 
+Done. What the specification left open and was decided while building, each of them the owner's to change:
+
+- The Agent Client Protocol has no logo for an agent. Its second version has an `Icon` for resource links, a URI to an image, which [../decisions/logos.md](../decisions/logos.md) rules out, so the two forms above are Blossom's own.
+- The check lives in the domain, next to the check of a color, and infrastructure applies it. Path data must follow the grammar of an SVG path, not only its alphabet.
+- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, so that drawing it never meets a value that is not finite.
+- A catalog name is one lowercase word of letters and digits, 32 characters at most. A name of that form that the catalog does not have still reaches the app, which shows initials.
+- A `logo` in a form the host does not know is dropped like an invalid one, so a later form does not cost an older Blossom the agent. A `logo` with both forms at once is dropped too: the task gives two forms, and the adapter SDK does not let both be written.
+- The check does not look at where the shape is. Path data that draws outside the 24 by 24 box, or draws nothing, passes; what the tile does with it belongs to the task that draws it.
+- The mock gives its first agent the `claude` logo of the catalog, its second a mark of its own in dark on a light tile, and the others none, so `overflow.json` shows the three cases side by side.
+- The Claude Code adapter names the `claude` logo.
+
 ### The same field for plugins
 
 - Layers: protocol, plugin SDK, infrastructure.
 - The plugin manifest gains the same optional `logo`, with the same validation.
 - Done when: the plugin host returns the logo with the description, and [../architecture/plugins.md](../architecture/plugins.md) describes it. No interface work: plugins have no surface yet.
+
+Done. The check and the translation are the ones of an agent, shared in infrastructure, and a logo the host cannot use is dropped while the plugin stays. Tests cover the description built from a manifest; no test loads a WASM module, as before, so the path through Extism is read and not run.
 
 ### The catalog
 
@@ -53,4 +66,5 @@ Built, and waiting for the owner: whether marks whose owners ask for permission 
 
 - Layers: presentation, theme.
 - A tile with a logo draws the shape tinted with the agent's foreground color at 60% of the tile, and keeps its VoiceOver label. Without a logo it draws initials, as today.
+- Handed over by the first task: the shape is filled with the nonzero rule; whatever reads path data in the app reads everything the check of the core accepts; a shape that draws outside its box, or draws nothing, must not leave its tile or cover anything else; and [../troubleshooting.md](../troubleshooting.md) gains an entry for a tile that shows initials although its manifest has a logo.
 - Done when: with the mock, the ear shows a catalog logo, a sent logo and initials side by side, at 20 points; a dark logo on a light tile stays visible on the notch; no literal value appears outside the theme.

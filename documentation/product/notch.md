@@ -6,11 +6,11 @@ How Blossom behaves. This is the product specification. The rules that always ho
 
 | Mode | What the user sees | Status |
 |---|---|---|
-| `hidden` | Nothing, not even the ear. | specified, not built |
+| `hidden` | Nothing, not even the ear. | built for "Hide until something needs you"; a full screen app is not detected yet |
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
-| `live` | Ongoing activity of a session shown in the notch. | specified, not built |
-| `toast` | A short message that appears and leaves by itself. | specified, not built |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail specified, not built |
+| `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
+| `toast` | A short message that appears and leaves by itself. | decided by the core for a session that completes, fails or waits; not drawn |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail decided by the core, not drawn |
 | `command` | A command bar. | specified, not built |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -22,18 +22,30 @@ Every mode is specified below. Build what is written; where something is missing
 | idle | live | Exactly one session is working. With several, the ear keeps the stack. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
 | toast | idle or live | After four seconds. |
-| toast, needs you | request | At once. That toast does not leave; it becomes the request panel. |
+| any | request | A request arrives. At once and by itself: no toast comes first. Under peek or detail it waits until that one closes. |
 | idle or live | peek | The pointer rests on the ear. |
 | peek | detail | The user opens a session row. |
 | any | command | The global shortcut. |
 | any | hidden | The user turned on "Hide until something needs you", or a full screen app is in front and "Hide in full screen apps" is on. |
+
+The core applies this table: the mode is a projection of the notch state, see [../decisions/modes.md](../decisions/modes.md). A mode that is decided and not drawn yet shows the ear. A line marked *built choice* says what the core does where the table is silent; they are listed for the owner in [../roadmap/README.md](../roadmap/README.md) under "Decided while the owner was away".
+
+- **One mode at a time.** An open panel comes first, then hidden, then the first toast that waits, then live, then idle. *Built choice:* a toast waits while a panel is open and is shown when it closes.
+- **Toasts in order.** A session that completes, fails or starts to wait raises one. A status that is reported twice raises one toast. *Built choice:* a toast that stopped being true before its turn is dropped: its session left or changed status.
+- **A request.** It becomes the request panel at once, without a toast of its own: the panel opens by itself, as Requests says. The owner decided it, see [../decisions/opening.md](../decisions/opening.md). *Built choice:* a session that waits and also has a pending request raises no toast, so one thing is said once.
+- **A session that waits without a request.** It has no request to become, so its toast leaves like the others and the badge stays amber. *Built choice.*
+- **Live.** Exactly one session is working, whatever the others are. *Built choice:* a session that is done or failed next to it does not keep the stack. *Built choice:* a session with a pending request is not working: it needs you.
+- **Peek.** The pointer rests on the ear while the mode is idle or live. *Built choice:* with a request pending peek does not open: the pointer that reaches the ear opens the request panel, as Later says. Peek closes once the pointer is away, and when the last session leaves. *Built choice:* a request that arrives while peek or detail is open leaves it open, and its panel opens when that one closes.
+- **Detail.** Opening the row of a session shows its detail. *Built choice:* a session with a pending request shows that request instead. *Built choice:* detail closes once the pointer is away, like peek, and falls back to peek when its session leaves.
+- **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws what idle draws with nothing running, so a screen without a notch keeps its virtual notch.
+- **Command.** The core does not know this mode yet. It arrives with the command bar.
 
 ## Idle
 
 - **Nothing running.** The notch looks exactly like the hardware. On a Mac with a notch Blossom is invisible.
 - **Agents running.** One ear grows to the right of the notch. There is never an ear on the left.
 - **Tiles.** The ear shows one tile per agent that has at least one session, in the order the agents were announced. Three tiles at most; the rest collapse into `+N`.
-- **Tile content.** The agent's logo, as a one-color mark on its identity color. Without a logo, its initials. Logos are not part of the protocol yet, so every tile shows initials; phase 12 of the roadmap adds them.
+- **Tile content.** The agent's logo, as a one-color mark on its identity color. Without a logo, its initials. The manifest of an agent can carry a logo and it reaches the tile, which does not draw it yet: every tile still shows initials until phase 12 of the roadmap is finished.
 - **Badge.** One small badge shows the most urgent state among everything tracked: amber when an agent needs you, red when one failed, green when one is done. No badge when everything is simply working.
 - **Order of urgency.** Needs you, then failed, then done.
 
@@ -41,11 +53,11 @@ Built so far: the ear, its tiles, `+N`, the badge, and following the screen when
 
 ## Live
 
-One session is promoted into the ear: what the agent is doing and for how long. When the agent reports a measurable step, its progress replaces the clock.
+One session is promoted: the notch grows to both sides, inside the menu bar, with the agent on one side and what it is doing and for how long on the other. When the agent reports a measurable step, its progress replaces the clock.
 
 ## Toast
 
-The notch drops one message, holds it for four seconds and takes it back. It never takes focus. The toast for "needs you" says so and opens the request when the pointer reaches it.
+The notch drops one message, holds it for four seconds and takes it back. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice*, decided while the owner was away.
 
 ## Sessions
 
@@ -136,7 +148,7 @@ A pending request raises the badge to amber. The core answers a permission reque
 
 Built for permission requests. Its look is in [../design/panels.md](../design/panels.md). A line marked *built choice* says what the app does today where the owner has not decided; the questions are listed in [../roadmap/README.md](../roadmap/README.md).
 
-- **Opening.** It opens by itself when a request arrives, also when an earlier one was put off with later. It never takes the keyboard by itself. The toast is not built, so the panel opens directly.
+- **Opening.** It opens by itself when a request arrives, also when an earlier one was put off with later. It never takes the keyboard by itself. No toast comes first: see [../decisions/opening.md](../decisions/opening.md).
 - **One request at a time.** It shows the agent, what the agent wants to do in the agent's own words, and one button per option the agent offered. Requests keep the order they were raised in. The shown request stays until it stops being pending; then the first pending one is shown, and with none the panel closes.
 - **The new request is shown.** When a request arrives while the panel is closed, because nothing was pending or because another was put off with later, the panel opens on the request that just arrived. The one put off stays pending and `Tab` reaches it. A request that arrives while the panel is open does not replace the shown one.
 - **Several pending.** The caption says which request is shown, a row names the agent of the next one, and `Tab` or a click on that row shows it. *Built choice:* after the last comes the first.
@@ -144,6 +156,6 @@ Built for permission requests. Its look is in [../design/panels.md](../design/pa
 - **Armed keys.** Keys answer only after the pointer has stayed inside the panel for 400 ms, or at once after a click lands in it, and stop when the pointer leaves, as Focus says. Moving inside the panel neither arms sooner nor starts the wait again; leaving does, so crossing the panel arms nothing.
 - **A pause when the request changes.** When the shown request changes, neither a key nor a click answers for 500 ms. That covers a request that appears, when the panel opens or is opened again, the next request after an answer, and the one `Tab` shows. After the pause they answer again if the pointer is still inside; nothing has to be armed twice. `Tab`, `esc` and later are never paused: the pause protects answering, so a double press or a double click answers one request and not two. While another request follows, the panel keeps the keyboard during the pause, so the second press is dropped and does not land in the app in front. After the last request the panel closes and gives the keyboard back at once, as Focus says, so there the second press of a doubled key does reach the app in front.
 - **Clicks.** A click on a button answers once the pointer has moved inside the panel. A panel that opens or grows under a resting pointer takes no click until then, so a click that was on its way to the app below still reaches that app.
-- **Later.** `esc`, or a click on later, closes the panel. The request stays pending and the badge stays amber. The pointer entering the ear opens the panel again. *Built choice:* a click on the ear opens it too.
+- **Later.** `esc`, or a click on later, closes the panel. The request stays pending and the badge stays amber. The pointer entering the ear opens the panel again, on the request it showed. *Built choice:* a click on the ear opens it too.
 - **Long text.** The description wraps. *Built choice:* past a fixed height it scrolls inside its block, so the buttons stay in place. *Built choice:* it is drawn without the ligatures of the code font, so no two characters the agent sent are merged into one.
 - **Rows of options.** Up to three options share one row when their whole labels fit in it. With more than three, or when three do not fit, there are two rows: the options that allow in the first and the options that reject in the second, each in the order the agent offered them, each with its whole label and its keycap. Four options are two rows of two. *Built choice:* a row is never split again, so when its options still do not fit, which takes more than three that allow or more than three that reject, or labels longer than those of the design, its widest labels are truncated.

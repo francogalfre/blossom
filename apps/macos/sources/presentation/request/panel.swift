@@ -4,6 +4,7 @@ import SwiftUI
 struct RequestPanelView: View {
   let model: NotchModel
   let request: PendingRequest
+  let nextAgent: Tile?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -19,8 +20,8 @@ struct RequestPanelView: View {
       }
       .padding(.top, ThemeSpacing.panelTop)
       .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
-      if let nextRequest = model.nextRequest {
-        RequestWaitingView(agent: nextRequest.agent) {
+      if let nextAgent {
+        RequestWaitingView(agent: nextAgent) {
           model.showNextRequest()
         }
         .transition(transition)
@@ -28,7 +29,7 @@ struct RequestPanelView: View {
       RequestFooterView {
         model.putOff()
       }
-      .crossFading(at: model.nextRequest != nil, with: transition, reduceMotion: reduceMotion)
+      .crossFading(at: nextAgent != nil, with: transition, reduceMotion: reduceMotion)
     }
   }
 }

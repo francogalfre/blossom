@@ -1,0 +1,23 @@
+use blossom_domain::agent::AgentIdentity;
+
+use crate::state::{NotchState, ToastIdentifier, ToastKind};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownToast {
+    pub identifier: ToastIdentifier,
+    pub agent: AgentIdentity,
+    pub kind: ToastKind,
+}
+
+impl ShownToast {
+    pub fn first(state: &NotchState) -> Option<Self> {
+        let toast = state.toasts.first()?;
+        let session = state.session(&toast.session_identifier)?;
+
+        Some(Self {
+            identifier: toast.identifier,
+            agent: state.agent_of(session)?.clone(),
+            kind: toast.kind,
+        })
+    }
+}
