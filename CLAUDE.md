@@ -71,7 +71,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 
 ## Commands
 
-Everything runs through `bun run` scripts that call `turbo`. Never use npm, npx, pnpm or yarn.
+Everything runs through `bun run` scripts. They call `turbo`, except the two that start and list plugins. Never use npm, npx, pnpm or yarn.
 
 | Command | What it does |
 |---|---|
@@ -82,6 +82,8 @@ Everything runs through `bun run` scripts that call `turbo`. Never use npm, npx,
 | `bun run format` | rustfmt, oxfmt and swift-format |
 | `bun run test` | Rust, Swift and adapter tests |
 | `bun run dev` | Runs the app with the mock adapter |
+| `bun run plugin <name>` | Starts a plugin in `plugins/<name>` from `sdks/template` |
+| `bun run index` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests |
 
 Tooling behind `lint`:
 
