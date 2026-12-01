@@ -16,7 +16,7 @@ It asks to read files under two paths, and nothing else:
 - `~/.claude/projects`
 - `~/.config/claude/projects`
 
-Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. The plugin is off until you turn on its files in the Plugins pane of settings.
+Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. A folder or a file whose name starts with a dot is never listed into or read. The plugin is off until you turn on its files in the Plugins pane of settings.
 
 Each line of a log is one JSON object. The plugin keeps only the lines that carry `message.usage`, and of each only:
 
@@ -29,7 +29,7 @@ It never keeps or shows what was said: no prompt, no answer, no tool, no path bu
 
 **Which day.** A plugin has no clock. The day is the day, in UTC, of the log written last, so it is today while you use Claude Code today; on a day you have not used it, it is the last day you did, and the indicator says which day it is. A line counts for that day when its `timestamp` starts with it.
 
-**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written on that day, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line of an earlier day; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
+**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written on that day, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line of an earlier day; at most 8 MiB, 400 windows and 100 000 lines that could hold a record in one look, a line shorter than that being skipped unread, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
 
 ## Not verified with real logs
 

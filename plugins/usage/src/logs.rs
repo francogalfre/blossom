@@ -43,7 +43,7 @@ impl Logs {
         let projects = files::entries(root)?;
         let mut waiting: VecDeque<(String, String, usize)> = projects
             .into_iter()
-            .filter(|entry| entry.kind == EntryKind::Folder)
+            .filter(|entry| entry.kind == EntryKind::Folder && !is_hidden(&entry.name))
             .map(|entry| (format!("{root}/{}", entry.name), entry.name, 0))
             .collect();
         while let Some((folder, project, depth)) = waiting.pop_front() {
@@ -56,7 +56,7 @@ impl Logs {
                 self.is_partial = true;
                 continue;
             };
-            for entry in entries {
+            for entry in entries.into_iter().filter(|entry| !is_hidden(&entry.name)) {
                 let path = format!("{folder}/{}", entry.name);
                 match entry.kind {
                     EntryKind::File if entry.name.ends_with(LOG_EXTENSION) => self.logs.push(Log {
@@ -78,4 +78,8 @@ impl Logs {
         }
         Ok(())
     }
+}
+
+fn is_hidden(name: &str) -> bool {
+    name.starts_with('.')
 }

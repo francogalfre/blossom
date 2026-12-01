@@ -231,6 +231,41 @@ fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
 }
 
 #[test]
+fn logs_of_short_lines_built_to_spend_the_call_are_read_in_part() {
+    let short = "\"usage\"\"timestamp\":\"2026-12-01\n".repeat(4 * 1024 * 1024 / 31);
+    let mut home = Home::new("usage-short");
+    for index in 0..2 {
+        let mut log = line("2026-12-01T09:00:00.000Z", "msg_short", "/a/short", 1);
+        log.extend(short.as_bytes());
+        home = home.log(
+            &format!(".claude/projects/{BLOSSOM}/{index}.jsonl"),
+            &log,
+            0,
+        );
+    }
+
+    let value = value(&home.path(), &granted());
+    assert!(value.ends_with("+ on Dec 1"), "{value}");
+}
+
+#[test]
+fn a_hidden_folder_or_log_is_never_read() {
+    let home = Home::new("usage-hidden")
+        .log(
+            &format!(".claude/projects/.{BLOSSOM}/0a1b2c3d.jsonl"),
+            &line("2026-12-01T09:00:00.000Z", "msg_hidden", "/a/hidden", 7),
+            0,
+        )
+        .log(
+            &format!(".claude/projects/{BLOSSOM}/.hidden.jsonl"),
+            &line("2026-12-01T09:00:00.000Z", "msg_dot", "/a/dot", 7),
+            0,
+        );
+
+    assert_eq!(value(&home.path(), &granted()), "No logs");
+}
+
+#[test]
 fn a_line_near_the_start_of_a_log_a_little_longer_than_a_window_counts_once() {
     let filler = format!(
         "{{\"type\":\"user\",\"timestamp\":\"2026-12-01T08:00:00.000Z\",\"message\":{{\"content\":\"{}\"}}}}\n",
