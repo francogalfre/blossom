@@ -1,0 +1,47 @@
+import type {
+  Host,
+  PermissionOutcome,
+  PermissionRequest,
+  SessionStarted,
+  SessionStatus,
+} from "@blossom/adapter";
+
+interface RaisedRequest {
+  request: PermissionRequest;
+  withdrawal: AbortSignal | undefined;
+  answer: (outcome: PermissionOutcome) => void;
+}
+
+export class RecordingHost implements Host {
+  readonly calls: string[] = [];
+  readonly raised: RaisedRequest[] = [];
+
+  startSession(session: SessionStarted): void {
+    this.calls.push(`started ${session.sessionId} ${session.agentId}`);
+  }
+
+  updateSession(sessionIdentifier: string, status: SessionStatus): void {
+    this.calls.push(`${status} ${sessionIdentifier}`);
+  }
+
+  closeSession(sessionIdentifier: string): void {
+    this.calls.push(`closed ${sessionIdentifier}`);
+  }
+
+  requestPermission(
+    request: PermissionRequest,
+    withdrawal?: AbortSignal,
+  ): Promise<PermissionOutcome> {
+    return new Promise((answer) => {
+      this.raised.push({ request, withdrawal, answer });
+    });
+  }
+
+  answer(position: number, outcome: PermissionOutcome): void {
+    this.raised[position]?.answer(outcome);
+  }
+
+  withdrawn(): boolean[] {
+    return this.raised.map((raised) => raised.withdrawal?.aborted === true);
+  }
+}

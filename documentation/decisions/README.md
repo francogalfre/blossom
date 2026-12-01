@@ -15,6 +15,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [native.md](native.md) | The macOS app is fully native and holds no business rules. |
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
+| [socket.md](socket.md) | Claude Code hooks reach the adapter over a socket in the user's folder. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |

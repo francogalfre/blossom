@@ -25,7 +25,7 @@ To run the app with the Claude Code adapter instead of the mock, build and then,
 BLOSSOM_CONFIGURATION=adapters/claude/configuration.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
-A session shows up when it is started with the hooks of the adapter: `claude --settings <absolute path to adapters/claude/settings.json>`. Installing the hooks for every session is not documented yet.
+A session shows up when it is started with the hooks of the adapter: `claude --settings <absolute path to adapters/claude/settings.json>`. Installing the hooks for every session, and removing them, is in [`../adapters/claude/README.md`](../adapters/claude/README.md).
 
 ## The loop
 
