@@ -107,8 +107,8 @@ impl CommandBar {
 
     fn blossom(state: &NotchState) -> Vec<Candidate> {
         let menu = Menu::project(state);
-        let finished_count = Some(menu.finished_count).filter(|count| *count > 0);
-        let dismissal = finished_count.map(|count| {
+        let dismissible_count = Some(menu.dismissible_count).filter(|count| *count > 0);
+        let dismissal = dismissible_count.map(|count| {
             Candidate::of_blossom(
                 "dismiss finished sessions",
                 Command::DismissFinishedSessions,
