@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { allow, type HookDecision } from "../source/hook/decision.ts";
 import type { HookEvent } from "../source/hook/event.ts";
-import { listenForHooks } from "../source/hook/server.ts";
+import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
@@ -40,7 +40,11 @@ class Scene {
   #stopListening: (() => void) | undefined;
 
   async listen(listener: Listener, millisecondsAHookIsHeld = longerThanAnyTest): Promise<void> {
-    this.#stopListening = await listenForHooks(listener, this.socketPath, millisecondsAHookIsHeld);
+    this.#stopListening = await listenForClaudeCodeHooks(
+      listener,
+      this.socketPath,
+      millisecondsAHookIsHeld,
+    );
   }
 
   post(

@@ -1,4 +1,4 @@
-import { isRecord } from "./record.ts";
+import { isRecord } from "@blossom/adapter";
 
 export interface SuggestedRule {
   rules: ToolRule[];

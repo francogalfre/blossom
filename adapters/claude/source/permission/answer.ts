@@ -1,6 +1,5 @@
-import type { PermissionOption } from "@blossom/adapter";
+import { isRecord, type PermissionOption } from "@blossom/adapter";
 import { allow, allowForTheSession, deny, type HookDecision } from "../hook/decision.ts";
-import { isRecord } from "../hook/record.ts";
 import type { SuggestedRule } from "../hook/rule.ts";
 
 const allowOnce: PermissionOption = { optionId: "allow", name: "Allow", kind: "allow_once" };

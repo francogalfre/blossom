@@ -1,5 +1,5 @@
+import { isRecord } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
-import { isRecord } from "./record.ts";
 import { readSuggestedRule } from "./rule.ts";
 
 interface HookPayload {
