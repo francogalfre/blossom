@@ -5,7 +5,7 @@ use wasmparser::{
     ValidPayload, Validator, ValidatorResources, WasmFeatures,
 };
 
-use super::text::flattened;
+use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 
 const BINARY_MAGIC: &[u8] = b"\0asm";
 const MAXIMUM_TYPE_COUNT: u32 = 1_024;
@@ -23,7 +23,6 @@ const MAXIMUM_TABLE_COUNT: u32 = 4;
 const MAXIMUM_SEGMENT_COUNT: u32 = 1_024;
 const MAXIMUM_GLOBAL_COUNT: u32 = 1_024;
 const MAXIMUM_EXPORT_COUNT: u32 = 1_024;
-const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const STARTING_EXPORTS: [&str; 4] = ["_start", "_initialize", "__wasm_call_ctors", "hs_init"];
 
 #[derive(Default)]

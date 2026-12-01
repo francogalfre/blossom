@@ -1,6 +1,7 @@
 use icu_properties::CodePointMapData;
 use icu_properties::props::{GeneralCategory, GeneralCategoryGroup};
 
+pub(super) const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const MAXIMUM_STACKED_MARKS: usize = 4;
 const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
