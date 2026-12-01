@@ -146,6 +146,10 @@ final class Composition {
     }
   }
 
+  func openSettings() {
+    settingsWindow.open()
+  }
+
   private func follow(_ preferences: Preferences) {
     let previousScreen = self.preferences?.screen
     self.preferences = preferences

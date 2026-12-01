@@ -4,7 +4,7 @@
 
 ## Context
 
-Blossom has no Dock icon and no menu bar item, so its main menu shows only while the settings window is open. Its key equivalents still reach it whenever one of its windows has the keyboard, and the notch panel has it while the pointer armed it, see [keys.md](keys.md). The user is then in another app, with the pointer resting on a request. A `⌘Q` meant for that app would quit Blossom, and with it every adapter and every pending request.
+Blossom has no Dock icon and no menu bar item, so its main menu shows only while the settings window is open. That window opens from the context menu of the ear, and also when Blossom is opened again while it runs. Its key equivalents still reach it whenever one of its windows has the keyboard, and the notch panel has it while the pointer armed it, see [keys.md](keys.md). The user is then in another app, with the pointer resting on a request. A `⌘Q` meant for that app would quit Blossom, and with it every adapter and every pending request.
 
 ## Decision
 

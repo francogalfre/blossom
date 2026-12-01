@@ -155,7 +155,7 @@ A command bar opened with a global shortcut, `⌥ Space` by default. It is the o
 
 ## Context menu
 
-Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open.
+Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open. Opening Blossom again while it runs, from Spotlight, Launchpad or Finder, opens the settings window: it is the way in when there is no ear to click.
 
 Built. Its look is in [../design/notch.md](../design/notch.md).
 
@@ -167,7 +167,7 @@ Built. Its look is in [../design/notch.md](../design/notch.md).
 - **Quit Blossom.** Quits. *Built choice:* by a click or with `↩` on the selected item only. The design draws `⌘Q` next to it, and the owner decided that `⌘Q` does not quit while the notch has the keyboard, so the key is neither drawn nor answered here.
 - **Keys.** The right click is a click, so the keys of the menu answer at once when it lands on peek, and after the dwell when it lands on the bare ear. `↓` and `↑` move a selection through the items that can be chosen and stop at the ends, `↩` chooses, `esc` closes. *Built choice:* nothing is selected until an arrow is pressed, and the first arrow, whichever it is, selects the first item: return never quits unless the selection was moved down to "Quit Blossom". *Built choice:* the selected item takes the raised fill and the accent border, like the selected row of peek; the item under the pointer takes the fill alone. *Built choice:* which item is selected is state of the view, unlike the selection of peek: the items are fixed and two of them act on the app, not on the notch.
 - **Width.** *Built choice:* 240, the least that shows "Hide until something needs you" whole with its check; the design says at least 220. Beside a notch so wide that 240 would not fit in the window Blossom draws in, it is as wide as fits.
-- **Hiding from the menu.** Once "Hide until something needs you" is on, the ear is gone and with it the menu, until a session needs you or fails; before that, only `⌘,` in the settings window turns it off. The owner may want a way back.
+- **Hiding from the menu.** Once "Hide until something needs you" is on, the ear is gone and with it the menu, until a session needs you or fails. The way back is the settings window, whose General pane has the same switch: opening Blossom again while it runs brings that window up.
 - **A request under the menu.** One that arrives while the menu is open waits, and its panel opens by itself when the menu closes, without the keys the menu had: the pointer has to click, or leave and come back.
 
 The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
