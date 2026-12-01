@@ -76,7 +76,13 @@ struct CatalogEntryView: View {
         asked("Network, to these hosts", entry.network, sends: entry.sends)
       }
       ForEach(entry.tokens, id: \.self) { host in
-        note("Uses a token for \(host) that you keep in the Keychain")
+        if entry.sendsWithToken.contains(host) {
+          note(
+            "Uses a token for \(host) that you keep in the Keychain, and sends data to it with that token"
+          )
+        } else {
+          note("Uses a token for \(host) that you keep in the Keychain")
+        }
       }
       if !entry.files.isEmpty {
         asked("Files, to read these paths", entry.files, sends: [])
@@ -96,8 +102,9 @@ struct CatalogEntryView: View {
       if canSendWhatItReads {
         note("With both, \(name) can send what it reads to these hosts.")
       }
-      if case .replaces(let moreNetwork, let moreSends, let moreFiles, let moreFolders) =
-        entry.standing
+      if case .replaces(
+        let moreNetwork, let moreSends, let moreFiles, let moreFolders, let moreTokens,
+        let moreSendsWithToken) = entry.standing
       {
         note("Replacing it turns it off and takes back what you granted.")
         if !(moreNetwork + moreFiles + moreFolders).isEmpty {
@@ -105,6 +112,12 @@ struct CatalogEntryView: View {
         }
         ForEach(moreSends, id: \.self) { host in
           note("This version also sends data to \(host)")
+        }
+        ForEach(moreTokens, id: \.self) { host in
+          note("This version also uses a token for \(host)")
+        }
+        ForEach(moreSendsWithToken, id: \.self) { host in
+          note("This version also sends data to \(host) with its token")
         }
       }
       HStack(spacing: ThemeSpacing.link) {

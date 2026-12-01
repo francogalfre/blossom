@@ -184,6 +184,12 @@
     "This version also sends data to %@" : {
       "extractionState" : "manual"
     },
+    "This version also sends data to %@ with its token" : {
+      "extractionState" : "manual"
+    },
+    "This version also uses a token for %@" : {
+      "extractionState" : "manual"
+    },
     "Token for %@" : {
       "extractionState" : "manual"
     },
@@ -194,6 +200,9 @@
       "extractionState" : "manual"
     },
     "Uses a token for %@ that you keep in the Keychain" : {
+      "extractionState" : "manual"
+    },
+    "Uses a token for %@ that you keep in the Keychain, and sends data to it with that token" : {
       "extractionState" : "manual"
     },
     "With sending with its token on, %@ can do on these hosts everything its token allows, including changing or deleting data, and it reads whatever they answer. Turn it on only if you trust this plugin, and use a read-only token." : {

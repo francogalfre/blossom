@@ -28,6 +28,19 @@ impl Standing {
                 hosts: beyond(&entry.asks.hosts, asks.map(|asks| &asks.hosts)),
                 sends: beyond(&entry.asks.sends, asks.map(|asks| &asks.sends)),
                 paths: beyond(&entry.asks.paths, asks.map(|asks| &asks.paths)),
+                sends_with_credential: beyond(
+                    &entry.asks.sends_with_credential,
+                    asks.map(|asks| &asks.sends_with_credential),
+                ),
+                credentials: entry
+                    .credentials
+                    .iter()
+                    .filter(|credential| {
+                        installed
+                            .is_none_or(|description| !description.credentials.contains(credential))
+                    })
+                    .map(|credential| (credential.host.clone(), credential.kind))
+                    .collect(),
                 ..Access::default()
             },
             more_folders: entry

@@ -201,6 +201,7 @@ struct PluginsPaneTests {
       network: ["www.githubstatus.com"],
       sends: [],
       tokens: [],
+      sendsWithToken: [],
       files: [],
       folders: [],
       settings: [],
