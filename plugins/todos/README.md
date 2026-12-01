@@ -5,7 +5,7 @@ A Blossom plugin that counts the `TODO` and `FIXME` marks in a folder you choose
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Todos` and how many marks it found, with `+` when it stopped at one of its limits; or why it cannot look: `Not granted`, `No folder`, `Too many files`, `Unreadable` |
-| Panel | How many marks in how many files, and the first 20 marks, each with its file, its line and the text of that line |
+| Panel | How many marks in how many text files, and the first 20 marks, the files of a folder before its subfolders, each with its file, its line and the text of that line |
 
 It has no command: the panel looks again each time it opens, and the indicator each time peek asks for it.
 
@@ -24,10 +24,10 @@ It lists that folder and the folders under it, and reads the text files it finds
 
 It leaves out:
 
-- folders whose name starts with a dot, such as `.git`, and the folders of dependencies and builds: `node_modules`, `target`, `build`, `dist`, `out`, `vendor`, `Pods`, `DerivedData`, `coverage`, `venv` and `__pycache__`;
+- files and folders whose name starts with a dot, such as `.env` and `.git`, and the folders of dependencies and builds: `node_modules`, `target`, `build`, `dist`, `out`, `vendor`, `Pods`, `DerivedData`, `coverage`, `venv` and `__pycache__`;
 - links, which it never follows inside the folder, and files that are not UTF-8 text.
 
-It stops at its limits, so one look stays well inside the two seconds a call has: 1 000 folders, 2 000 files, 8 MiB in all, 256 KiB for one file, and 12 folders deep. A file past 256 KiB is skipped and the count gets its `+`. On this repository, which it reads whole within those limits, one look took under 0.2 seconds in a test build of the host.
+It stops at its limits, so one look stays well inside the two seconds a call has: 1 000 folders, 2 000 files opened, 8 MiB opened in all, text or not, 256 KiB for one file, and 12 folders deep. A file past 256 KiB is skipped and the count gets its `+`. On this repository, which it reads whole within those limits, one look took under 0.2 seconds in a test build of the host.
 
 A file name and the text of a line are shown with letters, digits and ASCII punctuation only, so a file written to hide or reorder text cannot reach the notch.
 

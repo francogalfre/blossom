@@ -29,7 +29,8 @@ pub(crate) struct Scan {
     pub(crate) files_read: usize,
     pub(crate) is_partial: bool,
     folders_listed: usize,
-    bytes_read: u64,
+    files_opened: usize,
+    bytes_opened: u64,
 }
 
 impl Scan {
@@ -38,7 +39,7 @@ impl Scan {
         let mut waiting = vec![(String::new(), 0)];
         let mut is_root = true;
         while let Some((folder, depth)) = waiting.pop() {
-            if scan.folders_listed == MAXIMUM_FOLDERS {
+            if scan.folders_listed == MAXIMUM_FOLDERS || scan.is_spent() {
                 scan.is_partial = true;
                 break;
             }
@@ -57,6 +58,7 @@ impl Scan {
                 let path = joined(&folder, &entry.name);
                 match entry.kind {
                     EntryKind::Folder if is_ignored(&entry.name) => {}
+                    EntryKind::File if is_hidden(&entry.name) => {}
                     EntryKind::Folder if depth == MAXIMUM_DEPTH => scan.is_partial = true,
                     EntryKind::Folder => folders.push((path, depth + 1)),
                     EntryKind::File => scan.read(root, &path, entry.size),
@@ -68,19 +70,21 @@ impl Scan {
         Ok(scan)
     }
 
+    fn is_spent(&self) -> bool {
+        self.files_opened == MAXIMUM_FILES || self.bytes_opened >= MAXIMUM_BYTES
+    }
+
     fn read(&mut self, root: &str, path: &str, size: u64) {
-        let is_past_a_limit = size > MAXIMUM_FILE_SIZE
-            || self.files_read == MAXIMUM_FILES
-            || self.bytes_read + size > MAXIMUM_BYTES;
-        if is_past_a_limit {
+        if size > MAXIMUM_FILE_SIZE || self.is_spent() || self.bytes_opened + size > MAXIMUM_BYTES {
             self.is_partial = true;
             return;
         }
-        self.files_read += 1;
+        self.files_opened += 1;
+        self.bytes_opened += size;
         let Ok(text) = files::read_text(&joined(root, path)) else {
             return;
         };
-        self.bytes_read += text.len() as u64;
+        self.files_read += 1;
         for (index, line) in text.lines().enumerate() {
             if is_marked(line) {
                 self.count += 1;
@@ -93,7 +97,11 @@ impl Scan {
 }
 
 fn is_ignored(name: &str) -> bool {
-    name.starts_with('.') || IGNORED_FOLDERS.contains(&name)
+    is_hidden(name) || IGNORED_FOLDERS.contains(&name)
+}
+
+fn is_hidden(name: &str) -> bool {
+    name.starts_with('.')
 }
 
 fn joined(first: &str, second: &str) -> String {
