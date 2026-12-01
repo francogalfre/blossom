@@ -146,8 +146,8 @@ fn partial_mark(count: &Count) -> &'static str {
 fn shortened(count: u64) -> String {
     let scaled = |divisor: f64, unit: &str| format!("{:.1}{unit}", count as f64 / divisor);
     match count {
-        1_000_000_000.. => scaled(1_000_000_000.0, "B"),
-        1_000_000.. => scaled(1_000_000.0, "M"),
+        999_950_000.. => scaled(1_000_000_000.0, "B"),
+        999_950.. => scaled(1_000_000.0, "M"),
         1_000.. => scaled(1_000.0, "k"),
         _ => count.to_string(),
     }

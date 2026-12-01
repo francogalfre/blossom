@@ -45,16 +45,18 @@ impl Count {
         let mut carried = String::new();
         loop {
             let from = end.saturating_sub(WINDOW);
-            if self.reads == MAXIMUM_READS || self.bytes_read + (end - from) > MAXIMUM_BYTES {
+            let read = WINDOW.min(log.size - from);
+            if self.reads == MAXIMUM_READS || self.bytes_read + read > MAXIMUM_BYTES {
                 self.is_partial = true;
                 return;
             }
             self.reads += 1;
-            self.bytes_read += end - from;
+            self.bytes_read += read;
             let Ok(mut text) = files::read_window(&log.path, from) else {
                 self.is_partial = true;
                 return;
             };
+            text.truncate(boundary(&text, (end - from) as usize));
             text.push_str(&carried);
             let first_whole_line = match from {
                 0 => 0,
@@ -92,13 +94,28 @@ impl Count {
             return;
         }
         self.total.add(tokens);
-        let project = record.project().unwrap_or(folder).to_owned();
+        let project = record
+            .project()
+            .or_else(|| folder.rsplit('-').find(|part| !part.is_empty()))
+            .unwrap_or(folder)
+            .to_owned();
         let used = self.projects.entry(project).or_default();
         *used = used.saturating_add(tokens.total());
     }
 }
 
 fn date(line: &str) -> Option<&str> {
-    let start = line.find(TIMESTAMP_FIELD)? + TIMESTAMP_FIELD.len();
-    line.get(start..start + DATE_LENGTH)
+    let start = line.rfind(TIMESTAMP_FIELD)? + TIMESTAMP_FIELD.len();
+    let date = line.get(start..start + DATE_LENGTH)?;
+    let is_a_date = date
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || byte == b'-');
+    is_a_date.then_some(date)
+}
+
+fn boundary(text: &str, length: usize) -> usize {
+    (0..=length.min(text.len()))
+        .rev()
+        .find(|index| text.is_char_boundary(*index))
+        .unwrap_or(0)
 }

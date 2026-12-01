@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use blossom_plugin::{EntryKind, Refusal, files};
 
 pub(crate) const ROOTS: [&str; 2] = ["~/.claude/projects", "~/.config/claude/projects"];
@@ -39,13 +41,12 @@ impl Logs {
 
     fn walk(&mut self, root: &str) -> Result<(), Refusal> {
         let projects = files::entries(root)?;
-        let mut waiting: Vec<(String, String, usize)> = projects
+        let mut waiting: VecDeque<(String, String, usize)> = projects
             .into_iter()
-            .rev()
             .filter(|entry| entry.kind == EntryKind::Folder)
             .map(|entry| (format!("{root}/{}", entry.name), entry.name, 0))
             .collect();
-        while let Some((folder, project, depth)) = waiting.pop() {
+        while let Some((folder, project, depth)) = waiting.pop_front() {
             if self.folders_listed == MAXIMUM_FOLDERS {
                 self.is_partial = true;
                 return Ok(());
@@ -55,7 +56,7 @@ impl Logs {
                 self.is_partial = true;
                 continue;
             };
-            for entry in entries.into_iter().rev() {
+            for entry in entries {
                 let path = format!("{folder}/{}", entry.name);
                 match entry.kind {
                     EntryKind::File if entry.name.ends_with(LOG_EXTENSION) => self.logs.push(Log {
@@ -65,7 +66,7 @@ impl Logs {
                         modified_seconds: entry.modified_seconds,
                     }),
                     EntryKind::Folder if depth < MAXIMUM_DEPTH => {
-                        waiting.push((path, project.clone(), depth + 1));
+                        waiting.push_back((path, project.clone(), depth + 1));
                     }
                     _ => {}
                 }
