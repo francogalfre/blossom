@@ -148,7 +148,10 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      webAddress: nil
+      webAddress: nil,
+      context: [],
+      steps: [],
+      output: []
     )
 
     model.show(snapshot(in: .panel(panel: .detail(detail: detail))))
@@ -165,7 +168,10 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      webAddress: nil
+      webAddress: nil,
+      context: [],
+      steps: [],
+      output: []
     )
 
     model.showSessions()
@@ -188,7 +194,10 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("second", isSelected: false),
       canBeDismissed: true,
-      webAddress: nil
+      webAddress: nil,
+      context: [],
+      steps: [],
+      output: []
     )
 
     model.dismiss(detail)
@@ -209,7 +218,10 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("run", isSelected: false),
       canBeDismissed: false,
-      webAddress: "https://example.com/nimbus/run"
+      webAddress: "https://example.com/nimbus/run",
+      context: [],
+      steps: [],
+      output: []
     )
 
     model.openInBrowser(detail) { opened.append($0) }
@@ -512,6 +524,7 @@ struct NotchModelTests {
       reason: nil,
       sinceEpochMilliseconds: 0,
       progress: nil,
+      subagents: nil,
       stages: [],
       stage: nil,
       isSelected: isSelected

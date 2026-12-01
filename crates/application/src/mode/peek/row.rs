@@ -14,6 +14,7 @@ pub struct SessionRow {
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
     pub progress: Option<Progress>,
+    pub subagents: Option<u32>,
     pub stages: Vec<Stage>,
     pub stage: Option<CurrentStage>,
     pub is_selected: bool,
@@ -45,6 +46,8 @@ impl SessionRow {
                 .as_ref()
                 .and_then(|activity| activity.progress)
                 .filter(|_| priority == Priority::Routine),
+            subagents: Some(session.running_subagents)
+                .filter(|running| *running > 0 && priority == Priority::Routine),
             stages: session.stages.clone(),
             stage: match priority {
                 Priority::Failed => CurrentStage::stopped(session),

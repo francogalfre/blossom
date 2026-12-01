@@ -1,5 +1,5 @@
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::SessionIdentifier;
+use blossom_domain::session::{Output, SessionIdentifier, SessionStatus, Step};
 
 use crate::adapter::changes;
 use crate::command::{Command, CommandSearch};
@@ -138,6 +138,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             let session = state.known_session_mut(&session_identifier);
             let has_changed = session.is_some_and(|session| {
                 let has_changed = session.status != status;
+                if status == SessionStatus::Working && session.status.is_finished() {
+                    session.steps.clear();
+                    session.output = Output::default();
+                }
                 session.status = status;
                 session.reason = reason;
                 if has_changed {
@@ -188,6 +192,40 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .find(|session| session.identifier == session_identifier)
             {
                 session.stages = stages;
+            }
+        }
+        Event::SubagentsCounted {
+            session_identifier,
+            running,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.running_subagents = running;
+            }
+        }
+        Event::SessionContextChanged {
+            session_identifier,
+            context,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.context = context;
+            }
+        }
+        Event::SessionPlanned {
+            session_identifier,
+            entries,
+            at,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.steps = Step::planned(&session.steps, entries, at);
+            }
+        }
+        Event::SessionPrinted {
+            session_identifier,
+            text,
+            is_cut,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.output.print(&text, is_cut);
             }
         }
         Event::SessionClosed(session_identifier) => {
@@ -644,7 +682,7 @@ mod tests {
         PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
         Request, RequestIdentifier, RequestKind,
     };
-    use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
@@ -1397,6 +1435,10 @@ mod tests {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
         }
     }
 

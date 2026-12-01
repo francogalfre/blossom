@@ -19,7 +19,7 @@ use blossom_application::signal::Signal;
 use blossom_application::state::{NotchState, PanelForm};
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::RequestIdentifier;
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::ExtismPluginHost;
@@ -324,5 +324,9 @@ fn session() -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        context: Vec::new(),
+        running_subagents: 0,
+        steps: Vec::new(),
+        output: Output::default(),
     }
 }

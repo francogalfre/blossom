@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{SessionProgress, SessionStatus, Stage};
+use super::{PlanEntry, SessionProgress, SessionStatus, Stage};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "sessionUpdate", rename_all = "snake_case")]
@@ -24,5 +24,17 @@ pub enum SessionChange {
     },
     StagesUpdate {
         stages: Vec<Stage>,
+    },
+    SubagentsUpdate {
+        running: u32,
+    },
+    ContextUpdate {
+        context: Vec<String>,
+    },
+    Plan {
+        entries: Vec<PlanEntry>,
+    },
+    OutputUpdate {
+        text: String,
     },
 }

@@ -41,6 +41,14 @@ export class RecordingHost implements Host {
     this.calls.push(`stages ${sessionIdentifier} ${stages.map((stage) => stage.status).join(" ")}`);
   }
 
+  reportSubagents(): void {}
+
+  reportContext(): void {}
+
+  reportPlan(): void {}
+
+  reportOutput(): void {}
+
   closeSession(sessionIdentifier: string): void {
     this.calls.push(`closed ${sessionIdentifier}`);
   }
