@@ -17,6 +17,10 @@ enum ThemeWindowColors {
     dark: Color(hexadecimal: 0xF5F5F7),
     light: Color(hexadecimal: 0x1B1B1D)
   )
+  static let textSecondary = AdaptiveColor(
+    dark: Color(hexadecimal: 0xA1A1A6),
+    light: Color(hexadecimal: 0x63636A)
+  )
   static let textTertiary = AdaptiveColor(
     dark: Color(hexadecimal: 0x7D7D85),
     light: Color(hexadecimal: 0x6F6F76)
@@ -49,6 +53,10 @@ enum ThemeWindowColors {
   static let segmentedSelection = AdaptiveColor(
     dark: Color.white.opacity(0.16),
     light: Color.white
+  )
+  static let keycapBorder = AdaptiveColor(
+    dark: Color.white.opacity(0.18),
+    light: Color.black.opacity(0.18)
   )
   static let controlFill = AdaptiveColor(
     dark: Color.white.opacity(0.08),

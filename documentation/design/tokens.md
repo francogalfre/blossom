@@ -190,4 +190,17 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Toggle buttons of one row, apart | 6 | As the buttons of a request |
 | Swatches, apart | 8 | |
 | Selected swatch, ring | inside its 20 points | The design gives its thickness and color |
+| Settings sidebar, items apart | 6 | As the caption to its items |
+| Settings sidebar, icons of Shortcuts and About | the `keyboard` and `info.circle` symbols | |
+| Keycap in the settings window, border | white at 18% on dark, black at 18% on light | The design gives the border for the notch, which is always dark |
+| Keycaps of one shortcut, apart | 4 | |
+| Settings groups the design does not name | "Global", "Requests" and "Updates" | The design names the three groups of General only |
+| Settings sidebar, version next to About | caption size, tertiary | The design says where it goes |
+| About, name, version and license line | title; body in secondary; caption in tertiary | |
+| Shortcut being recorded | "Type a shortcut" in tertiary, in place of the keycaps | The design says the keycaps record a new one when clicked, not what they show meanwhile |
+| A refused shortcut, and the note on the request keys | caption size, tertiary, under their group | State colors stay in badges, chips and borders |
+| About, the mark in place of the app icon | 44, in the accent | The icon is not in the bundle yet, see [icon.md](icon.md). 44 is the size of the mark in first launch |
+| About, mark to text, between its lines, between links | 12, 4, 16 | The design lists what the pane holds, not how it is laid out |
+| About, "Check for Updates…" | at the trailing edge of the name, drawn as a toggle button that is not pressed, disabled at half strength | It does nothing until distribution. Half strength is how the design draws an agent that is off |
+| About, links | body size, secondary, underlined | Nothing but state, accent and identity is colored |
 | Keyboard focus in the settings window | a 2 point ring in the accent, 2 points away from the control, drawn over its neighbors | The design says the accent marks focus and draws it only for a row |

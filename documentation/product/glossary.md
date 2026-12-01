@@ -60,6 +60,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Scheme** | Whether the settings window is light or dark: what the system says, light, or dark. The row that sets it is labeled Theme. |
 | **Screen** | Which display the notch lives on: the built-in one or the main one. The row that sets it is labeled Show on. |
 | **Accent** | The color the user picks for focus, selection and a switch that is on. The core knows its name; the theme knows its color. |
+| **Shortcut** | A key and the modifiers held with it. The command shortcut is the global one that opens the command bar, and the only one the user can change. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |
 

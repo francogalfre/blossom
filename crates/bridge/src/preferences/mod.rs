@@ -2,12 +2,14 @@ mod accent;
 mod change;
 mod scheme;
 mod screen;
+mod shortcut;
 
 pub use accent::Accent;
 use blossom_application::preferences;
 pub use change::PreferenceChange;
 pub use scheme::Scheme;
 pub use screen::Screen;
+pub use shortcut::Shortcut;
 
 #[derive(uniffi::Record)]
 pub struct Preferences {
@@ -21,6 +23,8 @@ pub struct Preferences {
     pub plays_failed_sound: bool,
     pub plays_done_sound: bool,
     pub plays_haptics: bool,
+    pub command_shortcut: Shortcut,
+    pub checks_for_updates: bool,
 }
 
 impl From<&preferences::Preferences> for Preferences {
@@ -36,6 +40,8 @@ impl From<&preferences::Preferences> for Preferences {
             plays_failed_sound: preferences.plays_failed_sound,
             plays_done_sound: preferences.plays_done_sound,
             plays_haptics: preferences.plays_haptics,
+            command_shortcut: preferences.command_shortcut.clone().into(),
+            checks_for_updates: preferences.checks_for_updates,
         }
     }
 }

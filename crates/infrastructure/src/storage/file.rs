@@ -71,9 +71,9 @@ impl FileConfigurationStore {
             None => Map::new(),
         };
         let known = serde_json::to_value(PreferencesDocument::from(preferences))?;
-        match (document.get_mut(PREFERENCES_KEY), known) {
-            (Some(Value::Object(stored)), Value::Object(known)) => stored.extend(known),
-            (_, known) => {
+        match document.get_mut(PREFERENCES_KEY) {
+            Some(stored) => merge(stored, known),
+            None => {
                 document.insert(PREFERENCES_KEY.to_owned(), known);
             }
         }
@@ -92,9 +92,25 @@ impl FileConfigurationStore {
     }
 }
 
+fn merge(stored: &mut Value, known: Value) {
+    match (stored, known) {
+        (Value::Object(stored), Value::Object(known)) => {
+            for (key, value) in known {
+                match stored.get_mut(&key) {
+                    Some(stored) => merge(stored, value),
+                    None => {
+                        stored.insert(key, value);
+                    }
+                }
+            }
+        }
+        (stored, known) => *stored = known,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use blossom_application::preferences::{Accent, Scheme, Screen};
+    use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
     use super::*;
 
@@ -180,6 +196,29 @@ mod tests {
     }
 
     #[test]
+    fn a_shortcut_without_modifiers_in_the_file_holds_none() {
+        let folder = TemporaryFolder::new("shortcut");
+        folder.write(r#"{ "preferences": { "commandShortcut": { "key": "K" } } }"#);
+
+        assert_eq!(
+            folder.store().load().unwrap(),
+            Configuration {
+                adapters: Vec::new(),
+                preferences: Preferences {
+                    command_shortcut: Shortcut {
+                        key: "K".to_owned(),
+                        holds_command: false,
+                        holds_control: false,
+                        holds_option: false,
+                        holds_shift: false,
+                    },
+                    ..Preferences::default()
+                },
+            }
+        );
+    }
+
+    #[test]
     fn saved_preferences_survive_a_restart() {
         let folder = TemporaryFolder::new("restart");
         let preferences = Preferences {
@@ -193,6 +232,14 @@ mod tests {
             plays_failed_sound: false,
             plays_done_sound: true,
             plays_haptics: false,
+            command_shortcut: Shortcut {
+                key: "K".to_owned(),
+                holds_command: true,
+                holds_control: false,
+                holds_option: false,
+                holds_shift: true,
+            },
+            checks_for_updates: true,
         };
 
         folder.store().save(&preferences);
@@ -213,7 +260,11 @@ mod tests {
         folder.write(
             r#"{
                 "adapters": [{ "command": "bun", "later": true }],
-                "preferences": { "scheme": "dark", "later": "kept" },
+                "preferences": {
+                    "scheme": "dark",
+                    "later": "kept",
+                    "commandShortcut": { "key": "K", "command": true, "code": 40 }
+                },
                 "unknown": [1, 2]
             }"#,
         );
@@ -237,6 +288,8 @@ mod tests {
         assert_eq!(document["unknown"], serde_json::json!([1, 2]));
         assert_eq!(document["adapters"][0]["later"], Value::Bool(true));
         assert_eq!(document["preferences"]["later"], "kept");
+        assert_eq!(document["preferences"]["commandShortcut"]["code"], 40);
+        assert_eq!(document["preferences"]["commandShortcut"]["key"], "Space");
         assert_eq!(document["preferences"]["scheme"], "system");
     }
 

@@ -11,8 +11,12 @@ public struct SettingsView: View {
     ZStack {
       if let preferences = model.preferences {
         HStack(spacing: 0) {
-          SettingsSidebarView()
-          GeneralPaneView(model: model, preferences: preferences)
+          SettingsSidebarView(model: model)
+          switch model.section {
+          case .general: GeneralPaneView(model: model, preferences: preferences)
+          case .shortcuts: ShortcutsPaneView(model: model, preferences: preferences)
+          case .about: AboutPaneView(model: model, preferences: preferences)
+          }
         }
         .tint(ThemeAccents.color(of: preferences.accent))
       }

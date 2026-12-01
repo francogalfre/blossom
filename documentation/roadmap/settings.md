@@ -18,7 +18,7 @@ Plugins, which have no pane until they are specified. Checking for updates for r
 
 ### Preferences in the core
 
-Done for the General pane. The preferences of the Shortcuts and About panes, the global shortcut and checking for updates automatically, are added with those panes. How it works is in [../decisions/preferences.md](../decisions/preferences.md).
+Done. The preferences of the General pane came first; the command shortcut and checking for updates automatically came with their panes. How it works is in [../decisions/preferences.md](../decisions/preferences.md).
 
 - Layers: application, infrastructure, bridge.
 - The configuration gains the preferences of the General pane, each with the default of the specification. The core owns them: it reads them, changes them through intents, writes them back, and notifies observers. The app never writes the file.
@@ -26,7 +26,7 @@ Done for the General pane. The preferences of the Shortcuts and About panes, the
 
 ### The window
 
-Built: the window, its sidebar with the General item, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. Left: the other items of the sidebar, which arrive with their panes, and the entry in the context menu of phase 6.
+Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. Left: the Agents item of the sidebar, which arrives with its pane, and the entry in the context menu of phase 6.
 
 - Layers: platform, presentation, theme.
 - A standard window with the sidebar and the four panes, in the light and dark window colors, following the system or the Theme preference. Opened from the context menu and with `⌘,`. Unlike the notch, this window takes focus: the user asked for it.
@@ -52,7 +52,12 @@ Built. Every row of the table sends `ChangePreference` and shows what the core a
 
 ### Shortcuts and About
 
-- Layers: platform, presentation.
+Built, with two preferences more in the core: the command shortcut, `⌥ Space` by default, and checking for updates automatically, off by default.
+
+- **Shortcuts.** Clicking the keycaps records the next key pressed with `⌘`, `⌃` or `⌥`; `esc` or leaving the window cancels. A shortcut the system already uses is refused with a sentence under the group, when the key press reaches Blossom at all. This part is reasoned from how macOS delivers keys and nobody has pressed it yet: the system should act on most of its own shortcuts, such as Spotlight's, before any app sees them, so those would simply not be recorded and no sentence would show. The "done when" below is met only for the system shortcuts that do reach the app, and the owner has to confirm both halves by hand. Turning the system's shortcuts off while recording would close that; it changes how the Mac behaves meanwhile, so it is an open question in [README.md](README.md). A key that has no name to show, such as Home, keeps the recorder waiting. The recorded shortcut is stored and shown, and nothing registers it with the system: nothing answers to it until the command bar of [command.md](command.md) exists, and a registered `⌥ Space` would only swallow that key in every app. Registering it, and refusing one that another app holds, belongs to that phase.
+- **About.** The version, "Open source, MIT", the three links, the switch, which stores its preference, and "Check for Updates…", which is disabled until distribution. The mark stands in for the app icon, which is not in the bundle yet.
+
+- Layers: application, infrastructure, bridge, platform, presentation.
 - Shortcuts records the global shortcut and lists the fixed request keys. About shows the icon, the version and the links.
 - Done when: a recorded shortcut replaces the default and persists; a shortcut already taken by the system is refused with a reason.
 

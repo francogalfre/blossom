@@ -18,6 +18,8 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **periphery reports an unused declaration.** Delete it. The only retention is for the `Composition` property that keeps the app's object graph alive.
 
+**periphery reports an unused declaration in a file of another worktree.** periphery keeps one build folder for the project, in `~/Library/Caches/com.github.peripheryapp`, whatever checkout it runs from, so two worktrees that lint at the same time see each other's declarations. The declaration is the other worktree's to fix. To get your own result, run the scan of `apps/macos/package.json` once by hand with `--clean-build` added, then lint again.
+
 **knip reports an unused workspace dependency in a Rust or Swift workspace.** Those `package.json` files exist for turbo, not for imports. Non-TypeScript workspaces are listed under `ignoreWorkspaces` in `knip.json`; add a new one there.
 
 **oxfmt wants to rewrite Markdown, YAML or TOML.** It should not see them. Check the ignore patterns in `.oxfmtrc.json`.

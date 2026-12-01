@@ -1,4 +1,4 @@
-use blossom_application::preferences::{Accent, Preferences, Scheme, Screen};
+use blossom_application::preferences::{Accent, Preferences, Scheme, Screen, Shortcut};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -14,6 +14,8 @@ pub(super) struct PreferencesDocument {
     plays_failed_sound: bool,
     plays_done_sound: bool,
     plays_haptics: bool,
+    command_shortcut: ShortcutDocument,
+    checks_for_updates: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -38,6 +40,19 @@ enum AccentDocument {
     Violet,
     Sky,
     Graphite,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ShortcutDocument {
+    key: String,
+    #[serde(default)]
+    command: bool,
+    #[serde(default)]
+    control: bool,
+    #[serde(default)]
+    option: bool,
+    #[serde(default)]
+    shift: bool,
 }
 
 impl Default for PreferencesDocument {
@@ -71,6 +86,14 @@ impl From<&Preferences> for PreferencesDocument {
             plays_failed_sound: preferences.plays_failed_sound,
             plays_done_sound: preferences.plays_done_sound,
             plays_haptics: preferences.plays_haptics,
+            command_shortcut: ShortcutDocument {
+                key: preferences.command_shortcut.key.clone(),
+                command: preferences.command_shortcut.holds_command,
+                control: preferences.command_shortcut.holds_control,
+                option: preferences.command_shortcut.holds_option,
+                shift: preferences.command_shortcut.holds_shift,
+            },
+            checks_for_updates: preferences.checks_for_updates,
         }
     }
 }
@@ -100,6 +123,14 @@ impl From<PreferencesDocument> for Preferences {
             plays_failed_sound: document.plays_failed_sound,
             plays_done_sound: document.plays_done_sound,
             plays_haptics: document.plays_haptics,
+            command_shortcut: Shortcut {
+                key: document.command_shortcut.key,
+                holds_command: document.command_shortcut.command,
+                holds_control: document.command_shortcut.control,
+                holds_option: document.command_shortcut.option,
+                holds_shift: document.command_shortcut.shift,
+            },
+            checks_for_updates: document.checks_for_updates,
         }
     }
 }

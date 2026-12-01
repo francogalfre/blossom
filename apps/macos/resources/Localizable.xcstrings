@@ -1,10 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "⇧" : {
+      "extractionState" : "manual"
+    },
     "⇧A" : {
       "extractionState" : "manual"
     },
     "⇧D" : {
+      "extractionState" : "manual"
+    },
+    "⌃" : {
+      "extractionState" : "manual"
+    },
+    "⌘" : {
+      "extractionState" : "manual"
+    },
+    "⌥" : {
       "extractionState" : "manual"
     },
     "%@ is also waiting" : {
@@ -42,7 +54,22 @@
     "A" : {
       "extractionState" : "manual"
     },
+    "About" : {
+      "extractionState" : "manual"
+    },
     "Accent" : {
+      "extractionState" : "manual"
+    },
+    "Adapter protocol" : {
+      "extractionState" : "manual"
+    },
+    "Allow once" : {
+      "extractionState" : "manual"
+    },
+    "Always allow" : {
+      "extractionState" : "manual"
+    },
+    "Always reject" : {
       "extractionState" : "manual"
     },
     "An agent failed" : {
@@ -69,6 +96,12 @@
     "Built-in display" : {
       "extractionState" : "manual"
     },
+    "Check for updates automatically" : {
+      "extractionState" : "manual"
+    },
+    "Check for Updates…" : {
+      "extractionState" : "manual"
+    },
     "Close Window" : {
       "extractionState" : "manual"
     },
@@ -90,6 +123,12 @@
     "General" : {
       "extractionState" : "manual"
     },
+    "GitHub" : {
+      "extractionState" : "manual"
+    },
+    "Global" : {
+      "extractionState" : "manual"
+    },
     "Graphite" : {
       "extractionState" : "manual"
     },
@@ -105,10 +144,19 @@
     "Keys answer only after you hover or click" : {
       "extractionState" : "manual"
     },
+    "Later" : {
+      "extractionState" : "manual"
+    },
     "later" : {
       "extractionState" : "manual"
     },
+    "Licenses" : {
+      "extractionState" : "manual"
+    },
     "Light" : {
+      "extractionState" : "manual"
+    },
+    "macOS already uses that shortcut. Record another one." : {
       "extractionState" : "manual"
     },
     "Main display" : {
@@ -120,10 +168,19 @@
     "needs you" : {
       "extractionState" : "manual"
     },
+    "Next request" : {
+      "extractionState" : "manual"
+    },
     "Notch" : {
       "extractionState" : "manual"
     },
     "Open Blossom at login" : {
+      "extractionState" : "manual"
+    },
+    "Open source, MIT" : {
+      "extractionState" : "manual"
+    },
+    "Open the command bar" : {
       "extractionState" : "manual"
     },
     "Play a sound when an agent" : {
@@ -141,10 +198,22 @@
     "Preferences" : {
       "extractionState" : "manual"
     },
+    "Records a new shortcut" : {
+      "extractionState" : "manual"
+    },
+    "Reject" : {
+      "extractionState" : "manual"
+    },
     "Request %lld of %lld" : {
       "extractionState" : "manual"
     },
+    "Requests" : {
+      "extractionState" : "manual"
+    },
     "Settings…" : {
+      "extractionState" : "manual"
+    },
+    "Shortcuts" : {
       "extractionState" : "manual"
     },
     "Show on" : {
@@ -165,7 +234,19 @@
     "Theme" : {
       "extractionState" : "manual"
     },
+    "These keys are fixed. They work only after you hover or click." : {
+      "extractionState" : "manual"
+    },
     "Trackpad tap when a panel opens or you approve" : {
+      "extractionState" : "manual"
+    },
+    "Type a shortcut" : {
+      "extractionState" : "manual"
+    },
+    "Updates" : {
+      "extractionState" : "manual"
+    },
+    "Version %@" : {
       "extractionState" : "manual"
     },
     "Violet" : {

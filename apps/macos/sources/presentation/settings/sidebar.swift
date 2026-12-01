@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsSidebarView: View {
+  let model: SettingsModel
+
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.sidebarSection) {
       HStack(spacing: ThemeSpacing.sidebarItemContent) {
@@ -20,11 +22,17 @@ struct SettingsSidebarView: View {
           .foregroundStyle(ThemeWindowColors.textTertiary)
           .padding(.horizontal, ThemeSpacing.sidebarItemEdge)
           .accessibilityAddTraits(.isHeader)
-        SidebarItemView(title: "General", symbol: ThemeSymbols.general)
+        item("General", symbol: ThemeSymbols.general, opening: .general)
+        item("Shortcuts", symbol: ThemeSymbols.shortcuts, opening: .shortcuts)
       }
+
+      Spacer(minLength: 0)
+
+      item("About", symbol: ThemeSymbols.about, detail: model.version, opening: .about)
     }
     .padding(.top, ThemeSpacing.sidebarTop)
     .padding(.horizontal, ThemeSpacing.sidebarEdge)
+    .padding(.bottom, ThemeSpacing.sidebarEdge)
     .frame(width: ThemeSizes.settingsSidebar, alignment: .leading)
     .frame(maxHeight: .infinity, alignment: .top)
     .background(ThemeWindowColors.sidebar)
@@ -32,6 +40,22 @@ struct SettingsSidebarView: View {
       Rectangle()
         .fill(ThemeWindowColors.border)
         .frame(width: ThemeSizes.hairline)
+    }
+  }
+
+  private func item(
+    _ title: LocalizedStringKey,
+    symbol: String,
+    detail: String? = nil,
+    opening section: SettingsSection
+  ) -> some View {
+    SidebarItemView(
+      title: title,
+      symbol: symbol,
+      detail: detail,
+      isSelected: model.section == section
+    ) {
+      model.section = section
     }
   }
 }

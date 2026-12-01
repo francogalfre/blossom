@@ -142,7 +142,15 @@ struct NotchModelTests {
         playsNeedsYouSound: true,
         playsFailedSound: true,
         playsDoneSound: false,
-        playsHaptics: true
+        playsHaptics: true,
+        commandShortcut: Shortcut(
+          key: "Space",
+          holdsCommand: false,
+          holdsControl: false,
+          holdsOption: true,
+          holdsShift: false
+        ),
+        checksForUpdates: false
       )
     )
   }

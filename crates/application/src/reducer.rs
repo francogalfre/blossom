@@ -92,7 +92,7 @@ mod tests {
 
     use super::*;
     use crate::outcome::{Outcome, outcomes};
-    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen};
+    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen, Shortcut};
     use crate::state::{Ear, PendingRequest};
 
     #[test]
@@ -340,6 +340,14 @@ mod tests {
                 plays_failed_sound: true,
                 plays_done_sound: false,
                 plays_haptics: true,
+                command_shortcut: Shortcut {
+                    key: "Space".to_owned(),
+                    holds_command: false,
+                    holds_control: false,
+                    holds_option: true,
+                    holds_shift: false,
+                },
+                checks_for_updates: false,
             }
         );
     }
@@ -384,6 +392,8 @@ mod tests {
                 PreferenceChange::PlaysFailedSound(false),
                 PreferenceChange::PlaysDoneSound(true),
                 PreferenceChange::PlaysHaptics(false),
+                PreferenceChange::CommandShortcut(command_and_shift_with_k()),
+                PreferenceChange::ChecksForUpdates(true),
             ]
             .map(|change| Event::IntentReceived(Intent::ChangePreference(change))),
         );
@@ -401,8 +411,20 @@ mod tests {
                 plays_failed_sound: false,
                 plays_done_sound: true,
                 plays_haptics: false,
+                command_shortcut: command_and_shift_with_k(),
+                checks_for_updates: true,
             }
         );
+    }
+
+    fn command_and_shift_with_k() -> Shortcut {
+        Shortcut {
+            key: "K".to_owned(),
+            holds_command: true,
+            holds_control: false,
+            holds_option: false,
+            holds_shift: true,
+        }
     }
 
     fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {

@@ -2,11 +2,13 @@ mod accent;
 mod change;
 mod scheme;
 mod screen;
+mod shortcut;
 
 pub use accent::Accent;
 pub use change::PreferenceChange;
 pub use scheme::Scheme;
 pub use screen::Screen;
+pub use shortcut::Shortcut;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preferences {
@@ -20,6 +22,8 @@ pub struct Preferences {
     pub plays_failed_sound: bool,
     pub plays_done_sound: bool,
     pub plays_haptics: bool,
+    pub command_shortcut: Shortcut,
+    pub checks_for_updates: bool,
 }
 
 impl Default for Preferences {
@@ -35,6 +39,8 @@ impl Default for Preferences {
             plays_failed_sound: true,
             plays_done_sound: false,
             plays_haptics: true,
+            command_shortcut: Shortcut::default(),
+            checks_for_updates: false,
         }
     }
 }
@@ -62,6 +68,12 @@ impl Preferences {
                 self.plays_done_sound = plays_done_sound;
             }
             PreferenceChange::PlaysHaptics(plays_haptics) => self.plays_haptics = plays_haptics,
+            PreferenceChange::CommandShortcut(command_shortcut) => {
+                self.command_shortcut = command_shortcut;
+            }
+            PreferenceChange::ChecksForUpdates(checks_for_updates) => {
+                self.checks_for_updates = checks_for_updates;
+            }
         }
     }
 }

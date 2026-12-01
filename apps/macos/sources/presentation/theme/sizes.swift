@@ -18,6 +18,7 @@ public enum ThemeSizes {
   static let selectedSwatchRing: CGFloat = 2
   static let pressedToggleBorder: CGFloat = 1.5
   static let focusRing: CGFloat = 2
+  static let aboutMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28

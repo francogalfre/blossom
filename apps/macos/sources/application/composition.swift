@@ -39,13 +39,40 @@ final class Composition {
         )
       }
     )
-    let settings = SettingsModel { intent in
-      core.send(intent: intent)
-    }
     let settingsWindow = SettingsWindow(
       title: String(localized: "Blossom Settings"),
       size: ThemeSizes.settingsWindow
     )
+    let shortcutRecorder = ShortcutRecorder()
+    let settings = SettingsModel(
+      version: Self.version,
+      send: { intent in
+        core.send(intent: intent)
+      },
+      record: { [weak settingsWindow] isRecording in
+        if isRecording, let settingsWindow {
+          shortcutRecorder.start(in: settingsWindow)
+        } else {
+          shortcutRecorder.cancel()
+        }
+      }
+    )
+    shortcutRecorder.onOutcome = { [weak settings] outcome in
+      switch outcome {
+      case .recorded(let shortcut):
+        settings?.shortcutRecorded(
+          Shortcut(
+            key: shortcut.key,
+            holdsCommand: shortcut.holdsCommand,
+            holdsControl: shortcut.holdsControl,
+            holdsOption: shortcut.holdsOption,
+            holdsShift: shortcut.holdsShift
+          )
+        )
+      case .refused: settings?.shortcutRefused()
+      case .cancelled: settings?.recordingCancelled()
+      }
+    }
     settingsWindow.show(SettingsView(model: settings))
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
@@ -100,6 +127,10 @@ final class Composition {
     )
     model.notchSize = geometry.frame.size
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
+  }
+
+  private static var version: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
   }
 
   private static var configurationPath: String {

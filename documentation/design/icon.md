@@ -19,7 +19,7 @@ The icon is not in the app bundle yet. Producing the asset catalog from this sou
 
 [mark.svg](mark.svg) is the source.
 
-The same flower, flat, in one color: the accent. It appears wherever Blossom names itself inside its own interface: the first launch panel at 44 points and the settings sidebar at 18. It never appears in the ear.
+The same flower, flat, in one color: the accent. It appears wherever Blossom names itself inside its own interface: the first launch panel at 44 points and the settings sidebar at 18. It never appears in the ear. Until the icon is in the bundle it also stands in for it in the About pane of settings, at 44.
 
 ## Agent logos
 

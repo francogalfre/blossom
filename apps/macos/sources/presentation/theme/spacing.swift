@@ -38,4 +38,8 @@ enum ThemeSpacing {
   static let segmentedItemEdge: CGFloat = 10
   static let swatchItem: CGFloat = 8
   static let focusRingGap: CGFloat = 2
+  static let keycapItem: CGFloat = 4
+  static let aboutIdentityItem: CGFloat = 12
+  static let aboutLine: CGFloat = 4
+  static let aboutLink: CGFloat = 16
 }

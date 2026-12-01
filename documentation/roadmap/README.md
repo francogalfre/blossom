@@ -9,11 +9,11 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Area | Works | Missing |
 |---|---|---|
 | Domain | Agent identity, session (working, waiting, completed or failed), request (permission with the options offered, and question), priority | Pipelines |
-| Application | Notch state, reducer, ear and pending request projections, ports, the running notch, answering a permission request with the selected option or with `cancelled`, removing a closed session at once, the preferences of the General pane with their defaults, changed through an intent and saved | Modes beyond idle, the preferences of the Shortcuts and About panes |
+| Application | Notch state, reducer, ear and pending request projections, ports, the running notch, answering a permission request with the selected option or with `cancelled`, removing a closed session at once, the preferences of settings with their defaults, changed through an intent and saved | Modes beyond idle |
 | Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, JSON Schema | Questions, agent logos, error responses |
 | Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send; a snapshot of the ear, the pending requests and the preferences; bindings and xcframework | More FFI records as the state grows |
-| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the ear motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General pane, whose rows change their preference through the core | Logos, every other mode, the Agents, Shortcuts and About panes of settings |
+| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the ear motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General, Shortcuts and About panes, whose controls change their preference through the core | Logos, every other mode, the Agents pane of settings, first launch |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
 | Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code: its sessions and their status, from its hooks | Permission requests of Claude Code, installing its hooks, any other agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
@@ -30,7 +30,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
 | 3. First real adapter | Connect Claude Code | in progress: the adapter reports sessions; permissions and installing next | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the approved design through the theme | built; one check is left for the owner, toggling Reduce Motion by hand | [design.md](design.md) |
-| 5. Settings and first launch | Configure adapters without editing JSON | in progress: the preferences are in the core, the window opens and the General pane works; Shortcuts and About are next, then Agents and first launch | [settings.md](settings.md) |
+| 5. Settings and first launch | Configure adapters without editing JSON | in progress: the preferences are in the core, the window opens and the General pane works; Shortcuts and About are built too; Agents and first launch are left | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
 | 8. Pipelines | Show CI/CD runs and stages | ready, after phases 6 and 12 | [pipelines.md](pipelines.md) |
@@ -70,6 +70,8 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | Opening at login is on by default and never asked. Should Blossom add itself to the login items the first time it runs, and put itself back at every launch when the user took it out in System Settings? Today it tells the system only when the switch changes, so a fresh install shows the switch on without being a login item. | Nothing; the default of opening at login, with first launch in phase 5 |
+| While a shortcut is being recorded, should Blossom turn the system's own shortcuts off, so that pressing one of them shows why it is refused instead of triggering it? | Nothing; the Shortcuts pane |
+| What do "the licenses" in the About pane link to? Today the link opens the `LICENSE` file of the repository; a page with the licenses of what Blossom ships does not exist. | Nothing; the About pane |
 | Should `⌘Q` quit Blossom while the settings window has the keyboard? The main menu has no Quit yet: with it, `⌘Q` over an armed request panel would quit Blossom too, unless the item only works while the app is active. | Nothing; today Blossom quits from the context menu of phase 6, which is not built |
 | Should the content of the request panel wait for its spring to settle before it fades in, as the design says for every shape? It would be complete 550 ms after the request changes, after the 500 ms pause of the answers. | Nothing; today it fades in with the spring |
 | With Reduce Motion, should a shape cross-fade to its new size? Today it takes the size at once and only what is inside the new shape fades, so an ear or a panel that leaves is gone at once. | Nothing; the ear and the request panel |
@@ -87,6 +89,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
 - While the settings window has the keyboard, a pointer that armed a request panel and left does not give the keyboard back to the settings window: it takes a click. [../decisions/keys.md](../decisions/keys.md) only covers an app that is not active.
+- The command shortcut is recorded and stored, and nothing registers it with the system yet: that arrives with the command bar in phase 7. Until then only the system's own shortcuts refuse a recording; one that another app holds, or that Blossom's own menu uses, such as `⌘,`, is accepted.
 - When the system refuses to add or remove Blossom as a login item, the switch still shows what the user chose, and the user is not told.
 - A preference that cannot be written to the configuration file holds until the app quits, and the user is not told.
 - A Claude Code that is killed or crashes sends no `SessionEnd`, so its session stays in the notch until Blossom restarts.
