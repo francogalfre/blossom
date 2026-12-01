@@ -17,8 +17,16 @@ struct DetailView: View {
             .lineLimit(ThemeSizes.detailReasonLineLimit)
             .fixedSize(horizontal: false, vertical: true)
         }
+        if !detail.context.isEmpty {
+          ContextView(labels: detail.context)
+        }
         if !detail.row.stages.isEmpty {
-          StepsView(stages: detail.row.stages, current: detail.row.stage)
+          stages
+        } else if !detail.steps.isEmpty {
+          steps
+        }
+        if !detail.output.isEmpty {
+          OutputView(lines: detail.output)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,6 +99,31 @@ struct DetailView: View {
     }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
+  }
+
+  private var stages: some View {
+    let stages = detail.row.stages
+    let currentIndex = detail.row.stage.map { Int($0.position) - 1 }
+
+    return StepsView(
+      count: stages.count,
+      currentIndex: currentIndex,
+      limit: ThemeSizes.detailStepsLimit
+    ) { index in
+      StageRowView(stage: stages[index], isCurrent: index == currentIndex)
+    }
+  }
+
+  private var steps: some View {
+    let steps = detail.steps
+
+    return StepsView(
+      count: steps.count,
+      currentIndex: steps.firstIndex { $0.status == .working },
+      limit: ThemeSizes.detailPlanLimit
+    ) { index in
+      StepRowView(step: steps[index])
+    }
   }
 
   private var status: Text {
