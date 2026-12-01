@@ -110,6 +110,8 @@ Done: this file, and the specification in the product and design documents.
 
 ### The question in the core, the mock and the panel
 
+Done. How it was verified is in its pull request; what needs a real pointer or keyboard is listed there for the owner.
+
 - Layers: domain, application, protocol, infrastructure, bridge, SDK, mock, macOS app.
 - The domain has a question of one to four options, each with an identifier and a name, and refuses one it cannot show. The identifier of an option is shared by both kinds of request, so `ResolveRequest`, the outcome and the answer of the adapter host serve both. The pending request carries its kind, and the bridge passes it to the app.
 - The adapter host reads `elicitation/create`, cleans the question and the names, answers `cancel` at once for one it cannot show, and remembers which property to answer.
