@@ -80,6 +80,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Plugins worth installing, each in its folder under `plugins/`, built and tested by `bun run build` and `bun run test`, with a short README that says what it reads.
 - `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
 - `plugins/branch`: the branch of the repository the user links at `~/.config/blossom/branch`, read from `.git/HEAD` with files granted for that path only. Built; tested with fixtures, and tried once by hand on a real checkout, which showed its branch, and on a real linked worktree.
+- `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
 
 ### Folders the user picks
 
