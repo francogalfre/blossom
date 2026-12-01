@@ -29,8 +29,9 @@ public enum ShortcutKeys {
   private static let virtualKeyCodes: Range<UInt16> = 0..<128
 
   public static func codeOnTheCurrentLayout(of key: String) -> UInt16? {
-    code(of: key) { keyCode, holdsShift in
-      typedOnTheCurrentLayout(keyCode, holdsShift: holdsShift)
+    let layout = currentLayout()
+    return code(of: key) { keyCode, holdsShift in
+      layout.flatMap { typed(keyCode, holdsShift: holdsShift, on: $0) }
     }
   }
 
@@ -45,13 +46,16 @@ public enum ShortcutKeys {
     }
   }
 
-  private static func typedOnTheCurrentLayout(_ keyCode: UInt16, holdsShift: Bool) -> String? {
+  private static func currentLayout() -> Data? {
     guard
       let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
       let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
     else { return nil }
-    let layout = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
-    return layout.withUnsafeBytes { bytes -> String? in
+    return Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
+  }
+
+  private static func typed(_ keyCode: UInt16, holdsShift: Bool, on layout: Data) -> String? {
+    layout.withUnsafeBytes { bytes -> String? in
       guard let keyboard = bytes.baseAddress?.assumingMemoryBound(to: UCKeyboardLayout.self)
       else { return nil }
       var deadKeyState: UInt32 = 0
@@ -63,7 +67,7 @@ public enum ShortcutKeys {
         UInt16(kUCKeyActionDisplay),
         holdsShift ? UInt32(shiftKey >> 8) : 0,
         UInt32(LMGetKbdType()),
-        OptionBits(kUCKeyTranslateNoDeadKeysBit),
+        OptionBits(kUCKeyTranslateNoDeadKeysMask),
         &deadKeyState,
         characters.count,
         &length,
