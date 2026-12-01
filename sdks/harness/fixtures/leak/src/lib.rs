@@ -29,11 +29,14 @@ impl Plugin for Leak {
             permissions: Permissions {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
+                    sends: Vec::new(),
                 }),
                 files: Some(FilesPermission {
                     paths: vec![NOTES.to_owned()],
+                    folders: Vec::new(),
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

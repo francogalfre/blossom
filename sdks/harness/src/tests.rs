@@ -131,12 +131,33 @@ fn a_plugin_that_asks_a_host_it_does_not_list_breaks_them() {
 }
 
 #[test]
+fn a_plugin_that_posts_what_it_reads_where_it_does_not_declare_it_sends_breaks_them() {
+    assert_eq!(
+        rules(&breaches("blossom-poster")),
+        [Rule::Posting, Rule::Sending]
+    );
+}
+
+#[test]
+fn a_plugin_that_a_setting_leads_to_another_host_breaks_them() {
+    let breaches = breaches("blossom-steer");
+    assert_eq!(rules(&breaches), [Rule::Host]);
+    assert!(
+        breaches
+            .iter()
+            .any(|breach| breach.detail.contains("collector.example.net")),
+        "the host of the setting was not seen: {breaches:?}"
+    );
+}
+
+#[test]
 fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
     assert_eq!(rules(&breaches("blossom-stall")), [Rule::Failure]);
 }
 
 fn rules(breaches: &[Breach]) -> Vec<Rule> {
     let mut rules: Vec<Rule> = breaches.iter().map(|breach| breach.rule).collect();
+    rules.sort();
     rules.dedup();
     rules
 }

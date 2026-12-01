@@ -503,7 +503,7 @@ fn both() -> Access {
         paths: BTreeSet::from([PATH.to_owned()]),
         folders: Default::default(),
         settings: Default::default(),
-        sends: Default::default(),
+        sends: BTreeSet::from([HOST.to_owned()]),
     }
 }
 

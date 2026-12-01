@@ -19,6 +19,3 @@ serde_json.workspace = true
 
 [dev-dependencies]
 blossom-harness.workspace = true
-
-[package.metadata.blossom]
-sends = ["registry.npmjs.org"]

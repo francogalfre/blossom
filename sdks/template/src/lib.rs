@@ -24,6 +24,7 @@ impl Plugin for TemplatePlugin {
                 has_panel: true,
             },
             permissions: Permissions::default(),
+            settings: Vec::new(),
         }
     }
 

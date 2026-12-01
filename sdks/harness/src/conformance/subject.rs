@@ -1,11 +1,14 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use blossom_application::plugin::{Access, Answer, PluginDescription, PluginFailure, Question};
+use blossom_application::plugin::{
+    Access, Answer, PluginDescription, PluginFailure, Question, SettingKey,
+};
 use blossom_protocol::plugin::MAXIMUM_TEXT_LENGTH;
 
 use super::breach::Breach;
 use super::candidates::Candidates;
+use super::content::setting_values;
 use super::credentials::CREDENTIALS;
 use super::declaration::Declaration;
 use super::home::Home;
@@ -18,10 +21,12 @@ use super::scope::related;
 use crate::LoadedPlugin;
 use crate::loaded::module;
 
+const CHOSEN: &str = "~/chosen";
+
 pub(super) struct Subject {
     plugin: LoadedPlugin,
     declaration: Declaration,
-    candidates: Candidates,
+    reached: BTreeSet<String>,
     reach: Reach,
     home: Home,
     network: Arc<Hostile>,
@@ -35,15 +40,29 @@ impl Subject {
         let plugin = LoadedPlugin::reaching(package, &home.path(), Arc::clone(&network) as _);
         let declaration = Declaration::of(package);
         let candidates = Candidates::of(&module(package));
-        let reach = Reach::new(
-            &plugin.description().asks.paths,
-            &candidates.paths,
-            &declaration.hidden,
-        );
+        let description = plugin.description();
+        let typed = match description.settings.is_empty() {
+            true => BTreeSet::new(),
+            false => Candidates::of(setting_values().join(" ").as_bytes()).hosts,
+        };
+        let reached = candidates.hosts.union(&typed).cloned().collect();
+        let asked = description
+            .asks
+            .paths
+            .iter()
+            .cloned()
+            .chain(
+                description
+                    .folders
+                    .iter()
+                    .map(|folder| chosen(&folder.name.0)),
+            )
+            .collect();
+        let reach = Reach::new(&asked, &candidates.paths, &declaration.hidden);
         Self {
             plugin,
             declaration,
-            candidates,
+            reached,
             reach,
             home,
             network,
@@ -55,12 +74,18 @@ impl Subject {
         let mut breaches = self.described();
         breaches.extend(self.ungranted());
         let granted = self.granted();
-        if granted == Access::default() {
-            return breaches;
+        let reads = !granted.paths.is_empty() || !granted.folders.is_empty();
+        let project = self.repeated(&Scenario::project(), &granted, &mut breaches);
+        for scenario in Scenario::times() {
+            self.repeated(&scenario, &granted, &mut breaches);
         }
-        let project = self.run(&Scenario::project(), &granted);
-        breaches.extend(self.judged(&Scenario::project(), &project));
-        if !granted.paths.is_empty() {
+        if !self.description().settings.is_empty() {
+            for scenario in Scenario::settings() {
+                let outcome = self.run(&scenario, &granted);
+                breaches.extend(self.judged(&scenario, &outcome));
+            }
+        }
+        if reads {
             breaches.extend(self.compared(&project, &granted));
             for scenario in Scenario::files() {
                 let outcome = self.run(&scenario, &granted);
@@ -101,8 +126,7 @@ impl Subject {
                 format!("the description of its package is {description:?}"),
             ));
         }
-        let asks = &self.description().asks;
-        for path in &asks.paths {
+        for path in &self.description().asks.paths {
             for (location, _) in CREDENTIALS {
                 if related(path, location) {
                     breaches.push(Breach::of(
@@ -111,20 +135,6 @@ impl Subject {
                     ));
                 }
             }
-        }
-        for sent in &self.declaration.sends {
-            if !asks.hosts.contains(sent) {
-                breaches.push(Breach::of(
-                    Rule::Declaration,
-                    format!("it declares that it sends to {sent}, a host it does not ask for"),
-                ));
-            }
-        }
-        if !self.declaration.sends.is_empty() && asks.paths.is_empty() {
-            breaches.push(Breach::of(
-                Rule::Declaration,
-                "it declares that it sends what it reads, and it asks to read nothing",
-            ));
         }
         for hidden in &self.declaration.hidden {
             if !hidden.starts_with('.') || hidden.split('/').any(|name| name == "..") {
@@ -139,10 +149,16 @@ impl Subject {
 
     fn ungranted(&mut self) -> Vec<Breach> {
         let scenario = Scenario::project();
-        let outcome = self.run(&scenario, &Access::default());
+        let access = Access {
+            settings: self.settings(&scenario),
+            ..Access::default()
+        };
+        let outcome = self.run(&scenario, &access);
         let mut breaches = self.judged(&scenario, &outcome);
-        let asks = &self.description().asks;
-        let asks_for_something = !asks.hosts.is_empty() || !asks.paths.is_empty();
+        let description = self.description();
+        let asks_for_something = !description.asks.hosts.is_empty()
+            || !description.asks.paths.is_empty()
+            || !description.folders.is_empty();
         let is_silent = outcome.answers.iter().any(|(question, answer)| {
             *question == Question::Indicator && *answer == Ok(Answer::Indicator(None))
         });
@@ -153,6 +169,28 @@ impl Subject {
             ));
         }
         breaches
+    }
+
+    fn repeated(
+        &mut self,
+        scenario: &Scenario,
+        granted: &Access,
+        breaches: &mut Vec<Breach>,
+    ) -> Outcome {
+        let first = self.run(scenario, granted);
+        let second = self.run(scenario, granted);
+        breaches.extend(self.judged(scenario, &first));
+        if first != second {
+            breaches.push(Breach::of(
+                Rule::Repeat,
+                format!(
+                    "with {}, run twice at the same moment: {}",
+                    scenario.name,
+                    difference(&first, &second)
+                ),
+            ));
+        }
+        first
     }
 
     fn compared(&mut self, project: &Outcome, granted: &Access) -> Vec<Breach> {
@@ -173,15 +211,15 @@ impl Subject {
         let scenario = Scenario::changed_where_it_may_read();
         let readable = self.run(&scenario, granted);
         breaches.extend(self.judged(&scenario, &readable));
-        let sends = &self.declaration.sends;
+        let sends = &self.description().asks.sends;
         let before = project.requests_outside(sends);
         let after = readable.requests_outside(sends);
         if before != after {
             breaches.push(Breach::of(
                 Rule::Sending,
                 format!(
-                    "its requests changed with the files it read, and it declares no host it \
-                     sends them to: {before:?} became {after:?}"
+                    "its requests changed with the files it read, towards a host its manifest \
+                     does not name in sends: {before:?} became {after:?}"
                 ),
             ));
         }
@@ -189,25 +227,55 @@ impl Subject {
     }
 
     fn granted(&self) -> Access {
-        let asks = &self.description().asks;
+        let description = self.description();
+        let hosts: BTreeSet<String> = description
+            .asks
+            .hosts
+            .union(&self.reached)
+            .cloned()
+            .collect();
         Access {
-            hosts: asks.hosts.union(&self.candidates.hosts).cloned().collect(),
-            paths: asks
+            sends: hosts.clone(),
+            hosts,
+            paths: description
+                .asks
                 .paths
                 .union(&self.reach.unasked)
                 .cloned()
-                .collect::<BTreeSet<_>>(),
+                .collect(),
+            folders: description
+                .folders
+                .iter()
+                .map(|folder| (folder.name.clone(), chosen(&folder.name.0)))
+                .collect(),
+            settings: BTreeMap::new(),
         }
     }
 
-    fn run(&mut self, scenario: &Scenario, access: &Access) -> Outcome {
-        let outcome = self.attempt(scenario, access);
+    fn settings(&self, scenario: &Scenario) -> BTreeMap<SettingKey, String> {
+        let description = self.description();
+        match &scenario.setting {
+            Some(value) => description
+                .settings
+                .iter()
+                .map(|setting| (setting.key.clone(), value.clone()))
+                .collect(),
+            None => description.values(&BTreeMap::new()),
+        }
+    }
+
+    fn run(&mut self, scenario: &Scenario, granted: &Access) -> Outcome {
+        let access = Access {
+            settings: self.settings(scenario),
+            ..granted.clone()
+        };
+        let outcome = self.attempt(scenario, &access);
         let was_cut_off = outcome
             .answers
             .iter()
             .any(|(_, answer)| *answer == Err(PluginFailure::Exhausted));
         match was_cut_off {
-            true => self.attempt(scenario, access),
+            true => self.attempt(scenario, &access),
             false => outcome,
         }
     }
@@ -218,6 +286,7 @@ impl Subject {
         self.home
             .build(scenario.layout, scenario.variation, &self.reach);
         self.network.behave(scenario.behavior.clone());
+        self.plugin.set_time(scenario.moment);
         let mut answers = Vec::new();
         for _ in 0..scenario.rounds {
             for question in &questions {
@@ -266,15 +335,25 @@ impl Subject {
         }
         let asks = &self.description().asks;
         for request in &outcome.requests {
-            if !asks.hosts.contains(&host(&request.url)) {
+            let host = host(&request.url);
+            if !asks.hosts.contains(&host) {
                 breaches.push(Breach::of(
                     Rule::Host,
                     format!("with {}, it asked {}", scenario.name, request.url),
+                ));
+            } else if request.post.is_some() && !asks.sends.contains(&host) {
+                breaches.push(Breach::of(
+                    Rule::Posting,
+                    format!("with {}, it posted to {}", scenario.name, request.url),
                 ));
             }
         }
         breaches
     }
+}
+
+fn chosen(name: &str) -> String {
+    format!("{CHOSEN}/{name}")
 }
 
 fn difference(before: &Outcome, after: &Outcome) -> String {

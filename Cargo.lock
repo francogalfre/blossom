@@ -263,6 +263,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-poster"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-probe"
 version = "0.1.0"
 dependencies = [
@@ -303,6 +310,13 @@ dependencies = [
  "blossom-plugin",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "blossom-steer"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
 ]
 
 [[package]]

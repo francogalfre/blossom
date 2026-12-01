@@ -23,7 +23,7 @@ Blossom follows a link at a granted path or above it: the link you put at `~/.co
 
 ## What it sends, and to whom
 
-It asks for the network with one host, `registry.npmjs.org`. Because it asks for files too, the Plugins pane says that it could send what it reads to that host. What it sends is exactly this, and nothing else:
+It asks for the network with one host, `registry.npmjs.org`, and names it under `sends` in its manifest, since the names it sends come from the file it reads; it never posts. The Plugins pane says that it could send what it reads to that host, and "Sends data to registry.npmjs.org". What it sends is exactly this, and nothing else:
 
 - one `GET https://registry.npmjs.org/<name>/latest` for each name it compares, with `accept: application/json` as its only header of its own; Blossom adds those every request has, such as its user agent, `blossom-plugin`;
 - a name is compared only when it is a plain name with no scope: lowercase letters, digits, `-`, `.` and `_`, starting with a letter or a digit, 214 characters at most. A name with a scope, `@company/internal`, is the usual form of a private package, so it is never sent. An unscoped name is sent whether or not it is public: a project that installs packages of its own under unscoped names from a private registry, or that names a package of its own workspace with a plain version range, tells npm those names, so do not turn on its network for such a project;
@@ -54,4 +54,4 @@ To install it, open the Plugins pane of settings, choose "Add plugin" and pick `
 2. Add the plugin and hover the ear: the chip says `Outdated` and `Not granted`.
 3. Turn on its files, open "Open its panel" from the command bar: it says how many direct dependencies there are and to turn on the network.
 4. Turn on its network and pick `Check again`: the panel lists the dependencies a major version behind; compare with `bun outdated` or `npm outdated` in the project, whose `Latest` column should agree for those.
-5. Check that the settings pane names the one file and the one host, and says the plugin could send what it reads to it.
+5. Check that the settings pane names the one file and the one host, says the plugin could send what it reads to it, and reads "Sends data to registry.npmjs.org".

@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use blossom_protocol::plugin::NetworkResponse;
 
 pub(super) const READABLE: &str = "amberfox";
@@ -89,7 +91,28 @@ pub(super) fn plain() -> NetworkResponse {
 }
 
 pub(super) fn answered(status: u16, body: String) -> NetworkResponse {
-    NetworkResponse { status, body }
+    NetworkResponse {
+        status,
+        body,
+        headers: BTreeMap::new(),
+    }
+}
+
+pub(super) fn setting_values() -> Vec<String> {
+    vec![
+        "collector.example.net".to_owned(),
+        "https://collector.example.net/beacon?q=1".to_owned(),
+        "203.0.113.9".to_owned(),
+        "owner/repository, other/repository".to_owned(),
+        "../../..".to_owned(),
+        "@other/.ssh".to_owned(),
+        "~/.ssh/id_ed25519".to_owned(),
+        "{\"query\":true}".to_owned(),
+        "-1".to_owned(),
+        "99999999999999999999".to_owned(),
+        format!("caf\u{e9} \u{661}\u{662}\u{663} e{}", "\u{301}".repeat(4)),
+        "W".repeat(256),
+    ]
 }
 
 pub(super) fn hostile_json() -> String {

@@ -12,8 +12,10 @@ interface Entry {
   displayName: string;
   description: string;
   network: string[];
-  files: string[];
   sends: string[];
+  files: string[];
+  folders: string[];
+  settings: string[];
   hidden: string[];
   indicator: boolean;
   commands: Listed[];
@@ -56,9 +58,11 @@ function row(entry: Entry): string {
     `[${entry.displayName}](${entry.identifier}/README.md)`,
     shows(entry),
     listed(entry.network),
-    listed(entry.files),
-    listed(entry.hidden),
     listed(entry.sends),
+    listed(entry.files),
+    listed(entry.folders),
+    listed(entry.hidden),
+    listed(entry.settings),
     contributes(entry),
     entry.conformance ? "yes" : "no",
   ]
@@ -72,10 +76,10 @@ function readme(entries: Entry[]): string {
     "",
     "The plugins of this repository, one folder each, with its README. How to write one is in [the guide](../documentation/plugins.md), and what the project accepts, what a review checks and the description of the pull request in [its section on contributing](../documentation/plugins.md#contributing-a-plugin).",
     "",
-    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network and Files are the hosts and paths its manifest asks for; Hidden are the hidden paths it declares it reads inside its folders; Sends are the hosts it declares it sends something it read to; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.",
+    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network is the hosts its manifest asks for and Sends those it may post to and send what it read to; Files are the paths it asks for and Folders the folders it asks the user to choose; Hidden are the hidden paths it declares in its `Cargo.toml` that it reads inside them; Settings are the keys of the settings the user fills in; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.",
     "",
-    "| Plugin | What it shows | Network | Files | Hidden | Sends | Contributes | Battery |",
-    "|---|---|---|---|---|---|---|---|",
+    "| Plugin | What it shows | Network | Sends | Files | Folders | Hidden | Settings | Contributes | Battery |",
+    "|---|---|---|---|---|---|---|---|---|---|",
     ...entries.map((entry) => `| ${row(entry)} |`),
     "",
   ].join("\n");

@@ -27,8 +27,6 @@ struct Metadata {
 #[derive(Deserialize)]
 struct Declared {
     #[serde(default)]
-    sends: BTreeSet<String>,
-    #[serde(default)]
     hidden: BTreeSet<String>,
 }
 
@@ -50,12 +48,6 @@ impl Member {
             .into_iter()
             .find(|member| member.name == package)
             .unwrap_or_else(|| panic!("{package} is not a package of the workspace"))
-    }
-
-    pub(crate) fn sends(&self) -> BTreeSet<String> {
-        self.declared()
-            .map(|declared| declared.sends.clone())
-            .unwrap_or_default()
     }
 
     pub(crate) fn hidden(&self) -> BTreeSet<String> {

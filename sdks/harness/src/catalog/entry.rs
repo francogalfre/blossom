@@ -17,8 +17,10 @@ pub struct Entry {
     pub display_name: String,
     pub description: String,
     pub network: Vec<String>,
-    pub files: Vec<String>,
     pub sends: Vec<String>,
+    pub files: Vec<String>,
+    pub folders: Vec<String>,
+    pub settings: Vec<String>,
     pub hidden: Vec<String>,
     pub indicator: bool,
     pub commands: Vec<Command>,
@@ -37,8 +39,18 @@ impl Entry {
             display_name: description.display_name.clone(),
             description: member.description.clone().unwrap_or_default(),
             network: description.asks.hosts.iter().cloned().collect(),
+            sends: description.asks.sends.iter().cloned().collect(),
             files: description.asks.paths.iter().cloned().collect(),
-            sends: member.sends().into_iter().collect(),
+            folders: description
+                .folders
+                .iter()
+                .map(|folder| folder.name.0.clone())
+                .collect(),
+            settings: description
+                .settings
+                .iter()
+                .map(|setting| setting.key.0.clone())
+                .collect(),
             hidden: member.hidden().into_iter().collect(),
             indicator: description.contributions.has_indicator,
             commands: description

@@ -19,7 +19,7 @@ Nothing. Name here every file it reads under its paths, which part of each it ke
 
 ## What it sends, and to whom
 
-Nothing. Name here every request it makes: the address, the headers of its own, and what of the files it read, if anything, goes in it. A plugin that sends anything it read declares the host under `[package.metadata.blossom]` of its `Cargo.toml`, as the guide says.
+Nothing. Name here every request it makes: the address, the headers of its own, and what of the files it read, if anything, goes in it. A plugin that sends anything it read names the host in `sends` of its manifest, as the guide says.
 
 ## Limits
 

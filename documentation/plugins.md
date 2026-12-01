@@ -355,17 +355,16 @@ fn it_keeps_the_rules_every_plugin_keeps() {
 }
 ```
 
-It fails with the list of what the plugin broke: a description of the package that is not one plain line, a path that reaches a place of credentials such as `~/.ssh`, an indicator that says nothing without a grant, an answer the host refuses or that runs out of time with any of about twenty hostile files and servers, a request to a host the manifest does not list, answers or requests that change with a hidden file or a file outside the manifest, and requests that change with what the plugin read. The rules, the scenarios and what the battery cannot see are in [decisions/conformance.md](decisions/conformance.md).
+It fails with the list of what the plugin broke: a description of the package that is not one plain line, a path that reaches a place of credentials such as `~/.ssh`, an indicator that says nothing without a grant, an answer the host refuses or that runs out of time with any of its hostile files, folders, servers, headers, moments and settings, answers that differ when nothing changed, a request to a host the manifest does not list or a post to one it does not name in `sends`, answers or requests that change with a hidden file or a file outside the manifest, and requests that change with what the plugin read towards a host it does not name in `sends`. It chooses the folders the plugin asks for and fills its settings itself. The rules, the scenarios and what the battery cannot see are in [decisions/conformance.md](decisions/conformance.md).
 
-A plugin that reads a hidden path inside the folder it was granted, or sends to a host something it read from a file, declares it in its `Cargo.toml`, and says it in its README:
+A plugin that sends something it read from a file to a host names that host in `sends` of its manifest, as `plugins/outdated` does with the names of dependencies it sends to npm. One that reads a hidden path inside a folder it was granted or the user chose declares it in its `Cargo.toml`, relative to the folder, and says it in its README:
 
 ```toml
 [package.metadata.blossom]
 hidden = [".git", ".git/HEAD"]
-sends = ["registry.npmjs.org"]
 ```
 
-`plugins/branch` reads `.git/HEAD` and `plugins/outdated` sends the names of dependencies to npm; every other plugin declares nothing. The battery does not replace the tests of what a plugin shows: it knows nothing of what is right for it.
+`plugins/branch` reads `.git/HEAD` in the repository the user chose; every other plugin declares nothing. The battery does not replace the tests of what a plugin shows: it knows nothing of what is right for it.
 
 `bun run test` runs the tests of every plugin.
 

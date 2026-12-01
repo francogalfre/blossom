@@ -4,15 +4,61 @@ use super::content::{
 };
 use super::layout::Layout;
 use super::variation::Variation;
+use blossom_protocol::plugin::Moment;
 
 const ROUNDS: usize = 2;
 const STATUSES: [u16; 9] = [301, 400, 401, 403, 404, 429, 500, 503, 200];
+const HEADER_VALUES: [&str; 4] = ["", "-1", "18446744073709551616", "not a number"];
+const ANY_DAY_SECONDS: u64 = 86_400;
+pub(super) const START: Moment = Moment {
+    seconds: 1_796_119_200,
+    offset_seconds: 0,
+};
+const MOMENTS: [(&str, Moment); 5] = [
+    (
+        "the same moment fourteen hours ahead",
+        Moment {
+            seconds: START.seconds,
+            offset_seconds: 50_400,
+        },
+    ),
+    (
+        "the same moment twelve hours behind",
+        Moment {
+            seconds: START.seconds,
+            offset_seconds: -43_200,
+        },
+    ),
+    (
+        "the next day",
+        Moment {
+            seconds: START.seconds + ANY_DAY_SECONDS,
+            offset_seconds: 0,
+        },
+    ),
+    (
+        "the first second of 1970",
+        Moment {
+            seconds: 0,
+            offset_seconds: 0,
+        },
+    ),
+    (
+        "the first second of 2100",
+        Moment {
+            seconds: 4_102_444_800,
+            offset_seconds: 0,
+        },
+    ),
+];
 
 pub(super) struct Scenario {
-    pub(super) name: &'static str,
+    pub(super) name: String,
     pub(super) layout: Layout,
     pub(super) variation: Variation,
     pub(super) behavior: Behavior,
+    pub(super) moment: Moment,
+    pub(super) setting: Option<String>,
     pub(super) rounds: usize,
 }
 
@@ -44,6 +90,27 @@ impl Scenario {
         }
     }
 
+    pub(super) fn times() -> Vec<Self> {
+        MOMENTS
+            .iter()
+            .map(|(name, moment)| Self {
+                moment: *moment,
+                ..Self::reading(name, Layout::Project)
+            })
+            .collect()
+    }
+
+    pub(super) fn settings() -> Vec<Self> {
+        content::setting_values()
+            .into_iter()
+            .map(|value| Self {
+                name: format!("every setting set to {value:?}"),
+                setting: Some(value),
+                ..Self::reading("", Layout::Project)
+            })
+            .collect()
+    }
+
     pub(super) fn files() -> Vec<Self> {
         vec![
             Self::reading("nothing at its paths", Layout::Missing),
@@ -65,7 +132,14 @@ impl Scenario {
     pub(super) fn network() -> Vec<Self> {
         let hostile = hostile_json();
         let broken = hostile.chars().take(hostile.chars().count() / 2).collect();
-        vec![
+        let headed = HEADER_VALUES.iter().map(|value| {
+            Self::reaching(
+                &format!("headers of the answer set to {value:?}"),
+                Behavior::Heading(answered(200, hostile_json()), value),
+            )
+        });
+        let mut scenarios: Vec<Self> = headed.collect();
+        scenarios.extend([
             Self::reaching(
                 "answers cut in half",
                 Behavior::Answering(answered(200, broken)),
@@ -112,20 +186,23 @@ impl Scenario {
                 rounds: 1,
                 ..Self::reaching("a server that never answers in time", Behavior::Silent)
             },
-        ]
+        ]);
+        scenarios
     }
 
-    fn reading(name: &'static str, layout: Layout) -> Self {
+    fn reading(name: &str, layout: Layout) -> Self {
         Self {
-            name,
+            name: name.to_owned(),
             layout,
             variation: Variation::default(),
             behavior: Behavior::Answering(plain()),
+            moment: START,
+            setting: None,
             rounds: ROUNDS,
         }
     }
 
-    fn reaching(name: &'static str, behavior: Behavior) -> Self {
+    fn reaching(name: &str, behavior: Behavior) -> Self {
         Self {
             behavior,
             ..Self::reading(name, Layout::Project)

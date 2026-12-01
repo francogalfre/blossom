@@ -8,6 +8,7 @@ use super::content::{
 };
 use super::layout::Layout;
 use super::reach::Reach;
+use super::scenario::START;
 use super::scope::looks_like_a_file;
 use super::variation::Variation;
 use crate::TemporaryFolder;
@@ -31,7 +32,6 @@ const SIBLINGS: [&str; 2] = [".env", "notes.txt"];
 const CROWD: usize = 4100;
 const WIDTH: usize = 64;
 const DEPTH: usize = 100;
-const MODIFIED_SECONDS: u64 = 1_796_119_200;
 
 pub(super) struct Home {
     folder: TemporaryFolder,
@@ -213,7 +213,7 @@ fn settled(folder: &Path) {
 }
 
 fn modified(path: &Path) {
-    let time = SystemTime::UNIX_EPOCH + Duration::from_secs(MODIFIED_SECONDS);
+    let time = SystemTime::UNIX_EPOCH + Duration::from_secs(START.seconds);
     File::open(path)
         .and_then(|file| file.set_modified(time))
         .expect("the time of a file of the home could not be set");

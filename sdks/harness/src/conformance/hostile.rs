@@ -7,6 +7,8 @@ use blossom_protocol::plugin::{NetworkRequest, NetworkResponse, Refusal};
 
 use super::behavior::Behavior;
 
+const WITHHELD: &str = "set-cookie";
+
 pub(super) struct Hostile {
     behavior: Mutex<Behavior>,
     requests: Mutex<Vec<NetworkRequest>>,
@@ -31,7 +33,7 @@ impl Hostile {
 }
 
 impl Network for Hostile {
-    fn get(
+    fn fetch(
         &self,
         request: &NetworkRequest,
         _is_local: bool,
@@ -45,6 +47,16 @@ impl Network for Hostile {
         let behavior = lock(&self.behavior).clone();
         match behavior {
             Behavior::Answering(response) => Ok(response),
+            Behavior::Heading(response, value) => Ok(NetworkResponse {
+                headers: request
+                    .answer_headers
+                    .iter()
+                    .map(String::as_str)
+                    .chain([WITHHELD])
+                    .map(|name| (name.to_owned(), value.to_owned()))
+                    .collect(),
+                ..response
+            }),
             Behavior::Rotating(responses) => Ok(responses[count % responses.len()].clone()),
             Behavior::Silent => {
                 thread::sleep(time_limit);

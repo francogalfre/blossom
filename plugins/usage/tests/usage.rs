@@ -237,7 +237,7 @@ fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
 
 #[test]
 fn logs_of_short_lines_built_to_spend_the_call_are_read_in_part() {
-    let short = "\"usage\"\"timestamp\":\"2026-12-01\n".repeat(4 * 1024 * 1024 / 31);
+    let short = "\"usage\"\"timestamp\":\"2026-12-01T09:00:00\n".repeat(4 * 1024 * 1024 / 40);
     let mut home = Home::new("usage-short");
     for index in 0..2 {
         let mut log = line("2026-12-01T09:00:00.000Z", "msg_short", "/a/short", 1);
@@ -250,7 +250,7 @@ fn logs_of_short_lines_built_to_spend_the_call_are_read_in_part() {
     }
 
     let value = value(&home.path(), &granted());
-    assert!(value.ends_with("+ on Dec 1"), "{value}");
+    assert!(value.ends_with("+ today"), "{value}");
 }
 
 #[test]
