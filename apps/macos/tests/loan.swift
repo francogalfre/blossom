@@ -6,7 +6,12 @@ import Testing
 @MainActor
 struct KeyboardLoanTests {
   private let settingsWindow = SettingsWindow(title: "Blossom Settings", size: .zero)
-  private let notchPanel = NotchPanel(armingDwell: 0, answerPause: 0) {}
+  private let notchPanel = NotchPanel(
+    armingDwell: 0,
+    answerPause: 0,
+    restDelay: 0,
+    leaveDelay: 0
+  ) { _ in }
 
   @Test func aWindowOfTheActiveAppGetsTheKeyboardBackOnce() {
     var loan = KeyboardLoan()
