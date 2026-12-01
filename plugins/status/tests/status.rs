@@ -1,0 +1,187 @@
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use blossom_harness::{
+    Access, Answer, Block, CommandIdentifier, Indicator, LoadedPlugin, NetworkResponse, Question,
+    Recorded, TemporaryFolder,
+};
+
+const PACKAGE: &str = "blossom-status";
+const GITHUB: &str = "https://www.githubstatus.com/api/v2/status.json";
+const CLAUDE: &str = "https://status.claude.com/api/v2/status.json";
+const OPENAI: &str = "https://status.openai.com/api/v2/status.json";
+const HOSTS: [&str; 3] = [
+    "www.githubstatus.com",
+    "status.claude.com",
+    "status.openai.com",
+];
+const LARGE_BODY_SIZE: usize = 2 * 1024 * 1024;
+
+#[test]
+fn it_asks_for_exactly_the_three_status_pages_and_nothing_else() {
+    let (_home, status, _network) = loaded(&[]);
+    let description = status.description();
+
+    assert_eq!(description.display_name, "Status");
+    assert_eq!(description.asks, granted());
+    assert!(description.contributions.has_indicator);
+    assert!(description.contributions.has_panel);
+    assert_eq!(
+        description
+            .contributions
+            .commands
+            .iter()
+            .map(|command| (command.identifier.0.as_str(), command.title.as_str()))
+            .collect::<Vec<_>>(),
+        [("refresh", "Refresh")]
+    );
+}
+
+#[test]
+fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
+    let (_home, status, network) = loaded(&recorded_pages());
+
+    assert_eq!(
+        status.ask(Question::Indicator, &Access::default()),
+        Ok(Answer::Indicator(Some(said("Needs the network"))))
+    );
+    let Ok(Answer::Panel(panel)) = status.ask(Question::Panel, &Access::default()) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(
+        panel.subtitle.as_deref(),
+        Some("Turn on its network in Settings to check")
+    );
+    assert_eq!(values(&panel.blocks), ["Not checked"; 3]);
+    assert!(network.asked().is_empty());
+}
+
+#[test]
+fn with_the_network_it_reads_each_page_once_and_says_all_is_well() {
+    let (_home, status, network) = loaded(&recorded_pages());
+
+    assert_eq!(
+        status.ask(Question::Indicator, &granted()),
+        Ok(Answer::Indicator(Some(said("All operational"))))
+    );
+    let Ok(Answer::Panel(panel)) = status.ask(Question::Panel, &granted()) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(values(&panel.blocks), ["Operational"; 3]);
+    assert_eq!(titles(&panel.blocks), ["GitHub", "Claude", "OpenAI"]);
+    assert_eq!(network.asked(), [GITHUB, CLAUDE, OPENAI]);
+}
+
+#[test]
+fn it_counts_the_services_with_an_incident_and_never_repeats_their_words() {
+    let (_home, status, _network) = loaded(&[
+        (GITHUB, 200, include_str!("../fixtures/incident.json")),
+        (CLAUDE, 200, include_str!("../fixtures/claude.json")),
+        (OPENAI, 200, include_str!("../fixtures/outage.json")),
+    ]);
+
+    assert_eq!(
+        status.ask(Question::Indicator, &granted()),
+        Ok(Answer::Indicator(Some(said("2 with incidents"))))
+    );
+    let Ok(Answer::Panel(panel)) = status.ask(Question::Panel, &granted()) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(
+        values(&panel.blocks),
+        ["Degraded", "Operational", "Partial outage"]
+    );
+}
+
+#[test]
+fn a_page_that_is_broken_huge_or_down_is_unknown_and_the_plugin_still_answers() {
+    let huge = "x".repeat(LARGE_BODY_SIZE);
+    let (_home, status, _network) = loaded(&[
+        (GITHUB, 200, "{\"status\": {\"indicator\": "),
+        (CLAUDE, 200, &huge),
+        (OPENAI, 503, "<html>down</html>"),
+    ]);
+
+    assert_eq!(
+        status.ask(Question::Indicator, &granted()),
+        Ok(Answer::Indicator(Some(said("3 unknown"))))
+    );
+    let Ok(Answer::Panel(panel)) = status.ask(Question::Panel, &granted()) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(
+        values(&panel.blocks),
+        ["Unreadable", "Unreachable", "Unreachable"]
+    );
+}
+
+#[test]
+fn refresh_reads_the_pages_again_and_answers_with_the_panel() {
+    let (_home, status, network) = loaded(&recorded_pages());
+    status.ask(Question::Panel, &granted()).unwrap();
+
+    let refreshed = status.ask(
+        Question::Command(CommandIdentifier("refresh".to_owned())),
+        &granted(),
+    );
+
+    let Ok(Answer::Command(Some(panel))) = refreshed else {
+        panic!("refresh did not answer with the panel");
+    };
+    assert_eq!(values(&panel.blocks), ["Operational"; 3]);
+    assert_eq!(network.asked().len(), 6);
+}
+
+fn loaded(pages: &[(&str, u16, &str)]) -> (TemporaryFolder, LoadedPlugin, Arc<Recorded>) {
+    let home = TemporaryFolder::new("status");
+    let network = Arc::new(Recorded::new(pages.iter().map(|(url, status, body)| {
+        (
+            (*url).to_owned(),
+            NetworkResponse {
+                status: *status,
+                body: (*body).to_owned(),
+            },
+        )
+    })));
+    let status = LoadedPlugin::start(PACKAGE, home.path(), Arc::clone(&network));
+    (home, status, network)
+}
+
+fn recorded_pages() -> [(&'static str, u16, &'static str); 3] {
+    [
+        (GITHUB, 200, include_str!("../fixtures/github.json")),
+        (CLAUDE, 200, include_str!("../fixtures/claude.json")),
+        (OPENAI, 200, include_str!("../fixtures/openai.json")),
+    ]
+}
+
+fn granted() -> Access {
+    Access {
+        hosts: HOSTS.into_iter().map(str::to_owned).collect(),
+        paths: BTreeSet::new(),
+    }
+}
+
+fn said(value: &str) -> Indicator {
+    Indicator {
+        label: "Status".to_owned(),
+        value: value.to_owned(),
+    }
+}
+
+fn values(blocks: &[Block]) -> Vec<String> {
+    rows(blocks)
+        .map(|row| row.value.clone().unwrap_or_default())
+        .collect()
+}
+
+fn titles(blocks: &[Block]) -> Vec<String> {
+    rows(blocks).map(|row| row.title.clone()).collect()
+}
+
+fn rows(blocks: &[Block]) -> impl Iterator<Item = &blossom_harness::Row> {
+    blocks.iter().flat_map(|block| match block {
+        Block::Rows(rows) => rows.as_slice(),
+        _ => &[],
+    })
+}

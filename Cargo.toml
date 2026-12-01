@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 blossom-application = { path = "crates/application" }
 blossom-domain = { path = "crates/domain" }
+blossom-harness = { path = "sdks/harness" }
 blossom-infrastructure = { path = "crates/infrastructure" }
 blossom-plugin = { path = "sdks/plugin" }
 blossom-protocol = { path = "crates/protocol" }

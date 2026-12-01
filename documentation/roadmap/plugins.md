@@ -73,6 +73,12 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
 - Built: `sdks/harness`, and the host takes its network as a value. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
 
+### The first plugins
+
+- Layers: plugins.
+- Plugins worth installing, each in its folder under `plugins/`, built and tested by `bun run build` and `bun run test`, with a short README that says what it reads.
+- `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
+
 ### Folders the user picks
 
 - Layers: protocol, application, infrastructure, bridge, presentation.
