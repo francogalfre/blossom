@@ -22,7 +22,7 @@ const reviewer = { agent_id: "b73020e5c131d15b0", agent_type: "general-purpose" 
 
 class Scene {
   readonly host = new RecordingHost();
-  readonly #tracker = new SessionTracker(this.host, "claude");
+  readonly #tracker = new SessionTracker(this.host, "claude", () => true);
 
   ask(
     sessionIdentifier: string,

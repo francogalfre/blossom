@@ -42,8 +42,18 @@ class Scene {
     this.#stopListening = await listenForHooks(listener, this.socketPath, millisecondsAHookIsHeld);
   }
 
-  post(body: string, signal: AbortSignal | null = null): Promise<Response> {
-    return fetch("http://localhost/", { unix: this.socketPath, method: "POST", body, signal });
+  post(
+    body: string,
+    signal: AbortSignal | null = null,
+    headers: Record<string, string> = {},
+  ): Promise<Response> {
+    return fetch("http://localhost/", {
+      unix: this.socketPath,
+      method: "POST",
+      body,
+      signal,
+      headers,
+    });
   }
 
   close(): void {
@@ -104,6 +114,33 @@ test("an observation is answered with nothing, whatever the listener would decid
   await until(() => observed.length === observations.length);
   expect(observed).toEqual(observations);
   expect(decisions).toBe(0);
+});
+
+test("an event carries the process its hook names, when that is a positive integer", async () => {
+  const scene = openScene();
+  const processIdentifiers: (number | undefined)[] = [];
+  const remember = (event: HookEvent): void => {
+    processIdentifiers.push(event.processIdentifier);
+  };
+  await scene.listen({
+    observe: remember,
+    decide: (event) => {
+      remember(event);
+      return Promise.resolve(undefined);
+    },
+  });
+  const named = ["4821", "1", "0", "-4821", "48.21", "4821 4822", "0x12d5", "1e3", "04821", ""];
+  const tooLargeToBeExact = "9007199254740993";
+
+  await scene.post(JSON.stringify(permission), null, { "Blossom-Process": "77" });
+  await scene.post(JSON.stringify(hook("first", "Stop")));
+  for (const name of [...named, tooLargeToBeExact]) {
+    await scene.post(JSON.stringify(hook("first", "Stop")), null, { "Blossom-Process": name });
+  }
+  await until(() => processIdentifiers.length === named.length + 3);
+
+  expect(processIdentifiers.slice(0, 4)).toEqual([77, undefined, 4821, 1]);
+  expect(processIdentifiers.slice(4)).toEqual(named.slice(2).map(() => undefined));
 });
 
 test("a body that is no hook is answered with nothing", async () => {
@@ -170,7 +207,7 @@ test("a request nobody answers gets no decision and is withdrawn once the adapte
   const scene = openScene();
   const host = new RecordingHost();
   let withdrawals = 0;
-  await scene.listen(new SessionTracker(host, "claude"), 50);
+  await scene.listen(new SessionTracker(host, "claude", () => true), 50);
   const sent = performance.now();
   const response = scene.post(JSON.stringify(permission));
   await until(() => host.raised.length === 1);

@@ -11,8 +11,8 @@ export function hook(sessionIdentifier: string, eventName: string, fields: objec
   };
 }
 
-export function eventOf(payload: object): HookEvent {
-  const event = readHookEvent(payload);
+export function eventOf(payload: object, processIdentifier?: number): HookEvent {
+  const event = readHookEvent(payload, processIdentifier);
   if (event === undefined) {
     throw new Error("the payload is not a hook event");
   }

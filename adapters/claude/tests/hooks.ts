@@ -18,6 +18,7 @@ interface Surroundings {
   XDG_CONFIG_HOME?: string;
   CLAUDE_CODE_ENTRYPOINT?: string;
   SHELLOPTS?: string;
+  PPID?: string;
 }
 
 interface HookRun {
@@ -27,6 +28,7 @@ interface HookRun {
 
 interface Listener {
   received: string[];
+  processes: (string | null)[];
   stop(): Promise<void>;
 }
 
@@ -39,6 +41,8 @@ const configurationsThatAllow = [
   `${configurationThatAllows}include\nfail-with-body\n`,
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
+const processOfClaudeCode = '--header "Blossom-Process: $PPID"';
+const processThatRunsTheHooks = String(process.pid);
 const skippedInAHeadlessRun = '/bin/test "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli || ';
 const headless: Partial<Surroundings> = { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
 const entrypointsThatReport: Partial<Surroundings>[] = [{}, { CLAUDE_CODE_ENTRYPOINT: "cli" }];
@@ -111,14 +115,16 @@ function listenIn(home: string, answer: string): Listener {
   const socketPath = join(home, "Library", "Application Support", "Blossom", "claude", "socket");
   mkdirSync(dirname(socketPath), { recursive: true });
   const received: string[] = [];
+  const processes: (string | null)[] = [];
   const server = Bun.serve({
     unix: socketPath,
     async fetch(request) {
       received.push(await request.text());
+      processes.push(request.headers.get("Blossom-Process"));
       return new Response(answer);
     },
   });
-  return { received, stop: () => server.stop(true) };
+  return { received, processes, stop: () => server.stop(true) };
 }
 
 test("every event the adapter translates has one hook", () => {
@@ -150,8 +156,8 @@ test("every hook skips a headless run, then runs the curl of the system without 
 
     expect(command.startsWith(start)).toBe(true);
     expect(command).toContain(bound);
-    expect(command).toContain(` --unix-socket ${socketOfTheUser} `);
-    expect(command.endsWith(" || /usr/bin/true")).toBe(true);
+    expect(command).toContain(` --unix-socket ${socketOfTheUser} ${processOfClaudeCode} `);
+    expect(command.endsWith(" --json @- http://localhost/ || /usr/bin/true")).toBe(true);
   }
 });
 
@@ -204,6 +210,18 @@ test("a session that is not headless posts every hook, and only that of a permis
     }
   }
   expect(listener.received).toEqual([...eventNames, ...eventNames].map(payloadOf));
+  expect(listener.processes).toEqual(listener.received.map(() => processThatRunsTheHooks));
+  await listener.stop();
+});
+
+test("every hook names the parent of its shell, whatever the environment calls it", async () => {
+  const surroundings = hostileSurroundings("named");
+  const listener = listenIn(surroundings.HOME, "");
+
+  for (const command of commands) {
+    await run(command, { ...surroundings, PPID: "1\r\nBlossom-Process: 1" });
+  }
+  expect(listener.processes).toEqual(eventNames.map(() => processThatRunsTheHooks));
   await listener.stop();
 });
 

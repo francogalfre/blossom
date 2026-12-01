@@ -6,6 +6,7 @@ import { PendingPermissions } from "../permission/pending.ts";
 interface TrackedSession {
   status: SessionStatus;
   openQuestion: { subagentIdentifier: string | undefined } | undefined;
+  processIdentifier: number | undefined;
 }
 
 const eventsOfOneThread = new Set([
@@ -23,11 +24,17 @@ export class SessionTracker {
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
   readonly #permissions: PendingPermissions;
+  readonly #processExists: (processIdentifier: number) => boolean;
 
-  constructor(host: Host, agentIdentifier: string) {
+  constructor(
+    host: Host,
+    agentIdentifier: string,
+    processExists: (processIdentifier: number) => boolean,
+  ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
     this.#permissions = new PendingPermissions(host);
+    this.#processExists = processExists;
   }
 
   observe(event: HookEvent): void {
@@ -55,12 +62,24 @@ export class SessionTracker {
       : Promise.resolve(undefined);
   }
 
+  closeSessionsWhoseProcessIsGone(): void {
+    for (const [sessionIdentifier, session] of this.#sessions) {
+      if (
+        session.processIdentifier !== undefined &&
+        !this.#processExists(session.processIdentifier)
+      ) {
+        this.#permissions.withdrawEveryRequestOf(sessionIdentifier);
+        this.#close(sessionIdentifier);
+      }
+    }
+  }
+
   #startedBy(event: HookEvent): TrackedSession | undefined {
     if (!startsASession(event)) {
       return undefined;
     }
     this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
-    return { status: "working", openQuestion: undefined };
+    return { status: "working", openQuestion: undefined, processIdentifier: undefined };
   }
 
   #close(sessionIdentifier: string): void {
@@ -83,19 +102,22 @@ function raisesARequest(event: HookEvent): boolean {
 }
 
 function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession {
+  const processIdentifier = event.processIdentifier ?? session.processIdentifier;
   if (isQuestion(event)) {
     return {
       status: "requires_action",
       openQuestion: { subagentIdentifier: event.subagentIdentifier },
+      processIdentifier,
     };
   }
   if (isFromAnotherThreadThanTheQuestion(event, session)) {
-    return session;
+    return { ...session, processIdentifier };
   }
   const status = statusAfter(event, session.status);
   return {
     status,
     openQuestion: status === "requires_action" ? session.openQuestion : undefined,
+    processIdentifier,
   };
 }
 
