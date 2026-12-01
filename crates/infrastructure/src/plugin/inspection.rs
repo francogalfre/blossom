@@ -239,14 +239,15 @@ fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginF
     if size > MAXIMUM_FUNCTION_SIZE || local_count > MAXIMUM_LOCAL_COUNT {
         return Err(PluginFailure::TooLarge);
     }
-    let nesting = nesting_of(function)?;
+    let (nesting, branches) = shape_of(function)?;
     let variables = u64::from(local_count) + other_variables + 1;
-    Ok(size * variables + nesting.pow(3))
+    Ok(size * variables + nesting.pow(3) + branches.pow(2))
 }
 
-fn nesting_of(function: &FunctionBody) -> Result<u64, PluginFailure> {
+fn shape_of(function: &FunctionBody) -> Result<(u64, u64), PluginFailure> {
     let mut depth: u64 = 0;
     let mut deepest: u64 = 0;
+    let mut branches: u64 = 0;
     for operator in function
         .get_operators_reader()
         .map_err(|error| unreadable(&error))?
@@ -258,15 +259,20 @@ fn nesting_of(function: &FunctionBody) -> Result<u64, PluginFailure> {
                 }
                 depth += 1;
                 deepest = deepest.max(depth);
+                branches += 1;
             }
             Operator::End => depth = depth.saturating_sub(1),
+            Operator::Else | Operator::BrIf { .. } | Operator::CallIndirect { .. } => {
+                branches += 1;
+            }
+            Operator::BrTable { targets } => branches += u64::from(targets.len()) + 1,
             _ => {}
         }
     }
     if deepest > MAXIMUM_NESTING {
         return Err(PluginFailure::TooLarge);
     }
-    Ok(deepest)
+    Ok((deepest, branches))
 }
 
 fn unsupported(what: &str) -> PluginFailure {
@@ -447,6 +453,23 @@ mod tests {
     }
 
     #[test]
+    fn branches_cost_their_square_to_compile() {
+        let checking = |shape: String| inspect(&assembled(&shape));
+
+        assert_eq!(checking(calling_indirectly(6_000, 1)), Ok(()));
+        assert_eq!(
+            checking(calling_indirectly(12_000, 1)),
+            Err(PluginFailure::TooLarge)
+        );
+        assert_eq!(
+            checking(calling_indirectly(3_000, 8)),
+            Err(PluginFailure::TooLarge)
+        );
+        assert_eq!(checking(branching(6_000)), Ok(()));
+        assert_eq!(checking(branching(10_500)), Err(PluginFailure::TooLarge));
+    }
+
+    #[test]
     fn a_module_with_more_entries_than_a_table_holds_is_refused() {
         let with_entries = |count: usize| {
             format!(
@@ -473,6 +496,7 @@ mod tests {
             branching_on_every_local(MAXIMUM_COMPILATION_COST),
             assembled(&nested_loops(MAXIMUM_NESTING, 3)),
             assembled(&summing(2_000, summing_count)),
+            assembled(&calling_indirectly(7_900, 1)),
         ] {
             assert_eq!(inspect(&costly), Ok(()));
             assert!(matches!(
@@ -536,6 +560,24 @@ mod tests {
             "i32.add ".repeat(values - 1)
         );
         format!("(module {})", function.repeat(count))
+    }
+
+    fn calling_indirectly(calls: usize, count: usize) -> String {
+        let function = format!(
+            "(func (param i32) {})",
+            "(call_indirect (type $kind) (local.get 0))".repeat(calls)
+        );
+        format!(
+            "(module (type $kind (func)) (table 8 8 funcref) {})",
+            function.repeat(count)
+        )
+    }
+
+    fn branching(branches: usize) -> String {
+        format!(
+            "(module (func (param i32) {}))",
+            "(if (local.get 0) (then (nop)))".repeat(branches)
+        )
     }
 
     fn with_parameters(count: usize) -> String {
