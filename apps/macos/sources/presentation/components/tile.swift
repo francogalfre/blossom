@@ -6,15 +6,31 @@ struct TileView: View {
   let size: TileSize
 
   var body: some View {
-    Text(verbatim: tile.initials)
-      .font(size.initials)
-      .foregroundStyle(Color(tile.foreground))
+    mark
       .frame(width: size.side, height: size.side)
       .background(
         Color(tile.background),
         in: RoundedRectangle(cornerRadius: size.radius, style: .continuous)
       )
       .accessibilityLabel(Text(verbatim: tile.displayName))
+  }
+
+  @ViewBuilder private var mark: some View {
+    if let outline {
+      LogoShape(outline: outline)
+        .fill(Color(tile.foreground))
+        .frame(width: size.logo, height: size.logo)
+        .clipped()
+    } else {
+      Text(verbatim: tile.initials)
+        .font(size.initials)
+        .foregroundStyle(Color(tile.foreground))
+    }
+  }
+
+  private var outline: LogoOutline? {
+    guard case .path(let data) = tile.logo else { return nil }
+    return LogoOutline(pathData: data)
   }
 }
 

@@ -31,7 +31,7 @@ Done. What the specification left open and was decided while building, each of t
 
 - The Agent Client Protocol has no logo for an agent. Its second version has an `Icon` for resource links, a URI to an image, which [../decisions/logos.md](../decisions/logos.md) rules out, so the two forms above are Blossom's own.
 - The check lives in the domain, next to the check of a color, and infrastructure applies it. Path data must follow the grammar of an SVG path, not only its alphabet.
-- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, so that drawing it never meets a value that is not finite.
+- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, and the radius of an arc is zero or at least 0.000001. With the line the reader of the app draws where an arc cannot be computed, as for a span too small to measure, no value that is not finite reaches a shape.
 - A catalog name is one lowercase word of letters and digits, 32 characters at most. A name of that form that the catalog does not have still reaches the app, which shows initials.
 - A `logo` in a form the host does not know is dropped like an invalid one, so a later form does not cost an older Blossom the agent. A `logo` with both forms at once is dropped too: the task gives two forms, and the adapter SDK does not let both be written.
 - The check does not look at where the shape is. Path data that draws outside the 24 by 24 box, or draws nothing, passes; what the tile does with it belongs to the task that draws it.
@@ -59,3 +59,12 @@ Done. The check and the translation are the ones of an agent, shared in infrastr
 - A tile with a logo draws the shape tinted with the agent's foreground color at 60% of the tile, and keeps its VoiceOver label. Without a logo it draws initials, as today.
 - Handed over by the first task: the shape is filled with the nonzero rule; whatever reads path data in the app reads everything the check of the core accepts; a shape that draws outside its box, or draws nothing, must not leave its tile or cover anything else; and [../troubleshooting.md](../troubleshooting.md) gains an entry for a tile that shows initials although its manifest has a logo.
 - Done when: with the mock, the ear shows a catalog logo, a sent logo and initials side by side, at 20 points; a dark logo on a light tile stays visible on the notch; no literal value appears outside the theme.
+
+Done for a logo the adapter sends. A name from the catalog keeps showing initials until the catalog is merged, with the type that looks a name up and the mock showing all three cases. What was decided while building; the ones taken while the owner was away are also listed in [README.md](README.md):
+
+- **The app reads path data into a shape.** There is no system call for it, so `Presentation` has a small reader for the grammar the core checks. The core stays the one that decides what a logo is. One file of path data, `crates/domain/src/logo/accepted.txt`, is read by the tests of both: the core must accept every line and the app must read every line.
+- **Nonzero fill**, the default of SVG, so a hole stays a hole.
+- **A shape outside its box is cut at the edge of the box**, 60% of the tile. The color of the tile always shows around the mark and nothing an adapter sends can cover its neighbours.
+- **A shape that fills nothing leaves its tile without a mark.** Path data drawn to be stroked is the usual cause. The app does not judge what an adapter sends.
+- **In a stack the mark is centered in the whole tile**, like initials, and the tile above covers its trailing edge.
+- **The check of the core gained a floor for radii.** The radius of an arc is zero or at least 0.000001: a smaller one made the reader produce coordinates that were not numbers or were absurdly large. The reader also draws a line where an arc cannot be computed.

@@ -74,4 +74,8 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
+**A tile shows initials although the manifest has a logo.** One of two things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name: the catalog is not merged yet, and once it is, a name it does not have shows initials. Nothing is logged in either case.
+
+**A tile is empty, or shows a blob, although its path data is right.** The path data was drawn to be stroked, as the icons of outline sets are. A logo is filled, with the nonzero rule, and a line has nothing to fill. Use the filled version of the mark, or turn its strokes into outlines before sending it. A shape is also cut at the edge of its 24 by 24 box.
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.
