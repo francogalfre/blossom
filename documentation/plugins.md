@@ -200,7 +200,7 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 | Network | `hosts`, the exact names of the hosts | `network::get(url, headers)`, `network::get_answering(url, headers, names)` |
 | Files | `paths` under the home folder, written `~/…`, and `folders` the user chooses, read as `@name/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
-What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body, nothing more: a plugin does not see the headers, so it cannot read how many requests a service has left, and a redirect is a status of its own, never followed.
+What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body; `network::get_answering` adds the headers it names, see Limits; a redirect is a status of its own, never followed.
 
 **A folder the user chooses.** A plugin that should look at a folder of the user's choice names it in `folders`, next to `paths`, and reads inside it by that name, `@repository/.git/HEAD`. `plugins/branch` asks:
 
