@@ -52,7 +52,7 @@ A manifest carries no identifier. The host names a plugin after its file, so a p
 }
 ```
 
-- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever shape the rest has.
+- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever fields the rest of the JSON has.
 - `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
 - `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
 - `contributions` is optional, and so is each of its members. What the manifest does not declare, the host never asks for. A `commandId` is lowercase letters, digits, dots, underscores and hyphens, starting with a letter or a digit, 64 characters at most: `add`, `reset-all`. It only has to mean something to the plugin, and no two commands share one.
@@ -97,7 +97,7 @@ A plugin describes and Blossom draws: there is no markup, no image, no color, no
 
 ### Limits
 
-Every text a plugin sends is plain: one line with something to read in it. It holds no control character, no character that reorders a line or breaks it, and no character that is drawn as nothing or hides others: zero-width spaces, soft hyphens, tag characters, private use. A joiner is only kept after a visible character, as emoji and some scripts need, and no more than four combining marks stack on one. The text of a code block is the exception to one line: it may hold line feeds and tabs.
+Every text a plugin sends is plain: one line with something to read in it. The host reads the Unicode general category of each character. The text holds no control or format character, no private use, surrogate or unassigned code point, no separator of lines or paragraphs, and none of the few letters and symbols that are drawn as nothing, such as fillers and variation selectors; so no character reorders a line, breaks it, or hides something: zero-width spaces, soft hyphens and tag characters are refused. A joiner is only kept after a visible character, two in a row at most, as emoji and some scripts need, and no more than four combining marks of any script stack on one character. The text of a code block is the exception to one line: it may hold line feeds and tabs.
 
 The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema carries the lengths, the counts and the pattern of a command identifier; the rule about plain text is only in the host. To check a manifest against the schema, use the definition `PluginManifest` under `$defs`, and the other definitions for the other answers: the root of the document only lists the exports.
 

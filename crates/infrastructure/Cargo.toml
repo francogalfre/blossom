@@ -12,6 +12,7 @@ blossom-application.workspace = true
 blossom-domain.workspace = true
 blossom-protocol.workspace = true
 extism.workspace = true
+icu_properties.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 wasmparser.workspace = true
