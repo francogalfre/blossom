@@ -25,7 +25,8 @@ public final class SettingsWindow: NSWindow {
 
   public func open() {
     if !isVisible {
-      previousApplication = NSWorkspace.shared.frontmostApplication
+      let frontmostApplication = NSWorkspace.shared.frontmostApplication
+      previousApplication = frontmostApplication == .current ? nil : frontmostApplication
     }
     NSApplication.shared.activate()
     makeKeyAndOrderFront(nil)

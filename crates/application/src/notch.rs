@@ -192,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    fn a_request_without_a_session_is_cancelled() {
+    fn a_request_is_cancelled_when_its_session_closes_and_not_when_it_is_dismissed() {
         let (notch, host, sink) = notch_with_a_session();
         sink(Event::RequestRaised(request("tests")));
         sink(Event::SessionUpdated {
@@ -216,6 +216,24 @@ mod tests {
             *host.answers.lock().unwrap(),
             [cancelled("tests"), cancelled("deploy")]
         );
+    }
+
+    #[test]
+    fn a_request_of_a_dismissed_session_is_not_answered_for_the_user() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::SessionUpdated {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
+        });
+        notch.send(Intent::DismissFinishedSessions);
+
+        sink(Event::RequestRaised(request("tests")));
+        assert!(host.answers.lock().unwrap().is_empty());
+
+        notch.send(resolve("tests", "allow"));
+        assert_eq!(*host.answers.lock().unwrap(), [selected("tests")]);
     }
 
     #[test]

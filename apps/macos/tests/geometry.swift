@@ -12,7 +12,7 @@ struct NotchGeometryTests {
       safeAreaTop: 38,
       leftAreaWidth: 663,
       rightAreaWidth: 663,
-      menuBarHeight: 38,
+      menuBarHeight: 24,
       virtualWidth: 190
     )
 
@@ -32,5 +32,23 @@ struct NotchGeometryTests {
 
     #expect(geometry.frame == CGRect(x: 661, y: 958, width: 190, height: 24))
     #expect(geometry.sideSpace == 661)
+  }
+
+  @Test func theMenuBarIsWhatTheScreenShowsLessTheLineBelowIt() {
+    let height = NotchGeometry.menuBarHeight(shown: 25, ofTheMainMenu: 33, statusBarThickness: 22)
+
+    #expect(height == 24)
+  }
+
+  @Test func aMenuBarThatHidesIsAsTallAsTheMainMenuSays() {
+    let height = NotchGeometry.menuBarHeight(shown: 0, ofTheMainMenu: 25, statusBarThickness: 22)
+
+    #expect(height == 24)
+  }
+
+  @Test func theMenuBarIsNeverThinnerThanTheStatusBar() {
+    let height = NotchGeometry.menuBarHeight(shown: 0, ofTheMainMenu: 0, statusBarThickness: 22)
+
+    #expect(height == 22)
   }
 }
