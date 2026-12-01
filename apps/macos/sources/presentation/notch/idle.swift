@@ -4,6 +4,7 @@ import SwiftUI
 struct IdleView: View {
   let ear: Ear
   let transition: AnyTransition
+  let trailingPadding: CGFloat
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -23,7 +24,7 @@ struct IdleView: View {
       }
     }
     .padding(.leading, ThemeSpacing.earLeading)
-    .padding(.trailing, ThemeSpacing.earTrailing)
+    .padding(.trailing, trailingPadding)
     .accessibilityElement(children: .combine)
   }
 }

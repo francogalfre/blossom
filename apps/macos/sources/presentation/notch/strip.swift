@@ -26,9 +26,8 @@ struct StripView: View {
   private func sides(toast: Toast?, side: CGFloat?) -> some View {
     let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
     let toastContent = ThemeMotion.toastContent(reduceMotion: reduceMotion)
-    let earContent =
-      model.form == .panel || model.form == .command
-      ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
+    let isAPanel = model.form == .panel || model.form == .command
+    let earContent = isAPanel ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
 
     return HStack(spacing: 0) {
       ZStack {
@@ -69,11 +68,15 @@ struct StripView: View {
           .frame(width: side, alignment: .trailing)
           .transition(toastContent)
       } else if let ear = model.visibleEar {
-        IdleView(ear: ear, transition: earContent)
-          .fixedSize()
-          .frame(width: side, alignment: .leading)
-          .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
-          .transition(earContent)
+        IdleView(
+          ear: ear,
+          transition: earContent,
+          trailingPadding: isAPanel ? ThemeSpacing.panelEdge : ThemeSpacing.earTrailing
+        )
+        .fixedSize()
+        .frame(width: side, alignment: isAPanel ? .trailing : .leading)
+        .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
+        .crossFading(at: isAPanel, with: earContent, reduceMotion: reduceMotion)
       } else if let side {
         Spacer()
           .frame(width: side)
