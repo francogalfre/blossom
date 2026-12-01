@@ -3,6 +3,7 @@ use blossom_application::intent;
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::command::Command;
 use crate::preferences::PreferenceChange;
 
 #[derive(uniffi::Enum)]
@@ -44,6 +45,16 @@ pub enum Intent {
     },
     RestartAdapter {
         adapter_identifier: String,
+    },
+    ToggleCommandBar,
+    CloseCommandBar,
+    SearchCommands {
+        query: String,
+    },
+    SelectNextCommand,
+    SelectPreviousCommand,
+    RunCommand {
+        command: Command,
     },
 }
 
@@ -90,6 +101,12 @@ impl From<Intent> for intent::Intent {
             Intent::RestartAdapter { adapter_identifier } => {
                 Self::RestartAdapter(AdapterIdentifier(adapter_identifier))
             }
+            Intent::ToggleCommandBar => Self::ToggleCommandBar,
+            Intent::CloseCommandBar => Self::CloseCommandBar,
+            Intent::SearchCommands { query } => Self::SearchCommands(query),
+            Intent::SelectNextCommand => Self::SelectNextCommand,
+            Intent::SelectPreviousCommand => Self::SelectPreviousCommand,
+            Intent::RunCommand { command } => Self::RunCommand(command.into()),
         }
     }
 }

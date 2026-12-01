@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 pub mod adapter;
+pub mod command;
 pub mod configuration;
 pub mod event;
 pub mod intent;

@@ -2,9 +2,11 @@ use blossom_domain::request::Request;
 use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
 use crate::adapter::changes;
+use crate::command::{Command, CommandSearch};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{Mode, Panel, SessionDetail};
+use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
+use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
 use crate::state::{
     Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
@@ -195,17 +197,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             changes::restart(&mut state, &adapter_identifier);
         }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
-            let (finished, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
-                .into_iter()
-                .partition(|session| session.status.is_finished());
-            state.sessions = kept;
-            state.dismissed_sessions.extend(finished);
-            let sessions = &state.sessions;
-            state.requests.retain(|request| {
-                sessions
-                    .iter()
-                    .any(|session| session.identifier == request.session_identifier)
-            });
+            dismiss_finished_sessions(&mut state);
         }
         Event::IntentReceived(Intent::ResolveRequest {
             request_identifier,
@@ -252,7 +244,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
-            open_session(&mut state, session_identifier);
+            if state.panel == Some(PanelForm::Peek) {
+                open_session(&mut state, session_identifier);
+            }
         }
         Event::IntentReceived(Intent::OpenMenu) => {
             let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
@@ -291,12 +285,38 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::OpenSelectedSession) => {
-            if let Some(session_identifier) = state.selected_session.clone() {
+            if state.panel == Some(PanelForm::Peek)
+                && let Some(session_identifier) = state.selected_session.clone()
+            {
                 open_session(&mut state, session_identifier);
             }
         }
         Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
         Event::IntentReceived(Intent::SelectPreviousSession) => select_session(&mut state, -1),
+        Event::IntentReceived(Intent::ToggleCommandBar) => {
+            if matches!(state.panel, Some(PanelForm::Command(_))) {
+                close_to_the_waiting_request(&mut state);
+            } else {
+                state.panel = Some(PanelForm::Command(CommandSearch::default()));
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::CloseCommandBar) => {
+            if matches!(state.panel, Some(PanelForm::Command(_))) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
+        Event::IntentReceived(Intent::SearchCommands(query)) => {
+            if let Some(PanelForm::Command(search)) = &mut state.panel {
+                *search = CommandSearch {
+                    query,
+                    selected: None,
+                };
+            }
+        }
+        Event::IntentReceived(Intent::SelectNextCommand) => select_command(&mut state, 1),
+        Event::IntentReceived(Intent::SelectPreviousCommand) => select_command(&mut state, -1),
+        Event::IntentReceived(Intent::RunCommand(command)) => run_command(&mut state, command),
         Event::SignalReceived(Signal::ToastElapsed(toast_identifier)) => {
             let is_first = state
                 .toasts
@@ -329,8 +349,22 @@ fn close_to_the_waiting_request(state: &mut NotchState) {
     state.has_panel_opened_by_itself = true;
 }
 
+fn dismiss_finished_sessions(state: &mut NotchState) {
+    let (finished, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
+        .into_iter()
+        .partition(|session| session.status.is_finished());
+    state.sessions = kept;
+    state.dismissed_sessions.extend(finished);
+    let sessions = &state.sessions;
+    state.requests.retain(|request| {
+        sessions
+            .iter()
+            .any(|session| session.identifier == request.session_identifier)
+    });
+}
+
 fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
-    if state.panel != Some(PanelForm::Peek) || state.session(&session_identifier).is_none() {
+    if state.session(&session_identifier).is_none() {
         return;
     }
     let request = PendingRequest::all(state)
@@ -360,6 +394,64 @@ fn select_session(state: &mut NotchState, step: isize) {
         None => rows.len().saturating_sub(1),
     };
     state.selected_session = rows.get(next).map(|row| row.identifier.clone());
+}
+
+fn select_command(state: &mut NotchState, step: isize) {
+    let Some(PanelForm::Command(search)) = &state.panel else {
+        return;
+    };
+    let commands: Vec<Command> = CommandBar::project(state, search)
+        .commands()
+        .cloned()
+        .collect();
+    let next = match commands
+        .iter()
+        .position(|command| search.selected.as_ref() == Some(command))
+    {
+        Some(index) => index
+            .saturating_add_signed(step)
+            .min(commands.len().saturating_sub(1)),
+        None => 0,
+    };
+    if let Some(PanelForm::Command(search)) = &mut state.panel {
+        search.selected = commands.get(next).cloned();
+    }
+}
+
+fn run_command(state: &mut NotchState, command: Command) {
+    let Some(PanelForm::Command(search)) = &state.panel else {
+        return;
+    };
+    if !CommandBar::project(state, search)
+        .commands()
+        .any(|offered| offered == &command)
+    {
+        return;
+    }
+    match command {
+        Command::ShowRequest(request_identifier) => {
+            state.shown_request = Some(request_identifier);
+            state.panel = Some(PanelForm::Request);
+            state.has_panel_opened_by_itself = false;
+            state.has_panel_opened_from_the_command_bar = true;
+        }
+        Command::OpenSession(session_identifier) => {
+            open_session(state, session_identifier);
+            state.has_panel_opened_from_the_command_bar = true;
+        }
+        Command::DismissFinishedSessions => {
+            dismiss_finished_sessions(state);
+            close_to_the_waiting_request(state);
+        }
+        Command::HideUntilNeeded => {
+            let hides_until_needed = !state.preferences.hides_until_needed;
+            state
+                .preferences
+                .apply(PreferenceChange::HidesUntilNeeded(hides_until_needed));
+            close_to_the_waiting_request(state);
+        }
+        Command::OpenSettings | Command::Quit => close_to_the_waiting_request(state),
+    }
 }
 
 fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
@@ -396,7 +488,8 @@ fn settle(mut state: NotchState) -> NotchState {
 
     let has_an_ear = !Ear::from(&state).tiles.is_empty();
     state.panel = state.panel.take().and_then(|form| match form {
-        _ if is_concealed => None,
+        PanelForm::Command(search) => Some(PanelForm::Command(keep_offered(&state, search))),
+        _ if is_concealed && !state.has_panel_opened_from_the_command_bar => None,
         PanelForm::Request => state.shown_request.is_some().then_some(form),
         PanelForm::Detail(ref session_identifier)
             if state.session(session_identifier).is_some() =>
@@ -407,6 +500,8 @@ fn settle(mut state: NotchState) -> NotchState {
         PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
     });
     state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
+    state.has_panel_opened_from_the_command_bar =
+        state.has_panel_opened_from_the_command_bar && state.panel.is_some();
     state.is_request_waiting = state.is_request_waiting
         && state.shown_request.is_some()
         && state.panel != Some(PanelForm::Request);
@@ -419,6 +514,16 @@ fn settle(mut state: NotchState) -> NotchState {
         state.selected_session = None;
     }
     state
+}
+
+fn keep_offered(state: &NotchState, search: CommandSearch) -> CommandSearch {
+    let is_offered = CommandBar::project(state, &search)
+        .commands()
+        .any(|command| search.selected.as_ref() == Some(command));
+    CommandSearch {
+        selected: search.selected.filter(|_| is_offered),
+        ..search
+    }
 }
 
 fn is_still_true(state: &NotchState, toast: &Toast) -> bool {

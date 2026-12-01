@@ -2,6 +2,7 @@ use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
 use crate::adapter::AdapterIdentifier;
+use crate::command::Command;
 use crate::preferences::PreferenceChange;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,4 +35,10 @@ pub enum Intent {
     },
     RemoveAdapter(AdapterIdentifier),
     RestartAdapter(AdapterIdentifier),
+    ToggleCommandBar,
+    CloseCommandBar,
+    SearchCommands(String),
+    SelectNextCommand,
+    SelectPreviousCommand,
+    RunCommand(Command),
 }
