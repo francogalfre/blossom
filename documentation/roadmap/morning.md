@@ -32,7 +32,7 @@ In order of value.
 | 7 | Answer the open questions | "Open questions" in [README.md](README.md). Three block work: the logos of other products, the keyboard step of first launch, and the time of each stage of a run. How a question travels was answered while the owner was away, see [../decisions/questions.md](../decisions/questions.md); confirm it with the rest of what was decided for you. |
 | 8 | Answer the questions of distribution | "Questions for the owner" in [distribution.md](distribution.md): where the feed is hosted, who creates the key of Sparkle, and the scheme of versions. |
 | 9 | Prepare the Mac for the checks | A Claude Code signed in with your own `~/.claude`; a Codex that starts and is signed in, which the Mac it was built on did not have; Gemini CLI installed and signed in; `gh` signed in, with a repository of yours where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15. |
-| 10 | Clean up after the checks | Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos` and `~/.config/blossom/manifest`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time. |
+| 10 | Clean up after the checks | Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos`, `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time. |
 
 ## In the app
 
@@ -236,6 +236,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 - **Manifest.** `ln -s <a project> ~/.config/blossom/manifest`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: the kind as the label, and the name and version of the project.
 - **Releases.** Open peek: "Needs the network". Turn on its network and pick Refresh: three rows with a version and a date that match the releases pages on GitHub; the chip names the newest.
 - **News.** Turn on its network and pick Refresh three times: the five headlines of `news.ycombinator.com` with their points; the chip shows the top one, cut.
+- **Outdated.** `ln -s <a project with a package.json> ~/.config/blossom/outdated`. Turn on its files: "7 direct, needs the network" or its own count. Turn on its network and pick Check again, three names a look: the dependencies a major version behind, which `bun outdated` in the project should agree with. Settings names one file and one host and says it could send what it reads.
 
 Remove the links under `~/.config/blossom` afterwards.
 
