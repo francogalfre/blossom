@@ -35,6 +35,7 @@ const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
 const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
 const BURST_OF_MESSAGES: u32 = 1000;
 const MESSAGES_PER_SECOND: u32 = 500;
+const MOST_UNWRITTEN_BYTES: usize = 4 << 20;
 
 pub struct StdioAdapterHost {
     working_directory: PathBuf,
@@ -43,6 +44,7 @@ pub struct StdioAdapterHost {
     patience_for_a_manifest: Duration,
     burst_of_messages: u32,
     messages_per_second: u32,
+    most_unwritten_bytes: usize,
     origins: Arc<Mutex<Origins>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
 }
@@ -73,6 +75,7 @@ impl StdioAdapterHost {
             patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
             burst_of_messages: BURST_OF_MESSAGES,
             messages_per_second: MESSAGES_PER_SECOND,
+            most_unwritten_bytes: MOST_UNWRITTEN_BYTES,
             origins: Arc::default(),
             processes: Arc::default(),
         }
@@ -101,6 +104,7 @@ impl AdapterHost for StdioAdapterHost {
             })?;
         let connection = Arc::new(Connection::open(
             child.stdin.take().expect("stdin is piped"),
+            self.most_unwritten_bytes,
         ));
         let output = child.stdout.take().expect("stdout is piped");
         let process = AdapterProcess::start(Arc::clone(&connection), child)
@@ -125,7 +129,9 @@ impl AdapterHost for StdioAdapterHost {
                 &sink,
             );
             process.end();
-            let reason = if reason == StopReason::Exited && process.is_introduction_overdue() {
+            let reason = if connection.has_overflowed() {
+                StopReason::StoppedReading
+            } else if reason == StopReason::Exited && process.is_introduction_overdue() {
                 StopReason::ManifestOverdue
             } else {
                 reason
@@ -172,6 +178,15 @@ impl AdapterHost for StdioAdapterHost {
         origin
             .reply
             .send(&origin.connection, origin.wire_identifier, outcome);
+        if origin.connection.has_overflowed() {
+            let processes = lock(&self.processes);
+            let overflowed = processes
+                .values()
+                .find(|process| Arc::ptr_eq(&process.connection, &origin.connection));
+            if let Some(process) = overflowed {
+                process.end();
+            }
+        }
     }
 }
 
@@ -224,6 +239,9 @@ fn forward_events(
         match translate(adapter_identifier, message, remember, find, refuse, now()) {
             Ok(events) => sink(events),
             Err(reason) => return reason,
+        }
+        if connection.has_overflowed() {
+            return StopReason::StoppedReading;
         }
     }
 }
@@ -333,6 +351,17 @@ while [ "$count" -lt 60 ]; do
   printf '%s\n' "$2"
   count=$((count + 1))
 done
+"#;
+
+    const ASKING_DEAF_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+count=1
+while [ "$count" -le 40 ]; do
+  printf '{"jsonrpc":"2.0","id":%s,"method":"session/request_permission","params":{"sessionId":"first","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"}]}}\n' "$count"
+  count=$((count + 1))
+done
+exec sleep 600
 "#;
 
     const NEIGHBORLY_ADAPTER: &str = r#"#!/bin/sh
@@ -655,6 +684,31 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         }
 
         assert!(began.elapsed() >= Duration::from_millis(900));
+    }
+
+    #[test]
+    fn an_adapter_that_leaves_too_much_unread_is_stopped_and_says_so() {
+        let host = StdioAdapterHost {
+            most_unwritten_bytes: 1 << 16,
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(ASKING_DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+        let raised: Vec<RequestIdentifier> = (0..40).map(|_| raised_request(&events)).collect();
+
+        let long_option = OptionIdentifier("x".repeat(10_000));
+        for request_identifier in &raised {
+            host.answer(request_identifier, &Outcome::Selected(long_option.clone()));
+        }
+
+        let stop = loop {
+            match events.recv_timeout(PATIENCE) {
+                Ok(Event::RequestWithdrawn(_)) => {}
+                other => break other,
+            }
+        };
+        host.shut_down();
+        assert_eq!(stop, Ok(stopped(StopReason::StoppedReading)));
     }
 
     #[test]

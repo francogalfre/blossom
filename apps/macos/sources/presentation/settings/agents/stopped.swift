@@ -42,6 +42,8 @@ struct StoppedAdapterView: View {
       "It started more sessions than Blossom keeps for one agent."
     case .tooManyRequests:
       "It asked more at once than Blossom keeps for one agent."
+    case .stoppedReading:
+      "It stopped reading what Blossom sends it."
     }
   }
 }

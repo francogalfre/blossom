@@ -10,6 +10,7 @@ pub enum StopReason {
     Exited,
     TooManySessions,
     TooManyRequests,
+    StoppedReading,
 }
 
 impl From<adapter::StopReason> for StopReason {
@@ -23,6 +24,7 @@ impl From<adapter::StopReason> for StopReason {
             adapter::StopReason::Exited => Self::Exited,
             adapter::StopReason::TooManySessions => Self::TooManySessions,
             adapter::StopReason::TooManyRequests => Self::TooManyRequests,
+            adapter::StopReason::StoppedReading => Self::StoppedReading,
         }
     }
 }
