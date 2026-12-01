@@ -31,11 +31,13 @@ use super::translation::translate;
 
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
+const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
 
 pub struct StdioAdapterHost {
     working_directory: PathBuf,
     search_path: SearchPath,
     grace: Duration,
+    patience_for_a_manifest: Duration,
     origins: Arc<Mutex<Origins>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
 }
@@ -63,6 +65,7 @@ impl StdioAdapterHost {
             working_directory,
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
+            patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
             origins: Arc::default(),
             processes: Arc::default(),
         }
@@ -97,6 +100,9 @@ impl AdapterHost for StdioAdapterHost {
             .ok_or(StopReason::LaunchFailed)?;
         send_initialize(&connection);
         lock(&self.processes).insert(launch_number, Arc::clone(&process));
+        let awaited = Arc::clone(&process);
+        let deadline = Instant::now() + self.patience_for_a_manifest;
+        thread::spawn(move || awaited.end_unless_introduced_by(deadline));
 
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
@@ -105,11 +111,16 @@ impl AdapterHost for StdioAdapterHost {
             let reason = forward_events(
                 BufReader::new(output),
                 &adapter_identifier,
-                &connection,
+                &process,
                 &origins,
                 &sink,
             );
             process.end();
+            let reason = if reason == StopReason::Exited && process.is_introduction_overdue() {
+                StopReason::ManifestOverdue
+            } else {
+                reason
+            };
             lock(&processes).remove(&launch_number);
             let withdrawn = lock(&origins).forget(&connection);
             let withdrawals = withdrawn.into_iter().map(Event::RequestWithdrawn);
@@ -177,10 +188,11 @@ fn send_initialize(connection: &Connection) {
 fn forward_events(
     output: impl BufRead,
     adapter_identifier: &AdapterIdentifier,
-    connection: &Arc<Connection>,
+    process: &AdapterProcess,
     origins: &Mutex<Origins>,
     sink: &EventSink,
 ) -> StopReason {
+    let connection = &process.connection;
     let mut output = AdapterOutput::new(output);
     loop {
         let line = match output.next_line() {
@@ -194,6 +206,9 @@ fn forward_events(
                 None => continue,
             }
         };
+        if matches!(message, AdapterMessage::Response(_)) {
+            process.receive_introduction();
+        }
         let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
         match translate(adapter_identifier, message, remember, find, now()) {
@@ -285,6 +300,11 @@ while read -r line; do :; done
 read -r initialize
 printf '\377\376\n'
 printf '%s\n' "$1"
+"#;
+
+    const SILENT_ADAPTER: &str = r#"
+read -r initialize
+exec sleep 600
 "#;
 
     const TWO_LINE_ADAPTER: &str = r#"
@@ -470,6 +490,41 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
         assert_eq!(deaf.recv_timeout(PATIENCE), Ok(stopped(StopReason::Exited)));
         assert!(has_ended(&child));
+    }
+
+    #[test]
+    fn an_adapter_that_does_not_introduce_itself_in_time_is_stopped_and_says_so() {
+        let host = StdioAdapterHost {
+            patience_for_a_manifest: Duration::from_millis(100),
+            ..host()
+        };
+
+        let events = start(&host, FIRST, &script(SILENT_ADAPTER, &[]));
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::ManifestOverdue))
+        );
+    }
+
+    #[test]
+    fn an_adapter_that_introduced_itself_in_time_is_left_running() {
+        let host = StdioAdapterHost {
+            grace: Duration::from_millis(50),
+            patience_for_a_manifest: Duration::from_secs(3),
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        let after_the_patience = events.recv_timeout(Duration::from_millis(3500));
+        host.shut_down();
+
+        assert_eq!(after_the_patience, Err(RecvTimeoutError::Timeout));
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
     }
 
     #[test]

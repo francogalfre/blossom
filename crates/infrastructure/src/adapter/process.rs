@@ -6,11 +6,13 @@ use std::thread;
 use std::time::Instant;
 
 use super::connection::Connection;
+use super::introduction::Introduction;
 
 pub(super) struct AdapterProcess {
     pub connection: Arc<Connection>,
     identifier: libc::pid_t,
     is_ending: AtomicBool,
+    introduction: Mutex<Introduction>,
     has_exited: Mutex<bool>,
     exit: Condvar,
 }
@@ -26,6 +28,7 @@ impl AdapterProcess {
             connection,
             identifier,
             is_ending: AtomicBool::new(false),
+            introduction: Mutex::new(Introduction::Awaited),
             has_exited: Mutex::new(false),
             exit: Condvar::new(),
         });
@@ -46,15 +49,39 @@ impl AdapterProcess {
     }
 
     pub(super) fn end_by(&self, deadline: Instant) {
-        let has_exited = lock(&self.has_exited);
-        let patience = deadline.saturating_duration_since(Instant::now());
-        let (has_exited, _) = self
-            .exit
-            .wait_timeout_while(has_exited, patience, |has_exited| !*has_exited)
-            .unwrap_or_else(PoisonError::into_inner);
+        let has_exited = self.wait_for_exit(deadline);
         if !*has_exited {
             self.kill_with_its_group();
         }
+    }
+
+    pub(super) fn end_unless_introduced_by(&self, deadline: Instant) {
+        let has_exited = self.wait_for_exit(deadline);
+        let mut introduction = lock(&self.introduction);
+        if !*has_exited && *introduction == Introduction::Awaited {
+            *introduction = Introduction::Overdue;
+            self.kill_with_its_group();
+        }
+    }
+
+    pub(super) fn receive_introduction(&self) {
+        let mut introduction = lock(&self.introduction);
+        if *introduction == Introduction::Awaited {
+            *introduction = Introduction::Received;
+        }
+    }
+
+    pub(super) fn is_introduction_overdue(&self) -> bool {
+        *lock(&self.introduction) == Introduction::Overdue
+    }
+
+    fn wait_for_exit(&self, deadline: Instant) -> MutexGuard<'_, bool> {
+        let patience = deadline.saturating_duration_since(Instant::now());
+        let (has_exited, _) = self
+            .exit
+            .wait_timeout_while(lock(&self.has_exited), patience, |has_exited| !*has_exited)
+            .unwrap_or_else(PoisonError::into_inner);
+        has_exited
     }
 
     fn watch(&self, mut child: Child) {
@@ -99,6 +126,6 @@ impl AdapterProcess {
     }
 }
 
-fn lock(has_exited: &Mutex<bool>) -> MutexGuard<'_, bool> {
-    has_exited.lock().unwrap_or_else(PoisonError::into_inner)
+fn lock<Value>(mutex: &Mutex<Value>) -> MutexGuard<'_, Value> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
