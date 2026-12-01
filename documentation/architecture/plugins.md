@@ -14,14 +14,14 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
 | Plugins | `plugins/status`, `plugins/branch`, `plugins/todos`, `plugins/usage`, `plugins/manifest`, `plugins/releases`, `plugins/news`, `plugins/outdated` | the real plugins, each with its README and tests through the host: the state of public status pages, the branch of a repository the user chose, the marks left in a folder, the tokens Claude Code used today, the kind, name and version of a project the user chose, the latest releases of the command line tools of the agents, the headlines of Hacker News, the dependencies of a project a major version behind on npm |
 | Index | `plugins/index.json`, `plugins/README.md` | every plugin of the repository with what its manifest asks for, what it declares and its contributions, written by `bun run index` through the harness and checked by the lint |
-| Catalog | `apps/catalog`, `crates/protocol/src/catalog`, `crates/infrastructure/src/catalog` | the plugins of the repository published as a signed index and their modules: the tool that builds, signs and checks it, the format, and the checks of a signature and of an index; see [../roadmap/catalog.md](../roadmap/catalog.md) |
+| Catalog | `apps/catalog`, `crates/protocol/src/catalog`, `crates/application/src/catalog`, `crates/infrastructure/src/catalog` | the plugins of the repository published as a signed index and their modules: the tool that builds, signs and checks it, the format, the rules that accept an index and add from it, and the source that reads it over `https`; see The catalog below and [../roadmap/catalog.md](../roadmap/catalog.md) |
 | Template | `sdks/template` | the plugin `bun run plugin <name>` copies into `plugins/<name>`: an indicator and a panel that say it is ready, its README with every section a plugin keeps, and its tests; built, linted and tested with the plugins |
 | Fixture | `crates/infrastructure/fixtures/probe` | a plugin that tries everything a permission should stop; only tests load it |
 | Harness | `sdks/harness` | loads a plugin through the real host, with a home folder of the test and recorded answers for the network, for the tests of a plugin; and the battery every plugin passes, `conforms`, with three plugins in `sdks/harness/fixtures` that break it on purpose |
 | Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, when the host is told to ask a plugin |
-| Port | `PluginHost` in `crates/application/src/ports` | start, and perform a task |
+| Port | `PluginHost` and `CatalogSource` in `crates/application/src/ports` | start, and perform a task |
 | Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes, and asks a plugin on a thread of its own |
-| Bridge | `crates/bridge/src/plugin` | the plugins, their indicators and the open plugin panel in every snapshot, the intents that manage and ask them, and the signal that ages the indicators |
+| Bridge | `crates/bridge/src/plugin`, `crates/bridge/src/catalog` | the plugins, their indicators, the open plugin panel and the catalog in every snapshot, the intents that manage and ask them and browse and add from the catalog, and the signal that ages the indicators |
 | Settings | `apps/macos/sources/presentation/settings/plugins` | the Plugins pane, see below |
 
 The composition root gives the host its folder.
@@ -160,7 +160,7 @@ The last line is what bounds compiling: a compiler takes time with the size of a
 | Memory | 256 pages, 16 MiB, counted again after the module is set up, so about twice that at most | the call ends: `exhausted` |
 | Size of the manifest | 64 KiB | not read: `invalid` |
 
-A failure is one of seven kinds, and the app words it; four carry a detail for the author of the plugin. A detail is flattened to one plain line of 256 characters at most before it is kept, whatever the module or the runtime said, and so is the name of a file that could not be added.
+A failure is one of eight kinds, and the app words it; five carry a detail for the author of the plugin. A detail is flattened to one plain line of 256 characters at most before it is kept, whatever the module or the runtime said, and so is the name of a file that could not be added.
 
 | Failure | Means |
 |---|---|
@@ -171,6 +171,7 @@ A failure is one of seven kinds, and the app words it; four carry a detail for t
 | `incompatible` | It speaks another version of the contract. Carries that version. |
 | `invalid` | Its manifest cannot be read or breaks a limit of the contract. Carries the detail. |
 | `not stored` | It could not be copied into the folder. Carries the detail. |
+| `mismatched` | A module from the catalog is not what its entry says: other bytes, another name, or more or less than the entry asks for or contributes. Carries the detail. |
 
 ## On and off
 
@@ -211,10 +212,21 @@ Both happen at once, without a restart.
 - **Adding.** The user picks a file. The host reads it, describes it inside the limits, and only then copies it into the folder, under an identifier made from the letters and digits of the name of the file: `Weather Plugin.wasm` becomes `weather-plugin`, and a name with none of them is refused. The copy is written next to its destination and renamed over it, and a file of the same name in other capitals is removed first. The plugin is loaded and on. If a plugin with that identifier was there, the new one takes its place and its settings start again. Files are added one at a time, after the folder was read.
 - **A file that cannot be added.** It never reaches the folder. The registry keeps a *rejection*: the name of the file and the failure. It stays until the user adds another file.
 - **Removing.** The plugin and its settings leave the state at once and the host deletes the module. A module that cannot be deleted comes back at the next start, off.
+- **From the catalog.** See The catalog: the module arrives as bytes already checked against the index, goes through the same thread, inspection and description as a file, and is stored under the identifier of its entry, off and with nothing granted.
+
+## The catalog
+
+Blossom adds a plugin of this repository from a catalog signed by the maintainer, as [../roadmap/catalog.md](../roadmap/catalog.md) specifies and [../decisions/catalog.md](../decisions/catalog.md) decides. Reading it is a function of Blossom, never of a plugin: it has a port of its own, `CatalogSource`, and shares nothing with `fetch`.
+
+- **The rules** are in `crates/application/src/catalog`. `CatalogState` of the notch state holds the highest `sequence` accepted, the listing, `closed`, `reading` or `listed`, the entry being added and the last failure. The intent `manageCatalog` with `browse` reads the index, and with `add` and the identifier of an entry downloads its module; nothing else reads, so nothing happens in the background. An index is accepted only when its `sequence` is not lower than the one kept; its revocations are added to `revoked` of the registry, never taken out, and every plugin whose digest they name is turned off and refused when the user turns it on. A download that comes back for the entry still awaited becomes the task `Admit` of the plugin host.
+- **The source** is `HttpsCatalog` in `crates/infrastructure/src/catalog`, given by the composition root the address of the catalog, which is the marker `None` until the maintainer sets it, or what `BLOSSOM_CATALOG` says, and the keys of `keys.rs`. It reads `index.json` up to 1 MiB and `index.sig` up to 128 bytes in 15 seconds each, checks the signature against those keys before parsing, and the index against its rules; it downloads `modules/<identifier>/<version>.wasm` up to the size of its entry in 60 seconds and refuses other bytes as `altered`. Requests are `GET` with no redirect, no proxy, no cookie, only a fixed user agent, `https` with the usual validation, and a name that leads to an address that is not public is refused; plain `http` only to `127.0.0.1` or `localhost`. Without an address or a key it reads nothing and says `unconfigured`.
+- **Admitting** a module, on the one thread that describes and adds: its hash once more, then the inspection and the description of any file, then `CatalogEntry::admits`, which compares the name, the hosts, the hosts it sends to, the paths, the folders, the settings and the contributions with the entry, and refuses any difference as `mismatched`. Only then is it stored, reported `Admitted`, and kept off with no grant and no setting, also over a plugin of the same identifier.
+- **The digest** of every module, from the catalog or a file, is computed when it is described and kept in its description, so a revocation reaches a module however it arrived.
+- **Kept** in the configuration file, under `catalog`: `{ "sequence": 4, "revoked": [{ "sha256", "identifier", "version", "reason" }] }`, written like the settings of the plugins, and reported as not saved like them.
 
 ## What the bridge delivers
 
-Every snapshot carries `plugins`, in the order of their identifiers, `pluginRejection`, `pluginIndicatorRound`, `pluginRefusedSetting`, the setting whose last value the core did not keep, and `pluginRefusedFolder`, the folder the user picked last that could not be kept, with the plugin, the name and why: `wholeHome`, `outsideHome` or `notAFolder`, until the next choice. The open plugin panel comes in the mode, as the panel `plugin`.
+Every snapshot carries `catalog`, with its `status`, its `entries`, the `failure` of the last reading or download and the identifier it is `adding`; each entry carries its `tile`, `version`, `description`, what it asks for, `hasPassed`, `size`, the address of its `readme` at the commit of the index, and its `standing`: `available`, `added`, or `replaces` with what it asks for beyond the plugin installed. It also carries `plugins`, in the order of their identifiers, `pluginRejection`, `pluginIndicatorRound`, `pluginRefusedSetting`, the setting whose last value the core did not keep, and `pluginRefusedFolder`, the folder the user picked last that could not be kept, with the plugin, the name and why: `wholeHome`, `outsideHome` or `notAFolder`, until the next choice. The open plugin panel comes in the mode, as the panel `plugin`.
 
 | Field of a plugin | Holds |
 |---|---|
@@ -226,10 +238,11 @@ Every snapshot carries `plugins`, in the order of their identifiers, `pluginReje
 | `permissions` | One entry per capability the manifest asks for: the `capability`, `network` or `files`, what it `asked` for, what of that is `granted`, and for the network the hosts it `sends` to and those of them in `grantedSends`. It is fully granted when both lists are equal. |
 | `folders` | One entry per folder the manifest names: its `name`, its `title` and the folder `chosen`, written `~/…`, or nothing. |
 | `settings` | One entry per setting the manifest declares: its `key`, `title`, `help`, `defaultValue` and the `value` the user kept, or nothing. |
+| `revocation` | The reason an accepted index gave for revoking its module, or nothing. |
 
 The panel `plugin` of the mode is the open plugin panel: the identifier of its plugin, its `tile`, whether it `hasOpenedByItself`, and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
 
-The app sends `managePlugin` with one of twelve intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, `grant` and `revoke` with the identifier of a plugin and a capability, `chooseFolder` with the identifier of a plugin, the name of a folder and the path the panel of the system picked, `forgetFolder` with the identifier and the name, and `changeSetting` with the identifier, the key of a setting and the value typed. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
+The app sends `managePlugin` with one of twelve intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, `grant` and `revoke` with the identifier of a plugin and a capability, `chooseFolder` with the identifier of a plugin, the name of a folder and the path the panel of the system picked, `forgetFolder` with the identifier and the name, and `changeSetting` with the identifier, the key of a setting and the value typed. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app sends `manageCatalog` with `browse`, or `add` and the identifier of an entry. The app reports the signal `pluginIndicatorsAged` with a round.
 
 ## Permissions
 
