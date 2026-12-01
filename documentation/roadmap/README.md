@@ -33,8 +33,8 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 5. Settings and first launch | Configure adapters without editing JSON | ready, after phase 4 | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
-| 8. Pipelines | Show CI/CD runs and stages | blocked: specification | none yet |
-| 9. Plugins | Extension points, host functions, discovery | blocked: specification | none yet |
+| 8. Pipelines | Show CI/CD runs and stages | ready, after phases 6 and 12 | [pipelines.md](pipelines.md) |
+| 9. Plugins | Indicators, commands and panels from WASM plugins | ready, after phases 5, 6 and 7 | [plugins.md](plugins.md) |
 | 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | ready; updates after phase 5 | [distribution.md](distribution.md) |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
 | 12. Logos | Agents and plugins show their own logo | ready, after phase 3 | [logos.md](logos.md) |
@@ -69,7 +69,6 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
-| What are the plugin extension points and host functions? | Phase 9 |
 | Should the content of the request panel wait for its spring to settle before it fades in, as the design says for every shape? It would be complete 550 ms after the request changes, after the 500 ms pause of the answers. | Nothing; today it fades in with the spring |
 | With Reduce Motion, should a shape cross-fade to its new size? Today it takes the size at once and only what is inside the new shape fades, so an ear or a panel that leaves is gone at once. | Nothing; the ear and the request panel |
 

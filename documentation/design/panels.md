@@ -16,6 +16,16 @@ Sessions grouped by agent. Each group has a header and its rows. A row shows the
 
 Footer: "Opened by hovering the ear", then `↑↓` move and `↩` open.
 
+### Pipelines in peek
+
+A run is a two-line row: its status icon, its name with the branch in secondary, and on the second line a stage bar. At the trailing edge, the current stage and its position, such as `Test · 3 of 4`. A failed run says where it stopped on the second line and carries a Failed chip.
+
+The stage bar is one segment per stage, 30 by 3 with a radius of 2 and 3 between segments: finished in the text color, running at half strength, waiting at white 16%. It never uses a state color.
+
+### Indicators in peek
+
+Below the list, under a hairline, one neutral chip per plugin: the label in secondary and the value in primary, with tabular figures. Chips wrap. A plugin with nothing to say shows no chip.
+
 ## Request
 
 Opens by itself when a request arrives, showing the request that arrived: after another was put off with later the caption reads "Request 2 of 2" and `Tab` reaches the one put off. It never takes keyboard focus by itself. Caption: "Request 1 of N".
@@ -54,6 +64,8 @@ Footer: "Opened from a row in peek", then `←` back and `⌫` dismiss.
 
 Steps, context and output need data the protocol does not carry yet. Build the header first.
 
+For a pipeline, the steps are its stages, each with its time; a stage that has not started shows a small tertiary dot and "waiting". The footer offers `↩` to open the run in the browser.
+
 ## Command
 
 Opens with the global shortcut, so it may take the keyboard. 440 wide. Caption: "Command".
@@ -61,8 +73,15 @@ Opens with the global shortcut, so it may take the keyboard. 440 wide. Caption: 
 - **Input:** 40 tall, a search icon, text at title size, a hairline below.
 - **Results:** grouped under tertiary captions. "Waiting for you" comes first, then "Sessions", then "Blossom".
 - A result is a row: a tile or an icon, the action, and a keycap or a count at the trailing edge. The selected result has the raised fill and the accent border.
+- A plugin's commands form their own group, named after the plugin and placed after "Waiting for you". Each result carries the plugin's tile.
 
 Footer: "Opened with the global shortcut", then `↑↓` move and `esc` close.
+
+## Plugin panel
+
+Opened from a plugin's command or indicator. The standard frame, with the plugin's name as the caption.
+
+A header with the plugin's tile at 28, a title and one secondary line. Then blocks, and only these: rows, chips, a code block, buttons. The plugin describes them and Blossom draws them, so a plugin panel looks like every other panel.
 
 ## First launch
 

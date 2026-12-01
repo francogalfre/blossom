@@ -68,6 +68,14 @@ An agent may start helpers of its own. A subagent is never a session and never a
 - a request from a subagent is a request of its session, and says which subagent asks;
 - peek shows how many subagents a session is running.
 
+## Pipelines
+
+A CI/CD run is a session with stages. Its service has a tile in the same stack as the agents. A run is working, done or failed like any session, and its stage shows where it is. It needs you only when it waits for an approval. Blossom shows pipelines and does not drive them: re-running or cancelling happens in the service.
+
+## Plugins
+
+A plugin may add an indicator at the foot of peek, commands in the command bar, and a panel opened from either. It never appears in the ear and never does anything by itself: no toast, no panel, no sound. What it may reach on the machine is granted by the user, per plugin.
+
 ## Hidden
 
 A setting, off by default. While hidden, Blossom draws nothing even with agents working. A session that needs you or fails brings the ear back; one that completes does not.

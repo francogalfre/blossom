@@ -15,6 +15,8 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
+| [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
+| [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |

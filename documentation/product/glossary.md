@@ -41,7 +41,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Option** | One of the answers an agent offers with a permission request. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
-| **Pipeline** | A CI/CD run with stages. Planned; no code yet. |
+| **Pipeline** | A CI/CD run, shown as a session with stages. Planned; no code yet. |
+| **Stage** | One step of a pipeline, in order, with its own status. |
+| **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent. |
 
 ## Application
 
@@ -66,6 +68,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |
 | **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
+| **Contribution** | What a plugin adds: an indicator, commands or a panel. |
+| **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
 | **Core** | Everything written in Rust. Shared by every platform. |
 | **Bridge** | The UniFFI facade that exposes the core to a native app. |
 | **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state, together. |
