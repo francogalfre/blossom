@@ -897,6 +897,33 @@ mod tests {
     }
 
     #[test]
+    fn a_session_whose_waiting_toast_is_queued_asks_with_a_cue_once_the_hold_is_over() {
+        let queued = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::IntentReceived(Intent::RestPointer),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Waiting,
+                reason: None,
+                at: EpochMilliseconds(0),
+            },
+            Event::SignalReceived(Signal::CueElapsed(1)),
+        ]);
+        assert_eq!(queued.toasts.len(), 1);
+        assert_eq!(queued.panel, Some(PanelForm::Peek));
+
+        let asked = reduce(queued, Event::RequestRaised(request("tests", "first")));
+        assert_eq!(
+            asked.cue,
+            Some(Cue {
+                number: 2,
+                kind: ToastKind::NeedsYou,
+            })
+        );
+    }
+
+    #[test]
     fn a_session_that_waits_and_asks_at_once_raises_one_cue() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
