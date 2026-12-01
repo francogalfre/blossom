@@ -229,6 +229,23 @@ public final class NotchModel {
     )
   }
 
+  public func press(_ keystroke: Keystroke) -> Bool {
+    guard let request = shownRequest?.request, let key = answerKey(keystroke: keystroke) else {
+      return false
+    }
+    switch request.kind {
+    case .permission(_, let options):
+      guard let option = options.first(where: { $0.key == key }),
+        !option.isApproval || letsKeysApprove(request)
+      else { return false }
+      answer(request, with: option.identifier)
+    case .question(let options):
+      guard let option = options.first(where: { $0.key == key }) else { return false }
+      answer(request, with: option.identifier)
+    }
+    return true
+  }
+
   func measureDescription(
     of request: PendingRequest,
     contentHeight: CGFloat,

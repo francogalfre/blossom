@@ -7,6 +7,7 @@ mod cue;
 mod ear;
 mod error;
 mod intent;
+mod keys;
 mod mode;
 mod observer;
 mod plugin;

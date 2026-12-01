@@ -3,12 +3,10 @@ import SwiftUI
 
 struct QuestionOptionButton: View {
   let option: QuestionOption
-  let position: Int
   let answer: () -> Void
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
-    let key = key
 
     Button(action: answer) {
       HStack(spacing: ThemeSpacing.controlItem) {
@@ -17,8 +15,8 @@ struct QuestionOptionButton: View {
           .lineLimit(ThemeSizes.questionOptionLineLimit)
           .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
-        if let key {
-          KeycapView(key: key.keycap, isOnPrimary: false)
+        if let key = option.key {
+          KeycapView(key: AnswerLegend.label(of: key), isOnPrimary: false)
         }
       }
       .padding(.horizontal, ThemeSpacing.controlEdge)
@@ -30,16 +28,6 @@ struct QuestionOptionButton: View {
       .contentShape(shape)
     }
     .buttonStyle(.plain)
-    .keyboardShortcut(key.map { KeyboardShortcut($0.equivalent, modifiers: []) })
-  }
-
-  private var key: (keycap: LocalizedStringKey, equivalent: KeyEquivalent)? {
-    switch position {
-    case 1: ("1", "1")
-    case 2: ("2", "2")
-    case 3: ("3", "3")
-    case 4: ("4", "4")
-    default: nil
-    }
+    .accessibilityHint(AnswerLegend.hint(of: option.key))
   }
 }

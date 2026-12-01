@@ -78,7 +78,8 @@ The command bar lends the keyboard the same way, so closing the bar should give 
 3. Move the pointer across the panel quickly and out: nothing arms. Rest it inside for half a second and press `2`: the session of Aurora works, "Setting up SQLite", and at 8 seconds the permission of Borealis is shown; pressing `2` again during the next half second answers nothing.
 4. Start again; when the question shows, hover and press `esc`: the panel closes and the badge stays amber. Hover the ear: the question is back. Click "Keep the JSON files": it answers.
 5. With VoiceOver on, the question is announced as "Aurora Code asks. Which database should I use?" when it appears, and each option is read by its name.
-6. On a French keyboard layout, check whether the digits answer without `⇧`, a known gap.
+6. With the French layout, the AZERTY one, the key printed `1` and `&` answers the first option without `⇧` and with it; `Q`, where the US layout has `A`, answers nothing on a permission, and the key printed `A` allows.
+7. With the Russian layout, the key printed `Ф` and `A` allows and the one printed `В` and `D` rejects; with `⌘` held they answer nothing. With Caps Lock on, `A` allows once and is not Always allow.
 
 With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion` opens the request panel with its options and keycaps while the terminal shows it too; `2` after half a second answers it there, and a question answered in the terminal leaves the panel.
 

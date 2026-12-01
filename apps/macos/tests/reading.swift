@@ -70,8 +70,8 @@ struct DescriptionReadingTests {
     let unread = RequestAnswersView(options: options, hasBeenRead: false) { _ in }
     let read = RequestAnswersView(options: options, hasBeenRead: true) { _ in }
 
-    #expect(options.indices.map(unread.hasKey(at:)) == [false, true, false])
-    #expect(options.indices.map(read.hasKey(at:)) == [true, true, false])
+    #expect(options.indices.map(unread.key(at:)) == [nil, Self.reject, nil])
+    #expect(options.indices.map(read.key(at:)) == [Self.allow, Self.reject, nil])
     #expect(options.indices.map(unread.canBeClicked(at:)) == [false, true, false])
     #expect(options.indices.map(read.canBeClicked(at:)) == [true, true, false])
   }
@@ -89,11 +89,28 @@ struct DescriptionReadingTests {
     #expect(RequestDescriptionView.isolated("\u{5d0}") == "\u{2068}\u{5d0}\u{2069}")
   }
 
+  private static let allow = AnswerKey(character: "a", holdsShift: false)
+  private static let reject = AnswerKey(character: "d", holdsShift: false)
+
   private func option(
     _ identifier: String,
     _ kind: PermissionOptionKind,
     canBeChosen: Bool
   ) -> PermissionOption {
-    PermissionOption(identifier: identifier, name: identifier, kind: kind, canBeChosen: canBeChosen)
+    let isApproval = kind == .allowOnce || kind == .allowAlways
+    let key: AnswerKey? =
+      switch kind {
+      case .allowOnce: canBeChosen ? Self.allow : nil
+      case .rejectOnce: canBeChosen ? Self.reject : nil
+      case .allowAlways, .rejectAlways: nil
+      }
+    return PermissionOption(
+      identifier: identifier,
+      name: identifier,
+      kind: kind,
+      isApproval: isApproval,
+      canBeChosen: canBeChosen,
+      key: key
+    )
   }
 }

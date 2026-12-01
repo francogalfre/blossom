@@ -49,7 +49,8 @@ struct RequestAnswersViewTests {
   private func arrangements(of kinds: [PermissionOptionKind]) -> [[[Int]]] {
     let options = kinds.indices.map { index in
       PermissionOption(
-        identifier: String(index), name: String(index), kind: kinds[index], canBeChosen: true)
+        identifier: String(index), name: String(index), kind: kinds[index],
+        isApproval: [.allowOnce, .allowAlways].contains(kinds[index]), canBeChosen: true, key: nil)
     }
     return RequestAnswersView(options: options, hasBeenRead: true) { _ in }.arrangements
   }

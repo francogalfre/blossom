@@ -1,3 +1,4 @@
+use blossom_application::keys::AnswerKey;
 use blossom_domain::request;
 
 use super::description::RequestDescription;
@@ -23,15 +24,18 @@ impl From<request::RequestKind> for RequestKind {
                 options: permission
                     .options
                     .iter()
-                    .map(|option| PermissionOption::of(option, permission.can_be_chosen(option)))
+                    .zip(AnswerKey::of_permission(&permission))
+                    .map(|(option, key)| {
+                        PermissionOption::of(option, permission.can_be_chosen(option), key)
+                    })
                     .collect(),
             },
             request::RequestKind::Question(question) => Self::Question {
                 options: question
                     .options()
                     .iter()
-                    .cloned()
-                    .map(QuestionOption::from)
+                    .enumerate()
+                    .map(|(index, option)| QuestionOption::of(option, index))
                     .collect(),
             },
         }

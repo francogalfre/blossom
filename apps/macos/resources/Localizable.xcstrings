@@ -243,6 +243,9 @@
     "Another app uses that shortcut. Record another one." : {
       "extractionState" : "manual"
     },
+    "Answers to %@" : {
+      "extractionState" : "manual"
+    },
     "Appearance" : {
       "extractionState" : "manual"
     },
