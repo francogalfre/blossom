@@ -5,3 +5,5 @@ pub mod plugin;
 pub mod storage;
 
 mod logo;
+#[cfg(test)]
+mod temporary;

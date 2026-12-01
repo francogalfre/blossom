@@ -14,5 +14,5 @@ The core reads one JSON file through a port. The app only tells it where the fil
 
 - The mock adapter ships its own configuration file, and `bun run dev` points at it.
 - JSON needs no new dependency.
-- An app launched from Finder does not inherit the shell `PATH`, so commands must be absolute until the core resolves them. This is open work, listed in the roadmap.
+- An app launched from Finder does not inherit the shell `PATH`, so commands had to be absolute until [commands.md](commands.md) gave adapters a longer path.
 - The format will change when settings arrive. It is not a public contract yet.

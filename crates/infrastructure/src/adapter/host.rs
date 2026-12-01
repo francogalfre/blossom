@@ -18,6 +18,7 @@ use blossom_protocol::permission::{PermissionOutcome, PermissionResult};
 
 use super::connection::Connection;
 use super::origins::Origins;
+use super::search::SearchPath;
 use super::translation::translate;
 
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
@@ -25,6 +26,7 @@ const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 #[derive(Default)]
 pub struct StdioAdapterHost {
     origins: Arc<Mutex<Origins>>,
+    search_path: SearchPath,
 }
 
 impl AdapterHost for StdioAdapterHost {
@@ -37,6 +39,7 @@ impl AdapterHost for StdioAdapterHost {
         let mut process = Command::new(&command.program)
             .args(&command.arguments)
             .current_dir(&command.working_directory)
+            .env("PATH", self.search_path.as_os_str())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -132,6 +135,7 @@ mod tests {
     use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
     use super::*;
+    use crate::temporary::TemporaryFolder;
 
     const PATIENCE: Duration = Duration::from_secs(10);
 
@@ -146,6 +150,12 @@ case "$answer" in
   *'"id":7'*"$1"*) status=completed ;;
   *) status=failed ;;
 esac
+printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
+"#;
+
+    const NEIGHBORLY_ADAPTER: &str = r#"#!/bin/sh
+read -r initialize
+if command -v neighbor > /dev/null; then status=completed; else status=failed; fi
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
 
@@ -209,22 +219,57 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_command_outside_the_inherited_path_is_found_and_finds_its_neighbors() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let home = TemporaryFolder::new("host");
+        let folder = home.0.join(".local/bin");
+        std::fs::create_dir_all(&folder).unwrap();
+        for (name, script) in [("neighbor", "#!/bin/sh\n"), ("adapter", NEIGHBORLY_ADAPTER)] {
+            std::fs::write(folder.join(name), script).unwrap();
+            std::fs::set_permissions(folder.join(name), std::fs::Permissions::from_mode(0o755))
+                .unwrap();
+        }
+        let host = StdioAdapterHost {
+            origins: Arc::default(),
+            search_path: SearchPath::new(Some("/usr/bin:/bin".into()), Some(home.0.clone())),
+        };
+        let (sender, events) = mpsc::channel();
+
+        let launched = host.launch(
+            &command("adapter", &[]),
+            Arc::new(move |event| {
+                let _ = sender.send(event);
+            }),
+        );
+
+        assert!(launched.is_ok());
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+    }
+
+    #[test]
+    fn a_command_in_no_folder_is_not_launched() {
+        let host = StdioAdapterHost::default();
+
+        let launched = host.launch(&command("blossom-absent-adapter", &[]), Arc::new(|_| {}));
+
+        assert!(launched.is_err());
+    }
+
     fn launch(
         host: &StdioAdapterHost,
         script_arguments: &[&str],
     ) -> (Receiver<Event>, [RequestIdentifier; 2]) {
         let (sender, events) = mpsc::channel();
-        let command = AdapterCommand {
-            program: "sh".to_owned(),
-            arguments: ["-c", FAKE_ADAPTER, "adapter"]
-                .iter()
-                .chain(script_arguments)
-                .map(|&argument| argument.to_owned())
-                .collect(),
-            working_directory: PathBuf::from("."),
-        };
+        let arguments: Vec<&str> = ["-c", FAKE_ADAPTER, "adapter"]
+            .iter()
+            .chain(script_arguments)
+            .copied()
+            .collect();
         host.launch(
-            &command,
+            &command("sh", &arguments),
             Arc::new(move |event| {
                 let _ = sender.send(event);
             }),
@@ -232,6 +277,17 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         .unwrap();
         let raised = [raised_request(&events), raised_request(&events)];
         (events, raised)
+    }
+
+    fn command(program: &str, arguments: &[&str]) -> AdapterCommand {
+        AdapterCommand {
+            program: program.to_owned(),
+            arguments: arguments
+                .iter()
+                .map(|&argument| argument.to_owned())
+                .collect(),
+            working_directory: PathBuf::from("."),
+        }
     }
 
     fn raised_request(events: &Receiver<Event>) -> RequestIdentifier {
