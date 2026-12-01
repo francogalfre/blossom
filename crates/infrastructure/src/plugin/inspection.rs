@@ -262,8 +262,22 @@ fn shape_of(function: &FunctionBody) -> Result<(u64, u64), PluginFailure> {
                 branches += 1;
             }
             Operator::End => depth = depth.saturating_sub(1),
-            Operator::Else | Operator::BrIf { .. } | Operator::CallIndirect { .. } => {
-                branches += 1;
+            Operator::Else
+            | Operator::BrIf { .. }
+            | Operator::CallIndirect { .. }
+            | Operator::MemoryGrow { .. }
+            | Operator::MemoryFill { .. }
+            | Operator::MemoryCopy { .. }
+            | Operator::MemoryInit { .. } => branches += 1,
+            Operator::TableGet { .. }
+            | Operator::TableSet { .. }
+            | Operator::TableGrow { .. }
+            | Operator::TableSize { .. }
+            | Operator::TableFill { .. }
+            | Operator::TableCopy { .. }
+            | Operator::TableInit { .. }
+            | Operator::ElemDrop { .. } => {
+                return Err(unsupported("an instruction that works on a table"));
             }
             Operator::BrTable { targets } => branches += u64::from(targets.len()) + 1,
             _ => {}
@@ -467,6 +481,31 @@ mod tests {
         );
         assert_eq!(checking(branching(6_000)), Ok(()));
         assert_eq!(checking(branching(10_500)), Err(PluginFailure::TooLarge));
+    }
+
+    #[test]
+    fn a_module_that_works_on_its_tables_is_refused() {
+        for instruction in [
+            "(drop (table.get 0 (local.get 0)))",
+            "(table.set 0 (local.get 0) (ref.null func))",
+            "(drop (table.grow 0 (ref.null func) (local.get 0)))",
+            "(drop (table.size 0))",
+            "(table.fill 0 (local.get 0) (ref.null func) (local.get 0))",
+            "(table.copy (local.get 0) (local.get 0) (local.get 0))",
+            "(table.init 0 (local.get 0) (local.get 0) (local.get 0))",
+            "(elem.drop 0)",
+        ] {
+            let module = format!(
+                "(module (table 8 8 funcref) (elem func) (func (param i32) {instruction}))"
+            );
+            assert!(
+                matches!(
+                    inspect(&assembled(&module)),
+                    Err(PluginFailure::Unsupported(_))
+                ),
+                "{instruction}"
+            );
+        }
     }
 
     #[test]
