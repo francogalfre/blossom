@@ -9,7 +9,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `hidden` | Nothing, not even the ear. | built for "Hide until something needs you"; a full screen app is not detected yet |
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
-| `toast` | A short message that appears and leaves by itself. | decided by the core for a session that completes, fails or waits; not drawn |
+| `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail decided by the core, not drawn |
 | `command` | A command bar. | specified, not built |
 
@@ -58,6 +58,11 @@ One session is promoted: the notch grows to both sides, inside the menu bar, wit
 ## Toast
 
 The notch drops one message, holds it for four seconds and takes it back. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice*, decided while the owner was away.
+
+Built. The app holds a toast for the four seconds and reports it; the core takes it back, see [../decisions/modes.md](../decisions/modes.md). *Built choice:* the four seconds count from the moment the toast starts to grow. *Built choice:* a toast for a session that is done is not shown again once a panel interrupts it, however briefly it was up. One for a failure or for a session that waits is held again, for its whole time, when the panel closes: a failure is never lost behind a request. *Built choice:* a toast takes neither the mouse nor the keys: while it is shown the window has no interactive region, so a click on it reaches the app below.
+
+- **What it says.** *Built choice:* the title names the agent and what happened, "Aurora Code is done", "Aurora Code failed" or "Aurora Code needs you", and the second line says it in a sentence, "It is your turn", "It stopped on an error" or "It is waiting for you". What the agent wants is not known for a session that waits without a request: the protocol carries no reason.
+- **Cue.** A toast plays the sound of its kind and a trackpad tap, each only while its preference is on. *Built choice:* the cue plays when the toast is raised, also when the toast has to wait behind a panel. *Built choice:* a request that can be shown plays the cue of "needs you" when it arrives, although it raises no toast; a session whose toast for "needs you" still waits or shows said it once and plays nothing more when it asks. *Built choice:* what raises no toast plays nothing, such as a session that completes while the notch is concealed. *Built choice:* the tap is the same for every kind, and the sounds are the system's: Tink for needs you, Basso for failed, Pop for done. The tap on approving a request is not built.
 
 ## Sessions
 

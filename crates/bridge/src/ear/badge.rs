@@ -1,3 +1,4 @@
+use blossom_application::state::ToastKind;
 use blossom_domain::priority::Priority;
 
 #[derive(uniffi::Enum)]
@@ -14,6 +15,16 @@ impl Badge {
             Priority::Done => Some(Self::Done),
             Priority::Failed => Some(Self::Failed),
             Priority::NeedsYou => Some(Self::NeedsYou),
+        }
+    }
+}
+
+impl From<ToastKind> for Badge {
+    fn from(kind: ToastKind) -> Self {
+        match kind {
+            ToastKind::NeedsYou => Self::NeedsYou,
+            ToastKind::Failed => Self::Failed,
+            ToastKind::Done => Self::Done,
         }
     }
 }

@@ -25,7 +25,7 @@ Build this first. Every task below depends on it.
 - Layers: application, bridge.
 - Done when: reducer tests cover every row of the table, and the bridge exposes the current mode with what that mode needs to render.
 
-Done, except the row for `command`, which arrives with phase 7. The decision is [../decisions/modes.md](../decisions/modes.md) and the rules the table does not give are in [../product/notch.md](../product/notch.md) under Changing mode. What each mode carries across the bridge grows with its task: today live has the agent, a toast its agent and kind, the request panel its request, and peek and detail nothing. The presentation layer changed too, because the request panel had to read from the mode: a mode without a view draws the ear until its task builds it. A request opens its panel by itself, as it did before and as the owner decided in [../decisions/opening.md](../decisions/opening.md); it raises no toast. The app reports no signal and no resting pointer yet, so a toast is never taken back and peek never opens: the tasks below add both.
+Done, except the row for `command`, which arrives with phase 7. The decision is [../decisions/modes.md](../decisions/modes.md) and the rules the table does not give are in [../product/notch.md](../product/notch.md) under Changing mode. What each mode carries across the bridge grows with its task: at first live had the agent, a toast its agent and badge, the request panel its request, and peek and detail nothing. The presentation layer changed too, because the request panel had to read from the mode: a mode without a view draws the ear until its task builds it. A request opens its panel by itself, as it did before and as the owner decided in [../decisions/opening.md](../decisions/opening.md); it raises no toast. The app reported no signal and no resting pointer then: the tasks below add both.
 
 ## Tasks
 
@@ -35,6 +35,8 @@ Done, except the row for `command`, which arrives with phase 7. The decision is 
 - One message when a session finishes, fails or needs you, held for the duration of the specification, one at a time and in order. A request raises no toast: its panel opens by itself, as the owner decided in [../decisions/opening.md](../decisions/opening.md).
 - Plays the sound and the haptic of its kind when the preference allows, once phase 5 has stored it.
 - Done when: the mock shows a done toast and then the request panel of its request; two events in a row queue instead of overlapping; a toast never takes focus.
+
+Done. The words of a toast, its padding, its curve and the sounds are built choices in [../design/tokens.md](../design/tokens.md), and what it does next to a panel, to the pointer and to a request is in [../product/notch.md](../product/notch.md) under Toast. The ones that are product decisions are listed in [README.md](README.md) under "Decided while the owner was away". The second line is a fixed sentence until sessions have a title, which arrives with peek. A toast takes no key and no click: the window has no interactive region while one is shown. Not checked: the sounds and the tap, which were kept off while the app ran on the owner's machine.
 
 ### Hidden
 

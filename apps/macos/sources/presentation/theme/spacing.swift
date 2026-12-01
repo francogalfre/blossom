@@ -21,6 +21,9 @@ enum ThemeSpacing {
   static let waitingItem: CGFloat = 8
   static let footerTop: CGFloat = 8
   static let footerBottom: CGFloat = 10
+  static let toastTop: CGFloat = 4
+  static let toastLine: CGFloat = 4
+  static let toastBottom: CGFloat = 12
   static let sidebarTop: CGFloat = 40
   static let sidebarEdge: CGFloat = 12
   static let sidebarSection: CGFloat = 16

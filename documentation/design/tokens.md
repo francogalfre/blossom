@@ -168,12 +168,20 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Button, label to keycap | 6 | |
 | Buttons of one row, apart | 6 | The design gives 6 between rows. One token holds both |
 | Keycap to its meaning | 4 | The footer keeps at least twice this between its hint and its keycaps, from the same token |
-| A shape has settled | a fixed time after it starts to move, the response of its spring: 350 ms for the ear, 400 ms for the request panel | The design reads the 400 ms of arming the same way. A second change within that time does not restart the wait of the first |
+| A shape has settled | a fixed time after it starts to move, the response of its spring: 350 ms for the ear, 400 ms for the request panel and for the toast | The design reads the 400 ms of arming the same way. A second change within that time does not restart the wait of the first |
 | Content fade, curve | ease in and out | The design gives its duration |
 | Content that leaves a shape | fades out over 150 ms, at once, while the shape shrinks over it | The design says how content appears, not how it leaves. The edge of the shape hides the part left outside it before the fade ends |
 | First strip caption, when the shown request changes | changes in place, with the request spring, and at once with Reduce Motion | It is there before and after. Only content that appears waits for the shape |
 | Reduce Motion, content that moves | a tile that takes the place of another, the badge and the footer of a request cross-fade from the old place to the new one. Two things may overlap for those 100 ms. The badge also cross-fades, in place, when only the number of the count changes. A badge that only changes color changes at once | The design says cross-fade, not what happens to content that neither appears nor leaves |
 | The ear in the first strip of a panel | what appears in it waits the 400 ms of the request panel and fades in with the content of the request, also when the panel does not move | It is content of the panel while a request is shown |
+| Toast, below the first strip | 4 above the title, 4 between the two lines, 12 below, 12 at the sides | The design gives what the toast holds, not its padding. The sides and the bottom are the panel's |
+| Toast, tile and badge to the right edge | 12, and 6 between them | The design says the right edge. 12 is the inner margin of a panel and 6 is the gap of the ear |
+| Toast, leaving | ease out | The design gives 200 ms, not the curve |
+| Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
+| Toast, a title that does not fit | truncated at the end | |
+| Toast, its four seconds | count from the moment it starts to grow | The design gives the time, not where it starts. Its text is whole a little over half a second in |
+| Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
+| Trackpad tap | the generic one, for every kind of cue | |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

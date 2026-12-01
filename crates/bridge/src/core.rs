@@ -8,6 +8,7 @@ use blossom_infrastructure::storage::FileConfigurationStore;
 use crate::error::CoreError;
 use crate::intent::Intent;
 use crate::observer::StateObserver;
+use crate::signal::Signal;
 use crate::snapshot::Snapshot;
 
 #[derive(uniffi::Object)]
@@ -35,5 +36,9 @@ impl Core {
 
     pub fn send(&self, intent: Intent) {
         self.notch.send(intent.into());
+    }
+
+    pub fn report(&self, signal: Signal) {
+        self.notch.report(signal.into());
     }
 }

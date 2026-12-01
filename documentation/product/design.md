@@ -19,7 +19,7 @@ The rules that always hold. The values, components and layouts the owner approve
 - Trackpad haptics (`NSHapticFeedbackManager`) on open and approve.
 - Light and dark themes with a configurable accent.
 
-Built so far: motion, for the ear and the request panel, and the light and dark themes with the accent, in the settings window. Sounds and haptics are not built: settings only stores whether the user wants them.
+Built so far: motion, for the ear, the toast and the request panel, the light and dark themes with the accent, in the settings window, and the sound and the trackpad tap of a cue: a toast, or a request that arrives. Not built: the tap on approving a request.
 
 ## The theme and the design
 

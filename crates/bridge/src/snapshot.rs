@@ -1,6 +1,7 @@
 use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
 
+use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
 use crate::preferences::Preferences;
@@ -9,6 +10,7 @@ use crate::preferences::Preferences;
 pub struct Snapshot {
     pub mode: Mode,
     pub ear: Ear,
+    pub cue: Option<Cue>,
     pub preferences: Preferences,
 }
 
@@ -17,6 +19,7 @@ impl From<&NotchState> for Snapshot {
         Self {
             mode: mode::Mode::from(notch_state).into(),
             ear: state::Ear::from(notch_state).into(),
+            cue: Cue::latest(notch_state),
             preferences: Preferences::from(&notch_state.preferences),
         }
     }

@@ -346,6 +346,29 @@ fn a_toast_waits_while_a_panel_is_open() {
 }
 
 #[test]
+fn a_panel_that_interrupts_a_toast_drops_it_only_when_it_says_done() {
+    let done = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        updated("second", SessionStatus::Completed),
+        Event::RequestRaised(request("tests", "first")),
+        intent(resolve("tests")),
+    ]);
+    assert_eq!(Mode::from(&done), Mode::Idle);
+
+    let failed = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        updated("second", SessionStatus::Failed),
+        Event::RequestRaised(request("tests", "first")),
+        intent(resolve("tests")),
+    ]);
+    assert_eq!(Mode::from(&failed), toast(1, "borealis", ToastKind::Failed));
+}
+
+#[test]
 fn resting_on_the_ear_opens_peek_from_idle_and_from_live() {
     let live = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
     assert_eq!(Mode::from(&live), Mode::Panel(Panel::Peek));

@@ -15,12 +15,24 @@ final class Composition {
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
     weak var answeringPanel: NotchPanel?
+    let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       canAnswer: {
         answeringPanel?.canAnswer ?? false
       },
       send: { intent in
         core.send(intent: intent)
+      },
+      report: { signal in
+        core.report(signal: signal)
+      },
+      play: { cue in
+        if cue.playsSound {
+          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: cue.badge))
+        }
+        if cue.playsHaptic {
+          feedbackPlayer.tap()
+        }
       }
     )
     let panel = NotchPanel(

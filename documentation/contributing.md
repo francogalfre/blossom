@@ -13,7 +13,7 @@ Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rust
 
 `bun run dev` runs the app with the mock adapter.
 
-The mock announces two agents. The first session completes after four seconds and a permission request arrives after eight. From three agents on, a second request arrives after ten seconds, so two are pending at once. With five, the fourth session waits for the user after twelve seconds, and the fifth raises a request after fourteen, withdraws it after twenty as if it had been answered in its own terminal, and closes its session after twenty-four. To see all of it and the ear overflow, build and then run the app with the five-agent configuration from the repository root:
+The mock announces two agents. The first session completes after four seconds, which raises a toast, and a permission request arrives after eight and opens its panel. From three agents on, a second request arrives after ten seconds, so two are pending at once. With five, the fourth session waits for the user after twelve seconds, and the fifth raises a request after fourteen, withdraws it after twenty as if it had been answered in its own terminal, and closes its session after twenty-four. To see all of it and the ear overflow, build and then run the app with the five-agent configuration from the repository root:
 
 ```sh
 BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
