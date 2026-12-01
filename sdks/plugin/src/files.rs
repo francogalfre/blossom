@@ -12,15 +12,24 @@ extern "ExtismHost" {
 }
 
 pub fn read_text(path: &str) -> Result<String, Refusal> {
-    settled(unsafe { read(Json(requested(path))) }).map(|content| content.text)
+    read_request(requested(path, None))
+}
+
+pub fn read_window(path: &str, from: u64) -> Result<String, Refusal> {
+    read_request(requested(path, Some(from)))
 }
 
 pub fn entries(path: &str) -> Result<Vec<FolderEntry>, Refusal> {
-    settled(unsafe { list(Json(requested(path))) }).map(|content| content.entries)
+    settled(unsafe { list(Json(requested(path, None))) }).map(|content| content.entries)
 }
 
-fn requested(path: &str) -> FileRequest {
+fn read_request(request: FileRequest) -> Result<String, Refusal> {
+    settled(unsafe { read(Json(request)) }).map(|content| content.text)
+}
+
+fn requested(path: &str, from: Option<u64>) -> FileRequest {
     FileRequest {
         path: path.to_owned(),
+        from,
     }
 }
