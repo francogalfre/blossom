@@ -40,6 +40,15 @@ Today an agent announces a name and two colors.
 - Add the trademark notice to the About pane's licenses and to the repository.
 - Done when: every name in the specification resolves to a shape, an unknown name falls back to initials, and nothing that is not in the tables ships.
 
+Done, except for the About pane. What was found and decided while building:
+
+- **Amp is not in the catalog.** The entry `amp` of Simple Icons is the logo of AMP, the web framework, so it would have shown the wrong brand. It moved to the products without a source, and it is a question for the owner.
+- **Codex is the logo of OpenAI.** The official logo kit holds the Blossom and the wordmark, and no mark of Codex alone. Its path was scaled as a whole to fill the 24 box, which is the only change any shape went through.
+- **The catalog is one file**, `apps/macos/resources/logos/catalog.json`: a name and its path data per entry, copied character for character from the pinned package. A test fails when the names differ from the tables of the specification.
+- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo, linked from the README of the repository, and it ships in the app as `trademarks.txt`.
+- **The About pane does not show it.** Its Licenses link opens the `LICENSE` file, and what that link should open is already a question for the owner. The notice is ready for whatever page answers it.
+- An unknown name falls back to initials because no tile draws a logo yet; the next task keeps that true when it does.
+
 ### The tile draws it
 
 - Layers: presentation, theme.
