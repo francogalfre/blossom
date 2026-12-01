@@ -98,6 +98,7 @@ impl Notch {
                 },
                 catalog: CatalogState {
                     sequence: configuration.catalog.sequence,
+                    digest: configuration.catalog.digest,
                     ..CatalogState::default()
                 },
                 ..NotchState::default()
@@ -304,6 +305,7 @@ impl Shared {
 fn record(state: &NotchState) -> CatalogRecord {
     CatalogRecord {
         sequence: state.catalog.sequence,
+        digest: state.catalog.digest.clone(),
         revoked: state.plugins.revoked.clone(),
     }
 }

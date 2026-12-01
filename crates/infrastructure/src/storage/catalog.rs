@@ -7,6 +7,8 @@ pub(super) struct CatalogDocument {
     #[serde(default)]
     sequence: u64,
     #[serde(default)]
+    digest: String,
+    #[serde(default)]
     revoked: Vec<RevocationDocument>,
 }
 
@@ -22,6 +24,7 @@ impl From<CatalogDocument> for CatalogRecord {
     fn from(document: CatalogDocument) -> Self {
         Self {
             sequence: document.sequence,
+            digest: document.digest,
             revoked: document
                 .revoked
                 .into_iter()
@@ -40,6 +43,7 @@ impl From<&CatalogRecord> for CatalogDocument {
     fn from(record: &CatalogRecord) -> Self {
         Self {
             sequence: record.sequence,
+            digest: record.digest.clone(),
             revoked: record
                 .revoked
                 .iter()

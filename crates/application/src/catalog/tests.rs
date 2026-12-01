@@ -64,6 +64,7 @@ fn description(digest: &str, asked: &[&str]) -> PluginDescription {
 fn catalog(sequence: u64, entries: Vec<CatalogEntry>, revoked: &[&str]) -> Catalog {
     Catalog {
         sequence,
+        digest: format!("index {sequence}"),
         commit: "0".repeat(40),
         entries,
         revoked: revoked
@@ -345,7 +346,7 @@ fn a_rejected_module_ends_the_addition_and_shows_under_the_list() {
 
     let state = reduce(
         state,
-        Event::PluginReported(PluginReport::Rejected(rejection.clone())),
+        Event::PluginReported(PluginReport::Unadmitted(rejection.clone())),
     );
 
     assert_eq!(state.catalog.adding, None);
@@ -435,4 +436,41 @@ fn an_entry_says_whether_it_is_added_and_what_more_it_asks_than_the_one_installe
             more_folders: Vec::new(),
         }
     );
+}
+
+#[test]
+fn an_index_with_the_sequence_accepted_and_other_bytes_is_refused() {
+    let state = listed(3, vec![entry(DIGEST, &[])], &[]);
+    let rewritten = Catalog {
+        digest: "another index 3".to_owned(),
+        ..catalog(3, Vec::new(), &[])
+    };
+
+    let state = [browse(), read(Ok(rewritten))]
+        .into_iter()
+        .fold(state, reduce);
+
+    assert_eq!(state.catalog.listing, CatalogListing::Closed);
+    assert_eq!(state.catalog.failure, Some(CatalogFailure::Rewritten(3)));
+    let same = [browse(), read(Ok(catalog(3, Vec::new(), &[])))]
+        .into_iter()
+        .fold(state, reduce);
+    assert!(matches!(same.catalog.listing, CatalogListing::Listed(_)));
+}
+
+#[test]
+fn a_file_refused_while_a_plugin_of_the_catalog_is_added_does_not_end_the_addition() {
+    let state = reduce(listed(3, vec![entry(DIGEST, &[])], &[]), add(STATUS));
+    let refused = Rejection {
+        file_name: "notes.txt".to_owned(),
+        failure: PluginFailure::Unreadable("not a module".to_owned()),
+    };
+
+    let state = reduce(
+        state,
+        Event::PluginReported(PluginReport::Rejected(refused)),
+    );
+
+    assert_eq!(state.catalog.adding, Some(identifier(STATUS)));
+    assert_eq!(catalog_tasks_after(&state, browse()), []);
 }

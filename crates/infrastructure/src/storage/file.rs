@@ -719,6 +719,7 @@ mod tests {
         assert_eq!(store.load().unwrap().catalog, CatalogRecord::default());
         let record = CatalogRecord {
             sequence: 4,
+            digest: "cd".repeat(32),
             revoked: vec![blossom_application::catalog::Revocation {
                 digest: "ab".repeat(32),
                 identifier: PluginIdentifier("status".to_owned()),

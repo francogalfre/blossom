@@ -30,7 +30,7 @@ Until now a user added a plugin by building it and picking its `.wasm` file. A c
 
 ## Consequences
 
-- The host, the DNS, the repository and continuous integration can make the catalog unavailable, or serve the last index the user already accepted again, but cannot make Blossom install a module the maintainer did not sign, nor an index older than one it accepted, nor bring back a revoked module.
+- The host, the DNS, the repository and continuous integration can make the catalog unavailable, or serve the last index the user already accepted again, but cannot make Blossom install a module the maintainer did not sign, nor an index older than one it accepted or than the release it runs, nor turn a revoked module back on. A Blossom that never accepted the index that revokes a module can still be served an older signed index that lists it, back to the sequence its release names in `LOWEST_SEQUENCE`; raising that number at every release bounds it.
 - Building and signing run the code of the repository, its dependencies and the tests of its plugins with the maintainer's rights, so a commit merged in `main` could read the key. The review of every merge is what stands between them; a signer kept apart from the repository, or a hardware key, would close it and is not built.
 - A stolen private key can sign anything until a release of Blossom stops accepting it. The key is the maintainer's alone, kept off the repository and off every runner, and rotated as [../roadmap/catalog.md](../roadmap/catalog.md) describes.
 - An index served again and again, the same the user already has, hides what was published after it. Blossom cannot tell without a date in the index and a clock it trusts; a date of expiry is specified and not built.

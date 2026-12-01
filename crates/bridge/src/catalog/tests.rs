@@ -76,6 +76,7 @@ fn listed(events: Vec<Event>, entries: Vec<CatalogEntry>, revoked: Vec<Revocatio
             Event::IntentReceived(Intent::ManageCatalog(catalog::CatalogIntent::Browse)),
             Event::CatalogReported(CatalogReport::Read(Ok(Catalog {
                 sequence: 1,
+                digest: "index 1".to_owned(),
                 commit: COMMIT.to_owned(),
                 entries,
                 revoked,

@@ -7,5 +7,6 @@ pub enum CatalogFailure {
     Unsigned,
     Malformed(String),
     Older { accepted: u64, served: u64 },
+    Rewritten(u64),
     Altered,
 }

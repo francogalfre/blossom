@@ -190,8 +190,11 @@ impl PluginRegistry {
                     PluginStatus::Loaded(Box::new(description)),
                 ));
                 self.rejection = None;
+                self.withdraw_the_revoked();
             }
-            PluginReport::Rejected(rejection) => self.rejection = Some(rejection),
+            PluginReport::Rejected(rejection) | PluginReport::Unadmitted(rejection) => {
+                self.rejection = Some(rejection);
+            }
             PluginReport::CredentialKept {
                 identifier,
                 host,

@@ -10,7 +10,7 @@ use blossom_protocol::catalog::{
 use blossom_protocol::plugin::{self, MAXIMUM_TEXT_LENGTH};
 use serde::Deserialize;
 
-use super::digest::DIGEST_LENGTH;
+use super::digest::{DIGEST_LENGTH, digest};
 use super::hexadecimal::is_hexadecimal;
 use crate::logo::drawable;
 use crate::plugin::files::is_under_home;
@@ -31,6 +31,7 @@ struct Versioned {
 }
 
 pub(super) fn read(index: &[u8]) -> Result<Catalog, CatalogFailure> {
+    let digest = digest(index);
     let versioned: Versioned = serde_json::from_slice(index).map_err(malformed)?;
     if versioned.catalog_version != CATALOG_VERSION {
         return Err(CatalogFailure::Malformed(format!(
@@ -39,7 +40,7 @@ pub(super) fn read(index: &[u8]) -> Result<Catalog, CatalogFailure> {
         )));
     }
     let index: catalog::CatalogIndex = serde_json::from_slice(index).map_err(malformed)?;
-    checked(index).map_err(CatalogFailure::Malformed)
+    checked(index, digest).map_err(CatalogFailure::Malformed)
 }
 
 pub fn is_version(text: &str) -> bool {
@@ -61,7 +62,7 @@ fn malformed(error: serde_json::Error) -> CatalogFailure {
     ))
 }
 
-fn checked(index: catalog::CatalogIndex) -> Result<Catalog, String> {
+fn checked(index: catalog::CatalogIndex, digest: String) -> Result<Catalog, String> {
     if index.sequence == 0 {
         return Err("its sequence is 0, and the first is 1".to_owned());
     }
@@ -107,6 +108,7 @@ fn checked(index: catalog::CatalogIndex) -> Result<Catalog, String> {
     }
     Ok(Catalog {
         sequence: index.sequence,
+        digest,
         commit: index.commit,
         entries,
         revoked,
