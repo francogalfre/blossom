@@ -243,7 +243,7 @@ A plugin starts with nothing: it computes. What it may reach is what its manifes
 
 There is no clipboard and no way to write a file. A manifest that asks for a host or a path that is not written this way is refused whole.
 
-**Granting.** Granting a capability stores the scope the manifest asks for then, the hosts or the paths, under `grants` of the plugin in the configuration file. Revoking empties it. What a plugin has is what it asks for and was granted, both: a module that comes to ask for more keeps the old scope until the user grants again, and a module added over a plugin starts with nothing. A capability can be granted while the plugin is off.
+**Granting.** Granting a capability stores the scope the manifest asks for then, the hosts or the paths, under `grants` of the plugin in the configuration file. Revoking empties it. What a plugin has is what it asks for and was granted, both: a module that comes to ask for more keeps the old scope until the user grants again, a module that comes to ask for less loses the rest of the grant when it is described, so asking for it later needs a new grant, and a module added over a plugin starts with nothing. A capability can be granted while the plugin is off.
 
 ```json
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }

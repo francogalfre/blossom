@@ -106,7 +106,12 @@ impl PluginRegistry {
                     .is_some_and(|plugin| plugin.status == PluginStatus::Loading);
                 if is_loading {
                     let status = match outcome {
-                        Ok(description) => PluginStatus::Loaded(description),
+                        Ok(description) => {
+                            if let Some(settings) = self.settings.get_mut(&identifier) {
+                                settings.granted = settings.granted.shared_with(&description.asks);
+                            }
+                            PluginStatus::Loaded(description)
+                        }
                         Err(failure) => PluginStatus::Failed(failure),
                     };
                     self.place(InstalledPlugin::new(identifier, status));
