@@ -469,11 +469,11 @@ cargo build --package blossom-status --target wasm32-unknown-unknown --release
 
 In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `target/wasm32-unknown-unknown/release/blossom_status.wasm`. Blossom checks the module, copies it into its folder of plugins as `blossom-status` and turns it on. Turn on its network next to the hosts it lists. Rest the pointer on the ear to open peek and see its chip, and find "Refresh" and "Open its panel" in the command bar. A grant takes effect on the next call and makes the chip stale, so peek asks again the next time it opens.
 
-A module that cannot be added stays under the list with why, one of the failures of "Loading" in [architecture/plugins.md](architecture/plugins.md); [troubleshooting.md](troubleshooting.md) covers the most common ones.
+A plugin in JavaScript is added the same way, from its `build/<name>.js`; see [Writing it in JavaScript](#writing-it-in-javascript). A module that cannot be added stays under the list with why, one of the failures of "Loading" in [architecture/plugins.md](architecture/plugins.md); [troubleshooting.md](troubleshooting.md) covers the most common ones.
 
 ## Writing it in TypeScript
 
-A plugin can be written in [AssemblyScript](https://www.assemblyscript.org), a language with the syntax of TypeScript that compiles straight to WebAssembly, with `sdks/assemblyscript`. It is not TypeScript as Node or a browser runs it: there is no interpreter inside the module, which is what lets it pass the inspection of the host as it is. Why not JavaScript itself is in [roadmap/typescript.md](roadmap/typescript.md). Everything above holds, the contract, the permissions, the limits, the battery and the review; this section says only what changes.
+A plugin can be written in [AssemblyScript](https://www.assemblyscript.org), a language with the syntax of TypeScript that compiles straight to WebAssembly, with `sdks/assemblyscript`. It is not TypeScript as Node or a browser runs it: there is no interpreter inside the module, which is what lets it pass the inspection of the host as it is. For the language itself, see [Writing it in JavaScript](#writing-it-in-javascript). Everything above holds, the contract, the permissions, the limits, the battery and the review; this section says only what changes.
 
 **What the language leaves out**, from [its status](https://www.assemblyscript.org/status.html): there is no `any`; a union type is only a class or `null`; a function cannot capture a variable around it; `throw` stops the call; there are no regular expressions; numbers are typed, `i32`, `u64`, `f64`; and a package of npm written for JavaScript does not compile. `Math.random`, `Date.now`, `trace` and `console` need imports the host does not give, so the build refuses a plugin that uses them; the time comes from `clock.now()`.
 
@@ -551,7 +551,7 @@ if (response === null) {
 
 ### Testing it
 
-`bun run test` builds the module and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `package.json` names `blossom.module` from that file, already built, so a test in Rust can load it the same way, `LoadedPlugin::start("@blossom/<name>", home, network)`, with everything in [Testing it through the host](#testing-it-through-the-host). The tests of what a plugin shows are written that way, in Rust; `sdks/assemblyscript/parity` is the example. The catalog of the repository does not publish a plugin in AssemblyScript yet: its build runs the tests of a crate, see [roadmap/typescript.md](roadmap/typescript.md).
+`bun run test` builds the module and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `package.json` names `blossom.module` from that file, already built, so a test in Rust can load it the same way, `LoadedPlugin::start("@blossom/<name>", home, network)`, with everything in [Testing it through the host](#testing-it-through-the-host). The tests of what a plugin shows are written that way, in Rust; `sdks/parity` is the example. The catalog of the repository does not publish a plugin in AssemblyScript yet: its build runs the tests of a crate, see [roadmap/typescript.md](roadmap/typescript.md).
 
 ### What it costs
 
@@ -568,6 +568,104 @@ Measured on the two examples and their Rust, built as they ship, on one laptop w
 Reading a file of 1 MiB of plain text and nothing else, `sdks/assemblyscript/fixtures/memory` against `crates/infrastructure/fixtures/probe`, costs 26 million units of fuel and reaches 108 pages of memory in AssemblyScript, against 12 million and 52 pages in Rust.
 
 The code of AssemblyScript is smaller and compiles faster, so a module loads sooner; a call does more work for the same answer, most of it on large text, which AssemblyScript holds as UTF-16 and builds through a garbage collector. Keep the bounds of Limits, and measure on the worst input: a call of a plugin in AssemblyScript reaches the two seconds sooner.
+
+## Writing it in JavaScript
+
+A plugin can be written in JavaScript, or in TypeScript compiled to it, with `sdks/javascript`: the language as it is, with `any`, classes, closures, `JSON`, regular expressions, `Map`, `Promise` and the pure packages of npm a bundle can hold. A plugin in JavaScript is not a module of WebAssembly: it is one file, `<name>.js`, which Blossom runs in the engine of JavaScript it brings, QuickJS-NG inside the same runtime and with the same limits as a module; the decision is in [decisions/javascript.md](decisions/javascript.md). Everything above holds, the contract, the permissions, the limits, the battery and the review; this section says only what changes.
+
+**What a plugin has, and what it does not.** The language of ECMAScript 2024 and later as QuickJS-NG implements it, and one global of Blossom, `blossom`, which the SDK wraps. There is no `fetch` of the browser, no `XMLHttpRequest` or `WebSocket`, no `setTimeout`, `setInterval` or other timer, no `console`, no `require`, `process` or module of Node, no `performance` and no `WeakRef`. `eval`, `Function` and the constructors of functions throw: the code of a plugin is its file, never text it reads or downloads. `Date` tells the moment the call started, the one `clock.now()` tells, in whole seconds, and does not move within a call; `Math.random` gives the same numbers in every instance. The stack of JavaScript is small: recursion stops at about 90 calls, and `JSON.parse` and `JSON.stringify` throw a `RangeError` past about a thousand levels, which a plugin can catch.
+
+**Packages of npm.** A package that only computes, such as a parser, a formatter of dates or a library of validation, is bundled into the file by the build. One that needs Node, the DOM, a timer or the network of the browser does not work: the build refuses a module of Node it cannot replace, and a global that is missing throws when it is used. The bundle is 4 MiB at most.
+
+**Whole numbers.** The contract carries whole numbers of 64 bits and JavaScript holds them exactly up to 2^53 − 1, `Number.MAX_SAFE_INTEGER`. The SDK refuses to send a number in an answer that is not a whole number from 0 to 2^53 − 1, and the call fails with that reason; BigInt is not sent either. A number a host function answers, such as the size of a file, is a number of JavaScript, exact below 2^53.
+
+### Starting it
+
+```sh
+bun run plugin weather javascript
+bun install
+bun run index
+cd plugins/weather && bun run test
+```
+
+`bun run plugin <name> javascript` copies `sdks/javascript/template` into `plugins/<name>`, with the same rules for the name as the crate. The folder holds:
+
+| File | Holds |
+|---|---|
+| `package.json` | The package `@blossom/<name>`, its `description`, which the battery checks, and `blossom`: `module`, the file the build writes, and `hidden`, the hidden paths it reads. Its scripts: `build`, `test`, which builds and runs the battery, and `lint`, which checks its types and its entry in the index. Packages of npm the plugin uses go in its `dependencies`. |
+| `turbo.json` | That `build/` is what its build makes. |
+| `tsconfig.json` | The settings of TypeScript of the repository, through the SDK. |
+| `source/index.ts` | The plugin; `source/index.js` for one in plain JavaScript. |
+
+`blossom-javascript`, the build of the SDK, bundles `source/index.ts` and everything it imports with Bun into one ES module for a browser, `build/<name>.js`, and refuses one past 4 MiB or with a control character Blossom would refuse.
+
+### The plugin
+
+```ts
+import { CONTRACT_VERSION, network, plugin, type PluginManifest } from "@blossom/javascript";
+
+const HOSTS = ["www.githubstatus.com", "status.claude.com", "status.openai.com"];
+
+function manifest(): PluginManifest {
+  return {
+    contractVersion: CONTRACT_VERSION,
+    displayName: "Status",
+    contributions: { indicator: true, panel: true },
+    permissions: { network: { hosts: HOSTS } },
+  };
+}
+
+export const { describe, indicator, command, panel } = plugin({
+  describe: manifest,
+  indicator: () => ({ label: "Status", value: summary() }),
+  panel: () => ({ title: "Status", blocks: [{ block: "rows", rows: rows() }] }),
+});
+```
+
+`plugin` takes the four functions, of which only `describe` is required, and gives back the four exports, which the file exports by name: each writes the answer as JSON and reads the command it is asked for. What the module keeps at its top level lives as long as the instance, the same as the value of a plugin in Rust, and starts again from nothing after a failure. `sdks/javascript/examples/status` and `sdks/javascript/examples/manifest` are the two plugins of this guide, written again; read them next to their Rust.
+
+The types are generated from the JSON Schema of the contract by `bun run generate`, so they cannot fall behind it: the answers are plain objects, a kind of block is `{ block: "rows", rows }`, a logo `{ catalog: name }` or `{ path: data }`, and a field the schema allows to be missing is optional. Each limit of a text or a list is in an object of its type, such as `IndicatorLimits.maximumValueLength`, and an enumeration is an object of string constants and a type of the same name: `StageStatus.completed`, `CredentialKind.bearer`, `Refusal.notGranted`.
+
+| In Rust | In JavaScript |
+|---|---|
+| `network::get(url, headers)` | `network.get(url, headers)`, `headers` an object of strings |
+| `network::get_answering(url, headers, names)` | `network.getAnswering(url, headers, names)` |
+| `network::post(url, headers, content_type, body)` | `network.post(url, headers, contentType, body)` |
+| `files::read_text(path)`, `files::read_window(path, from)` | `files.readText(path)`, `files.readWindow(path, from)` |
+| `files::entries(path)` | `files.entries(path)` |
+| `clock::now()`, `settings::values()` | `clock.now()`, `settings.values()` |
+| `text::line(text, length)` | `text.line(text, length)` |
+| `serde_json` | `JSON.parse`, or `parse(text)`, which answers `undefined` instead of throwing |
+
+Each function of the host answers `{ answered: … }` or `{ refused: … }`, the JSON of the host as it is:
+
+```ts
+const reply = network.get(service.address(), { accept: "application/json" });
+if ("refused" in reply) {
+  return reply.refused === Refusal.notGranted ? Health.notChecked : Health.unreachable;
+}
+```
+
+`JSON.parse` is not `serde_json`. The examples read what the Rust plugins read, and where `serde_json` refuses a document they refuse it too: a field the plugin reads that holds a lone surrogate, a key of an object it reads that holds one, and a struct written as an array of its fields, which serde reads and the examples read the same way. Two differences are left: a key written twice reads as its last value, where serde refuses it; and a document nested past what the stack of the engine holds, about a thousand levels, is refused by `JSON.parse` even where serde skips the part it does not read.
+
+### Testing it
+
+`bun run test` builds the file and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `blossom.module` names a `.js` file as a plugin in JavaScript, so a test in Rust can load it as any other, `LoadedPlugin::start("@blossom/<name>", home, network)`; `sdks/parity` is the example. `sdks/javascript/fixtures` holds the plugins the battery must fail: one that sends what it reads, one that recurses without end, one that keeps memory without end, one that throws from every export, one that rewrites `Object.prototype` under its answers, one that answers with more than 64 KiB, and one that reaches for `fetch` and the other globals a plugin does not have.
+
+### What it costs
+
+Measured on the two examples in the three languages, built as they ship, through a release build of the real host on one laptop with a load average of 3 to 12; each plugin is described, asked for its indicator once by its thread, then thirty times more without a grant, twice. The indicator of `status` without the network computes its answer only; that of `manifest` asks the host for three files.
+
+| | `status`, Rust | `status`, AssemblyScript | `status`, JavaScript | `manifest`, Rust | `manifest`, AssemblyScript | `manifest`, JavaScript |
+|---|---|---|---|---|---|---|
+| File | 315 449 bytes | 46 689 bytes | 6 870 bytes | 302 209 bytes | 40 590 bytes | 7 383 bytes |
+| Described | 189 and 191 ms | 40 ms | 1.1 to 1.4 ms | 182 and 183 ms | 36 and 37 ms | 1.1 and 1.3 ms |
+| First answer of its thread | 188 and 189 ms | 39 ms | 0.8 to 1.0 ms | 181 and 182 ms | 36 ms | 0.9 ms |
+| An indicator, median | 17 µs | 44 µs | 64 to 78 µs | 15 µs | 22 and 25 µs | 39 and 40 µs |
+
+Blossom compiles the engine once, the first time it describes a plugin in JavaScript: 573 ms in this run, against 4.9 s on a laptop under heavy load in [roadmap/typescript.md](roadmap/typescript.md); after that a plugin starts in about a millisecond, since only its file is read. An instance of the engine holds 21 pages of memory, 1.3 MiB, once started, and 22 once either example answered, out of 256 more it may take. An indicator of `status` costs about 300 000 units of fuel, of the 2 000 000 000 a call has.
+
+**Choosing.** Rust gives the fastest calls and the strictest types, and the largest module. AssemblyScript gives a small module that loads quickly and the syntax of TypeScript, without its JavaScript. JavaScript gives the whole language and its packages, the smallest file and the quickest start once the engine is compiled, and the slowest calls: several times Rust on small answers, more on large text, so keep the bounds of Limits and measure on the worst input. All three answer to the same contract, the same permissions and the same battery.
 
 ## The plugins
 

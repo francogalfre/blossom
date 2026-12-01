@@ -30,6 +30,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [settings.md](settings.md) | A plugin declares settings of one line the user fills in, read without a permission, and a setting never widens what it may reach. |
 | [folders.md](folders.md) | A plugin reads a folder the user chose in settings by its name, and choosing is the grant. |
 | [headers.md](headers.md) | A plugin names the headers of an answer it wants back, plain and never a cookie. |
+| [javascript.md](javascript.md) | A plugin in JavaScript runs in one engine Blossom brings, pinned by its hash, which alone gets the relaxations it needs. |
 | [clock.md](clock.md) | A plugin reads the time, in seconds and with the offset of the local time, without a permission. |
 | [conformance.md](conformance.md) | Every plugin passes one battery of rules, run by the harness from what the plugin says. |
 | [catalog.md](catalog.md) | The catalog is static files signed by the maintainer away from any automatic run, and Blossom trusts only that signature. |
