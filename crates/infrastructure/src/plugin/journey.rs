@@ -210,6 +210,8 @@ impl AdapterHost for Adapters {
 
     fn end(&self, _launch_number: LaunchNumber) {}
 
+    fn shut_down(&self) {}
+
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 }
 

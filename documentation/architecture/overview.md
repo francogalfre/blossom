@@ -65,13 +65,13 @@ The application declares what it needs as traits in `crates/application/src/port
 
 ### Concurrency
 
-The core has no async runtime. The adapter host uses one operating system thread per launch of an adapter to read its output, and one more, for two seconds, to kill a launch that was ended and did not leave. Add a runtime only when blocking threads stop being enough, and record that decision.
+The core has no async runtime. The adapter host uses two operating system threads per launch of an adapter, one to read its output and one to wait for its process to exit and end its group, and one more, for two seconds at most, to kill a launch that was ended and did not leave. `shut_down`, which the app calls when it quits, ends every launch the same way at once and waits for them on the thread that calls it. Add a runtime only when blocking threads stop being enough, and record that decision.
 
 The core writes to the standard input of adapters, and a write to an adapter that just exited raises `SIGPIPE`, which terminates a process by default. A Rust program ignores that signal at startup, but the core is a static library inside a native app and gets no such startup. So an app that embeds the core ignores `SIGPIPE`, where the system has it, before it starts the core; the macOS app does it first thing in `main.swift`. The write then fails with an error, which the adapter host ignores. Adapters still start with the default behavior: the standard library restores it in the processes it spawns. Ignoring the signal stays in each app. This is decided, and it is reconsidered when a second app exists.
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, and the plugins with the file that could not be added, delivered together. The request panel reads its request from the mode.
+`crates/bridge` exposes one object, `Core`, with five operations: start, subscribe, send an intent, report a signal and shut down, which ends the adapters when the app quits. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, and the plugins with the file that could not be added, delivered together. The request panel reads its request from the mode.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
