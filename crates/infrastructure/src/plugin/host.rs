@@ -1,108 +1,107 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
+use std::thread;
 
-use blossom_application::ports::{PluginDescription, PluginError, PluginHost};
-use blossom_protocol::plugin::PluginManifest;
-use extism::convert::Json;
-use extism::{Manifest, PluginBuilder, Wasm};
+use blossom_application::event::Event;
+use blossom_application::plugin::{
+    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Rejection,
+};
+use blossom_application::ports::{EventSink, PluginHost};
 
-use super::translation::describe;
+use super::folder::PluginFolder;
+use super::naming::identifier_for;
+use super::{module, sandbox};
 
-const DESCRIBE_EXPORT: &str = "describe";
+pub struct ExtismPluginHost {
+    folder: PluginFolder,
+    sink: Mutex<Option<EventSink>>,
+}
 
-pub struct ExtismPluginHost;
-
-impl PluginHost for ExtismPluginHost {
-    fn load(&self, module: &Path) -> Result<PluginDescription, PluginError> {
-        let failure = |reason: String| PluginError {
-            module: module.display().to_string(),
-            reason,
-        };
-
-        let mut plugin = PluginBuilder::new(Manifest::new([Wasm::file(module)]))
-            .with_cache_disabled()
-            .build()
-            .map_err(|error| failure(error.to_string()))?;
-        let Json(manifest) = plugin
-            .call::<(), Json<PluginManifest>>(DESCRIBE_EXPORT, ())
-            .map_err(|error| failure(error.to_string()))?;
-
-        describe(manifest).map_err(failure)
+impl ExtismPluginHost {
+    pub fn new(folder: PathBuf) -> Self {
+        Self {
+            folder: PluginFolder::new(folder),
+            sink: Mutex::new(None),
+        }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use std::fs;
-    use std::path::PathBuf;
+impl PluginHost for ExtismPluginHost {
+    fn start(&self, sink: EventSink) {
+        *self.sink.lock().unwrap_or_else(PoisonError::into_inner) = Some(sink.clone());
+        let folder = self.folder.clone();
+        thread::spawn(move || discover(&folder, &sink));
+    }
 
-    use blossom_application::plugin::{Command, CommandIdentifier, Contributions};
-    use blossom_domain::logo::Logo;
-
-    use super::super::fixture;
-    use super::*;
-
-    #[test]
-    fn the_sample_plugin_loads_with_its_three_contributions() {
-        let description = ExtismPluginHost.load(&fixture::tally()).unwrap();
-
-        assert_eq!(description.display_name, "Tally");
-        assert!(matches!(description.logo, Some(Logo::Path(_))));
-        assert_eq!(
-            description.contributions,
-            Contributions {
-                has_indicator: true,
-                commands: vec![
-                    Command {
-                        identifier: CommandIdentifier("add".to_owned()),
-                        title: "Add one".to_owned(),
-                    },
-                    Command {
-                        identifier: CommandIdentifier("reset".to_owned()),
-                        title: "Start again".to_owned(),
-                    },
-                ],
-                has_panel: true,
+    fn perform(&self, task: PluginTask) {
+        match task {
+            PluginTask::Install(source) => {
+                let sink = self
+                    .sink
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone();
+                if let Some(sink) = sink {
+                    let folder = self.folder.clone();
+                    thread::spawn(move || sink(report(install(&folder, &source), &source)));
+                }
             }
-        );
+            PluginTask::Remove(identifier) => self.folder.remove(&identifier),
+        }
     }
+}
 
-    #[test]
-    fn a_module_that_describes_itself_with_something_else_says_why() {
-        let folder = fixture::TemporaryFolder::new("unreadable");
-        let module = folder.module("unreadable", &fixture::describing("not a manifest"));
-
-        let error = ExtismPluginHost.load(&module).unwrap_err();
-
-        assert_eq!(error.module, module.display().to_string());
-        assert!(!error.reason.is_empty());
+fn discover(folder: &PluginFolder, sink: &EventSink) {
+    let Ok(identifiers) = folder.list() else {
+        return;
+    };
+    sink(Event::PluginReported(PluginReport::Found(
+        identifiers.clone(),
+    )));
+    for identifier in identifiers {
+        let Some(module) = folder.module(&identifier) else {
+            continue;
+        };
+        let sink = sink.clone();
+        thread::spawn(move || {
+            sink(Event::PluginReported(PluginReport::Described {
+                identifier,
+                outcome: module::read(&module).and_then(sandbox::describe),
+            }));
+        });
     }
+}
 
-    #[test]
-    fn a_module_of_a_later_contract_says_which_version_it_speaks() {
-        let folder = fixture::TemporaryFolder::new("later");
-        let manifest = r#"{\"contractVersion\":2,\"displayName\":\"Later\"}"#;
-        let module = folder.module("later", &fixture::describing(manifest));
+fn install(
+    folder: &PluginFolder,
+    source: &Path,
+) -> Result<(PluginIdentifier, PluginDescription), PluginFailure> {
+    let module = module::read(source)?;
+    let description = sandbox::describe(module.clone())?;
+    let identifier = identifier_for(&name(source.file_stem()));
+    folder
+        .store(&identifier, &module)
+        .map_err(|error| PluginFailure::NotStored(error.to_string()))?;
+    Ok((identifier, description))
+}
 
-        let error = ExtismPluginHost.load(&module).unwrap_err();
+fn report(
+    installation: Result<(PluginIdentifier, PluginDescription), PluginFailure>,
+    source: &Path,
+) -> Event {
+    Event::PluginReported(match installation {
+        Ok((identifier, description)) => PluginReport::Installed {
+            identifier,
+            description,
+        },
+        Err(failure) => PluginReport::Rejected(Rejection {
+            file_name: name(source.file_name()),
+            failure,
+        }),
+    })
+}
 
-        assert!(
-            error.reason.contains("version 2 of the contract"),
-            "{}",
-            error.reason
-        );
-    }
-
-    #[test]
-    fn a_file_that_is_not_a_module_says_why() {
-        let folder = fixture::TemporaryFolder::new("text");
-        let module: PathBuf = folder.module("text", "this is not web assembly");
-
-        assert!(ExtismPluginHost.load(&module).is_err());
-        assert!(
-            ExtismPluginHost
-                .load(&module.with_extension("missing"))
-                .is_err()
-        );
-        assert!(fs::exists(&module).unwrap());
-    }
+fn name(part: Option<&std::ffi::OsStr>) -> String {
+    part.map(|part| part.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }

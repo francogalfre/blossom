@@ -76,4 +76,8 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
+**A plugin in the folder is not listed.** The host lists `plugins`, next to the configuration file, once, when the core starts. It takes only regular files named `<identifier>.wasm`, where the identifier is lowercase words of letters and digits joined by hyphens: `tally.wasm` and `weather-2.wasm`, not `Tally.wasm`, `my plugin.wasm` or a link. A listed plugin is off until `plugins` in the configuration file turns it on: `{ "plugins": { "tally": { "enabled": true } } }`.
+
+**A plugin test fails with "the sample plugin did not build".** The tests build `plugins/tally` for `wasm32-unknown-unknown`. `rust-toolchain.toml` lists the target; install it with `bun run bootstrap` or `rustup target add wasm32-unknown-unknown`.
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

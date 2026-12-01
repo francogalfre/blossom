@@ -15,6 +15,7 @@ use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
 
+use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -30,6 +31,7 @@ pub struct NotchState {
     pub has_panel_opened_by_itself: bool,
     pub shown_request: Option<RequestIdentifier>,
     pub is_full_screen_application_in_front: bool,
+    pub plugins: PluginRegistry,
 }
 
 impl NotchState {

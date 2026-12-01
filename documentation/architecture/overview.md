@@ -45,6 +45,8 @@ Views do not receive the whole state. The application projects it into a shape m
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
 
+Plugins follow the same shape. The plugin host reports what it found in its folder and how each module described itself, and each report is an event. After every event a pure function, `tasks`, says what the host must do because of it, such as installing a file the user picked or removing a plugin; the notch hands those tasks to the host after releasing the lock. The host never reports on the thread that gave it a task. The settings of the plugins are saved like the preferences, when an event left them different. See [plugins.md](plugins.md).
+
 The preferences are part of the state and change only through the `ChangePreference` intent. After an event that left them different, and before the observers are called, the notch tells the configuration store to save them. The write happens while the state is locked, so two changes are stored in the order they were made. See [../decisions/preferences.md](../decisions/preferences.md).
 
 A request that entered the notch state, or that an event raised, is never dropped silently. After every event, wherever it came from, a pure function next to the reducer, `outcomes`, compares the requests that were pending before, the event, and the state after it. Each request that was pending or that the event raised, and is not pending any more, gets one outcome: the selected option when an intent resolved it, cancelled in every other case, such as a dismissed or closed session, or a request for a session the notch does not know. The notch derives the outcomes while the state is locked and tells the adapter host to answer each one after releasing the lock, so nothing is written to an adapter while the state is held.
@@ -65,7 +67,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, and the preferences, delivered together. The request panel reads its request from the mode.
+`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the preferences, and the plugins with the file that could not be added, delivered together. The request panel reads its request from the mode.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -131,15 +133,16 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
     "playsHaptics": true,
     "commandShortcut": { "key": "Space", "command": false, "control": false, "option": true, "shift": false },
     "checksForUpdates": false
-  }
+  },
+  "plugins": { "tally": { "enabled": true } }
 }
 ```
 
-Adapters start in the folder that contains the file, so commands may be relative to it.
+Adapters start in the folder that contains the file, so commands may be relative to it. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on; a plugin it does not name is off. See [plugins.md](plugins.md).
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it.
 
-The core writes the file when a preference changes, and only then. It sets the preferences it knows and keeps every other key, also the ones it does not know. It creates the file and its folder when they are missing. The app never writes it.
+The core writes the file when a preference or the settings of a plugin change, and only then. It sets the preferences it knows and keeps every other key, also the ones it does not know. It creates the file and its folder when they are missing. The app never writes it.
 
 An app launched from Finder does not inherit the shell `PATH`. Until the core resolves commands itself, a configuration meant for a Finder launch uses absolute paths, such as `/Users/you/.bun/bin/bun`. `bun run dev` starts the app from the terminal, so the mock configuration can say `bun`.
 

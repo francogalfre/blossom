@@ -1,6 +1,7 @@
 use blossom_application::intent;
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
 #[derive(uniffi::Enum)]
@@ -16,6 +17,9 @@ pub enum Intent {
     EngagePointer,
     ShowNextRequest,
     PutOffRequest,
+    ManagePlugin {
+        intent: PluginIntent,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -33,6 +37,7 @@ impl From<Intent> for intent::Intent {
             Intent::EngagePointer => Self::EngagePointer,
             Intent::ShowNextRequest => Self::ShowNextRequest,
             Intent::PutOffRequest => Self::PutOffRequest,
+            Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
         }
     }
 }

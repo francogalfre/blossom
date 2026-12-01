@@ -1,17 +1,21 @@
-use blossom_application::plugin::{Command, CommandIdentifier, Contributions};
-use blossom_application::ports::PluginDescription;
+use blossom_application::plugin::{
+    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure,
+};
 use blossom_protocol::plugin::{self, CONTRACT_VERSION, MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
 
 use super::text::is_plain_line;
 use crate::logo::drawable;
 
-pub(super) fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
+pub(super) fn describe(
+    manifest: plugin::PluginManifest,
+) -> Result<PluginDescription, PluginFailure> {
     if manifest.contract_version != CONTRACT_VERSION {
-        return Err(format!(
-            "it speaks version {} of the contract and this Blossom speaks version {CONTRACT_VERSION}",
-            manifest.contract_version
-        ));
+        return Err(PluginFailure::Incompatible(manifest.contract_version));
     }
+    checked(manifest).map_err(PluginFailure::Invalid)
+}
+
+fn checked(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
     Ok(PluginDescription {
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
@@ -107,14 +111,11 @@ mod tests {
     #[test]
     fn a_manifest_of_another_version_of_the_contract_is_refused() {
         for version in [0, 2] {
-            let refusal = described(&format!(
-                r#"{{"contractVersion":{version},"displayName":"Later"}}"#
-            ))
-            .unwrap_err();
+            let manifest = format!(r#"{{"contractVersion":{version},"displayName":"Later"}}"#);
 
-            assert!(
-                refusal.contains(&format!("version {version} of the contract")),
-                "{refusal}"
+            assert_eq!(
+                described(&manifest),
+                Err(PluginFailure::Incompatible(version))
             );
         }
     }
@@ -142,7 +143,10 @@ mod tests {
         ))
         .unwrap_err();
 
-        assert!(refusal.contains("`add` twice"), "{refusal}");
+        assert!(
+            matches!(&refusal, PluginFailure::Invalid(reason) if reason.contains("`add` twice")),
+            "{refusal:?}"
+        );
     }
 
     #[test]
@@ -206,7 +210,7 @@ mod tests {
         }
     }
 
-    fn described(manifest: &str) -> Result<PluginDescription, String> {
+    fn described(manifest: &str) -> Result<PluginDescription, PluginFailure> {
         let Ok(manifest) = serde_json::from_str::<plugin::PluginManifest>(manifest) else {
             panic!("the host could not read {manifest}");
         };

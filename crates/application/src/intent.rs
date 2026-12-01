@@ -1,6 +1,7 @@
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,4 +18,5 @@ pub enum Intent {
     ShowNextRequest,
     PutOffRequest,
     OpenSession(SessionIdentifier),
+    ManagePlugin(PluginIntent),
 }

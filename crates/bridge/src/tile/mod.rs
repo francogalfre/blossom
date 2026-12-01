@@ -3,7 +3,7 @@ mod logo;
 
 use blossom_domain::agent::AgentIdentity;
 use color::TileColor;
-use logo::Logo;
+pub use logo::Logo;
 
 #[derive(uniffi::Record)]
 pub struct Tile {

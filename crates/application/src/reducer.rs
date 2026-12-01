@@ -114,6 +114,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .requests
                 .retain(|request| request.identifier != request_identifier);
         }
+        Event::PluginReported(report) => state.plugins.record(report),
+        Event::IntentReceived(Intent::ManagePlugin(intent)) => state.plugins.manage(intent),
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             state
                 .sessions

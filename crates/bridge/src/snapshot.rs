@@ -4,6 +4,7 @@ use blossom_application::state::{self, NotchState};
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
+use crate::plugin::{Plugin, PluginRejection};
 use crate::preferences::Preferences;
 
 #[derive(uniffi::Record)]
@@ -12,6 +13,10 @@ pub struct Snapshot {
     pub ear: Ear,
     pub cue: Option<Cue>,
     pub preferences: Preferences,
+    #[uniffi(default = [])]
+    pub plugins: Vec<Plugin>,
+    #[uniffi(default = None)]
+    pub plugin_rejection: Option<PluginRejection>,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -21,6 +26,12 @@ impl From<&NotchState> for Snapshot {
             ear: state::Ear::from(notch_state).into(),
             cue: Cue::latest(notch_state),
             preferences: Preferences::from(&notch_state.preferences),
+            plugins: Plugin::all(&notch_state.plugins),
+            plugin_rejection: notch_state
+                .plugins
+                .rejection
+                .clone()
+                .map(PluginRejection::from),
         }
     }
 }

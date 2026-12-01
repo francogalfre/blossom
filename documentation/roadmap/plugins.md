@@ -46,6 +46,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: infrastructure, presentation.
 - Plugins live in one folder under Application Support. Settings gains a Plugins pane that follows the Agents pane: a list with the plugin's tile, name and what it asks for, a switch, and a way to add one from a file.
 - Done when: adding, turning off and removing a plugin work without restarting, and a plugin that fails to load says why.
+- The core is built: the folder, the list of plugins with their status in every snapshot, the settings in the configuration file, and the intents that turn a plugin on and off, add one from a file and remove one. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/installation.md](../decisions/installation.md). The Plugins pane is left, with the words for each kind of failure.
 
 ### Drawing the contributions
 

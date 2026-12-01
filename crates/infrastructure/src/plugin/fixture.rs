@@ -6,21 +6,23 @@ use std::sync::OnceLock;
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
 const TALLY_MODULE: &str = "blossom_tally.wasm";
+const KERNEL_IMPORTS: &str = r#"
+    (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
+    (import "extism:host/env" "store_u8" (func $store (param i64 i32)))
+    (import "extism:host/env" "output_set" (func $output (param i64 i64)))"#;
 
-pub(super) struct TemporaryFolder(PathBuf);
+pub(crate) struct TemporaryFolder(PathBuf);
 
 impl TemporaryFolder {
-    pub(super) fn new(name: &str) -> Self {
+    pub(crate) fn new(name: &str) -> Self {
         let folder =
             std::env::temp_dir().join(format!("blossom-plugin-{}-{name}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         Self(folder)
     }
 
-    pub(super) fn module(&self, name: &str, text: &str) -> PathBuf {
-        let module = self.0.join(name).with_extension("wasm");
-        fs::write(&module, text).unwrap();
-        module
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
     }
 }
 
@@ -30,18 +32,15 @@ impl Drop for TemporaryFolder {
     }
 }
 
-pub(super) fn tally() -> PathBuf {
-    static MODULE: OnceLock<PathBuf> = OnceLock::new();
+pub(super) fn tally() -> Vec<u8> {
+    static MODULE: OnceLock<Vec<u8>> = OnceLock::new();
     MODULE.get_or_init(build_tally).clone()
 }
 
 pub(super) fn describing(escaped_output: &str) -> String {
     let length = escaped_output.replace("\\\"", "\"").len();
     format!(
-        r#"(module
-            (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
-            (import "extism:host/env" "store_u8" (func $store (param i64 i32)))
-            (import "extism:host/env" "output_set" (func $output (param i64 i64)))
+        r#"(module {KERNEL_IMPORTS}
             (memory 1)
             (data (i32.const 0) "{escaped_output}")
             (func (export "describe") (result i32)
@@ -61,7 +60,41 @@ pub(super) fn describing(escaped_output: &str) -> String {
     )
 }
 
-fn build_tally() -> PathBuf {
+pub(super) fn describing_forever() -> &'static str {
+    r#"(module
+        (func (export "describe") (result i32)
+            (loop $forever (br $forever))
+            (i32.const 0)))"#
+}
+
+pub(super) fn starting_forever() -> &'static str {
+    r#"(module
+        (func $start (loop $forever (br $forever)))
+        (start $start)
+        (func (export "describe") (result i32) (i32.const 0)))"#
+}
+
+pub(super) fn growing_past_the_memory(pages: u32) -> String {
+    format!(
+        r#"(module
+            (memory 1)
+            (func (export "describe") (result i32)
+                (if (i32.eq (memory.grow (i32.const {pages})) (i32.const -1))
+                    (then unreachable))
+                (i32.const 0)))"#
+    )
+}
+
+pub(super) fn answering_with(bytes: usize) -> String {
+    format!(
+        r#"(module {KERNEL_IMPORTS}
+            (func (export "describe") (result i32)
+                (call $output (call $alloc (i64.const {bytes})) (i64.const {bytes}))
+                (i32.const 0)))"#
+    )
+}
+
+fn build_tally() -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let status = Command::new(env!("CARGO"))
         .args(["build", "--package", TALLY_PACKAGE, "--target", WASM_TARGET])
@@ -70,9 +103,10 @@ fn build_tally() -> PathBuf {
         .unwrap();
     assert!(status.success(), "the sample plugin did not build");
 
-    workspace
+    let module = workspace
         .join("target")
         .join(WASM_TARGET)
         .join("debug")
-        .join(TALLY_MODULE)
+        .join(TALLY_MODULE);
+    fs::read(module).unwrap()
 }
