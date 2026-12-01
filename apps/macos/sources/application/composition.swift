@@ -114,7 +114,7 @@ final class Composition {
         settingsWindow.open()
       },
       canQuit: {
-        NSApplication.shared.isActive && !panel.isKeyWindow
+        NSApplication.shared.isActive && settingsWindow.isVisible && !panel.isKeyWindow
       },
       quit: {
         NSApplication.shared.terminate(nil)
@@ -153,6 +153,10 @@ final class Composition {
         self?.placeOverTheNotch()
       }
     }
+  }
+
+  func openSettings() {
+    settingsWindow.open()
   }
 
   private func follow(_ preferences: Preferences) {
