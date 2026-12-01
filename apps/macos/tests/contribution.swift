@@ -119,6 +119,32 @@ struct PluginPanelModelTests {
     #expect(reported == [.pluginIndicatorsAged(round: 4)])
   }
 
+  @Test func aCommandOfAPluginRunsFromTheBarAsAnIntentOnly() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let command = Command.askPlugin(pluginIdentifier: "tally", commandIdentifier: "add")
+    let opening = Command.openPluginPanel(pluginIdentifier: "tally")
+    let bar = CommandBar(
+      query: "",
+      groups: [
+        CommandGroup(
+          kind: .plugin(tile: Self.panel.tile),
+          results: [command, opening].map {
+            CommandResult(
+              command: $0, agent: nil, title: nil, count: nil, isOn: false, isSelected: false)
+          }
+        )
+      ]
+    )
+    model.show(snapshot(in: .command(bar: bar)))
+
+    model.run(command)
+    model.run(opening)
+    model.run(.askPlugin(pluginIdentifier: "tally", commandIdentifier: "reset"))
+
+    #expect(sent == [.runCommand(command: command), .runCommand(command: opening)])
+  }
+
   private func plugin(_ identifier: String, indicator: PluginIndicator?, hasPanel: Bool) -> Plugin {
     Plugin(
       identifier: identifier,
