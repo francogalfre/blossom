@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. The context menu of the ear is a fourth one. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. The context menu of the ear is a fourth one, and the panel of a plugin a fifth. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
 | `command` | A command bar. | built, see Command; what needs a real keyboard is left for the owner to check |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -108,6 +108,8 @@ A CI/CD run is a session with stages. Its service has a tile in the same stack a
 ## Plugins
 
 A plugin may add an indicator at the foot of peek, commands in the command bar, and a panel opened from either. It never appears in the ear and never does anything by itself: no toast, no panel, no sound. What it may reach on the machine is granted by the user, per plugin.
+
+- **The panel of a plugin.** Built as a form of the panel, see [../architecture/plugins.md](../architecture/plugins.md). *Built choice:* it opens over nothing or over peek, and never over a request, detail, the context menu, the command bar or first launch. *Built choice:* the panel a command answers with opens only where nothing else is open, or over the panel of its own plugin, and then it takes no key until the pointer arms it. *Built choice:* it closes with `esc`, when the pointer leaves it as it leaves peek, and with the command bar. *Built choice:* a request that arrives while it is open waits, as under peek.
 
 ## Hidden
 

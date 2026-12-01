@@ -2,7 +2,7 @@
 
 A plugin is a WASM module that runs inside Blossom. Plugins are meant for small additions: an indicator, a command, a panel. Anything that drives an agent is an adapter, not a plugin; see [protocol.md](protocol.md).
 
-The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. The Plugins pane of settings lists them and turns them and their permissions on and off; nothing in the notch draws a contribution yet.
+The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. The Plugins pane of settings lists them and turns them and their permissions on and off, and the notch draws the panel of a plugin as one more form of its panel; the indicator and the commands are not drawn yet.
 
 ## What exists
 
@@ -190,7 +190,7 @@ Never by itself. Each call follows from something the user did, and the rule is 
 
 **Fresh and stale.** Asking for an indicator makes it fresh, and a fresh indicator is not asked for again. Each time indicators are asked the registry counts a round, `pluginIndicatorRound` of the snapshot. The app holds a round for the interval of its theme and then reports the signal `pluginIndicatorsAged` with that round, which makes every indicator stale; a report for an older round is ignored. The core has no clock, see [../decisions/modes.md](../decisions/modes.md). Picking a command also makes the indicator of its plugin stale, when it is picked and not when it answers. Indicators are not asked again while peek stays open. A failed answer leaves the indicator stale, so the next time the user opens peek asks again.
 
-**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it only if its plugin's panel is open, or if it is the last command picked and no panel was opened or closed since. Closing is an intent, and an answer that arrives after it is dropped, whether it answers a panel or a command. The open plugin panel lives in the registry; making it a form of the panel of the notch is left for the interface.
+**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it only if its plugin's panel is open, or if it is the last command picked and no panel was opened or closed since. Closing is an intent, and an answer that arrives after it is dropped, whether it answers a panel or a command. The open plugin panel lives in the registry, and the notch shows it as a form of its panel, `PanelForm::Plugin`; see The plugin panel below for how the two stay one.
 
 **Too slow, or wrong.** A call gets the limits of Loading. One that goes past them, traps, or answers with something that breaks the contract fails: the plugin is *unavailable* with that failure, it keeps no indicator, and its open panel says unavailable. The host throws the module away and loads it again for the next call, so the plugin starts from nothing. The next answer makes it available again. A module that only computes spends its fuel before its two seconds run out, so the tests here cut a module off by its fuel; the time limit is what bounds a call that waits in a function of the host, and is tested with those.
 
@@ -208,7 +208,7 @@ Both happen at once, without a restart.
 
 ## What the bridge delivers
 
-Every snapshot carries `plugins`, in the order of their identifiers, `pluginRejection`, `pluginPanel` and `pluginIndicatorRound`.
+Every snapshot carries `plugins`, in the order of their identifiers, `pluginRejection` and `pluginIndicatorRound`. The open plugin panel comes in the mode, as the panel `plugin`.
 
 | Field of a plugin | Holds |
 |---|---|
@@ -219,7 +219,7 @@ Every snapshot carries `plugins`, in the order of their identifiers, `pluginReje
 | `unavailability` | The failure of its last call, until it answers again. |
 | `permissions` | One entry per capability the manifest asks for: the `capability`, `network` or `files`, what it `asked` for and what of that is `granted`. It is fully granted when both lists are equal. |
 
-`pluginPanel` is the open plugin panel: the identifier of its plugin and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
+The panel `plugin` of the mode is the open plugin panel: the identifier of its plugin, its `tile`, whether it `hasOpenedByItself`, and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
 
 The app sends `managePlugin` with one of nine intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, and `grant` and `revoke` with the identifier of a plugin and a capability. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
 
@@ -325,6 +325,16 @@ Extism is built without its own HTTP, so the function it offers a module for it 
 
 Settings lists every plugin of the folder, in the order of `plugins`, as the Agents pane lists adapters: the tile, the name and what the plugin asks for, a switch, and "Remove" while it is off or failed to load. Under a plugin that asks for a capability, each capability is a switch of its own, with every host or path it asks for written next to it, and a plugin that asks for both says that it could send what it reads to those hosts. A switch is on while the plugin has any of that scope; a host or a path it asks for and was not granted, after its module came to ask for more, is marked as not granted yet, and turning the switch off and on grants what it asks now. A plugin that failed to load, or that failed its last call while it is on, says why in one sentence for each kind of failure, with the detail under it as the plugin or the file said it. "Add plugin" opens the panel of the system to pick a `.wasm` file, and a file that could not be added stays under the list with why, until the next one. Every control sends `managePlugin`; the app decides nothing. The words and the measures are in "Built choices" of [../design/tokens.md](../design/tokens.md).
 
+## The plugin panel
+
+The panel of a plugin is a form of the panel of the notch, `PanelForm::Plugin` with the identifier of its plugin, centered on the notch and 380 wide like peek. The registry keeps what it shows and the reducer keeps the two as one:
+
+- **Opening.** `openPanel` opens it over nothing or over peek, which is where its indicator is; over a request, detail, the context menu, the command bar or first launch it changes nothing and asks nothing. A command that answers with a panel shows it only over nothing or over its own panel; anywhere else the answer is dropped and the registry closes it. A panel shown by an answer has opened by itself, so it takes no key until the pointer arms it, as [../decisions/keys.md](../decisions/keys.md) says; one opened by `openPanel` has not.
+- **Closing.** `closePanel`, `esc`, the pointer leaving it as it leaves peek, the command bar, the notch hiding, and the plugin being turned off or removed. Whatever closes the form closes the panel in the registry too, so a late answer opens nothing.
+- **What it draws.** The first strip has the name of the plugin as its caption. The header is the tile of the plugin at 28, the title and the subtitle of the panel; while it loads, the name of the plugin and "Loading", and when the plugin did not answer, "Unavailable" and one sentence. Below it, only the four blocks: rows, chips, a code block and buttons. A button runs its command after the pause of an answer, so a double click that opened the panel does not also press a button. `↑` and `↓` select a button and `↩` runs it. The footer says "Described by a plugin".
+
+The measures and the words are in "Built choices" of [../design/tokens.md](../design/tokens.md).
+
 ## What is missing
 
 The rest of the interface, later tasks of [../roadmap/plugins.md](../roadmap/plugins.md). It starts from what the bridge delivers, above, and adds no rule: which plugin is asked, when, and with what it may reach is decided in the core.
@@ -333,7 +343,6 @@ The rest of the interface, later tasks of [../roadmap/plugins.md](../roadmap/plu
 |---|---|---|---|
 | The strip of indicators in peek | `indicator` of each plugin, `unavailability`, `pluginIndicatorRound` | the signal `pluginIndicatorsAged` with the round, once the interval of its theme passed | The token of that interval in the theme of timings. How an unavailable plugin looks. |
 | The group of a plugin in the command bar | the `commands` of each plugin that is loaded and on | `runCommand` | An entry that opens the panel of a plugin that has one, since a plugin without an indicator has no other way to open it. |
-| The plugin panel | `pluginPanel`: loading, unavailable, or shown with its blocks | `openPanel`, `closePanel`, and `runCommand` for a button | Making it a form of the panel of the notch, and what closes it. |
 
 Every text of a plugin is one plain line within its limit, and whatever draws it should still clip it to its line. Nothing is missing from the bridge for these surfaces. The clipboard is not a capability, see [../decisions/permissions.md](../decisions/permissions.md).
 
