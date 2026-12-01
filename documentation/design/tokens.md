@@ -184,7 +184,7 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
 | Trackpad tap | the generic one, for every kind of cue | |
 | A logo that draws outside its 24 by 24 box | is cut at the edge of the box, which is 60% of the tile | The design gives the box, not what happens outside it. The color of the tile always shows around the mark, and nothing an adapter sends can cover a neighbour, the badge or a panel |
-| A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing. The app does not judge what an adapter sends; the tile keeps its color and its name |
+| A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing where its lines are straight and an unintended shape where they curve. The app does not judge what an adapter sends; the tile keeps its color and its name |
 | A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge, 3.5 of its 12 points | The design centers the mark and overlaps the tiles; it does not say which wins |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |

@@ -48,6 +48,22 @@ struct LogoOutlineTests {
     #expect(abs(bounds.minY - 4) < 0.01 && abs(bounds.maxY - 20) < 0.01)
   }
 
+  @Test func anEllipseLeansTheWayItsRotationSays() throws {
+    let outline = try #require(
+      LogoOutline(pathData: "M5.072 8a8 4 30 1 0 13.856 8 8 4 30 1 0-13.856-8z")
+    )
+
+    #expect(outline.path.contains(CGPoint(x: 17.196, y: 15)))
+    #expect(!outline.path.contains(CGPoint(x: 17.196, y: 9)))
+  }
+
+  @Test func aRadiusCountsWithoutItsSign() throws {
+    let negative = try #require(LogoOutline(pathData: "M2 12a-10-10 0 0 1 10-10L12 12z"))
+    let positive = try #require(LogoOutline(pathData: "M2 12a10 10 0 0 1 10-10L12 12z"))
+
+    #expect(negative.path == positive.path)
+  }
+
   @Test func radiiTooSmallForTheirArcGrowUntilTheyReach() throws {
     let outline = try #require(LogoOutline(pathData: "M2 12a1 1 0 0 1 20 0z"))
     let bounds = outline.path.boundingRect
@@ -95,6 +111,24 @@ struct LogoOutlineTests {
     #expect(short.path == whole.path)
   }
 
+  @Test func aShortCurveMirrorsOnlyACurveOfItsOwnKind() throws {
+    let short = try #require(
+      LogoOutline(pathData: "M2 12Q7 2 12 12S22 2 22 12T12 22T2 12z")
+    )
+    let whole = try #require(
+      LogoOutline(pathData: "M2 12Q7 2 12 12C12 12 22 2 22 12Q22 12 12 22Q2 32 2 12z")
+    )
+
+    #expect(short.path == whole.path)
+  }
+
+  @Test func whiteSpaceOfEveryKindSeparates() throws {
+    let spaced = try #require(LogoOutline(pathData: " M 0,0 \n L 9,9\t0 9 \r\n z \u{c}"))
+    let tight = try #require(LogoOutline(pathData: "M0 0L9 9L0 9z"))
+
+    #expect(spaced.path == tight.path)
+  }
+
   @Test func afterAClosedShapeDrawingGoesOnFromItsStart() throws {
     let implied = try #require(LogoOutline(pathData: "M4 4h8v8zl-2 6h8z"))
     let written = try #require(LogoOutline(pathData: "M4 4H12V12ZM4 4L2 10H10Z"))
@@ -130,6 +164,7 @@ struct LogoOutlineTests {
   @Test func numbersTooSmallForAnArcNeverReachTheShape() throws {
     let tinyArcs = [
       "M0 0a1 1 0 0 1 1e-200 0h5v5z",
+      "M0 0L1.7763568e-15 5a1 1 0 0 1 1.7763568e-15 1e-200h5v5z",
       "M0 0a1e-300 1e-300 0 0 1 5 5v5z",
       "M0 0a1e6 1e-300 0 0 1 5 5v5z",
     ]
@@ -157,12 +192,12 @@ struct LogoOutlineTests {
 
   @Test func theBoxOfAShapeIsLaidOverTheRectangleItIsGiven() throws {
     let outline = try #require(LogoOutline(pathData: "M0 0h24v24H0zM6 6v12h12V6z"))
-    let rectangle = CGRect(x: 10, y: 20, width: 12, height: 12)
+    let rectangle = CGRect(x: 10, y: 20, width: 12, height: 6)
 
     let path = LogoShape(outline: outline).path(in: rectangle)
 
     #expect(path.boundingRect == rectangle)
     #expect(path.contains(CGPoint(x: 11, y: 21)))
-    #expect(!path.contains(CGPoint(x: 16, y: 26)))
+    #expect(!path.contains(CGPoint(x: 16, y: 23)))
   }
 }

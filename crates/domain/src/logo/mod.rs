@@ -95,20 +95,30 @@ mod tests {
     }
 
     #[test]
-    fn a_number_too_large_or_too_small_to_draw_is_no_logo() {
+    fn a_number_too_large_to_draw_is_no_logo() {
+        assert_eq!(Logo::from_path("M0 0L1e999 0 0 5z"), None);
+        assert_eq!(Logo::from_path("M0 0L1000001 0 0 5z"), None);
+        assert!(Logo::from_path("M0 0L1000000 0 0 5z").is_some());
+    }
+
+    #[test]
+    fn a_radius_too_small_to_draw_is_no_logo() {
         for data in [
-            "M0 0L1e999 0",
-            "M0 0L1000001 0",
-            "M0 0a1 1 0 0 1 1e-200 0h5v5z",
             "M0 0a1e-300 1e-300 0 0 1 5 5v5z",
-            "M0 0L0.0000009 5 5 5z",
-            "M0 0L-1e-7 5 5 5z",
+            "M0 0a1e6 1e-140 45 1 1 20 20z",
+            "M0 0a0.0000009 1 0 0 1 5 5z",
+            "M0 0a1 -1e-7 0 0 1 5 5z",
         ] {
             assert_eq!(Logo::from_path(data), None, "{data:?}");
         }
-        assert!(Logo::from_path("M0 0L1000000 0 0 5z").is_some());
-        assert!(Logo::from_path("M0 0L0.000001 5 5 5z").is_some());
-        assert!(Logo::from_path("M0 0L0e0 5 -0 5 0.000 5z").is_some());
+        assert!(Logo::from_path("M0 0a0.000001 1 0 0 1 5 5z").is_some());
+        assert!(Logo::from_path("M0 0a0 0e0 0 0 1 5 5z").is_some());
+    }
+
+    #[test]
+    fn a_number_that_is_only_the_noise_of_arithmetic_is_kept() {
+        assert!(Logo::from_path("M0 0L1.7763568e-15 5 5 5z").is_some());
+        assert!(Logo::from_path("M0 0a1 1 0 0 1 1e-200 0h5v5z").is_some());
     }
 
     #[test]

@@ -1,9 +1,10 @@
 const MAXIMUM_MAGNITUDE: f64 = 1_000_000.0;
-const MINIMUM_MAGNITUDE: f64 = 0.000_001;
+const MINIMUM_RADIUS: f64 = 0.000_001;
 
 #[derive(Clone, Copy)]
 enum Argument {
     Number,
+    Radius,
     Flag,
 }
 
@@ -12,8 +13,8 @@ const POINT: [Argument; 2] = [Argument::Number; 2];
 const TWO_POINTS: [Argument; 4] = [Argument::Number; 4];
 const THREE_POINTS: [Argument; 6] = [Argument::Number; 6];
 const ARC: [Argument; 7] = [
-    Argument::Number,
-    Argument::Number,
+    Argument::Radius,
+    Argument::Radius,
     Argument::Number,
     Argument::Flag,
     Argument::Flag,
@@ -98,7 +99,8 @@ impl Reader<'_> {
                 self.skip_separator();
             }
             match argument {
-                Argument::Number => self.number(),
+                Argument::Number => self.number(0.0),
+                Argument::Radius => self.number(MINIMUM_RADIUS),
                 Argument::Flag => self.flag(),
             }
         })
@@ -112,7 +114,7 @@ impl Reader<'_> {
         is_flag
     }
 
-    fn number(&mut self) -> bool {
+    fn number(&mut self, minimum_magnitude: f64) -> bool {
         let start = self.position;
         if self.peek().is_some_and(|byte| matches!(byte, b'-' | b'+')) {
             self.position += 1;
@@ -131,7 +133,7 @@ impl Reader<'_> {
             .and_then(|number| number.parse::<f64>().ok())
             .is_some_and(|value| {
                 let magnitude = value.abs();
-                magnitude == 0.0 || (MINIMUM_MAGNITUDE..=MAXIMUM_MAGNITUDE).contains(&magnitude)
+                magnitude == 0.0 || (minimum_magnitude..=MAXIMUM_MAGNITUDE).contains(&magnitude)
             })
     }
 

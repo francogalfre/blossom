@@ -31,7 +31,7 @@ Done. What the specification left open and was decided while building, each of t
 
 - The Agent Client Protocol has no logo for an agent. Its second version has an `Icon` for resource links, a URI to an image, which [../decisions/logos.md](../decisions/logos.md) rules out, so the two forms above are Blossom's own.
 - The check lives in the domain, next to the check of a color, and infrastructure applies it. Path data must follow the grammar of an SVG path, not only its alphabet.
-- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, and none other than zero below 0.000001, so that drawing it never meets a value that is not finite.
+- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, and the radius of an arc is zero or at least 0.000001, so that drawing it never meets a value that is not finite.
 - A catalog name is one lowercase word of letters and digits, 32 characters at most. A name of that form that the catalog does not have still reaches the app, which shows initials.
 - A `logo` in a form the host does not know is dropped like an invalid one, so a later form does not cost an older Blossom the agent. A `logo` with both forms at once is dropped too: the task gives two forms, and the adapter SDK does not let both be written.
 - The check does not look at where the shape is. Path data that draws outside the 24 by 24 box, or draws nothing, passes; what the tile does with it belongs to the task that draws it.
@@ -67,4 +67,4 @@ Done for a logo the adapter sends. A name from the catalog keeps showing initial
 - **A shape outside its box is cut at the edge of the box**, 60% of the tile. The color of the tile always shows around the mark and nothing an adapter sends can cover its neighbours.
 - **A shape that fills nothing leaves its tile without a mark.** Path data drawn to be stroked is the usual cause. The app does not judge what an adapter sends.
 - **In a stack the mark is centered in the whole tile**, like initials, and the tile above covers its trailing edge.
-- **The check of the core gained a floor.** A number other than zero below 0.000001 is refused: an arc with such a radius made the reader produce coordinates that were not numbers. The reader also draws a line where an arc cannot be computed.
+- **The check of the core gained a floor for radii.** The radius of an arc is zero or at least 0.000001: a smaller one made the reader produce coordinates that were not numbers or were absurdly large. The reader also draws a line where an arc cannot be computed.
