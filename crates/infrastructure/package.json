@@ -5,7 +5,7 @@
     "build": "cargo build --package blossom-infrastructure",
     "lint": "cargo clippy --package blossom-infrastructure --all-targets -- -D warnings && cargo clippy --package blossom-probe --package blossom-keyed --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
     "format": "cargo fmt --package blossom-infrastructure --package blossom-probe --package blossom-keyed",
-    "test": "cargo test --package blossom-infrastructure -- --skip reads_a_large_file_many_times && cargo test --package blossom-infrastructure reads_a_large_file_many_times -- --test-threads=1"
+    "test": "cargo test --package blossom-infrastructure -- --skip reads_a_large_file_many_times --skip plugin::script:: --skip plugin::asking::a_script_ && cargo test --package blossom-infrastructure reads_a_large_file_many_times -- --test-threads=1 && cargo test --package blossom-infrastructure -- --test-threads=1 plugin::script:: plugin::asking::a_script_"
   },
   "dependencies": {
     "@blossom/application": "workspace:*",
