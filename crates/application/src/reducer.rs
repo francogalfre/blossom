@@ -73,6 +73,9 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
                 request.identifier != request_identifier || !request.offers(&option_identifier)
             });
         }
+        Event::IntentReceived(Intent::ChangePreference(change)) => {
+            state.preferences.apply(change);
+        }
     }
     state
 }
@@ -89,6 +92,7 @@ mod tests {
 
     use super::*;
     use crate::outcome::{Outcome, outcomes};
+    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen};
     use crate::state::{Ear, PendingRequest};
 
     #[test]
@@ -318,6 +322,86 @@ mod tests {
                 description: "run the tests".to_owned(),
                 options: vec![allow_option()],
             }]
+        );
+    }
+
+    #[test]
+    fn the_preferences_start_at_the_defaults_of_the_specification() {
+        assert_eq!(
+            NotchState::default().preferences,
+            Preferences {
+                opens_at_login: true,
+                screen: Screen::BuiltIn,
+                hides_in_full_screen: true,
+                hides_until_needed: false,
+                scheme: Scheme::System,
+                accent: Accent::Bloom,
+                plays_needs_you_sound: true,
+                plays_failed_sound: true,
+                plays_done_sound: false,
+                plays_haptics: true,
+            }
+        );
+    }
+
+    #[test]
+    fn changing_a_preference_leaves_everything_else_as_it_was() {
+        let working = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+        let change = Event::IntentReceived(Intent::ChangePreference(PreferenceChange::Scheme(
+            Scheme::Dark,
+        )));
+
+        let changed = reduce(working.clone(), change.clone());
+
+        assert_eq!(
+            changed,
+            NotchState {
+                preferences: Preferences {
+                    scheme: Scheme::Dark,
+                    ..Preferences::default()
+                },
+                ..working.clone()
+            }
+        );
+        assert!(outcomes(&working.requests, &change, &changed).is_empty());
+    }
+
+    #[test]
+    fn every_change_sets_its_own_preference() {
+        let changed = apply(
+            [
+                PreferenceChange::OpensAtLogin(false),
+                PreferenceChange::Screen(Screen::Main),
+                PreferenceChange::HidesInFullScreen(false),
+                PreferenceChange::HidesUntilNeeded(true),
+                PreferenceChange::Scheme(Scheme::Light),
+                PreferenceChange::Accent(Accent::Graphite),
+                PreferenceChange::PlaysNeedsYouSound(false),
+                PreferenceChange::PlaysFailedSound(false),
+                PreferenceChange::PlaysDoneSound(true),
+                PreferenceChange::PlaysHaptics(false),
+            ]
+            .map(|change| Event::IntentReceived(Intent::ChangePreference(change))),
+        );
+
+        assert_eq!(
+            changed.preferences,
+            Preferences {
+                opens_at_login: false,
+                screen: Screen::Main,
+                hides_in_full_screen: false,
+                hides_until_needed: true,
+                scheme: Scheme::Light,
+                accent: Accent::Graphite,
+                plays_needs_you_sound: false,
+                plays_failed_sound: false,
+                plays_done_sound: true,
+                plays_haptics: false,
+            }
         );
     }
 

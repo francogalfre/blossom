@@ -17,10 +17,10 @@ pub struct Notch {
     adapter_host: Arc<dyn AdapterHost>,
 }
 
-#[derive(Default)]
 struct Shared {
     state: NotchState,
     observers: Vec<Observer>,
+    configuration_store: Arc<dyn ConfigurationStore>,
 }
 
 #[derive(Debug, Error)]
@@ -33,12 +33,19 @@ pub enum StartError {
 
 impl Notch {
     pub fn start(
-        configuration_store: &dyn ConfigurationStore,
+        configuration_store: Arc<dyn ConfigurationStore>,
         adapter_host: Arc<dyn AdapterHost>,
     ) -> Result<Self, StartError> {
         let configuration = configuration_store.load()?;
         let notch = Self {
-            shared: Arc::default(),
+            shared: Arc::new(Mutex::new(Shared {
+                state: NotchState {
+                    preferences: configuration.preferences,
+                    ..NotchState::default()
+                },
+                observers: Vec::new(),
+                configuration_store,
+            })),
             adapter_host,
         };
 
@@ -71,7 +78,11 @@ impl Notch {
 impl Shared {
     fn apply(&mut self, event: Event) -> Vec<(RequestIdentifier, Outcome)> {
         let previously_pending = self.state.requests.clone();
+        let previous_preferences = self.state.preferences.clone();
         self.state = reduce(std::mem::take(&mut self.state), event.clone());
+        if self.state.preferences != previous_preferences {
+            self.configuration_store.save(&self.state.preferences);
+        }
         for observer in &self.observers {
             observer(&self.state);
         }
@@ -104,10 +115,14 @@ mod tests {
     use super::*;
     use crate::configuration::{AdapterCommand, Configuration};
     use crate::ports::EventSink;
+    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
 
     type Answer = (RequestIdentifier, Outcome);
 
-    struct SingleAdapterStore;
+    #[derive(Default)]
+    struct SingleAdapterStore {
+        saved: Mutex<Vec<Preferences>>,
+    }
 
     impl ConfigurationStore for SingleAdapterStore {
         fn load(&self) -> Result<Configuration, StorageError> {
@@ -117,7 +132,12 @@ mod tests {
                     arguments: Vec::new(),
                     working_directory: PathBuf::new(),
                 }],
+                preferences: dark_preferences(),
             })
+        }
+
+        fn save(&self, preferences: &Preferences) {
+            self.saved.lock().unwrap().push(preferences.clone());
         }
     }
 
@@ -181,9 +201,50 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_changed_preference_is_saved_and_observed() {
+        let store = Arc::new(SingleAdapterStore::default());
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observations = observed.clone();
+        notch.subscribe(Box::new(move |state| {
+            observations.lock().unwrap().push(state.preferences.clone());
+        }));
+        let sky = Intent::ChangePreference(PreferenceChange::Accent(Accent::Sky));
+        let dark_and_sky = Preferences {
+            accent: Accent::Sky,
+            ..dark_preferences()
+        };
+
+        notch.send(sky.clone());
+        notch.send(sky);
+        notch.send(Intent::DismissFinishedSessions);
+
+        assert_eq!(
+            store.saved.lock().unwrap().as_slice(),
+            std::slice::from_ref(&dark_and_sky)
+        );
+        assert_eq!(
+            *observed.lock().unwrap(),
+            [
+                dark_preferences(),
+                dark_and_sky.clone(),
+                dark_and_sky.clone(),
+                dark_and_sky
+            ]
+        );
+    }
+
+    fn dark_preferences() -> Preferences {
+        Preferences {
+            scheme: Scheme::Dark,
+            ..Preferences::default()
+        }
+    }
+
     fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, EventSink) {
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(&SingleAdapterStore, host.clone()).unwrap();
+        let notch = Notch::start(Arc::new(SingleAdapterStore::default()), host.clone()).unwrap();
         let sink = host.sink.lock().unwrap().clone().unwrap();
         sink(Event::SessionStarted(Session {
             identifier: SessionIdentifier("session".to_owned()),

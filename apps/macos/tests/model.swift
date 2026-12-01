@@ -129,7 +129,22 @@ struct NotchModelTests {
   }
 
   private func snapshot(of requests: [PendingRequest]) -> Snapshot {
-    Snapshot(ear: Ear(tiles: [], overflowCount: 0, badge: .needsYou), requests: requests)
+    Snapshot(
+      ear: Ear(tiles: [], overflowCount: 0, badge: .needsYou),
+      requests: requests,
+      preferences: Preferences(
+        opensAtLogin: true,
+        screen: .builtIn,
+        hidesInFullScreen: true,
+        hidesUntilNeeded: false,
+        scheme: .system,
+        accent: .bloom,
+        playsNeedsYouSound: true,
+        playsFailedSound: true,
+        playsDoneSound: false,
+        playsHaptics: true
+      )
+    )
   }
 
   private static func request(_ identifier: String) -> PendingRequest {

@@ -1,0 +1,67 @@
+mod accent;
+mod change;
+mod scheme;
+mod screen;
+
+pub use accent::Accent;
+pub use change::PreferenceChange;
+pub use scheme::Scheme;
+pub use screen::Screen;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preferences {
+    pub opens_at_login: bool,
+    pub screen: Screen,
+    pub hides_in_full_screen: bool,
+    pub hides_until_needed: bool,
+    pub scheme: Scheme,
+    pub accent: Accent,
+    pub plays_needs_you_sound: bool,
+    pub plays_failed_sound: bool,
+    pub plays_done_sound: bool,
+    pub plays_haptics: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            opens_at_login: true,
+            screen: Screen::default(),
+            hides_in_full_screen: true,
+            hides_until_needed: false,
+            scheme: Scheme::default(),
+            accent: Accent::default(),
+            plays_needs_you_sound: true,
+            plays_failed_sound: true,
+            plays_done_sound: false,
+            plays_haptics: true,
+        }
+    }
+}
+
+impl Preferences {
+    pub fn apply(&mut self, change: PreferenceChange) {
+        match change {
+            PreferenceChange::OpensAtLogin(opens_at_login) => self.opens_at_login = opens_at_login,
+            PreferenceChange::Screen(screen) => self.screen = screen,
+            PreferenceChange::HidesInFullScreen(hides_in_full_screen) => {
+                self.hides_in_full_screen = hides_in_full_screen;
+            }
+            PreferenceChange::HidesUntilNeeded(hides_until_needed) => {
+                self.hides_until_needed = hides_until_needed;
+            }
+            PreferenceChange::Scheme(scheme) => self.scheme = scheme,
+            PreferenceChange::Accent(accent) => self.accent = accent,
+            PreferenceChange::PlaysNeedsYouSound(plays_needs_you_sound) => {
+                self.plays_needs_you_sound = plays_needs_you_sound;
+            }
+            PreferenceChange::PlaysFailedSound(plays_failed_sound) => {
+                self.plays_failed_sound = plays_failed_sound;
+            }
+            PreferenceChange::PlaysDoneSound(plays_done_sound) => {
+                self.plays_done_sound = plays_done_sound;
+            }
+            PreferenceChange::PlaysHaptics(plays_haptics) => self.plays_haptics = plays_haptics,
+        }
+    }
+}

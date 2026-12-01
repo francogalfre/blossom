@@ -1,0 +1,105 @@
+use blossom_application::preferences::{Accent, Preferences, Scheme, Screen};
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub(super) struct PreferencesDocument {
+    opens_at_login: bool,
+    screen: ScreenDocument,
+    hides_in_full_screen: bool,
+    hides_until_needed: bool,
+    scheme: SchemeDocument,
+    accent: AccentDocument,
+    plays_needs_you_sound: bool,
+    plays_failed_sound: bool,
+    plays_done_sound: bool,
+    plays_haptics: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum ScreenDocument {
+    BuiltIn,
+    Main,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum SchemeDocument {
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum AccentDocument {
+    Bloom,
+    Violet,
+    Sky,
+    Graphite,
+}
+
+impl Default for PreferencesDocument {
+    fn default() -> Self {
+        Self::from(&Preferences::default())
+    }
+}
+
+impl From<&Preferences> for PreferencesDocument {
+    fn from(preferences: &Preferences) -> Self {
+        Self {
+            opens_at_login: preferences.opens_at_login,
+            screen: match preferences.screen {
+                Screen::BuiltIn => ScreenDocument::BuiltIn,
+                Screen::Main => ScreenDocument::Main,
+            },
+            hides_in_full_screen: preferences.hides_in_full_screen,
+            hides_until_needed: preferences.hides_until_needed,
+            scheme: match preferences.scheme {
+                Scheme::System => SchemeDocument::System,
+                Scheme::Light => SchemeDocument::Light,
+                Scheme::Dark => SchemeDocument::Dark,
+            },
+            accent: match preferences.accent {
+                Accent::Bloom => AccentDocument::Bloom,
+                Accent::Violet => AccentDocument::Violet,
+                Accent::Sky => AccentDocument::Sky,
+                Accent::Graphite => AccentDocument::Graphite,
+            },
+            plays_needs_you_sound: preferences.plays_needs_you_sound,
+            plays_failed_sound: preferences.plays_failed_sound,
+            plays_done_sound: preferences.plays_done_sound,
+            plays_haptics: preferences.plays_haptics,
+        }
+    }
+}
+
+impl From<PreferencesDocument> for Preferences {
+    fn from(document: PreferencesDocument) -> Self {
+        Self {
+            opens_at_login: document.opens_at_login,
+            screen: match document.screen {
+                ScreenDocument::BuiltIn => Screen::BuiltIn,
+                ScreenDocument::Main => Screen::Main,
+            },
+            hides_in_full_screen: document.hides_in_full_screen,
+            hides_until_needed: document.hides_until_needed,
+            scheme: match document.scheme {
+                SchemeDocument::System => Scheme::System,
+                SchemeDocument::Light => Scheme::Light,
+                SchemeDocument::Dark => Scheme::Dark,
+            },
+            accent: match document.accent {
+                AccentDocument::Bloom => Accent::Bloom,
+                AccentDocument::Violet => Accent::Violet,
+                AccentDocument::Sky => Accent::Sky,
+                AccentDocument::Graphite => Accent::Graphite,
+            },
+            plays_needs_you_sound: document.plays_needs_you_sound,
+            plays_failed_sound: document.plays_failed_sound,
+            plays_done_sound: document.plays_done_sound,
+            plays_haptics: document.plays_haptics,
+        }
+    }
+}

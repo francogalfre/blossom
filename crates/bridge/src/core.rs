@@ -20,7 +20,10 @@ impl Core {
     #[uniffi::constructor]
     pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
         let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
-        let notch = Notch::start(&configuration_store, Arc::new(StdioAdapterHost::default()))?;
+        let notch = Notch::start(
+            Arc::new(configuration_store),
+            Arc::new(StdioAdapterHost::default()),
+        )?;
         Ok(Arc::new(Self { notch }))
     }
 

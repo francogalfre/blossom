@@ -49,13 +49,17 @@ The words below mean one thing each, in conversation, in documentation and in co
 
 | Term | Meaning |
 |---|---|
-| **Notch state** | The single source of truth: agents, sessions and requests. |
+| **Notch state** | The single source of truth: agents, sessions, requests and preferences. |
 | **Event** | Anything that can change the notch state. |
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
 | **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
 | **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and nobody is answered. |
 | **Projection** | A view of the state shaped for rendering. The ear and the pending requests are projections. |
+| **Preference** | One choice the user makes in settings. The preferences are part of the notch state and change only through an intent. |
+| **Scheme** | Whether the settings window is light or dark: what the system says, light, or dark. The row that sets it is labeled Theme. |
+| **Screen** | Which display the notch lives on: the built-in one or the main one. The row that sets it is labeled Show on. |
+| **Accent** | The color the user picks for focus, selection and a switch that is on. The core knows its name; the theme knows its color. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |
 
@@ -72,7 +76,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
 | **Core** | Everything written in Rust. Shared by every platform. |
 | **Bridge** | The UniFFI facade that exposes the core to a native app. |
-| **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state, together. |
+| **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state and its preferences, together. |
 | **Theme** | The only place visual values live. |
 
 ## Words to avoid

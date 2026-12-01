@@ -18,7 +18,7 @@ Plugins, which have no pane until they are specified. Checking for updates for r
 
 ### Preferences in the core
 
-Today the configuration only lists adapters.
+Done for the General pane. The preferences of the Shortcuts and About panes, the global shortcut and checking for updates automatically, are added with those panes. How it works is in [../decisions/preferences.md](../decisions/preferences.md).
 
 - Layers: application, infrastructure, bridge.
 - The configuration gains the preferences of the General pane, each with the default of the specification. The core owns them: it reads them, changes them through intents, writes them back, and notifies observers. The app never writes the file.

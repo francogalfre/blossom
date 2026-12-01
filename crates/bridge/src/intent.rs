@@ -1,12 +1,17 @@
 use blossom_application::intent;
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 
+use crate::preferences::PreferenceChange;
+
 #[derive(uniffi::Enum)]
 pub enum Intent {
     DismissFinishedSessions,
     ResolveRequest {
         request_identifier: String,
         option_identifier: String,
+    },
+    ChangePreference {
+        change: PreferenceChange,
     },
 }
 
@@ -21,6 +26,7 @@ impl From<Intent> for intent::Intent {
                 request_identifier: RequestIdentifier(request_identifier),
                 option_identifier: PermissionOptionIdentifier(option_identifier),
             },
+            Intent::ChangePreference { change } => Self::ChangePreference(change.into()),
         }
     }
 }

@@ -37,9 +37,11 @@ Views do not receive the whole state. The application projects it into a shape m
 
 ### The running notch
 
-`Notch` owns the state behind a lock. `Notch::start` loads the configuration and launches every adapter; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
+`Notch` owns the state behind a lock. `Notch::start` loads the configuration, puts its preferences in the state and launches every adapter; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
+
+The preferences are part of the state and change only through the `ChangePreference` intent. After an event that left them different, and before the observers are called, the notch tells the configuration store to save them. The write happens while the state is locked, so two changes are stored in the order they were made. See [../decisions/preferences.md](../decisions/preferences.md).
 
 A request that entered the notch state, or that an event raised, is never dropped silently. After every event, wherever it came from, a pure function next to the reducer, `outcomes`, compares the requests that were pending before, the event, and the state after it. Each request that was pending or that the event raised, and is not pending any more, gets one outcome: the selected option when an intent resolved it, cancelled in every other case, such as a dismissed or closed session, or a request for a session the notch does not know. The notch derives the outcomes while the state is locked and tells the adapter host to answer each one after releasing the lock, so nothing is written to an adapter while the state is held.
 
@@ -59,7 +61,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with three operations: start, subscribe and send. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the ear and the pending requests, delivered together.
+`crates/bridge` exposes one object, `Core`, with three operations: start, subscribe and send. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the ear and the pending requests, and the preferences, delivered together.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -103,15 +105,31 @@ Four targets, declared in `apps/macos/project.yml`:
 
 ## Configuration
 
-The core reads one JSON file. Its path is `~/Library/Application Support/Blossom/configuration.json`, or the value of `BLOSSOM_CONFIGURATION`. A missing file means no adapters.
+The core reads one JSON file, and writes it. Its path is `~/Library/Application Support/Blossom/configuration.json`, or the value of `BLOSSOM_CONFIGURATION`. A missing file means no adapters and every preference at its default.
 
 ```json
 {
-  "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"] }]
+  "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"] }],
+  "preferences": {
+    "opensAtLogin": true,
+    "screen": "builtIn",
+    "hidesInFullScreen": true,
+    "hidesUntilNeeded": false,
+    "scheme": "system",
+    "accent": "bloom",
+    "playsNeedsYouSound": true,
+    "playsFailedSound": true,
+    "playsDoneSound": false,
+    "playsHaptics": true
+  }
 }
 ```
 
 Adapters start in the folder that contains the file, so commands may be relative to it.
+
+Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid.
+
+The core writes the file when a preference changes, and only then. It sets the preferences it knows and keeps every other key, also the ones it does not know. It creates the file and its folder when they are missing. The app never writes it.
 
 An app launched from Finder does not inherit the shell `PATH`. Until the core resolves commands itself, a configuration meant for a Finder launch uses absolute paths, such as `/Users/you/.bun/bin/bun`. `bun run dev` starts the app from the terminal, so the mock configuration can say `bun`.
 

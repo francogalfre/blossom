@@ -5,6 +5,7 @@ mod ear;
 mod error;
 mod intent;
 mod observer;
+mod preferences;
 mod request;
 mod snapshot;
 mod tile;

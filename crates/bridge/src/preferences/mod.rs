@@ -1,0 +1,41 @@
+mod accent;
+mod change;
+mod scheme;
+mod screen;
+
+pub use accent::Accent;
+use blossom_application::preferences;
+pub use change::PreferenceChange;
+pub use scheme::Scheme;
+pub use screen::Screen;
+
+#[derive(uniffi::Record)]
+pub struct Preferences {
+    pub opens_at_login: bool,
+    pub screen: Screen,
+    pub hides_in_full_screen: bool,
+    pub hides_until_needed: bool,
+    pub scheme: Scheme,
+    pub accent: Accent,
+    pub plays_needs_you_sound: bool,
+    pub plays_failed_sound: bool,
+    pub plays_done_sound: bool,
+    pub plays_haptics: bool,
+}
+
+impl From<&preferences::Preferences> for Preferences {
+    fn from(preferences: &preferences::Preferences) -> Self {
+        Self {
+            opens_at_login: preferences.opens_at_login,
+            screen: preferences.screen.into(),
+            hides_in_full_screen: preferences.hides_in_full_screen,
+            hides_until_needed: preferences.hides_until_needed,
+            scheme: preferences.scheme.into(),
+            accent: preferences.accent.into(),
+            plays_needs_you_sound: preferences.plays_needs_you_sound,
+            plays_failed_sound: preferences.plays_failed_sound,
+            plays_done_sound: preferences.plays_done_sound,
+            plays_haptics: preferences.plays_haptics,
+        }
+    }
+}

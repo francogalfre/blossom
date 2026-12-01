@@ -19,6 +19,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
+| [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
 | [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |

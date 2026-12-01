@@ -1,0 +1,44 @@
+use blossom_application::preferences;
+
+use super::{Accent, Scheme, Screen};
+
+#[derive(uniffi::Enum)]
+pub enum PreferenceChange {
+    OpensAtLogin { opens_at_login: bool },
+    Screen { screen: Screen },
+    HidesInFullScreen { hides_in_full_screen: bool },
+    HidesUntilNeeded { hides_until_needed: bool },
+    Scheme { scheme: Scheme },
+    Accent { accent: Accent },
+    PlaysNeedsYouSound { plays_needs_you_sound: bool },
+    PlaysFailedSound { plays_failed_sound: bool },
+    PlaysDoneSound { plays_done_sound: bool },
+    PlaysHaptics { plays_haptics: bool },
+}
+
+impl From<PreferenceChange> for preferences::PreferenceChange {
+    fn from(change: PreferenceChange) -> Self {
+        match change {
+            PreferenceChange::OpensAtLogin { opens_at_login } => Self::OpensAtLogin(opens_at_login),
+            PreferenceChange::Screen { screen } => Self::Screen(screen.into()),
+            PreferenceChange::HidesInFullScreen {
+                hides_in_full_screen,
+            } => Self::HidesInFullScreen(hides_in_full_screen),
+            PreferenceChange::HidesUntilNeeded { hides_until_needed } => {
+                Self::HidesUntilNeeded(hides_until_needed)
+            }
+            PreferenceChange::Scheme { scheme } => Self::Scheme(scheme.into()),
+            PreferenceChange::Accent { accent } => Self::Accent(accent.into()),
+            PreferenceChange::PlaysNeedsYouSound {
+                plays_needs_you_sound,
+            } => Self::PlaysNeedsYouSound(plays_needs_you_sound),
+            PreferenceChange::PlaysFailedSound { plays_failed_sound } => {
+                Self::PlaysFailedSound(plays_failed_sound)
+            }
+            PreferenceChange::PlaysDoneSound { plays_done_sound } => {
+                Self::PlaysDoneSound(plays_done_sound)
+            }
+            PreferenceChange::PlaysHaptics { plays_haptics } => Self::PlaysHaptics(plays_haptics),
+        }
+    }
+}

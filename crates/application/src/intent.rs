@@ -1,5 +1,7 @@
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 
+use crate::preferences::PreferenceChange;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
     DismissFinishedSessions,
@@ -7,4 +9,5 @@ pub enum Intent {
         request_identifier: RequestIdentifier,
         option_identifier: PermissionOptionIdentifier,
     },
+    ChangePreference(PreferenceChange),
 }
