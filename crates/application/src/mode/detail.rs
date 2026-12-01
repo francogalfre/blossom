@@ -1,6 +1,6 @@
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::session::{SessionIdentifier, Stage};
+use blossom_domain::session::SessionIdentifier;
 
 use super::SessionRow;
 use crate::state::{NotchState, PendingRequest};
@@ -10,7 +10,6 @@ pub struct SessionDetail {
     pub agent: AgentIdentity,
     pub row: SessionRow,
     pub can_be_dismissed: bool,
-    pub stages: Vec<Stage>,
     pub web_address: Option<WebAddress>,
 }
 
@@ -22,7 +21,6 @@ impl SessionDetail {
             agent: state.agent_of(session)?.clone(),
             row: SessionRow::project(state, &PendingRequest::all(state), session),
             can_be_dismissed: session.status.is_finished() && !state.asks(session_identifier),
-            stages: session.stages.clone(),
             web_address: session.web_address.clone(),
         })
     }

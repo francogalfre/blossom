@@ -19,6 +19,9 @@ enum ThemeColors {
   static let doneChipBorder = done.opacity(0.5)
   static let statusTrack = Color.white.opacity(0.18)
   static let ringTrack = Color.white.opacity(0.14)
+  static let stageFinished = text
+  static let stageWorking = text.opacity(0.5)
+  static let stageWaiting = Color.white.opacity(0.16)
 }
 
 extension Color {

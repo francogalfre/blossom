@@ -27,7 +27,8 @@ struct NotchModelTests {
     agent: NotchModelTests.tile,
     badge: .done,
     line: nil,
-    stage: nil
+    stage: nil,
+    isRun: false
   )
   private let peek = Peek(
     groups: [
@@ -127,7 +128,6 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      stages: [],
       webAddress: nil
     )
 
@@ -145,7 +145,6 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      stages: [],
       webAddress: nil
     )
 
@@ -162,7 +161,6 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      stages: [],
       webAddress: nil
     )
 
@@ -345,10 +343,13 @@ struct NotchModelTests {
     SessionRow(
       identifier: identifier,
       title: nil,
+      branch: nil,
       badge: nil,
       reason: nil,
       sinceEpochMilliseconds: 0,
       progress: nil,
+      stages: [],
+      stage: nil,
       isSelected: isSelected
     )
   }

@@ -1204,6 +1204,7 @@ fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
         kind,
         line: None,
         stage: None,
+        is_run: false,
     })
 }
 
@@ -1250,7 +1251,6 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         }),
         row: row(&session_identifier.0, None, Priority::Routine),
         can_be_dismissed: false,
-        stages: Vec::new(),
         web_address: None,
     })))
 }
@@ -1259,10 +1259,13 @@ fn row(identifier: &str, title: Option<&str>, priority: Priority) -> SessionRow 
     SessionRow {
         identifier: SessionIdentifier(identifier.to_owned()),
         title: title.map(str::to_owned),
+        branch: None,
         priority,
         reason: None,
         since: EpochMilliseconds(0),
         progress: None,
+        stages: Vec::new(),
+        stage: None,
         is_selected: false,
     }
 }

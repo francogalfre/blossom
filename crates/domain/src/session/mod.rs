@@ -34,9 +34,8 @@ impl Session {
             .or_else(|| self.first_stage(StageStatus::Pending))
     }
 
-    pub fn failed_stage(&self) -> Option<&Stage> {
+    pub fn failed_stage(&self) -> Option<(usize, &Stage)> {
         self.first_stage(StageStatus::Failed)
-            .map(|(_, stage)| stage)
     }
 
     fn first_stage(&self, status: StageStatus) -> Option<(usize, &Stage)> {
@@ -92,7 +91,7 @@ mod tests {
             StageStatus::Skipped,
         ]);
 
-        assert_eq!(session.failed_stage(), Some(&session.stages[1]));
+        assert_eq!(session.failed_stage(), Some((1, &session.stages[1])));
         assert_eq!(run(&[StageStatus::Completed]).failed_stage(), None);
     }
 

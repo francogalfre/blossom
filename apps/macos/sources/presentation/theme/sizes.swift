@@ -34,7 +34,11 @@ public enum ThemeSizes {
   static let liveSideShare: CGFloat = 1 / 3
   static let statusDot: CGFloat = 8
   static let statusStroke: CGFloat = 2
+  static let stageSegment = CGSize(width: 30, height: 3)
+  static let stepRow: CGFloat = 28
+  static let stepDot: CGFloat = 6
   static let peekListLimit: CGFloat = 320
+  static let detailStepsLimit: CGFloat = 224
   static let detailReasonLineLimit = 6
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28

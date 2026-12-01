@@ -10,6 +10,7 @@ pub struct Toast {
     pub badge: Badge,
     pub line: Option<String>,
     pub stage: Option<String>,
+    pub is_run: bool,
 }
 
 impl From<mode::ShownToast> for Toast {
@@ -20,6 +21,7 @@ impl From<mode::ShownToast> for Toast {
             badge: toast.kind.into(),
             line: toast.line,
             stage: toast.stage,
+            is_run: toast.is_run,
         }
     }
 }

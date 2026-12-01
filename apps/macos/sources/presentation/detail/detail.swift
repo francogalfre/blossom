@@ -4,6 +4,7 @@ import SwiftUI
 struct DetailView: View {
   let model: NotchModel
   let detail: SessionDetail
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
     VStack(spacing: 0) {
@@ -15,6 +16,9 @@ struct DetailView: View {
             .foregroundStyle(ThemeColors.textSecondary)
             .lineLimit(ThemeSizes.detailReasonLineLimit)
             .fixedSize(horizontal: false, vertical: true)
+        }
+        if !detail.row.stages.isEmpty {
+          StepsView(stages: detail.row.stages, current: detail.row.stage)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,9 +47,26 @@ struct DetailView: View {
           }
           .keyboardShortcut(.delete, modifiers: [])
         }
+        if let webAddress {
+          Button {
+            openURL(webAddress)
+          } label: {
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              KeycapView(key: "↩", isOnPrimary: false)
+              Text("open")
+            }
+            .contentShape(Rectangle())
+          }
+          .keyboardShortcut(.return, modifiers: [])
+          .accessibilityLabel(Text("Open in the browser"))
+        }
       }
       .buttonStyle(.plain)
     }
+  }
+
+  private var webAddress: URL? {
+    detail.webAddress.flatMap(URL.init(string:))
   }
 
   private var header: some View {
