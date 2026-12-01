@@ -14,6 +14,8 @@ pub struct CatalogPlugin {
     pub description: String,
     pub network: Vec<String>,
     pub sends: Vec<String>,
+    pub tokens: Vec<String>,
+    pub sends_with_token: Vec<String>,
     pub files: Vec<String>,
     pub folders: Vec<String>,
     pub settings: Vec<String>,
@@ -36,6 +38,12 @@ impl CatalogPlugin {
             description: entry.description.clone(),
             network: entry.asks.hosts.iter().cloned().collect(),
             sends: entry.asks.sends.iter().cloned().collect(),
+            tokens: entry
+                .credentials
+                .iter()
+                .map(|credential| credential.host.clone())
+                .collect(),
+            sends_with_token: entry.asks.sends_with_credential.iter().cloned().collect(),
             files: entry.asks.paths.iter().cloned().collect(),
             folders: entry
                 .folders

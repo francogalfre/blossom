@@ -5,8 +5,8 @@ use super::*;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::plugin::{
-    Access, Capability, Contributions, FolderName, PluginDescription, PluginFailure,
-    PluginIdentifier, PluginIntent, PluginReport, PluginTask, Rejection, tasks,
+    Access, Capability, Contributions, Credential, CredentialKind, FolderName, PluginDescription,
+    PluginFailure, PluginIdentifier, PluginIntent, PluginReport, PluginTask, Rejection, tasks,
 };
 use crate::reducer::reduce;
 use crate::state::NotchState;
@@ -425,12 +425,19 @@ fn an_entry_says_whether_it_is_added_and_what_more_it_asks_than_the_one_installe
     );
     assert_eq!(
         Standing::of(
-            &entry(DIGEST, &["a.example.com", "b.example.com"]),
+            &CatalogEntry {
+                credentials: vec![Credential {
+                    host: "b.example.com".to_owned(),
+                    kind: CredentialKind::Bearer,
+                }],
+                ..entry(DIGEST, &["a.example.com", "b.example.com"])
+            },
             &installed_state.plugins
         ),
         Standing::Replaces {
             asks_more: Access {
                 hosts: hosts(&["b.example.com"]),
+                credentials: [("b.example.com".to_owned(), CredentialKind::Bearer)].into(),
                 ..Access::default()
             },
             more_folders: Vec::new(),

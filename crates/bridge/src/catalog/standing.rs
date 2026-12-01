@@ -9,6 +9,8 @@ pub enum CatalogStanding {
         more_sends: Vec<String>,
         more_files: Vec<String>,
         more_folders: Vec<String>,
+        more_tokens: Vec<String>,
+        more_sends_with_token: Vec<String>,
     },
 }
 
@@ -25,6 +27,8 @@ impl From<catalog::Standing> for CatalogStanding {
                 more_sends: asks_more.sends.into_iter().collect(),
                 more_files: asks_more.paths.into_iter().collect(),
                 more_folders: more_folders.into_iter().map(|folder| folder.0).collect(),
+                more_tokens: asks_more.credentials.into_keys().collect(),
+                more_sends_with_token: asks_more.sends_with_credential.into_iter().collect(),
             },
         }
     }
