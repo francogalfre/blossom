@@ -165,6 +165,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-branch"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-bridge"
 version = "0.1.0"
 dependencies = [
@@ -178,6 +186,15 @@ dependencies = [
 [[package]]
 name = "blossom-domain"
 version = "0.1.0"
+
+[[package]]
+name = "blossom-harness"
+version = "0.1.0"
+dependencies = [
+ "blossom-application",
+ "blossom-infrastructure",
+ "blossom-protocol",
+]
 
 [[package]]
 name = "blossom-infrastructure"
@@ -223,10 +240,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-status"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "blossom-tally"
 version = "0.1.0"
 dependencies = [
  "blossom-plugin",
+]
+
+[[package]]
+name = "blossom-todos"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+]
+
+[[package]]
+name = "blossom-usage"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,0 +1,19 @@
+[package]
+name = "blossom-branch"
+description = "Blossom plugin: the branch of the repository the user chose, read from its git metadata."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
+
+[dev-dependencies]
+blossom-harness.workspace = true

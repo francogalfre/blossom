@@ -25,6 +25,7 @@ Read the rest when the task touches it.
 | [architecture/overview.md](architecture/overview.md) | Which layer owns what, and how does data flow? |
 | [architecture/protocol.md](architecture/protocol.md) | How does an external adapter talk to Blossom? |
 | [architecture/plugins.md](architecture/plugins.md) | How does a WASM plugin talk to Blossom? |
+| [plugins.md](plugins.md) | How do I write, test and install a plugin? |
 | [architecture/pipeline.md](architecture/pipeline.md) | How is everything generated, built, checked and tested? |
 | [technologies.md](technologies.md) | Which tools are used, why, and where are they configured? |
 | [decisions/README.md](decisions/README.md) | Why is it built this way, and what was rejected? |
