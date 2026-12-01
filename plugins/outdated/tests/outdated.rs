@@ -19,6 +19,7 @@ const ZOD: &str = "https://registry.npmjs.org/zod/latest";
 const LOOKUPS_IN_ONE_CALL: usize = 3;
 const LARGE_FILE_SIZE: u64 = 1024 * 1024 + 1;
 const NEARLY_LARGE_FILE_SIZE: usize = 1000 * 1000;
+const DEEP: usize = 1000;
 const LARGE_BODY_SIZE: usize = 2 * 1024 * 1024;
 const HANGING: Duration = Duration::from_secs(5);
 
@@ -251,7 +252,9 @@ fn a_name_or_a_range_that_is_not_plain_never_reaches_an_address() {
 
 #[test]
 fn hostile_answers_of_the_registry_are_shown_plain_or_left_out_and_never_fail() {
-    let names = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
+    let names = [
+        "alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf",
+    ];
     let package = format!(
         r#"{{ "dependencies": {{ {} }} }}"#,
         names
@@ -281,11 +284,17 @@ fn hostile_answers_of_the_registry_are_shown_plain_or_left_out_and_never_fail() 
             (address("charlie"), 200, huge),
             (address("delta"), 200, r#"{"version": "#.to_owned()),
             (address("echo"), 404, r#"{"error":"Not found"}"#.to_owned()),
-            (address("foxtrot"), 503, "<html>down</html>".to_owned()),
+            (
+                address("foxtrot"),
+                200,
+                format!(r#"{{"version":"{}.0.0"}}"#, "1".repeat(40)),
+            ),
+            (address("golf"), 503, "<html>down</html>".to_owned()),
         ],
     );
 
     assert_eq!(value(&outdated, &both()), "1+ outdated");
+    panel(&outdated, &both());
     let panel = panel(&outdated, &both());
     assert_eq!(
         rows(&panel),
@@ -293,10 +302,14 @@ fn hostile_answers_of_the_registry_are_shown_plain_or_left_out_and_never_fail() 
     );
     assert_eq!(
         chips(&panel),
-        ["1 left to compare", "4 unknown to npm", "npm unreachable"]
+        [
+            "1 left to compare",
+            "5 unknown to npm",
+            "npm did not answer"
+        ]
     );
-    assert_eq!(network.asked().len(), 6);
-    assert_eq!(network.asked().last(), Some(&address("foxtrot")));
+    assert_eq!(network.asked().len(), 7);
+    assert_eq!(network.asked().last(), Some(&address("golf")));
 }
 
 #[test]
@@ -330,7 +343,7 @@ fn a_rate_limit_stops_the_call_and_a_hanging_registry_costs_one_request() {
 }
 
 #[test]
-fn a_package_that_is_missing_broken_binary_huge_or_not_a_file_leaves_it_answering() {
+fn a_package_that_is_missing_broken_binary_huge_deep_or_not_a_file_leaves_it_answering() {
     let missing = Home::new("outdated-missing");
     let empty = Home::new("outdated-empty").chosen();
     let broken = Home::new("outdated-broken")
@@ -344,7 +357,15 @@ fn a_package_that_is_missing_broken_binary_huge_or_not_a_file_leaves_it_answerin
         .with_package(br#"{ "dependencies": { "react": 18, "zod": null } }"#);
     let nested = Home::new("outdated-nested").chosen().with_package(
         format!(
-            r#"{{ "dependencies": {{ "a": [{}[]] }} }}"#,
+            r#"{{ "scripts": {}{}, "dependencies": {{ "react": "^18.3.1" }} }}"#,
+            "[".repeat(DEEP),
+            "]".repeat(DEEP)
+        )
+        .as_bytes(),
+    );
+    let wide = Home::new("outdated-wide").chosen().with_package(
+        format!(
+            r#"{{ "scripts": [{}[]], "dependencies": {{ "react": "^18.3.1" }} }}"#,
             "[],".repeat(NEARLY_LARGE_FILE_SIZE / 3)
         )
         .as_bytes(),
@@ -386,7 +407,6 @@ fn a_package_that_is_missing_broken_binary_huge_or_not_a_file_leaves_it_answerin
         (&broken, "Unreadable"),
         (&shaped, "Unreadable"),
         (&numbered, "Unreadable"),
-        (&nested, "Unreadable"),
         (&crowded, "Too large"),
         (&many, "Too large"),
         (&binary, "Unreadable"),
@@ -396,6 +416,11 @@ fn a_package_that_is_missing_broken_binary_huge_or_not_a_file_leaves_it_answerin
         let (outdated, network) = loaded(&home.path(), &registry());
         assert_eq!(value(&outdated, &both()), expected);
         assert!(network.asked().is_empty());
+    }
+    for skipped in [&nested, &wide] {
+        let (outdated, network) = loaded(&skipped.path(), &registry());
+        assert_eq!(value(&outdated, &both()), "1 outdated");
+        assert_eq!(network.asked(), [REACT]);
     }
 }
 

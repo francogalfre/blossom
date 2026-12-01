@@ -95,10 +95,7 @@ impl Plugin for Outdated {
             }
             Ok(look) => (
                 "Turn on its network in Settings to compare with npm".to_owned(),
-                vec![chips([format!(
-                    "{} direct dependencies",
-                    look.dependencies.len()
-                )])],
+                vec![chips([direct(look.dependencies.len())])],
             ),
         };
         blocks.push(Block::Buttons {
@@ -122,8 +119,8 @@ fn subtitle(look: &Look, latest: &BTreeMap<String, Lookup>) -> String {
         .filter(|dependency| latest.contains_key(&dependency.name))
         .count();
     format!(
-        "{} direct dependencies, {compared} compared with npm",
-        look.dependencies.len()
+        "{}, {compared} compared with npm",
+        direct(look.dependencies.len())
     )
 }
 
@@ -148,7 +145,7 @@ fn listed(look: &Look, latest: &BTreeMap<String, Lookup>) -> Vec<Block> {
         .collect();
     match look.stop {
         Some(Stop::RateLimited) => labels.push("Rate limited".to_owned()),
-        Some(Stop::Unreachable) => labels.push("npm unreachable".to_owned()),
+        Some(Stop::Unreachable) => labels.push("npm did not answer".to_owned()),
         Some(Stop::NotGranted) | None => {}
     }
     if rows.is_empty() {
@@ -162,6 +159,13 @@ fn listed(look: &Look, latest: &BTreeMap<String, Lookup>) -> Vec<Block> {
         blocks.push(chips(labels));
     }
     blocks
+}
+
+fn direct(count: usize) -> String {
+    match count {
+        1 => "1 direct dependency".to_owned(),
+        count => format!("{count} direct dependencies"),
+    }
 }
 
 fn unable(refusal: Refusal) -> &'static str {
