@@ -16,6 +16,8 @@ use blossom_application::ports::EventSink;
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
 const TALLY_MODULE: &str = "blossom_tally.wasm";
+const PROBE_PACKAGE: &str = "blossom-probe";
+const PROBE_MODULE: &str = "blossom_probe.wasm";
 const KERNEL_IMPORTS: &str = r#"
     (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
     (import "extism:host/env" "store_u8" (func $store (param i64 i32)))
@@ -120,7 +122,16 @@ pub(super) fn named(name: &str) -> PluginIdentifier {
 
 pub(super) fn tally() -> Vec<u8> {
     static MODULE: OnceLock<Vec<u8>> = OnceLock::new();
-    MODULE.get_or_init(build_tally).clone()
+    MODULE
+        .get_or_init(|| build(TALLY_PACKAGE, TALLY_MODULE))
+        .clone()
+}
+
+pub(super) fn probe() -> Vec<u8> {
+    static MODULE: OnceLock<Vec<u8>> = OnceLock::new();
+    MODULE
+        .get_or_init(|| build(PROBE_PACKAGE, PROBE_MODULE))
+        .clone()
 }
 
 pub(super) fn exporting(exports: &[(&str, Export)]) -> String {
@@ -185,18 +196,18 @@ fn escaped(text: &str) -> String {
     })
 }
 
-fn build_tally() -> Vec<u8> {
+fn build(package: &str, module: &str) -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let target = workspace.join("target");
     let status = Command::new("cargo")
-        .args(["build", "--package", TALLY_PACKAGE, "--target", WASM_TARGET])
+        .args(["build", "--package", package, "--target", WASM_TARGET])
         .arg("--target-dir")
         .arg(&target)
         .current_dir(&workspace)
         .status()
         .unwrap();
-    assert!(status.success(), "the sample plugin did not build");
+    assert!(status.success(), "{package} did not build");
 
-    let module = target.join(WASM_TARGET).join("debug").join(TALLY_MODULE);
+    let module = target.join(WASM_TARGET).join("debug").join(module);
     fs::read(module).unwrap()
 }

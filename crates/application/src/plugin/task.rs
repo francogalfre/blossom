@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
 use super::{
-    Answer, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry, PluginReport, Question,
+    Access, Answer, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry, PluginReport,
+    Question,
 };
 use crate::event::Event;
 use crate::intent::Intent;
@@ -14,6 +15,7 @@ pub enum PluginTask {
     Ask {
         identifier: PluginIdentifier,
         question: Question,
+        access: Access,
     },
 }
 
@@ -34,10 +36,7 @@ pub fn tasks(
             .filter(|plugin| {
                 plugin.is_indicator_fresh && !previous.is_indicator_fresh(&plugin.identifier)
             })
-            .map(|plugin| PluginTask::Ask {
-                identifier: plugin.identifier.clone(),
-                question: Question::Indicator,
-            }),
+            .map(|plugin| ask(current, &plugin.identifier, Question::Indicator)),
     );
     tasks
 }
@@ -56,13 +55,10 @@ fn asked_by(
             vec![PluginTask::Unload(identifier.clone())]
         }
         PluginIntent::RunCommand { plugin, command } if current.offers(plugin, command) => {
-            vec![PluginTask::Ask {
-                identifier: plugin.clone(),
-                question: Question::Command(command.clone()),
-            }]
+            vec![ask(current, plugin, Question::Command(command.clone()))]
         }
         PluginIntent::OpenPanel(identifier) if is_loading_the_panel_of(current, identifier) => {
-            vec![ask_for_the_panel(identifier)]
+            vec![ask(current, identifier, Question::Panel)]
         }
         _ => Vec::new(),
     }
@@ -82,7 +78,7 @@ fn caused_by(
             outcome: Ok(Answer::Command(None)),
             ..
         } if current.shows_the_panel_of(identifier) && current.has_a_panel(identifier) => {
-            vec![ask_for_the_panel(identifier)]
+            vec![ask(current, identifier, Question::Panel)]
         }
         _ => Vec::new(),
     }
@@ -95,9 +91,10 @@ fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentif
         .is_some_and(|open| &open.plugin == identifier && open.content == PanelContent::Loading)
 }
 
-fn ask_for_the_panel(identifier: &PluginIdentifier) -> PluginTask {
+fn ask(registry: &PluginRegistry, identifier: &PluginIdentifier, question: Question) -> PluginTask {
     PluginTask::Ask {
         identifier: identifier.clone(),
-        question: Question::Panel,
+        question,
+        access: registry.access(identifier),
     }
 }

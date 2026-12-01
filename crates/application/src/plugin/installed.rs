@@ -1,4 +1,4 @@
-use super::{Contributions, Indicator, PluginFailure, PluginIdentifier, PluginStatus};
+use super::{Access, Contributions, Indicator, PluginFailure, PluginIdentifier, PluginStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstalledPlugin {
@@ -23,6 +23,13 @@ impl InstalledPlugin {
     pub fn contributions(&self) -> Option<&Contributions> {
         match &self.status {
             PluginStatus::Loaded(description) => Some(&description.contributions),
+            PluginStatus::Loading | PluginStatus::Failed(_) => None,
+        }
+    }
+
+    pub fn asks(&self) -> Option<&Access> {
+        match &self.status {
+            PluginStatus::Loaded(description) => Some(&description.asks),
             PluginStatus::Loading | PluginStatus::Failed(_) => None,
         }
     }

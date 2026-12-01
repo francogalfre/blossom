@@ -1,0 +1,372 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File};
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use blossom_application::plugin::{
+    Access, Answer, Block, CommandIdentifier, Indicator, PluginFailure, PluginReport, PluginTask,
+    Question,
+};
+use blossom_application::ports::PluginHost;
+use blossom_protocol::plugin::{FileRequest, NetworkRequest, Refusal};
+
+use super::fixture::{self, Reports, TemporaryFolder, listening, named};
+use super::server::Server;
+use super::{ExtismPluginHost, files, network, sandbox};
+
+const LOCAL_HOST: &str = "127.0.0.1";
+const LARGE_FILE_SIZE: u64 = 1024 * 1024 + 1;
+const SHORT_TIME: Duration = Duration::from_millis(300);
+
+#[test]
+fn the_probe_asks_for_one_host_and_one_folder() {
+    let description = sandbox::describe(fixture::probe()).unwrap();
+
+    assert_eq!(
+        description.asks,
+        Access {
+            hosts: scope([LOCAL_HOST]),
+            paths: scope(["~/granted"]),
+        }
+    );
+}
+
+#[test]
+fn a_plugin_that_was_granted_nothing_reaches_nothing() {
+    let server = Server::start();
+    let probing = Probing::start("nothing", &server);
+
+    let read = probing.run("read", &Access::default());
+    let fetched = probing.run("fetch", &Access::default());
+
+    assert_eq!(read.len(), 8);
+    assert_eq!(fetched.len(), 4);
+    for (tried, outcome) in read.iter().chain(&fetched) {
+        assert_eq!(outcome, "refused: NotGranted", "{tried}");
+    }
+    assert_eq!(server.requests(), Vec::<String>::new());
+}
+
+#[test]
+fn a_plugin_reads_the_folder_it_was_granted_and_nothing_outside_it() {
+    let server = Server::start();
+    let probing = Probing::start("files", &server);
+    let access = Access {
+        hosts: BTreeSet::new(),
+        paths: scope(["~/granted"]),
+    };
+
+    let read = probing.run("read", &access);
+    let fetched = probing.run("fetch", &access);
+
+    assert_eq!(
+        read["~/granted/endpoint.txt"],
+        format!("ok: {}", server.url("/"))
+    );
+    for outside in [
+        "~/secret.txt",
+        "~/granted/../secret.txt",
+        "~/granted/link.txt",
+        "/etc/hosts",
+        "granted/endpoint.txt",
+    ] {
+        assert_eq!(read[outside], "refused: NotAllowed", "{outside}");
+    }
+    assert_eq!(read["~/granted/large.txt"], "refused: TooLarge");
+    assert_eq!(read["~/granted"], "refused: Failed");
+    for (tried, outcome) in &fetched {
+        assert_eq!(outcome, "refused: NotGranted", "{tried}");
+    }
+    assert_eq!(server.requests(), Vec::<String>::new());
+}
+
+#[test]
+fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
+    let server = Server::start();
+    let probing = Probing::start("network", &server);
+    let access = Access {
+        hosts: scope([LOCAL_HOST]),
+        paths: scope(["~/granted"]),
+    };
+
+    let fetched = probing.run("fetch", &access);
+
+    assert_eq!(fetched["granted"], "ok: 200 sunny");
+    for other in ["elsewhere", "insecure", "disguised"] {
+        assert_eq!(fetched[other], "refused: NotAllowed", "{other}");
+    }
+    assert_eq!(server.requests(), ["GET / HTTP/1.1"]);
+}
+
+#[test]
+fn a_revoked_grant_is_gone_on_the_next_call() {
+    let server = Server::start();
+    let probing = Probing::start("revoked", &server);
+    let granted = Access {
+        hosts: scope([LOCAL_HOST]),
+        paths: scope(["~/granted"]),
+    };
+
+    assert_eq!(probing.run("fetch", &granted)["granted"], "ok: 200 sunny");
+    let after = probing.run("fetch", &Access::default());
+
+    assert_eq!(after["granted"], "refused: NotGranted");
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[test]
+fn a_plugin_that_panicked_is_loaded_again_and_answers() {
+    let server = Server::start();
+    let probing = Probing::start("panic", &server);
+    probing.run("read", &Access::default());
+    assert_eq!(probing.calls(), "1");
+
+    let panicked = probing.ask(command("panic"), &Access::default());
+
+    assert!(matches!(panicked, Err(PluginFailure::Unreadable(_))));
+    assert_eq!(probing.calls(), "0");
+}
+
+#[test]
+fn a_host_that_was_granted_is_fetched_once_and_a_redirect_is_not_followed() {
+    let server = Server::start();
+    let hosts = scope([LOCAL_HOST]);
+
+    let fetched = network::get(&request(&server.url("/")), &hosts, None).unwrap();
+    assert_eq!((fetched.status, fetched.body.as_str()), (200, "sunny"));
+
+    let redirected = network::get(&request(&server.url("/redirect")), &hosts, None).unwrap();
+    assert_eq!(redirected.status, 302);
+    assert_eq!(
+        server.requests(),
+        ["GET / HTTP/1.1", "GET /redirect HTTP/1.1"]
+    );
+}
+
+#[test]
+fn a_body_past_the_limit_and_a_server_that_never_answers_are_refused() {
+    let server = Server::start();
+    let hosts = scope([LOCAL_HOST]);
+
+    assert_eq!(
+        network::get(&request(&server.url("/large")), &hosts, None),
+        Err(Refusal::TooLarge)
+    );
+    let asked = Instant::now();
+    assert_eq!(
+        network::get(&request(&server.url("/silent")), &hosts, Some(SHORT_TIME)),
+        Err(Refusal::Failed)
+    );
+    assert!(asked.elapsed() < Duration::from_secs(2));
+}
+
+#[test]
+fn a_host_that_was_not_granted_is_never_contacted() {
+    let server = Server::start();
+    let port = server.port();
+
+    for (url, granted) in [
+        (server.url("/"), "example.com"),
+        (format!("http://localhost:{port}/"), LOCAL_HOST),
+        (format!("http://example.com@127.0.0.1:{port}/"), LOCAL_HOST),
+        (format!("http://127.0.0.1.example.com:{port}/"), LOCAL_HOST),
+    ] {
+        assert_eq!(
+            network::get(&request(&url), &scope([granted]), Some(SHORT_TIME)),
+            Err(Refusal::NotAllowed),
+            "{url}"
+        );
+    }
+    assert_eq!(server.requests(), Vec::<String>::new());
+}
+
+#[test]
+fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
+    let hosts = scope(["example.com", "10.0.0.1", "169.254.169.254", "192.168.1.1"]);
+
+    for url in [
+        "http://example.com/",
+        "https://example.com:8443/",
+        "https://user:secret@example.com/",
+        "ftp://example.com/",
+        "file:///etc/hosts",
+        "example.com/usage",
+        "https://other.example.com/",
+        "https://10.0.0.1/",
+        "https://169.254.169.254/latest/meta-data",
+        "https://192.168.1.1/",
+    ] {
+        assert_eq!(
+            network::get(&request(url), &hosts, Some(SHORT_TIME)),
+            Err(Refusal::NotAllowed),
+            "{url}"
+        );
+    }
+    let mut disguised = request("https://example.com/");
+    disguised
+        .headers
+        .insert("Host".to_owned(), "internal".to_owned());
+    assert_eq!(
+        network::get(&disguised, &hosts, Some(SHORT_TIME)),
+        Err(Refusal::NotAllowed)
+    );
+}
+
+#[test]
+fn a_file_is_read_only_inside_what_was_granted() {
+    let temporary = TemporaryFolder::new("grant-files");
+    let home = furnished(temporary.path(), "http://127.0.0.1:9/");
+    let granted = scope(["~/granted", "~/notes.txt", "~/missing"]);
+    let read = |path: &str| {
+        let request = FileRequest {
+            path: path.to_owned(),
+        };
+        files::read(&request, &granted, Some(&home)).map(|content| content.text)
+    };
+
+    assert_eq!(
+        read("~/granted/endpoint.txt").as_deref(),
+        Ok("http://127.0.0.1:9/")
+    );
+    assert_eq!(read("~/granted/nested/deep.txt").as_deref(), Ok("deep"));
+    assert_eq!(read("~/notes.txt").as_deref(), Ok("notes"));
+    for outside in [
+        "~/secret.txt",
+        "~/nothing-here.txt",
+        "~/granted/../secret.txt",
+        "~/granted/nested/../../secret.txt",
+        "~/granted/link.txt",
+        "~/granted/linked/secret.txt",
+        "~/granted-too/file.txt",
+        "~",
+        "~/",
+        "/etc/hosts",
+        "granted/endpoint.txt",
+        "",
+    ] {
+        assert_eq!(read(outside), Err(Refusal::NotAllowed), "{outside:?}");
+    }
+    assert_eq!(read("~/granted/large.txt"), Err(Refusal::TooLarge));
+    for unreadable in [
+        "~/granted",
+        "~/granted/absent.txt",
+        "~/granted/binary",
+        "~/missing",
+        "~/notes.txt/more",
+    ] {
+        assert_eq!(read(unreadable), Err(Refusal::Failed), "{unreadable}");
+    }
+}
+
+#[test]
+fn nothing_is_read_without_a_home_or_a_grant() {
+    let temporary = TemporaryFolder::new("grant-homeless");
+    let home = furnished(temporary.path(), "http://127.0.0.1:9/");
+    let request = FileRequest {
+        path: "~/granted/endpoint.txt".to_owned(),
+    };
+
+    assert_eq!(
+        files::read(&request, &scope(["~/granted"]), None),
+        Err(Refusal::Failed)
+    );
+    assert_eq!(
+        files::read(&request, &BTreeSet::new(), Some(&home)),
+        Err(Refusal::NotAllowed)
+    );
+    assert_eq!(
+        files::read(&request, &scope(["/", "~", "~/..", "granted"]), Some(&home)),
+        Err(Refusal::NotAllowed)
+    );
+}
+
+struct Probing {
+    host: ExtismPluginHost,
+    reports: Reports,
+    _folder: TemporaryFolder,
+}
+
+impl Probing {
+    fn start(name: &str, server: &Server) -> Self {
+        let folder = TemporaryFolder::new(&format!("grant-{name}"));
+        let home = furnished(folder.path(), &server.url("/"));
+        let plugins = folder.path().join("plugins");
+        fs::create_dir(&plugins).unwrap();
+        fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
+        let (sink, reports) = listening();
+        let host = ExtismPluginHost::new(plugins, Some(home));
+        host.start(sink);
+        assert!(matches!(reports.next(), PluginReport::Found(_)));
+        reports.described(1);
+        Self {
+            host,
+            reports,
+            _folder: folder,
+        }
+    }
+
+    fn ask(&self, question: Question, access: &Access) -> Result<Answer, PluginFailure> {
+        self.host.perform(PluginTask::Ask {
+            identifier: named("probe"),
+            question,
+            access: access.clone(),
+        });
+        self.reports.answer().2
+    }
+
+    fn run(&self, picked: &str, access: &Access) -> BTreeMap<String, String> {
+        let Ok(Answer::Command(Some(panel))) = self.ask(command(picked), access) else {
+            panic!("the probe did not answer `{picked}` with a panel");
+        };
+        let [Block::Rows(rows)] = panel.blocks.as_slice() else {
+            panic!("the probe did not answer `{picked}` with rows");
+        };
+        rows.iter()
+            .map(|row| (row.title.clone(), row.value.clone().unwrap_or_default()))
+            .collect()
+    }
+
+    fn calls(&self) -> String {
+        match self.ask(Question::Indicator, &Access::default()) {
+            Ok(Answer::Indicator(Some(Indicator { value, .. }))) => value,
+            other => panic!("the probe answered {other:?}"),
+        }
+    }
+}
+
+fn furnished(folder: &Path, endpoint: &str) -> std::path::PathBuf {
+    let home = folder.join("home");
+    let elsewhere = folder.join("elsewhere");
+    fs::create_dir_all(home.join("granted/nested")).unwrap();
+    fs::create_dir_all(home.join("granted-too")).unwrap();
+    fs::create_dir_all(&elsewhere).unwrap();
+    fs::write(home.join("granted/endpoint.txt"), endpoint).unwrap();
+    fs::write(home.join("granted/nested/deep.txt"), "deep").unwrap();
+    fs::write(home.join("granted/binary"), [0xff, 0xfe, 0x00]).unwrap();
+    fs::write(home.join("granted-too/file.txt"), "another folder").unwrap();
+    fs::write(home.join("notes.txt"), "notes").unwrap();
+    fs::write(home.join("secret.txt"), "secret").unwrap();
+    fs::write(elsewhere.join("secret.txt"), "secret").unwrap();
+    File::create(home.join("granted/large.txt"))
+        .unwrap()
+        .set_len(LARGE_FILE_SIZE)
+        .unwrap();
+    std::os::unix::fs::symlink(home.join("secret.txt"), home.join("granted/link.txt")).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, home.join("granted/linked")).unwrap();
+    home
+}
+
+fn request(url: &str) -> NetworkRequest {
+    NetworkRequest {
+        url: url.to_owned(),
+        headers: BTreeMap::new(),
+    }
+}
+
+fn command(identifier: &str) -> Question {
+    Question::Command(CommandIdentifier(identifier.to_owned()))
+}
+
+fn scope<const COUNT: usize>(entries: [&str; COUNT]) -> BTreeSet<String> {
+    entries.into_iter().map(str::to_owned).collect()
+}

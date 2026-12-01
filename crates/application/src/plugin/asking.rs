@@ -353,6 +353,7 @@ fn description(contributions: Contributions) -> PluginDescription {
         display_name: "Plugin".to_owned(),
         logo: None,
         contributions,
+        asks: Access::default(),
     }
 }
 
@@ -387,6 +388,7 @@ fn ask(name: &str, question: Question) -> PluginTask {
     PluginTask::Ask {
         identifier: named(name),
         question,
+        access: Access::default(),
     }
 }
 

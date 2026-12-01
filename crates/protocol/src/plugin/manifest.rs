@@ -1,9 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::Contributions;
 use super::limits::MAXIMUM_TEXT_LENGTH;
 use super::version::CONTRACT_VERSION;
+use super::{Contributions, Permissions};
 use crate::logo::{self, Logo};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -21,4 +21,6 @@ pub struct PluginManifest {
     pub logo: Option<Logo>,
     #[serde(default)]
     pub contributions: Contributions,
+    #[serde(default)]
+    pub permissions: Permissions,
 }

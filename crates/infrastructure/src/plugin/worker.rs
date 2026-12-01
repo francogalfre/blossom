@@ -4,7 +4,7 @@ use std::thread;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Answer, PluginFailure, PluginIdentifier, PluginReport, Question,
+    Access, Answer, PluginFailure, PluginIdentifier, PluginReport, Question,
 };
 use blossom_application::ports::EventSink;
 
@@ -19,19 +19,38 @@ pub(super) struct Worker {
 
 struct Asked {
     question: Question,
+    access: Access,
     sink: EventSink,
 }
 
+struct Linked {
+    access: Access,
+    sandbox: Sandbox,
+}
+
 impl Worker {
-    pub(super) fn start(identifier: PluginIdentifier, module: PathBuf) -> Self {
+    pub(super) fn start(
+        identifier: PluginIdentifier,
+        module: PathBuf,
+        home: Option<PathBuf>,
+    ) -> Self {
         let (questions, waiting) = mpsc::sync_channel(WAITING_QUESTIONS);
-        thread::spawn(move || serve(&identifier, &module, &waiting));
+        thread::spawn(move || serve(&identifier, &module, home.as_deref(), &waiting));
         Self { questions }
     }
 
-    pub(super) fn ask(&self, question: Question, sink: EventSink) -> Result<(), Question> {
+    pub(super) fn ask(
+        &self,
+        question: Question,
+        access: Access,
+        sink: EventSink,
+    ) -> Result<(), Question> {
         self.questions
-            .try_send(Asked { question, sink })
+            .try_send(Asked {
+                question,
+                access,
+                sink,
+            })
             .map_err(|refused| match refused {
                 TrySendError::Full(asked) | TrySendError::Disconnected(asked) => asked.question,
             })
@@ -50,25 +69,34 @@ pub(super) fn answered(
     })
 }
 
-fn serve(identifier: &PluginIdentifier, module: &Path, waiting: &Receiver<Asked>) {
-    let mut sandbox = None;
+fn serve(
+    identifier: &PluginIdentifier,
+    module: &Path,
+    home: Option<&Path>,
+    waiting: &Receiver<Asked>,
+) {
+    let mut linked = None;
     for asked in waiting {
-        let outcome = answer(&mut sandbox, module, &asked.question);
+        let outcome = answer(&mut linked, module, home, &asked);
         if outcome.is_err() {
-            sandbox = None;
+            linked = None;
         }
         (asked.sink)(answered(identifier.clone(), asked.question, outcome));
     }
 }
 
 fn answer(
-    sandbox: &mut Option<Sandbox>,
+    linked: &mut Option<Linked>,
     module: &Path,
-    question: &Question,
+    home: Option<&Path>,
+    asked: &Asked,
 ) -> Result<Answer, PluginFailure> {
-    let sandbox = match sandbox {
-        Some(sandbox) => sandbox,
-        None => sandbox.insert(Sandbox::open(module::read(module)?)?),
+    let linked = match linked {
+        Some(linked) if linked.access == asked.access => linked,
+        _ => linked.insert(Linked {
+            sandbox: Sandbox::open(module::read(module)?, &asked.access, home)?,
+            access: asked.access.clone(),
+        }),
     };
-    sandbox.ask(question)
+    linked.sandbox.ask(&asked.question)
 }

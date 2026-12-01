@@ -1,3 +1,4 @@
+mod capability;
 mod command;
 mod contributions;
 mod description;
@@ -5,6 +6,7 @@ mod failure;
 mod indicator;
 mod intent;
 mod panel;
+mod permission;
 mod rejection;
 mod status;
 
@@ -16,6 +18,7 @@ use failure::PluginFailure;
 use indicator::PluginIndicator;
 pub use intent::PluginIntent;
 pub use panel::PluginPanel;
+use permission::PluginPermission;
 pub use rejection::PluginRejection;
 use status::PluginStatus;
 
@@ -26,6 +29,7 @@ pub struct Plugin {
     pub status: PluginStatus,
     pub indicator: Option<PluginIndicator>,
     pub unavailability: Option<PluginFailure>,
+    pub permissions: Vec<PluginPermission>,
 }
 
 impl Plugin {
@@ -44,6 +48,9 @@ impl Plugin {
             status: plugin.status.clone().into(),
             indicator: plugin.indicator.clone().map(PluginIndicator::from),
             unavailability: plugin.unavailability.clone().map(PluginFailure::from),
+            permissions: plugin.asks().map_or_else(Vec::new, |asks| {
+                PluginPermission::all(asks, &registry.access(&plugin.identifier))
+            }),
         }
     }
 }

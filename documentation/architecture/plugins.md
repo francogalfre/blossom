@@ -2,7 +2,7 @@
 
 A plugin is a WASM module that runs inside Blossom. Plugins are meant for small additions: an indicator, a command, a panel. Anything that drives an agent is an adapter, not a plugin; see [protocol.md](protocol.md).
 
-The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on, and asks them for their indicator, their commands and their panel when the user does something. Nothing draws a contribution yet.
+The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. Nothing draws a contribution yet.
 
 ## What exists
 
@@ -12,6 +12,7 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | JSON Schema | `crates/protocol/generated/plugin.json` | written by `bun run generate` |
 | SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them |
 | Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
+| Fixture | `crates/infrastructure/fixtures/probe` | a plugin that tries everything a permission should stop; only tests load it |
 | Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, when the host is told to ask a plugin |
 | Port | `PluginHost` in `crates/application/src/ports` | start, and perform a task |
 | Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes, and asks a plugin on a thread of its own |
@@ -55,6 +56,7 @@ A manifest carries no identifier. The host names a plugin after its file, so a p
 - `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever shape the rest has.
 - `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
 - `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
+- `permissions` is optional. It asks for the network with the `hosts` the plugin wants to reach, and for files with the `paths` it wants to read; see Permissions. A manifest that asks for nothing can only compute.
 - `contributions` is optional, and so is each of its members. What the manifest does not declare, the host never asks for. A `commandId` is lowercase letters, digits, dots, underscores and hyphens, starting with a letter or a digit, 64 characters at most: `add`, `reset-all`. It only has to mean something to the plugin, and no two commands share one.
 
 ### The indicator
@@ -193,17 +195,68 @@ Every snapshot carries `plugins`, in the order of their identifiers, `pluginReje
 | `status` | `loading`; `loaded` with the description: `displayName`, `logo`, and `contributions` with `hasIndicator`, `commands` (each an `identifier` and a `title`) and `hasPanel`; or `failed` with the failure. |
 | `indicator` | The label and the value it answered last, or nothing: it has nothing to say, was not asked, or is unavailable. |
 | `unavailability` | The failure of its last call, until it answers again. |
+| `permissions` | One entry per capability the manifest asks for: the `capability`, `network` or `files`, what it `asked` for and what of that is `granted`. It is fully granted when both lists are equal. |
 
 `pluginPanel` is the open plugin panel: the identifier of its plugin and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
 
-The app sends `managePlugin` with one of seven intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, and `closePanel`. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
+The app sends `managePlugin` with one of nine intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, and `grant` and `revoke` with the identifier of a plugin and a capability. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
+
+## Permissions
+
+A plugin starts with nothing: it computes. What it may reach is what its manifest asks for and the user granted, one capability of one plugin at a time. The decisions are in [../decisions/permissions.md](../decisions/permissions.md).
+
+```json
+{
+  "permissions": {
+    "network": { "hosts": ["api.example.com"] },
+    "files": { "paths": ["~/.config/weather/place.json"] }
+  }
+}
+```
+
+| Capability | The manifest asks with | The host function | A granted plugin can |
+|---|---|---|---|
+| network | `hosts`: names of hosts, lowercase, with no scheme, port or wildcard | `fetch` | send a `GET` over `https` to one of those hosts and read the answer |
+| files | `paths`: files or folders under the home folder, written `~/…` | `read` | read a text file at one of those paths, or under one of those folders |
+
+There is no clipboard and no way to write a file. A manifest that asks for a host or a path that is not written this way is refused whole.
+
+**Granting.** Granting a capability stores the scope the manifest asks for then, the hosts or the paths, under `grants` of the plugin in the configuration file. Revoking empties it. What a plugin has is what it asks for and was granted, both: a module that comes to ask for more keeps the old scope until the user grants again, and a module added over a plugin starts with nothing. A capability can be granted while the plugin is off.
+
+```json
+{ "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }
+```
+
+**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing.
+
+**The functions.** Both take and return JSON, and both answer instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
+
+| Function | Takes | Answers with |
+|---|---|---|
+| `fetch` | `{ "url": "https://api.example.com/usage", "headers": { "accept": "application/json" } }` | `{ "status": 200, "body": "…" }` |
+| `read` | `{ "path": "~/.config/weather/place.json" }` | `{ "text": "…" }` |
+
+| Refusal | Means |
+|---|---|
+| `not_granted` | The plugin does not have the capability. |
+| `not_allowed` | The address or the path is outside what was granted, or is not written the way the function takes it. |
+| `too_large` | The body or the file is past 1 MiB. |
+| `failed` | The request or the read did not work. |
+
+**What `fetch` reaches.** The host of the address must be one that was granted, exactly as written. The address is `https` on port 443, names no user, and the request carries no `Host` header. A redirect is returned as it is, with its status, and never followed. No proxy is used. Every address the name resolves to must be public, so a granted name cannot lead to the machine or to its network; a private address is refused even when it was asked for by number. `localhost` and `127.0.0.1` are the exception once granted: plain `http`, any port, and only the machine itself. The request gets the time the call has left. The body is text of 1 MiB at most.
+
+**What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed and the file they lead to must still be inside what was granted. Outside it, a file that exists and one that does not get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most.
+
+In Rust the SDK wraps both: `blossom_plugin::network::get(url, headers)` and `blossom_plugin::files::read_text(path)` return the answer or the refusal.
 
 ## Writing a plugin
 
 A crate that depends on `blossom-plugin` and nothing else, with `crate-type = ["cdylib"]`. It implements `Plugin` for a type that has a default value, and hands the type to the `plugin!` macro, which exports the four functions. The type must also be `Send`, because the macro keeps its value in a static. The value lives as long as the module stays loaded, so a plugin can remember things between calls; it starts again from its default when the module is loaded again. A host may load a module again at any time, and has to after a call that panicked or was cut off: the value was left in the middle of that call, and the SDK refuses every later call on it.
 
 ```rust
-use blossom_plugin::{CONTRACT_VERSION, Contributions, Indicator, Plugin, PluginManifest};
+use blossom_plugin::{
+    CONTRACT_VERSION, Contributions, Indicator, Permissions, Plugin, PluginManifest,
+};
 
 #[derive(Default)]
 struct Tally {
@@ -221,6 +274,7 @@ impl Plugin for Tally {
                 commands: Vec::new(),
                 has_panel: false,
             },
+            permissions: Permissions::default(),
         }
     }
 
@@ -241,16 +295,18 @@ A plugin in another language exports the same four functions through the Extism 
 
 ## Sandbox
 
-The host creates each plugin without WASI and without host functions. A plugin can compute; it cannot read files, open sockets, start processes, read the clock or draw a random number. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
+The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the two functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record. The HTTP that Extism offers a module is compiled out of the core.
 
 The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
 ## What is missing
 
-Which host functions a plugin may ask for: the next task of [../roadmap/plugins.md](../roadmap/plugins.md). The interface is a later task: the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel. It also has to report `pluginIndicatorsAged`, and to make the plugin panel a form of the panel of the notch.
+The interface, a later task of [../roadmap/plugins.md](../roadmap/plugins.md): the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel. It also has to report `pluginIndicatorsAged`, and to make the plugin panel a form of the panel of the notch.
 
 ## Build note
 
 The SDK cannot link a native test binary, because the Extism imports only exist inside a WASM host. Its crate disables unit tests and doc tests, and so does the sample. The sample compiles to nothing outside WASM, so a native build of the whole workspace still links.
 
 A plugin is tested by loading it through the host. The tests of `crates/infrastructure` and of `crates/bridge` build the sample for `wasm32-unknown-unknown` themselves, with the cargo that runs them, and load the module that comes out. They work in folders of their own under the temporary folder of the system, never in Application Support. Modules that misbehave on purpose are written in the WebAssembly text format inside the tests. `rust-toolchain.toml` lists the target, so `bun run bootstrap` installs it.
+
+The tests of the permissions load `crates/infrastructure/fixtures/probe` the same way, with a home folder they make under the temporary folder and a server of their own on `127.0.0.1`. No test reaches the network or the real home folder.

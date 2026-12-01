@@ -320,6 +320,7 @@ fn description(display_name: &str) -> PluginDescription {
         display_name: display_name.to_owned(),
         logo: None,
         contributions: Contributions::default(),
+        asks: Access::default(),
     }
 }
 
@@ -333,6 +334,12 @@ fn rejection() -> Rejection {
 fn settings<const COUNT: usize>(entries: [(&str, bool); COUNT]) -> Settings {
     entries
         .into_iter()
-        .map(|(name, is_enabled)| (identifier(name), PluginSettings { is_enabled }))
+        .map(|(name, is_enabled)| {
+            let settings = PluginSettings {
+                is_enabled,
+                granted: Access::default(),
+            };
+            (identifier(name), settings)
+        })
         .collect()
 }

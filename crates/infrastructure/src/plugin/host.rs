@@ -5,7 +5,7 @@ use std::thread;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Question,
+    Access, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Question,
     Rejection,
 };
 use blossom_application::ports::{EventSink, PluginHost};
@@ -20,28 +20,30 @@ const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
 
 pub struct ExtismPluginHost {
     folder: PluginFolder,
+    home: Option<PathBuf>,
     sink: Mutex<Option<EventSink>>,
     workers: Mutex<BTreeMap<PluginIdentifier, Worker>>,
 }
 
 impl ExtismPluginHost {
-    pub fn new(folder: PathBuf) -> Self {
+    pub fn new(folder: PathBuf, home: Option<PathBuf>) -> Self {
         Self {
             folder: PluginFolder::new(folder),
+            home,
             sink: Mutex::new(None),
             workers: Mutex::new(BTreeMap::new()),
         }
     }
 
-    fn ask(&self, identifier: PluginIdentifier, question: Question) {
+    fn ask(&self, identifier: PluginIdentifier, question: Question, access: Access) {
         let sink = lock(&self.sink).clone();
         let (Some(sink), Some(module)) = (sink, self.folder.module(&identifier)) else {
             return;
         };
         let refused = lock(&self.workers)
             .entry(identifier.clone())
-            .or_insert_with(|| Worker::start(identifier.clone(), module))
-            .ask(question, sink.clone());
+            .or_insert_with(|| Worker::start(identifier.clone(), module, self.home.clone()))
+            .ask(question, access, sink.clone());
         if let Err(question) = refused {
             thread::spawn(move || {
                 sink(answered(
@@ -79,7 +81,8 @@ impl PluginHost for ExtismPluginHost {
             PluginTask::Ask {
                 identifier,
                 question,
-            } => self.ask(identifier, question),
+                access,
+            } => self.ask(identifier, question, access),
         }
     }
 }

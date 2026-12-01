@@ -14,6 +14,7 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 | schemars | JSON Schema of the protocol | Derived from the same types as the wire format | `crates/protocol` |
 | Extism | Host for WASM plugins | A sandbox with a stable plugin interface in many languages | `crates/infrastructure` |
 | extism-pdk | Guest side for plugins written in Rust | Matches the Extism host | `sdks/plugin` |
+| ureq | The `GET` a plugin may send once granted | Blocking, no runtime, and it lets the core vet addresses and refuse redirects | `crates/infrastructure` |
 | thiserror | Error types | Removes boilerplate without changing the public types | `crates/application`, `crates/bridge` |
 
 ## macOS app

@@ -31,7 +31,7 @@ impl Core {
         let notch = Notch::start(
             Arc::new(FileConfigurationStore::new(configuration_file)),
             Arc::new(StdioAdapterHost::default()),
-            Arc::new(ExtismPluginHost::new(plugin_folder)),
+            Arc::new(ExtismPluginHost::new(plugin_folder, std::env::home_dir())),
         )?;
         Ok(Arc::new(Self { notch }))
     }
