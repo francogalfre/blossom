@@ -1,6 +1,6 @@
-use thiserror::Error;
-
 use std::collections::BTreeMap;
+
+use thiserror::Error;
 
 use crate::configuration::Configuration;
 use crate::plugin::{PluginIdentifier, PluginSettings};

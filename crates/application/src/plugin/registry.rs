@@ -44,10 +44,9 @@ impl PluginRegistry {
                 identifier,
                 outcome,
             } => {
-                let plugin = self
-                    .installed
-                    .iter_mut()
-                    .find(|plugin| plugin.identifier == identifier);
+                let plugin = self.installed.iter_mut().find(|plugin| {
+                    plugin.identifier == identifier && plugin.status == PluginStatus::Loading
+                });
                 if let Some(plugin) = plugin {
                     plugin.status = match outcome {
                         Ok(description) => PluginStatus::Loaded(description),

@@ -1,12 +1,13 @@
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use blossom_application::plugin::PluginIdentifier;
 
 use super::naming::is_identifier;
 
 const MODULE_EXTENSION: &str = "wasm";
+const MAXIMUM_PLUGIN_COUNT: usize = 64;
 const TEMPORARY_EXTENSION: &str = "temporary";
 
 #[derive(Clone)]
@@ -37,6 +38,7 @@ impl PluginFolder {
             }
         }
         identifiers.sort();
+        identifiers.truncate(MAXIMUM_PLUGIN_COUNT);
         Ok(identifiers)
     }
 
@@ -58,19 +60,43 @@ impl PluginFolder {
             Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
             _ => {}
         }
-        let mut file = File::options()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)?;
-        file.write_all(module)?;
-        file.sync_all()?;
-        fs::rename(temporary, destination)
+        let stored = self
+            .write(&temporary, module)
+            .and_then(|()| self.remove_other_spellings_of(identifier))
+            .and_then(|()| fs::rename(&temporary, destination));
+        if stored.is_err() {
+            let _ = fs::remove_file(&temporary);
+        }
+        stored
     }
 
     pub(super) fn remove(&self, identifier: &PluginIdentifier) {
         if let Some(module) = self.module(identifier) {
             let _ = fs::remove_file(module);
         }
+    }
+
+    fn write(&self, temporary: &Path, module: &[u8]) -> io::Result<()> {
+        let mut file = File::options()
+            .write(true)
+            .create_new(true)
+            .open(temporary)?;
+        file.write_all(module)?;
+        file.sync_all()
+    }
+
+    fn remove_other_spellings_of(&self, identifier: &PluginIdentifier) -> io::Result<()> {
+        let wanted = format!("{}.{MODULE_EXTENSION}", identifier.0);
+        for entry in fs::read_dir(&self.path)? {
+            let name = entry?.file_name();
+            let is_another_spelling = name
+                .to_str()
+                .is_some_and(|name| name != wanted && name.to_lowercase() == wanted);
+            if is_another_spelling {
+                fs::remove_file(self.path.join(name))?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -156,6 +182,57 @@ mod tests {
         let module = folder.module(&named("tally")).unwrap();
         assert!(!module.is_symlink());
         assert_eq!(fs::read(module).unwrap(), b"module");
+    }
+
+    #[test]
+    fn a_module_stored_over_another_spelling_of_its_name_takes_its_place() {
+        let temporary = TemporaryFolder::new("folder-spelling");
+        let folder = PluginFolder::new(temporary.path().to_path_buf());
+        fs::write(temporary.path().join("Tally.wasm"), b"old").unwrap();
+
+        folder.store(&named("tally"), b"new").unwrap();
+
+        let names: Vec<String> = fs::read_dir(temporary.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, ["tally.wasm"]);
+        assert_eq!(folder.list().unwrap(), [named("tally")]);
+        assert_eq!(
+            fs::read(folder.module(&named("tally")).unwrap()).unwrap(),
+            b"new"
+        );
+    }
+
+    #[test]
+    fn a_folder_lists_no_more_plugins_than_blossom_keeps() {
+        let temporary = TemporaryFolder::new("folder-many");
+        let folder = PluginFolder::new(temporary.path().to_path_buf());
+        for number in 0..MAXIMUM_PLUGIN_COUNT + 6 {
+            fs::write(
+                temporary.path().join(format!("p{number:03}.wasm")),
+                b"module",
+            )
+            .unwrap();
+        }
+
+        let listed = folder.list().unwrap();
+
+        assert_eq!(listed.len(), MAXIMUM_PLUGIN_COUNT);
+        assert_eq!(listed[0], named("p000"));
+    }
+
+    #[test]
+    fn a_module_that_cannot_be_stored_leaves_nothing_behind() {
+        let temporary = TemporaryFolder::new("folder-failed");
+        let folder = PluginFolder::new(temporary.path().to_path_buf());
+        fs::create_dir(temporary.path().join("tally.wasm")).unwrap();
+        fs::write(temporary.path().join("tally.wasm/kept"), b"kept").unwrap();
+
+        assert!(folder.store(&named("tally"), b"module").is_err());
+
+        assert!(!temporary.path().join("tally.temporary").exists());
+        assert!(temporary.path().join("tally.wasm/kept").exists());
     }
 
     #[test]

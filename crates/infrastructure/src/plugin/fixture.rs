@@ -37,9 +37,13 @@ pub(super) fn tally() -> Vec<u8> {
     MODULE.get_or_init(build_tally).clone()
 }
 
-pub(super) fn describing(escaped_output: &str) -> String {
+pub(crate) fn assembled(text: &str) -> Vec<u8> {
+    wat::parse_str(text).unwrap()
+}
+
+pub(super) fn describing(escaped_output: &str) -> Vec<u8> {
     let length = escaped_output.replace("\\\"", "\"").len();
-    format!(
+    assembled(&format!(
         r#"(module {KERNEL_IMPORTS}
             (memory 1)
             (data (i32.const 0) "{escaped_output}")
@@ -57,41 +61,36 @@ pub(super) fn describing(escaped_output: &str) -> String {
                         (br $copy)))
                 (call $output (local.get $block) (i64.const {length}))
                 (i32.const 0)))"#
+    ))
+}
+
+pub(super) fn describing_forever() -> Vec<u8> {
+    assembled(
+        r#"(module
+            (func (export "describe") (result i32)
+                (loop $forever (br $forever))
+                (i32.const 0)))"#,
     )
 }
 
-pub(super) fn describing_forever() -> &'static str {
-    r#"(module
-        (func (export "describe") (result i32)
-            (loop $forever (br $forever))
-            (i32.const 0)))"#
-}
-
-pub(super) fn starting_forever() -> &'static str {
-    r#"(module
-        (func $start (loop $forever (br $forever)))
-        (start $start)
-        (func (export "describe") (result i32) (i32.const 0)))"#
-}
-
-pub(super) fn growing_past_the_memory(pages: u32) -> String {
-    format!(
+pub(super) fn growing_past_the_memory(pages: u32) -> Vec<u8> {
+    assembled(&format!(
         r#"(module
             (memory 1)
             (func (export "describe") (result i32)
                 (if (i32.eq (memory.grow (i32.const {pages})) (i32.const -1))
                     (then unreachable))
                 (i32.const 0)))"#
-    )
+    ))
 }
 
-pub(super) fn answering_with(bytes: usize) -> String {
-    format!(
+pub(super) fn answering_with(bytes: usize) -> Vec<u8> {
+    assembled(&format!(
         r#"(module {KERNEL_IMPORTS}
             (func (export "describe") (result i32)
                 (call $output (call $alloc (i64.const {bytes})) (i64.const {bytes}))
                 (i32.const 0)))"#
-    )
+    ))
 }
 
 fn build_tally() -> Vec<u8> {

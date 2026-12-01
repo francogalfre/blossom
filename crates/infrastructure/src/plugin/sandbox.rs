@@ -1,6 +1,7 @@
 use blossom_application::plugin::{PluginDescription, PluginFailure, TIME_LIMIT};
 use extism::{DebugOptions, Manifest, PluginBuilder, Wasm};
 
+use super::inspection;
 use super::text::flattened;
 use super::translation;
 
@@ -17,6 +18,7 @@ const EXHAUSTION_CAUSES: [&str; 4] = [
 ];
 
 pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
+    inspection::inspect(&module)?;
     let manifest = Manifest::new([Wasm::data(module)])
         .with_memory_max(MAXIMUM_MEMORY_PAGES)
         .with_timeout(TIME_LIMIT);

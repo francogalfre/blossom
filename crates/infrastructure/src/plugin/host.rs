@@ -1,52 +1,37 @@
-use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
-use std::thread;
+use std::path::PathBuf;
+use std::sync::mpsc::Sender;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use blossom_application::event::Event;
-use blossom_application::plugin::{
-    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Rejection,
-};
+use blossom_application::plugin::PluginTask;
 use blossom_application::ports::{EventSink, PluginHost};
 
 use super::folder::PluginFolder;
-use super::naming::identifier_for;
-use super::text::flattened;
-use super::{module, sandbox};
-
-const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
+use super::loader;
 
 pub struct ExtismPluginHost {
     folder: PluginFolder,
-    sink: Mutex<Option<EventSink>>,
+    installs: Mutex<Option<Sender<PathBuf>>>,
 }
 
 impl ExtismPluginHost {
     pub fn new(folder: PathBuf) -> Self {
         Self {
             folder: PluginFolder::new(folder),
-            sink: Mutex::new(None),
+            installs: Mutex::new(None),
         }
     }
 }
 
 impl PluginHost for ExtismPluginHost {
     fn start(&self, sink: EventSink) {
-        *self.sink.lock().unwrap_or_else(PoisonError::into_inner) = Some(sink.clone());
-        let folder = self.folder.clone();
-        thread::spawn(move || discover(&folder, &sink));
+        *lock(&self.installs) = Some(loader::start(self.folder.clone(), sink));
     }
 
     fn perform(&self, task: PluginTask) {
         match task {
             PluginTask::Install(source) => {
-                let sink = self
-                    .sink
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .clone();
-                if let Some(sink) = sink {
-                    let folder = self.folder.clone();
-                    thread::spawn(move || sink(report(install(&folder, &source), &source)));
+                if let Some(installs) = lock(&self.installs).as_ref() {
+                    let _ = installs.send(source);
                 }
             }
             PluginTask::Remove(identifier) => self.folder.remove(&identifier),
@@ -54,57 +39,6 @@ impl PluginHost for ExtismPluginHost {
     }
 }
 
-fn discover(folder: &PluginFolder, sink: &EventSink) {
-    let Ok(identifiers) = folder.list() else {
-        return;
-    };
-    sink(Event::PluginReported(PluginReport::Found(
-        identifiers.clone(),
-    )));
-    for identifier in identifiers {
-        let Some(module) = folder.module(&identifier) else {
-            continue;
-        };
-        let sink = sink.clone();
-        thread::spawn(move || {
-            sink(Event::PluginReported(PluginReport::Described {
-                identifier,
-                outcome: module::read(&module).and_then(sandbox::describe),
-            }));
-        });
-    }
-}
-
-fn install(
-    folder: &PluginFolder,
-    source: &Path,
-) -> Result<(PluginIdentifier, PluginDescription), PluginFailure> {
-    let module = module::read(source)?;
-    let description = sandbox::describe(module.clone())?;
-    let identifier = identifier_for(&name(source.file_stem()));
-    folder
-        .store(&identifier, &module)
-        .map_err(|error| PluginFailure::NotStored(error.to_string()))?;
-    Ok((identifier, description))
-}
-
-fn report(
-    installation: Result<(PluginIdentifier, PluginDescription), PluginFailure>,
-    source: &Path,
-) -> Event {
-    Event::PluginReported(match installation {
-        Ok((identifier, description)) => PluginReport::Installed {
-            identifier,
-            description,
-        },
-        Err(failure) => PluginReport::Rejected(Rejection {
-            file_name: flattened(&name(source.file_name()), MAXIMUM_FILE_NAME_LENGTH),
-            failure,
-        }),
-    })
-}
-
-fn name(part: Option<&std::ffi::OsStr>) -> String {
-    part.map(|part| part.to_string_lossy().into_owned())
-        .unwrap_or_default()
+fn lock<Locked>(mutex: &Mutex<Locked>) -> MutexGuard<'_, Locked> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

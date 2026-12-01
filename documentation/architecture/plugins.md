@@ -119,26 +119,43 @@ The host reads the folder once, when the core starts. A file put there by hand s
 
 ## Loading
 
-When the core starts the host lists the folder and reports the identifiers it found; each plugin is then *loading*. It describes every module on a thread of its own, so one that is slow holds nobody back, and reports each as *loaded*, with its description, or *failed*, with the reason. A plugin that is off is described too: its name and what it contributes are what the user reads before turning it on.
+When the core starts the host lists the folder and reports the identifiers it found, 64 at most in the order of their names; each plugin is then *loading*. One thread describes the modules one after another, and adds the files the user picks, so the number of modules being read never grows with the folder. It reports each as *loaded*, with its description, or *failed*, with the reason. A plugin that is off is described too: its name and what it contributes are what the user reads before turning it on.
 
-Describing a module means running its `describe` in the sandbox, inside these limits. They hold for every module, on or off.
+Describing a module has three steps, and each has its limits. They hold for every module, on or off.
+
+**Inspecting.** Before the runtime sees a module the host reads it with the parser the runtime uses, `crates/infrastructure/src/plugin/inspection.rs`, and refuses what would cost time or memory before any limit of the runtime applies.
+
+| A module must | Otherwise |
+|---|---|
+| be 32 MiB at most, and a regular file | `too large`, or `unreadable` |
+| be in the binary form, valid for the second version of WebAssembly: no garbage collection, threads, exceptions, tail calls, 64 bit or several memories | `unreadable` |
+| have no start function and no export named `_start`, `_initialize`, `__wasm_call_ctors` or `hs_init`, so nothing of it runs before a call | `unsupported` |
+| import only functions | `unsupported` |
+| start with 256 pages of memory at most | `unsupported` |
+| declare a maximum of 65 536 entries at most for each of its tables, four at most | `unsupported` |
+| have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB or 512 locals | `too large` |
+| cost 64 MiB at most to compile, counting for each function its size times its locals plus one | `too large` |
+
+The last line is what bounds compiling: a compiler takes time with the size of a function times the variables it tracks. The sample plugin, unoptimized, costs 6 MiB; the costliest module that passes compiles in about twelve seconds in an unoptimized build of the core and a fraction of that in a release build.
+
+**Compiling.** In process, with no cache. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
+
+**Calling `describe`.** In the sandbox, like every call:
 
 | Limit | Value | Past it |
 |---|---|---|
-| Size of the module file | 32 MiB | not read: `too large` |
 | Time for one call | 2 seconds, `TIME_LIMIT` in `crates/application/src/plugin/limit.rs` | cut off: `exhausted` |
-| Work for one call, and for starting the module | 2 000 000 000 units of fuel, about one per instruction | cut off: `exhausted` |
-| Memory | 256 pages, 16 MiB | the call ends: `exhausted` |
+| Work for one call | 2 000 000 000 units of fuel, about one per instruction | cut off: `exhausted` |
+| Memory | 256 pages, 16 MiB, counted again after the module is set up, so about twice that at most | the call ends: `exhausted` |
 | Size of the manifest | 64 KiB | not read: `invalid` |
 
-Time is measured from the start of a call, so the fuel is what stops a module that never finishes starting.
-
-A failure is one of six kinds, and the app words it; three carry a detail for the author of the plugin. A detail is flattened to one plain line of 256 characters at most before it is kept, whatever the module or the runtime said, and so is the name of a file that could not be added.
+A failure is one of seven kinds, and the app words it; four carry a detail for the author of the plugin. A detail is flattened to one plain line of 256 characters at most before it is kept, whatever the module or the runtime said, and so is the name of a file that could not be added.
 
 | Failure | Means |
 |---|---|
 | `unreadable` | The file cannot be read, is not a module, or has no `describe`. Carries the detail. |
-| `too large` | The file is past the size limit. |
+| `too large` | The file, a function of it, or what it costs to compile is past a limit. |
+| `unsupported` | It has something a plugin may not have: code that runs when it starts, an import that is not a function, too much memory, a table without a small maximum; or the file has no name to call it by. Carries the detail. |
 | `exhausted` | It ran out of time, fuel or memory. |
 | `incompatible` | It speaks another version of the contract. Carries that version. |
 | `invalid` | Its manifest cannot be read or breaks a limit of the contract. Carries the detail. |
@@ -160,7 +177,7 @@ Nothing is called on a plugin yet, so turning one on changes only what is stored
 
 Both happen at once, without a restart.
 
-- **Adding.** The user picks a file. The host reads it, describes it inside the limits, and only then copies it into the folder, under an identifier made from the name of the file: `Weather Plugin.wasm` becomes `weather-plugin`. The copy is written next to its destination and renamed over it. The plugin is loaded and on. If a plugin with that identifier was there, the new one takes its place and its settings start again.
+- **Adding.** The user picks a file. The host reads it, describes it inside the limits, and only then copies it into the folder, under an identifier made from the letters and digits of the name of the file: `Weather Plugin.wasm` becomes `weather-plugin`, and a name with none of them is refused. The copy is written next to its destination and renamed over it, and a file of the same name in other capitals is removed first. The plugin is loaded and on. If a plugin with that identifier was there, the new one takes its place and its settings start again. Files are added one at a time, after the folder was read.
 - **A file that cannot be added.** It never reaches the folder. The registry keeps a *rejection*: the name of the file and the failure. It stays until the user adds another file.
 - **Removing.** The plugin and its settings leave the state at once and the host deletes the module. A module that cannot be deleted comes back at the next start, off.
 
@@ -221,7 +238,7 @@ A plugin in another language exports the same four functions through the Extism 
 
 The host creates each plugin without WASI and without host functions. A plugin can compute; it cannot read files, open sockets, start processes, read the clock or draw a random number. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
 
-The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
+Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
 ## What is missing
 
