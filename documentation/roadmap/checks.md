@@ -254,6 +254,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **A setting.** With Releases added: its Repositories field shows the three defaults as its placeholder. Reach it with `Tab`, check that VoiceOver reads "Repositories of Releases" and the hint, type `openai/codex` and press return: open peek, and the chip names Codex alone. Type a repository with a tab pasted inside, or a reordering character: "Not saved" shows under the field and the chip does not change. Empty the field and leave it with `Tab`: the three defaults are back.
 
+**In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
+
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
 ### 14. Login item and opening again

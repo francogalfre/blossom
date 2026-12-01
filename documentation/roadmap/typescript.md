@@ -1,6 +1,6 @@
 # Plugins in TypeScript
 
-Studied before building. Part of phase 9, [plugins.md](plugins.md).
+Studied before building, then path B built. Part of phase 9, [plugins.md](plugins.md).
 
 ## Goal
 
@@ -89,6 +89,21 @@ The build step uses Binaryen, which the compiler already brings: it removes the 
 ## Recommendation
 
 Build B: an SDK in AssemblyScript, `sdks/assemblyscript`, whose types are generated from the JSON Schema of the contract, a build step that runs only the compiler of the project from npm and Binaryen, and the harness taught to load a module already built, so that the same battery and the same tests reach it. Leave A for the maintainer: it needs a binary from GitHub to build and at least the five relaxations above to load, and the first of them weakens two rules the host keeps on purpose.
+
+## What was built
+
+`sdks/assemblyscript`, as recommended; how to use it is "Writing it in TypeScript" in [../plugins.md](../plugins.md).
+
+- **The SDK.** The same surface as `sdks/plugin`: the manifest, the indicator, the panel and its blocks, commands, `get` and `post` with the headers of an answer, files, folders the user chose, the clock, settings and `text.line`, and a parser of JSON. Its types are generated from `crates/protocol/generated/plugin.json` by `bun run generate`, so a change of the contract, a new block or a new field, reaches them at the next generate; a kind of value the generator does not know stops it with an error, instead of a type written wrong.
+- **The build.** `blossom-assemblyscript` compiles a plugin, moves the start function into the first call of each export and refuses any import the host does not give. It uses only the compiler of the project and Binaryen, both from npm; nothing is installed globally and no binary is downloaded.
+- **Memory.** Each answer of the host is copied into memory the SDK frees right after parsing, and its block in the memory of the kernel is freed at once, as `sdks/plugin` does. `sdks/assemblyscript/fixtures/memory` reads a file of 1 MiB twelve times in one call: freed, it answers; without the two frees it runs out, which was checked by removing them.
+- **The harness** loads a module a Bun package already built, named under `blossom.module` of its `package.json`, and runs the battery from the command line, `cargo run --package blossom-harness --bin conform -- <package>`, for a plugin with no crate. The battery itself is the same.
+- **Parity.** `plugins/status` and `plugins/manifest` are written again in `sdks/assemblyscript/examples`. `sdks/assemblyscript/parity` loads each pair through the real host with the same home folder and the same recorded answers and checks that every question gets the same answer and every request is the same: the fixtures of the tests of both plugins, every scenario of those tests, and hostile input of its own, pages broken, huge, nested deep, with escapes, surrogates and text that reorders. Both examples and the template pass the battery.
+- **Starting one.** `bun run plugin <name> assemblyscript` copies `sdks/assemblyscript/template`.
+
+Measured on the examples, through a release build of the host and on a loaded laptop, the full table being in the guide: a module is about a seventh of the size of the same plugin in Rust, 38 to 42 KB against 284 to 305 KB, and is described ten times sooner, 40 to 59 ms against 646 to 781 ms, since there is less code to compile; a call does about twice the work, 26 million units of fuel against 12 million to read a file of 1 MiB, and a little more time, 35 to 74 µs against 24 to 43 µs for an indicator.
+
+**Where they differ.** The parser of the SDK reads a key written twice as its last value and reads an object only from `{…}`, where `serde_json` refuses the first and reads a struct from an array as well; the parity tests leave those two cases out. Text that is not valid UTF-16 in AssemblyScript, a lone surrogate, is written as U+FFFD. A call of a plugin in AssemblyScript reaches the limits of a call sooner on large input.
 
 ## Out of scope
 

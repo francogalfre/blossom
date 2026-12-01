@@ -120,4 +120,4 @@ Read [architecture/protocol.md](architecture/protocol.md) and start from `adapte
 
 ## Writing a plugin
 
-Start with `bun run plugin <name>` and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there.
+Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there.

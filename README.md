@@ -48,7 +48,7 @@ Any other agent needs an adapter. [documentation/architecture/protocol.md](docum
 
 ## Writing a plugin
 
-A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, or a module in any language that Extism supports. `bun run plugin <name>` starts one in `plugins/<name>` from `sdks/template`. The guide, from that command to a module installed from settings, is [documentation/plugins.md](documentation/plugins.md); the contract, the limits and the permissions are in [documentation/architecture/plugins.md](documentation/architecture/plugins.md), and `sdks/harness` tests a plugin through the real host. `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
+A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, a package in AssemblyScript, the syntax of TypeScript compiled to WebAssembly, with `sdks/assemblyscript`, or a module in any language that Extism supports. `bun run plugin <name>` starts one in `plugins/<name>` from `sdks/template`, and `bun run plugin <name> assemblyscript` from `sdks/assemblyscript/template`. The guide, from that command to a module installed from settings, is [documentation/plugins.md](documentation/plugins.md); the contract, the limits and the permissions are in [documentation/architecture/plugins.md](documentation/architecture/plugins.md), and `sdks/harness` tests a plugin through the real host. `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
 
 ## Commands
 
@@ -59,7 +59,7 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `bun run lint` | Linters, unused-code checks and the naming check |
 | `bun run format` | Formats Rust, TypeScript and Swift |
 | `bun run test` | Rust, Swift and adapter tests |
-| `bun run plugin <name>` | Starts a plugin in `plugins/<name>` from the template |
+| `bun run plugin <name>` | Starts a plugin in `plugins/<name>` from the template; add `assemblyscript` to write it in AssemblyScript |
 
 ## Layout
 

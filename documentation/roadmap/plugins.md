@@ -172,7 +172,8 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 ### Plugins in TypeScript
 
 - Layers: plugin SDK, harness.
-- Studied, not built: what a plugin written in TypeScript needs from the host, measured for JavaScript run by an interpreter, for AssemblyScript and for other compilers, with the relaxations the first would need. See [typescript.md](typescript.md).
+- Studied: what a plugin written in TypeScript needs from the host, measured for JavaScript run by an interpreter, for AssemblyScript and for other compilers, with the relaxations the first would need. See [typescript.md](typescript.md).
+- Built: `sdks/assemblyscript`, its template for `bun run plugin <name> assemblyscript`, `plugins/status` and `plugins/manifest` written again in it and compared with their Rust through the host, and the harness loading a module built by Bun and running the battery as the binary `conform`. Not tried by hand.
 
 ## Open questions
 
