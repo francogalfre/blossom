@@ -1,6 +1,6 @@
 # Claude Code sends the folder, its tool calls and its subagents, and no output
 
-**Status:** accepted. Decided while the owner was away; his to confirm. It answers decisions 1 and 5 of [../roadmap/detail.md](../roadmap/detail.md) with the option that changes least.
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions). It answers decisions 1 and 5 of [../roadmap/detail.md](../roadmap/detail.md) with the option that changes least.
 
 ## Context
 

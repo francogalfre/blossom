@@ -45,7 +45,7 @@ The two colors of the tile always come from the manifest. The catalog holds shap
 
 The logos Blossom ships. A name is one lowercase word and never changes once published, because adapters refer to it.
 
-Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, unless the Source column names another origin. Simple Icons releases its collection under CC0; one shape, Jenkins, carries a license of its own and every mark stays a trademark of its owner, as [../trademarks.md](../trademarks.md) says. They are in `apps/macos/resources/logos/catalog.json`, one entry per name. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
+Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, unless the Source column names another origin. Simple Icons releases its collection under CC0; one shape, Jenkins, carries a license of its own and every mark stays a trademark of its holder, as [../trademarks.md](../trademarks.md) says. They are in `apps/macos/resources/logos/catalog.json`, one entry per name. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
 
 ### Agents
 
@@ -85,7 +85,7 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 
 ### Held back
 
-The owner approved these too, and Simple Icons carries each of them. Their owners ask for permission before their marks are used, so they are not in the catalog until he settles each one: [../trademarks.md](../trademarks.md) quotes the terms. Until then the tile of such a product shows initials. A row moves back to its table above when its logo returns to the catalog.
+The maintainer approved these too, and Simple Icons carries each of them. Their trademark holders ask for permission before their marks are used, so they are not in the catalog until the maintainer settles each one: [../trademarks.md](../trademarks.md) quotes the terms. Until then the tile of such a product shows initials. A row moves back to its table above when its logo returns to the catalog.
 
 | Name | Product | Source | Suggested background |
 |---|---|---|---|
@@ -101,9 +101,9 @@ The owner approved these too, and Simple Icons carries each of them. Their owner
 
 ### Wanted, without a source
 
-These products matter, and Simple Icons does not carry their mark at the pinned version. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
+These products matter, and Simple Icons does not carry their mark at the pinned version. Until the maintainer settles each one, its adapter sends the logo itself or the tile shows initials.
 
-Codex was in this table. The owner decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. Those assets hold the logo of OpenAI and no mark of Codex alone, so `codex` is the logo of OpenAI. Its outline is unaltered; it is scaled to fill the box like every other shape, without the margin of the official file, and drawn in the foreground color its adapter declares. OpenAI's terms say not to add colors to its logo, so only black or white respects them; [../trademarks.md](../trademarks.md) quotes them. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
+Codex is not in this table. The maintainer decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. Those assets hold the logo of OpenAI and no mark of Codex alone, so `codex` is the logo of OpenAI. Its outline is unaltered; it is scaled to fill the box like every other shape, without the margin of the official file, and drawn in the foreground color its adapter declares. OpenAI's terms say not to add colors to its logo, so only black or white respects them; [../trademarks.md](../trademarks.md) quotes them. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
 
 | Product | Note |
 |---|---|
@@ -120,4 +120,4 @@ Codex was in this table. The owner decided Blossom ships its logo: the shape is 
 
 ## Trademarks
 
-Every logo belongs to its owner. Blossom shows it only to identify that owner's product, next to that product's sessions. It implies no endorsement, and the notice that ships with the app says so. The notice, and the source and license on record of every logo, are in [../trademarks.md](../trademarks.md).
+Every logo belongs to its trademark holder. Blossom shows it only to identify that holder's product, next to that product's sessions. It implies no endorsement, and the notice that ships with the app says so. The notice, and the source and license on record of every logo, are in [../trademarks.md](../trademarks.md).

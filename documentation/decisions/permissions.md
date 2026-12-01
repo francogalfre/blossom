@@ -4,7 +4,7 @@
 
 ## Context
 
-[plugins.md](plugins.md) starts a plugin with nothing: no network, no files, no clipboard, and says each capability is a host function added on purpose. [contributions.md](contributions.md) says the user grants each one, per plugin. A plugin worth installing often needs to read one file or ask one server, and a plugin is code somebody else wrote. The owner delegated these choices while he was away; each is the most conservative option and they are listed for him in [../roadmap/README.md](../roadmap/README.md).
+[plugins.md](plugins.md) starts a plugin with nothing: no network, no files, no clipboard, and says each capability is a host function added on purpose. [contributions.md](contributions.md) says the user grants each one, per plugin. A plugin worth installing often needs to read one file or ask one server, and a plugin is code somebody else wrote. Each choice below is the most conservative option. They are provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Decision
 
@@ -30,7 +30,7 @@ A manifest asks for a capability with its scope: the hosts it wants to reach, th
 - `ureq` is a new direct dependency of the infrastructure crate, and brings rustls, ring and the bundled roots of `webpki-roots`. Blossom trusts the certificate authorities it ships, not the keychain of the Mac, so a certificate a company installs is not trusted for a plugin.
 - Between checking a path and opening it, another process of the user could swap a folder for a link. Such a process can already read the file itself.
 - Rejected: one switch per plugin, "allow everything it asks", which grants what a later version adds.
-- Rejected: wildcards for hosts, which grant names nobody has seen.
+- Rejected: wildcards for hosts, which grant names the user has not seen.
 - Rejected: WASI for files, which also hands a module clocks, random numbers and an environment.
 - Rejected: writing files and other HTTP methods, until a plugin that needs them exists.
 - Rejected: checking the grant inside one function that is always linked, where one mistake in the check opens everything.
