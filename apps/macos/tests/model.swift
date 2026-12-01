@@ -163,16 +163,24 @@ struct NotchModelTests {
 
   @Test func aDismissalDuringThePauseSendsNothing() {
     var sent: [Intent] = []
-    let model = model(canAnswer: false, send: { sent.append($0) })
+    var asked: [String] = []
+    let model = model(
+      answers: { subject in
+        asked.append(subject)
+        return false
+      },
+      send: { sent.append($0) }
+    )
     let detail = SessionDetail(
       agent: Self.tile,
-      row: Self.row("first", isSelected: false),
+      row: Self.row("second", isSelected: false),
       canBeDismissed: true
     )
 
     model.dismiss(detail)
 
     #expect(sent.isEmpty)
+    #expect(asked == ["second"])
   }
 
   @Test func theRestingPointerTheRowsAndTheSelectionAreSentAsIntents() {
@@ -273,10 +281,39 @@ struct NotchModelTests {
     let model = model(canAnswer: false, send: { sent.append($0) })
 
     model.pointerEngaged()
-    model.showNextRequest()
+    model.showNextRequest(after: request)
     model.putOff()
 
     #expect(sent == [.engagePointer, .showNextRequest, .putOffRequest])
+  }
+
+  @Test func theNextRequestIsShownOnlyWhileTheKeysAreArmedForTheShownOne() {
+    var sent: [Intent] = []
+    var asked: [String] = []
+    let model = model(
+      isArmed: { subject in
+        asked.append(subject)
+        return false
+      },
+      send: { sent.append($0) }
+    )
+
+    model.showNextRequest(after: request)
+
+    #expect(sent.isEmpty)
+    #expect(asked == ["first"])
+  }
+
+  @Test func anAnswerAsksWithTheRequestItAnswers() {
+    var asked: [String] = []
+    let model = model(answers: { subject in
+      asked.append(subject)
+      return false
+    })
+
+    model.answer(request, with: allow)
+
+    #expect(asked == ["first"])
   }
 
   @Test func anAnswerSendsTheOptionWhileAnswersAreNotPaused() {
@@ -351,6 +388,8 @@ struct NotchModelTests {
 
   private func model(
     canAnswer: Bool = true,
+    isArmed: @escaping (String) -> Bool = { _ in true },
+    answers: ((String) -> Bool)? = nil,
     send: @escaping (Intent) -> Void = { _ in },
     report: @escaping (Signal) -> Void = { _ in },
     play: @escaping (Cue) -> Void = { _ in },
@@ -358,7 +397,8 @@ struct NotchModelTests {
     terminate: @escaping () -> Void = {}
   ) -> NotchModel {
     NotchModel(
-      canAnswer: { _ in canAnswer },
+      isArmed: isArmed,
+      canAnswer: answers ?? { _ in canAnswer },
       send: send,
       report: report,
       play: play,
