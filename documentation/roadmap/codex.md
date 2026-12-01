@@ -1,4 +1,4 @@
-# Codex adapter
+# Phase 13: Codex adapter
 
 ## Goal
 
