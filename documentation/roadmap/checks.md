@@ -82,6 +82,12 @@ The command bar lends the keyboard the same way, so closing the bar should give 
 
 With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion` opens the request panel with its options and keycaps while the terminal shows it too; `2` after half a second answers it there, and a question answered in the terminal leaves the panel.
 
+**Which adapter asks.** With dev, then with the mock twice:
+
+1. With dev, the permission of Borealis says "From adapter 1 in Agents settings, “Mock”" under its header, with no chip, and VoiceOver, when on, says "Borealis needs permission. From adapter 1 in Agents settings, “Mock”. Run the test suite".
+2. Quit. Write `adapters/mock/twice.json` with the two adapters `{ "command": "bun", "arguments": ["run", "source/main.ts"] }` and `{ "command": "bun", "arguments": ["source/main.ts"] }`, and start the app with `BLOSSOM_CONFIGURATION=adapters/mock/twice.json`. Both mocks announce the same agents: every request carries the "Look-alike" chip and says "adapter 1" or "adapter 2", the order of the rows in the Agents pane of settings.
+3. Delete `adapters/mock/twice.json` afterwards.
+
 ### 2. Claude Code
 
 **The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), fifteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, and a question answered from the notch. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.

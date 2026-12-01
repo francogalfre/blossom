@@ -31,6 +31,7 @@ Below the list, under a hairline, one neutral chip per plugin: the label in seco
 Opens by itself when a request arrives, showing the request that arrived: after another was put off with later the caption reads "Request 2 of 2" and `Tab` reaches the one put off. It never takes keyboard focus by itself. Caption: "Request 1 of N".
 
 1. **Header:** the agent's tile at 28, "<agent> needs permission" at title size, and a "Needs you" state chip at the trailing edge.
+   - **Source:** under the title, aligned with it and 2 below the header, the adapter the request comes from at caption size in secondary: "From adapter <n> in Agents settings, “<adapter>”", where `n` is the place of its row in the Agents pane, counted from the top, and the name is the one its manifest gives, in quotes. When the agent is a look-alike, see [../product/glossary.md](../product/glossary.md), a "Look-alike" chip in the failed color comes first and the line starts with "An agent of another adapter looks the same.". The line wraps. A request whose adapter the core cannot name is a look-alike, with "From an adapter Blossom cannot name".
 2. **What it wants:** the agent's description in a code block, at the request code size.
 3. **Answers:** one button per option the agent offered, each 32 tall with its keycap. "Allow once" is the primary button. Up to three options share one row when their whole labels fit. More than three, or three that do not fit, take two rows, 6 apart: the options that allow above, the options that reject below, so the four options of the table are two rows of two. The buttons of a row share its width, and no label of the table is truncated: three of them that do not fit one row, such as "Allow once", "Always allow" and "Always reject", take the second row.
 
@@ -57,7 +58,7 @@ Later closes the panel and leaves the request pending; the badge stays amber and
 
 The same panel, frame, caption, waiting strip, footer and motion as a permission. Drawn after the "Question" view of the teaser, with the values the request panel already has; see [../roadmap/questions.md](../roadmap/questions.md).
 
-1. **Header:** the agent's tile at 28, aligned with the top of the text; "<agent> asks" at caption size in secondary; under it the question at title size, wrapping; and the "Needs you" chip at the trailing edge.
+1. **Header:** the agent's tile at 28, aligned with the top of the text; "<agent> asks" at caption size in secondary; under it the question at title size, wrapping; and the "Needs you" chip at the trailing edge. The source line of a permission follows it, the same.
 2. **Options:** one row per option, the full width of the panel, 6 apart: raised fill, hairline border, radius 6, 8 horizontal and 6 vertical padding, at least 32 tall. The name at body size, medium, on two lines at most, and the keycap of its number at the trailing edge: `1` to `4`. No row is primary and none is selected.
 
 There is no code block. With Reduce Motion and without it, the content changes as it does for a permission.

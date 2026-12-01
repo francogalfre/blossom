@@ -767,7 +767,7 @@ mod tests {
     use super::*;
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen, Shortcut};
-    use crate::state::{Cue, Ear, PendingRequest, ToastKind};
+    use crate::state::{Cue, Ear, PendingRequest, RequestSource, ToastKind};
 
     #[test]
     fn a_started_session_puts_its_agent_in_the_ear() {
@@ -1127,6 +1127,11 @@ mod tests {
                 identifier: RequestIdentifier("tests".to_owned()),
                 session_identifier: SessionIdentifier("second".to_owned()),
                 agent: agent("borealis"),
+                source: RequestSource {
+                    adapter_name: None,
+                    position: None,
+                    is_lookalike: true,
+                },
                 kind: RequestKind::Permission(PermissionRequest {
                     description: "run the tests".to_owned(),
                     options: vec![allow_option()],

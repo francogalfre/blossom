@@ -64,7 +64,7 @@ An addition does not change the version. The status `requires_action`, `session/
 }
 ```
 
-One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state. The `displayName` of the manifest and of each agent is treated as a line, like a title, and cut to 40; one that is then blank makes the manifest unusable, like a color that is not one.
+One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state. The `displayName` of the manifest and of each agent is treated as a line, like a title, and cut to 40; one that is then blank makes the manifest unusable, like a color that is not one. The request panel names the adapter by its `displayName` under the header of each request, and marks an agent whose name, logo or colors look like those of an agent of another adapter; see "Which adapter asks" in [../product/notch.md](../product/notch.md).
 
 The adapter of a CI/CD service announces the service in `agents`, with the same fields, and reports its runs as sessions of it. The host treats an agent and a service the same way; what makes a session a run is that it carries stages, see `stages_update` below. Why there is one list and not two is in [../decisions/services.md](../decisions/services.md).
 

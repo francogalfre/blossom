@@ -26,6 +26,7 @@ struct NotchModelTests {
   private let request = PendingRequest(
     identifier: "first",
     agent: NotchModelTests.tile,
+    source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
     description: "bun run test",
     kind: .permission(options: [])
   )

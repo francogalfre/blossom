@@ -21,7 +21,8 @@ use crate::preferences::PreferenceChange;
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{
-    IntroductionStep, NotchState, PanelForm, PendingRequest, ToastIdentifier, ToastKind,
+    IntroductionStep, NotchState, PanelForm, PendingRequest, RequestSource, ToastIdentifier,
+    ToastKind,
 };
 
 #[test]
@@ -1854,6 +1855,11 @@ fn pending(identifier: &str, session_identifier: &str, agent_identifier: &str) -
         identifier: RequestIdentifier(identifier.to_owned()),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         agent: agent(agent_identifier),
+        source: RequestSource {
+            adapter_name: None,
+            position: None,
+            is_lookalike: true,
+        },
         kind: RequestKind::Permission(PermissionRequest {
             description: "run the tests".to_owned(),
             options: vec![allow_option()],

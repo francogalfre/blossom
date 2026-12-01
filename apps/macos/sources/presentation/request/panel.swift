@@ -12,7 +12,10 @@ struct RequestPanelView: View {
 
     VStack(spacing: 0) {
       VStack(spacing: ThemeSpacing.panelBlock) {
-        RequestHeaderView(request: request)
+        VStack(spacing: ThemeSpacing.rowLine) {
+          RequestHeaderView(request: request)
+          RequestSourceView(source: request.source)
+        }
         switch request.kind {
         case .permission(let options):
           CodeView(
@@ -43,7 +46,14 @@ struct RequestPanelView: View {
       .crossFading(at: nextAgent != nil, with: transition, reduceMotion: reduceMotion)
     }
     .onAppear {
-      SpokenAnnouncement.post(RequestHeaderView.title(of: request), request.description)
+      SpokenAnnouncement.post(Self.heading(of: request), request.description)
     }
+  }
+
+  static func heading(of request: PendingRequest) -> String {
+    SpokenAnnouncement.sentence(
+      RequestHeaderView.title(of: request),
+      RequestSourceView.sentence(of: request.source)
+    )
   }
 }

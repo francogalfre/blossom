@@ -234,6 +234,9 @@
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "An agent of another adapter looks the same" : {
+      "extractionState" : "manual"
+    },
     "Another app uses that shortcut. Record another one." : {
       "extractionState" : "manual"
     },
@@ -375,6 +378,12 @@
     "Find my agents" : {
       "extractionState" : "manual"
     },
+    "From adapter %lld in Agents settings, “%@”" : {
+      "extractionState" : "manual"
+    },
+    "From an adapter Blossom cannot name" : {
+      "extractionState" : "manual"
+    },
     "General" : {
       "extractionState" : "manual"
     },
@@ -472,6 +481,9 @@
       "extractionState" : "manual"
     },
     "Loading" : {
+      "extractionState" : "manual"
+    },
+    "Look-alike" : {
       "extractionState" : "manual"
     },
     "macOS already uses that shortcut. Record another one." : {
