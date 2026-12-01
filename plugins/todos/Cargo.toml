@@ -1,0 +1,19 @@
+[package]
+name = "blossom-todos"
+description = "Blossom plugin: the TODO and FIXME marks of a folder the user chose."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
+
+[dev-dependencies]
+blossom-harness.workspace = true

@@ -10,6 +10,7 @@ use blossom_application::ports::PluginHost;
 use super::ExtismPluginHost;
 use super::fixture::{self, Export, Reports, TemporaryFolder, listening, named};
 use super::sandbox::Sandbox;
+use super::surroundings::Surroundings;
 
 const DESCRIBED: &str = r#"{"contractVersion":1,"displayName":"Fixture","contributions":{"indicator":true,"panel":true}}"#;
 const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
@@ -272,7 +273,8 @@ fn a_command_gets_its_identifier_and_may_answer_with_nothing_or_a_panel() {
 #[test]
 fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
     let trapping = fixture::exporting(&[("indicator", Export::Trapping)]);
-    let mut sandbox = Sandbox::open(trapping, &Access::default(), None).unwrap();
+    let mut sandbox =
+        Sandbox::open(trapping, &Access::default(), &Surroundings::default()).unwrap();
 
     for question in [Question::Indicator, Question::Panel] {
         let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
@@ -335,7 +337,7 @@ fn asked(
 
 fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, PluginFailure> {
     let module = fixture::exporting(&[(export, Export::Answering(answer))]);
-    Sandbox::open(module, &Access::default(), None)?.ask(question)
+    Sandbox::open(module, &Access::default(), &Surroundings::default())?.ask(question)
 }
 
 fn command(identifier: &str) -> Question {

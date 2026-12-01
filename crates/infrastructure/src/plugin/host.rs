@@ -1,19 +1,22 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 use blossom_application::plugin::{Access, PluginFailure, PluginIdentifier, PluginTask, Question};
 use blossom_application::ports::{EventSink, PluginHost};
 
 use super::folder::PluginFolder;
+use super::internet::Internet;
 use super::loader;
+use super::network::Network;
+use super::surroundings::Surroundings;
 use super::worker::{Worker, answered};
 
 pub struct ExtismPluginHost {
     folder: PluginFolder,
-    home: Option<PathBuf>,
+    surroundings: Surroundings,
     sink: Mutex<Option<EventSink>>,
     installs: Mutex<Option<Sender<PathBuf>>>,
     workers: Mutex<BTreeMap<PluginIdentifier, Worker>>,
@@ -21,9 +24,13 @@ pub struct ExtismPluginHost {
 
 impl ExtismPluginHost {
     pub fn new(folder: PathBuf, home: Option<PathBuf>) -> Self {
+        Self::reaching(folder, home, Arc::new(Internet))
+    }
+
+    pub fn reaching(folder: PathBuf, home: Option<PathBuf>, network: Arc<dyn Network>) -> Self {
         Self {
             folder: PluginFolder::new(folder),
-            home,
+            surroundings: Surroundings { home, network },
             sink: Mutex::new(None),
             installs: Mutex::new(None),
             workers: Mutex::new(BTreeMap::new()),
@@ -52,7 +59,12 @@ impl ExtismPluginHost {
         let refused = workers
             .entry(identifier.clone())
             .or_insert_with(|| {
-                Worker::start(identifier.clone(), generation, module, self.home.clone())
+                Worker::start(
+                    identifier.clone(),
+                    generation,
+                    module,
+                    self.surroundings.clone(),
+                )
             })
             .ask(question, access, sink.clone());
         drop(workers);

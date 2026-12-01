@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
-use blossom_protocol::plugin::{HostReply, NetworkRequest, NetworkResponse, Refusal};
-use extism_pdk::{Json, host_fn};
+use blossom_protocol::plugin::{NetworkRequest, NetworkResponse, Refusal};
 
-use crate::reply::settled;
+use crate::reply::asked;
 
-#[host_fn]
-extern "ExtismHost" {
-    fn fetch(request: Json<NetworkRequest>) -> Json<HostReply<NetworkResponse>>;
+#[link(wasm_import_module = "extism:host/user")]
+unsafe extern "C" {
+    #[link_name = "fetch"]
+    fn fetch_function(request: u64) -> u64;
 }
 
 pub fn get(url: &str, headers: BTreeMap<String, String>) -> Result<NetworkResponse, Refusal> {
@@ -15,5 +15,5 @@ pub fn get(url: &str, headers: BTreeMap<String, String>) -> Result<NetworkRespon
         url: url.to_owned(),
         headers,
     };
-    settled(unsafe { fetch(Json(request)) })
+    asked(fetch_function, request)
 }

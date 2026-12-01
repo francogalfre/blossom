@@ -113,3 +113,7 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 ## Writing an adapter
 
 Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`.
+
+## Writing a plugin
+
+Follow [plugins.md](plugins.md), and start from `plugins/status`.
