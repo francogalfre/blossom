@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/branch",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-branch --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-branch --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-branch --tests -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-branch",
+    "test": "cargo test --package blossom-branch"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}

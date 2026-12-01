@@ -13,6 +13,7 @@ use blossom_application::ports::EventSink;
 
 use super::module;
 use super::sandbox::Sandbox;
+use super::surroundings::Surroundings;
 
 const WAITING_QUESTIONS: usize = 8;
 const ABANDONED: &str = "the runtime gave up on the module";
@@ -38,7 +39,7 @@ struct Serving {
     identifier: PluginIdentifier,
     generation: u64,
     module: PathBuf,
-    home: Option<PathBuf>,
+    surroundings: Surroundings,
     is_thrown_away: Arc<AtomicBool>,
 }
 
@@ -47,7 +48,7 @@ impl Worker {
         identifier: PluginIdentifier,
         generation: u64,
         module: PathBuf,
-        home: Option<PathBuf>,
+        surroundings: Surroundings,
     ) -> Self {
         let (questions, waiting) = mpsc::sync_channel(WAITING_QUESTIONS);
         let is_thrown_away = Arc::new(AtomicBool::new(false));
@@ -55,7 +56,7 @@ impl Worker {
             identifier,
             generation,
             module,
-            home,
+            surroundings,
             is_thrown_away: Arc::clone(&is_thrown_away),
         };
         thread::spawn(move || serving.serve(&waiting));
@@ -116,7 +117,7 @@ impl Serving {
                 return;
             }
             let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
-                answer(&mut linked, &self.module, self.home.as_deref(), &asked)
+                answer(&mut linked, &self.module, &self.surroundings, &asked)
             }));
             let outcome =
                 attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
@@ -137,13 +138,13 @@ impl Serving {
 fn answer(
     linked: &mut Option<Linked>,
     module: &Path,
-    home: Option<&Path>,
+    surroundings: &Surroundings,
     asked: &Asked,
 ) -> Result<Answer, PluginFailure> {
     let linked = match linked {
         Some(linked) if linked.access == asked.access => linked,
         _ => linked.insert(Linked {
-            sandbox: Sandbox::open(module::read(module)?, &asked.access, home)?,
+            sandbox: Sandbox::open(module::read(module)?, &asked.access, surroundings)?,
             access: asked.access.clone(),
         }),
     };

@@ -206,6 +206,41 @@ fn the_host_answers_a_function_or_refuses_it_with_a_reason() {
 }
 
 #[test]
+fn a_folder_is_listed_as_entries_with_their_kind_size_and_time() {
+    let listed: HostReply<FolderContent> = serde_json::from_value(json!({
+        "answered": {
+            "entries": [
+                { "name": "notes.md", "kind": "file", "size": 12, "modifiedSeconds": 1700000000 },
+                { "name": ".git", "kind": "folder", "size": 0, "modifiedSeconds": 0 },
+                { "name": "link", "kind": "other", "size": 0, "modifiedSeconds": 0 }
+            ]
+        }
+    }))
+    .unwrap();
+
+    let HostReply::Answered(FolderContent { entries }) = listed else {
+        panic!("the listing was not answered");
+    };
+    assert_eq!(
+        entries
+            .iter()
+            .map(|entry| (entry.name.as_str(), entry.kind))
+            .collect::<Vec<_>>(),
+        [
+            ("notes.md", EntryKind::File),
+            (".git", EntryKind::Folder),
+            ("link", EntryKind::Other),
+        ]
+    );
+    assert_eq!(
+        (entries[0].size, entries[0].modified_seconds),
+        (12, 1_700_000_000)
+    );
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    assert!(schema["hostFunctions"]["list"]["output"].is_object());
+}
+
+#[test]
 fn the_version_of_a_manifest_is_read_without_the_rest() {
     let later = json!({ "contractVersion": 2, "name": "Later", "contributions": 7 });
 

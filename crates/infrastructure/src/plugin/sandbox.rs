@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use blossom_application::plugin::{
     Access, Answer, PluginDescription, PluginFailure, Question, TIME_LIMIT,
 };
@@ -9,6 +7,7 @@ use wasmtime::Config;
 
 use super::inspection;
 use super::linking;
+use super::surroundings::Surroundings;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::translation;
 
@@ -34,14 +33,14 @@ impl Sandbox {
     pub(super) fn open(
         module: Vec<u8>,
         access: &Access,
-        home: Option<&Path>,
+        surroundings: &Surroundings,
     ) -> Result<Self, PluginFailure> {
         inspection::inspect(&module)?;
         let manifest = Manifest::new([Wasm::data(module)])
             .with_memory_max(MAXIMUM_MEMORY_PAGES)
             .with_timeout(TIME_LIMIT);
         PluginBuilder::new(manifest)
-            .with_functions(linking::functions(access, home))
+            .with_functions(linking::functions(access, surroundings))
             .with_wasmtime_config(compiling_one_function_at_a_time())
             .with_cache_disabled()
             .with_fuel_limit(FUEL_LIMIT)
@@ -89,7 +88,7 @@ impl Sandbox {
 }
 
 pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
-    Sandbox::open(module, &Access::default(), None)?.describe()
+    Sandbox::open(module, &Access::default(), &Surroundings::default())?.describe()
 }
 
 fn compiling_one_function_at_a_time() -> Config {
