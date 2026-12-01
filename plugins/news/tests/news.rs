@@ -270,6 +270,7 @@ fn slowed(
             NetworkResponse {
                 status: *status,
                 body: (*body).to_owned(),
+                headers: Default::default(),
             },
         )
     }));
@@ -297,6 +298,9 @@ fn granted() -> Access {
     Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::new(),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

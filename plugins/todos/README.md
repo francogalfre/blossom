@@ -4,21 +4,14 @@ A Blossom plugin that counts the `TODO` and `FIXME` marks in a folder you choose
 
 | Contribution | What it shows |
 |---|---|
-| Indicator | `Todos` and how many marks it found, with `+` when it stopped at one of its limits; or why it cannot look: `Not granted`, `No folder`, `Too many files`, `Unreadable` |
+| Indicator | `Todos` and how many marks it found, with `+` when it stopped at one of its limits; or why it cannot look: `Choose a folder`, `No folder` when the folder chosen is gone, `Too many files`, `Unreadable` |
 | Panel | How many marks in how many text files, and the first 20 marks, the files of a folder before its subfolders, each with its file, its line and the text of that line |
 
 It has no command: the panel looks again each time it opens, and the indicator each time peek asks for it.
 
 ## What it reads
 
-It asks to read files under one path, `~/.config/blossom/todos`, and nothing else. A plugin cannot pick a folder, so you choose it by putting a link there:
-
-```sh
-mkdir -p ~/.config/blossom
-ln -s ~/code/my-project ~/.config/blossom/todos
-```
-
-Then turn on its files in the Plugins pane of settings. Blossom follows the link, and the plugin can list and read only inside the folder it leads to.
+It asks for one folder you choose, `Folder`, and nothing else. In the Plugins pane of settings, press "Choose…" under Todos and pick the folder: that choice is the grant, and until you make it the chip says `Choose a folder`. Blossom keeps the folder the path you picked leads to, inside your home folder, and the plugin can list and read only inside it. "Forget" takes it back.
 
 It lists that folder and the folders under it, and reads the text files it finds. A mark is the word `TODO` or `FIXME` in capitals, not part of a longer word; a line counts once.
 

@@ -1,13 +1,14 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use blossom_application::plugin::Access;
 use blossom_protocol::plugin::{
-    FileContent, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
+    FileContent, FolderContent, HostReply, Moment, NetworkRequest, NetworkResponse, Refusal,
+    SettingValues,
 };
 use extism::convert::Json;
-use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val};
+use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val, ValType};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -18,34 +19,43 @@ use super::{files, network};
 const FETCH_FUNCTION: &str = "fetch";
 const READ_FUNCTION: &str = "read";
 const LIST_FUNCTION: &str = "list";
+const NOW_FUNCTION: &str = "now";
+const SETTINGS_FUNCTION: &str = "settings";
 
 struct Fetching {
     hosts: BTreeSet<String>,
+    sends: BTreeSet<String>,
     network: Arc<dyn Network>,
 }
 
 struct Reach {
-    paths: BTreeSet<String>,
+    access: Access,
     home: Option<PathBuf>,
 }
 
-type Visit<Request, Answer> =
-    fn(&Request, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
+pub(super) type CallTime = Arc<Mutex<Result<Moment, Refusal>>>;
 
-pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 3] {
+type Visit<Request, Answer> = fn(&Request, &Access, Option<&Path>) -> Result<Answer, Refusal>;
+
+pub(super) fn functions(
+    access: &Access,
+    surroundings: &Surroundings,
+    call_time: &CallTime,
+) -> [Function; 5] {
     let fetch = if access.hosts.is_empty() {
         refusing::<NetworkResponse>(FETCH_FUNCTION)
     } else {
         fetching(Fetching {
             hosts: access.hosts.clone(),
+            sends: access.sends.clone(),
             network: Arc::clone(&surroundings.network),
         })
     };
     let reach = || Reach {
-        paths: access.paths.clone(),
+        access: access.clone(),
         home: surroundings.home.clone(),
     };
-    let (read, list) = if access.paths.is_empty() {
+    let (read, list) = if access.paths.is_empty() && access.folders.is_empty() {
         (
             refusing::<FileContent>(READ_FUNCTION),
             refusing::<FolderContent>(LIST_FUNCTION),
@@ -56,7 +66,38 @@ pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Functi
             visiting(LIST_FUNCTION, reach(), files::list),
         )
     };
-    [fetch, read, list]
+    let values = SettingValues {
+        values: access
+            .settings
+            .iter()
+            .map(|(key, value)| (key.0.clone(), value.clone()))
+            .collect(),
+    };
+    [
+        fetch,
+        read,
+        list,
+        telling(Arc::clone(call_time)),
+        settling(values),
+    ]
+}
+
+fn settling(values: SettingValues) -> Function {
+    let no_inputs: [ValType; 0] = [];
+    Function::new(
+        SETTINGS_FUNCTION,
+        no_inputs,
+        [PTR],
+        UserData::new(values),
+        |plugin, _, outputs, values| {
+            let values = values.get()?;
+            let values = values
+                .lock()
+                .map_err(|_| Error::msg("the settings are gone"))?
+                .clone();
+            reply(plugin, outputs, &HostReply::Answered(values))
+        },
+    )
 }
 
 fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
@@ -88,8 +129,32 @@ fn fetching(fetching: Fetching) -> Function {
                 .lock()
                 .map_err(|_| Error::msg("the hosts are gone"))?;
             let time_left = plugin.time_remaining();
-            let fetched = network::get(&request, &fetching.hosts, time_left, &*fetching.network);
+            let fetched = network::fetch(
+                &request,
+                &fetching.hosts,
+                &fetching.sends,
+                time_left,
+                &*fetching.network,
+            );
             reply(plugin, outputs, &settled(fetched))
+        },
+    )
+}
+
+fn telling(call_time: CallTime) -> Function {
+    let no_inputs: [ValType; 0] = [];
+    Function::new(
+        NOW_FUNCTION,
+        no_inputs,
+        [PTR],
+        UserData::new(call_time),
+        |plugin, _, outputs, call_time| {
+            let call_time = call_time.get()?;
+            let call_time = call_time
+                .lock()
+                .map_err(|_| Error::msg("the time is gone"))?;
+            let told = *call_time.lock().unwrap_or_else(PoisonError::into_inner);
+            reply(plugin, outputs, &settled(told))
         },
     )
 }
@@ -108,7 +173,7 @@ fn visiting<Request: DeserializeOwned + 'static, Answer: Serialize + 'static>(
             let Json(request): Json<Request> = plugin.memory_get_val(&inputs[0])?;
             let reach = reach.get()?;
             let reach = reach.lock().map_err(|_| Error::msg("the paths are gone"))?;
-            let visited = visit(&request, &reach.paths, reach.home.as_deref());
+            let visited = visit(&request, &reach.access, reach.home.as_deref());
             reply(plugin, outputs, &settled(visited))
         },
     )

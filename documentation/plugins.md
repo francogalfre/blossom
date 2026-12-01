@@ -129,9 +129,11 @@ fn describe(&self) -> PluginManifest {
                     "status.claude.com".to_owned(),
                     "status.openai.com".to_owned(),
                 ],
+                sends: Vec::new(),
             }),
             files: None,
         },
+        settings: Vec::new(),
     }
 }
 ```
@@ -142,7 +144,7 @@ fn describe(&self) -> PluginManifest {
 
 ## The contributions
 
-**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). Not after a grant: a chip that said "Needs the network" keeps saying it until it ages. So the interval is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked; a plugin whose service limits it keeps its own budget, see Limits. It says how many have an incident:
+**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, after the user granted or revoked one of its capabilities, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). So the interval is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked; a plugin whose service limits it keeps its own budget, see Limits. It says how many have an incident:
 
 ```rust
 fn indicator(&mut self) -> Option<Indicator> {
@@ -197,14 +199,39 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 
 | Capability | The manifest asks with | The SDK calls |
 |---|---|---|
-| Network | `hosts`, the exact names of the hosts | `network::get(url, headers)` |
-| Files | `paths` under the home folder, written `~/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
+| Network | `hosts`, the exact names of the hosts, and `sends`, those it posts to | `network::get(url, headers)`, `network::get_answering(url, headers, names)`, `network::post(url, headers, content_type, body)` |
+| Files | `paths` under the home folder, written `~/…`, and `folders` the user chooses, read as `@name/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
-What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body, nothing more: a plugin does not see the headers, so it cannot read how many requests a service has left, and a redirect is a status of its own, never followed.
+What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body; `network::get_answering` adds the headers it names, see Limits; a redirect is a status of its own, never followed.
 
-A plugin cannot choose a folder. One that should look at a folder the user picks asks for a fixed path, and the user puts a link there, as `plugins/branch` and `plugins/todos` do with `~/.config/blossom/branch` and `~/.config/blossom/todos`; the host follows the link and keeps the plugin inside where it leads.
+**A folder the user chooses.** A plugin that should look at a folder of the user's choice names it in `folders`, next to `paths`, and reads inside it by that name, `@repository/.git/HEAD`. `plugins/branch` asks:
 
-When the plugin knows which files of that folder it reads, ask for those files and not for the folder: the grant then shows exactly what it may read, and nothing else of the folder, a `.env` neither, is within it. `plugins/manifest`, the second example of this guide, asks for three files under the link:
+```rust
+files: Some(FilesPermission {
+    paths: Vec::new(),
+    folders: vec![FolderPermission {
+        name: "repository".to_owned(),
+        title: "Repository".to_owned(),
+    }],
+}),
+```
+
+The Plugins pane shows "Choose…" next to the title, and the folder the user picks there is the grant: until then `files::read_text("@repository/.git/HEAD")` answers `NotGranted`, so say what is missing, as branch does with "Choose a repository". The host keeps the plugin inside the folder, follows no `..`, refuses a link that leads out of it, and never tells the plugin where the folder is, though a file inside may. A folder grants every file in it. See [decisions/folders.md](decisions/folders.md).
+
+**Sending.** A service that only answers a `POST`, such as a GraphQL API, is reached with `network::post(url, headers, "application/json", body)`, and only for a host the manifest also names in `sends`:
+
+```rust
+network: Some(NetworkPermission {
+    hosts: vec!["api.linear.app".to_owned()],
+    sends: vec!["api.linear.app".to_owned()],
+}),
+```
+
+The pane says "Sends data to api.linear.app" under the switch. The body is JSON of 64 KiB at most, the type is `application/json` and set by the host, and every other rule of the network holds; a host not in `sends` answers `NotAllowed`. In a test, `Recorded::sent` gives the method, the type and the body of every request, to show what a plugin sends and where. See [decisions/sending.md](decisions/sending.md).
+
+**The time** needs no permission: `blossom_plugin::clock::now()` answers with the seconds since 1970 in UTC and `offset_seconds`, the offset of the local time of the Mac, so a plugin can say "today" or "2 days ago" in the user's time; `plugins/usage` counts the tokens of the local day this way. It is whole seconds and nothing finer, see [decisions/clock.md](decisions/clock.md).
+
+When the plugin knows which files of that folder it reads, ask for those files and not for the folder: the grant then shows exactly what it may read, and nothing else of the folder, a `.env` neither, is within it. `plugins/manifest`, the second example of this guide, asks for three files under a fixed path where the user puts a link, `~/.config/blossom/manifest`, rather than for a folder the user chooses, which would grant the whole project:
 
 ```rust
 const KINDS: [Kind; 3] = [
@@ -229,6 +256,19 @@ fn found() -> Result<Project, &'static str> {
 
 `NotAllowed` is how the host answers a file that does not exist, so it means "try the next one". A link at a granted path or above it is followed wherever it leads, so a granted file that is itself a link is read where it leads: the grant is what the path leads to. A granted folder is stricter there, since a link inside it that leads out is refused, but it grants every file in it.
 
+**Settings.** A plugin that the user should be able to point somewhere declares settings in its manifest, eight lines of text at most, and reads them with `blossom_plugin::settings::values()`, which needs no permission and answers every declared key with what the user typed or its default. `plugins/releases` declares one:
+
+```rust
+settings: vec![Setting {
+    key: "repositories".to_owned(),
+    title: "Repositories".to_owned(),
+    help: Some("Up to three owner/name on GitHub, separated by spaces".to_owned()),
+    default: "anthropics/claude-code openai/codex google-gemini/gemini-cli".to_owned(),
+}],
+```
+
+A setting never widens what the plugin may reach: an address built from it goes through the check of the hosts like any other. Keep the host and the shape of the address in your code and put only a checked part of the value in it: releases accepts `owner/name` with an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, never `..`, and leaves out anything else, so a value cannot become another path, a query or another host. A setting is shown in the pane and stored in plain text: never ask for a secret in one. See [decisions/settings.md](decisions/settings.md). In a test, put the values in `Access::settings`.
+
 A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise, and then for the least of each: `plugins/outdated` asks for one `package.json` and one host, and sends only plain names with no scope, never the file; an unscoped name may still be private, and its README says so.
 
 ## Limits
@@ -241,7 +281,7 @@ A call has a time, an amount of work and a memory it may not pass, listed in "Lo
 
 Requests run one after another and share the two seconds of their call, each with the time left less a quarter of a second. Each opens its own connection, about half a second on a usual network, so three fit in a call and six do not: `plugins/news` and `plugins/outdated` send three at most. A server that hangs costs the call its time and every request after it fails at once. Bound how many requests a call sends, and say what was left unread instead of failing.
 
-A plugin has no clock. When a service limits how often it may be asked, count the looks instead: peek asks an indicator about once a minute, sooner only after a command or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
+When a service limits how often it may be asked, count the looks, or keep the time of the last request with `clock::now`: peek asks an indicator about once a minute, sooner only after a command, a grant or a revocation, or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry. When the service says in a header how many requests are left, ask for it with `network::get_answering(url, headers, &["x-ratelimit-remaining", "x-ratelimit-reset"])`: the answer carries in `headers` those of the names the server sent, plain, and nothing else. `plugins/releases` sends nothing more while GitHub said none is left and `clock::now` is before the reset.
 
 Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
 
@@ -281,12 +321,13 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 ```
 
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
-- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
-- `Access` is the scope the test grants: `Access::default()` grants nothing.
+- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size, and keeps of the `headers` of a recorded response only those the request named, as it does with a real one; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
+- `Access` is the scope the test grants: `Access::default()` grants nothing, and `folders` maps a name to the folder the test chose, `~/…` under its home folder.
 - `ask` answers with the types the core reads, not those of the SDK: a block is `Block::Rows(rows)`, `Block::Chips(labels)`, `Block::Code(text)` or `Block::Buttons(buttons)`, and a command is `Question::Command(CommandIdentifier(…))`.
 - `network.asked()` lists, in order, every address the plugin asked for that passed the checks of the host: assert on it to show what a plugin sends, and that it sends nothing without its grant.
 - Each `LoadedPlugin::start` compiles the module in a test build of the host, a few seconds each, and starts run one at a time; a test that loads ten homes takes a minute.
 - Write a hostile character as an escape, `"\u{202e}"` in Rust or `\u202e` inside JSON: the compiler refuses a literal that holds a character that reorders text as it is, and an escape reads better for the rest.
+- The clock of the harness stands still, at 0 seconds and offset 0, until the test sets it with `set_time(Moment { seconds, offset_seconds })`; `plugins/usage` tests a day that starts at a local midnight that way.
 
 Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, a server that hangs, text that reorders or hides itself, leaves it answering and inside its scope.
 
@@ -311,10 +352,10 @@ A module that cannot be added stays under the list with why, one of the failures
 | Plugin | Asks for | Shows |
 |---|---|---|
 | [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work |
-| [`plugins/branch`](../plugins/branch/README.md) | Files, one linked repository | Its branch, from `.git/HEAD` |
-| [`plugins/todos`](../plugins/todos/README.md) | Files, one linked folder | Its `TODO` and `FIXME` marks |
-| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of its latest day, by project |
+| [`plugins/branch`](../plugins/branch/README.md) | Files, one repository the user chooses | Its branch, from `.git/HEAD` |
+| [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
-| [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of Claude Code, Codex and Gemini CLI |
+| [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default |
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
 | [`plugins/outdated`](../plugins/outdated/README.md) | Files, one `package.json`, and the network, the registry of npm | Its dependencies a major version behind |

@@ -1,3 +1,4 @@
+mod clock;
 mod files;
 mod folder;
 mod host;
@@ -5,6 +6,7 @@ mod inspection;
 mod internet;
 mod linking;
 mod loader;
+mod local;
 mod module;
 mod naming;
 mod network;
@@ -27,5 +29,6 @@ mod server;
 #[cfg(test)]
 mod tests;
 
+pub use clock::Clock;
 pub use host::ExtismPluginHost;
 pub use network::Network;

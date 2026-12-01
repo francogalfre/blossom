@@ -79,9 +79,9 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: plugins.
 - Plugins worth installing, each in its folder under `plugins/`, built and tested by `bun run build` and `bun run test`, with a short README that says what it reads.
 - `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
-- `plugins/branch`: the branch of the repository the user links at `~/.config/blossom/branch`, read from `.git/HEAD` with files granted for that path only. Built; tested with fixtures, and tried once by hand on a real checkout, which showed its branch, and on a real linked worktree.
-- `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
-- `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not tried against real logs; see its README.
+- `plugins/branch`: the branch of the repository the user chooses in settings, read from `.git/HEAD` inside that folder only. Built; tested with fixtures. Tried once by hand, with the link it used before, on a real checkout, which showed its branch, and on a real linked worktree; with a chosen folder it was not tried by hand.
+- `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user chooses in settings, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
+- `plugins/usage`: the tokens Claude Code used today, in the local time, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not tried against real logs; see its README.
 
 ### The second plugins
 
@@ -92,17 +92,25 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/news`: the headlines of the front page of Hacker News with their points, with the network granted for `hacker-news.firebaseio.com` only; three requests a look, two stories at a time; every headline passes through `text::line`. Built; its fixtures were read once from the real API, and hostile headlines are tested.
 - `plugins/outdated`: how many direct dependencies of the project the user links at `~/.config/blossom/outdated` are a major version behind on npm, the first plugin that asks for both capabilities: files for that `package.json` only, the network for `registry.npmjs.org` only. It sends only plain names with no scope whose range is one plain version, three at most in a call. Built; the answers of npm in its fixtures were read once from the real registry, the project is written by hand.
 
+### The time
+
+- Layers: protocol, plugin SDK, infrastructure, harness.
+- A plugin reads the time with the host function `now`, which needs no permission: whole seconds since 1970 in UTC and the offset of the local time.
+- Built: `now`, `clock::now` in the SDK, a clock that stands still in `sdks/harness`, and `plugins/usage` counts today. The probe reads it without a grant. See [../decisions/clock.md](../decisions/clock.md).
+
 ### The guide
 
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
-- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
+- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, how to ask for the headers of an answer, how to budget requests, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
 ### Folders the user picks
 
 - Layers: protocol, application, infrastructure, bridge, presentation.
-- Specified, not built. Today a manifest names fixed paths, and a plugin that should look at a folder of the user's choice asks for one fixed path where the user puts a link.
+- Built, see [../decisions/folders.md](../decisions/folders.md): `folders` in the manifest and the SDK, the intents `chooseFolder` and `forgetFolder`, the host that settles what was picked and reads `@name/…`, `grants.folders` in the configuration file, a button "Choose…" and "Forget" per folder in the Plugins pane with the path kept and why a pick was refused, and `plugins/branch` and `plugins/todos` moved to it. The tests of the host cover a name that was not chosen, `..` after the name, a link out of the folder, the home folder, a folder outside it and a link that leads out of it when it is picked; the core is driven from the choice to the read and back to nothing in `journey.rs`, and a folder replaced by a link after it was chosen is refused. Choosing with the panel of the system was not tried with a pointer; the steps are in [checks.md](checks.md).
+- Where it differs from what follows: a folder name is a lowercase letter and then lowercase letters, digits and hyphens, 32 at most; the folder kept is where the path picked leads, links followed, not the path as picked; the home folder itself is refused; and `grants.folders` is a list of `{ "name", "path" }`, since the file is merged key by key and a key of an object would outlive its revocation. `plugins/manifest` and `plugins/outdated` keep their fixed files and their link, since a folder would grant more than they read.
+- Before it, a manifest named fixed paths, and a plugin that should look at a folder of the user's choice asked for one fixed path where the user put a link.
 - The manifest gains, next to `paths`, an optional `folders`: a list of names the plugin gives the folders it needs, such as `{ "folders": [{ "name": "repository", "title": "Repository" }] }`. An older Blossom ignores the key, so the manifest keeps its version, and the plugin still works through its fixed paths.
 - The Plugins pane shows a button per folder, "Choose…", which opens the panel of the system for one folder under the home folder. The core stores the folder picked under `grants.folders` of the plugin, by its name, as `~/…`, and revoking forgets it.
 - The plugin reads and lists inside it by its name: `{ "path": "@repository/.git/HEAD" }`. The host replaces the name with the folder stored, and applies the rules of `read` and `list` to the result, so the plugin never learns where the folder is.
@@ -111,10 +119,26 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 ### The headers of an answer
 
 - Layers: protocol, plugin SDK, infrastructure.
-- Specified, not built. An answer of `fetch` is a status and a body, so a plugin cannot read what a service says in its headers, such as how many requests it has left: `plugins/releases` stops at the first 403 or 429 of GitHub instead of reading `x-ratelimit-remaining`.
+- Built: `answerHeaders` and `headers` in the protocol, the checks in the host, `network::get_answering` in the SDK, the probe asks for them through the host against a server of the test, and `plugins/releases` reads its budget. Before it, an answer of `fetch` was a status and a body, so a plugin could not read what a service says in its headers, such as how many requests it has left: `plugins/releases` stops at the first 403 or 429 of GitHub instead of reading `x-ratelimit-remaining`. The host also caps a name at 64 characters, which the specification left open.
 - The request gains an optional `answerHeaders`: the names, lowercase, of the headers the plugin wants back, 16 at most, `{ "url": "…", "answerHeaders": ["x-ratelimit-remaining"] }`. The answer gains `headers`, those of them the server sent, each value one line of 256 characters at most, and never `set-cookie`, which a plugin has no use for and which can carry what identifies the user. An older Blossom ignores the key and answers without `headers`, so the version stays; `NetworkResponse` of the SDK gains the field, empty when it is missing.
 - A request that asks for `set-cookie`, for more than 16 names or for a name that is not lowercase letters, digits and hyphens is refused as `not_allowed`, so a plugin learns its mistake. A value past 256 characters, or with a character that is not visible ASCII or a space, is left out of `headers`, never cut. A header the server sends several times keeps its first value. The SDK gains `network::get_answering(url, headers, names)`; `network::get` stays as it is.
 - Done when: `plugins/releases` reads how many requests it has left and stops before GitHub limits it; the tests of the host cover a header not asked for, `set-cookie` asked for, a value too long, and more than 16 names.
+
+### Settings of a plugin
+
+- Layers: protocol, application, infrastructure, bridge, presentation, plugin SDK, harness.
+- Built: `settings` in the manifest, the intent `changeSetting` with the rule in the core, the values under `settings` of the plugin in the configuration file, the host function `settings` and `settings::values` in the SDK, a field per setting in the Plugins pane, and `plugins/releases` reads its repositories from one. See [../decisions/settings.md](../decisions/settings.md). The tests cover a manifest that breaks each limit, a value with a line break, a control, a reordering character, a separator of lines or past 256 characters, a key not declared, the default for an empty value, a module that stops declaring a key, the values through the host with the probe, and hostile repositories in releases that never reach a host but GitHub. The field was not tried with a pointer or VoiceOver; the steps are in [checks.md](checks.md).
+- Not built: a choice among declared options, which no plugin needs yet; `plugins/news` and `plugins/outdated` take no setting, since what they read is fixed by what they are.
+
+### Sending to a host
+
+- Layers: protocol, application, infrastructure, bridge, presentation, plugin SDK, harness.
+- Built: `sends` in the manifest, granted with the network, `post` in a request of `fetch` with `application/json` and 64 KiB at most, `network::post` in the SDK, "Sends data to <host>" in the Plugins pane, and `Recorded::sent` in the harness. The probe sends a GraphQL query through the real host to a server of the tests, which receives it only once the host it sends to is granted; a type other than JSON, a `content-type` set by the plugin and a body past the limit are refused. See [../decisions/sending.md](../decisions/sending.md).
+### Credentials a plugin never sees
+
+- Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
+- Specified, not built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads. The decisions, the tasks, the threats and the open questions are in [credentials.md](credentials.md).
+||||||| d350d27
 
 ## Open questions
 

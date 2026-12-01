@@ -9,7 +9,7 @@ mod tokens;
 
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, Indicator, MAXIMUM_TEXT_LENGTH,
-    Panel, Permissions, Plugin, PluginManifest, Refusal, Row, text,
+    Panel, Permissions, Plugin, PluginManifest, Refusal, Row, clock, text,
 };
 
 use count::Count;
@@ -44,8 +44,10 @@ impl Plugin for Usage {
                 network: None,
                 files: Some(FilesPermission {
                     paths: ROOTS.iter().map(|root| (*root).to_owned()).collect(),
+                    folders: Vec::new(),
                 }),
             },
+            settings: Vec::new(),
         }
     }
 
@@ -53,11 +55,10 @@ impl Plugin for Usage {
         let value = match reading() {
             Reading::Refused(Refusal::NotGranted) => "Not granted".to_owned(),
             Reading::Refused(_) | Reading::Empty => "No logs".to_owned(),
-            Reading::Counted(day, count) => format!(
-                "{}{} on {}",
+            Reading::Counted(_, count) => format!(
+                "{}{} today",
                 shortened(count.total.total()),
-                partial_mark(&count),
-                day.short()
+                partial_mark(&count)
             ),
         };
         Some(Indicator {
@@ -78,7 +79,7 @@ impl Plugin for Usage {
                 vec![chips(["No logs".to_owned()])],
             ),
             Reading::Counted(day, count) => (
-                format!("Claude Code on {}, in UTC", day.long()),
+                format!("Claude Code today, {}", day.long()),
                 counted(&count),
             ),
         };
@@ -95,10 +96,13 @@ fn reading() -> Reading {
         Ok(found) => found,
         Err(refusal) => return Reading::Refused(refusal),
     };
-    let Some(latest) = found.logs.iter().map(|log| log.modified_seconds).max() else {
+    if found.logs.is_empty() {
         return Reading::Empty;
+    }
+    let day = match clock::now() {
+        Ok(now) => Day::today(now),
+        Err(refusal) => return Reading::Refused(refusal),
     };
-    let day = Day::of(latest);
     let mut count = Count::of(&found.logs, day);
     count.is_partial |= found.is_partial;
     Reading::Counted(day, count)

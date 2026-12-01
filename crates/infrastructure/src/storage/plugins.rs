@@ -1,6 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use blossom_application::plugin::{Access, PluginIdentifier, PluginSettings};
+use blossom_application::plugin::{
+    Access, FolderName, PluginIdentifier, PluginSettings, SettingKey, is_setting_value,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -9,6 +11,14 @@ pub(super) struct PluginDocument {
     enabled: bool,
     #[serde(default)]
     grants: GrantsDocument,
+    #[serde(default)]
+    settings: Vec<SettingDocument>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SettingDocument {
+    key: String,
+    value: String,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -16,7 +26,17 @@ struct GrantsDocument {
     #[serde(default)]
     network: BTreeSet<String>,
     #[serde(default)]
+    sends: BTreeSet<String>,
+    #[serde(default)]
     files: BTreeSet<String>,
+    #[serde(default)]
+    folders: Vec<ChosenFolderDocument>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ChosenFolderDocument {
+    name: String,
+    path: String,
 }
 
 pub(super) fn settings(
@@ -29,8 +49,24 @@ pub(super) fn settings(
                 is_enabled: plugin.enabled,
                 granted: Access {
                     hosts: plugin.grants.network,
+                    sends: plugin.grants.sends,
                     paths: plugin.grants.files,
+                    folders: plugin
+                        .grants
+                        .folders
+                        .into_iter()
+                        .map(|folder| (FolderName(folder.name), folder.path))
+                        .collect(),
+                    settings: Default::default(),
                 },
+                values: plugin
+                    .settings
+                    .into_iter()
+                    .filter(|setting| {
+                        !setting.value.trim().is_empty() && is_setting_value(&setting.value)
+                    })
+                    .map(|setting| (SettingKey(setting.key), setting.value))
+                    .collect(),
             };
             (PluginIdentifier(identifier), settings)
         })
@@ -47,8 +83,26 @@ pub(super) fn document(
                 enabled: settings.is_enabled,
                 grants: GrantsDocument {
                     network: settings.granted.hosts.clone(),
+                    sends: settings.granted.sends.clone(),
                     files: settings.granted.paths.clone(),
+                    folders: settings
+                        .granted
+                        .folders
+                        .iter()
+                        .map(|(name, path)| ChosenFolderDocument {
+                            name: name.0.clone(),
+                            path: path.clone(),
+                        })
+                        .collect(),
                 },
+                settings: settings
+                    .values
+                    .iter()
+                    .map(|(key, value)| SettingDocument {
+                        key: key.0.clone(),
+                        value: value.clone(),
+                    })
+                    .collect(),
             };
             (identifier.0.as_str(), plugin)
         })

@@ -42,9 +42,11 @@ impl Plugin for Status {
                         .iter()
                         .map(|service| service.host.to_owned())
                         .collect(),
+                    sends: Vec::new(),
                 }),
                 files: None,
             },
+            settings: Vec::new(),
         }
     }
 

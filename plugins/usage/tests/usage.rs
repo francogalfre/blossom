@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Panel, Question, Recorded, TemporaryFolder,
+    Access, Answer, Block, LoadedPlugin, Moment, Panel, Question, Recorded, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-usage";
@@ -98,14 +98,14 @@ fn without_its_folders_it_reads_nothing_and_says_what_it_needs() {
 }
 
 #[test]
-fn it_adds_the_tokens_of_the_latest_day_once_each_by_project() {
+fn it_adds_the_tokens_of_today_once_each_by_project() {
     let home = Home::new("usage-counted").furnished();
 
-    assert_eq!(value(&home.path(), &granted()), "1.0M on Dec 1");
+    assert_eq!(value(&home.path(), &granted()), "1.0M today");
     let panel = panel(&home.path(), &granted());
     assert_eq!(
         panel.subtitle.as_deref(),
-        Some("Claude Code on 1 December 2026, in UTC")
+        Some("Claude Code today, 1 December 2026")
     );
     let [Block::Rows(rows), Block::Chips(chips)] = panel.blocks.as_slice() else {
         panic!("the panel is not rows and chips: {panel:?}");
@@ -135,7 +135,7 @@ fn the_logs_may_also_live_under_the_configuration_folder() {
         0,
     );
 
-    assert_eq!(value(&home.path(), &granted()), "1.0M on Dec 1");
+    assert_eq!(value(&home.path(), &granted()), "1.0M today");
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn a_long_log_is_read_back_from_its_end_through_a_line_longer_than_a_window() {
         0,
     );
 
-    assert_eq!(value(&home.path(), &granted()), "3 on Dec 1");
+    assert_eq!(value(&home.path(), &granted()), "3 today");
 }
 
 #[test]
@@ -195,7 +195,7 @@ fn hostile_logs_are_shown_plain_skipped_or_counted_as_read_in_part() {
     )
     .unwrap();
 
-    assert_eq!(value(&home.path(), &granted()), "5+ on Dec 1");
+    assert_eq!(value(&home.path(), &granted()), "5+ today");
     let panel = panel(&home.path(), &granted());
     let Block::Rows(rows) = &panel.blocks[0] else {
         panic!("the panel has no rows: {panel:?}");
@@ -227,7 +227,7 @@ fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
     }
 
     let value = value(&home.path(), &granted());
-    assert!(value.ends_with("+ on Dec 1"), "{value}");
+    assert!(value.ends_with("+ today"), "{value}");
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn a_line_near_the_start_of_a_log_a_little_longer_than_a_window_counts_once() {
         0,
     );
 
-    assert_eq!(value(&home.path(), &granted()), "8 on Dec 1");
+    assert_eq!(value(&home.path(), &granted()), "8 today");
 }
 
 #[test]
@@ -268,6 +268,46 @@ fn a_project_without_its_folder_in_the_log_is_named_by_the_last_word_of_its_fold
         panic!("the panel has no rows: {panel:?}");
     };
     assert_eq!(rows[0].title, "notch");
+}
+
+#[test]
+fn today_is_the_day_of_the_local_time_and_a_day_without_use_counts_nothing() {
+    let home = Home::new("usage-local").log(
+        &format!(".claude/projects/{BLOSSOM}/late.jsonl"),
+        &[
+            line("2026-11-30T02:00:00.000Z", "msg_yesterday", "/a/late", 100),
+            line("2026-11-30T04:00:00.000Z", "msg_evening", "/a/late", 20),
+            line("2026-12-01T02:00:00.000Z", "msg_night", "/a/late", 3),
+            line("2026-12-01T03:00:00.000Z", "msg_tomorrow", "/a/late", 4_000),
+        ]
+        .concat(),
+        0,
+    );
+    let one_in_the_morning = NOON_OF_THE_FIRST_OF_DECEMBER - 11 * 60 * 60;
+    let three_hours_behind = -3 * 60 * 60;
+
+    assert_eq!(
+        value_at(
+            &home.path(),
+            &granted(),
+            one_in_the_morning,
+            three_hours_behind
+        ),
+        "23 today"
+    );
+    assert_eq!(
+        value_at(&home.path(), &granted(), one_in_the_morning, 0),
+        "4.0k today"
+    );
+    assert_eq!(
+        value_at(
+            &home.path(),
+            &granted(),
+            NOON_OF_THE_FIRST_OF_DECEMBER + 2 * SECONDS_IN_A_DAY,
+            0
+        ),
+        "0 today"
+    );
 }
 
 fn line(timestamp: &str, message: &str, cwd: &str, input: u64) -> Vec<u8> {
@@ -294,11 +334,25 @@ fn quoted(text: &str) -> String {
 }
 
 fn loaded(home: &Path) -> LoadedPlugin {
-    LoadedPlugin::start(PACKAGE, home, Arc::new(Recorded::new([])))
+    let usage = LoadedPlugin::start(PACKAGE, home, Arc::new(Recorded::new([])));
+    usage.set_time(Moment {
+        seconds: NOON_OF_THE_FIRST_OF_DECEMBER,
+        offset_seconds: 0,
+    });
+    usage
 }
 
 fn value(home: &Path, access: &Access) -> String {
-    match loaded(home).ask(Question::Indicator, access) {
+    value_at(home, access, NOON_OF_THE_FIRST_OF_DECEMBER, 0)
+}
+
+fn value_at(home: &Path, access: &Access, seconds: u64, offset_seconds: i32) -> String {
+    let usage = loaded(home);
+    usage.set_time(Moment {
+        seconds,
+        offset_seconds,
+    });
+    match usage.ask(Question::Indicator, access) {
         Ok(Answer::Indicator(Some(indicator))) => {
             assert_eq!(indicator.label, "Usage");
             indicator.value
@@ -318,5 +372,8 @@ fn granted() -> Access {
     Access {
         hosts: BTreeSet::new(),
         paths: ROOTS.into_iter().map(str::to_owned).collect(),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }

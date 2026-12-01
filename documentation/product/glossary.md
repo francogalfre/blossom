@@ -110,10 +110,14 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
 | **Capability** | Something a plugin may reach once granted: the network or files. |
 | **Scope** | The hosts or the paths of one capability: what a manifest asks for, what the user granted, or what a plugin has, which is both. |
+| **Moment** | What `now` tells a plugin: the seconds since 1970 in UTC and the offset of the local time. It needs no permission. |
+| **Chosen folder** | A folder a plugin names in its manifest and the user picks in settings. Picking it is its grant; the plugin reads inside it by its name, and the host never tells it where the folder is. |
+| **Setting** | A line of text a plugin declares and the user fills in, in settings. It is not a grant: it never widens what the plugin may reach. |
+| **Sending host** | A host a plugin declares it posts data to, granted with the network. A plugin only reads from the others. |
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
-| **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, or one of its commands ran. The opposite is fresh. |
+| **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, one of its commands ran, or one of its capabilities was granted or revoked. The opposite is fresh. |
 | **Generation** | A number of a plugin that the registry raises each time the plugin is found, described, added, turned on or off, or granted or revoked a capability. An answer of another generation is dropped. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
 | **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |

@@ -1,27 +1,34 @@
 #![cfg(target_family = "wasm")]
 #![deny(unused, dead_code)]
 
+mod budget;
 mod outcome;
 mod release;
 mod tool;
 
 use blossom_plugin::{
-    Block, Button, CONTRACT_VERSION, Command, Contributions, Indicator, MAXIMUM_INDICATOR_LENGTH,
-    NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Row,
+    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, Indicator,
+    MAXIMUM_INDICATOR_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Row,
+    Setting, clock,
 };
 
+use budget::Budget;
 use outcome::Outcome;
-use tool::{HOST, TOOLS};
+use tool::{DEFAULT_REPOSITORIES, HOST, REPOSITORIES, Tool};
 
 const NAME: &str = "Releases";
 const REFRESH: &str = "refresh";
 const REFRESH_TITLE: &str = "Refresh";
 const ASKS_BEFORE_READING_AGAIN: u32 = 30;
+const REPOSITORIES_TITLE: &str = "Repositories";
+const NO_REPOSITORY: &str = "No repository";
+const REPOSITORIES_HELP: &str = "Up to three owner/name on GitHub, separated by spaces";
 
 #[derive(Default)]
 struct Releases {
-    reading: Option<Vec<Outcome>>,
+    reading: Option<Vec<(Tool, Outcome)>>,
     asks_since_reading: u32,
+    budget: Option<Budget>,
 }
 
 impl Plugin for Releases {
@@ -41,9 +48,16 @@ impl Plugin for Releases {
             permissions: Permissions {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
+                    sends: Vec::new(),
                 }),
                 files: None,
             },
+            settings: vec![Setting {
+                key: REPOSITORIES.to_owned(),
+                title: REPOSITORIES_TITLE.to_owned(),
+                help: Some(REPOSITORIES_HELP.to_owned()),
+                default: DEFAULT_REPOSITORIES.to_owned(),
+            }],
         }
     }
 
@@ -67,36 +81,47 @@ impl Plugin for Releases {
     }
 
     fn panel(&mut self) -> Option<Panel> {
-        let outcomes = match &self.reading {
-            Some(outcomes) => outcomes,
+        let reading = match &self.reading {
+            Some(reading) => reading,
             None => self.read(),
         };
-        let subtitle = if outcomes.contains(&Outcome::NotChecked) {
+        let has = |wanted: &Outcome| reading.iter().any(|(_, outcome)| outcome == wanted);
+        let subtitle = if reading.is_empty() {
+            "Name up to three repositories in Settings"
+        } else if has(&Outcome::NotChecked) {
             "Turn on its network in Settings to check"
-        } else if outcomes.contains(&Outcome::RateLimited) {
+        } else if has(&Outcome::RateLimited) {
             "GitHub answers 60 requests an hour without an account; Refresh later"
         } else {
             "The latest release of each, as GitHub dates it"
         };
-        let rows = TOOLS
+        let rows: Vec<Row> = reading
             .iter()
-            .zip(outcomes)
             .map(|(tool, outcome)| Row {
-                title: tool.name.to_owned(),
+                title: tool.name.clone(),
                 subtitle: Some(match outcome {
                     Outcome::Released {
                         date: Some(date), ..
                     } => format!("{}, {date}", tool.repository),
-                    _ => tool.repository.to_owned(),
+                    _ => tool.repository.clone(),
                 }),
                 value: Some(outcome.label().to_owned()),
             })
             .collect();
+        let listed = if rows.is_empty() {
+            Block::Chips {
+                chips: vec![Chip {
+                    label: NO_REPOSITORY.to_owned(),
+                }],
+            }
+        } else {
+            Block::Rows { rows }
+        };
         Some(Panel {
             title: NAME.to_owned(),
             subtitle: Some(subtitle.to_owned()),
             blocks: vec![
-                Block::Rows { rows },
+                listed,
                 Block::Buttons {
                     buttons: vec![Button {
                         label: REFRESH_TITLE.to_owned(),
@@ -109,35 +134,47 @@ impl Plugin for Releases {
 }
 
 impl Releases {
-    fn read(&mut self) -> &[Outcome] {
-        let mut outcomes: Vec<Outcome> = Vec::new();
-        for tool in &TOOLS {
-            let outcome = match outcomes.last() {
-                Some(last) if last.stops_the_reading() => last.clone(),
-                _ => Outcome::of(tool),
+    fn read(&mut self) -> &[(Tool, Outcome)] {
+        let mut reading: Vec<(Tool, Outcome)> = Vec::new();
+        for tool in Tool::chosen() {
+            let outcome = match reading.last() {
+                Some((_, last)) if last.stops_the_reading() => last.clone(),
+                _ if self.is_out_of_requests() => Outcome::RateLimited,
+                _ => {
+                    let (outcome, budget) = Outcome::of(&tool);
+                    self.budget = budget.or(self.budget);
+                    outcome
+                }
             };
-            outcomes.push(outcome);
+            reading.push((tool, outcome));
         }
         self.asks_since_reading = 0;
-        self.reading.insert(outcomes)
+        self.reading.insert(reading)
+    }
+
+    fn is_out_of_requests(&self) -> bool {
+        let Some(budget) = self.budget else {
+            return false;
+        };
+        clock::now().is_ok_and(|now| budget.is_spent_at(now.seconds))
     }
 }
 
-fn summary(outcomes: &[Outcome]) -> String {
-    let mut released = TOOLS
-        .iter()
-        .zip(outcomes)
-        .filter_map(|(tool, outcome)| match outcome {
-            Outcome::Released { version, date } => Some((tool.name, version, date)),
-            _ => None,
-        });
+fn summary(reading: &[(Tool, Outcome)]) -> String {
+    let has = |wanted: &Outcome| reading.iter().any(|(_, outcome)| outcome == wanted);
+    let mut released = reading.iter().filter_map(|(tool, outcome)| match outcome {
+        Outcome::Released { version, date } => Some((tool.name.as_str(), version, date)),
+        _ => None,
+    });
     let newest = released
         .clone()
         .filter_map(|(name, version, date)| Some((date.as_deref()?, name, version)))
         .max_by_key(|(date, ..)| *date);
-    if outcomes.contains(&Outcome::NotChecked) {
+    if reading.is_empty() {
+        NO_REPOSITORY.to_owned()
+    } else if has(&Outcome::NotChecked) {
         "Needs the network".to_owned()
-    } else if outcomes.contains(&Outcome::RateLimited) {
+    } else if has(&Outcome::RateLimited) {
         "Rate limited".to_owned()
     } else if let Some((date, name, version)) = newest {
         fitted([

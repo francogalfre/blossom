@@ -125,6 +125,14 @@ final class Composition {
           in: settingsWindow,
           picked: picked
         )
+      },
+      pickFolder: { [weak settingsWindow] picked in
+        guard let settingsWindow else { return }
+        FilePicker.pickFolder(
+          prompt: String(localized: "Choose"),
+          in: settingsWindow,
+          picked: picked
+        )
       }
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
@@ -160,6 +168,8 @@ final class Composition {
         model.show(snapshot)
         settings.show(snapshot.adapters)
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
+        settings.show(refusedFolder: snapshot.pluginRefusedFolder)
+        settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }

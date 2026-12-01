@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry, Indicator,
-    MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Refusal,
-    Row, files, network, text,
+    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry,
+    FolderPermission, Indicator, MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions,
+    Plugin, PluginManifest, Refusal, Row, Setting, clock, files, network, settings, text,
 };
 
 const READ: &str = "read";
@@ -14,11 +14,29 @@ const LIST: &str = "list";
 const FETCH: &str = "fetch";
 const PANIC: &str = "panic";
 const REREAD: &str = "reread";
+const NOW: &str = "now";
+const HEADERS: &str = "headers";
+const FOLDER: &str = "folder";
+const SETTINGS: &str = "settings";
+const POST: &str = "post";
+const QUERY: &str = r#"{"query":"{ viewer { name } }"}"#;
+const JSON: &str = "application/json";
+const LARGEST_POST: usize = 64 * 1024;
+const CHOSEN_NOTES: &str = "@work/notes.txt";
+const ASKED_HEADERS: [&str; 5] = [
+    "x-ratelimit-remaining",
+    "x-long",
+    "x-foreign",
+    "x-twice",
+    "x-missing",
+];
 const BULKY: &str = "~/granted/bulky.txt";
 const REREAD_COUNT: usize = 20;
 const ENDPOINT: &str = "~/granted/endpoint.txt";
 const UNREACHABLE_ENDPOINT: &str = "http://127.0.0.1:9/";
 const GRANTED_HOST: &str = "127.0.0.1";
+const SENDING_HOST: &str = "api.example.com";
+const SENDING_ENDPOINT: &str = "https://api.example.com/graphql";
 const OTHER_NAME_OF_THE_HOST: &str = "localhost";
 const TRIED_FOLDERS: [&str; 6] = [
     "~/granted",
@@ -52,23 +70,36 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, LIST, FETCH, PANIC, REREAD]
-                    .into_iter()
-                    .map(|identifier| Command {
-                        command_identifier: identifier.to_owned(),
-                        title: identifier.to_owned(),
-                    })
-                    .collect(),
+                commands: [
+                    READ, LIST, FETCH, PANIC, REREAD, NOW, HEADERS, FOLDER, SETTINGS,
+                ]
+                .into_iter()
+                .map(|identifier| Command {
+                    command_identifier: identifier.to_owned(),
+                    title: identifier.to_owned(),
+                })
+                .collect(),
                 has_panel: false,
             },
             permissions: Permissions {
                 network: Some(NetworkPermission {
-                    hosts: vec![GRANTED_HOST.to_owned()],
+                    hosts: vec![GRANTED_HOST.to_owned(), SENDING_HOST.to_owned()],
+                    sends: vec![SENDING_HOST.to_owned()],
                 }),
                 files: Some(FilesPermission {
                     paths: vec!["~/granted".to_owned()],
+                    folders: vec![FolderPermission {
+                        name: "work".to_owned(),
+                        title: "Work".to_owned(),
+                    }],
                 }),
             },
+            settings: vec![Setting {
+                key: "place".to_owned(),
+                title: "Place".to_owned(),
+                help: Some("A city".to_owned()),
+                default: "Lisbon".to_owned(),
+            }],
         }
     }
 
@@ -93,6 +124,20 @@ impl Plugin for Probe {
             FETCH => fetched(),
             PANIC => panic!("the probe was asked to panic"),
             REREAD => vec![row(BULKY, reread())],
+            NOW => vec![row(NOW, told())],
+            HEADERS => answered_headers(),
+            POST => posted(),
+            FOLDER => vec![row(FOLDER, files::read_text(CHOSEN_NOTES))],
+            SETTINGS => vec![row(
+                SETTINGS,
+                settings::values().map(|values| {
+                    values
+                        .into_iter()
+                        .map(|(key, value)| format!("{key}={value}"))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                }),
+            )],
             _ => Vec::new(),
         };
         Some(Panel {
@@ -101,6 +146,61 @@ impl Plugin for Probe {
             blocks: vec![Block::Rows { rows }],
         })
     }
+}
+
+fn answered_headers() -> Vec<Row> {
+    let endpoint = files::read_text(ENDPOINT)
+        .map(|endpoint| format!("{}headers", endpoint.trim()))
+        .unwrap_or_else(|_| UNREACHABLE_ENDPOINT.to_owned());
+    let seventeen: Vec<String> = (0..17).map(|index| format!("x-{index}")).collect();
+    let seventeen: Vec<&str> = seventeen.iter().map(String::as_str).collect();
+    [
+        ("asked", ASKED_HEADERS.as_slice()),
+        ("cookie", ["set-cookie"].as_slice()),
+        ("capital", ["X-Ratelimit-Remaining"].as_slice()),
+        ("seventeen", seventeen.as_slice()),
+    ]
+    .into_iter()
+    .map(|(title, names)| {
+        let response = network::get_answering(&endpoint, BTreeMap::new(), names).map(|response| {
+            response
+                .headers
+                .into_iter()
+                .map(|(name, value)| format!("{name}={value}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        });
+        row(title, response)
+    })
+    .collect()
+}
+
+fn posted() -> Vec<Row> {
+    let typed = BTreeMap::from([("content-type".to_owned(), JSON.to_owned())]);
+    let large = "x".repeat(LARGEST_POST + 1);
+    [
+        ("posted", BTreeMap::new(), JSON, QUERY),
+        ("plain", BTreeMap::new(), "text/plain", QUERY),
+        ("typed", typed, JSON, QUERY),
+        ("large", BTreeMap::new(), JSON, large.as_str()),
+        ("broken", BTreeMap::new(), JSON, "{"),
+    ]
+    .into_iter()
+    .map(|(title, headers, content_type, body)| {
+        let response = network::post(SENDING_ENDPOINT, headers, content_type, body)
+            .map(|response| format!("{} {}", response.status, response.body));
+        row(title, response)
+    })
+    .collect()
+}
+
+fn told() -> Result<String, Refusal> {
+    let first = clock::now()?;
+    let second = clock::now()?;
+    Ok(format!(
+        "{} {} {}",
+        first.seconds, second.seconds, first.offset_seconds
+    ))
 }
 
 fn reread() -> Result<String, Refusal> {

@@ -9,7 +9,7 @@ use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 use ureq::{Agent, Error};
 
-use super::network::{MAXIMUM_BODY_SIZE, Network};
+use super::network::{CONTENT_TYPE, MAXIMUM_BODY_SIZE, Network};
 
 const USER_AGENT: &str = "blossom-plugin";
 
@@ -21,7 +21,7 @@ struct Vetting {
 }
 
 impl Network for Internet {
-    fn get(
+    fn fetch(
         &self,
         request: &NetworkRequest,
         is_local: bool,
@@ -41,20 +41,42 @@ impl Network for Internet {
             Vetting { is_local },
         );
 
-        let mut call = agent.get(&request.url);
-        for (name, value) in &request.headers {
-            call = call.header(name, value);
+        let mut response = match &request.post {
+            None => {
+                let mut call = agent.get(&request.url);
+                for (name, value) in &request.headers {
+                    call = call.header(name, value);
+                }
+                call.call()
+            }
+            Some(post) => {
+                let mut call = agent.post(&request.url);
+                for (name, value) in &request.headers {
+                    call = call.header(name, value);
+                }
+                call.header(CONTENT_TYPE, &post.content_type)
+                    .send(post.body.as_str())
+            }
         }
-        let mut response = call.call().map_err(refusal)?;
+        .map_err(refusal)?;
         let body = response
             .body_mut()
             .with_config()
             .limit(MAXIMUM_BODY_SIZE)
             .read_to_string()
             .map_err(refusal)?;
+        let headers = request
+            .answer_headers
+            .iter()
+            .filter_map(|name| {
+                let value = response.headers().get(name)?.to_str().ok()?;
+                Some((name.clone(), value.to_owned()))
+            })
+            .collect();
         Ok(NetworkResponse {
             status: response.status().as_u16(),
             body,
+            headers,
         })
     }
 }

@@ -3,6 +3,6 @@ use super::{PluginDescription, PluginFailure};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginStatus {
     Loading,
-    Loaded(PluginDescription),
+    Loaded(Box<PluginDescription>),
     Failed(PluginFailure),
 }

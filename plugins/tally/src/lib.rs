@@ -38,6 +38,7 @@ impl Plugin for Tally {
                 has_panel: true,
             },
             permissions: Permissions::default(),
+            settings: Vec::new(),
         }
     }
 

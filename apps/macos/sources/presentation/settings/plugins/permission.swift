@@ -26,6 +26,20 @@ struct PluginPermissionView: View {
                 .fixedSize()
             }
           }
+          if permission.sends.contains(entry) {
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              Text("Sends data to \(entry)")
+                .font(ThemeTypography.caption)
+                .foregroundStyle(ThemeWindowColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+              if isGranted, !permission.grantedSends.contains(entry) {
+                Text("not granted yet")
+                  .font(ThemeTypography.caption)
+                  .foregroundStyle(ThemeWindowColors.textTertiary)
+                  .fixedSize()
+              }
+            }
+          }
         }
       }
       .accessibilityElement(children: .combine)
@@ -37,8 +51,16 @@ struct PluginPermissionView: View {
           set: { model.switchPermission(permission, of: plugin, isOn: $0) }
         )
       )
-      .accessibilityHint(Text(verbatim: permission.asked.joined(separator: "\n")))
+      .accessibilityHint(Text(verbatim: hint))
     }
+  }
+
+  private var hint: String {
+    permission.asked.map { entry in
+      permission.sends.contains(entry)
+        ? String(localized: "\(entry), sends data to it") : entry
+    }
+    .joined(separator: "\n")
   }
 
   private var isGranted: Bool {

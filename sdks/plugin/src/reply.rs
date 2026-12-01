@@ -13,7 +13,11 @@ pub(crate) fn asked<Request: Serialize, Answer: DeserializeOwned>(
         .to_memory()
         .map(ManagedMemory::from)
         .map_err(|_| Refusal::Failed)?;
-    let reply = Memory::find(unsafe { function(request.offset()) }).ok_or(Refusal::Failed)?;
+    replied(unsafe { function(request.offset()) })
+}
+
+pub(crate) fn replied<Answer: DeserializeOwned>(offset: u64) -> Result<Answer, Refusal> {
+    let reply = Memory::find(offset).ok_or(Refusal::Failed)?;
     let bytes = reply.to_vec();
     reply.free();
     match Json::<HostReply<Answer>>::from_bytes(&bytes) {
