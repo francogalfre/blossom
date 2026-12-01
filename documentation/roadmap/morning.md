@@ -13,7 +13,7 @@ The first part is outside the app. The second is the checks in the app, grouped 
 | five agents | `BLOSSOM_CONFIGURATION=adapters/mock/overflow.json` before the app. |
 | pipeline | `BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json` before the app. |
 
-The times of the mock count from its start: the first session completes at 4 seconds and the request arrives at 8, then at 10, 12, 14, 20 and 24 seconds with five agents, as [../contributing.md](../contributing.md) says. Captures in the pull requests saw them a second or more later, which is the time the app takes to start the adapter.
+The times of the mock count from its start: the first session completes at 4 seconds, asks which database to use at 6, and the request arrives at 8, then at 10, 12, 14, 20 and 24 seconds with five agents, as [../contributing.md](../contributing.md) says. Captures in the pull requests saw them a second or more later, which is the time the app takes to start the adapter.
 
 A Blossom from another worktree was left running on the night this was written, process 6295 then; an agent was refused when it tried to stop it. Quit it before you start, since only one Blossom can hold the socket of each adapter.
 
@@ -29,7 +29,7 @@ In order of value.
 | 4 | Decide on the nine logos held back | Claude, Gemini, GitHub Copilot, GitHub Actions, Bitbucket, Vercel, Cloudflare, Docker and Xcode are not in the catalog, so the tiles of the Claude Code, Gemini CLI and GitHub Actions adapters show initials. For each: ask its owner, ship it as Codex ships, or leave it out. The terms are quoted in [../trademarks.md](../trademarks.md), and how to add one back is the row about the nine logos in "Decided while the owner was away" of [README.md](README.md). Nobody asked any owner of a logo for permission. |
 | 5 | Decide on the five uses of color below WCAG AA | No token was changed. The table "What fails" under Contrast in [../quality.md](../quality.md) gives each use with the least value that passes: tertiary on the light sidebar, `#6D6D74`; tertiary on a control fill, `#6B6B72` light and `#8C8C93` dark; failed as text in the light theme, `#C2544B` on white and `#B44E45` on the sidebar; graphite as the focus ring on the light sidebar, `#8B8B8F`; and the switch when off, whose track alone does not tell on from off. |
 | 6 | Confirm or change what was decided for you | Every row of "Decided while the owner was away" in [README.md](README.md), grouped by area, says what was discarded and how to revert it. The six decisions of [detail.md](detail.md) are among them. |
-| 7 | Answer the open questions | "Open questions" in [README.md](README.md). Four block work: the logos of other products, question requests in the protocol, the keyboard step of first launch, and the time of each stage of a run. |
+| 7 | Answer the open questions | "Open questions" in [README.md](README.md). Three block work: the logos of other products, the keyboard step of first launch, and the time of each stage of a run. How a question travels was answered while the owner was away, see [../decisions/questions.md](../decisions/questions.md); confirm it with the rest of what was decided for you. |
 | 8 | Answer the questions of distribution | "Questions for the owner" in [distribution.md](distribution.md): where the feed is hosted, who creates the key of Sparkle, and the scheme of versions. |
 | 9 | Prepare the Mac for the checks | A Claude Code signed in with your own `~/.claude`; a Codex that starts and is signed in, which the Mac it was built on did not have; Gemini CLI installed and signed in; `gh` signed in, with a repository of yours where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15. |
 | 10 | Clean up after the checks | Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time. |
@@ -41,7 +41,7 @@ In order of value.
 | Order | Surface | Value | Checks |
 |---|---|---|---|
 | 1 | Requests and the keyboard | high | The focus rule, `⌘Q` over a panel, the keyboard lent back to settings |
-| 2 | Claude Code | high | The fourteen checks of its guide, the tool in use in live |
+| 2 | Claude Code | high | The fifteen checks of its guide, the tool in use in live |
 | 3 | First launch | high | The three steps with a pointer and keys, the offer to open at login |
 | 4 | Peek, detail and the context menu | high | Opening, keys, dismissing, the menu, a request never cancelled by a dismissal |
 | 5 | Command bar and global shortcut | high | The shortcut over any app, recording it, the keyboard of the bar |
@@ -86,9 +86,20 @@ In order of value.
 
 The command bar lends the keyboard the same way since the integration, so closing the bar should give it back to settings; that has no script of its own.
 
+**A question of an agent.** Pull request #109. With dev:
+
+1. Wait for the question, at 6 seconds. Type in another app: nothing reaches the panel, and the letters stay in that app.
+2. Press `1` without touching the panel: nothing is answered.
+3. Move the pointer across the panel quickly and out: nothing arms. Rest it inside for half a second and press `2`: the session of Aurora works, "Setting up SQLite", and the permission of Borealis is shown; pressing `2` again during the next half second answers nothing.
+4. Start again; when the question shows, hover and press `esc`: the panel closes and the badge stays amber. Hover the ear: the question is back. Click "Keep the JSON files": it answers.
+5. With VoiceOver on, the question is announced as "Aurora Code asks. Which database should I use?" when it appears, and each option is read by its name.
+6. On a French keyboard layout, check whether the digits answer without `⇧`, a known gap.
+
+With Claude Code, check 15 of its guide, pull request #110: a question asked with `AskUserQuestion` opens the request panel with its options and keycaps while the terminal shows it too; `2` after half a second answers it there, and a question answered in the terminal leaves the panel.
+
 ### 2. Claude Code
 
-**The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), fourteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, and the subagents and the steps in detail. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.
+**The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), fifteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, and a question answered from the notch. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.
 
 **The tool in use in live.** Pull request #73. Run the app with `BLOSSOM_CONFIGURATION=adapters/claude/configuration.json` and a session started with `claude --settings <absolute path of adapters/claude/settings.json> --permission-mode default`. Ask for a command: live says `Bash`. Reject it in Blossom: live goes back to the folder. Watch whether quick tools make live flicker, and whether a rejection in the terminal leaves the name of the tool.
 
