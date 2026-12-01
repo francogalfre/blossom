@@ -1,0 +1,70 @@
+{
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true"
+          }
+        ]
+      }
+    ]
+  }
+}

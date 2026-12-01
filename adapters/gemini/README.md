@@ -1,0 +1,187 @@
+# Gemini CLI adapter
+
+Shows the sessions of Gemini CLI in the notch: working, done at the end of a turn, and waiting for you while Gemini CLI asks you to confirm a tool.
+Gemini CLI reports through hooks: each hook posts its event with `curl` to a Unix socket in your own folder, `~/Library/Application Support/Blossom/gemini/socket`, where this adapter listens. Blossom launches the adapter.
+**A confirmation is answered in Gemini CLI, not in Blossom.** No hook of Gemini CLI can approve a tool call, so Blossom shows the session as needing you, with no request panel.
+The hooks are an entry in a Gemini CLI settings file. You can try them in one session, or install them for every session.
+
+You need:
+
+- A built Blossom, from a clone of this repository.
+- [Bun](https://bun.sh), which runs the adapter.
+- Gemini CLI. Read from the source of `v0.71.1` and never run here; hook payloads may change between releases.
+- `curl`, which every hook runs as `/usr/bin/curl -q`, and `bash`, which Gemini CLI runs every hook with. macOS ships both.
+- `jq`, only to install or remove the hooks for every session.
+
+How it is built, what was read and what is not verified is in [../../documentation/roadmap/gemini.md](../../documentation/roadmap/gemini.md).
+
+## Run Blossom with the adapter
+
+From the root of the clone:
+
+```sh
+bun install && bun run bootstrap && bun run build
+BLOSSOM_CONFIGURATION=adapters/gemini/configuration.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+`bootstrap` installs the toolchain the build needs; see [../../documentation/contributing.md](../../documentation/contributing.md).
+
+The notch shows nothing until a session of Gemini CLI reports. Run one Blossom at a time: the adapter holds the socket, and the adapter of a second Blossom logs `cannot listen for the hooks of gemini cli` and exits.
+
+### From Finder
+
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`, so that file names both `bun` and the adapter by absolute path:
+
+```json
+{
+  "adapters": [
+    {
+      "command": "<absolute path of bun>",
+      "arguments": ["run", "<absolute path of the clone>/adapters/gemini/source/main.ts"]
+    }
+  ]
+}
+```
+
+`which bun` prints the first path and `pwd`, in the root of the clone, the second. If the file already exists, add the adapter to its `adapters` list instead, next to the Claude Code adapter if it is there.
+
+## Try it in one session
+
+Nothing is installed. With Blossom running, start Gemini CLI in any project with the hooks of the adapter as its system defaults, the settings layer with the lowest precedence:
+
+```sh
+GEMINI_CLI_SYSTEM_DEFAULTS_PATH="<absolute path of the clone>/adapters/gemini/settings.json" gemini
+```
+
+Gemini CLI adds the hooks of every settings layer together, so yours still run, and nothing else changes: the file holds only hooks. For that session it reads this file in place of `/Library/Application Support/GeminiCli/system-defaults.json`, which most Macs do not have; if yours does, its defaults are left out of that session.
+
+Gemini CLI runs no hook in a folder it does not trust, so trust the folder when it asks.
+
+What you should see:
+
+- Nothing when the session opens. The Gemini CLI tile appears next to the notch with the first prompt.
+- No badge while it works.
+- The green badge when a turn ends.
+- The amber badge while Gemini CLI asks you to confirm a tool. Answer in Gemini CLI. Blossom shows no request panel for it.
+- The tile gone when the session closes.
+
+## Install for every session
+
+The `hooks` of `adapters/gemini/settings.json` go into your `~/.gemini/settings.json`, next to the hooks you already have. If you set `GEMINI_CLI_HOME`, the file is `$GEMINI_CLI_HOME/.gemini/settings.json` instead: use that path in every command below. Blossom never edits the file: the commands below write a new file, and you put its content in place.
+
+If `~/.gemini/settings.json` does not exist, there is nothing to merge. Copy the file of the adapter and stop here. The copy never overwrites a file that is there:
+
+```sh
+mkdir -p ~/.gemini && cp -n adapters/gemini/settings.json ~/.gemini/settings.json
+```
+
+Otherwise, from the root of the clone, write the merged settings to a new file. Each hook of the adapter is added after the hooks you have for the same event; nothing of yours changes.
+
+```sh
+jq -n --slurpfile user ~/.gemini/settings.json --slurpfile blossom adapters/gemini/settings.json '
+  ($user[0] // {}) | .hooks = reduce ($blossom[0].hooks | to_entries[]) as $event
+    (.hooks // {}; .[$event.key] += $event.value)
+' > ~/.gemini/settings.merged.json
+```
+
+If `jq` printed an error, stop and delete the new file, which is empty: `rm ~/.gemini/settings.merged.json`. Gemini CLI accepts comments in its settings and `jq` does not, so a file with comments stops here too. Then add the six entries of `adapters/gemini/settings.json` under `hooks` by hand, or take the comments out first.
+
+Otherwise review the new file. The only differences are added hooks named `blossom` that name the socket:
+
+```sh
+diff <(jq -S . ~/.gemini/settings.json) <(jq -S . ~/.gemini/settings.merged.json)
+```
+
+Keep a copy of your settings and put the new content in place. A backup that already exists is kept, so the first one survives. The second line does nothing when the new file is empty or not valid JSON, and it replaces the content of your file, not the file: a symbolic link and the mode of the file stay as they are.
+
+```sh
+cp -n ~/.gemini/settings.json ~/.gemini/settings.backup.json
+jq -e . ~/.gemini/settings.merged.json > /dev/null && cp ~/.gemini/settings.merged.json ~/.gemini/settings.json && rm ~/.gemini/settings.merged.json
+```
+
+Install once. Running the commands again adds every hook a second time; Gemini CLI runs two identical hooks once, but remove first anyway.
+
+A session started after that reports to Blossom, from its first prompt on, in every folder Gemini CLI trusts. A session that was already running when you installed is not expected to pick the hooks up.
+
+## Remove
+
+Write your settings without the hooks of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
+
+```sh
+jq '
+  def blossom: (.command // "") | contains("Application Support/Blossom/gemini/socket");
+  def only(entries): length > 0 and all(.[]; entries);
+  del(.hooks | select(only(only(.hooks | only(blossom)))))
+  | del(.hooks[]? | select(only(.hooks | only(blossom))))
+  | del(.hooks[]?[]? | select(.hooks | only(blossom)))
+  | del(.hooks[]?[]?.hooks[]? | select(blossom))
+' ~/.gemini/settings.json > ~/.gemini/settings.cleaned.json
+```
+
+Review it and put the new content in place, as when installing. The line that keeps a copy does nothing after an install made with the commands above: the backup is the one from before installing, and it is never overwritten.
+
+```sh
+diff <(jq -S . ~/.gemini/settings.json) <(jq -S . ~/.gemini/settings.cleaned.json)
+cp -n ~/.gemini/settings.json ~/.gemini/settings.backup.json
+jq -e . ~/.gemini/settings.cleaned.json > /dev/null && cp ~/.gemini/settings.cleaned.json ~/.gemini/settings.json && rm ~/.gemini/settings.cleaned.json
+```
+
+Check that nothing is left. This prints `0`:
+
+```sh
+grep -c 'Blossom/gemini/socket' ~/.gemini/settings.json
+```
+
+A session that got the hooks from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` has nothing to remove.
+
+## What to know
+
+- **Confirmations stay in Gemini CLI.** Gemini CLI decides whether to ask after its `BeforeTool` hook has run, and the `Notification` hook that comes with the dialog decides nothing, so no hook can approve a call. Blossom shows that the session needs you and you answer in Gemini CLI. Blossom never answers anything for Gemini CLI.
+- **After you approve, the amber badge stays until the tool ends.** Nothing is reported between the answer and the end of the tool, so a long command keeps the session waiting in Blossom until it finishes.
+- **After you deny, the amber badge stays until your next prompt.** Gemini CLI reports nothing when every tool of a batch was denied. It is your turn then, so the badge is not wrong, only less exact than green.
+- **An interrupted turn stays working.** Gemini CLI reports nothing when you press `esc`, so the session shows working until your next prompt, or until it closes.
+- **A failed turn shows as done.** When the request to the model fails, Gemini CLI reports the end of the turn as it does for a turn that worked. The red badge never shows for Gemini CLI.
+- **Headless runs show.** A run of `gemini -p` reports like a session in the terminal: nothing in its hooks tells them apart. It shows while it runs and leaves when it ends.
+- **Untrusted folders do not report.** Gemini CLI runs no hook, yours included, in a folder it does not trust.
+- **Gemini CLI shows the hook while it runs.** Its terminal names a running hook, here `blossom`, for three seconds at least. `hooksConfig.notifications` set to `false` in your settings hides those lines; the hooks still run. `/hooks disable blossom` turns them off, and Gemini CLI writes that into the settings of the project or your own; `/hooks enable blossom` turns them on again.
+- **Without Blossom, Gemini CLI works as before.** With Blossom closed nothing listens on the socket: each hook gives up at once, prints nothing and ends without an error. That holds too when a Blossom that was killed left its socket behind.
+- **The hooks print nothing, ever.** Gemini CLI reads what a hook prints on standard output, and on standard error when standard output is empty, and takes text it cannot read as JSON as a message to show or a decision. Every command sends everything `curl` writes, on both streams, to `/dev/null`, so neither a configuration file of `curl` nor whatever answers on the socket can make a hook say anything. It names `/usr/bin/curl` and `/usr/bin/true` in full, so a program earlier in the `PATH` or a function exported into the environment does not run in their place.
+- **The hooks ignore your curl configuration.** `-q` keeps `curl` from reading `~/.curlrc`, `~/.config/curlrc` and the files that `CURL_HOME` and `XDG_CONFIG_HOME` point at. Without it a line of such a file could copy every payload, prompts included, to a file of its choice. Nothing you set there applies to the hooks.
+- **The environment is trusted.** `bash` runs the file named in `BASH_ENV` before the command of a hook, and what it prints is read by Gemini CLI. Whoever sets the environment Gemini CLI starts in can already run anything in a hook.
+- **A Blossom that does not answer costs a second.** When the adapter is alive but does not answer, with Blossom suspended for example, every event waits one second.
+- **Every event runs `curl`.** A hook is a short process, and Gemini CLI waits for it: a few milliseconds per event. The adapter installs six hooks, and none on the events that run once per streamed chunk.
+- **A session whose Gemini CLI was killed leaves within seconds.** Every command names the process that started its shell, in the header `Blossom-Process`. `bash` sets `$PPID` itself and ignores a variable of that name in the environment. Every five seconds the adapter asks the system whether that process still exists, and a session whose process is gone leaves the notch. The limits:
+  - If the system has already given the identifier to another process, the session stays until that one ends too.
+  - If a `bash` earlier in your `PATH` is a script that starts the real one without `exec`, the hooks name that script, which ends with the hook. The tile then leaves within five seconds of each event and comes back with the next.
+  - With two Gemini CLI processes on one session, as after resuming it in a second terminal, the last one to report is the one watched.
+- **A session shows up when it starts working.** An open session with nothing typed shows nothing. After `/clear` the tile leaves and comes back with the next prompt, and a resumed session comes back with its next prompt.
+- **Subagents are part of their session.** Their tools report as the session working, and their confirmations as the session needing you. How many run is not known.
+- **The socket is yours alone.** It lives in a folder only your user can open, and the adapter refuses to start when that folder is a symbolic link or belongs to someone else. Another user of the Mac can neither post events nor take the place of the adapter. A process that runs as you still can: it can make a session look working, done, waiting or closed, or, by listening on the socket while Blossom is closed, read every hook payload. It cannot answer anything, because the hooks print nothing. That is the trust your own Gemini CLI settings file already has: such a process can also rewrite `~/.gemini/settings.json`. See the decision in [../../documentation/decisions/socket.md](../../documentation/decisions/socket.md).
+- **The hooks find the socket through `$HOME`.** The adapter derives the same path from the home folder of the user. A session started with another `HOME` does not report, and works as without Blossom. `GEMINI_CLI_HOME` changes where Gemini CLI keeps its files, not where the hooks look.
+
+## Checks by hand
+
+The adapter was tested with its hook commands run by `bash` against the socket, and with payloads written from the source of Gemini CLI, never captured from a run: Gemini CLI could not be run where it was built. Each check below needs Gemini CLI installed and signed in. Write down what the line in italics asks.
+
+Prepare once. Run Blossom with the adapter, then, in another terminal:
+
+```sh
+cd "$(mktemp -d)"
+GEMINI_CLI_SYSTEM_DEFAULTS_PATH="<absolute path of the clone>/adapters/gemini/settings.json" gemini
+```
+
+Trust the folder. The notch shows nothing yet: the tile appears with the first prompt. In each check, "ask" means type the prompt.
+
+1. **A turn.** Ask `hi`. *Does the tile appear with the prompt, with no badge, and turn green when the answer ends?*
+2. **A confirmation.** Ask `run the shell command touch probe.txt`. *Does the badge turn amber when the dialog appears in the terminal?* Approve it there. *Does the amber badge leave when the command has run, and turn green when the answer ends?*
+3. **A denial.** Ask `run the shell command touch denied.txt` and deny it in the terminal. *Does the badge stay amber, and leave with your next prompt?*
+4. **A long command.** Ask `run the shell command sleep 20` and approve it. *Does the amber badge stay for the twenty seconds?*
+5. **An interrupt.** Ask `count from 1 to 300, one number per line` and press `esc` halfway. *Does the tile stay without a badge, and turn green only after the next prompt?*
+6. **A failure.** Start another session with `--model nonexistent-model-xyz` and ask `hi`. *Does the tile turn green, as expected, and not red?*
+7. **Clear.** In the first session, run `/clear`. *Does the tile leave at once, and come back with the next prompt?*
+8. **Quit.** Run `/quit`. *Does the tile leave at once?* Start again and quit with two `ctrl+c`. *The same?*
+9. **A Gemini CLI that is killed.** Start two sessions the same way in two terminals and ask `hi` in both. `ps -ax -o pid,command | grep '[g]emini'` lists their processes; run `kill -9` on the one of the second session. *Does its tile leave within about five seconds?* Leave the first idle for a minute. *Does its tile stay the whole minute?* It must: a tile that leaves and comes back with the next prompt means the hooks name a process that is not Gemini CLI.
+10. **Quitting Blossom.** Quit Blossom and ask `hi`. *Does Gemini CLI keep working, with no hook warning in the terminal?*
+11. **An untrusted folder.** Start a session in another new folder and do not trust it. Ask `hi`. *Does no tile appear?*
+12. **A subagent.** Ask `use the codebase investigator to find where this folder's files are listed`. *Does one tile stay, with no second one, and turn green once?*
+13. **Installed for every session.** After installing as above, start `gemini` in a trusted folder without `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` and ask `hi`. *Does the tile appear?* Remove as above. *Does a new session no longer show?*

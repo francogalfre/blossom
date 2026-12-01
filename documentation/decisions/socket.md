@@ -19,6 +19,8 @@ The adapter listens on a Unix socket, `~/Library/Application Support/Blossom/cla
 
 How it is built and what was tested is in [../roadmap/adapter.md](../roadmap/adapter.md).
 
+The Gemini CLI adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/gemini/socket`, through the same code in the TypeScript SDK. It answers nothing, so its hooks go further: every command sends all that `curl` writes, on both streams, to `/dev/null`, and nothing on the socket can make a hook print. See [../roadmap/gemini.md](../roadmap/gemini.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

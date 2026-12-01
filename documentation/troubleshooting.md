@@ -76,4 +76,8 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
+**Gemini CLI sessions do not show up.** Check, in order: Blossom runs with the Gemini CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/gemini/socket` and a second one logs `cannot listen for the hooks of gemini cli`; the session has the hooks, from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` or installed in `~/.gemini/settings.json`; Gemini CLI trusts the folder, because it runs no hook in a folder it does not trust; `hooksConfig.enabled` is not `false` and `/hooks` does not list `blossom` as disabled; and Gemini CLI runs with the same `HOME` as Blossom. See [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
+
+**Gemini CLI asks and Blossom shows no request.** That is expected. No hook of Gemini CLI can answer a confirmation, so the session shows amber and you answer in Gemini CLI.
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

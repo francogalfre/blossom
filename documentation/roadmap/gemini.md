@@ -139,9 +139,42 @@ Answering a confirmation from Blossom, which Gemini CLI does not allow from outs
 
 ### The adapter
 
+Built in `adapters/gemini`, a workspace with the commit scope `gemini`.
+
+- `adapters/gemini/settings.json` holds six command hooks, one per event the adapter translates, each named `blossom` and each the same command: `{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true`. None has a matcher, so each runs for every tool and every notification. None sets a `timeout`: `curl` ends within a second, and Gemini CLI's own is sixty.
+- The listener is `listenForHooks` of the SDK, with no event that awaits a decision: every post gets an empty response at once and is observed afterwards, in the order it came.
+- The adapter keeps one entry per `session_id`: its status and the process that last reported for it. It reports a status only when it changes. An event that names no process keeps the one the session had.
+- A session it does not know is started by an event that gives it a status, `BeforeAgent`, `BeforeTool`, `AfterTool`, `AfterAgent` or a `ToolPermission` notification, and by no other. `SessionStart`, `SessionEnd`, another notification and an event it does not know start nothing.
+- Every five seconds it asks whether the process of each session still exists, with `processExists` of the SDK, and closes the sessions whose process is gone.
+
+| Gemini CLI event | The adapter sends |
+|---|---|
+| An event below that gives a status, with a `session_id` it does not know | `session/started`, before anything else. A started session is working |
+| `BeforeAgent`, `BeforeTool`, `AfterTool` | `working` |
+| `Notification` with `ToolPermission` | `requires_action`. Never `session/request_permission` |
+| `Notification` of another type | Nothing |
+| `AfterAgent` | `completed` |
+| `SessionEnd` | `session/closed`, and the entry is forgotten. Nothing for a session it does not know |
+| `SessionStart` and any other event | Nothing |
+| No event: the process that last reported for a session no longer exists | `session/closed`, and the entry is forgotten. Asked every five seconds |
+
+Verified on 1 December 2026 without Gemini CLI, with the tests in `adapters/gemini/tests`:
+
+- Every command of the settings file, run by `bash -c` as Gemini CLI runs it, with the payload on standard input: with an adapter listening, each event arrived in order, with the process identifier of the program that started `bash` in its header, and with a variable `PPID` holding a line break and a second header in the environment it was still that process (*tested*, `bash` 3.2.57 of macOS and curl 8.7.1).
+- With nothing listening, and with `~/.curlrc`, `~/.config/curlrc` and the files of `CURL_HOME` and `XDG_CONFIG_HOME` each holding a `write-out` that prints a denial on both streams, and with functions named `curl` and `true` exported into the environment that print one too: every command printed nothing on either stream and exited with 0 (*tested*).
+- With `-q` taken out, a `trace-ascii` line in those files made `curl` copy the payload into a file of its choice; with `-q` nothing was written (*tested*).
+- With a process on the socket that answers every post with a denial: without the redirection the hook printed the denial, and with it the hook printed nothing (*tested*).
+- With a process on the socket that never answers, a hook ended after one second, printing nothing (*tested*).
+- The listener gave the socket's folder the mode `0700` and the socket `0600`, answered every event with an empty response at once, also one named `PermissionRequest`, and took the header only when it was a positive integer (*tested*).
+- The translation above, with payloads written from `core/src/hooks/types.ts` and named as not captured in the tests: a first prompt, a turn, a confirmation that is approved, denied or arrives first, `/clear`, two sessions at once, a session closed and started again, and the events that change nothing (*tested* against those payloads, not against Gemini CLI).
+
 - Done when: a real session in a trusted folder shows the Gemini CLI tile from its first prompt; the end of the turn turns it to done and the next prompt to working; a confirmation turns it to needs you and an approved tool back to working; closing the session removes it at once, and so does killing Gemini CLI, within five seconds; several sessions at once stay separate; closing Blossom ends the adapter.
 
 ### Installing the hooks
+
+Documented in [`adapters/gemini/README.md`](../../adapters/gemini/README.md): trying the hooks in one session with `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`, installing them in `~/.gemini/settings.json` with a `jq` command that writes a new file to review, a backup that is never overwritten and a copy that keeps a symbolic link and the mode, and removing them by the socket their command names.
+
+Verified on 1 December 2026 on copies in a scratch folder, with `HOME` pointing at it, never on the user's files. Install and then remove gave back the original, compared with `jq -S`, for an empty object, for settings with no hooks, and for settings with the user's own hooks on the same events, one of them a `curl` to another socket. Installing twice and removing once gave back the original. A file of mode `600` kept its mode, and a symbolic link stayed a link while its target changed; an empty `hooks` came back without the key. A settings file with comments, which Gemini CLI accepts, made `jq` fail and was left as it was. The copy for a user with no settings overwrote nothing that was there. Not verified: that Gemini CLI reads the merged file, and that `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` adds the hooks to a session, which the source says.
 
 - Done when: a user with Gemini CLI installed gets from nothing to a tile in the notch by following `adapters/gemini/README.md`, and back to the settings they had.
 

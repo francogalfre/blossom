@@ -32,6 +32,7 @@ Read the rest when the task touches it.
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
 | [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
+| [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
 
 ## Keeping it true
 

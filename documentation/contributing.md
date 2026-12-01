@@ -27,6 +27,8 @@ BLOSSOM_CONFIGURATION=adapters/claude/configuration.json apps/macos/build/Build/
 
 A session started with the hooks of the adapter shows up with its first prompt: `claude --settings <absolute path to adapters/claude/settings.json>`. A headless run, such as `claude -p`, does not show. Installing the hooks for every session, and removing them, is in [`../adapters/claude/README.md`](../adapters/claude/README.md).
 
+The Gemini CLI adapter runs the same way with `adapters/gemini/configuration.json`. A session started with `GEMINI_CLI_SYSTEM_DEFAULTS_PATH=<absolute path to adapters/gemini/settings.json> gemini`, in a folder Gemini CLI trusts, shows up with its first prompt; see [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).
