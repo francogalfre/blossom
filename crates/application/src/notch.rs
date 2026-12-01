@@ -1144,9 +1144,17 @@ mod tests {
         assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
 
         let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![started("in its place"), claimed("in its place")]);
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+
         batch(vec![
-            started("one too many"),
-            claimed("one too many"),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("1".to_owned()),
+                status: SessionStatus::Working,
+                reason: None,
+                at: EpochMilliseconds(0),
+            },
             titled("session"),
         ]);
 
@@ -1154,7 +1162,7 @@ mod tests {
             activities(&notch),
             [AdapterActivity::Stopped(StopReason::TooManySessions)]
         );
-        assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
         assert!(is_untitled(&notch));
         assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
 
