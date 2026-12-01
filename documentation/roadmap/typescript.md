@@ -105,6 +105,8 @@ Measured on the examples, through a release build of the host and on a loaded la
 
 **Where they differ.** The parser of the SDK reads a key written twice as its last value and reads an object only from `{…}`, where `serde_json` refuses the first and reads a struct from an array as well; the parity tests leave those two cases out. Text that is not valid UTF-16 in AssemblyScript, a lone surrogate, is written as U+FFFD. A call of a plugin in AssemblyScript reaches the limits of a call sooner on large input.
 
+**Not built.** The catalog of the repository, `apps/catalog`, runs `cargo test` on every plugin it publishes, so it cannot publish a plugin in AssemblyScript under `plugins/` yet; none is there. Publishing one needs the catalog to run the `test` script of a Bun package instead, a change to the catalog left to it.
+
 ## Out of scope
 
 - Any change to the inspection or to the limits of a call.

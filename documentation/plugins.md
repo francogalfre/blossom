@@ -551,7 +551,7 @@ if (response === null) {
 
 ### Testing it
 
-`bun run test` builds the module and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `package.json` names `blossom.module` from that file, already built, so a test in Rust can load it the same way, `LoadedPlugin::start("@blossom/<name>", home, network)`, with everything in [Testing it through the host](#testing-it-through-the-host). The tests of what a plugin shows are written that way, in Rust; `sdks/assemblyscript/parity` is the example.
+`bun run test` builds the module and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `package.json` names `blossom.module` from that file, already built, so a test in Rust can load it the same way, `LoadedPlugin::start("@blossom/<name>", home, network)`, with everything in [Testing it through the host](#testing-it-through-the-host). The tests of what a plugin shows are written that way, in Rust; `sdks/assemblyscript/parity` is the example. The catalog of the repository does not publish a plugin in AssemblyScript yet: its build runs the tests of a crate, see [roadmap/typescript.md](roadmap/typescript.md).
 
 ### What it costs
 

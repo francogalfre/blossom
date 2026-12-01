@@ -45,6 +45,8 @@ struct Workspaces {
 #[derive(Deserialize)]
 struct BunPackage {
     name: String,
+    #[serde(default)]
+    version: String,
     description: Option<String>,
     blossom: Option<Declared>,
     #[serde(default)]
@@ -135,6 +137,7 @@ fn built_by_bun() -> Vec<Member> {
             package.blossom.as_ref()?.module.as_ref()?;
             Some(Member {
                 name: package.name,
+                version: package.version,
                 description: package.description,
                 manifest_path: folder.join(PACKAGE_FILE),
                 metadata: Some(Metadata {
