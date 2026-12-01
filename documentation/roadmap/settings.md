@@ -71,6 +71,10 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 - With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
 - Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
 
+### What settings could not do
+
+In progress: saying so when the configuration file cannot be written, and when the system refuses the login item.
+
 ## Decided by the owner
 
 Answers the owner gave to open questions of this phase. What was decided for him while he was away is in [README.md](README.md).
