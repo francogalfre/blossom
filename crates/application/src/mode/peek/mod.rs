@@ -9,6 +9,7 @@ use crate::state::{NotchState, PendingRequest};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Peek {
     pub groups: Vec<PeekGroup>,
+    pub has_opened_by_itself: bool,
 }
 
 impl Peek {
@@ -29,6 +30,9 @@ impl Peek {
             .filter(|group| !group.rows.is_empty())
             .collect();
 
-        Self { groups }
+        Self {
+            groups,
+            has_opened_by_itself: state.has_panel_opened_by_itself,
+        }
     }
 }

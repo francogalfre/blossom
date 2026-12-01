@@ -10,6 +10,7 @@ struct PointerEngagement {
   private let answerPause: TimeInterval
   private var region: CGRect?
   private var canTakeKeys = false
+  private var hasOpenedWithoutAClick = false
   private var subject: String?
   private var armingInstant: TimeInterval?
   private var answeringInstant = -TimeInterval.infinity
@@ -36,17 +37,19 @@ struct PointerEngagement {
     at instant: TimeInterval
   ) {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
-    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedWithoutAClick
+    let wasUnasked = self.canTakeKeys && self.hasOpenedWithoutAClick
+    let hasBecomeUnasked = canTakeKeys && hasOpenedWithoutAClick && !wasUnasked
+    let hadTheMouse = hasPointerMovedInside
     if subject != self.subject {
       answeringInstant = instant + answerPause
     }
     self.region = region
     self.canTakeKeys = canTakeKeys
+    self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
     self.subject = subject
     isPointerInside = isInsideTheRegion(location)
-    isEngaged =
-      isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasStartedTakingKeysUnasked
-    hasPointerMovedInside = isEngaged
+    isEngaged = isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasBecomeUnasked
+    hasPointerMovedInside = isEngaged || (hasBecomeUnasked && hadTheMouse && isPointerInside)
     updateArming(at: instant, after: armingDwell)
   }
 

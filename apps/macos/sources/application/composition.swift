@@ -17,6 +17,7 @@ final class Composition {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(configurationPath: Self.configurationPath)
     weak var answeringPanel: NotchPanel?
+    weak var openedSettingsWindow: SettingsWindow?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       canAnswer: {
@@ -35,6 +36,12 @@ final class Composition {
         if cue.playsHaptic {
           feedbackPlayer.tap()
         }
+      },
+      showSettings: {
+        openedSettingsWindow?.open()
+      },
+      terminate: {
+        NSApplication.shared.terminate(nil)
       }
     )
     let panel = NotchPanel(
@@ -47,6 +54,7 @@ final class Composition {
       case .engaged: model.pointerEngaged()
       case .rested: model.pointerRested()
       case .left: model.pointerLeft()
+      case .secondaryPressed: model.secondaryPressed()
       }
     }
     answeringPanel = panel
@@ -96,6 +104,7 @@ final class Composition {
       }
     }
     settingsWindow.show(SettingsView(model: settings))
+    openedSettingsWindow = settingsWindow
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
       quitTitle: String(localized: "Quit Blossom"),

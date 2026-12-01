@@ -1,5 +1,6 @@
 mod detail;
 mod live;
+mod menu;
 mod panel;
 mod peek;
 mod request;
@@ -9,6 +10,7 @@ mod toast;
 
 pub use detail::SessionDetail;
 pub use live::LiveSession;
+pub use menu::Menu;
 pub use panel::Panel;
 pub use peek::{Peek, PeekGroup, SessionRow};
 pub use request::ShownRequest;

@@ -37,7 +37,8 @@ struct NotchModelTests {
           NotchModelTests.row("second", isSelected: true),
         ]
       )
-    ]
+    ],
+    hasOpenedByItself: true
   )
 
   @Test func theRequestOfTheModeIsTheOneShown() {
@@ -194,6 +195,45 @@ struct NotchModelTests {
     #expect(model.accent == .sky)
   }
 
+  @Test func theMenuOfTheModeHasItsOwnForm() {
+    let model = model()
+    let menu = EarMenu(finishedCount: 2, hidesUntilNeeded: true)
+
+    model.show(snapshot(in: .panel(panel: .menu(menu: menu))))
+
+    #expect(model.shownMenu == menu)
+    #expect(model.form == .menu)
+  }
+
+  @Test func theItemsOfTheMenuSendIntentsOrReachTheApp() {
+    var sent: [Intent] = []
+    var settingsOpenings = 0
+    var terminations = 0
+    let model = model(
+      send: { sent.append($0) },
+      showSettings: { settingsOpenings += 1 },
+      terminate: { terminations += 1 }
+    )
+
+    model.secondaryPressed()
+    model.dismissFinishedSessions()
+    model.hideUntilNeeded(true)
+    model.closeMenu()
+    model.openSettings()
+    model.quit()
+
+    #expect(
+      sent == [
+        .openMenu,
+        .dismissFinishedSessions,
+        .changePreference(change: .hidesUntilNeeded(hidesUntilNeeded: true)),
+        .closeMenu,
+      ]
+    )
+    #expect(settingsOpenings == 1)
+    #expect(terminations == 1)
+  }
+
   @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {
     let model = model()
 
@@ -277,9 +317,18 @@ struct NotchModelTests {
     canAnswer: Bool = true,
     send: @escaping (Intent) -> Void = { _ in },
     report: @escaping (Signal) -> Void = { _ in },
-    play: @escaping (Cue) -> Void = { _ in }
+    play: @escaping (Cue) -> Void = { _ in },
+    showSettings: @escaping () -> Void = {},
+    terminate: @escaping () -> Void = {}
   ) -> NotchModel {
-    NotchModel(canAnswer: { canAnswer }, send: send, report: report, play: play)
+    NotchModel(
+      canAnswer: { canAnswer },
+      send: send,
+      report: report,
+      play: play,
+      showSettings: showSettings,
+      terminate: terminate
+    )
   }
 
   private static func row(_ identifier: String, isSelected: Bool) -> SessionRow {

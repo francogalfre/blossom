@@ -8,7 +8,7 @@ Blossom has no Dock icon and no menu bar item, so its main menu shows only while
 
 ## Decision
 
-The owner decided two things: quitting is an explicit action, and `⌘Q` does not quit Blossom while the notch has the keyboard. Today the way to quit is the main menu, which shows while the settings window is open; the context menu of the ear will offer it too when it is built.
+The owner decided two things: quitting is an explicit action, and `⌘Q` does not quit Blossom while the notch has the keyboard. Today the way to quit is the main menu, which shows while the settings window is open; the context menu of the ear offers it too.
 
 How that is built:
 
@@ -29,7 +29,7 @@ How that is built:
 - With the settings window open and the pointer armed on a request panel, `⌘Q` does not quit until the pointer leaves the panel.
 - [keys.md](keys.md) says that being key is not trusted alone: a key posted straight to the process reaches the last key window after it resigned. Such a `⌘Q` finds Blossom not active and does nothing, which is why the item asks for both.
 - With the settings window in front `⌘Q` quits. The owner did not say so; it was decided while he was away and is listed in [../roadmap/README.md](../roadmap/README.md).
-- The design of the context menu draws `⌘Q` next to "Quit Blossom", in a menu that opens on the notch. Whether the key answers there is an open question in the roadmap.
+- The design of the context menu draws `⌘Q` next to "Quit Blossom", in a menu that opens on the notch. The menu is built without the key: it follows the rule above, and a click or return on the item quits. That was decided while the owner was away and is listed in the roadmap.
 - Rejected: an item that is off only while the notch panel is the key window. It is on in every state nobody listed.
 - Rejected: an item that works whenever Blossom is the active app. Blossom is active while the settings window is open, and the pointer can arm the notch panel then.
 - Rejected: an item that works only while the settings window is the key window. A pointer that armed a request panel and left does not give the keyboard back to the settings window yet, a known gap, and the item would stay off, also for a click.

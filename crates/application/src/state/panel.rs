@@ -5,4 +5,5 @@ pub enum PanelForm {
     Peek,
     Request,
     Detail(SessionIdentifier),
+    Menu,
 }

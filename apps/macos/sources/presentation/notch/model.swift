@@ -15,17 +15,23 @@ public final class NotchModel {
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
   private let play: (Cue) -> Void
+  private let showSettings: () -> Void
+  private let terminate: () -> Void
 
   public init(
     canAnswer: @escaping () -> Bool,
     send: @escaping (Intent) -> Void,
     report: @escaping (Signal) -> Void,
-    play: @escaping (Cue) -> Void
+    play: @escaping (Cue) -> Void,
+    showSettings: @escaping () -> Void,
+    terminate: @escaping () -> Void
   ) {
     self.canAnswer = canAnswer
     self.send = send
     self.report = report
     self.play = play
+    self.showSettings = showSettings
+    self.terminate = terminate
   }
 
   var isHidden: Bool {
@@ -63,6 +69,15 @@ public final class NotchModel {
     )
   }
 
+  var shownMenu: EarMenu? {
+    guard case .panel(.menu(let menu)) = mode else { return nil }
+    return menu
+  }
+
+  var menuWidth: CGFloat {
+    min(ThemeSizes.menuWidth, (ThemeSizes.canvas.width - notchSize.width) / 2)
+  }
+
   var shownDetail: SessionDetail? {
     guard case .panel(.detail(let detail)) = mode else { return nil }
     return detail
@@ -73,6 +88,7 @@ public final class NotchModel {
     case .hidden, .idle: .ear
     case .live: .live
     case .toast: .toast
+    case .panel(.menu): .menu
     case .panel: .panel
     }
   }
@@ -105,6 +121,30 @@ public final class NotchModel {
 
   func openSelectedSession() {
     send(.openSelectedSession)
+  }
+
+  public func secondaryPressed() {
+    send(.openMenu)
+  }
+
+  func closeMenu() {
+    send(.closeMenu)
+  }
+
+  func openSettings() {
+    showSettings()
+  }
+
+  func dismissFinishedSessions() {
+    send(.dismissFinishedSessions)
+  }
+
+  func hideUntilNeeded(_ hidesUntilNeeded: Bool) {
+    send(.changePreference(change: .hidesUntilNeeded(hidesUntilNeeded: hidesUntilNeeded)))
+  }
+
+  func quit() {
+    terminate()
   }
 
   func showSessions() {

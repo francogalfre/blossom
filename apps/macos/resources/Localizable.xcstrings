@@ -28,6 +28,9 @@
     "⌘" : {
       "extractionState" : "manual"
     },
+    "⌘," : {
+      "extractionState" : "manual"
+    },
     "⌥" : {
       "extractionState" : "manual"
     },
@@ -161,6 +164,12 @@
     "Check for Updates…" : {
       "extractionState" : "manual"
     },
+    "Choose the selected item" : {
+      "extractionState" : "manual"
+    },
+    "Close the menu" : {
+      "extractionState" : "manual"
+    },
     "Close Window" : {
       "extractionState" : "manual"
     },
@@ -171,6 +180,9 @@
       "extractionState" : "manual"
     },
     "dismiss" : {
+      "extractionState" : "manual"
+    },
+    "Dismiss finished sessions" : {
       "extractionState" : "manual"
     },
     "Done" : {
@@ -257,6 +269,9 @@
     "open" : {
       "extractionState" : "manual"
     },
+    "On" : {
+      "extractionState" : "manual"
+    },
     "Open Blossom at login" : {
       "extractionState" : "manual"
     },
@@ -305,10 +320,19 @@
     "Requests" : {
       "extractionState" : "manual"
     },
+    "Select the next item" : {
+      "extractionState" : "manual"
+    },
     "Select the next session" : {
       "extractionState" : "manual"
     },
+    "Select the previous item" : {
+      "extractionState" : "manual"
+    },
     "Select the previous session" : {
+      "extractionState" : "manual"
+    },
+    "Settings" : {
       "extractionState" : "manual"
     },
     "Settings…" : {

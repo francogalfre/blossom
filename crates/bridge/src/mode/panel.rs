@@ -1,6 +1,7 @@
 use blossom_application::mode;
 
 use super::detail::SessionDetail;
+use super::menu::EarMenu;
 use super::peek::Peek;
 use super::request::ShownRequest;
 
@@ -9,6 +10,7 @@ pub enum Panel {
     Peek { peek: Peek },
     Request { request: Box<ShownRequest> },
     Detail { detail: Box<SessionDetail> },
+    Menu { menu: EarMenu },
 }
 
 impl From<mode::Panel> for Panel {
@@ -18,6 +20,7 @@ impl From<mode::Panel> for Panel {
             mode::Panel::Request(request) => Self::Request {
                 request: Box::new((*request).into()),
             },
+            mode::Panel::Menu(menu) => Self::Menu { menu: menu.into() },
             mode::Panel::Detail(detail) => Self::Detail {
                 detail: Box::new((*detail).into()),
             },
