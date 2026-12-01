@@ -12,7 +12,7 @@ public final class NotchModel {
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
   private var playedApprovalNumber: UInt64?
-  private let canAnswer: () -> Bool
+  private let canAnswer: (String) -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
   private let play: (Cue) -> Void
@@ -20,7 +20,7 @@ public final class NotchModel {
   private let terminate: () -> Void
 
   public init(
-    canAnswer: @escaping () -> Bool,
+    canAnswer: @escaping (String) -> Bool,
     send: @escaping (Intent) -> Void,
     report: @escaping (Signal) -> Void,
     play: @escaping (Cue) -> Void,
@@ -157,7 +157,7 @@ public final class NotchModel {
   }
 
   func dismiss(_ detail: SessionDetail) {
-    guard canAnswer() else { return }
+    guard canAnswer(detail.row.identifier) else { return }
     send(.dismissSession(sessionIdentifier: detail.row.identifier))
   }
 
@@ -170,7 +170,7 @@ public final class NotchModel {
   }
 
   func answer(_ request: PendingRequest, with option: PermissionOption) {
-    guard canAnswer() else { return }
+    guard canAnswer(request.identifier) else { return }
     send(
       .resolveRequest(
         requestIdentifier: request.identifier,

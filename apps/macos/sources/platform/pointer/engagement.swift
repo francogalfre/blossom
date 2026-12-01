@@ -26,8 +26,8 @@ struct PointerEngagement {
     isArmed ? nil : armingInstant
   }
 
-  func canAnswer(at instant: TimeInterval) -> Bool {
-    answeringInstant <= instant
+  func canAnswer(_ subject: String, at instant: TimeInterval) -> Bool {
+    isArmed && subject == self.subject && answeringInstant <= instant
   }
 
   mutating func regionChanged(
@@ -41,7 +41,7 @@ struct PointerEngagement {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
     let wasUnasked = self.canTakeKeys && self.hasOpenedWithoutAClick
     let isUnasked = canTakeKeys && hasOpenedWithoutAClick
-    let hasGainedASubject = self.subject == nil && subject != nil
+    let hasGainedASubject = subject != nil && subject != self.subject
     let hasBecomeUnasked = isUnasked && (!wasUnasked || hasGainedASubject)
     let keepsTheMouse = hasPointerMovedInside && !(hasBecomeUnasked && subject != nil)
     let previousRegion = self.region
