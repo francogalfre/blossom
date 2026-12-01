@@ -6,7 +6,7 @@
       "entry": [".claude/hooks/*.ts"]
     },
     "adapters/mock": {
-      "entry": ["source/main.ts"]
+      "entry": ["source/main.ts", "source/pipeline.ts"]
     },
     "adapters/claude": {
       "entry": ["source/main.ts"]

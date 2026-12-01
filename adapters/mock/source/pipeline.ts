@@ -1,0 +1,56 @@
+import { type AgentManifest, type Host, type StageStatus, serve } from "@blossom/adapter";
+
+const stageMilliseconds = 3_000;
+const pauseBetweenRunsMilliseconds = 6_000;
+const defaultFailingStage = 3;
+const stageNames = ["build", "test", "package", "deploy"];
+
+const service: AgentManifest = {
+  agentId: "nimbus",
+  displayName: "Nimbus CI",
+  colors: { background: "#1f2328", foreground: "#ffffff" },
+};
+
+const failingStage = Number(process.argv[2] ?? defaultFailingStage);
+
+async function play(host: Host): Promise<void> {
+  await run(host, "nimbus-main");
+  await Bun.sleep(pauseBetweenRunsMilliseconds);
+  await run(host, "nimbus-pull", failingStage);
+}
+
+async function run(host: Host, sessionId: string, failingAt?: number): Promise<void> {
+  const statuses: StageStatus[] = stageNames.map(() => "pending");
+  const report = (): void => {
+    host.updateStages(
+      sessionId,
+      stageNames.map((name, index) => ({ name, status: statuses[index] ?? "pending" })),
+    );
+  };
+
+  host.startSession({
+    sessionId,
+    agentId: service.agentId,
+    url: `https://example.com/nimbus/${sessionId}`,
+  });
+  report();
+  for (const index of stageNames.keys()) {
+    statuses[index] = "in_progress";
+    report();
+    await Bun.sleep(stageMilliseconds);
+    if (index + 1 === failingAt) {
+      statuses[index] = "failed";
+      statuses.fill("skipped", index + 1);
+      report();
+      host.updateSession(sessionId, "failed");
+      return;
+    }
+    statuses[index] = "completed";
+  }
+  report();
+  host.updateSession(sessionId, "completed");
+}
+
+await serve({ displayName: "Mock pipeline", agents: [service] }, (host) => {
+  void play(host);
+});
