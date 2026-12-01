@@ -133,11 +133,11 @@ Built. Its look is in [../design/panels.md](../design/panels.md), and when it op
 - **Keys.** Peek opens under a pointer that is resting, and Focus says that is not a hover: it takes no key until a click lands in it, or the pointer leaves and enters again and stays for the dwell. The ear it opened from already had the mouse, so a click or a right click there still lands on Blossom. So a pointer parked on the ear opens peek and never takes the keyboard, and the arrows answer only after a click inside peek, on its header or its footer if no row is to be opened, or after leaving and entering again. Once armed, `↓` and `↑` move a selection through the rows and stop at the ends; `↩` opens the selected row, and a click opens the row under the pointer. *Built choice:* nothing is selected until an arrow is pressed, and an arrow that is held moves one row.
 - **Time.** *Built choice:* the time of a working session counts from the moment its status became working, and keeps counting while one of its requests is pending.
 - **Long lists.** *Built choice:* past 320 points the list scrolls inside the panel and follows the selection.
-- **Not built.** The number of subagents of a session: the protocol does not carry it.
+- **Not built.** The number of subagents of a session: the protocol does not carry it. [../roadmap/detail.md](../roadmap/detail.md) specifies the message.
 
 ## Detail
 
-Opens from a session in peek. It shows that session: its status, its steps and its latest output. Steps and output need data the protocol does not carry yet.
+Opens from a session in peek. It shows that session: its status, its steps and its latest output. Steps and output need data the protocol does not carry yet; [../roadmap/detail.md](../roadmap/detail.md) specifies it.
 
 Built as far as the data goes. Its look is in [../design/panels.md](../design/panels.md).
 

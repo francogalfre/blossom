@@ -41,7 +41,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
-The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong.
+The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong. What the detail panel and peek still need from the protocol is specified, and not built, in [detail.md](detail.md).
 
 ## Picking a task
 
@@ -67,6 +67,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Which two colors does the tile of a plugin take? The logo of a plugin goes in a tile, the colors of a tile come from the manifest, and the manifest of a plugin has a name and a logo only. | Nothing yet; the first surface that names a plugin, in phase 9 |
 | Should a `claude -p` run, which opens and closes within seconds, appear in the notch? | Nothing; phase 3 shows them |
 | Should the request panel show the rule that Always adds, and the content of a file a tool writes? Today it shows the command or the path, and Always is offered only for a rule with content. | Nothing; what the user sees before answering a Claude Code request |
+| What does the Claude Code adapter send as the context, the steps and the output of a session, are the limits right, and may a step fail? The five questions are at the end of [detail.md](detail.md). | The context, the steps and the output of detail |
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
@@ -109,7 +110,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | `⌘Q` quits Blossom while the settings window is open and the notch does not have the keyboard. The owner decided that it does not quit while the notch has it, and that quitting is explicit; a `⌘Q` pressed in Blossom's own window is taken as explicit. This is not the most cautious option: it is what a Mac app does in its own window. | A "Quit Blossom" item without a key, reached only with a click, which is the most cautious. | The key equivalent of the item in `apps/macos/sources/platform/menu/application.swift`; see [../decisions/quit.md](../decisions/quit.md). |
 | The system's shortcuts are not turned off while a shortcut is recorded. The owner asked for it unless the only way needs a permission that raises a dialog. The public call needs the Accessibility permission by its header and by a reading of its code; that was taken as true without running it. A private call of the window server may work without the permission, and it was left out. | Calling the public one anyway; asking for the permission; the private call, which is an open question above. | Build it as [../decisions/recording.md](../decisions/recording.md) describes, in `apps/macos/sources/platform/shortcut/recorder.swift`. |
 | A row of peek shows, at its trailing edge, how long a working session has been working, or its progress when it reported one, and the chip of its state otherwise. Its second line is what its request asks or the reason its adapter gave, and without either the row has one line. | A time for every state; a second line that is always there. | `SessionRowView`, and `SessionRow` in the bridge. |
-| Nothing is selected in peek until an arrow is pressed; the selection stops at the ends. | Selecting the first row when peek opens; wrapping around. | `select_session` in the reducer. |
+| Nothing is selected in peek until an arrow is pressed, except on the way back from detail, where the row of that session is the selected one; the selection stops at the ends. | Selecting the first row when peek opens; wrapping around. | `select_session` in the reducer. |
 | The Claude Code adapter names a session after the folder it runs in. | The first prompt, which can hold anything the user typed. | `#start` in the tracker of the adapter. |
 | Peek opens under a resting pointer and takes no key until a click lands in it or the pointer leaves, comes back and stays. While only the ear is drawn, the region the pointer can rest on is the ear without the notch. | Arming the keys of peek 400 ms after it opens, which lets a parked pointer take the keyboard. | `interactiveRegion` in `ShellView`. |
 | A list of peek longer than 320 points scrolls inside the panel and follows the selection. | A panel as tall as its list. | `ThemeSizes.peekListLimit`. |
@@ -142,7 +143,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 
 - GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
 - The Claude Code adapter announces a session with any event but its opening, also one that says nothing about work, such as the end of a compaction before the first prompt: the session is then working, and live, until its next stop. The branches that rework the tracker of that adapter decide which events start a session.
-- A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports the tool in use as its activity and no progress. It does not say its folder, its branch, its steps or its output either, so detail shows its header only.
+- A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports the tool in use as its activity and no progress. It does not say its folder as context, its branch, its steps or its output either, so detail shows its header only; [detail.md](detail.md) specifies the messages for them.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap also goes with a toast, which the label does not say, and a panel the pointer opens, peek, detail, the context menu or a request that was put off, does not tap.
 
 - An adapter that fails to start aborts the launch of the whole core, and the app shows an error and quits.
