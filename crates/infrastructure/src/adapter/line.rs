@@ -13,11 +13,20 @@ pub(super) fn one_line(text: &str) -> Option<String> {
         .enumerate()
         .flat_map(|(position, word)| (position > 0).then_some(' ').into_iter().chain(word));
     let mut line: String = characters.by_ref().take(LONGEST_LINE).collect();
-    if characters.next().is_some() {
+    let is_cut = characters.next().is_some();
+    if is_cut {
         line.pop();
+        while line.ends_with(|character: char| !is_drawn(character)) {
+            line.pop();
+        }
+    }
+    if !line.chars().any(is_drawn) {
+        return None;
+    }
+    if is_cut {
         line.push(CUT_MARK);
     }
-    line.chars().any(is_drawn).then_some(line)
+    Some(line)
 }
 
 pub(super) fn with_what_hides_shown(text: &str) -> String {
@@ -121,6 +130,29 @@ mod tests {
         let cut = one_line(&long).unwrap_or_default();
         assert_eq!(cut.chars().count(), LONGEST_LINE);
         assert!(cut.ends_with(CUT_MARK));
+    }
+
+    #[test]
+    fn a_cut_line_with_nothing_to_draw_is_no_line() {
+        for nothing in ["\u{200D}", "\u{3164}", "\u{FE0F}"] {
+            let long = nothing.repeat(LONGEST_LINE + 1);
+            assert_eq!(one_line(&long), None, "{nothing:?}");
+        }
+    }
+
+    #[test]
+    fn a_cut_never_ends_in_a_space_or_a_joiner_before_its_mark() {
+        let spaced = format!("{} bc", "a".repeat(LONGEST_LINE - 2));
+        assert_eq!(
+            one_line(&spaced),
+            Some(format!("{}{CUT_MARK}", "a".repeat(LONGEST_LINE - 2)))
+        );
+
+        let joined = format!("{}\u{200D}bc", "a".repeat(LONGEST_LINE - 2));
+        assert_eq!(
+            one_line(&joined),
+            Some(format!("{}{CUT_MARK}", "a".repeat(LONGEST_LINE - 2)))
+        );
     }
 
     #[test]

@@ -51,8 +51,8 @@ public final class NotchPanel: NSPanel {
 
   public override var canBecomeMain: Bool { false }
 
-  public var canAnswer: Bool {
-    engagement.canAnswer(at: ProcessInfo.processInfo.systemUptime)
+  public func canAnswer(_ subject: String) -> Bool {
+    engagement.canAnswer(subject, at: ProcessInfo.processInfo.systemUptime)
   }
 
   public override func becomeKey() {
@@ -129,7 +129,8 @@ public final class NotchPanel: NSPanel {
       } else {
         self?.pointerMoved()
       }
-      return isSecondary && event.type == .leftMouseDown ? nil : event
+      let isTakenFromTheView = self?.engagement.isPointerInside == true
+      return isSecondary && event.type == .leftMouseDown && isTakenFromTheView ? nil : event
     }
     pointerMonitors = [global, local].compactMap { $0 }
   }

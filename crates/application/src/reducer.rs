@@ -1,4 +1,4 @@
-use blossom_domain::request::Request;
+use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
 use crate::event::Event;
@@ -20,8 +20,25 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         _ => None,
     };
     let is_approval = approves(&state, &event);
+    let shown_request = state.shown_request.clone();
+    let is_chosen_by_the_user = matches!(
+        event,
+        Event::IntentReceived(
+            Intent::ResolveRequest { .. } | Intent::ShowNextRequest | Intent::OpenSession(_)
+        )
+    );
+    let is_from_the_user = matches!(event, Event::IntentReceived(_));
 
     let mut state = settle(advance(state, event));
+
+    let has_replaced_the_request = shown_request.is_some() && state.shown_request != shown_request;
+    if has_replaced_the_request && state.panel == Some(PanelForm::Request) {
+        if is_chosen_by_the_user {
+            state.has_panel_opened_by_itself = false;
+        } else if !is_from_the_user {
+            state.has_panel_opened_by_itself = true;
+        }
+    }
 
     if state.panel.is_some() {
         state
@@ -235,7 +252,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 || state.panel == Some(PanelForm::Peek);
             if (is_on_the_ear || is_answering) && !Ear::from(&state).tiles.is_empty() {
                 if is_answering {
-                    state.waiting_requests = state.shown_request.iter().cloned().collect();
+                    state.waiting_requests = requests_from_the_shown_one(&state);
                 }
                 state.panel = Some(PanelForm::Menu);
                 state.has_panel_opened_by_itself = false;
@@ -306,6 +323,14 @@ fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {
         let session = state.dismissed_sessions.remove(position);
         state.sessions.push(session);
     }
+}
+
+fn requests_from_the_shown_one(state: &NotchState) -> Vec<RequestIdentifier> {
+    let others = PendingRequest::all(state)
+        .into_iter()
+        .map(|request| request.identifier)
+        .filter(|identifier| Some(identifier) != state.shown_request.as_ref());
+    state.shown_request.iter().cloned().chain(others).collect()
 }
 
 fn close_to_the_waiting_request(state: &mut NotchState) {
