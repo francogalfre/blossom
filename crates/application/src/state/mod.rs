@@ -1,11 +1,13 @@
 mod cue;
 mod ear;
+mod introduction;
 mod panel;
 mod pending;
 mod toast;
 
 pub use cue::Cue;
 pub use ear::Ear;
+pub use introduction::IntroductionStep;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;
 pub use toast::{Toast, ToastIdentifier, ToastKind};
@@ -37,6 +39,7 @@ pub struct NotchState {
     pub is_request_waiting: bool,
     pub shown_request: Option<RequestIdentifier>,
     pub selected_session: Option<SessionIdentifier>,
+    pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
 }
 

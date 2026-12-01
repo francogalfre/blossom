@@ -34,4 +34,6 @@ pub enum Intent {
     },
     RemoveAdapter(AdapterIdentifier),
     RestartAdapter(AdapterIdentifier),
+    ContinueIntroduction,
+    CloseIntroduction,
 }

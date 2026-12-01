@@ -12,7 +12,7 @@ use crate::ports::{AdapterHost, ConfigurationStore, EventSink, StorageError};
 use crate::preferences::Preferences;
 use crate::reducer::reduce;
 use crate::signal::Signal;
-use crate::state::NotchState;
+use crate::state::{IntroductionStep, NotchState};
 
 pub type Observer = Box<dyn Fn(&NotchState) + Send + Sync>;
 
@@ -56,6 +56,10 @@ impl Notch {
         adapter_host: Arc<dyn AdapterHost>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
+        let has_unsaved_preferences = configuration.is_new
+            && configuration_store
+                .save_preferences(&configuration.preferences)
+                .is_err();
         let adapters: Vec<Adapter> = (1..)
             .zip(configuration.adapters)
             .map(|(number, configured)| Adapter::new(number, configured))
@@ -65,6 +69,8 @@ impl Notch {
                 preferences: configuration.preferences,
                 minted_adapter_count: u64::try_from(adapters.len()).unwrap_or(u64::MAX),
                 adapters,
+                has_unsaved_preferences,
+                introduction: configuration.is_new.then_some(IntroductionStep::Welcome),
                 ..NotchState::default()
             },
             observers: Vec::new(),
@@ -294,6 +300,7 @@ mod tests {
 
     struct RecordingStore {
         adapters: Vec<ConfiguredAdapter>,
+        is_new: bool,
         saved_preferences: Mutex<Vec<Preferences>>,
         saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
         refused: Mutex<Vec<&'static str>>,
@@ -303,9 +310,20 @@ mod tests {
         fn with(adapters: &[ConfiguredAdapter]) -> Arc<Self> {
             Arc::new(Self {
                 adapters: adapters.to_vec(),
+                is_new: false,
                 saved_preferences: Mutex::default(),
                 saved_adapters: Mutex::default(),
                 refused: Mutex::default(),
+            })
+        }
+
+        fn without_a_configuration(refused: &[&'static str]) -> Arc<Self> {
+            Arc::new(Self {
+                adapters: Vec::new(),
+                is_new: true,
+                saved_preferences: Mutex::default(),
+                saved_adapters: Mutex::default(),
+                refused: Mutex::new(refused.to_vec()),
             })
         }
 
@@ -327,6 +345,7 @@ mod tests {
             Ok(Configuration {
                 adapters: self.adapters.clone(),
                 preferences: dark_preferences(),
+                is_new: self.is_new,
             })
         }
 
@@ -477,6 +496,47 @@ mod tests {
                 dark_and_sky
             ]
         );
+    }
+
+    #[test]
+    fn a_notch_without_a_configuration_introduces_itself_and_writes_one_at_once() {
+        let store = RecordingStore::without_a_configuration(&[]);
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+
+        let state = lock(&notch.shared).state.clone();
+        assert_eq!(state.introduction, Some(IntroductionStep::Welcome));
+        assert!(!state.has_unsaved_configuration());
+        assert_eq!(
+            store.saved_preferences.lock().unwrap().as_slice(),
+            [dark_preferences()]
+        );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_notch_with_a_configuration_does_not_introduce_itself_and_writes_nothing() {
+        let store = RecordingStore::with(&[]);
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+
+        assert_eq!(lock(&notch.shared).state.introduction, None);
+        assert!(store.saved_preferences.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_first_configuration_that_cannot_be_written_is_said_and_written_with_the_next_change() {
+        let store = RecordingStore::without_a_configuration(&["preferences"]);
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        assert!(lock(&notch.shared).state.has_unsaved_configuration());
+
+        store.refuse(&[]);
+        notch.send(Intent::ContinueIntroduction);
+        assert!(lock(&notch.shared).state.has_unsaved_configuration());
+
+        notch.send(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
+            true,
+        )));
+        assert!(!lock(&notch.shared).state.has_unsaved_configuration());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 1);
     }
 
     #[test]

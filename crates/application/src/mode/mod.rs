@@ -1,4 +1,5 @@
 mod detail;
+mod introduction;
 mod live;
 mod menu;
 mod panel;
@@ -9,6 +10,7 @@ mod tests;
 mod toast;
 
 pub use detail::SessionDetail;
+pub use introduction::Introduction;
 pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;

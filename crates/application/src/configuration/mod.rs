@@ -10,4 +10,5 @@ use crate::preferences::Preferences;
 pub struct Configuration {
     pub adapters: Vec<ConfiguredAdapter>,
     pub preferences: Preferences,
+    pub is_new: bool,
 }

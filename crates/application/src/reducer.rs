@@ -7,7 +7,8 @@ use crate::intent::Intent;
 use crate::mode::{Mode, Panel, SessionDetail};
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
+    Cue, Ear, IntroductionStep, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier,
+    ToastKind,
 };
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
@@ -254,6 +255,16 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
             open_session(&mut state, session_identifier);
         }
+        Event::IntentReceived(Intent::ContinueIntroduction) => {
+            if is_introducing(&state) {
+                state.introduction = state.introduction.and_then(IntroductionStep::next);
+            }
+        }
+        Event::IntentReceived(Intent::CloseIntroduction) => {
+            if is_introducing(&state) {
+                state.introduction = None;
+            }
+        }
         Event::IntentReceived(Intent::OpenMenu) => {
             let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
                 || state.panel == Some(PanelForm::Peek);
@@ -311,6 +322,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
     }
     state
+}
+
+fn is_introducing(state: &NotchState) -> bool {
+    matches!(Panel::open(state), Some(Panel::Introduction(_)))
 }
 
 fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {

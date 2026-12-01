@@ -45,6 +45,8 @@ pub enum Intent {
     RestartAdapter {
         adapter_identifier: String,
     },
+    ContinueIntroduction,
+    CloseIntroduction,
 }
 
 impl From<Intent> for intent::Intent {
@@ -90,6 +92,8 @@ impl From<Intent> for intent::Intent {
             Intent::RestartAdapter { adapter_identifier } => {
                 Self::RestartAdapter(AdapterIdentifier(adapter_identifier))
             }
+            Intent::ContinueIntroduction => Self::ContinueIntroduction,
+            Intent::CloseIntroduction => Self::CloseIntroduction,
         }
     }
 }
