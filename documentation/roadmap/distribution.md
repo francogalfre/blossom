@@ -1,0 +1,65 @@
+# Phase 10: distribution
+
+## Goal
+
+Someone who is not a developer installs Blossom, and it keeps itself up to date.
+
+## Constraint
+
+Blossom has no Apple Developer ID. Builds are signed ad hoc and are not notarized; see [../decisions/signing.md](../decisions/signing.md). Two things follow, checked in November 2026:
+
+- macOS blocks the first launch of a downloaded build. The user allows it once in System Settings, under Privacy and Security.
+- The official Homebrew cask repository only accepts apps that are signed and notarized, and Homebrew no longer offers a flag to skip quarantine. Blossom can live in a tap of its own, and the approval step still applies after `brew install`.
+
+Every way of installing must say this before the user meets the dialog.
+
+## Scope
+
+Release builds, the app icon, the update feed, a Homebrew tap and the installation instructions.
+
+The release workflow, the icon and the tap do not depend on other phases. Turning updates on needs the About pane of phase 5.
+
+## Out of scope
+
+Notarization, the Mac App Store, and the official Homebrew cask repository. Windows and Linux packages.
+
+## Tasks
+
+### The app icon
+
+- Layers: the macOS app resources.
+- Build the icon set from [../design/icon.svg](../design/icon.svg), with the simplifications [../design/icon.md](../design/icon.md) asks for at small sizes, and ship it in the bundle.
+- Done when: Finder, the About pane and the approval dialog show the icon at every size, and the source stays the only file edited by hand.
+
+### Release builds
+
+- Layers: the repository workflows, the macOS app.
+- A workflow builds the app in release mode for Apple silicon and Intel when a version tag is pushed, signs it ad hoc, packs it and attaches it to a GitHub release. The version comes from one place and reaches the bundle and the release name.
+- Done when: pushing a tag produces a release with one download that launches on a clean Mac after the approval step, and the workflow needs no secret other than the update key below.
+
+### Updates
+
+- Layers: platform, presentation, the repository workflows.
+- Sparkle verifies each update with its own EdDSA signature, which needs no Apple account. The release workflow signs the build and publishes the feed. The app checks it from the About pane, and automatically when the user turns that on. The updater code arrives here, with its first use.
+- The private key is the owner's. It lives in the repository secrets and nowhere else; never in the repository, a log or a build artifact.
+- Done when: a build of one version finds, verifies and installs the next from the feed; a build with a wrong signature is refused; with automatic checks off, nothing contacts the network.
+
+### A Homebrew tap
+
+- Layers: a separate repository for the tap.
+- A cask in the project's own tap installs the release build. Its caveats explain the approval step.
+- Done when: `brew install` from the tap puts Blossom in Applications, and the caveats are shown at the end.
+
+### Installing, explained
+
+- Layers: documentation.
+- The README gains an installation section with the three ways in: the tap, the download, and building from source. The approval step comes first, with the exact place in System Settings, and says why it is needed.
+- Done when: someone who never used Blossom gets from the README to a tile in the notch without help.
+
+## Questions for the owner
+
+| Question | Why it matters |
+|---|---|
+| Where is the update feed hosted: a file in the repository, or GitHub Pages? | The feed address is compiled into every build and is hard to change later. |
+| Who creates the Sparkle key and adds it to the repository secrets? | Only the owner should ever hold it. |
+| Which version numbers: `0.1.0` and up, or dates? | The first tag fixes the scheme. |

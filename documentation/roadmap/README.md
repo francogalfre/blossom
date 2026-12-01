@@ -35,7 +35,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
 | 8. Pipelines | Show CI/CD runs and stages | blocked: specification | none yet |
 | 9. Plugins | Extension points, host functions, discovery | blocked: specification | none yet |
-| 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | blocked: specification | none yet |
+| 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | ready; updates after phase 5 | [distribution.md](distribution.md) |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
 | 12. Logos | Agents and plugins show their own logo | ready, after phase 3 | [logos.md](logos.md) |
 
