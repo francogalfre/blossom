@@ -1,5 +1,5 @@
 use blossom_domain::request::Request;
-use blossom_domain::session::{SessionIdentifier, SessionStatus};
+use blossom_domain::session::SessionIdentifier;
 
 use crate::event::Event;
 use crate::intent::Intent;
@@ -18,8 +18,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let raised_request = match &event {
         Event::RequestRaised(request) => Some(request.clone()),
         _ => None,
-    }
-    .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
+    };
     let is_approval = approves(&state, &event);
 
     let mut state = settle(advance(state, event));
@@ -65,12 +64,6 @@ fn approves(state: &NotchState, event: &Event) -> bool {
         .any(|option| option.kind.is_approval())
 }
 
-fn is_saying_it_needs_you(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    state.toasts.iter().any(|toast| {
-        &toast.session_identifier == session_identifier && toast.kind == ToastKind::NeedsYou
-    })
-}
-
 fn is_heard_over_the_held_cue(state: &NotchState, kind: ToastKind) -> bool {
     let Some(held) = state.cue.filter(|_| state.is_cue_held) else {
         return true;
@@ -113,7 +106,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             reason,
             at,
         } => {
-            if status == SessionStatus::Working {
+            if !status.is_finished() {
                 bring_back(&mut state, &session_identifier);
             }
             let session = state.known_session_mut(&session_identifier);
@@ -913,7 +906,7 @@ mod tests {
     }
 
     #[test]
-    fn a_session_that_is_saying_it_waits_raises_no_second_cue_when_it_asks() {
+    fn a_session_that_waits_and_asks_at_once_raises_one_cue() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
             Event::SessionStarted(session("first", "aurora")),
