@@ -176,6 +176,7 @@ impl PluginRegistry {
             PluginIntent::Grant { plugin, capability } => {
                 let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
                 if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
+                    self.renew(&plugin);
                     self.settings
                         .entry(plugin)
                         .or_default()
@@ -184,6 +185,7 @@ impl PluginRegistry {
                 }
             }
             PluginIntent::Revoke { plugin, capability } => {
+                self.renew(&plugin);
                 if let Some(settings) = self.settings.get_mut(&plugin) {
                     settings.granted.set(capability, Default::default());
                 }

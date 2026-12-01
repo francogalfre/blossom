@@ -248,7 +248,7 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }
 ```
 
-**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing.
+**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin, so a question that was waiting under the old scope is not asked.
 
 **The functions.** Both take and return JSON, and both answer instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
 
@@ -264,9 +264,9 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 | `too_large` | The body or the file is past 1 MiB. |
 | `failed` | The request or the read did not work. |
 
-**What `fetch` reaches.** The host of the address must be one that was granted, exactly as written. The address is `https` on port 443, names no user, and the request carries no `Host` header. A redirect is returned as it is, with its status, and never followed. No proxy is used. Every address the name resolves to must be public, so a granted name cannot lead to the machine or to its network; a private address is refused even when it was asked for by number. `localhost` and `127.0.0.1` are the exception once granted: plain `http`, any port, and only the machine itself. The request gets the time the call has left. The body is text of 1 MiB at most.
+**What `fetch` reaches.** The host of the address must be one that was granted, exactly as written. The address is `https` on port 443 and names no user, and the request carries no header that changes the host or how it is framed: `Host`, `Connection`, `Content-Length`, `Expect`, `Keep-Alive`, `Proxy-Authorization`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade` or `Via`. A redirect is returned as it is, with its status, and never followed. No proxy is used. Every address the name resolves to must be public, so a granted name cannot lead to the machine or to its network; a private address is refused even when it was asked for by number, and so is an IPv6 address that carries or tunnels to an IPv4 one. Exactly `localhost` and `127.0.0.1` are the exception once granted: plain `http`, any port, and only the machine itself. The request gets the time the call has left. The body is text of 1 MiB at most.
 
-**What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed and the file they lead to must still be inside what was granted. Outside it, a file that exists and one that does not get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most.
+**What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed, also a link at the granted path or above it, and the file they lead to must still be inside what that path leads to. A file outside it and a file that does not exist get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most.
 
 In Rust the SDK wraps both: `blossom_plugin::network::get(url, headers)` and `blossom_plugin::files::read_text(path)` return the answer or the refusal.
 
@@ -316,7 +316,7 @@ A plugin in another language exports the same four functions through the Extism 
 
 ## Sandbox
 
-The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the two functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record. The HTTP that Extism offers a module is compiled out of the core.
+The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the two functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
 
 Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 

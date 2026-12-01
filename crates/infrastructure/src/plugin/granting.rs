@@ -182,7 +182,17 @@ fn a_host_that_was_not_granted_is_never_contacted() {
 
 #[test]
 fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
-    let hosts = scope(["example.com", "10.0.0.1", "169.254.169.254", "192.168.1.1"]);
+    let hosts = scope([
+        "example.com",
+        "10.0.0.1",
+        "169.254.169.254",
+        "192.168.1.1",
+        "127.0.0.2",
+        "[::7f00:1]",
+        "[::ffff:0:7f00:1]",
+        "[2002:7f00:1::]",
+        "[64:ff9b:1::7f00:1]",
+    ]);
 
     for url in [
         "http://example.com/",
@@ -195,6 +205,12 @@ fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
         "https://10.0.0.1/",
         "https://169.254.169.254/latest/meta-data",
         "https://192.168.1.1/",
+        "http://127.0.0.2:9/",
+        "https://127.0.0.2/",
+        "https://[::7f00:1]/",
+        "https://[::ffff:0:7f00:1]/",
+        "https://[2002:7f00:1::]/",
+        "https://[64:ff9b:1::7f00:1]/",
     ] {
         assert_eq!(
             network::get(&request(url), &hosts, Some(SHORT_TIME)),
@@ -202,19 +218,26 @@ fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
             "{url}"
         );
     }
-    let mut disguised = request("https://example.com/");
-    disguised
-        .headers
-        .insert("Host".to_owned(), "internal".to_owned());
-    assert_eq!(
-        network::get(&disguised, &hosts, Some(SHORT_TIME)),
-        Err(Refusal::NotAllowed)
-    );
+    for (name, value) in [
+        ("Host", "internal"),
+        ("Content-Length", "20"),
+        ("Transfer-Encoding", "chunked"),
+        ("connection", "upgrade"),
+        ("Upgrade", "websocket"),
+    ] {
+        let mut disguised = request("https://example.com/");
+        disguised.headers.insert(name.to_owned(), value.to_owned());
+        assert_eq!(
+            network::get(&disguised, &hosts, Some(SHORT_TIME)),
+            Err(Refusal::NotAllowed),
+            "{name}"
+        );
+    }
 }
 
 #[test]
 fn a_file_is_read_only_inside_what_was_granted() {
-    let temporary = TemporaryFolder::new("grant-files");
+    let temporary = TemporaryFolder::new("grant-reading");
     let home = furnished(temporary.path(), "http://127.0.0.1:9/");
     let granted = scope(["~/granted", "~/notes.txt", "~/missing"]);
     let read = |path: &str| {
@@ -243,17 +266,15 @@ fn a_file_is_read_only_inside_what_was_granted() {
         "/etc/hosts",
         "granted/endpoint.txt",
         "",
+        "~/granted/absent.txt",
+        "~/granted/linked/absent.txt",
+        "~/missing",
+        "~/notes.txt/more",
     ] {
         assert_eq!(read(outside), Err(Refusal::NotAllowed), "{outside:?}");
     }
     assert_eq!(read("~/granted/large.txt"), Err(Refusal::TooLarge));
-    for unreadable in [
-        "~/granted",
-        "~/granted/absent.txt",
-        "~/granted/binary",
-        "~/missing",
-        "~/notes.txt/more",
-    ] {
+    for unreadable in ["~/granted", "~/granted/binary"] {
         assert_eq!(read(unreadable), Err(Refusal::Failed), "{unreadable}");
     }
 }
