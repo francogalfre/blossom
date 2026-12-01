@@ -20,9 +20,11 @@ pub use blossom_protocol::logo::Logo;
 pub use blossom_protocol::plugin::{
     Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, CredentialKind,
     CredentialPermission, EntryKind, FilesPermission, FolderEntry, FolderPermission, Indicator,
-    MAXIMUM_INDICATOR_LENGTH, MAXIMUM_TEXT_LENGTH, Moment, NetworkPermission, NetworkResponse,
-    Panel, Permissions, PluginManifest, Refusal, Row, Setting,
+    Link, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_LINK_LENGTH, MAXIMUM_TEXT_LENGTH, Meter, Moment,
+    NetworkPermission, NetworkResponse, Panel, Permissions, PluginManifest, Progress, Refusal, Row,
+    Setting,
 };
+pub use blossom_protocol::session::StageStatus;
 pub use plugin::Plugin;
 
 #[macro_export]

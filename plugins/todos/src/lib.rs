@@ -98,6 +98,7 @@ fn listed(scan: &Scan) -> Block {
                 .unwrap_or_else(|| UNNAMED.to_owned()),
             subtitle: mark.text.clone(),
             value: Some(format!("line {}", mark.line)),
+            status: None,
         })
         .collect();
     Block::Rows { rows }

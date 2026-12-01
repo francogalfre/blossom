@@ -2,8 +2,8 @@
 #![deny(unused, dead_code)]
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Chip, Contributions, Indicator, Panel, Permissions, Plugin,
-    PluginManifest,
+    Block, CONTRACT_VERSION, Contributions, Indicator, Panel, Permissions, Plugin, PluginManifest,
+    Row, StageStatus,
 };
 
 const NAME: &str = "Template";
@@ -39,9 +39,12 @@ impl Plugin for TemplatePlugin {
         Some(Panel {
             title: NAME.to_owned(),
             subtitle: None,
-            blocks: vec![Block::Chips {
-                chips: vec![Chip {
-                    label: READY.to_owned(),
+            blocks: vec![Block::Rows {
+                rows: vec![Row {
+                    title: READY.to_owned(),
+                    subtitle: None,
+                    value: None,
+                    status: Some(StageStatus::Completed),
                 }],
             }],
         })

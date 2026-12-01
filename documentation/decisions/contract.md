@@ -26,7 +26,7 @@ A plugin exports up to four functions with fixed names, `describe`, `indicator`,
 - An author writes four functions, or implements one trait of the SDK, and never learns how Blossom draws.
 - A new kind of block or a new export is an addition; removing one, or changing what a field means, is a new version. A plugin that uses a block its host does not have yet has no panel on that host, and finds out when the panel is asked for, not when it loads.
 - A plugin cannot mark something as urgent. If indicators ever carry state, it is a new field and a new decision.
-- A plugin cannot link to a web page from its panel. Opening the browser would be something a plugin does to the machine, which is a permission, not a block.
+- A plugin cannot link to a web page from its panel. Opening the browser would be something a plugin does to the machine, which is a permission, not a block. Replaced by [blocks.md](blocks.md): a link opens only a page of a host the plugin was granted, and only when the user picks it.
 - Text that is too long or not plain costs the plugin its manifest, or later its answer. The author sees the reason; the user sees a plugin that did not load.
 - Rejected: exports named by the manifest, which adds a level of indirection that nothing needs.
 - Rejected: one `call` export with a discriminator, which wraps every question and every answer in a second envelope.

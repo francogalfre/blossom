@@ -2,7 +2,7 @@ mod current;
 mod status;
 
 pub use current::CurrentStage;
-use status::StageStatus;
+pub(crate) use status::StageStatus;
 
 use blossom_domain::session;
 

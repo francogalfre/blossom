@@ -17,6 +17,8 @@ None of these is a task. Before building one, write its specification in the pha
 | Usage | Tokens and spend per agent | Plugins, phase 9; it is the example plugin proposed in [plugins.md](plugins.md) |
 | Integrations | Every agent, service and plugin in a grid, with "Build your own" | Settings, with the Agents and Plugins panes |
 
+A plugin panel can now draw the views marked Plugins above, and the stages of a deploy and the jobs of a run too: rows with the state of a stage, meters and links, written out view by view in [blocks.md](blocks.md). Merge stays out, and so does an error that raises itself. None of these plugins exists.
+
 The film uses the marks of Vercel, GitHub, Linear and Sentry. No integration with them exists.
 
 Two things in the film are decided and are in the design: every shape is centered on the notch, and toast text is centered. See [../decisions/centered.md](../decisions/centered.md).

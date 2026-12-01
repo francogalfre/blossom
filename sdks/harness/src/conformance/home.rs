@@ -138,6 +138,7 @@ impl Writer<'_> {
         let word = if is_readable { READABLE } else { UNREADABLE };
         let base = match self.layout {
             Layout::Strange => project(name, &content::hostile()),
+            Layout::AtLimits => content::at_limits(name, word),
             _ => project(name, word),
         };
         let shaped = match self.layout {
