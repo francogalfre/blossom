@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::os::unix::fs::symlink;
 use std::path::PathBuf;
@@ -201,10 +200,7 @@ fn both_read_a_manifest_that_is_a_link_where_it_leads() {
 
 fn granted() -> Access {
     Access {
-        hosts: BTreeSet::new(),
         paths: PATHS.into_iter().map(str::to_owned).collect(),
-        folders: Default::default(),
-        settings: Default::default(),
-        sends: Default::default(),
+        ..Default::default()
     }
 }

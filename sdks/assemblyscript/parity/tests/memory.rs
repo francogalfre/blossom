@@ -23,11 +23,8 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
         Arc::new(Recorded::new([])),
     );
     let access = Access {
-        hosts: BTreeSet::new(),
         paths: BTreeSet::from(["~/granted".to_owned()]),
-        folders: Default::default(),
-        settings: Default::default(),
-        sends: Default::default(),
+        ..Default::default()
     };
     let read = Ok(Answer::Indicator(Some(Indicator {
         label: "Memory".to_owned(),

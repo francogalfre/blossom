@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use blossom_harness::{Access, CommandIdentifier, Question, TemporaryFolder};
 use blossom_parity::Pair;
 
@@ -124,9 +122,6 @@ fn asked_everything(pair: &Pair, access: &Access) {
 fn granted() -> Access {
     Access {
         hosts: HOSTS.into_iter().map(str::to_owned).collect(),
-        paths: BTreeSet::new(),
-        folders: Default::default(),
-        settings: Default::default(),
-        sends: Default::default(),
+        ..Default::default()
     }
 }

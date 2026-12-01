@@ -4,6 +4,8 @@ export {
   Chip,
   Command,
   Contributions,
+  CredentialKind,
+  CredentialPermission,
   EntryKind,
   FilesPermission,
   FolderEntry,
