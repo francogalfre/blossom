@@ -66,6 +66,16 @@ pub(super) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
     has_something_to_read && text.chars().count() <= maximum_length
 }
 
+pub(super) fn is_plain_text(text: &str, maximum_length: usize) -> bool {
+    let mut lines = text
+        .split(['\n', '\t'])
+        .filter(|line| !line.trim().is_empty());
+    let has_something_to_read = lines.clone().next().is_some();
+    has_something_to_read
+        && lines.all(|line| is_plain_line(line, maximum_length))
+        && text.chars().count() <= maximum_length
+}
+
 pub(super) fn is_command_identifier(text: &str) -> bool {
     let is_a_letter_or_digit = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
     let starts_with_one = text.bytes().next().is_some_and(is_a_letter_or_digit);
@@ -216,6 +226,25 @@ mod tests {
             let stacked = format!("Z{}", mark.to_string().repeat(MAXIMUM_STACKED_MARKS + 1));
             assert!(!is_plain_line(&stacked, 64), "{mark:?}");
         }
+    }
+
+    #[test]
+    fn text_of_several_lines_is_plain_when_each_line_is() {
+        for text in ["|||| ||", "first\n\tsecond\n\n  third\n", "\n\ncount: 3"] {
+            assert!(is_plain_text(text, 64), "{text:?}");
+        }
+        for text in [
+            "",
+            "\n\t \n",
+            "first\r\nsecond",
+            "first\nse\u{200b}cond",
+            "first\n\u{202e}second",
+            "bell\u{7}",
+        ] {
+            assert!(!is_plain_text(text, 64), "{text:?}");
+        }
+        assert!(is_plain_text(&"line\n".repeat(12), 60));
+        assert!(!is_plain_text(&"line\n".repeat(13), 60));
     }
 
     #[test]

@@ -6,7 +6,7 @@ use crate::adapter::Adapter;
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
-use crate::plugin::{Plugin, PluginRejection};
+use crate::plugin::{Plugin, PluginPanel, PluginRejection};
 use crate::preferences::Preferences;
 
 #[derive(uniffi::Record)]
@@ -22,6 +22,10 @@ pub struct Snapshot {
     pub plugins: Vec<Plugin>,
     #[uniffi(default = None)]
     pub plugin_rejection: Option<PluginRejection>,
+    #[uniffi(default = None)]
+    pub plugin_panel: Option<PluginPanel>,
+    #[uniffi(default = 0)]
+    pub plugin_indicator_round: u64,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -43,6 +47,8 @@ impl From<&NotchState> for Snapshot {
                 .rejection
                 .clone()
                 .map(PluginRejection::from),
+            plugin_panel: notch_state.plugins.panel.clone().map(PluginPanel::from),
+            plugin_indicator_round: notch_state.plugins.indicator_round,
         }
     }
 }

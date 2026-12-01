@@ -31,6 +31,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         )
     );
     let is_from_the_user = matches!(event, Event::IntentReceived(_));
+    let was_peeking = state.panel == Some(PanelForm::Peek);
 
     let mut state = settle(advance(state, event));
 
@@ -41,6 +42,9 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         } else if !is_from_the_user {
             state.has_panel_opened_by_itself = true;
         }
+    }
+    if is_from_the_user && !was_peeking && state.panel == Some(PanelForm::Peek) {
+        state.plugins.ask_for_stale_indicators();
     }
 
     if state.panel.is_some() {
@@ -389,6 +393,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
             state.is_full_screen_application_in_front = is_in_front;
+        }
+        Event::SignalReceived(Signal::IndicatorsAged { round }) => {
+            state.plugins.age_indicators(round);
         }
     }
     state

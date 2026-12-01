@@ -93,6 +93,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
 | **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
+| **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
+| **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
 | **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
 | **Plugin command** | An entry a plugin adds to the command bar. The user picks it and the plugin runs it. |

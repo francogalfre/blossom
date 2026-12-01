@@ -2,7 +2,9 @@ mod command;
 mod contributions;
 mod description;
 mod failure;
+mod indicator;
 mod intent;
+mod panel;
 mod rejection;
 mod status;
 
@@ -10,7 +12,10 @@ mod status;
 mod tests;
 
 use blossom_application::plugin::{InstalledPlugin, PluginRegistry};
+use failure::PluginFailure;
+use indicator::PluginIndicator;
 pub use intent::PluginIntent;
+pub use panel::PluginPanel;
 pub use rejection::PluginRejection;
 use status::PluginStatus;
 
@@ -19,6 +24,8 @@ pub struct Plugin {
     pub identifier: String,
     pub is_enabled: bool,
     pub status: PluginStatus,
+    pub indicator: Option<PluginIndicator>,
+    pub unavailability: Option<PluginFailure>,
 }
 
 impl Plugin {
@@ -35,6 +42,8 @@ impl Plugin {
             identifier: plugin.identifier.0.clone(),
             is_enabled: registry.is_enabled(&plugin.identifier),
             status: plugin.status.clone().into(),
+            indicator: plugin.indicator.clone().map(PluginIndicator::from),
+            unavailability: plugin.unavailability.clone().map(PluginFailure::from),
         }
     }
 }

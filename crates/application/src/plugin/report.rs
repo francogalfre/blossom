@@ -1,4 +1,4 @@
-use super::{PluginDescription, PluginFailure, PluginIdentifier, Rejection};
+use super::{Answer, PluginDescription, PluginFailure, PluginIdentifier, Question, Rejection};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginReport {
@@ -12,4 +12,10 @@ pub enum PluginReport {
         description: PluginDescription,
     },
     Rejected(Rejection),
+    Answered {
+        identifier: PluginIdentifier,
+        generation: u64,
+        question: Question,
+        outcome: Result<Answer, PluginFailure>,
+    },
 }

@@ -6,6 +6,7 @@ pub enum Signal {
     ToastElapsed { toast_identifier: u64 },
     CueElapsed { number: u64 },
     FullScreenChanged { is_in_front: bool },
+    PluginIndicatorsAged { round: u64 },
 }
 
 impl From<Signal> for signal::Signal {
@@ -16,6 +17,7 @@ impl From<Signal> for signal::Signal {
             }
             Signal::CueElapsed { number } => Self::CueElapsed(number),
             Signal::FullScreenChanged { is_in_front } => Self::FullScreenChanged { is_in_front },
+            Signal::PluginIndicatorsAged { round } => Self::IndicatorsAged { round },
         }
     }
 }
