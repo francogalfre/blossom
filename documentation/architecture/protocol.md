@@ -329,7 +329,7 @@ In every case where a permission is answered `cancelled`, a question is answered
 { "jsonrpc": "2.0", "id": 2, "result": { "action": "cancel" } }
 ```
 
-The host never answers `decline`. It also answers `cancel` at once, and shows nothing, when it can read the request and cannot ask it: another mode, such as `url`; a request scoped with `requestId` and no session; no property or several; a property that is not a string with `oneOf` or `enum`, or that has both; no option or more than four; two options with the same value or the same name once read; a blank question or name; or a value longer than 128. A request it cannot read at all is skipped like any other message it does not know. The host does not advertise `clientCapabilities.elicitation` in `initialize`.
+The host never answers `decline`. It also answers `cancel` at once, and shows nothing, when it can read the request and cannot ask it: another mode, such as `url`; a request scoped with `requestId` and no session; no property or several; a property that is not a string with `oneOf` or `enum`, or that has both; no option or more than four; a property name longer than 128; two options with the same value, or with names that draw the same once read and once what draws nothing is left out, such as a joiner or a blank braille cell; a blank question or name; or a value longer than 128. A request it cannot read at all is skipped like any other message it does not know. The host does not advertise `clientCapabilities.elicitation` in `initialize`.
 
 ### $/cancel_request
 

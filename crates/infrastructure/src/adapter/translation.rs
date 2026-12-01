@@ -3,8 +3,8 @@ use blossom_application::event::Event;
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
 use blossom_domain::request::{
-    OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, QuestionOption,
-    QuestionRequest, Request, RequestIdentifier, RequestKind,
+    MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+    QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
     Activity, Output, PlanEntry, Progress, Session, SessionIdentifier, SessionStatus, Stage,
@@ -27,6 +27,7 @@ const LONGEST_LABEL: usize = 40;
 const KEPT_LABEL_COUNT: usize = 4;
 const KEPT_ENTRY_COUNT: usize = 50;
 const LONGEST_OPTION_NAME: usize = 40;
+const LONGEST_PROPERTY_NAME: usize = 128;
 
 pub(super) fn translate(
     adapter_identifier: &AdapterIdentifier,
@@ -291,7 +292,7 @@ fn asked(elicitation: ElicitationRequest) -> Option<(SessionIdentifier, String, 
     let (property, Some(choice)) = properties.next()? else {
         return None;
     };
-    if properties.next().is_some() {
+    if properties.next().is_some() || property.chars().count() > LONGEST_PROPERTY_NAME {
         return None;
     }
     let choices: Vec<(String, String)> = match (choice.titled, choice.untitled) {
@@ -305,6 +306,9 @@ fn asked(elicitation: ElicitationRequest) -> Option<(SessionIdentifier, String, 
             .collect(),
         _ => return None,
     };
+    if choices.len() > MOST_OPTIONS {
+        return None;
+    }
     let options = choices
         .into_iter()
         .map(|(value, title)| {
@@ -1003,6 +1007,10 @@ mod tests {
                 r#""message":" \n ","requestedSchema":{{"type":"object","properties":{{"answer":{choice}}}}}"#
             )),
             form(r#""message":"Go on?""#),
+            form(&format!(
+                r#""message":"Which?","requestedSchema":{{"type":"object","properties":{{"{}":{choice}}}}}"#,
+                "p".repeat(129)
+            )),
         ] {
             let (events, reply, refused) = elicited(&parameters);
             assert!(events.is_empty(), "{parameters} raised {events:?}");
