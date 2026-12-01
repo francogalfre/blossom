@@ -140,7 +140,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 Not phases, but things a task nearby should fix or at least not make worse.
 
 - GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
-- The Claude Code adapter announces a session with any event but its opening, also one that says nothing about work, such as the end of a compaction before the first prompt: the session is then working, and live, until its next stop. The branches that rework the tracker of that adapter decide which events start a session.
+- The Claude Code adapter announces a session with any event but its opening, also one that says nothing about work, such as the end of a compaction before the first prompt: the session is then working, and live if it is the only one working, until its next stop. Which events start a session is being reworked in the pull requests of the Claude Code adapter.
 - A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports no activity and no progress. It does not say its folder, its branch, its steps or its output either, so detail shows its header only.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap also goes with a toast, which the label does not say, and a panel the pointer opens, peek, detail, the context menu or a request that was put off, does not tap.
 
@@ -151,6 +151,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - Agent and session identifiers are not namespaced by adapter. Two adapters can collide. Request identifiers cannot: the host mints them.
 - The translation from wire messages to events has tests of its own for the logo of an agent and for the messages of a session. Requests and cancellations only pass through it in the smoke tests of the adapter host.
 - A message with a field of the wrong type, such as a `reason` that is a number, is skipped whole, so its status is lost with it.
+- The name of an option of a request and the display name of an agent are drawn as the adapter sent them, with no limit and with the characters that hide or reorder text. The description of a request has no limit either, and it is copied into every snapshot.
 - A session whose agent was never announced counts for the badge and is listed nowhere: neither the ear nor peek has a tile to put it under. If it is done or failed and holds a request, it cannot be dismissed either, since dismissing never cancels a request: it stays until its adapter withdraws the request or closes the session. The same will hold for a request of a kind the notch cannot show.
 - The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds. The plugin host has the same gap for the manifest a plugin returns: nothing limits its size or the memory of the module.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
