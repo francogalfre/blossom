@@ -11,6 +11,7 @@ mod panel;
 mod result;
 mod row;
 mod version;
+mod versioned;
 
 #[cfg(test)]
 mod tests;
@@ -22,11 +23,10 @@ pub use command::Command;
 pub use contributions::Contributions;
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;
-pub use limits::{
-    MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH,
-};
+pub use limits::{MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
 pub use manifest::PluginManifest;
 pub use panel::Panel;
 pub use result::CommandResult;
 pub use row::Row;
 pub use version::CONTRACT_VERSION;
+pub use versioned::Versioned;

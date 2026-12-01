@@ -3,19 +3,28 @@ use blossom_application::plugin::{
 };
 use blossom_protocol::plugin::{self, CONTRACT_VERSION, MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
 
-use super::text::is_plain_line;
+use super::text::{flattened, is_command_identifier, is_plain_line};
 use crate::logo::drawable;
 
-pub(super) fn describe(
-    manifest: plugin::PluginManifest,
-) -> Result<PluginDescription, PluginFailure> {
-    if manifest.contract_version != CONTRACT_VERSION {
-        return Err(PluginFailure::Incompatible(manifest.contract_version));
+const MAXIMUM_REASON_LENGTH: usize = 256;
+
+pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> {
+    let unreadable = |error: serde_json::Error| {
+        PluginFailure::Invalid(flattened(
+            &format!("its manifest cannot be read: {error}"),
+            MAXIMUM_REASON_LENGTH,
+        ))
+    };
+
+    let versioned: plugin::Versioned = serde_json::from_slice(manifest).map_err(unreadable)?;
+    if versioned.contract_version != CONTRACT_VERSION {
+        return Err(PluginFailure::Incompatible(versioned.contract_version));
     }
-    checked(manifest).map_err(PluginFailure::Invalid)
+    let manifest = serde_json::from_slice(manifest).map_err(unreadable)?;
+    describe(manifest).map_err(PluginFailure::Invalid)
 }
 
-fn checked(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
+fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
     Ok(PluginDescription {
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
@@ -31,7 +40,13 @@ fn contributions(contributions: plugin::Contributions) -> Result<Contributions, 
     }
     let mut commands: Vec<Command> = Vec::new();
     for command in contributions.commands {
-        let identifier = CommandIdentifier(line(command.command_identifier, "command identifier")?);
+        if !is_command_identifier(&command.command_identifier) {
+            return Err(
+                "a command identifier is not lowercase letters, digits, dots, underscores and hyphens, 64 at most"
+                    .to_owned(),
+            );
+        }
+        let identifier = CommandIdentifier(command.command_identifier);
         if commands.iter().any(|known| known.identifier == identifier) {
             return Err(format!("it declares the command `{}` twice", identifier.0));
         }
@@ -111,20 +126,36 @@ mod tests {
     #[test]
     fn a_manifest_of_another_version_of_the_contract_is_refused() {
         for version in [0, 2] {
-            let manifest = format!(r#"{{"contractVersion":{version},"displayName":"Later"}}"#);
+            let refusal = described(&format!(
+                r#"{{"contractVersion":{version},"name":"Later","contributions":7}}"#
+            ))
+            .unwrap_err();
 
-            assert_eq!(
-                described(&manifest),
-                Err(PluginFailure::Incompatible(version))
-            );
+            assert_eq!(refusal, PluginFailure::Incompatible(version));
         }
     }
 
     #[test]
-    fn a_manifest_without_a_version_cannot_be_read() {
-        assert!(
-            serde_json::from_str::<plugin::PluginManifest>(r#"{"displayName":"Old"}"#).is_err()
-        );
+    fn a_manifest_that_cannot_be_read_says_so_in_one_plain_line() {
+        for manifest in [
+            r#"{"displayName":"Old"}"#,
+            "not a manifest",
+            r#"{"contractVersion":1}"#,
+            r#"{"contractVersion":1,"displayName":"Tally","contributions":"\u202e\nall"}"#,
+        ] {
+            let PluginFailure::Invalid(refusal) = described(manifest).unwrap_err() else {
+                panic!("{manifest} was not read as an invalid manifest");
+            };
+
+            assert!(
+                refusal.starts_with("its manifest cannot be read"),
+                "{refusal}"
+            );
+            assert!(
+                is_plain_line(&refusal, MAXIMUM_REASON_LENGTH),
+                "{refusal:?}"
+            );
+        }
     }
 
     #[test]
@@ -153,6 +184,7 @@ mod tests {
     fn a_command_without_a_plain_identifier_or_title_is_refused() {
         for command in [
             r#"{"commandId":"","title":"Add one"}"#,
+            r#"{"commandId":"Add One","title":"Add one"}"#,
             r#"{"commandId":"add","title":""}"#,
             r#"{"commandId":"add","title":"Add\none"}"#,
         ] {
@@ -211,10 +243,7 @@ mod tests {
     }
 
     fn described(manifest: &str) -> Result<PluginDescription, PluginFailure> {
-        let Ok(manifest) = serde_json::from_str::<plugin::PluginManifest>(manifest) else {
-            panic!("the host could not read {manifest}");
-        };
-        describe(manifest)
+        read(manifest.as_bytes())
     }
 
     fn described_logo(logo_member: &str) -> Option<Logo> {

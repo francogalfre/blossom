@@ -18,6 +18,7 @@ use crate::snapshot::Snapshot;
 
 const PATIENCE: Duration = Duration::from_secs(60);
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
+const TALLY_PACKAGE: &str = "blossom-tally";
 
 #[test]
 fn an_intent_about_a_plugin_names_it_for_the_core() {
@@ -213,21 +214,17 @@ fn stored(configuration: &Path) -> String {
 
 fn tally() -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let status = Command::new(env!("CARGO"))
-        .args([
-            "build",
-            "--package",
-            "blossom-tally",
-            "--target",
-            WASM_TARGET,
-        ])
+    let target = workspace.join("target");
+    let status = Command::new("cargo")
+        .args(["build", "--package", TALLY_PACKAGE, "--target", WASM_TARGET])
+        .arg("--target-dir")
+        .arg(&target)
         .current_dir(&workspace)
         .status()
         .unwrap();
     assert!(status.success(), "the sample plugin did not build");
 
-    let module = workspace
-        .join("target")
+    let module = target
         .join(WASM_TARGET)
         .join("debug")
         .join("blossom_tally.wasm");

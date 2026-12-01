@@ -10,7 +10,10 @@ use blossom_application::ports::{EventSink, PluginHost};
 
 use super::folder::PluginFolder;
 use super::naming::identifier_for;
+use super::text::flattened;
 use super::{module, sandbox};
+
+const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
 
 pub struct ExtismPluginHost {
     folder: PluginFolder,
@@ -95,7 +98,7 @@ fn report(
             description,
         },
         Err(failure) => PluginReport::Rejected(Rejection {
-            file_name: name(source.file_name()),
+            file_name: flattened(&name(source.file_name()), MAXIMUM_FILE_NAME_LENGTH),
             failure,
         }),
     })

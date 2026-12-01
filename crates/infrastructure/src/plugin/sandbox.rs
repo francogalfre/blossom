@@ -1,13 +1,14 @@
 use blossom_application::plugin::{PluginDescription, PluginFailure, TIME_LIMIT};
-use blossom_protocol::plugin::PluginManifest;
 use extism::{DebugOptions, Manifest, PluginBuilder, Wasm};
 
+use super::text::flattened;
 use super::translation;
 
 const DESCRIBE_EXPORT: &str = "describe";
 const MAXIMUM_MEMORY_PAGES: u32 = 256;
 const MAXIMUM_ANSWER_SIZE: usize = 64 * 1024;
 const FUEL_LIMIT: u64 = 2_000_000_000;
+const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const EXHAUSTION_CAUSES: [&str; 4] = [
     "timeout",
     "oom",
@@ -39,9 +40,7 @@ pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailu
             "its manifest is longer than {MAXIMUM_ANSWER_SIZE} bytes"
         )));
     }
-    let manifest: PluginManifest = serde_json::from_slice(answer)
-        .map_err(|error| PluginFailure::Invalid(format!("its manifest cannot be read: {error}")))?;
-    translation::describe(manifest)
+    translation::read(answer)
 }
 
 fn failure(error: &extism::Error) -> PluginFailure {
@@ -49,6 +48,6 @@ fn failure(error: &extism::Error) -> PluginFailure {
     if EXHAUSTION_CAUSES.contains(&cause.as_str()) {
         PluginFailure::Exhausted
     } else {
-        PluginFailure::Unreadable(format!("{error:#}"))
+        PluginFailure::Unreadable(flattened(&format!("{error:#}"), MAXIMUM_DETAIL_LENGTH))
     }
 }

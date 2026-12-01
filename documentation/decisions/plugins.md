@@ -15,5 +15,5 @@ Plugins are WASM modules hosted with Extism. A plugin starts with no WASI and no
 - A plugin cannot touch the system unless the host lets it.
 - Plugins can be written in any language Extism supports.
 - Extism brings a large dependency tree into the core and lengthens its build.
-- Only the host interface exists. The extension points still need a specification.
+- The extension points are specified in [contributions.md](contributions.md) and [contract.md](contract.md).
 - Rejected: dynamic libraries, and running plugins as adapters.

@@ -64,7 +64,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 |---|---|
 | May Blossom ship the logos of the other products without a source? Codex is decided: yes. | Those products showing a logo instead of initials |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
-| Which two colors does the tile of a plugin take? The logo of a plugin goes in a tile, the colors of a tile come from the manifest, and the manifest of a plugin has a name and a logo only. | Nothing yet; the first surface that names a plugin, in phase 9 |
+| Which two colors does the tile of a plugin take? The logo of a plugin goes in a tile, the colors of a tile come from the manifest, and the manifest of a plugin has a name, a logo and its contributions, and no colors. | Nothing yet; the first surface that names a plugin, in phase 9 |
 | Should a `claude -p` run, which opens and closes within seconds, appear in the notch? | Nothing; phase 3 shows them |
 | What does a session show before its first prompt, and after `/clear` or a resume? Today it counts as working, with no badge. | Nothing today; live mode in phase 6 |
 | Should the request panel show the rule that Always adds, and the content of a file a tool writes? Today it shows the command or the path, and Always is offered only for a rule with content. | Nothing; what the user sees before answering a Claude Code request |
@@ -82,6 +82,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 
 | Decided | Discarded | To revert |
 |---|---|---|
+| While GitHub Actions does not start, a pull request is merged on the same pipeline run locally: main merged in, `bun run generate`, then format, lint, build and test with the turbo cache off, a fresh reviewer, and a "Verified locally" section in the pull request. Main is checked whole in a clean worktree from time to time. | Waiting for Actions, which stopped starting jobs on 1 December because of the billing of the account. | Fix the billing or the spending limit, then run the workflow on main once; from then on wait for it again. |
 | The toast for "needs you" is raised by a session that waits without a request, and it leaves after its time like the others. A request never raises one: its panel opens by itself. | A toast for a request that arrives while another panel is open. | In the reducer, queue a toast in the `RequestRaised` arm when the panel does not open. |
 | A toast says "<agent> is done", "<agent> failed" or "<agent> needs you", and then "It is your turn", "It stopped on an error" or "It is waiting for you". | Only a title, until sessions have one of their own. | The strings of `ToastMessageView` and the String Catalog. |
 | The sounds are the system's Tink, Basso and Pop, for needs you, failed and done. | Sound files of Blossom's own, which do not exist. | `ThemeSounds`. |
@@ -111,7 +112,8 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | The panel of a plugin is a title, one secondary line and blocks of four kinds: rows, chips, a code block and buttons. A block of another kind makes the answer unreadable. | Reading an unknown block as empty; a header that is one more block. | `Block` in `crates/protocol/src/plugin/block.rs`. |
 | A button in the panel of a plugin runs a command of that plugin and nothing else. | A button that opens a link. | `Button` in `crates/protocol/src/plugin/button.rs`. |
 | The indicator of a plugin and the chips of its panel are neutral: no state color. It answers the second question of [plugins.md](plugins.md) with no, until the owner says otherwise. | A state on the indicator. | Add the field to `Indicator` in `crates/protocol/src/plugin/indicator.rs`; an addition, no new version. |
-| Every text a plugin sends is one plain line within a limit: 128 characters, 32 for the indicator, 8192 for a code block, 32 items in a list. A manifest that breaks a limit is refused with the reason. | Cutting the text to fit. | `crates/protocol/src/plugin/limits.rs` and `crates/infrastructure/src/plugin/translation.rs`. |
+| Every text a plugin sends is one plain line within a limit: 128 characters, 32 for the indicator, 8192 for a code block, 32 items in a list. It holds no control, reordering or invisible character and no more than four stacked marks. A manifest that breaks a limit is refused with the reason. | Cutting the text to fit; letting any character through. | `crates/protocol/src/plugin/limits.rs` and `crates/infrastructure/src/plugin/translation.rs`. |
+| The host names a plugin after its file; the manifest carries no identifier. A command identifier is lowercase letters, digits, dots, underscores and hyphens, 64 at most. | An identifier in the manifest; any text as a command identifier. | `crates/protocol/src/plugin/command.rs` and `is_command_identifier` in `crates/infrastructure/src/plugin/text.rs`. |
 | The sample plugin is a count, `plugins/tally`, not the usage indicator of the specification: usage is read from the files of the user's agents, and a sample must not read them. It answers the first question of [plugins.md](plugins.md). | A usage indicator with invented numbers. | Replace `plugins/tally`; the tests of the plugin host name it. |
 | Plugins live in the folder `plugins` next to the configuration file, one file each, named `<identifier>.wasm` with lowercase words and hyphens. Other files and links are not plugins. See [../decisions/installation.md](../decisions/installation.md). | A folder per plugin; a folder the user chooses. | `PLUGIN_FOLDER` in `crates/bridge/src/core.rs` and `crates/infrastructure/src/plugin/folder.rs`. |
 | A plugin found in the folder is off until the user turns it on. One the user adds through Blossom starts on. | Turning on whatever is in the folder. | `record` in `crates/application/src/plugin/registry.rs`. |
@@ -125,6 +127,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 
 Not phases, but things a task nearby should fix or at least not make worse.
 
+- GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
 - The app reads the newest snapshot only, and a snapshot carries the latest cue. Two cues raised before the app reads one play as the later one, so a failure followed at once by a completion can play no sound.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap goes with a request that arrives and also with a toast, and the tap on approving a request is not built.
 

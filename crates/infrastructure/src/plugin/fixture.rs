@@ -96,17 +96,16 @@ pub(super) fn answering_with(bytes: usize) -> String {
 
 fn build_tally() -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let status = Command::new(env!("CARGO"))
+    let target = workspace.join("target");
+    let status = Command::new("cargo")
         .args(["build", "--package", TALLY_PACKAGE, "--target", WASM_TARGET])
+        .arg("--target-dir")
+        .arg(&target)
         .current_dir(&workspace)
         .status()
         .unwrap();
     assert!(status.success(), "the sample plugin did not build");
 
-    let module = workspace
-        .join("target")
-        .join(WASM_TARGET)
-        .join("debug")
-        .join(TALLY_MODULE);
+    let module = target.join(WASM_TARGET).join("debug").join(TALLY_MODULE);
     fs::read(module).unwrap()
 }
