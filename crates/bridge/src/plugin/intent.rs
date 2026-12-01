@@ -45,6 +45,10 @@ pub enum PluginIntent {
         plugin_identifier: String,
         folder: String,
     },
+    ForgetCredential {
+        plugin_identifier: String,
+        host: String,
+    },
     ChangeSetting {
         plugin_identifier: String,
         key: String,
@@ -105,6 +109,13 @@ impl From<PluginIntent> for plugin::PluginIntent {
             } => Self::ForgetFolder {
                 plugin: PluginIdentifier(plugin_identifier),
                 folder: FolderName(folder),
+            },
+            PluginIntent::ForgetCredential {
+                plugin_identifier,
+                host,
+            } => Self::ForgetCredential {
+                plugin: PluginIdentifier(plugin_identifier),
+                host,
             },
             PluginIntent::ChangeSetting {
                 plugin_identifier,
