@@ -1121,40 +1121,12 @@ mod tests {
 
     #[test]
     fn an_adapter_that_starts_too_many_sessions_is_stopped_and_ended_and_keeps_the_rest() {
-        let (notch, host, sink) = notch_with_a_session();
-        for index in 1..MOST_SESSIONS {
-            sink(started(&index.to_string()));
-            sink(claimed(&index.to_string()));
-        }
-        sink(started("session"));
-        assert_eq!(
-            activities(&notch),
-            [AdapterActivity::Active {
-                session_count: MOST_SESSIONS
-            }]
-        );
-
-        sink(Event::SessionUpdated {
-            session_identifier: SessionIdentifier("1".to_owned()),
-            status: SessionStatus::Failed,
-            reason: None,
-            at: EpochMilliseconds(0),
-        });
-        notch.send(Intent::DismissFinishedSessions);
-        assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
+        let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
 
         let batch = host.sinks.lock().unwrap()[0].clone();
-        batch(vec![started("in its place"), claimed("in its place")]);
-        assert_eq!(session_count(&notch), MOST_SESSIONS);
-        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
-
         batch(vec![
-            Event::SessionUpdated {
-                session_identifier: SessionIdentifier("1".to_owned()),
-                status: SessionStatus::Working,
-                reason: None,
-                at: EpochMilliseconds(0),
-            },
+            started("one too many"),
+            claimed("one too many"),
             titled("session"),
         ]);
 
@@ -1171,6 +1143,46 @@ mod tests {
             activities(&notch),
             [AdapterActivity::Stopped(StopReason::TooManySessions)]
         );
+    }
+
+    #[test]
+    fn a_dismissed_session_brought_back_past_the_limit_stops_the_adapter() {
+        let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
+
+        sink(updated("1", SessionStatus::Completed));
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+
+        let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![
+            updated("1", SessionStatus::Working),
+            titled("session"),
+        ]);
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert!(is_untitled(&notch));
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
+    }
+
+    #[test]
+    fn a_request_on_a_dismissed_session_past_the_limit_stops_the_adapter() {
+        let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
+
+        sink(Event::RequestRaised(Request {
+            session_identifier: SessionIdentifier("1".to_owned()),
+            ..request("asking")
+        }));
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert!(lock(&notch.running).state.requests.is_empty());
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
     }
 
     #[test]
@@ -1360,6 +1372,39 @@ mod tests {
         ConfiguredAdapter {
             command: AdapterCommand::parse(command_line).unwrap(),
             is_enabled,
+        }
+    }
+
+    fn notch_at_the_session_limit_with_one_dismissed() -> (Notch, Arc<RecordingHost>, impl Fn(Event))
+    {
+        let (notch, host, sink) = notch_with_a_session();
+        for index in 1..MOST_SESSIONS {
+            sink(started(&index.to_string()));
+            sink(claimed(&index.to_string()));
+        }
+        sink(started("session"));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active {
+                session_count: MOST_SESSIONS
+            }]
+        );
+        sink(updated("1", SessionStatus::Failed));
+        notch.send(Intent::DismissFinishedSessions);
+        assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
+        sink(started("in its place"));
+        sink(claimed("in its place"));
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+        (notch, host, sink)
+    }
+
+    fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            status,
+            reason: None,
+            at: EpochMilliseconds(0),
         }
     }
 
