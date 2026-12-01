@@ -113,17 +113,9 @@ mod tests {
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
     use super::*;
-
-    struct TemporaryFolder(PathBuf);
+    use crate::temporary::TemporaryFolder;
 
     impl TemporaryFolder {
-        fn new(name: &str) -> Self {
-            let folder =
-                std::env::temp_dir().join(format!("blossom-{}-{name}", std::process::id()));
-            fs::create_dir_all(&folder).unwrap();
-            Self(folder)
-        }
-
         fn store(&self) -> FileConfigurationStore {
             FileConfigurationStore::new(self.file())
         }
@@ -135,12 +127,6 @@ mod tests {
         fn write(&self, text: &str) {
             fs::create_dir_all(self.file().parent().unwrap()).unwrap();
             fs::write(self.file(), text).unwrap();
-        }
-    }
-
-    impl Drop for TemporaryFolder {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
         }
     }
 

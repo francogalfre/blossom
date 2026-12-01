@@ -29,7 +29,7 @@ The notch shows nothing until a session of Claude Code reports. Run one Blossom 
 
 ### From Finder
 
-An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`. Blossom finds `bun` by name when it is where its installer or Homebrew puts it, see [`../../documentation/decisions/commands.md`](../../documentation/decisions/commands.md); anywhere else, give its absolute path. The adapter is named by absolute path, because the file is not in the clone. Create it with this content:
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`. Blossom finds `bun` by name when it is where its installer or Homebrew puts it, see [`../../documentation/decisions/commands.md`](../../documentation/decisions/commands.md); anywhere else, give its absolute path. The adapter is named by absolute path, because that configuration file is not in the clone. Create it with this content:
 
 ```json
 {

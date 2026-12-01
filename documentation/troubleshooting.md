@@ -60,7 +60,7 @@ This was measured on macOS 26 only.
 
 ## Adapters
 
-**An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Blossom also searches `~/.bun/bin`, `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, see [decisions/commands.md](decisions/commands.md). A command installed anywhere else, for example by a version manager that only the shell sets up, needs its absolute path in the configuration. So does a variable the adapter reads and only the shell exports: an adapter started from Finder does not get it.
+**An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Blossom adds a few folders to it, listed in [decisions/commands.md](decisions/commands.md). A command installed anywhere else, for example by a version manager that only the shell sets up, needs its absolute path in the configuration. So does a variable the adapter reads and only the shell exports: an adapter started from Finder does not get it.
 
 **The host ignores an adapter's messages.** Anything on standard output that is not a protocol message breaks the stream. Log with standard error: `console.error`, never `console.log`.
 

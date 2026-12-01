@@ -1,16 +1,14 @@
-# The core finds adapter commands in a fixed list of folders
+# The core adds a fixed list of folders to the path of an adapter
 
 **Status:** accepted
 
 ## Context
 
-A configuration names an adapter by its command, such as `bun`. A process finds a command by name in the folders of `PATH`, which it inherits. Started from a terminal Blossom inherits the path of the shell. Started from Finder, at login or by another app it gets the path of the system, `/usr/bin:/bin:/usr/sbin:/sbin`, and `bun` is in none of those. Until now a configuration meant for a Finder launch had to use absolute paths, see [configuration.md](configuration.md).
-
-The same holds one level down: the Claude Code adapter is started with `bun` and may start `claude` itself, with the path Blossom gave it.
+A configuration names an adapter by its command, such as `bun`. A process finds a command by name in the folders of `PATH`, which it inherits. Started from a terminal Blossom inherits the path of the shell. Started from Finder or at login it gets the path of the system, `/usr/bin:/bin:/usr/sbin:/sbin`, and `bun` is in none of those. Until now a configuration meant for a Finder launch had to give the command by its absolute path, see [configuration.md](configuration.md).
 
 ## Decision
 
-The adapter host searches a command by name in the folders of the inherited `PATH`, in their order, and then in a short fixed list of folders where developer tools are installed:
+The adapter host starts every adapter with a `PATH` made of the folders Blossom inherited, in their order and as they were written, followed by a short fixed list of folders where developer tools are installed. The list is in `crates/infrastructure/src/adapter/search.rs`:
 
 | Folder | Holds |
 |---|---|
@@ -19,20 +17,25 @@ The adapter host searches a command by name in the folders of the inherited `PAT
 | `/opt/homebrew/bin` | Homebrew on Apple silicon |
 | `/usr/local/bin` | Homebrew on Intel, and tools installed by hand |
 
-- **The inherited path comes first.** Started from a terminal, Blossom finds exactly what that terminal would.
-- **The adapter gets the same list as its `PATH`**, so what it starts is found the same way.
-- **A command with a slash is a path** and is not searched: absolute as it is, relative to the folder of the configuration file.
+- **The system finds the command.** Blossom only sets the path of the adapter. The command is then found the way any command is: by name in those folders, in order, skipping what cannot be executed; or as a path when it has a slash, relative to the folder of the configuration file.
+- **A folder the inherited path already has keeps its place** and is not added again.
+- **The folders of the user are added only when `HOME` is an absolute folder.** Without a `PATH` at all, `/usr/bin:/bin` stands in for it.
 - **A command that is in none of them is not found.** The answer for an unusual setup is an absolute path in the configuration, as before.
 
 The owner had this as an open question and delegated it. It was decided while he was away and is listed in [../roadmap/README.md](../roadmap/README.md).
 
 ## Consequences
 
-- The mock and the Claude Code configurations work from Finder on a Mac with the usual installs, without absolute paths.
-- Nothing runs to find a command: the search reads folders, takes no time worth measuring and cannot hang.
-- A tool installed by a version manager that only a shell sets up, such as nvm, is not found by name. Its shim folder can join the list when someone needs it; the list is one constant in `crates/infrastructure/src/adapter/search.rs`.
+- A configuration that says `bun` starts from Finder on a Mac where Bun is where its installer or Homebrew puts it. The adapter file it runs, an argument, is still a path of its own: relative to the folder of the configuration, or absolute.
+- Started from a terminal, the adapter command is found exactly where that terminal would find it, because the inherited folders come first. What the adapter starts sees four folders more at the end.
+- Started from Finder, the order is not the one of a shell. A shell usually puts `/opt/homebrew/bin` and `~/.bun/bin` before `/usr/bin`; here the folders of the system come first, so a name that is in both, such as `python3` or `git`, is the system's, for the adapter and for what it starts. A folder the user can write to never comes before a folder of the system.
+- Nothing starts `claude` today: no adapter runs a process. `~/.local/bin` is in the list because that is where Claude Code installs itself and the first adapter that starts it would need it.
+- Nothing runs to build the list: no shell is started and no file is read.
+- A tool installed by a version manager that only a shell sets up, such as nvm, is not found by name. Its shim folder can join the list when someone needs it.
 - The list names folders of macOS and of Unix in general. Windows will need its own.
 - An adapter still inherits the rest of Blossom's environment, not the one of a shell. A variable that only a shell sets, such as an API key exported in `~/.zshrc`, does not reach an adapter started from Finder.
-- Rejected: asking the user's login shell for its path, as editors do. It is the most faithful, and it runs the user's shell configuration every time Blossom starts: that can be slow, can hang, can print or prompt, and differs per shell. It can replace the list later behind the same function.
+- What was seen: a test starts an adapter that is only in `~/.local/bin` of a temporary home, with `/usr/bin:/bin` inherited, and the adapter finds a command next to it. The app was also started once from a terminal with the environment emptied down to `HOME` and the path Finder gives, with the mock configuration given by `BLOSSOM_CONFIGURATION`: it started `~/.bun/bin/bun` with the longer path. A launch from Finder itself, with the configuration in Application Support, was not run.
+- Rejected: asking the user's login shell for its path, as editors do. It is the most faithful, and it runs the user's shell configuration every time Blossom starts: that can be slow, can hang, can print or prompt, and differs per shell. It can replace the list later behind the same type.
 - Rejected: starting every adapter through the login shell, for the same reasons, once per adapter.
+- Rejected: Blossom searching the folders itself and starting what it finds. The system already does it, and does it right for a file that cannot be executed, an empty entry and a relative one.
 - Rejected: leaving it to absolute paths. A fresh install could not start anything without the user finding where `bun` lives.
