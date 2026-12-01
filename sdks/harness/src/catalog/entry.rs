@@ -1,11 +1,10 @@
 use std::fs;
-use std::sync::Arc;
 
+use blossom_application::plugin::PluginDescription;
 use serde::{Deserialize, Serialize};
 
 use super::command::Command;
 use crate::member::Member;
-use crate::{LoadedPlugin, Recorded, TemporaryFolder};
 
 const BATTERY_CALL: &str = "blossom_harness::conforms(";
 
@@ -29,10 +28,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    pub(crate) fn of(member: &Member, identifier: String) -> Self {
-        let home = TemporaryFolder::new(&member.name);
-        let plugin = LoadedPlugin::start(&member.name, home.path(), Arc::new(Recorded::new([])));
-        let description = plugin.description();
+    pub(crate) fn of(member: &Member, identifier: String, description: &PluginDescription) -> Self {
         Self {
             identifier,
             package: member.name.clone(),

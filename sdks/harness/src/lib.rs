@@ -16,7 +16,7 @@ pub use blossom_application::plugin::{
 };
 pub use blossom_protocol::plugin::{Moment, NetworkResponse};
 pub use conformance::{Breach, Rule, breaches, conforms};
-pub use loaded::LoadedPlugin;
+pub use loaded::{LoadedPlugin, module};
 pub use recorded::Recorded;
 pub use sent::Sent;
 pub use temporary::TemporaryFolder;
