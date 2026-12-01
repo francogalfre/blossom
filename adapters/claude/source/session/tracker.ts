@@ -40,7 +40,11 @@ export class SessionTracker {
       return;
     }
 
-    const session = this.#sessions.get(event.sessionIdentifier) ?? this.#start(event);
+    const known = this.#sessions.get(event.sessionIdentifier);
+    if (known === undefined && event.name === "SessionStart") {
+      return;
+    }
+    const session = known ?? this.#start(event);
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {

@@ -137,7 +137,7 @@ A session says what it is doing with a Blossom variant, `activity_update`:
 }
 ```
 
-`activity` is one short line in the agent's own words. `progress` is optional and only for a step that can be counted. A later update replaces both, a new status forgets them, and an activity that is blank changes nothing. Live shows them for the one working session.
+`activity` is one short line in the agent's own words. `progress` is optional and only for a step that can be counted: two unsigned integers, a `total` above zero and a `completed` that does not pass it. A progress that is anything else is ignored and the activity stays. A later update replaces both, and an update whose activity is blank withdraws them, for an agent that is thinking again. A status that differs from the one before forgets them too; repeating the same status does not, so send the status first and the activity after it. Live shows them for the one working session, and peek shows the progress of a working row.
 
 The title is what a list of sessions shows. A later one replaces it, and a session that never sends one is listed as untitled. An update without a title changes nothing.
 

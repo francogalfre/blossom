@@ -111,7 +111,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .iter_mut()
                 .find(|session| session.identifier == session_identifier);
             if let Some(session) = session {
-                session.activity = Some(activity);
+                session.activity = activity;
             }
         }
         Event::SessionTitled {

@@ -85,7 +85,7 @@ struct NotchModelTests {
     let session = LiveSession(
       agent: Self.tile,
       activity: "Running the tests",
-      progress: SessionProgress(completed: 118, total: 240),
+      progress: SessionProgress(completed: 118, total: 240, fraction: 0.5),
       sinceEpochMilliseconds: 0
     )
 

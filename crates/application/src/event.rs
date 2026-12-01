@@ -18,7 +18,7 @@ pub enum Event {
     },
     SessionActed {
         session_identifier: SessionIdentifier,
-        activity: Activity,
+        activity: Option<Activity>,
     },
     SessionTitled {
         session_identifier: SessionIdentifier,

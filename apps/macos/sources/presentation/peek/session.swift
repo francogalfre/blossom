@@ -12,7 +12,7 @@ struct SessionRowView: View {
 
     Button(action: open) {
       HStack(spacing: ThemeSpacing.rowItem) {
-        StatusIconView(badge: row.badge)
+        StatusIconView(badge: row.badge, fraction: row.progress?.fraction)
           .accessibilityHidden(row.badge != nil)
         VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
           row.displayTitle
@@ -53,7 +53,7 @@ struct SessionRowView: View {
     case nil:
       Group {
         if let progress = row.progress {
-          Text("\(Int(progress.completed)) / \(Int(progress.total))")
+          ProgressCountView(progress: progress)
         } else {
           Text(row.statusBeginning, style: .timer)
         }
