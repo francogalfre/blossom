@@ -280,3 +280,4 @@ A module that cannot be added stays under the list with why, one of the failures
 | [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of its latest day, by project |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
 | [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of Claude Code, Codex and Gemini CLI |
+| [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
