@@ -12,6 +12,8 @@ pub(crate) fn entry(identifier: &str, version: &str, module: &[u8]) -> CatalogEn
         sha256: digest(module),
         network: vec!["www.githubstatus.com".to_owned()],
         sends: Vec::new(),
+        tokens: Vec::new(),
+        sends_with_token: Vec::new(),
         files: Vec::new(),
         folders: Vec::new(),
         settings: Vec::new(),

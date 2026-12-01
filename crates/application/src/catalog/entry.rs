@@ -1,6 +1,6 @@
 use blossom_domain::logo::Logo;
 
-use crate::plugin::{Access, Contributions, FolderName, PluginIdentifier, SettingKey};
+use crate::plugin::{Access, Contributions, Credential, FolderName, PluginIdentifier, SettingKey};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogEntry {
@@ -12,6 +12,7 @@ pub struct CatalogEntry {
     pub size: u64,
     pub digest: String,
     pub asks: Access,
+    pub credentials: Vec<Credential>,
     pub folders: Vec<FolderName>,
     pub settings: Vec<SettingKey>,
     pub hidden: Vec<String>,

@@ -40,6 +40,8 @@ Three kinds of file, at the root of the site:
       "sha256": "…64 lowercase hexadecimal digits…",
       "network": ["www.githubstatus.com", "status.claude.com", "status.openai.com"],
       "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
       "files": [],
       "folders": [],
       "settings": [],
@@ -56,12 +58,12 @@ Three kinds of file, at the root of the site:
 }
 ```
 
-- What an entry says it asks for is what `plugins/index.json` says, written from the manifest by the harness; `version` is the `version` of the package in its `Cargo.toml`; `passed` is true only when the battery passed on those bytes in the run that built them, and the build fails otherwise, so a published entry always says true.
+- What an entry says it asks for is what `plugins/index.json` says, written from the manifest by the harness, with `tokens` as the manifest declares its credentials, a `host` and a `kind` each, and `sendsWithToken`; `version` is the `version` of the package in its `Cargo.toml`; `passed` is true only when the battery passed on those bytes in the run that built them, and the build fails otherwise, so a published entry always says true.
 - There is no address of a module in the index: Blossom builds `modules/<identifier>/<version>.wasm` from the identifier and the version it checked, against the host it reads the index from.
 - `commit` is the commit of this repository the modules were built from. Blossom links the README of the plugin at that commit.
 - The contract is `crates/protocol/src/catalog`. A key Blossom does not know is ignored; another `catalogVersion` is refused whole.
 
-What Blossom refuses in an index it has checked the signature of, so a mistake of the build cannot reach a user: an index past 1 MiB, before its signature is checked; a `sequence` of 0; a `commit` that is not 40 lowercase hexadecimal digits; more than 256 plugins or 4 096 revocations; an identifier that is not lowercase words of letters and digits joined by hyphens, 64 at most, the rule of a file in the folder of plugins; a version that is not three whole numbers with no leading zero, 32 characters at most; a `sha256` that is not 64 lowercase hexadecimal digits; a size of 0 or past 32 MiB; a host, a path, a folder, a setting or a command written another way than a manifest writes it, a host it sends to that it does not ask for, more than 32 of any of them; a name, a description, a title or a reason that is not one plain line of 128 characters, by the rule of the text of a plugin; a plugin listed twice; and a module listed that the same index revokes.
+What Blossom refuses in an index it has checked the signature of, so a mistake of the build cannot reach a user: an index past 1 MiB, before its signature is checked; a `sequence` of 0; a `commit` that is not 40 lowercase hexadecimal digits; more than 256 plugins or 4 096 revocations; an identifier that is not lowercase words of letters and digits joined by hyphens, 64 at most, the rule of a file in the folder of plugins; a version that is not three whole numbers with no leading zero, 32 characters at most; a `sha256` that is not 64 lowercase hexadecimal digits; a size of 0 or past 32 MiB; a host, a path, a folder, a setting or a command written another way than a manifest writes it, a host it sends to that it does not ask for, a token for a host it does not ask for or twice for one host, a host it sends a token to that it does not send to with a token, more than 32 of any of them; a name, a description, a title or a reason that is not one plain line of 128 characters, by the rule of the text of a plugin; a plugin listed twice; and a module listed that the same index revokes.
 
 ## The tool
 
@@ -93,7 +95,7 @@ Specified here, built in the changes that follow this one.
 - **Updates.** Never by themselves. An entry whose identifier is installed with another hash is offered as "Replace", with what it asks for that the installed module does not; replacing is adding, so it starts off and with nothing granted.
 - **Revocations.** Every module installed, from the catalog or from a file, has its hash computed when it is described. One whose hash an accepted index revokes is turned off, cannot be turned on, and shows the reason; the user removes it. Revocations are kept in the configuration file, so they hold after a restart without reading the catalog again.
 - **Failures.** One sentence each, and nothing changed: not set up, not reachable, an answer other than 200, too large, not signed by a key Blossom trusts, malformed with its detail, older than the one accepted, and a module that is not the one the index names. A module refused by the host or by its entry is a rejection under the list, as for a file.
-- **What the section shows.** For each entry: the tile, the name, the version, the description, the hosts it asks for with "Sends data to" those it sends to, the paths, the folders it asks to choose, the hidden paths it reads and its settings, written as the Plugins pane writes them; whether it passed the battery, its size, a link to its README at the commit of the index, and "Add", "Added" or "Replace". Credentials kept in the Keychain, once they exist, add one line for the hosts it uses a token for.
+- **What the section shows.** For each entry: the tile, the name, the version, the description, the hosts it asks for with "Sends data to" those it sends to, the paths, the folders it asks to choose, the hidden paths it reads and its settings, written as the Plugins pane writes them; whether it passed the battery, its size, a link to its README at the commit of the index, and "Add", "Added" or "Replace". The hosts it uses a token for, which the user keeps in the Keychain, are listed with them.
 
 ## Threats
 
