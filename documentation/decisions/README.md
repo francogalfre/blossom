@@ -1,6 +1,6 @@
 # Decisions
 
-Why Blossom is built the way it is. One decision per file, so agents working in parallel never edit the same one.
+Why Blossom is built the way it is. One decision per file, so changes made in parallel never edit the same one.
 
 Read the decision before changing what it covers. A decision is not a suggestion: to go against one, replace it with a new decision first.
 

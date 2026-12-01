@@ -1,6 +1,6 @@
 # A question travels as the form elicitation of ACP, with one single choice
 
-**Status:** accepted. Decided while the owner was away; his to confirm. It answers the open question "How does a question request travel in the protocol, and what can the user answer?" of [../roadmap/README.md](../roadmap/README.md).
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions). It answers the open question "How does a question request travel in the protocol, and what can the user answer?" of [../roadmap/README.md](../roadmap/README.md).
 
 ## Context
 

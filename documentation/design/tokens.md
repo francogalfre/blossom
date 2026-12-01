@@ -157,11 +157,11 @@ Shapes animate their size. They do not fade in, except with Reduce Motion.
 The two request durations are not animations and do not change with Reduce Motion.
 
 - **400 ms to arm.** It is the response of the request spring, so a panel that opens under the pointer has settled before its keys answer. A pointer crossing 380 points on its way elsewhere is gone well before that, and a user who stops to read never notices the wait. Peek waits 150 ms because opening a list costs nothing; arming a key that can approve does.
-- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the response of the request spring, so the pause ends after the panel has settled. The new request is then two thirds into its fade and complete 50 ms later. Nobody reads a request in less.
+- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the response of the request spring, so the pause ends after the panel has settled. The new request is then two thirds into its fade and complete 50 ms later. No one reads a request in less.
 
 ## Built choices
 
-Values the theme holds that the design does not give. Each one is the owner's to change; none of them is a decision of the design.
+Values the theme holds that the design does not give. Each one is the maintainer's to change; none of them is a decision of the design.
 
 | Token | Value | Why it exists |
 |---|---|---|
@@ -288,7 +288,7 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Agent row, a command that does not fit | truncated in the middle | The program and the file it runs are at the two ends |
 | Agent row, "Remove" | a secondary button before the switch, only while the agent is off | The design draws no way to remove an agent |
 | Stopped block | the fill of a toggle button that is not pressed, radius 6, 8 by 12 padding, right under the 50 points of the row and 12 from its sides and its end; the sentence at body size in secondary; a secondary button "Start again" | The design says an inset block with a faint fill, one sentence and one action |
-| "Stopped" chip on the light window | the failed color of the notch, as on dark | The design gives the state colors for the notch, which is always dark. On white the red reads at about three to one, which is low for 11 points, and "Not saved" on the light sidebar a little lower; a darker red for the light window is the owner's to give |
+| "Stopped" chip on the light window | the failed color of the notch, as on dark | The design gives the state colors for the notch, which is always dark. On white the red reads at about three to one, which is low for 11 points, and "Not saved" on the light sidebar a little lower; a darker red for the light window is the maintainer's to give |
 | Adding an agent | a container of its own under the list, one row of 50: a field in Geist Mono at code size with the fill and border of a secondary button and the focus ring inside it, 6 from the secondary buttons "Cancel" and "Add"; "Add agent" at half strength meanwhile. Its prompt is asked for in tertiary; the system draws it lighter than that on dark | The design draws the button, not what it opens. Settings stays the only window. Outside the list it stays in sight when the list scrolls |
 | Agents, an empty list | one row, 50 tall, with a tertiary sentence at body size | |
 | Agents footer | the sentence at caption size in tertiary, the links as the ones of About, 16 apart, at the bottom of the pane | The design lists what the footer holds |

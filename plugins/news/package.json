@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/news",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-news --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-news --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-news --tests -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-news",
+    "test": "cargo test --package blossom-news"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}

@@ -15,8 +15,7 @@ use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
-use blossom_protocol::elicitation::ElicitationResult;
-use blossom_protocol::envelope::{JsonRpcVersion, Request, Response};
+use blossom_protocol::envelope::{JsonRpcVersion, Request};
 use blossom_protocol::initialize::InitializeParameters;
 use blossom_protocol::message::{AdapterMessage, HostRequest};
 use serde::Deserialize;
@@ -25,19 +24,27 @@ use serde::de::IgnoredAny;
 use super::connection::Connection;
 use super::origins::Origins;
 use super::output::{AdapterOutput, OutputLine};
+use super::pace::Pace;
 use super::process::AdapterProcess;
+use super::reply::Reply;
 use super::search::SearchPath;
 use super::translation::translate;
 
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
 const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
+const BURST_OF_MESSAGES: u32 = 1000;
+const MESSAGES_PER_SECOND: u32 = 500;
+const MOST_UNWRITTEN_BYTES: usize = 4 << 20;
 
 pub struct StdioAdapterHost {
     working_directory: PathBuf,
     search_path: SearchPath,
     grace: Duration,
     patience_for_a_manifest: Duration,
+    burst_of_messages: u32,
+    messages_per_second: u32,
+    most_unwritten_bytes: usize,
     origins: Arc<Mutex<Origins>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
 }
@@ -66,6 +73,9 @@ impl StdioAdapterHost {
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
             patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
+            burst_of_messages: BURST_OF_MESSAGES,
+            messages_per_second: MESSAGES_PER_SECOND,
+            most_unwritten_bytes: MOST_UNWRITTEN_BYTES,
             origins: Arc::default(),
             processes: Arc::default(),
         }
@@ -94,6 +104,7 @@ impl AdapterHost for StdioAdapterHost {
             })?;
         let connection = Arc::new(Connection::open(
             child.stdin.take().expect("stdin is piped"),
+            self.most_unwritten_bytes,
         ));
         let output = child.stdout.take().expect("stdout is piped");
         let process = AdapterProcess::start(Arc::clone(&connection), child)
@@ -107,16 +118,20 @@ impl AdapterHost for StdioAdapterHost {
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
         let processes = Arc::clone(&self.processes);
+        let pace = Pace::new(self.burst_of_messages, self.messages_per_second);
         thread::spawn(move || {
             let reason = forward_events(
                 BufReader::new(output),
+                pace,
                 &adapter_identifier,
                 &process,
                 &origins,
                 &sink,
             );
             process.end();
-            let reason = if reason == StopReason::Exited && process.is_introduction_overdue() {
+            let reason = if connection.has_overflowed() {
+                StopReason::StoppedReading
+            } else if reason == StopReason::Exited && process.is_introduction_overdue() {
                 StopReason::ManifestOverdue
             } else {
                 reason
@@ -163,6 +178,15 @@ impl AdapterHost for StdioAdapterHost {
         origin
             .reply
             .send(&origin.connection, origin.wire_identifier, outcome);
+        if origin.connection.has_overflowed() {
+            let overflowed = lock(&self.processes)
+                .values()
+                .find(|process| Arc::ptr_eq(&process.connection, &origin.connection))
+                .cloned();
+            if let Some(process) = overflowed {
+                process.end();
+            }
+        }
     }
 }
 
@@ -178,6 +202,7 @@ fn send_initialize(connection: &Connection) {
 
 fn forward_events(
     output: impl BufRead,
+    mut pace: Pace,
     adapter_identifier: &AdapterIdentifier,
     process: &AdapterProcess,
     origins: &Mutex<Origins>,
@@ -186,6 +211,10 @@ fn forward_events(
     let connection = &process.connection;
     let mut output = AdapterOutput::new(output);
     loop {
+        if connection.has_overflowed() {
+            return StopReason::StoppedReading;
+        }
+        pace.wait_for_a_turn();
         let line = match output.next_line() {
             OutputLine::Readable(line) => line,
             OutputLine::Unreadable => continue,
@@ -203,12 +232,8 @@ fn forward_events(
         let remember =
             |wire_identifier, reply| lock(origins).remember(connection, wire_identifier, reply);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
-        let refuse = |wire_identifier| {
-            connection.send(&Response {
-                jsonrpc: JsonRpcVersion::Two,
-                id: wire_identifier,
-                result: ElicitationResult::Cancel,
-            })
+        let refuse = |wire_identifier, reply: Reply| {
+            reply.send(connection, wire_identifier, &Outcome::Cancelled);
         };
         match translate(adapter_identifier, message, remember, find, refuse, now()) {
             Ok(events) => sink(events),
@@ -312,6 +337,38 @@ exec sleep 600
 read -r initialize
 printf '%s\n' "$1"
 printf '%s\n' "$2"
+"#;
+
+    const TALKATIVE_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+count=0
+while [ "$count" -lt 60 ]; do
+  printf '%s\n' "$2"
+  count=$((count + 1))
+done
+"#;
+
+    const ASKING_DEAF_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+count=1
+while [ "$count" -le 40 ]; do
+  printf '{"jsonrpc":"2.0","id":%s,"method":"session/request_permission","params":{"sessionId":"first","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"}]}}\n' "$count"
+  count=$((count + 1))
+done
+exec sleep 600
+"#;
+
+    const UNASKABLE_DEAF_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+count=1
+while [ "$count" -le 3000 ]; do
+  printf '{"jsonrpc":"2.0","id":%s,"method":"elicitation/create","params":{"sessionId":"first","mode":"url","elicitationId":"login","url":"https://example.com","message":"Sign in"}}\n' "$count"
+  count=$((count + 1))
+done
+exec sleep 600
 "#;
 
     const NEIGHBORLY_ADAPTER: &str = r#"#!/bin/sh
@@ -612,6 +669,69 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         ] {
             assert!(is_confirmed(&events_after(line)));
         }
+    }
+
+    #[test]
+    fn an_adapter_that_talks_faster_than_its_pace_is_read_at_its_pace() {
+        let host = StdioAdapterHost {
+            burst_of_messages: 11,
+            messages_per_second: 50,
+            ..host()
+        };
+        let began = Instant::now();
+        let events = start(
+            &host,
+            FIRST,
+            &script(TALKATIVE_ADAPTER, &[MANIFEST, COMPLETED]),
+        );
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        for _ in 0..60 {
+            assert!(is_confirmed(&events));
+        }
+
+        assert!(began.elapsed() >= Duration::from_millis(900));
+    }
+
+    #[test]
+    fn an_adapter_that_leaves_too_much_unread_is_stopped_and_says_so() {
+        let host = StdioAdapterHost {
+            most_unwritten_bytes: 1 << 16,
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(ASKING_DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+        let raised: Vec<RequestIdentifier> = (0..40).map(|_| raised_request(&events)).collect();
+
+        let long_option = OptionIdentifier("x".repeat(10_000));
+        for request_identifier in &raised {
+            host.answer(request_identifier, &Outcome::Selected(long_option.clone()));
+        }
+
+        let stop = loop {
+            match events.recv_timeout(PATIENCE) {
+                Ok(Event::RequestWithdrawn(_)) => {}
+                other => break other,
+            }
+        };
+        host.shut_down();
+        assert_eq!(stop, Ok(stopped(StopReason::StoppedReading)));
+    }
+
+    #[test]
+    fn an_adapter_that_leaves_its_refusals_unread_is_stopped_and_says_so() {
+        let host = StdioAdapterHost {
+            most_unwritten_bytes: 1 << 10,
+            burst_of_messages: 10_000,
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(UNASKABLE_DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        let stop = events.recv_timeout(PATIENCE);
+        host.shut_down();
+
+        assert_eq!(stop, Ok(stopped(StopReason::StoppedReading)));
     }
 
     #[test]

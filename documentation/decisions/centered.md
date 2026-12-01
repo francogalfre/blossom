@@ -4,7 +4,7 @@
 
 ## Context
 
-Live was drawn as a longer ear: the notch grew only to the right. Toasts, panels and the command bar are centered. Going from one of them to live, the shape slid sideways. The owner saw it in motion and rejected it.
+Live was drawn as a longer ear: the notch grew only to the right. Toasts, panels and the command bar are centered. Going from one of them to live, the shape slid sideways. The maintainer saw it in motion and rejected it.
 
 ## Decision
 

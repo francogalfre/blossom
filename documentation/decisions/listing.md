@@ -4,7 +4,7 @@
 
 ## Context
 
-[permissions.md](permissions.md) gives a plugin granted files one function, `read`, which reads one text file at a path it already knows. A plugin that counts something in a folder, or reads the logs an agent writes under names it cannot guess, needs to know what a folder holds. A plugin has no clock either, so it cannot tell which of many logs are recent without reading them all, and one call has two seconds. The owner delegated this choice while he was away; it is listed for him in [../roadmap/README.md](../roadmap/README.md).
+[permissions.md](permissions.md) gives a plugin granted files one function, `read`, which reads one text file at a path it already knows. A plugin that counts something in a folder, or reads the logs an agent writes under names it cannot guess, needs to know what a folder holds. A plugin has no clock either, so it cannot tell which of many logs are recent without reading them all, and one call has two seconds. This choice is provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Decision
 

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
@@ -127,7 +129,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state
                 .dismissed_sessions
                 .retain(|dismissed| dismissed.identifier != session.identifier);
-            state.sessions.push(session);
+            state.sessions.push(Arc::new(session));
         }
         Event::SessionUpdated {
             session_identifier,
@@ -164,7 +166,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             let session = state
                 .sessions
                 .iter_mut()
-                .find(|session| session.identifier == session_identifier);
+                .find(|session| session.identifier == session_identifier)
+                .map(Arc::make_mut);
             if let Some(session) = session {
                 session.activity = activity;
             }
@@ -193,6 +196,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .sessions
                 .iter_mut()
                 .find(|session| session.identifier == session_identifier)
+                .map(Arc::make_mut)
             {
                 session.stages = stages;
             }
@@ -542,7 +546,7 @@ fn dismiss_finished_sessions(state: &mut NotchState) {
     remember_dismissed(state, dismissed);
 }
 
-fn remember_dismissed(state: &mut NotchState, dismissed: impl IntoIterator<Item = Session>) {
+fn remember_dismissed(state: &mut NotchState, dismissed: impl IntoIterator<Item = Arc<Session>>) {
     state.dismissed_sessions.extend(dismissed);
     let forgotten_count = state
         .dismissed_sessions
@@ -817,6 +821,31 @@ mod tests {
     }
 
     #[test]
+    fn an_event_copies_only_the_session_it_changes() {
+        let state = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+        ]);
+
+        let titled = reduce(
+            state.clone(),
+            Event::SessionTitled {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                title: "Refactor the reducer".to_owned(),
+            },
+        );
+
+        assert!(!Arc::ptr_eq(&state.sessions[0], &titled.sessions[0]));
+        assert!(Arc::ptr_eq(&state.sessions[1], &titled.sessions[1]));
+        assert_eq!(state.sessions[0].title, None);
+        assert_eq!(
+            titled.sessions[0].title.as_deref(),
+            Some("Refactor the reducer")
+        );
+    }
+
+    #[test]
     fn dismissing_keeps_the_sessions_still_working() {
         let state = apply([
             Event::AgentAnnounced(agent("aurora")),
@@ -832,7 +861,7 @@ mod tests {
             Event::IntentReceived(Intent::DismissFinishedSessions),
         ]);
 
-        assert_eq!(state.sessions, [session("second", "borealis")]);
+        assert_eq!(state.sessions, [Arc::new(session("second", "borealis"))]);
         assert_eq!(Ear::from(&state).tiles, [agent("borealis")]);
     }
 
@@ -861,7 +890,7 @@ mod tests {
         let answered = reduce(dismissed, Event::IntentReceived(resolve("tests", "allow")));
         let cleared = reduce(answered, dismissal);
 
-        assert_eq!(cleared.sessions, [session("second", "aurora")]);
+        assert_eq!(cleared.sessions, [Arc::new(session("second", "aurora"))]);
         assert_eq!(cleared.requests, [request("deploy", "second")]);
     }
 
@@ -910,7 +939,7 @@ mod tests {
 
         let closed = reduce(pending.clone(), closing.clone());
 
-        assert_eq!(closed.sessions, [session("second", "aurora")]);
+        assert_eq!(closed.sessions, [Arc::new(session("second", "aurora"))]);
         assert_eq!(closed.requests, [request("deploy", "second")]);
         assert_eq!(
             outcomes(&pending.requests, &closing, &closed),
@@ -947,7 +976,7 @@ mod tests {
         let withdrawn = reduce(waiting.clone(), withdrawal.clone());
 
         assert_eq!(withdrawn.requests, [request("deploy", "first")]);
-        assert_eq!(withdrawn.sessions, [session("first", "aurora")]);
+        assert_eq!(withdrawn.sessions, [Arc::new(session("first", "aurora"))]);
         assert_eq!(
             outcomes(&waiting.requests, &withdrawal, &withdrawn),
             [cancelled("tests")]

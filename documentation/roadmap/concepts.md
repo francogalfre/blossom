@@ -1,12 +1,12 @@
 # Concepts shown in public
 
-The teaser shows notch views that do not exist and are not specified. People will ask for them. This page says what each one is and where it would belong, so nobody mistakes the film for a specification.
+The teaser shows notch views that do not exist and are not specified. People will ask for them. This page says what each one is and where it would belong, so the film is not mistaken for a specification.
 
-None of these is a task. Before building one, write its specification in the phase named here and get the owner's answer on the questions it raises.
+None of these is a task. Before building one, write its specification in the phase named here and get the maintainer's answer on the questions it raises.
 
 | View in the teaser | What it shows | Where it would belong |
 |---|---|---|
-| Question | An agent asks something and offers numbered options | Specified, after research, while the owner was away: [questions.md](questions.md). A question is a request; Claude Code's `AskUserQuestion` can be answered from a hook, Codex and Gemini CLI cannot |
+| Question | An agent asks something and offers numbered options | Specified, after research: [questions.md](questions.md). A question is a request; Claude Code's `AskUserQuestion` can be answered from a hook, Codex and Gemini CLI cannot |
 | Review | An agent is done; a short diff with Approve and Open | Detail, phase 6, once the protocol carries changes |
 | Six agents | One card per working session, with a progress bar | Peek, phase 6, as a second layout |
 | Deploy | The stages of one Vercel deploy | Pipelines, phase 8 |

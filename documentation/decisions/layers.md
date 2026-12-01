@@ -4,7 +4,7 @@
 
 ## Context
 
-A swarm of agents edits the code. A rule that depends on discipline alone will be broken.
+Many contributors and their agents edit the code. A rule that depends on discipline alone will be broken.
 
 ## Decision
 

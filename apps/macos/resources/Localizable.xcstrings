@@ -429,13 +429,22 @@
     "It said: %@" : {
       "extractionState" : "manual"
     },
+    "It asked more at once than Blossom keeps for one agent." : {
+      "extractionState" : "manual"
+    },
     "It speaks a version of the protocol that this Blossom does not." : {
+      "extractionState" : "manual"
+    },
+    "It started more sessions than Blossom keeps for one agent." : {
       "extractionState" : "manual"
     },
     "It speaks version %lld of the plugin contract, which this Blossom does not." : {
       "extractionState" : "manual"
     },
     "It stopped on an error" : {
+      "extractionState" : "manual"
+    },
+    "It stopped reading what Blossom sends it." : {
       "extractionState" : "manual"
     },
     "It stopped running." : {

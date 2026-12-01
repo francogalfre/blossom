@@ -1,7 +1,7 @@
 use blossom_application::adapter::{AdapterIdentifier, StopReason};
 use blossom_application::event::Event;
 use blossom_domain::address::WebAddress;
-use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
+use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
     MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
     QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
@@ -27,6 +27,7 @@ const LONGEST_LABEL: usize = 40;
 const KEPT_LABEL_COUNT: usize = 4;
 const KEPT_ENTRY_COUNT: usize = 50;
 const LONGEST_OPTION_NAME: usize = 40;
+const LONGEST_NAME: usize = 40;
 const LONGEST_PROPERTY_NAME: usize = 128;
 
 pub(super) fn translate(
@@ -34,7 +35,7 @@ pub(super) fn translate(
     message: AdapterMessage,
     remember: impl FnOnce(u64, Reply) -> RequestIdentifier,
     find: impl FnOnce(u64) -> Option<RequestIdentifier>,
-    refuse: impl FnOnce(u64),
+    refuse: impl FnOnce(u64, Reply),
     now: EpochMilliseconds,
 ) -> Result<Vec<Event>, StopReason> {
     match message {
@@ -140,18 +141,28 @@ pub(super) fn translate(
             }
         }),
         AdapterMessage::Request(request) => Ok(match request.call {
-            AdapterRequest::RequestPermission(permission) => vec![Event::RequestRaised(Request {
-                identifier: remember(request.id, Reply::Permission),
-                session_identifier: SessionIdentifier(permission.session_identifier),
-                kind: RequestKind::Permission(PermissionRequest {
-                    description: with_what_hides_shown(&permission.tool_call.title),
-                    options: permission
-                        .options
-                        .into_iter()
-                        .map(permission_option)
-                        .collect(),
-                }),
-            })],
+            AdapterRequest::RequestPermission(permission) => {
+                let options = permission
+                    .options
+                    .into_iter()
+                    .map(permission_option)
+                    .collect::<Option<Vec<_>>>()
+                    .filter(|options| !options.is_empty());
+                match options {
+                    Some(options) => vec![Event::RequestRaised(Request {
+                        identifier: remember(request.id, Reply::Permission),
+                        session_identifier: SessionIdentifier(permission.session_identifier),
+                        kind: RequestKind::Permission(PermissionRequest {
+                            description: with_what_hides_shown(&permission.tool_call.title),
+                            options,
+                        }),
+                    })],
+                    None => {
+                        refuse(request.id, Reply::Permission);
+                        Vec::new()
+                    }
+                }
+            }
             AdapterRequest::CreateElicitation(elicitation) => match asked(elicitation) {
                 Some((session_identifier, property, question)) => {
                     vec![Event::RequestRaised(Request {
@@ -161,7 +172,12 @@ pub(super) fn translate(
                     })]
                 }
                 None => {
-                    refuse(request.id);
+                    refuse(
+                        request.id,
+                        Reply::Question {
+                            property: String::new(),
+                        },
+                    );
                     Vec::new()
                 }
             },
@@ -181,11 +197,13 @@ fn announce(
         .agents
         .into_iter()
         .map(agent_identity)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| StopReason::InvalidManifest)?;
+        .collect::<Option<Vec<_>>>()
+        .ok_or(StopReason::InvalidManifest)?;
+    let display_name =
+        one_line(&result.manifest.display_name, LONGEST_NAME).ok_or(StopReason::InvalidManifest)?;
     let connected = Event::AdapterConnected {
         adapter_identifier: adapter_identifier.clone(),
-        display_name: result.manifest.display_name,
+        display_name,
         agent_identifiers: agents
             .iter()
             .map(|agent| agent.identifier.clone())
@@ -198,13 +216,13 @@ fn announce(
         .collect())
 }
 
-fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
-    Ok(AgentIdentity {
+fn agent_identity(agent: AgentManifest) -> Option<AgentIdentity> {
+    Some(AgentIdentity {
         identifier: AgentIdentifier(agent.agent_identifier),
-        display_name: agent.display_name,
+        display_name: one_line(&agent.display_name, LONGEST_NAME)?,
         appearance: AgentAppearance {
-            background: Color::from_hexadecimal(&agent.colors.background)?,
-            foreground: Color::from_hexadecimal(&agent.colors.foreground)?,
+            background: Color::from_hexadecimal(&agent.colors.background).ok()?,
+            foreground: Color::from_hexadecimal(&agent.colors.foreground).ok()?,
         },
         logo: agent.logo.and_then(drawable),
     })
@@ -322,17 +340,17 @@ fn asked(elicitation: ElicitationRequest) -> Option<(SessionIdentifier, String, 
     Some((session_identifier, property, question))
 }
 
-fn permission_option(option: permission::PermissionOption) -> PermissionOption {
-    PermissionOption {
+fn permission_option(option: permission::PermissionOption) -> Option<PermissionOption> {
+    Some(PermissionOption {
         identifier: OptionIdentifier(option.option_identifier),
-        name: option.name,
+        name: one_line(&option.name, LONGEST_OPTION_NAME)?,
         kind: match option.kind {
             permission::PermissionOptionKind::AllowOnce => PermissionOptionKind::AllowOnce,
             permission::PermissionOptionKind::AllowAlways => PermissionOptionKind::AllowAlways,
             permission::PermissionOptionKind::RejectOnce => PermissionOptionKind::RejectOnce,
             permission::PermissionOptionKind::RejectAlways => PermissionOptionKind::RejectAlways,
         },
-    }
+    })
 }
 
 #[cfg(test)]
@@ -590,6 +608,137 @@ mod tests {
     }
 
     #[test]
+    fn the_names_of_an_adapter_and_of_its_agents_are_one_line_and_a_blank_one_is_refused() {
+        let Ok(events) = introduced(
+            "Fake\u{202e}\tadapter",
+            "Aurora\u{200b}\n Code and a name far longer than forty characters",
+        ) else {
+            panic!("the host refused the manifest");
+        };
+        let [
+            Event::AgentAnnounced(agent),
+            Event::AdapterConnected { display_name, .. },
+        ] = events.as_slice()
+        else {
+            panic!("the manifest announced {events:?}");
+        };
+
+        assert_eq!(display_name, "Fake adapter");
+        assert_eq!(
+            agent.display_name,
+            "Aurora Code and a name far longer than…"
+        );
+        assert_eq!(
+            introduced("\u{2800}\u{200d}", "Aurora Code"),
+            Err(StopReason::InvalidManifest)
+        );
+        assert_eq!(
+            introduced("Fake", " \u{202e} "),
+            Err(StopReason::InvalidManifest)
+        );
+    }
+
+    #[test]
+    fn the_name_of_an_option_is_one_line_and_a_blank_one_refuses_the_request_at_once() {
+        let (events, refused) = permitted("Allow\u{202e}\u{7}\nonce");
+        let [Event::RequestRaised(request)] = events.as_slice() else {
+            panic!("the request was not raised: {events:?}");
+        };
+        let RequestKind::Permission(permission) = &request.kind else {
+            panic!("the request is not a permission");
+        };
+        assert_eq!(permission.options[0].name, "Allow once");
+        assert_eq!(refused, None);
+
+        for refused_name in ["\u{200b}\t", ""] {
+            let (events, refused) = permitted(refused_name);
+            assert!(events.is_empty());
+            assert_eq!(refused, Some((5, Reply::Permission)));
+        }
+        let (events, refused) = refused_without_options();
+        assert!(events.is_empty());
+        assert_eq!(refused, Some((6, Reply::Permission)));
+    }
+
+    fn introduced(adapter_name: &str, agent_name: &str) -> Result<Vec<Event>, StopReason> {
+        let response = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 0,
+            "result": {
+                "protocolVersion": 1,
+                "manifest": {
+                    "displayName": adapter_name,
+                    "agents": [{
+                        "agentId": "aurora",
+                        "displayName": agent_name,
+                        "colors": { "background": "#d97757", "foreground": "#ffffff" }
+                    }]
+                }
+            }
+        })
+        .to_string();
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(&response) else {
+            panic!("the host could not read {response}");
+        };
+        translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_, _| RequestIdentifier(String::new()),
+            |_| None,
+            |_, _| {},
+            EpochMilliseconds(0),
+        )
+    }
+
+    fn refused_without_options() -> (Vec<Event>, Option<(u64, Reply)>) {
+        let line = r#"{"jsonrpc":"2.0","id":6,"method":"session/request_permission","params":{"sessionId":"first","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[]}}"#;
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            panic!("the host could not read {line}");
+        };
+        let mut refused = None;
+        let Ok(events) = translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_, _| RequestIdentifier("minted".to_owned()),
+            |_| None,
+            |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+            EpochMilliseconds(7),
+        ) else {
+            panic!("the host dropped the adapter");
+        };
+        (events, refused)
+    }
+
+    fn permitted(option_name: &str) -> (Vec<Event>, Option<(u64, Reply)>) {
+        let line = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "session/request_permission",
+            "params": {
+                "sessionId": "first",
+                "toolCall": { "toolCallId": "call", "title": "Run the tests" },
+                "options": [{ "optionId": "allow", "name": option_name, "kind": "allow_once" }]
+            }
+        })
+        .to_string();
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(&line) else {
+            panic!("the host could not read {line}");
+        };
+        let mut refused = None;
+        let Ok(events) = translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_, _| RequestIdentifier("minted".to_owned()),
+            |_| None,
+            |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+            EpochMilliseconds(7),
+        ) else {
+            panic!("the host dropped the adapter");
+        };
+        (events, refused)
+    }
+
+    #[test]
     fn a_session_that_starts_is_claimed_by_the_adapter_that_announced_it() {
         let started = r#"{"jsonrpc":"2.0","method":"session/started","params":{"sessionId":"first","agentId":"aurora"}}"#;
         let Ok(message) = serde_json::from_str::<AdapterMessage>(started) else {
@@ -601,7 +750,7 @@ mod tests {
             message,
             |_, _| RequestIdentifier(String::new()),
             |_| None,
-            |_| {},
+            |_, _| {},
             EpochMilliseconds(7),
         );
 
@@ -1015,7 +1164,10 @@ mod tests {
             let (events, reply, refused) = elicited(&parameters);
             assert!(events.is_empty(), "{parameters} raised {events:?}");
             assert_eq!(reply, None, "{parameters}");
-            assert_eq!(refused, Some(4), "{parameters}");
+            assert!(
+                matches!(refused, Some((4, Reply::Question { .. }))),
+                "{parameters}"
+            );
         }
     }
 
@@ -1023,7 +1175,7 @@ mod tests {
         format!(r#""sessionId":"first","mode":"form",{members}"#)
     }
 
-    fn elicited(parameters: &str) -> (Vec<Event>, Option<Reply>, Option<u64>) {
+    fn elicited(parameters: &str) -> (Vec<Event>, Option<Reply>, Option<(u64, Reply)>) {
         let line = format!(
             r#"{{"jsonrpc":"2.0","id":4,"method":"elicitation/create","params":{{{parameters}}}}}"#
         );
@@ -1040,7 +1192,7 @@ mod tests {
                 RequestIdentifier("minted".to_owned())
             },
             |_| None,
-            |wire_identifier| refused = Some(wire_identifier),
+            |wire_identifier, reply| refused = Some((wire_identifier, reply)),
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1070,7 +1222,7 @@ mod tests {
             message,
             |_, _| RequestIdentifier(String::new()),
             |_| None,
-            |_| {},
+            |_, _| {},
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1117,7 +1269,7 @@ mod tests {
             message,
             |_, _| RequestIdentifier(String::new()),
             |_| None,
-            |_| {},
+            |_, _| {},
             EpochMilliseconds(0),
         )
     }

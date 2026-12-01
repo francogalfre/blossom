@@ -1,10 +1,10 @@
 # Phase 11: Windows and Linux, a study
 
-A study, not a plan. It says what of Blossom carries over to Windows and Linux, what is macOS only, what the notch could be on a machine without one, which interface technology fits the rules of the project, and what to prototype first. Nothing here is decided: the choices belong to the owner, and the phase gets a specification when he makes them.
+A study, not a plan. It says what of Blossom carries over to Windows and Linux, what is macOS only, what the notch could be on a machine without one, which interface technology fits the rules of the project, and what to prototype first. Nothing here is decided: the choices belong to the maintainer, and the phase gets a specification once they are made.
 
 Every claim says where it comes from:
 
-- **code**: read in this repository, in the `integration` branch.
+- **code**: read in this repository.
 - **confirmed**: stated by the linked page, an official source of the platform or of the tool, read for this study.
 - **assumed**: an inference, or a source that was not read. To be checked before anything depends on it.
 
@@ -63,7 +63,7 @@ The words of the glossary hold here too: the shape is the notch and what grows f
 | The taskbar or the panel | Desk bands, the old way into the taskbar, have not been supported since Windows 7 ([IDeskBand](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ideskband)). The Widgets board is a flyout of Adaptive Cards opened with Win+W, from a packaged app, and is not always on screen ([Widgets](https://learn.microsoft.com/en-us/windows/apps/design/widgets/)). | GNOME draws its top bar itself: a Shell extension, written in JavaScript, adds a button to it with `PanelMenu.Button` ([creating an extension](https://gjs.guide/extensions/development/creating.html)). That an extension is the only way in is assumed. KDE Plasma widgets were not researched. |
 | An icon in the status area with a panel under it | `Shell_NotifyIcon` adds an icon to the notification area; on Windows 11 its balloons show as transient banners ([Shell_NotifyIcon](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw)). | StatusNotifierItem is the D-Bus specification for such icons ([StatusNotifierItem](https://wiki.freedesktop.org/Specifications/StatusNotifierItem/)). That GNOME shows none without an extension is assumed. |
 
-The first option is the only one that keeps the product of [../product/notch.md](../product/notch.md): the ear, live on both sides, toasts and panels growing from one shape. The other two would make Blossom a tray app with a popup, a different product. That choice is the owner's.
+The first option is the only one that keeps the product of [../product/notch.md](../product/notch.md): the ear, live on both sides, toasts and panels growing from one shape. The other two would make Blossom a tray app with a popup, a different product. That choice is the maintainer's.
 
 ### X11 and Wayland
 
@@ -115,7 +115,7 @@ So the bridge reaches C# and C++ only through a third party, and an app written 
 | The adapter host on Windows | Unix only today; a job object would replace the process group. | code; [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) |
 | The hooks of the agents | Shell commands with macOS paths; on Windows they depend on the shell each agent runs its hooks with. | code; assumed |
 | The focus rule on Windows | A window that is never activated cannot take typed keys; the click that arms it may have to activate it, and Windows limits which process may take the foreground. | [SetWindowPos](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos); assumed |
-| Rules written for macOS | `CLAUDE.md` names SF Pro, `NSPanel`, `NSHapticFeedbackManager` and ProMotion. Another platform needs its own reading of those rules, which only the owner gives. | code |
+| Rules written for macOS | `CLAUDE.md` names SF Pro, `NSPanel`, `NSHapticFeedbackManager` and ProMotion. Another platform needs its own reading of those rules, which the maintainer gives. | code |
 | Three interfaces | Each platform repeats the views and the platform layer. The core keeps the rules once, which is what it was built for. | [../decisions/core.md](../decisions/core.md) |
 
 ## What to prototype first
@@ -129,7 +129,7 @@ A suggested order, not a choice: each step is cheap and answers a question the n
 5. **The bindings.** `uniffi-bindgen-cs` against `crates/bridge`, if Windows is C#; or a Rust app that uses the core directly, for either system.
 6. **An agent.** The hooks of Claude Code on Linux, with the paths of that system, and on Windows.
 
-## Questions for the owner
+## Open questions
 
 | Question | Why it matters |
 |---|---|

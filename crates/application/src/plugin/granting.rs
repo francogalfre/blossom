@@ -129,6 +129,38 @@ fn a_module_that_asks_for_more_than_was_granted_gets_only_what_was() {
 }
 
 #[test]
+fn a_grant_the_manifest_stops_asking_for_is_dropped_and_must_be_given_again() {
+    let state = with_weather(["api.example.com", "internal.example.com"], ["~/.weather"]);
+    let state = reduce(state, grant(Capability::Network));
+    let state = reduce(state, grant(Capability::Files));
+
+    let humbler = [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        described(["api.example.com"], []),
+    ]
+    .into_iter()
+    .fold(state, reduce);
+    assert_eq!(
+        humbler.plugins.settings[&weather()].granted,
+        access(["api.example.com"], [])
+    );
+
+    let asking_again = [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        described(["api.example.com", "internal.example.com"], ["~/.weather"]),
+    ]
+    .into_iter()
+    .fold(humbler, reduce);
+    assert_eq!(asked_with(&asking_again), access(["api.example.com"], []));
+
+    let granted_again = reduce(asking_again, grant(Capability::Files));
+    assert_eq!(
+        asked_with(&granted_again),
+        access(["api.example.com"], ["~/.weather"])
+    );
+}
+
+#[test]
 fn a_module_that_replaces_a_plugin_starts_with_nothing_granted() {
     let state = with_weather(["api.example.com"], ["~/.config/weather"]);
     let state = reduce(state, grant(Capability::Network));

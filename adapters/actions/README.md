@@ -47,7 +47,7 @@ The adapter logs to the terminal that started Blossom. It polls every sixty seco
 
 ## Checks by hand
 
-None of this was seen in the notch: the runs of this repository cannot start while its Actions are blocked by the billing of the account. Use a repository of yours where Actions run, with a workflow you can start by hand, such as one with `on: workflow_dispatch` and two jobs.
+Not run against real GitHub Actions runs. Use a repository of yours where Actions run, with a workflow you can start by hand, such as one with `on: workflow_dispatch` and two jobs.
 
 1. Start Blossom with the adapter watching that repository, as above. Nothing about past runs appears.
 2. Start the workflow: `gh workflow run <workflow> --repo <owner>/<name>`. Within a minute the GitHub Actions tile appears in the ear. Hover the ear: peek shows the run under its workflow and branch, with a segment per job and the job it is at. Click the row: detail lists the jobs, and `↩` opens the run in your browser.
