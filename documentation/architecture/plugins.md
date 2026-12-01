@@ -248,7 +248,7 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }
 ```
 
-**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin, so a question that was waiting under the old scope is not asked.
+**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits.
 
 **The functions.** Both take and return JSON, and both answer instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
 

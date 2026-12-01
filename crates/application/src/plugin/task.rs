@@ -58,6 +58,11 @@ fn asked_by(
         PluginIntent::Disable(identifier) if previous.is_enabled(identifier) => {
             vec![unload(current, identifier)]
         }
+        PluginIntent::Grant { plugin, .. } | PluginIntent::Revoke { plugin, .. }
+            if previous.is_installed(plugin) =>
+        {
+            vec![unload(current, plugin)]
+        }
         PluginIntent::RunCommand { plugin, command } if current.offers(plugin, command) => {
             vec![ask(current, plugin, Question::Command(command.clone()))]
         }
