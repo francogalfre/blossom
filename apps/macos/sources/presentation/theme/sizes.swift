@@ -44,6 +44,8 @@ public enum ThemeSizes {
   static let pluginBlocksLimit: CGFloat = 320
   static let pluginCodeLimit: CGFloat = 160
   static let detailStepsLimit: CGFloat = 224
+  static let detailPlanLimit: CGFloat = 112
+  static let detailOutputLimit: CGFloat = 84
   static let introductionListLimit: CGFloat = 160
   static let detailReasonLineLimit = 6
   static let tile: CGFloat = 20

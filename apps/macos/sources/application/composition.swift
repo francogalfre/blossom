@@ -6,6 +6,7 @@ import Presentation
 
 @MainActor
 final class Composition {
+  private let core: Core
   private let model: NotchModel
   private let panel: NotchPanel
   private let settings: SettingsModel
@@ -132,6 +133,7 @@ final class Composition {
         NSApplication.shared.terminate(nil)
       }
     )
+    self.core = core
     self.model = model
     self.panel = panel
     self.settings = settings
@@ -170,6 +172,10 @@ final class Composition {
 
   func openSettings() {
     settingsWindow.open()
+  }
+
+  func shutDown() {
+    core.shutDown()
   }
 
   private func follow(_ preferences: Preferences) {

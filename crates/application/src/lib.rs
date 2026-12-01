@@ -16,3 +16,5 @@ pub mod preferences;
 pub mod reducer;
 pub mod signal;
 pub mod state;
+#[cfg(test)]
+mod turns;

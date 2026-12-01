@@ -9,7 +9,7 @@ struct IntroductionRosterView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.panelBlock) {
       VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-        Text("Your agents")
+        Text(verbatim: IntroductionView.heading(of: .agents))
           .font(ThemeTypography.title)
           .foregroundStyle(ThemeColors.text)
           .accessibilityAddTraits(.isHeader)

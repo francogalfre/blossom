@@ -1,6 +1,8 @@
 # Specification: what detail and peek still need from the protocol
 
-Not a phase. This is the contract to add before the rest of the detail panel can be built. Nothing here is built. It separates what is specified, and can be built as written, from what only the owner can decide; the decisions are at the end, and each task says which of them it waits for.
+Not a phase. This is the contract to add before the rest of the detail panel can be built. It separates what is specified, and can be built as written, from what only the owner can decide; the decisions are at the end, and each task says which of them it waits for.
+
+**State.** The owner delegated the decisions while he was away, and each was taken with the option that changes least; they are listed at the end, with where each is recorded, for him to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise; the mock sends them, and peek and detail draw them. Tasks 1 to 4 are built. Tasks 5, 6 and 7 are built in the Claude Code adapter as [../decisions/hooks.md](../decisions/hooks.md) says, tested against payloads and not against a real session, which is left to the owner as check 14 of `adapters/claude/README.md`.
 
 ## Goal
 
@@ -80,7 +82,7 @@ The update the Agent Client Protocol calls `plan`:
 - In this order: each content is cleaned as a line and cut to 240, an entry whose content is then blank is skipped, and the last 50 that remain are kept.
 - **Time.** A step has two moments, both optional: when it began, the first message in which it was `in_progress`, and when it ended, the first message in which it was `completed` or `failed`. An entry of the new list inherits the moments of an entry of the list before when both have the same content, compared after cleaning and the cut; when several have the same content they are paired in order. Position does not count, so an entry inserted in the middle changes nothing for the others. An entry that goes back to `pending` loses both moments, and one that goes back from `completed` or `failed` to `in_progress` loses its end and keeps its beginning. A step that arrives already `completed` has no beginning and shows no time.
 - **What the time of a step shows.** In progress: the time since it began, counting. Completed or failed: how long it took, from its beginning to its end, fixed. Pending: nothing, neither time nor text. The small dot and "waiting" of the design belong to the stages of a pipeline, not to steps.
-- Domain: `Session.steps: Vec<Step>`, a step being its content, its status and its two moments. Projection: `SessionDetail.steps: Vec<StepRow>`, a row being `content: String`, `status: StepStatus` and `began_at` and `ended_at`, each an optional `EpochMilliseconds`; the view counts the time of a step in progress the way a row of peek counts the time of a working session, and the core does no counting. View: rows 28 tall with the icon of the status, in a list no taller than the list of peek, which opens scrolled so that the step in progress is in view; finished steps are secondary and the one in progress is primary, as the design says.
+- Domain: `Session.steps: Vec<Step>`, a step being its content, its status and its two moments. Projection: `SessionDetail.steps`, the steps of the domain themselves, each being `content: String`, `status: StepStatus` and `began_at` and `ended_at`, each an optional `EpochMilliseconds`, which the bridge carries as a `Step` record; the view counts the time of a step in progress the way a row of peek counts the time of a working session, and the core does no counting. View: rows 28 tall with the icon of the status, in a list no taller than the list of peek, which opens scrolled so that the step in progress is in view; finished steps are secondary and the one in progress is primary, as the design says.
 - SDK: `reportPlan(sessionId, entries)`.
 
 ### `output_update`
@@ -94,7 +96,7 @@ The update the Agent Client Protocol calls `plan`:
 - **In the reducer.** A session keeps its finished lines and one unfinished line. The text is read in order: a line feed finishes the unfinished line; a carriage return followed by a line feed is a line feed; a carriage return alone empties the unfinished line, so a progress bar that redraws itself shows its last state; anything else is added to the unfinished line, except what hides or reorders text, which is dropped as it arrives, up to 240 Unicode scalar values, and what does not fit is dropped until the line ends, with no mark: a line of output is never given an ellipsis. A text that was marked as cut first finishes the unfinished line, and its own first line, which may be half a line, is dropped.
 - A finished line is kept unless it is blank, which means that it has nothing to draw by the rule of `one_line`. Its trailing spaces go and its leading ones stay, because indentation means something in a code block. As text arrives only what hides or reorders it is dropped, so nothing of that kind reaches the view through the unfinished line; its trailing spaces stay until the line is finished, so `"foo "` followed by `"bar"` reads `foo bar`.
 - Limits: the last 12 finished lines. The unfinished line is drawn after them, as the newest, and does not count among the 12.
-- Event: `Event::SessionPrinted { session_identifier, text: String, is_cut: bool }`. Domain: `Session.output: Vec<String>` and `Session.unfinished_output: String`. Projection: `SessionDetail.output: Vec<String>`, the finished lines and then the unfinished one if it is not blank. View: the code block of the request panel, Geist Mono with ligatures off, each line truncated at its end and never wrapped, the newest in primary.
+- Event: `Event::SessionPrinted { session_identifier, text: String, is_cut: bool }`. Domain: `Session.output`, an `Output` that holds the finished lines, the unfinished one and a carriage return held at the end of a text, which it keeps itself and not the host, see [../decisions/detail.md](../decisions/detail.md). Projection: `SessionDetail.output: Vec<String>`, the finished lines and then the unfinished one if it is not blank. View: the code block of the request panel, Geist Mono with ligatures off, each line truncated at its end and never wrapped, the newest in primary.
 - SDK: `reportOutput(sessionId, text)`.
 
 ## Tasks, in the order to build them
@@ -110,6 +112,8 @@ Each is one pull request. The first four include the mock; none of them needs th
 7. **Claude Code, steps and output.** Waits for decisions 2 and 5.
 
 ## Decisions the owner has to take first
+
+Taken while the owner was away, his to confirm or change: 2, 3 and 4 in [../decisions/detail.md](../decisions/detail.md), 6 in [../decisions/subagents.md](../decisions/subagents.md), 1 and 5 in [../decisions/hooks.md](../decisions/hooks.md).
 
 1. **Context of a Claude Code session.** Is the folder a chip, and if so does it stay the title too? Without a title every row says "Untitled session", and live and the toast lose what they fall back on. The first prompt as title was already discarded for privacy. And may the adapter read the repository to find the branch?
 2. **What may be shown on a screen someone else can see.** Steps and output put the words of the agent and what its commands printed in the notch. Is that always on, or behind a preference?

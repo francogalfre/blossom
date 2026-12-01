@@ -48,6 +48,10 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Activity** | What a working session is doing right now, in one line of its agent's words. It may carry a progress. |
 | **Progress** | How far a countable step of a session is: how many are done out of a total above zero. |
 | **Subagent** | A helper an agent starts inside a session. It belongs to that session and is never a session itself. |
+| **Turn** | What a session does between two times it is the user's turn: from working after done or failed to the next done or failed. |
+| **Step** | One thing a session does in its turn, in order, with its own status: pending, working, completed or failed, and when it began and ended. |
+| **Context** | Short labels a session gives about where it works, such as its folder and its branch. |
+| **Output** | The latest lines a session printed in its turn. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Option** | One of the answers an agent offers with a permission request. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
@@ -87,7 +91,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
-| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, or it stopped running. |
+| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it did not introduce itself in time, or it stopped running. |
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |

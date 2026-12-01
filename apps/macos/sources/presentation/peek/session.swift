@@ -88,6 +88,13 @@ struct SessionRowView: View {
   @ViewBuilder private var trailing: some View {
     switch row.badge {
     case nil:
+      if let subagents = row.subagents {
+        ChipView(
+          label: "\(Int(subagents)) subagents",
+          color: ThemeColors.textSecondary,
+          border: ThemeColors.hairline
+        )
+      }
       Group {
         if let stage = row.stage {
           Text("\(stage.name) · \(Int(stage.position)) of \(Int(stage.count))")
