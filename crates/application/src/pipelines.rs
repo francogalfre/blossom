@@ -6,6 +6,7 @@ use blossom_domain::request::{
     RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus, Stage, StageStatus};
+use blossom_domain::time::EpochMilliseconds;
 
 use crate::event::Event;
 use crate::intent::Intent;
@@ -121,14 +122,12 @@ fn the_detail_of_a_run_lists_its_stages_and_its_page() {
         Event::IntentReceived(Intent::OpenSession(identifier("run"))),
     ]);
 
-    assert_eq!(
-        Mode::from(&detailed),
-        Mode::Panel(Panel::Detail {
-            session_identifier: identifier("run"),
-            stages: named(listed),
-            web_address: page,
-        })
-    );
+    let Mode::Panel(Panel::Detail(detail)) = Mode::from(&detailed) else {
+        panic!("detail did not open");
+    };
+    assert_eq!(detail.row.identifier, identifier("run"));
+    assert_eq!(detail.stages, named(listed));
+    assert_eq!(detail.web_address, page);
 }
 
 #[test]
@@ -227,6 +226,10 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         identifier: identifier(session_identifier),
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
+        title: None,
+        reason: None,
+        since: EpochMilliseconds(0),
+        activity: None,
         stages: Vec::new(),
         web_address: None,
     }
@@ -236,6 +239,8 @@ fn updated(session_identifier: &str, status: SessionStatus) -> Event {
     Event::SessionUpdated {
         session_identifier: identifier(session_identifier),
         status,
+        reason: None,
+        at: EpochMilliseconds(0),
     }
 }
 
@@ -268,6 +273,9 @@ fn current(name: &str, position: usize) -> CurrentStage {
 fn live(stage: Option<CurrentStage>) -> Mode {
     Mode::Live(LiveSession {
         agent: service(),
+        activity: None,
+        progress: None,
+        since: EpochMilliseconds(0),
         stage,
     })
 }
@@ -277,6 +285,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
         identifier: ToastIdentifier(1),
         agent: service(),
         kind,
+        line: None,
         stage: stage.map(str::to_owned),
     })
 }
