@@ -11,6 +11,7 @@ concurrency:
 
 env:
   TURBO_SCM_BASE: HEAD^2^
+  TURBO_SCM_HEAD: HEAD^2
   TURBO_CACHE_MAX_AGE: 7d
 
 jobs:
@@ -37,7 +38,7 @@ jobs:
       - name: scope
         id: scope
         run: |
-          compared=$(git diff --name-only "$TURBO_SCM_BASE" HEAD)
+          compared=$(git diff --name-only "$TURBO_SCM_BASE" "$TURBO_SCM_HEAD")
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! grep -q '^\.github/' <<< "$compared"; then
             scope=--affected
             changed=$(grep -v '\.md$' <<< "$compared" || true)
