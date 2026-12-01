@@ -222,7 +222,7 @@ final class Composition {
   private func placeOverTheNotch() {
     guard let preferences else { return }
     let geometry = NotchGeometry(
-      virtualSize: ThemeSizes.virtualNotch,
+      virtualWidth: ThemeSizes.virtualNotchWidth,
       isOnMainDisplay: preferences.screen == .main
     )
     model.notchSize = geometry.frame.size
