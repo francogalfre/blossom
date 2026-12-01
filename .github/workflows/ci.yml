@@ -52,7 +52,7 @@ jobs:
             packages=$(bunx turbo ls --output=json)
           fi
           affected=$(printf '%s' "$packages" | jq -r '.packages.items[].path')
-          unchecked=$(grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/macos$|scripts$|$)' <<< "$affected" || true)
+          unchecked=$(grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/|scripts$|$)' <<< "$affected" || true)
           if [ -n "$unchecked" ]; then
             printf 'no job checks these workspaces:\n%s\n' "$unchecked" >&2
             exit 1
@@ -61,7 +61,7 @@ jobs:
           {
             echo "scope=$scope"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
-            echo "rust=$(matches "$affected" '^crates/')"
+            echo "rust=$(matches "$(grep -v '^apps/macos$' <<< "$affected")" '^(crates/|apps/)')"
             echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected")" '^(plugins/|sdks/)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/bootstrap\.sh$)')"
           } | tee -a "$GITHUB_OUTPUT"
@@ -125,7 +125,7 @@ jobs:
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
       - name: crates
-        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='!@blossom/bridge' ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='./apps/*' --filter='!@blossom/bridge' --filter='!@blossom/macos' ${{ needs.changes.outputs.scope }}
 
       - name: bridge
         if: success() || failure()
