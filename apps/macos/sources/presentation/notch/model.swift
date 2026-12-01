@@ -197,6 +197,16 @@ public final class NotchModel {
     send(.showSessions)
   }
 
+  public func goBack() -> Bool {
+    guard shownCommandBar == nil else { return false }
+    showSessions()
+    return true
+  }
+
+  public func stepBack() {
+    send(.stepBack)
+  }
+
   func dismiss(_ detail: SessionDetail) {
     guard canAnswer(detail.row.identifier) else { return }
     send(.dismissSession(sessionIdentifier: detail.row.identifier))

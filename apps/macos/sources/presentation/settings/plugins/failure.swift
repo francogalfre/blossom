@@ -46,13 +46,15 @@ struct PluginFailureView: View {
       Text("It described itself or answered in a way Blossom could not accept.")
     case .notStored:
       Text("Blossom could not copy it into its plugins folder.")
+    case .mismatched:
+      Text("It is not the plugin the catalog described, so it was not added.")
     }
   }
 
   private var detail: String? {
     switch failure {
     case .unreadable(let detail), .unsupported(let detail), .invalid(let detail),
-      .notStored(let detail):
+      .notStored(let detail), .mismatched(let detail):
       detail
     case .tooLarge, .exhausted, .incompatible:
       nil

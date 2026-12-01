@@ -15,7 +15,7 @@ const LONGEST_CUT_CHARACTER: usize = 3;
 const HOME_PREFIX: &str = "~/";
 const FOLDER_PREFIX: char = '@';
 
-pub(super) fn is_under_home(path: &str) -> bool {
+pub(crate) fn is_under_home(path: &str) -> bool {
     relative_to_home(path).is_some()
 }
 

@@ -47,6 +47,8 @@ pub struct Plugin {
     pub settings: Vec<PluginSetting>,
     #[uniffi(default = [])]
     pub credentials: Vec<PluginCredential>,
+    #[uniffi(default = None)]
+    pub revocation: Option<String>,
 }
 
 impl Plugin {
@@ -96,6 +98,9 @@ impl Plugin {
                     PluginCredential::all(&description.credentials, &kept)
                 },
             ),
+            revocation: registry
+                .revocation(&plugin.identifier)
+                .map(|revocation| revocation.reason.clone()),
         }
     }
 }

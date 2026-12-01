@@ -60,7 +60,6 @@ struct PluginPanelView: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(.cancelAction)
       }
     }
     .background {

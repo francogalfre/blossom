@@ -32,7 +32,9 @@ public final class SettingsWindow: NSWindow {
   }
 
   public func show(_ content: some View) {
-    contentView = NSHostingView(rootView: content)
+    let hostingView = NSHostingView(rootView: content)
+    hostingView.sizingOptions = []
+    contentView = hostingView
   }
 
   public func open() {
