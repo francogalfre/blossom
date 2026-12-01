@@ -33,6 +33,7 @@ struct SettingsWindowTests {
           record: { _ in },
           revealConfiguration: {},
           pickPlugin: { _ in },
+          keepCredential: { _, _, _ in },
           pickFolder: { _ in }
         )
       )

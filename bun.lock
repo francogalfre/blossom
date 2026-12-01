@@ -111,6 +111,15 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/linear": {
+      "name": "@blossom/linear",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/manifest": {
       "name": "@blossom/manifest",
       "dependencies": {
@@ -307,6 +316,8 @@
     "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
+
+    "@blossom/linear": ["@blossom/linear@workspace:plugins/linear"],
 
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
 

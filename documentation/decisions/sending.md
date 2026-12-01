@@ -20,7 +20,7 @@
 
 - A plugin can query a GraphQL API it was granted.
 - A plugin with the network and files could already send what it reads to its hosts in an address; one that sends to a host can put up to 64 KiB of it in a body. The sentence of the pane for a plugin with both stays true, and the line "Sends data to" names where it can.
-- A credential, when it is built, goes only with a `GET`: with a `POST` a token granted to read would let a plugin act on the account, and some services answer a `POST` with a new token in the body. The body cannot carry the credential, since the plugin never holds it.
+- A credential goes with a `GET`, and with a `POST` only when the user turned on "Sending with its token" for that host, a grant of its own: with a `POST` a token granted to read would let a plugin act on the account, and some services answer a `POST` with a new token in the body. The body cannot carry the credential, since the plugin never holds it. See [credentials.md](credentials.md).
 - Rejected: a permission of its own for sending, separate from the network, which would grant the same hosts twice.
 - Rejected: other methods, until a plugin needs to change something.
 - Rejected: any content type, which lets a body pass for a form or a file upload.

@@ -15,22 +15,26 @@ pub struct PluginPermission {
 
 impl PluginPermission {
     pub fn all(asks: &Access, access: &Access) -> Vec<Self> {
-        [Capability::Network, Capability::Files]
-            .into_iter()
-            .filter(|capability| !asks.of(*capability).is_empty())
-            .map(|capability| Self {
-                capability: capability.into(),
-                asked: asks.of(capability).iter().cloned().collect(),
-                granted: access.of(capability).iter().cloned().collect(),
-                sends: match capability {
-                    Capability::Network => asks.sends.iter().cloned().collect(),
-                    Capability::Files => Vec::new(),
-                },
-                granted_sends: match capability {
-                    Capability::Network => access.sends.iter().cloned().collect(),
-                    Capability::Files => Vec::new(),
-                },
-            })
-            .collect()
+        [
+            Capability::Network,
+            Capability::Files,
+            Capability::SendingWithCredential,
+        ]
+        .into_iter()
+        .filter(|capability| !asks.of(*capability).is_empty())
+        .map(|capability| Self {
+            capability: capability.into(),
+            asked: asks.of(capability).iter().cloned().collect(),
+            granted: access.of(capability).iter().cloned().collect(),
+            sends: match capability {
+                Capability::Network => asks.sends.iter().cloned().collect(),
+                Capability::Files | Capability::SendingWithCredential => Vec::new(),
+            },
+            granted_sends: match capability {
+                Capability::Network => access.sends.iter().cloned().collect(),
+                Capability::Files | Capability::SendingWithCredential => Vec::new(),
+            },
+        })
+        .collect()
     }
 }

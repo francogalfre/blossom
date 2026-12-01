@@ -1,0 +1,22 @@
+[package]
+name = "blossom-linear"
+description = "Blossom plugin: the issues of Linear assigned to the user, read with a token Blossom keeps."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+blossom-harness.workspace = true
+serde_json.workspace = true

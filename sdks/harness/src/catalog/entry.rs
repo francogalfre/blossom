@@ -1,6 +1,7 @@
 use std::fs;
 use std::sync::Arc;
 
+use blossom_application::plugin::CredentialKind;
 use serde::{Deserialize, Serialize};
 
 use super::command::Command;
@@ -18,6 +19,8 @@ pub struct Entry {
     pub description: String,
     pub network: Vec<String>,
     pub sends: Vec<String>,
+    pub tokens: Vec<String>,
+    pub sends_with_token: Vec<String>,
     pub files: Vec<String>,
     pub folders: Vec<String>,
     pub settings: Vec<String>,
@@ -40,6 +43,17 @@ impl Entry {
             description: member.description.clone().unwrap_or_default(),
             network: description.asks.hosts.iter().cloned().collect(),
             sends: description.asks.sends.iter().cloned().collect(),
+            tokens: description
+                .credentials
+                .iter()
+                .map(|credential| format!("{} {}", credential.host, form(credential.kind)))
+                .collect(),
+            sends_with_token: description
+                .asks
+                .sends_with_credential
+                .iter()
+                .cloned()
+                .collect(),
             files: description.asks.paths.iter().cloned().collect(),
             folders: description
                 .folders
@@ -65,6 +79,15 @@ impl Entry {
             panel: description.contributions.has_panel,
             conformance: runs_the_battery(member),
         }
+    }
+}
+
+fn form(kind: CredentialKind) -> &'static str {
+    match kind {
+        CredentialKind::Bearer => "bearer",
+        CredentialKind::Token => "token",
+        CredentialKind::Authorization => "authorization",
+        CredentialKind::ApiKey => "api_key",
     }
 }
 

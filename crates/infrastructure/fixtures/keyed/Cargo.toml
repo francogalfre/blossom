@@ -1,0 +1,16 @@
+[package]
+name = "blossom-keyed"
+description = "Plugin that tries to reach, set and read back the credential Blossom keeps for it. Only the tests of the plugin host load it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true

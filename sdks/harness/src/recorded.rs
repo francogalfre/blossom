@@ -64,6 +64,7 @@ impl Network for Recorded {
                 None => GET.to_owned(),
             },
             url: request.url.clone(),
+            headers: request.headers.clone(),
             content_type: request.post.as_ref().map(|post| post.content_type.clone()),
             body: request.post.as_ref().map(|post| post.body.clone()),
         };

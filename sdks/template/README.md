@@ -11,7 +11,7 @@ It has no command.
 
 ## What it asks for
 
-Nothing: it reaches no file and no host. A plugin that needs the network or files lists here every host and every path its manifest asks for, why it needs each, and what it says until the user turns it on in the Plugins pane of settings.
+Nothing: it reaches no file and no host. A plugin that needs the network or files lists here every host and every path its manifest asks for, why it needs each, and what it says until the user turns it on in the Plugins pane of settings. A plugin that needs an account declares a token for its one host under `credentials` of `network`; Blossom adds it to the requests and the plugin never sees it, as the guide and [the decision](../../documentation/decisions/credentials.md) say. Name here the host, the header and whether it posts with it.
 
 ## What it reads
 

@@ -38,6 +38,7 @@ Read the rest when the task touches it.
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |
 | [licenses.md](licenses.md) | Under which license is Blossom, and what it ships? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, and where does each shape come from? |
+| [media/README.md](media/README.md) | Where do the images of the README come from, and how are they made again? |
 | [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
 | [`../adapters/codex/README.md`](../adapters/codex/README.md) | How do I show Codex in the notch, and install, trust or remove its hooks? |
 | [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
