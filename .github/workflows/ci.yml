@@ -47,15 +47,19 @@ jobs:
             packages=$(bunx turbo ls --output=json)
           fi
           affected=$(printf '%s' "$packages" | jq -r '.packages.items[].path')
+          unchecked=$(printf '%s\n' "$affected" | grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/macos$|scripts$|$)' || true)
+          if [ -n "$unchecked" ]; then
+            printf 'no job checks these workspaces:\n%s\n' "$unchecked" >&2
+            exit 1
+          fi
           matches() { printf '%s\n' "$1" | grep -Eq "$2" && echo true || echo false; }
           {
             echo "scope=$scope"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$affected" '^crates/')"
-            echo "plugins=$(matches "$affected" '^(plugins/|sdks/(plugin|harness)$)')"
+            echo "plugins=$(matches "$(printf '%s\n' "$affected" | grep -v '^sdks/adapter$')" '^(plugins/|sdks/)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/bootstrap\.sh$)')"
           } | tee -a "$GITHUB_OUTPUT"
-          printf 'affected packages:\n%s\n' "$affected"
 
   repository:
     runs-on: ubuntu-latest
@@ -75,14 +79,11 @@ jobs:
   typescript:
     needs: changes
     if: needs.changes.outputs.typescript == 'true'
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-
-      - name: shells
-        run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet zsh
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -150,7 +151,7 @@ jobs:
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
       - name: verify
-        run: bunx turbo run lint build test --continue --filter='./plugins/*' --filter=./sdks/plugin --filter=./sdks/harness ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --filter='./plugins/*' --filter='./sdks/*' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
 
   macos:
     needs: changes
