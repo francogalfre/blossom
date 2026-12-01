@@ -96,11 +96,19 @@ final class Composition {
     settingsWindow.show(SettingsView(model: settings))
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
+      quitTitle: String(localized: "Quit Blossom"),
       windowTitle: String(localized: "Window"),
-      closeTitle: String(localized: "Close Window")
-    ) {
-      settingsWindow.open()
-    }
+      closeTitle: String(localized: "Close Window"),
+      openSettings: {
+        settingsWindow.open()
+      },
+      canQuit: {
+        NSApplication.shared.isActive && !panel.isKeyWindow
+      },
+      quit: {
+        NSApplication.shared.terminate(nil)
+      }
+    )
     self.model = model
     self.panel = panel
     self.settings = settings
