@@ -29,7 +29,7 @@ struct AboutPaneView: View {
       SettingsGroupView(caption: "Updates") {
         SettingsRowView(label: "Check for updates automatically") {
           SwitchView(
-            label: "Check for updates automatically",
+            label: Text("Check for updates automatically"),
             isOn: Binding(
               get: { preferences.checksForUpdates },
               set: { model.change(.checksForUpdates(checksForUpdates: $0)) }
@@ -46,32 +46,14 @@ struct AboutPaneView: View {
   }
 
   private var checkForUpdates: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
-
-    return Button(action: {}) {
-      Text("Check for Updates…")
-        .font(ThemeTypography.button)
-        .foregroundStyle(ThemeWindowColors.text)
-        .padding(.horizontal, ThemeSpacing.controlEdge)
-        .frame(height: ThemeSizes.control)
-        .background(ThemeWindowColors.controlFill, in: shape)
-        .overlay(shape.strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline))
-    }
-    .buttonStyle(.plain)
-    .disabled(true)
-    .opacity(ThemeOpacity.disabled)
+    WindowButtonView(title: "Check for Updates…", isPrimary: false) {}
+      .disabled(true)
+      .opacity(ThemeOpacity.disabled)
   }
 
   private func link(_ title: LocalizedStringKey, to destination: URL) -> some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.chip, style: .continuous)
-
-    return Link(destination: destination) {
-      Text(title)
-        .font(ThemeTypography.body)
-        .foregroundStyle(ThemeWindowColors.textSecondary)
-        .underline()
-        .contentShape(shape)
-        .modifier(FocusRing(outline: shape))
+    Link(destination: destination) {
+      SettingsLinkLabel(title: title)
     }
     .buttonStyle(.plain)
     .focusEffectDisabled()

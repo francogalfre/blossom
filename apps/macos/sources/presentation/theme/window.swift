@@ -62,4 +62,12 @@ enum ThemeWindowColors {
     dark: Color.white.opacity(0.08),
     light: Color.black.opacity(0.07)
   )
+  static let primaryFill = AdaptiveColor(
+    dark: Color(hexadecimal: 0xF5F5F7),
+    light: Color(hexadecimal: 0x1B1B1D)
+  )
+  static let onPrimary = AdaptiveColor(
+    dark: Color(hexadecimal: 0x0E0E10),
+    light: Color(hexadecimal: 0xFBFBFA)
+  )
 }

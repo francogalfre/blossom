@@ -74,4 +74,4 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
-**An adapter connects and no agent appears.** The host ends an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. Nothing shows the reason until the Agents pane of settings is built.
+**An adapter connects and no agent appears.** The host ends an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. The Agents pane of settings says why, and offers to start it again.

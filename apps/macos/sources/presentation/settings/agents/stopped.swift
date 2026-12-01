@@ -1,0 +1,41 @@
+import Bridge
+import SwiftUI
+
+struct StoppedAgentView: View {
+  let name: String
+  let reason: StopReason
+  let startAgain: () -> Void
+
+  var body: some View {
+    HStack(spacing: ThemeSpacing.rowEdge) {
+      Text(sentence)
+        .font(ThemeTypography.body)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 0)
+      WindowButtonView(title: "Start again", isPrimary: false, action: startAgain)
+        .accessibilityLabel("Start \(name) again")
+    }
+    .padding(.horizontal, ThemeSpacing.rowEdge)
+    .padding(.vertical, ThemeSpacing.stoppedVertical)
+    .background(
+      ThemeWindowColors.controlFill,
+      in: RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
+    )
+  }
+
+  private var sentence: LocalizedStringKey {
+    switch reason {
+    case .commandNotFound:
+      "Blossom could not find its command. Give the full path of the command."
+    case .launchFailed:
+      "Its command was found and could not be started."
+    case .incompatibleVersion:
+      "It speaks a version of the protocol that this Blossom does not."
+    case .invalidManifest:
+      "It introduced itself in a way Blossom could not read."
+    case .exited:
+      "It stopped running."
+    }
+  }
+}

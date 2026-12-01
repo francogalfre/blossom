@@ -23,6 +23,12 @@ struct SettingsSidebarView: View {
           .padding(.horizontal, ThemeSpacing.sidebarItemEdge)
           .accessibilityAddTraits(.isHeader)
         item("General", symbol: ThemeSymbols.general, opening: .general)
+        item(
+          "Agents",
+          symbol: ThemeSymbols.agents,
+          detail: String(model.adapters.count),
+          opening: .agents
+        )
         item("Shortcuts", symbol: ThemeSymbols.shortcuts, opening: .shortcuts)
       }
 

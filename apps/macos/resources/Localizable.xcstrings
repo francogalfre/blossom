@@ -57,6 +57,29 @@
         }
       }
     },
+    "%lld sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld" : {
       "extractionState" : "manual"
     },
@@ -70,6 +93,15 @@
       "extractionState" : "manual"
     },
     "Adapter protocol" : {
+      "extractionState" : "manual"
+    },
+    "Add" : {
+      "extractionState" : "manual"
+    },
+    "Add agent" : {
+      "extractionState" : "manual"
+    },
+    "Agents" : {
       "extractionState" : "manual"
     },
     "Allow once" : {
@@ -90,6 +122,9 @@
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "An agent reaches Blossom through an adapter, a command that speaks its protocol." : {
+      "extractionState" : "manual"
+    },
     "Appearance" : {
       "extractionState" : "manual"
     },
@@ -99,10 +134,19 @@
     "Blossom" : {
       "extractionState" : "manual"
     },
+    "Blossom could not find its command. Give the full path of the command." : {
+      "extractionState" : "manual"
+    },
     "Blossom Settings" : {
       "extractionState" : "manual"
     },
+    "Blossom starts each agent with its command and shows what it is doing." : {
+      "extractionState" : "manual"
+    },
     "Built-in display" : {
+      "extractionState" : "manual"
+    },
+    "Cancel" : {
       "extractionState" : "manual"
     },
     "Check for updates automatically" : {
@@ -114,10 +158,19 @@
     "Close Window" : {
       "extractionState" : "manual"
     },
+    "Command of the agent" : {
+      "extractionState" : "manual"
+    },
+    "Command, such as bun run adapter.ts" : {
+      "extractionState" : "manual"
+    },
     "D" : {
       "extractionState" : "manual"
     },
     "Dark" : {
+      "extractionState" : "manual"
+    },
+    "Edit the configuration file" : {
       "extractionState" : "manual"
     },
     "esc" : {
@@ -147,7 +200,13 @@
     "Hide until something needs you" : {
       "extractionState" : "manual"
     },
+    "Idle" : {
+      "extractionState" : "manual"
+    },
     "is done" : {
+      "extractionState" : "manual"
+    },
+    "It introduced itself in a way Blossom could not read." : {
       "extractionState" : "manual"
     },
     "It is waiting for you" : {
@@ -156,7 +215,16 @@
     "It is your turn" : {
       "extractionState" : "manual"
     },
+    "It speaks a version of the protocol that this Blossom does not." : {
+      "extractionState" : "manual"
+    },
     "It stopped on an error" : {
+      "extractionState" : "manual"
+    },
+    "It stopped running." : {
+      "extractionState" : "manual"
+    },
+    "Its command was found and could not be started." : {
       "extractionState" : "manual"
     },
     "Keys answer only after you hover or click" : {
@@ -189,7 +257,13 @@
     "Next request" : {
       "extractionState" : "manual"
     },
+    "No agents yet. Add one by its command." : {
+      "extractionState" : "manual"
+    },
     "Notch" : {
+      "extractionState" : "manual"
+    },
+    "Off" : {
       "extractionState" : "manual"
     },
     "Open Blossom at login" : {
@@ -225,6 +299,12 @@
     "Reject" : {
       "extractionState" : "manual"
     },
+    "Remove" : {
+      "extractionState" : "manual"
+    },
+    "Remove %@" : {
+      "extractionState" : "manual"
+    },
     "Request %lld of %lld" : {
       "extractionState" : "manual"
     },
@@ -244,6 +324,18 @@
       "extractionState" : "manual"
     },
     "Sky" : {
+      "extractionState" : "manual"
+    },
+    "Start %@ again" : {
+      "extractionState" : "manual"
+    },
+    "Start again" : {
+      "extractionState" : "manual"
+    },
+    "Starting" : {
+      "extractionState" : "manual"
+    },
+    "Stopped" : {
       "extractionState" : "manual"
     },
     "System" : {
@@ -274,6 +366,9 @@
       "extractionState" : "manual"
     },
     "Window" : {
+      "extractionState" : "manual"
+    },
+    "Write your own" : {
       "extractionState" : "manual"
     }
   },

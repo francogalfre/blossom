@@ -69,6 +69,9 @@ final class Composition {
         } else {
           shortcutRecorder.cancel()
         }
+      },
+      revealConfiguration: {
+        FileViewer.reveal(URL(fileURLWithPath: Self.configurationPath))
       }
     )
     shortcutRecorder.onOutcome = { [weak settings] outcome in
@@ -111,6 +114,7 @@ final class Composition {
     Task { [weak self] in
       for await snapshot in core.snapshots() {
         model.show(snapshot)
+        settings.show(snapshot.adapters)
         self?.follow(snapshot.preferences)
       }
     }

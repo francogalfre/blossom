@@ -3,25 +3,32 @@ import SwiftUI
 enum ThemeTypography {
   static let tileInitials = Font.system(size: 9, weight: .semibold)
   static let headerTileInitials = Font.system(size: 12, weight: .semibold)
+  static let settingsTileInitials = Font.system(size: 11, weight: .semibold)
   static let windowTitle = Font.system(size: 17, weight: .semibold)
   static let title = Font.system(size: 13, weight: .semibold)
   static let body = Font.system(size: 12)
   static let bodySelected = Font.system(size: 12, weight: .medium)
   static let button = Font.system(size: 12, weight: .medium)
+  static let rowTitle = Font.system(size: 12, weight: .medium)
   static let label = Font.system(size: 11, weight: .medium).monospacedDigit()
   static let caption = Font.system(size: 11).monospacedDigit()
-  static let requestCode = Font(
-    CTFontCreateWithFontDescriptor(
-      CTFontDescriptorCreateWithAttributes(
-        [
-          kCTFontFamilyNameAttribute: "Geist Mono",
-          kCTFontFeatureSettingsAttribute: [
-            [kCTFontOpenTypeFeatureTag: "liga", kCTFontOpenTypeFeatureValue: 0]
-          ],
-        ] as CFDictionary
-      ),
-      12,
-      nil
+  static let code = geistMono(size: 11)
+  static let requestCode = geistMono(size: 12)
+
+  private static func geistMono(size: CGFloat) -> Font {
+    Font(
+      CTFontCreateWithFontDescriptor(
+        CTFontDescriptorCreateWithAttributes(
+          [
+            kCTFontFamilyNameAttribute: "Geist Mono",
+            kCTFontFeatureSettingsAttribute: [
+              [kCTFontOpenTypeFeatureTag: "liga", kCTFontOpenTypeFeatureValue: 0]
+            ],
+          ] as CFDictionary
+        ),
+        size,
+        nil
+      )
     )
-  )
+  }
 }

@@ -94,10 +94,91 @@ struct SettingsModelTests {
     #expect(!model.isRecordingShortcut)
   }
 
+  @Test func theAdaptersAreTheOnesTheCoreSaidLast() {
+    let model = model()
+
+    model.show([adapter("1", .idle)])
+    model.show([adapter("1", .off), adapter("2", .starting)])
+
+    #expect(model.adapters == [adapter("1", .off), adapter("2", .starting)])
+  }
+
+  @Test func aSwitchARestartAndARemovalAreSentAndChangeNothingByThemselves() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let stopped = adapter("7", .stopped(reason: .exited))
+    model.show([stopped])
+
+    model.switchAdapter(stopped, isOn: false)
+    model.restartAdapter(stopped)
+    model.removeAdapter(stopped)
+
+    #expect(
+      sent == [
+        .switchAdapter(adapterIdentifier: "7", isOn: false),
+        .restartAdapter(adapterIdentifier: "7"),
+        .removeAdapter(adapterIdentifier: "7"),
+      ]
+    )
+    #expect(model.adapters == [stopped])
+  }
+
+  @Test func addingSendsTheLineAsItWasTypedAndClosesTheRow() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+
+    model.beginAddingAgent()
+    #expect(model.isAddingAgent)
+    model.agentCommandLine = "bun run 'my adapter.ts'"
+    model.addAgent()
+
+    #expect(sent == [.addAdapter(commandLine: "bun run 'my adapter.ts'")])
+    #expect(!model.isAddingAgent)
+    #expect(model.agentCommandLine.isEmpty)
+    #expect(model.adapters.isEmpty)
+  }
+
+  @Test func cancellingAddsNothingAndForgetsTheLine() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    model.beginAddingAgent()
+    model.agentCommandLine = "bun"
+
+    model.cancelAddingAgent()
+
+    #expect(sent.isEmpty)
+    #expect(!model.isAddingAgent)
+    #expect(model.agentCommandLine.isEmpty)
+  }
+
+  @Test func editingTheConfigurationAsksForItsFile() {
+    var reveals = 0
+    let model = SettingsModel(
+      version: "0.1.0",
+      send: { _ in },
+      record: { _ in },
+      revealConfiguration: { reveals += 1 }
+    )
+
+    model.editConfiguration()
+
+    #expect(reveals == 1)
+  }
+
+  private func adapter(_ identifier: String, _ activity: AdapterActivity) -> Adapter {
+    Adapter(
+      identifier: identifier,
+      name: "Mock",
+      commandLine: "bun run mock.ts",
+      tile: nil,
+      activity: activity
+    )
+  }
+
   private func model(
     send: @escaping (Intent) -> Void = { _ in },
     record: @escaping (Bool) -> Void = { _ in }
   ) -> SettingsModel {
-    SettingsModel(version: "0.1.0", send: send, record: record)
+    SettingsModel(version: "0.1.0", send: send, record: record, revealConfiguration: {})
   }
 }

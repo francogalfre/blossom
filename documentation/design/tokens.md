@@ -215,3 +215,20 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | About, "Check for Updates…" | at the trailing edge of the name, drawn as a toggle button that is not pressed, disabled at half strength | It does nothing until distribution. Half strength is how the design draws an agent that is off |
 | About, links | body size, secondary, underlined | Nothing but state, accent and identity is colored |
 | Keyboard focus in the settings window | a 2 point ring in the accent, 2 points away from the control, drawn over its neighbors | The design says the accent marks focus and draws it only for a row |
+| Tile initials, settings row | 11 | The design gives a size only for the 20 point tile. Eleven is the floor of the design |
+| Settings sidebar, icon of Agents | the `terminal` symbol | The design gives a 14 point icon, not which |
+| Settings pane, title to its sentence | 4 | The design gives the title and the sentence, not what is between them |
+| Primary button in the settings window | the text color of the window as its fill and the window color as its text: light on dark, dark on light | The design gives the primary fill for the notch, which is always dark. That fill would not show on the light window |
+| Secondary button in the settings window | the fill and the border of a toggle button that is not pressed | The design gives the raised fill for the notch |
+| Agent row, tile to text and between its trailing items | 12 | The design gives the height of the row |
+| Agent row, name to command | 2 | |
+| Agent row, status | caption size | The design gives its color |
+| Agent row, an agent that is starting | "Starting" in secondary | The design gives no status between off and running |
+| Agent row, an agent without a tile | an empty square of the tile size with the border of the window | An adapter that is off and was not seen running has no manifest, so no colors and no initials |
+| Agent row, a command that does not fit | truncated in the middle | The program and the file it runs are at the two ends |
+| Agent row, "Remove" | a secondary button before the switch, only while the agent is off | The design draws no way to remove an agent |
+| Stopped block | the fill of a toggle button that is not pressed, radius 6, 8 by 12 padding, 12 from the edges of its row; the sentence at body size in secondary; a secondary button "Start again" | The design says an inset block with a faint fill, one sentence and one action |
+| Adding an agent | a row at the end of the list: a field in Geist Mono at code size with the fill and border of a secondary button and the focus ring inside it, then secondary buttons "Cancel" and "Add"; "Add agent" at half strength meanwhile | The design draws the button, not what it opens. Settings stays the only window |
+| Agents, an empty list | one row, 50 tall, with a tertiary sentence at body size | |
+| Agents footer | the sentence at caption size in tertiary, the links as the ones of About, 16 apart, at the bottom of the pane | The design lists what the footer holds |
+| Agents, more rows than fit | the list scrolls between the header and the footer | |
