@@ -85,6 +85,8 @@ impl Plugin for Probe {
                 network: Some(NetworkPermission {
                     hosts: vec![GRANTED_HOST.to_owned(), SENDING_HOST.to_owned()],
                     sends: vec![SENDING_HOST.to_owned()],
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: Some(FilesPermission {
                     paths: vec!["~/granted".to_owned()],
@@ -249,6 +251,7 @@ fn row(title: &str, outcome: Result<String, Refusal>) -> Row {
         title: title.to_owned(),
         subtitle: None,
         value: text::line(&value, MAXIMUM_TEXT_LENGTH),
+        status: None,
     }
 }
 

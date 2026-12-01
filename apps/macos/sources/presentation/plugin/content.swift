@@ -4,6 +4,7 @@ import SwiftUI
 struct PluginPanelView: View {
   let model: NotchModel
   let panel: PluginPanel
+  @Environment(\.openURL) private var openURL
   @State private var selection: Int?
   @State private var blocksHeight: CGFloat = 0
 
@@ -20,7 +21,7 @@ struct PluginPanelView: View {
               .frame(height: ThemeSizes.pluginBlocksLimit)
               .onChange(of: selection) { _, selection in
                 if let selection {
-                  list.scrollTo(Self.buttonIdentifier(selection))
+                  list.scrollTo(Self.controlIdentifier(selection))
                 }
               }
             }
@@ -39,11 +40,15 @@ struct PluginPanelView: View {
       .padding(.top, ThemeSpacing.panelTop)
       .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
       FooterHintView(hint: "Described by a plugin") {
-        if !buttons.isEmpty {
+        if !controls.isEmpty {
           KeycapView(key: "↑↓", isOnPrimary: false)
           Text("move")
           KeycapView(key: "↩", isOnPrimary: false)
-          Text("run")
+          if PluginControl.runs(controls) {
+            Text("run")
+          } else {
+            Text("open")
+          }
         }
         Button {
           model.closePluginPanel()
@@ -55,7 +60,6 @@ struct PluginPanelView: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(.cancelAction)
       }
     }
     .background {
@@ -108,7 +112,7 @@ struct PluginPanelView: View {
         case .code(let text):
           CodeView(code: text, font: ThemeTypography.code, tallest: ThemeSizes.pluginCodeLimit)
         case .buttons(let blockButtons):
-          let first = firstButton(ofBlock: index, in: description)
+          let first = firstControl(ofBlock: index, in: description)
           FlowLayout(spacing: ThemeSpacing.answer) {
             ForEach(Array(blockButtons.enumerated()), id: \.offset) { offset, button in
               PluginButtonView(
@@ -117,7 +121,22 @@ struct PluginPanelView: View {
               ) {
                 model.press(button, in: panel)
               }
-              .id(Self.buttonIdentifier(first + offset))
+              .id(Self.controlIdentifier(first + offset))
+            }
+          }
+        case .meters(let meters):
+          PluginMetersView(meters: meters)
+        case .links(let links):
+          let first = firstControl(ofBlock: index, in: description)
+          VStack(alignment: .leading, spacing: ThemeSpacing.answer) {
+            ForEach(Array(links.enumerated()), id: \.offset) { offset, link in
+              PluginLinkView(
+                link: link,
+                accent: selection == first + offset ? model.accent : nil
+              ) {
+                open(link)
+              }
+              .id(Self.controlIdentifier(first + offset))
             }
           }
         }
@@ -132,24 +151,29 @@ struct PluginPanelView: View {
     }
   }
 
-  private var buttons: [PluginButton] {
+  private var controls: [PluginControl] {
     guard case .shown(let description) = panel.content else { return [] }
-    return description.blocks.flatMap { block -> [PluginButton] in
-      if case .buttons(let buttons) = block { return buttons }
-      return []
-    }
+    return PluginControl.controls(of: description.blocks)
   }
 
-  private func firstButton(ofBlock index: Int, in description: PluginPanelDescription) -> Int {
-    description.blocks.prefix(index).reduce(0) { count, block in
-      if case .buttons(let buttons) = block { return count + buttons.count }
-      return count
+  private func firstControl(ofBlock index: Int, in description: PluginPanelDescription) -> Int {
+    PluginControl.controls(of: Array(description.blocks.prefix(index))).count
+  }
+
+  private func open(_ link: PluginLink) {
+    model.open(link, in: panel) { openURL($0) }
+  }
+
+  private func run(_ control: PluginControl) {
+    switch control {
+    case .button(let button): model.press(button, in: panel)
+    case .link(let link): open(link)
     }
   }
 
   private var keys: some View {
     Group {
-      if !buttons.isEmpty {
+      if !controls.isEmpty {
         Button("Select the next button") {
           select(by: 1)
         }
@@ -159,8 +183,8 @@ struct PluginPanelView: View {
         }
         .keyboardShortcut(.upArrow, modifiers: [])
         Button("Run the selected button") {
-          if let selection, buttons.indices.contains(selection) {
-            model.press(buttons[selection], in: panel)
+          if let selection, controls.indices.contains(selection) {
+            run(controls[selection])
           }
         }
         .keyboardShortcut(.return, modifiers: [])
@@ -171,12 +195,12 @@ struct PluginPanelView: View {
     .accessibilityHidden(true)
   }
 
-  private static func buttonIdentifier(_ index: Int) -> String {
-    "button \(index)"
+  private static func controlIdentifier(_ index: Int) -> String {
+    "control \(index)"
   }
 
   private func select(by step: Int) {
     let next = selection.map { $0 + step } ?? 0
-    selection = min(max(next, 0), buttons.count - 1)
+    selection = min(max(next, 0), controls.count - 1)
   }
 }

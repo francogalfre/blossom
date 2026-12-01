@@ -3,6 +3,7 @@ use blossom_application::intent;
 use blossom_domain::request::{OptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::catalog::CatalogIntent;
 use crate::command::Command;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
@@ -53,6 +54,7 @@ pub enum Intent {
     CloseIntroduction,
     ToggleCommandBar,
     CloseCommandBar,
+    StepBack,
     SearchCommands {
         query: String,
     },
@@ -63,6 +65,9 @@ pub enum Intent {
     },
     ManagePlugin {
         intent: PluginIntent,
+    },
+    ManageCatalog {
+        intent: CatalogIntent,
     },
 }
 
@@ -115,11 +120,13 @@ impl From<Intent> for intent::Intent {
             Intent::CloseIntroduction => Self::CloseIntroduction,
             Intent::ToggleCommandBar => Self::ToggleCommandBar,
             Intent::CloseCommandBar => Self::CloseCommandBar,
+            Intent::StepBack => Self::StepBack,
             Intent::SearchCommands { query } => Self::SearchCommands(query),
             Intent::SelectNextCommand => Self::SelectNextCommand,
             Intent::SelectPreviousCommand => Self::SelectPreviousCommand,
             Intent::RunCommand { command } => Self::RunCommand(command.into()),
             Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
+            Intent::ManageCatalog { intent } => Self::ManageCatalog(intent.into()),
         }
     }
 }

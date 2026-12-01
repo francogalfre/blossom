@@ -20,6 +20,8 @@ struct PluginsThroughTheCoreTests {
     let probe = folder.appending(path: "Probe.wasm")
     try built(package: "blossom-tally", module: "blossom_tally.wasm").write(to: tally)
     try built(package: "blossom-probe", module: "blossom_probe.wasm").write(to: probe)
+    let keyed = folder.appending(path: "Keyed.wasm")
+    try built(package: "blossom-keyed", module: "blossom_keyed.wasm").write(to: keyed)
     let configuration = folder.appending(path: "configuration.json")
 
     let core = try Core.start(configurationPath: configuration.path)
@@ -31,6 +33,7 @@ struct PluginsThroughTheCoreTests {
         record: { _ in },
         revealConfiguration: {},
         pickPlugin: { $0(picked.path) },
+        keepCredential: { _, _, _ in },
         pickFolder: { _ in }
       )
     }
@@ -85,9 +88,21 @@ struct PluginsThroughTheCoreTests {
     _ = await plugins { $0.first { $0.identifier == "probe" }?.permissions.first?.granted == [] }
     #expect(try !String(contentsOf: configuration, encoding: .utf8).contains("127.0.0.1"))
 
+    await MainActor.run { picked.path = keyed.path }
+    await model.addPlugin()
+    _ = await plugins { $0.count == 3 }
+    let keeper = KeychainDouble()
+    core.keepCredentialsIn(keeper: keeper)
+    core.keepCredential(pluginIdentifier: "keyed", host: "api.example.com", secret: "s3cret-token")
+    _ = await plugins {
+      $0.first { $0.identifier == "keyed" }?.credentials.first?.isKept == true
+    }
+    #expect(keeper.kept == ["keyed api.example.com": "s3cret-token"])
+    #expect(try !String(contentsOf: configuration, encoding: .utf8).contains("s3cret-token"))
+
     await model.removePlugin(try #require(asking.first { $0.identifier == "tally" }))
-    let removed = await plugins { $0.map(\.identifier) == ["probe"] }
-    #expect(removed.map(\.identifier) == ["probe"])
+    let removed = await plugins { $0.map(\.identifier) == ["keyed", "probe"] }
+    #expect(removed.map(\.identifier) == ["keyed", "probe"])
     #expect(
       !FileManager.default.fileExists(atPath: folder.appending(path: "plugins/tally.wasm").path))
   }
@@ -109,6 +124,28 @@ struct PluginsThroughTheCoreTests {
     )
   }
 
+}
+
+private final class KeychainDouble: CredentialKeeper, @unchecked Sendable {
+  private let lock = NSLock()
+  private var secrets: [String: String] = [:]
+
+  var kept: [String: String] {
+    lock.withLock { secrets }
+  }
+
+  func read(account: String) -> String? {
+    lock.withLock { secrets[account] }
+  }
+
+  func write(account: String, secret: String) -> Bool {
+    lock.withLock { secrets[account] = secret }
+    return true
+  }
+
+  func delete(account: String) {
+    _ = lock.withLock { secrets.removeValue(forKey: account) }
+  }
 }
 
 @MainActor

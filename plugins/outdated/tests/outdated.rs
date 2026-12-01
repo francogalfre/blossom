@@ -65,6 +65,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_for_one_file_and_the_registry_of_npm_and_nothing_else() {
     let home = Home::new("outdated-describe");
     let (outdated, _network) = loaded(&home.path(), &registry());
@@ -498,7 +503,9 @@ fn both() -> Access {
         paths: BTreeSet::from([PATH.to_owned()]),
         folders: Default::default(),
         settings: Default::default(),
-        sends: Default::default(),
+        sends: BTreeSet::from([HOST.to_owned()]),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -509,6 +516,8 @@ fn files_only() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -519,6 +528,8 @@ fn network_only() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -552,6 +563,7 @@ fn rows(panel: &Panel) -> Vec<(&str, &str, &str)> {
                  title,
                  subtitle,
                  value,
+                 ..
              }| {
                 (
                     title.as_str(),

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Access, SettingKey};
 
@@ -7,4 +7,5 @@ pub struct PluginSettings {
     pub is_enabled: bool,
     pub granted: Access,
     pub values: BTreeMap<SettingKey, String>,
+    pub credentials: BTreeSet<String>,
 }

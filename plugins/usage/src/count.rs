@@ -11,11 +11,13 @@ use crate::tokens::Tokens;
 const WINDOW: u64 = 1024 * 1024;
 const MAXIMUM_BYTES: u64 = 8 * 1024 * 1024;
 const MAXIMUM_READS: usize = 400;
+const MAXIMUM_LINES: usize = 100_000;
 const USAGE_FIELD: &str = "\"usage\"";
 const TIMESTAMP_FIELD: &str = "\"timestamp\":\"";
 const TIMESTAMP_LENGTH: usize = 19;
 const TIMESTAMP_SEPARATORS: [(usize, u8); 5] =
     [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':')];
+const SHORTEST_RECORD: usize = USAGE_FIELD.len() + TIMESTAMP_FIELD.len() + TIMESTAMP_LENGTH;
 
 struct Bounds {
     start: String,
@@ -30,6 +32,7 @@ pub(crate) struct Count {
     seen: BTreeSet<(String, String)>,
     bytes_read: u64,
     reads: usize,
+    lines: usize,
 }
 
 impl Count {
@@ -76,7 +79,15 @@ impl Count {
                 _ => text.find('\n').map_or(text.len(), |index| index + 1),
             };
             let mut reached_an_earlier_day = false;
-            for line in text[first_whole_line..].lines() {
+            for line in text[first_whole_line..]
+                .lines()
+                .filter(|line| line.len() >= SHORTEST_RECORD)
+            {
+                if self.lines == MAXIMUM_LINES {
+                    self.is_partial = true;
+                    return;
+                }
+                self.lines += 1;
                 reached_an_earlier_day |=
                     timestamp(line).is_some_and(|time| time < day.start.as_str());
                 self.add(line, day, &log.folder);

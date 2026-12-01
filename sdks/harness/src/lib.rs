@@ -1,6 +1,9 @@
 #![deny(unused, dead_code)]
 
+pub mod catalog;
+mod conformance;
 mod loaded;
+mod member;
 mod module;
 mod recorded;
 mod sent;
@@ -8,11 +11,13 @@ mod stopped;
 mod temporary;
 
 pub use blossom_application::plugin::{
-    Access, Answer, Block, CommandIdentifier, FolderName, Indicator, Panel, Question, Row,
-    SettingKey,
+    Access, Answer, Block, CommandIdentifier, Credential, CredentialKind, FolderName, Indicator,
+    Link, Meter, Panel, PluginFailure, Question, Row, SettingKey,
 };
+pub use blossom_domain::session::{Progress, StageStatus};
 pub use blossom_protocol::plugin::{Moment, NetworkResponse};
-pub use loaded::LoadedPlugin;
+pub use conformance::{Breach, Rule, breaches, conforms};
+pub use loaded::{LoadedPlugin, module};
 pub use recorded::Recorded;
 pub use sent::Sent;
 pub use temporary::TemporaryFolder;

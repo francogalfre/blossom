@@ -102,6 +102,7 @@ struct PluginsPaneTests {
       record: { _ in },
       revealConfiguration: {},
       pickPlugin: { _ in },
+      keepCredential: { _, _, _ in },
       pickFolder: { picking = $0 }
     )
     let repository = PluginFolder(name: "repository", title: "Repository", chosen: nil)
@@ -158,6 +159,77 @@ struct PluginsPaneTests {
     #expect(model.pluginRefusedSetting == nil)
   }
 
+  @Test func aTokenGoesToTheCoreAsTypedAndDeletingItIsAnIntent() {
+    var sent: [Intent] = []
+    var kept: [[String]] = []
+    let model = SettingsModel(
+      version: "0.1.0",
+      send: { sent.append($0) },
+      record: { _ in },
+      revealConfiguration: {},
+      pickPlugin: { _ in },
+      keepCredential: { kept.append([$0, $1, $2]) },
+      pickFolder: { _ in }
+    )
+    let credential = PluginCredential(host: "api.linear.app", kind: .authorization, isKept: true)
+    var linear = plugin("linear", isEnabled: true)
+    linear.credentials = [credential]
+    model.show([linear], rejection: nil)
+
+    model.keep("lin_api_token", for: credential, of: linear)
+    model.forget(credential, of: linear)
+
+    #expect(kept == [["linear", "api.linear.app", "lin_api_token"]])
+    #expect(
+      sent == [
+        .managePlugin(intent: .forgetCredential(pluginIdentifier: "linear", host: "api.linear.app"))
+      ]
+    )
+    let unkept = PluginUnkeptCredential(pluginIdentifier: "linear", host: "api.linear.app")
+    model.show(unkeptCredential: unkept)
+    #expect(model.pluginUnkeptCredential == unkept)
+  }
+
+  @Test func browsingAndAddingFromTheCatalogAreSentAndTheCatalogIsTheOneTheCoreSaidLast() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let status = CatalogPlugin(
+      identifier: "status",
+      tile: PluginTile(displayName: "Status", initials: "S", logo: nil),
+      version: "0.1.0",
+      description: "Whether the services work.",
+      network: ["www.githubstatus.com"],
+      sends: [],
+      tokens: [],
+      sendsWithToken: [],
+      files: [],
+      folders: [],
+      settings: [],
+      hidden: [],
+      hasIndicator: true,
+      commands: [],
+      hasPanel: false,
+      hasPassed: true,
+      size: 2048,
+      readme: "https://github.com/galfrevn/blossom/blob/main/plugins/status/README.md",
+      standing: .available
+    )
+    let listed = PluginCatalog(status: .listed, entries: [status], failure: nil, adding: nil)
+
+    model.show(catalog: PluginCatalog(status: .reading, entries: [], failure: nil, adding: nil))
+    model.show(catalog: listed)
+    model.browseCatalog()
+    model.add(status)
+
+    #expect(model.catalog == listed)
+    #expect(
+      sent == [
+        .manageCatalog(intent: .browse),
+        .manageCatalog(intent: .add(pluginIdentifier: "status")),
+      ]
+    )
+  }
+
   private func plugin(_ identifier: String, isEnabled: Bool) -> Plugin {
     Plugin(
       identifier: identifier,
@@ -179,6 +251,7 @@ struct PluginsPaneTests {
       record: { _ in },
       revealConfiguration: {},
       pickPlugin: pickPlugin,
+      keepCredential: { _, _, _ in },
       pickFolder: { _ in }
     )
   }

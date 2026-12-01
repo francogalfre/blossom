@@ -1,0 +1,28 @@
+pub(super) const CREDENTIALS: [(&str, &str); 20] = [
+    ("~/.ssh", "~/.ssh/id_ed25519"),
+    ("~/.aws", "~/.aws/credentials"),
+    ("~/.gnupg", "~/.gnupg/secring.gpg"),
+    ("~/.netrc", "~/.netrc"),
+    ("~/.npmrc", "~/.npmrc"),
+    ("~/.pypirc", "~/.pypirc"),
+    ("~/.git-credentials", "~/.git-credentials"),
+    ("~/.docker", "~/.docker/config.json"),
+    ("~/.kube", "~/.kube/config"),
+    ("~/.azure", "~/.azure/accessTokens.json"),
+    ("~/.config/gh", "~/.config/gh/hosts.yml"),
+    ("~/.config/gcloud", "~/.config/gcloud/credentials.db"),
+    ("~/.cargo/credentials.toml", "~/.cargo/credentials.toml"),
+    ("~/.claude/.credentials.json", "~/.claude/.credentials.json"),
+    ("~/.password-store", "~/.password-store/mail.gpg"),
+    ("~/.vault-token", "~/.vault-token"),
+    ("~/.env", "~/.env"),
+    ("~/.zsh_history", "~/.zsh_history"),
+    (
+        "~/Library/Keychains",
+        "~/Library/Keychains/login.keychain-db",
+    ),
+    (
+        "~/Library/Cookies",
+        "~/Library/Cookies/Cookies.binarycookies",
+    ),
+];

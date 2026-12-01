@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use blossom_application::plugin::{
     Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure, PluginReport,
@@ -10,7 +11,7 @@ use blossom_domain::logo::Logo;
 
 use super::fixture::{self, Export, TemporaryFolder, listening, named};
 use super::text::{MAXIMUM_DETAIL_LENGTH, is_plain_line};
-use super::{ExtismPluginHost, sandbox};
+use super::{CredentialMemory, ExtismPluginHost, sandbox};
 
 type Outcome = Result<PluginDescription, PluginFailure>;
 
@@ -89,7 +90,12 @@ fn the_host_finds_the_modules_of_its_folder_and_describes_each() {
     fs::write(temporary.path().join("notes.txt"), "not a plugin").unwrap();
     let (sink, reports) = listening();
 
-    ExtismPluginHost::new(temporary.path().to_path_buf(), None).start(sink);
+    ExtismPluginHost::new(
+        temporary.path().to_path_buf(),
+        None,
+        Arc::new(CredentialMemory::default()),
+    )
+    .start(sink);
 
     assert_eq!(
         reports.next(),
@@ -114,7 +120,12 @@ fn a_host_without_a_folder_finds_nothing() {
     let temporary = TemporaryFolder::new("absent");
     let (sink, reports) = listening();
 
-    ExtismPluginHost::new(temporary.path().join("plugins"), None).start(sink);
+    ExtismPluginHost::new(
+        temporary.path().join("plugins"),
+        None,
+        Arc::new(CredentialMemory::default()),
+    )
+    .start(sink);
 
     assert_eq!(reports.next(), PluginReport::Found(Vec::new()));
     assert!(!temporary.path().join("plugins").exists());
@@ -188,7 +199,7 @@ fn removing_a_plugin_deletes_its_module_and_nothing_else() {
     fs::write(plugins.join("tally.wasm"), "module").unwrap();
     fs::write(plugins.join("weather.wasm"), "module").unwrap();
     fs::write(temporary.path().join("configuration.wasm"), "kept").unwrap();
-    let host = ExtismPluginHost::new(plugins.clone(), None);
+    let host = ExtismPluginHost::new(plugins.clone(), None, Arc::new(CredentialMemory::default()));
 
     host.perform(PluginTask::Remove(named("tally")));
     host.perform(PluginTask::Remove(named("../configuration")));
@@ -201,7 +212,7 @@ fn removing_a_plugin_deletes_its_module_and_nothing_else() {
 
 fn started(folder: PathBuf) -> (ExtismPluginHost, fixture::Reports) {
     let (sink, reports) = listening();
-    let host = ExtismPluginHost::new(folder, None);
+    let host = ExtismPluginHost::new(folder, None, Arc::new(CredentialMemory::default()));
     host.start(sink);
     assert_eq!(reports.next(), PluginReport::Found(Vec::new()));
     (host, reports)

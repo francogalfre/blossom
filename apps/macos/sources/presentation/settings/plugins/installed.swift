@@ -32,7 +32,7 @@ struct PluginRowView: View {
           }
           .accessibilityLabel("Remove \(name)")
         }
-        if !isFailed {
+        if !isFailed, plugin.revocation == nil {
           SwitchView(
             label: Text(verbatim: name),
             isOn: Binding(
@@ -44,8 +44,26 @@ struct PluginRowView: View {
       }
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.pluginRow)
-      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty {
+      if plugin.revocation == nil,
+        !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty
+          || !plugin.credentials.isEmpty
+      {
         permissions
+      }
+      if let revocation = plugin.revocation {
+        VStack(alignment: .leading, spacing: ThemeSpacing.adapterLine) {
+          Text("Withdrawn from the catalog. It stays off until you remove it.")
+            .font(ThemeTypography.body)
+            .foregroundStyle(ThemeWindowColors.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(verbatim: revocation)
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeWindowColors.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(Text("The catalog said: \(revocation)"))
+        }
+        .padding(.horizontal, ThemeSpacing.rowEdge)
+        .padding(.bottom, ThemeSpacing.rowEdge)
       }
       if let failure {
         PluginFailureView(failure: failure)
@@ -59,6 +77,17 @@ struct PluginRowView: View {
     VStack(alignment: .leading, spacing: ThemeSpacing.pluginPermission) {
       ForEach(plugin.permissions, id: \.capability) { permission in
         PluginPermissionView(model: model, plugin: plugin, name: name, permission: permission)
+      }
+      if plugin.permissions.contains(where: { $0.capability == .sendingWithCredential }) {
+        Text(
+          "With sending with its token on, \(name) can do on these hosts everything its token allows, including changing or deleting data, and it reads whatever they answer. Turn it on only if you trust this plugin, and use a read-only token."
+        )
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      ForEach(plugin.credentials, id: \.host) { credential in
+        PluginCredentialView(model: model, plugin: plugin, name: name, credential: credential)
       }
       ForEach(plugin.folders, id: \.name) { folder in
         PluginFolderView(model: model, plugin: plugin, name: name, folder: folder)
@@ -111,7 +140,7 @@ struct PluginRowView: View {
   }
 
   private var canBeRemoved: Bool {
-    isFailed || !plugin.isEnabled
+    isFailed || !plugin.isEnabled || plugin.revocation != nil
   }
 
   private var failure: PluginFailure? {

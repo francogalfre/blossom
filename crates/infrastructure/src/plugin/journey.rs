@@ -5,6 +5,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
+use blossom_application::catalog::{CatalogFailure, CatalogIntent, CatalogListing};
 use blossom_application::configuration::AdapterCommand;
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
@@ -12,7 +13,7 @@ use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
 use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
-    PanelContent, PluginIntent, PluginStatus,
+    PanelContent, PluginFailure, PluginIntent, PluginStatus,
 };
 use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_application::signal::Signal;
@@ -21,10 +22,15 @@ use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Col
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
+use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex, Revocation};
 
-use super::ExtismPluginHost;
 use super::fixture::{self, TemporaryFolder, named};
+use super::sandbox;
 use super::server::Server;
+use super::{CredentialMemory, ExtismPluginHost};
+use crate::catalog::fixture::Signer;
+use crate::catalog::server::{Answer, CatalogServer};
+use crate::catalog::{HttpsCatalog, digest};
 use crate::storage::FileConfigurationStore;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -46,7 +52,12 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         adapters.clone(),
-        Arc::new(ExtismPluginHost::new(plugins.clone(), None)),
+        Arc::new(ExtismPluginHost::new(
+            plugins.clone(),
+            None,
+            Arc::new(CredentialMemory::default()),
+        )),
+        Arc::new(HttpsCatalog::new(None, &[], 0)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -134,7 +145,12 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         Arc::new(Adapters::default()),
-        Arc::new(ExtismPluginHost::new(plugins, Some(home))),
+        Arc::new(ExtismPluginHost::new(
+            plugins,
+            Some(home),
+            Arc::new(CredentialMemory::default()),
+        )),
+        Arc::new(HttpsCatalog::new(None, &[], 0)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -203,7 +219,12 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         Arc::new(Adapters::default()),
-        Arc::new(ExtismPluginHost::new(plugins, Some(home.clone()))),
+        Arc::new(ExtismPluginHost::new(
+            plugins,
+            Some(home.clone()),
+            Arc::new(CredentialMemory::default()),
+        )),
+        Arc::new(HttpsCatalog::new(None, &[], 0)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -277,6 +298,110 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
         !fs::read_to_string(&configuration)
             .unwrap()
             .contains("~/work")
+    );
+}
+
+#[test]
+fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_not_cover() {
+    let temporary = TemporaryFolder::new("journey-catalog");
+    let configuration = temporary.path().join("configuration.json");
+    let plugins = temporary.path().join("plugins");
+    fs::write(&configuration, "{}").unwrap();
+    let server = CatalogServer::start();
+    let signer = Signer::new();
+    let tally = entry("tally", &fixture::tally(), &[]);
+    let probe = entry("probe", &fixture::probe(), &["api.example.com"]);
+    serve(&server, "tally", &fixture::tally());
+    serve(&server, "probe", &fixture::probe());
+    publish(&server, &signer, 3, vec![tally.clone(), probe], Vec::new());
+    let start = || {
+        Notch::start(
+            Arc::new(FileConfigurationStore::new(configuration.clone())),
+            Arc::new(Adapters::default()),
+            Arc::new(ExtismPluginHost::new(
+                plugins.clone(),
+                None,
+                Arc::new(CredentialMemory::default()),
+            )),
+            Arc::new(HttpsCatalog::new(Some(&server.base()), &[&signer.key()], 0)),
+        )
+        .unwrap()
+    };
+    let notch = start();
+    let states = States::of(&notch);
+
+    notch.send(browse());
+    states.until(|state| matches!(state.catalog.listing, CatalogListing::Listed(_)));
+    assert!(read(&configuration).contains("\"sequence\": 3"));
+
+    notch.send(add("tally"));
+    let added = states.until(|state| state.plugins.is_installed(&named("tally")));
+    assert!(!added.plugins.is_enabled(&named("tally")));
+    assert_eq!(added.plugins.access(&named("tally")).hosts.len(), 0);
+    assert_eq!(
+        fs::read(plugins.join("tally.wasm")).unwrap(),
+        fixture::tally()
+    );
+
+    notch.send(add("probe"));
+    let refused = states.until(|state| state.plugins.rejection.is_some());
+    assert!(matches!(
+        refused
+            .plugins
+            .rejection
+            .as_ref()
+            .map(|rejection| &rejection.failure),
+        Some(PluginFailure::Mismatched(_))
+    ));
+    assert!(!refused.plugins.is_installed(&named("probe")));
+    assert!(!plugins.join("probe.wasm").exists());
+
+    publish(&server, &signer, 2, vec![tally.clone()], Vec::new());
+    notch.send(browse());
+    let older = states.until(|state| state.catalog.failure.is_some());
+    assert_eq!(
+        older.catalog.failure,
+        Some(CatalogFailure::Older {
+            accepted: 3,
+            served: 2
+        })
+    );
+
+    notch.send(manage(PluginIntent::Enable(named("tally"))));
+    states.until(|state| state.plugins.is_enabled(&named("tally")));
+    let withdrawn = Revocation {
+        sha256: tally.sha256.clone(),
+        identifier: "tally".to_owned(),
+        version: tally.version.clone(),
+        reason: "It counted more than it said.".to_owned(),
+    };
+    publish(&server, &signer, 4, Vec::new(), vec![withdrawn]);
+    notch.send(browse());
+    let revoked = states.until(|state| state.catalog.sequence == 4);
+    assert!(!revoked.plugins.is_enabled(&named("tally")));
+    assert!(revoked.plugins.revocation(&named("tally")).is_some());
+    notch.send(manage(PluginIntent::Enable(named("tally"))));
+    notch.send(browse());
+    let still = states.until(|state| matches!(state.catalog.listing, CatalogListing::Listed(_)));
+    assert!(!still.plugins.is_enabled(&named("tally")));
+    notch.shut_down();
+    drop(states);
+    drop(notch);
+
+    let notch = start();
+    let states = States::of(&notch);
+    let restarted = states.until(|state| state.plugins.description(&named("tally")).is_some());
+    assert!(!restarted.plugins.is_enabled(&named("tally")));
+    assert_eq!(restarted.catalog.sequence, 4);
+    publish(&server, &signer, 3, vec![tally], Vec::new());
+    notch.send(browse());
+    let replayed = states.until(|state| state.catalog.failure.is_some());
+    assert_eq!(
+        replayed.catalog.failure,
+        Some(CatalogFailure::Older {
+            accepted: 4,
+            served: 3
+        })
     );
 }
 
@@ -444,4 +569,90 @@ fn session() -> Session {
         steps: Vec::new(),
         output: Output::default(),
     }
+}
+
+fn entry(identifier: &str, module: &[u8], left_out: &[&str]) -> CatalogEntry {
+    let description = sandbox::describe(module.to_vec()).unwrap();
+    let listed = |values: &std::collections::BTreeSet<String>| {
+        values
+            .iter()
+            .filter(|value| !left_out.contains(&value.as_str()))
+            .cloned()
+            .collect()
+    };
+    CatalogEntry {
+        identifier: identifier.to_owned(),
+        version: "0.1.0".to_owned(),
+        display_name: description.display_name.clone(),
+        description: "A plugin of the tests.".to_owned(),
+        logo: None,
+        size: u64::try_from(module.len()).unwrap(),
+        sha256: digest(module),
+        network: listed(&description.asks.hosts),
+        sends: listed(&description.asks.sends),
+        tokens: Vec::new(),
+        sends_with_token: Vec::new(),
+        files: listed(&description.asks.paths),
+        folders: description
+            .folders
+            .iter()
+            .map(|folder| folder.name.0.clone())
+            .collect(),
+        settings: description
+            .settings
+            .iter()
+            .map(|setting| setting.key.0.clone())
+            .collect(),
+        hidden: Vec::new(),
+        indicator: description.contributions.has_indicator,
+        commands: description
+            .contributions
+            .commands
+            .iter()
+            .map(|command| CatalogCommand {
+                identifier: command.identifier.0.clone(),
+                title: command.title.clone(),
+            })
+            .collect(),
+        panel: description.contributions.has_panel,
+        passed: true,
+    }
+}
+
+fn serve(server: &CatalogServer, identifier: &str, module: &[u8]) {
+    server.serve(
+        &format!("/modules/{identifier}/0.1.0.wasm"),
+        Answer::ok(module.to_vec()),
+    );
+}
+
+fn publish(
+    server: &CatalogServer,
+    signer: &Signer,
+    sequence: u64,
+    plugins: Vec<CatalogEntry>,
+    revoked: Vec<Revocation>,
+) {
+    let index = serde_json::to_vec_pretty(&CatalogIndex {
+        catalog_version: 1,
+        sequence,
+        commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
+        plugins,
+        revoked,
+    })
+    .unwrap();
+    server.serve("/index.json", Answer::ok(index.clone()));
+    server.serve("/index.sig", Answer::ok(signer.sign(&index)));
+}
+
+fn browse() -> Intent {
+    Intent::ManageCatalog(CatalogIntent::Browse)
+}
+
+fn add(identifier: &str) -> Intent {
+    Intent::ManageCatalog(CatalogIntent::Add(named(identifier)))
+}
+
+fn read(configuration: &std::path::Path) -> String {
+    fs::read_to_string(configuration).unwrap()
 }

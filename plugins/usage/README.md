@@ -5,7 +5,7 @@ A Blossom plugin that adds up the tokens Claude Code used today, from the logs C
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Usage` and the total of today, such as `1.2M today`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
-| Panel | Today's date, one row per project with its tokens, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
+| Panel | Today's date, one meter per project with its tokens and its share of the tokens of the day, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
 
 It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
 
@@ -16,7 +16,7 @@ It asks to read files under two paths, and nothing else:
 - `~/.claude/projects`
 - `~/.config/claude/projects`
 
-Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. The plugin is off until you turn on its files in the Plugins pane of settings.
+Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. A folder or a file whose name starts with a dot is never listed into or read. The plugin is off until you turn on its files in the Plugins pane of settings.
 
 Each line of a log is one JSON object. The plugin keeps only the lines that carry `message.usage`, and of each only:
 
@@ -29,7 +29,7 @@ It never keeps or shows what was said: no prompt, no answer, no tool, no path bu
 
 **Which day.** Today, in the local time of the Mac, which the plugin reads from the host with `clock::now`, see [the decision](../../documentation/decisions/clock.md). A line counts when its `timestamp`, which Claude Code writes in UTC, falls between the local midnight that began today and the next one. On a day you have not used Claude Code the total is `0 today`. The midnight is worked out with the offset of the local time now, so on the two days a year summer time starts or ends the day it counts is an hour off at its start.
 
-**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written since that midnight, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line from before that midnight; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
+**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written since that midnight, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line from before that midnight; at most 8 MiB, 400 windows and 100 000 lines that could hold a record in one look, a line shorter than that being skipped unread, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
 
 ## Not verified with real logs
 

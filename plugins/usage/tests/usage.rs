@@ -6,7 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Moment, Panel, Question, Recorded, TemporaryFolder,
+    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
+    TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-usage";
@@ -71,6 +72,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_to_read_only_the_folders_of_the_logs_of_claude_code() {
     let home = Home::new("usage-describe");
     let usage = loaded(&home.path());
@@ -107,15 +113,26 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
         panel.subtitle.as_deref(),
         Some("Claude Code today, 1 December 2026")
     );
-    let [Block::Rows(rows), Block::Chips(chips)] = panel.blocks.as_slice() else {
-        panic!("the panel is not rows and chips: {panel:?}");
+    let [Block::Meters(meters), Block::Chips(chips)] = panel.blocks.as_slice() else {
+        panic!("the panel is not meters and chips: {panel:?}");
     };
     assert_eq!(
-        rows.iter()
-            .map(|row| (row.title.as_str(), row.value.as_deref().unwrap_or_default()))
+        meters
+            .iter()
+            .map(|meter| (
+                meter.label.as_str(),
+                meter.value.as_deref().unwrap_or_default()
+            ))
             .collect::<Vec<_>>(),
         [("notch", "1.0M"), ("blossom", "4.5k")]
     );
+    let progresses: Vec<Progress> = meters.iter().filter_map(|meter| meter.progress).collect();
+    let [notch, blossom] = progresses.as_slice() else {
+        panic!("every meter has no progress: {meters:?}");
+    };
+    assert_eq!(notch.total(), blossom.total());
+    assert_eq!(notch.completed() + blossom.completed(), notch.total());
+    assert!(notch.completed() > blossom.completed());
     assert_eq!(
         chips,
         &[
@@ -197,10 +214,10 @@ fn hostile_logs_are_shown_plain_skipped_or_counted_as_read_in_part() {
 
     assert_eq!(value(&home.path(), &granted()), "5+ today");
     let panel = panel(&home.path(), &granted());
-    let Block::Rows(rows) = &panel.blocks[0] else {
-        panic!("the panel has no rows: {panel:?}");
+    let Block::Meters(meters) = &panel.blocks[0] else {
+        panic!("the panel has no meters: {panel:?}");
     };
-    assert_eq!(rows[0].title, "ev il");
+    assert_eq!(meters[0].label, "ev il");
 }
 
 #[test]
@@ -228,6 +245,41 @@ fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
 
     let value = value(&home.path(), &granted());
     assert!(value.ends_with("+ today"), "{value}");
+}
+
+#[test]
+fn logs_of_short_lines_built_to_spend_the_call_are_read_in_part() {
+    let short = "\"usage\"\"timestamp\":\"2026-12-01T09:00:00\n".repeat(4 * 1024 * 1024 / 40);
+    let mut home = Home::new("usage-short");
+    for index in 0..2 {
+        let mut log = line("2026-12-01T09:00:00.000Z", "msg_short", "/a/short", 1);
+        log.extend(short.as_bytes());
+        home = home.log(
+            &format!(".claude/projects/{BLOSSOM}/{index}.jsonl"),
+            &log,
+            0,
+        );
+    }
+
+    let value = value(&home.path(), &granted());
+    assert!(value.ends_with("+ today"), "{value}");
+}
+
+#[test]
+fn a_hidden_folder_or_log_is_never_read() {
+    let home = Home::new("usage-hidden")
+        .log(
+            &format!(".claude/projects/.{BLOSSOM}/0a1b2c3d.jsonl"),
+            &line("2026-12-01T09:00:00.000Z", "msg_hidden", "/a/hidden", 7),
+            0,
+        )
+        .log(
+            &format!(".claude/projects/{BLOSSOM}/.hidden.jsonl"),
+            &line("2026-12-01T09:00:00.000Z", "msg_dot", "/a/dot", 7),
+            0,
+        );
+
+    assert_eq!(value(&home.path(), &granted()), "No logs");
 }
 
 #[test]
@@ -264,10 +316,10 @@ fn a_project_without_its_folder_in_the_log_is_named_by_the_last_word_of_its_fold
     );
 
     let panel = panel(&home.path(), &granted());
-    let Block::Rows(rows) = &panel.blocks[0] else {
-        panic!("the panel has no rows: {panel:?}");
+    let Block::Meters(meters) = &panel.blocks[0] else {
+        panic!("the panel has no meters: {panel:?}");
     };
-    assert_eq!(rows[0].title, "notch");
+    assert_eq!(meters[0].label, "notch");
 }
 
 #[test]
@@ -375,5 +427,7 @@ fn granted() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }

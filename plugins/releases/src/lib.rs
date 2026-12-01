@@ -7,14 +7,14 @@ mod release;
 mod tool;
 
 use blossom_plugin::{
-    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, Indicator,
+    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, Indicator, Link,
     MAXIMUM_INDICATOR_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Row,
     Setting, clock,
 };
 
 use budget::Budget;
 use outcome::Outcome;
-use tool::{DEFAULT_REPOSITORIES, HOST, REPOSITORIES, Tool};
+use tool::{DEFAULT_REPOSITORIES, HOST, PAGES, REPOSITORIES, Tool};
 
 const NAME: &str = "Releases";
 const REFRESH: &str = "refresh";
@@ -47,8 +47,10 @@ impl Plugin for Releases {
             },
             permissions: Permissions {
                 network: Some(NetworkPermission {
-                    hosts: vec![HOST.to_owned()],
+                    hosts: vec![HOST.to_owned(), PAGES.to_owned()],
                     sends: Vec::new(),
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: None,
             },
@@ -106,6 +108,15 @@ impl Plugin for Releases {
                     _ => tool.repository.clone(),
                 }),
                 value: Some(outcome.label().to_owned()),
+                status: None,
+            })
+            .collect();
+        let links: Vec<Link> = reading
+            .iter()
+            .filter(|_| !has(&Outcome::NotChecked))
+            .map(|(tool, _)| Link {
+                label: format!("The latest release of {}", tool.name),
+                url: tool.page(),
             })
             .collect();
         let listed = if rows.is_empty() {
@@ -117,18 +128,20 @@ impl Plugin for Releases {
         } else {
             Block::Rows { rows }
         };
+        let mut blocks = vec![listed];
+        if !links.is_empty() {
+            blocks.push(Block::Links { links });
+        }
+        blocks.push(Block::Buttons {
+            buttons: vec![Button {
+                label: REFRESH_TITLE.to_owned(),
+                command_identifier: REFRESH.to_owned(),
+            }],
+        });
         Some(Panel {
             title: NAME.to_owned(),
             subtitle: Some(subtitle.to_owned()),
-            blocks: vec![
-                listed,
-                Block::Buttons {
-                    buttons: vec![Button {
-                        label: REFRESH_TITLE.to_owned(),
-                        command_identifier: REFRESH.to_owned(),
-                    }],
-                },
-            ],
+            blocks,
         })
     }
 }

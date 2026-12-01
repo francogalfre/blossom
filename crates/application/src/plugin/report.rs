@@ -14,12 +14,22 @@ pub enum PluginReport {
         identifier: PluginIdentifier,
         description: PluginDescription,
     },
+    Admitted {
+        identifier: PluginIdentifier,
+        description: PluginDescription,
+    },
     Rejected(Rejection),
+    Unadmitted(Rejection),
     Answered {
         identifier: PluginIdentifier,
         generation: u64,
         question: Question,
         outcome: Result<Answer, PluginFailure>,
+    },
+    CredentialKept {
+        identifier: PluginIdentifier,
+        host: String,
+        is_kept: bool,
     },
     Chosen {
         identifier: PluginIdentifier,

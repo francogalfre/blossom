@@ -1,4 +1,5 @@
 use std::fs;
+use std::sync::Arc;
 use std::time::Duration;
 
 use blossom_application::plugin::{
@@ -7,10 +8,10 @@ use blossom_application::plugin::{
 };
 use blossom_application::ports::PluginHost;
 
-use super::ExtismPluginHost;
 use super::fixture::{self, Export, Reports, TemporaryFolder, listening, named};
 use super::sandbox::Sandbox;
 use super::surroundings::Surroundings;
+use super::{CredentialMemory, ExtismPluginHost};
 
 const DESCRIBED: &str = r#"{"contractVersion":1,"displayName":"Fixture","contributions":{"indicator":true,"panel":true}}"#;
 const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
@@ -295,7 +296,11 @@ fn hosting(
         fs::write(file, module).unwrap();
     }
     let (sink, reports) = listening();
-    let host = ExtismPluginHost::new(temporary.path().to_path_buf(), None);
+    let host = ExtismPluginHost::new(
+        temporary.path().to_path_buf(),
+        None,
+        Arc::new(CredentialMemory::default()),
+    );
     host.start(sink);
     assert!(matches!(reports.next(), PluginReport::Found(_)));
     reports.described(modules.len());
@@ -353,6 +358,7 @@ fn tally_panel(count: &str, marks: &str) -> Panel {
                 title: "Count".to_owned(),
                 subtitle: None,
                 value: Some(count.to_owned()),
+                status: None,
             }]),
             Block::Chips(vec!["Kept in memory".to_owned()]),
             Block::Code(marks.to_owned()),

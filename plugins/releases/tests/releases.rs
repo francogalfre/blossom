@@ -3,12 +3,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use blossom_harness::{
-    Access, Answer, Block, CommandIdentifier, Indicator, LoadedPlugin, Moment, NetworkResponse,
-    Panel, Question, Recorded, Row, SettingKey, TemporaryFolder,
+    Access, Answer, Block, CommandIdentifier, Indicator, Link, LoadedPlugin, Moment,
+    NetworkResponse, Panel, PluginFailure, Question, Recorded, Row, SettingKey, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-releases";
 const HOST: &str = "api.github.com";
+const PAGES: &str = "github.com";
 const CLAUDE: &str = "https://api.github.com/repos/anthropics/claude-code/releases/latest";
 const CODEX: &str = "https://api.github.com/repos/openai/codex/releases/latest";
 const GEMINI: &str = "https://api.github.com/repos/google-gemini/gemini-cli/releases/latest";
@@ -19,7 +20,12 @@ const ASKS_BEFORE_READING_AGAIN: usize = 30;
 const HANGING: Duration = Duration::from_secs(5);
 
 #[test]
-fn it_asks_for_exactly_the_api_of_github_and_nothing_else() {
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
+fn it_asks_for_exactly_the_api_and_the_pages_of_github_and_nothing_else() {
     let (_home, releases, _network) = loaded(&[]);
     let description = releases.description();
 
@@ -52,6 +58,7 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
         Some("Turn on its network in Settings to check")
     );
     assert_eq!(values(&panel), ["Not checked"; 3]);
+    assert!(links(&panel).is_empty());
     assert!(network.asked().is_empty());
 }
 
@@ -82,7 +89,38 @@ fn with_the_network_it_names_the_newest_release_and_its_date_as_github_gives_it(
             ),
         ]
     );
+    assert_eq!(
+        links(&panel),
+        [
+            (
+                "The latest release of Claude Code",
+                "https://github.com/anthropics/claude-code/releases/latest"
+            ),
+            (
+                "The latest release of Codex",
+                "https://github.com/openai/codex/releases/latest"
+            ),
+            (
+                "The latest release of Gemini CLI",
+                "https://github.com/google-gemini/gemini-cli/releases/latest"
+            ),
+        ]
+    );
     assert_eq!(network.asked(), [CLAUDE, CODEX, GEMINI]);
+}
+
+#[test]
+fn a_grant_of_the_api_alone_leaves_its_links_without_a_host_and_its_panel_is_refused() {
+    let (_home, releases, _network) = loaded(&recorded());
+    let older = Access {
+        hosts: BTreeSet::from([HOST.to_owned()]),
+        ..granted()
+    };
+
+    assert!(matches!(
+        releases.ask(Question::Panel, &older),
+        Err(PluginFailure::Invalid(reason)) if reason.contains("`github.com`")
+    ));
 }
 
 #[test]
@@ -326,6 +364,13 @@ fn the_repositories_of_its_setting_are_read_and_a_hostile_one_never_leaves_githu
         rows(&panel),
         [("tool", "someone/tool, 2026-11-30", "2.1.333")]
     );
+    assert_eq!(
+        links(&panel),
+        [(
+            "The latest release of tool",
+            "https://github.com/someone/tool/releases/latest"
+        )]
+    );
     assert_eq!(network.asked(), [chosen]);
 
     let Ok(Answer::Panel(nothing)) = releases.ask(Question::Panel, &with("   ")) else {
@@ -380,11 +425,13 @@ fn refresh() -> Question {
 
 fn granted() -> Access {
     Access {
-        hosts: BTreeSet::from([HOST.to_owned()]),
+        hosts: BTreeSet::from([HOST.to_owned(), PAGES.to_owned()]),
         paths: BTreeSet::new(),
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -403,7 +450,9 @@ fn panel(releases: &LoadedPlugin, access: &Access) -> Panel {
 }
 
 fn rows(panel: &Panel) -> Vec<(&str, &str, &str)> {
-    let [Block::Rows(rows), Block::Buttons(_)] = panel.blocks.as_slice() else {
+    let (Some(Block::Rows(rows)), Some(Block::Buttons(_))) =
+        (panel.blocks.first(), panel.blocks.last())
+    else {
         panic!("the panel has no rows and button: {panel:?}");
     };
     rows.iter()
@@ -412,6 +461,7 @@ fn rows(panel: &Panel) -> Vec<(&str, &str, &str)> {
                  title,
                  subtitle,
                  value,
+                 ..
              }| {
                 (
                     title.as_str(),
@@ -420,6 +470,18 @@ fn rows(panel: &Panel) -> Vec<(&str, &str, &str)> {
                 )
             },
         )
+        .collect()
+}
+
+fn links(panel: &Panel) -> Vec<(&str, &str)> {
+    panel
+        .blocks
+        .iter()
+        .flat_map(|block| match block {
+            Block::Links(links) => links.as_slice(),
+            _ => &[],
+        })
+        .map(|Link { label, address }| (label.as_str(), address.text()))
         .collect()
 }
 

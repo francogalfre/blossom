@@ -1,6 +1,7 @@
 use blossom_plugin::{MAXIMUM_INDICATOR_LENGTH, settings, text};
 
 pub(crate) const HOST: &str = "api.github.com";
+pub(crate) const PAGES: &str = "github.com";
 pub(crate) const REPOSITORIES: &str = "repositories";
 pub(crate) const DEFAULT_REPOSITORIES: &str =
     "anthropics/claude-code openai/codex google-gemini/gemini-cli";
@@ -38,6 +39,10 @@ impl Tool {
 
     pub(crate) fn address(&self) -> String {
         format!("https://{HOST}/repos/{}/releases/latest", self.repository)
+    }
+
+    pub(crate) fn page(&self) -> String {
+        format!("https://{PAGES}/{}/releases/latest", self.repository)
     }
 }
 

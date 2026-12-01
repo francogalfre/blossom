@@ -59,6 +59,16 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "apps/catalog": {
+      "name": "@blossom/catalog",
+      "dependencies": {
+        "@blossom/application": "workspace:*",
+        "@blossom/domain": "workspace:*",
+        "@blossom/harness": "workspace:*",
+        "@blossom/infrastructure": "workspace:*",
+        "@blossom/protocol": "workspace:*",
+      },
+    },
     "apps/macos": {
       "name": "@blossom/macos",
       "dependencies": {
@@ -104,6 +114,15 @@
     },
     "plugins/branch": {
       "name": "@blossom/branch",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/linear": {
+      "name": "@blossom/linear",
       "dependencies": {
         "@blossom/plugin": "workspace:*",
       },
@@ -204,6 +223,15 @@
         "@blossom/protocol": "workspace:*",
       },
     },
+    "sdks/template": {
+      "name": "@blossom/template",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
@@ -220,6 +248,8 @@
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
 
+    "@blossom/catalog": ["@blossom/catalog@workspace:apps/catalog"],
+
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
@@ -233,6 +263,8 @@
     "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
+
+    "@blossom/linear": ["@blossom/linear@workspace:plugins/linear"],
 
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
 
@@ -257,6 +289,8 @@
     "@blossom/status": ["@blossom/status@workspace:plugins/status"],
 
     "@blossom/tally": ["@blossom/tally@workspace:plugins/tally"],
+
+    "@blossom/template": ["@blossom/template@workspace:sdks/template"],
 
     "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
 

@@ -1,17 +1,21 @@
 use blossom_domain::logo::Logo;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Access, Contributions, Folder, FolderName, Setting, SettingKey};
+use super::{
+    Access, Contributions, Credential, CredentialKind, Folder, FolderName, Setting, SettingKey,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginDescription {
     pub display_name: String,
     pub logo: Option<Logo>,
+    pub digest: String,
     pub contributions: Contributions,
     pub asks: Access,
     pub folders: Vec<Folder>,
     pub settings: Vec<Setting>,
+    pub credentials: Vec<Credential>,
 }
 
 impl PluginDescription {
@@ -30,6 +34,20 @@ impl PluginDescription {
                 let value = chosen.get(&setting.key).unwrap_or(&setting.default);
                 (setting.key.clone(), value.clone())
             })
+            .collect()
+    }
+
+    pub fn declares_credential(&self, host: &str) -> bool {
+        self.credentials
+            .iter()
+            .any(|credential| credential.host == host)
+    }
+
+    pub fn kept(&self, chosen: &BTreeSet<String>) -> BTreeMap<String, CredentialKind> {
+        self.credentials
+            .iter()
+            .filter(|credential| chosen.contains(&credential.host))
+            .map(|credential| (credential.host.clone(), credential.kind))
             .collect()
     }
 
@@ -60,6 +78,13 @@ impl PluginDescription {
                 .map(|(name, path)| (name.clone(), path.clone()))
                 .collect(),
             settings: BTreeMap::new(),
+            sends_with_credential: self
+                .asks
+                .sends_with_credential
+                .intersection(&granted.sends_with_credential)
+                .cloned()
+                .collect(),
+            credentials: BTreeMap::new(),
         }
     }
 }

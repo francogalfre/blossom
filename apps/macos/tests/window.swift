@@ -1,4 +1,5 @@
 import AppKit
+import Bridge
 import Testing
 
 @testable import Platform
@@ -7,6 +8,28 @@ import Testing
 @MainActor
 struct SettingsWindowTests {
   private let size = CGSize(width: 880, height: 560)
+  private let farFromEveryScreen = CGPoint(x: -30000, y: -30000)
+
+  private let preferences = Preferences(
+    opensAtLogin: false,
+    screen: .main,
+    hidesInFullScreen: true,
+    hidesUntilNeeded: false,
+    scheme: .light,
+    accent: .sky,
+    playsNeedsYouSound: true,
+    playsFailedSound: false,
+    playsDoneSound: true,
+    playsHaptics: false,
+    commandShortcut: Shortcut(
+      key: "Space",
+      holdsCommand: false,
+      holdsControl: false,
+      holdsOption: true,
+      holdsShift: false
+    ),
+    checksForUpdates: false
+  )
 
   @Test func itCanTakeTheKeyboard() {
     let window = SettingsWindow(title: "Blossom Settings", size: size)
@@ -22,24 +45,40 @@ struct SettingsWindowTests {
     #expect(window.title == "Blossom Settings")
   }
 
-  @Test func itKeepsTheSizeOfTheDesignOnceItShowsTheSettings() {
+  @Test func itKeepsTheSizeOfTheDesignAndPaintsAllOfItOnceItIsOnScreen() async throws {
     let window = SettingsWindow(title: "Blossom Settings", size: ThemeSizes.settingsWindow)
-
-    window.show(
-      SettingsView(
-        model: SettingsModel(
-          version: "0.1.0",
-          send: { _ in },
-          record: { _ in },
-          revealConfiguration: {},
-          pickPlugin: { _ in },
-          pickFolder: { _ in }
-        )
-      )
+    let model = SettingsModel(
+      version: "0.1.0",
+      send: { _ in },
+      record: { _ in },
+      revealConfiguration: {},
+      pickPlugin: { _ in },
+      keepCredential: { _, _, _ in },
+      pickFolder: { _ in }
     )
-    window.layoutIfNeeded()
+    model.show(preferences)
+    window.show(SettingsView(model: model))
+
+    window.alphaValue = 0
+    window.ignoresMouseEvents = true
+    window.setFrameOrigin(farFromEveryScreen)
+    window.orderFront(nil)
+    window.setFrameOrigin(farFromEveryScreen)
+    try await Task.sleep(for: .milliseconds(300))
+    let contentView = try #require(window.contentView)
+    let bitmap = try #require(contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds))
+    contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
+    window.orderOut(nil)
 
     #expect(window.frame.size == size)
-    #expect(window.contentView?.frame.size == size)
+    #expect(contentView.frame.size == size)
+    #expect(isOpaque(row: 0, of: bitmap))
+    #expect(isOpaque(row: bitmap.pixelsHigh - 1, of: bitmap))
+  }
+
+  private func isOpaque(row: Int, of bitmap: NSBitmapImageRep) -> Bool {
+    (0..<bitmap.pixelsWide).allSatisfy { column in
+      bitmap.colorAt(x: column, y: row)?.alphaComponent == 1
+    }
   }
 }

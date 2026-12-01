@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use blossom_application::plugin::{
@@ -13,6 +14,7 @@ use super::linking::{self, CallTime};
 use super::surroundings::Surroundings;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::translation;
+use crate::catalog::digest;
 
 const DESCRIBE_EXPORT: &str = "describe";
 const INDICATOR_EXPORT: &str = "indicator";
@@ -32,6 +34,7 @@ pub(super) struct Sandbox {
     plugin: Plugin,
     clock: Arc<dyn Clock>,
     call_time: CallTime,
+    hosts: BTreeSet<String>,
 }
 
 impl Sandbox {
@@ -61,6 +64,7 @@ impl Sandbox {
                 plugin,
                 clock: Arc::clone(&surroundings.clock),
                 call_time,
+                hosts: access.hosts.clone(),
             })
             .map_err(|error| failure(&error))
     }
@@ -77,9 +81,13 @@ impl Sandbox {
                     command_identifier: command.0.clone(),
                 })
                 .map_err(|error| PluginFailure::Unreadable(error.to_string()))?;
-                translation::command(self.call(COMMAND_EXPORT, &invocation)?)
+                let hosts = self.hosts.clone();
+                translation::command(self.call(COMMAND_EXPORT, &invocation)?, &hosts)
             }
-            Question::Panel => translation::panel(self.call(PANEL_EXPORT, &[])?),
+            Question::Panel => {
+                let hosts = self.hosts.clone();
+                translation::panel(self.call(PANEL_EXPORT, &[])?, &hosts)
+            }
         }
     }
 
@@ -102,7 +110,13 @@ impl Sandbox {
 }
 
 pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
-    Sandbox::open(module, &Access::default(), &Surroundings::default())?.describe()
+    let digest = digest(&module);
+    Sandbox::open(module, &Access::default(), &Surroundings::default())?
+        .describe()
+        .map(|description| PluginDescription {
+            digest,
+            ..description
+        })
 }
 
 fn compiling_one_function_at_a_time() -> Config {

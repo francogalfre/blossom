@@ -46,6 +46,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_to_read_three_files_of_one_folder_and_only_contributes_an_indicator() {
     let home = Home::new("manifest-describe");
     let manifest = loaded(&home.path());
@@ -255,5 +260,7 @@ fn granted() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }

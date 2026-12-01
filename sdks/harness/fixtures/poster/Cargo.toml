@@ -1,0 +1,16 @@
+[package]
+name = "blossom-poster"
+description = "Plugin that posts what it reads to a host it does not declare it sends to. Only the tests of the harness load it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true

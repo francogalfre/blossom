@@ -1,14 +1,17 @@
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use blossom_application::plugin::{
     self, Capability, CommandIdentifier, FolderName, PluginIdentifier, SettingKey,
 };
 use blossom_application::{intent, signal};
+use blossom_domain::address::WebAddress;
+use blossom_domain::session::{self, Progress};
 
 use super::capability::PluginCapability;
 use super::failure::PluginFailure;
@@ -18,16 +21,19 @@ use super::panel::content::PluginPanelContent;
 use super::status::PluginStatus;
 use super::{Plugin, PluginIntent, PluginPanel};
 use crate::core::Core;
+use crate::credential::CredentialKeeper;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
 use crate::observer::StateObserver;
 use crate::signal::Signal;
 use crate::snapshot::Snapshot;
+use crate::stage::StageStatus;
 
 const PATIENCE: Duration = Duration::from_secs(60);
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
 const PROBE_PACKAGE: &str = "blossom-probe";
+const KEYED_PACKAGE: &str = "blossom-keyed";
 
 #[test]
 fn an_intent_about_a_plugin_names_it_for_the_core() {
@@ -139,6 +145,52 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
 }
 
 #[test]
+fn a_row_carries_its_state_a_meter_its_fraction_and_a_link_its_address() {
+    let rows = PluginBlock::from(plugin::Block::Rows(vec![plugin::Row {
+        title: "Build".to_owned(),
+        subtitle: None,
+        value: Some("42s".to_owned()),
+        status: Some(session::StageStatus::Failed),
+    }]));
+    let meters = PluginBlock::from(plugin::Block::Meters(vec![
+        plugin::Meter {
+            label: "Requests".to_owned(),
+            value: Some("3 of 4".to_owned()),
+            progress: Progress::new(3, 4),
+        },
+        plugin::Meter {
+            label: "Copying".to_owned(),
+            value: None,
+            progress: None,
+        },
+    ]));
+    let links = PluginBlock::from(plugin::Block::Links(vec![plugin::Link {
+        label: "Open the run".to_owned(),
+        address: WebAddress::parse("https://example.com/runs/1").unwrap(),
+    }]));
+
+    let PluginBlock::Rows { rows } = rows else {
+        panic!("rows did not stay rows");
+    };
+    assert!(matches!(rows[0].status, Some(StageStatus::Failed)));
+    let PluginBlock::Meters { meters } = meters else {
+        panic!("meters did not stay meters");
+    };
+    assert_eq!(
+        meters
+            .iter()
+            .map(|meter| (meter.label.as_str(), meter.fraction))
+            .collect::<Vec<_>>(),
+        [("Requests", Some(0.75)), ("Copying", None)]
+    );
+    let PluginBlock::Links { links } = links else {
+        panic!("links did not stay links");
+    };
+    assert_eq!(links[0].address, "https://example.com/runs/1");
+    assert_eq!(links[0].label, "Open the run");
+}
+
+#[test]
 fn the_app_reports_that_the_indicators_aged_with_the_round_it_timed() {
     assert_eq!(
         signal::Signal::from(Signal::PluginIndicatorsAged { round: 7 }),
@@ -219,11 +271,16 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     )
     .unwrap();
     fs::write(plugins.join("tally.wasm"), tally()).unwrap();
+    fs::write(
+        plugins.join("keyed.wasm"),
+        built(KEYED_PACKAGE, "blossom_keyed.wasm"),
+    )
+    .unwrap();
     let core = Core::start(configuration.display().to_string()).unwrap();
     let snapshots = Snapshots::of(&core);
 
     let listed = snapshots.until(|snapshot| {
-        snapshot.plugins.len() == 2
+        snapshot.plugins.len() == 3
             && snapshot
                 .plugins
                 .iter()
@@ -272,6 +329,46 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     }));
     snapshots.until(|snapshot| permissions(snapshot)[0].2.is_empty());
     assert!(!stored(&configuration).contains("127.0.0.1"));
+
+    let keeper = Arc::new(KeptInMemory::default());
+    core.keep_credentials_in(Arc::clone(&keeper) as Arc<_>);
+    assert!(named(&listed, "probe").unwrap().credentials.is_empty());
+    let declared = &named(&listed, "keyed").unwrap().credentials;
+    assert_eq!(declared.len(), 1);
+    assert_eq!(declared[0].host, "api.example.com");
+    assert!(!declared[0].is_kept);
+    core.keep_credential(
+        "keyed".to_owned(),
+        "api.example.com".to_owned(),
+        "s3cret-token".to_owned(),
+    );
+    let kept = snapshots.until(|snapshot| named(snapshot, "keyed").unwrap().credentials[0].is_kept);
+    assert!(kept.plugin_unkept_credential.is_none());
+    assert_eq!(
+        *keeper.secrets.lock().unwrap(),
+        BTreeMap::from([(
+            "keyed api.example.com".to_owned(),
+            "s3cret-token".to_owned()
+        )])
+    );
+    assert!(stored(&configuration).contains("\"credentials\""));
+    assert!(!stored(&configuration).contains("s3cret-token"));
+    core.keep_credential(
+        "keyed".to_owned(),
+        "elsewhere.example.com".to_owned(),
+        "s3cret-elsewhere".to_owned(),
+    );
+    let unkept = snapshots.until(|snapshot| snapshot.plugin_unkept_credential.is_some());
+    assert_eq!(
+        unkept.plugin_unkept_credential.as_ref().unwrap().host,
+        "elsewhere.example.com"
+    );
+    core.send(manage(PluginIntent::ForgetCredential {
+        plugin_identifier: "keyed".to_owned(),
+        host: "api.example.com".to_owned(),
+    }));
+    snapshots.until(|snapshot| !named(snapshot, "keyed").unwrap().credentials[0].is_kept);
+    assert!(keeper.secrets.lock().unwrap().is_empty());
 
     let folders = &named(&listed, "probe").unwrap().folders;
     assert_eq!(
@@ -468,6 +565,26 @@ impl Snapshots {
                 return snapshot;
             }
         }
+    }
+}
+
+#[derive(Default)]
+struct KeptInMemory {
+    secrets: Mutex<BTreeMap<String, String>>,
+}
+
+impl CredentialKeeper for KeptInMemory {
+    fn read(&self, account: String) -> Option<String> {
+        self.secrets.lock().unwrap().get(&account).cloned()
+    }
+
+    fn write(&self, account: String, secret: String) -> bool {
+        self.secrets.lock().unwrap().insert(account, secret);
+        true
+    }
+
+    fn delete(&self, account: String) {
+        self.secrets.lock().unwrap().remove(&account);
     }
 }
 

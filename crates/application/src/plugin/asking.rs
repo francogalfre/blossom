@@ -630,6 +630,7 @@ fn whatever_closes_the_plugin_panel_closes_it_in_the_registry_too() {
     for event in [
         Event::IntentReceived(Intent::MovePointerAway),
         Event::IntentReceived(Intent::ToggleCommandBar),
+        Event::IntentReceived(Intent::StepBack),
         manage(PluginIntent::ClosePanel),
         manage(PluginIntent::Disable(named("tally"))),
         manage(PluginIntent::Remove(named("tally"))),
@@ -703,6 +704,7 @@ fn a_request_waits_under_the_plugin_panel_and_opens_when_it_closes() {
     for closing in [
         manage(PluginIntent::ClosePanel),
         Event::IntentReceived(Intent::MovePointerAway),
+        Event::IntentReceived(Intent::StepBack),
     ] {
         let (closed, _) = step(asked.clone(), closing.clone());
         assert_eq!(closed.panel, Some(PanelForm::Request), "{closing:?}");
@@ -945,6 +947,51 @@ fn a_request_that_arrives_in_the_bar_opens_when_the_panel_it_opened_closes() {
     assert_eq!(closed.panel, Some(PanelForm::Request));
 }
 
+#[test]
+fn esc_closes_the_plugin_panel_as_close_does_wherever_it_was_opened_from() {
+    let from_nothing = with_plugins();
+    let (from_peek, _) = step(with_plugins(), rest_pointer());
+    let (from_the_bar, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    for (origin, state, opening) in [
+        (
+            "nothing",
+            from_nothing,
+            manage(PluginIntent::OpenPanel(named("tally"))),
+        ),
+        (
+            "peek",
+            from_peek,
+            manage(PluginIntent::OpenPanel(named("tally"))),
+        ),
+        (
+            "the command bar",
+            from_the_bar,
+            Event::IntentReceived(Intent::RunCommand(
+                crate::command::Command::OpenPluginPanel(named("tally")),
+            )),
+        ),
+    ] {
+        let (opened, _) = step(state, opening);
+        assert_eq!(
+            opened.panel,
+            Some(PanelForm::Plugin(named("tally"))),
+            "{origin}"
+        );
+
+        let stepped_back = step(opened.clone(), Event::IntentReceived(Intent::StepBack));
+
+        assert_eq!(
+            stepped_back,
+            step(opened, manage(PluginIntent::ClosePanel)),
+            "{origin}"
+        );
+        assert_eq!(stepped_back.0.panel, None, "{origin}");
+    }
+}
+
 fn step(state: NotchState, event: Event) -> (NotchState, Vec<PluginTask>) {
     let previous = state.clone();
     let next = reduce(state, event.clone());
@@ -1030,10 +1077,12 @@ fn description(contributions: Contributions) -> PluginDescription {
     PluginDescription {
         display_name: "Plugin".to_owned(),
         logo: None,
+        digest: String::new(),
         contributions,
         asks: Access::default(),
         folders: Vec::new(),
         settings: Vec::new(),
+        credentials: Vec::new(),
     }
 }
 
@@ -1112,6 +1161,7 @@ fn panel(button: &str) -> Panel {
                 title: "Count".to_owned(),
                 subtitle: None,
                 value: Some("3".to_owned()),
+                status: None,
             }]),
             Block::Buttons(vec![Button {
                 label: "Add one".to_owned(),

@@ -6,6 +6,12 @@ struct PluginConditionView: View {
 
   var body: some View {
     switch plugin.status {
+    case .loaded where plugin.revocation != nil:
+      ChipView(
+        label: "Withdrawn",
+        color: ThemeColors.failed,
+        border: ThemeColors.failedChipBorder
+      )
     case .failed:
       ChipView(
         label: "Failed",

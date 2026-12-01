@@ -375,7 +375,8 @@ struct NotchModelTests {
         approval: nil,
         preferences: preferences,
         adapters: [],
-        hasUnsavedConfiguration: false
+        hasUnsavedConfiguration: false,
+        catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
       )
     )
 
@@ -540,7 +541,8 @@ struct NotchModelTests {
       approval: approval,
       preferences: preferences,
       adapters: [],
-      hasUnsavedConfiguration: false
+      hasUnsavedConfiguration: false,
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
     )
   }
 

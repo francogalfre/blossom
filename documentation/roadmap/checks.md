@@ -38,6 +38,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
 | 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
+| 13b | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
@@ -158,6 +159,16 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 4. Right click, wait, press `↓` and `↩`: settings opens. The same on "Quit Blossom" quits.
 5. Right click, then `esc` or move away: the menu closes.
 
+**`esc` in every panel goes back or closes, and never beeps.** With dev, with the alert sound audible in the Sound pane of System Settings. Nothing below may beep:
+
+1. Click inside peek and press `←`: nothing happens. Press `esc`: peek closes.
+2. Click a row: detail opens. `esc` and `←` at once, before it settles: peek is back with that row selected.
+3. Click the last row of a long peek, whose detail is shorter, and press `←` without moving: the keys went back to the app in front, as "Where a panel was" in [../decisions/keys.md](../decisions/keys.md) says, and any sound is that app's. Move into detail, wait, and press `←`: peek is back.
+4. Right click, wait, and press `←`, then `esc`: the menu closes.
+5. Hover a request and press `esc` at once, within the pause: it is put off and the badge stays amber, also with a second request pending. `←` on a request does nothing.
+6. `⌥ Space`, type `aur` and press `←`: the caret moves. `esc`: the bar closes. `⌥ Space`, open a session with `↓` and `↩`, and press `←` and `esc`: peek, then nothing open.
+7. In first launch and in the panel of a plugin, from peek and from the bar: `←` does nothing and `esc` closes.
+
 **Dismissing never cancels a request.** With five agents, let the first session complete and dismiss it from the context menu. In the log of the mock, in the terminal, the session whose request comes later is not answered `cancelled`.
 
 ### 5. Command bar and global shortcut
@@ -250,11 +261,34 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 - **News.** Turn on its network and pick Refresh three times: the five headlines of `news.ycombinator.com` with their points; the chip shows the top one, cut.
 - **Outdated.** `ln -s <a project with a package.json> ~/.config/blossom/outdated`. Turn on its files: "7 direct, needs the network" or its own count. Turn on its network and pick Check again, three names a look: the dependencies a major version behind, which `bun outdated` in the project should agree with. Settings names one file and one host and says it could send what it reads.
 
+**States, meters and links.** With Status, Usage and Releases added and granted:
+
+1. **A state.** Open the panel of Status: each service that works has the green check before its name, one with an incident the red cross, and none has the amber dot of a request. With VoiceOver, a row reads its state first: "Done, GitHub, www.githubstatus.com, Operational".
+2. **A meter.** Open the panel of Usage: one meter per project, the bar filled in the text color as far as its share of the day, never in a state color. VoiceOver reads its name, its amount and its percent. With Reduce Motion on and off, nothing in it moves.
+3. **A link.** Open the panel of Releases after Refresh: one raised line per repository with "The latest release of …" and, under it, the whole address in Geist Mono. Click one: the release opens in the default browser, and nothing opened before the click. Open the panel again from a command, so it opens by itself, and press `↓` and `↩` before the pointer entered it: nothing opens. Move the pointer in, wait, press `↓` until the link is selected and `↩`: it opens. A double click on the chip that opened the panel does not open a link under it. VoiceOver reads the label and "Opens https://github.com/… in your browser". Turn its network off: the links are gone from the panel.
+4. **Not a request.** Compare a plugin panel with links and states next to a request of the mock: the plugin panel has the gray tile, "Described by a plugin" in its footer, no keycap of a letter, no light button and no amber.
+
 **Choosing a folder.** With Branch added: press "Choose…" with the pointer and again with `Tab` and `space`, and check that VoiceOver reads "Choose the folder Repository for Branch" and its hint. Pick the home folder itself: the pane says to choose a folder inside it, not the home folder, and the path kept does not change. Pick a folder outside the home folder, such as `/Applications`: the pane says to choose one inside it. Make a link in the home folder to a repository elsewhere on the disk and pick the link: it is refused as outside; make one to a repository inside the home folder and pick it: the path shown is where it leads. Press "Forget": "No folder chosen", the chip says "Choose a repository" when peek opens again, and `grants.folders` of the configuration file is empty. Remove the plugin: its entry leaves the configuration file.
 
 **A setting.** With Releases added: its Repositories field shows the three defaults as its placeholder. Reach it with `Tab`, check that VoiceOver reads "Repositories of Releases" and the hint, type `openai/codex` and press return: open peek, and the chip names Codex alone. Type a repository with a tab pasted inside, or a reordering character: "Not saved" shows under the field and the chip does not change. Empty the field and leave it with `Tab`: the three defaults are back.
 
+**A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
+
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
+
+### 13b. The catalog
+
+Until the maintainer publishes, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
+
+1. In a scratch checkout: `bun run catalog key --private <a folder outside it>/test.key`, paste the public half in `KEYS`, commit it there, and `bun run catalog build` then `bun run catalog sign --key <that file>`.
+2. Serve the folder: `cd apps/catalog/public && python3 -m http.server 8137 --bind 127.0.0.1`, and start that build of Blossom with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own and `BLOSSOM_CATALOG=http://127.0.0.1:8137/`.
+3. **Browsing.** Open the Plugins pane: nothing is read until "Browse the catalog" is pressed; the server prints no request before. Press it: the plugins of the repository, each with what it asks for, "Passed the checks every plugin passes", its size and "README".
+4. **Adding.** "Add" on Status: "Adding…", then Status in the list above, off, with its network switch off. "Added" in the catalog.
+5. **A failure.** Stop the server and press "Refresh": "Blossom could not reach the catalog." with the detail, and nothing changed. Serve an `index.json` edited by hand: "The catalog is not signed by a key this Blossom trusts".
+6. **A revocation.** Revoke Status in `revoked.json` of the scratch checkout, build, sign and serve again, then "Refresh": Status shows "Withdrawn", no switch, and the reason; restart Blossom, and it is still withdrawn.
+7. **Keyboard and VoiceOver.** Reach "Browse the catalog", "Add", "Replace" and "README" with `Tab`; VoiceOver reads "Catalog" as a heading, "Add Status", "Replace Outdated with this version" and "Read the README of Status".
+
+Delete the scratch checkout, its key and the folder of the configuration afterwards.
 
 ### 14. Login item and opening again
 

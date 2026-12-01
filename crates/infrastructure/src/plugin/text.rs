@@ -1,7 +1,7 @@
 use icu_properties::CodePointMapData;
 use icu_properties::props::{GeneralCategory, GeneralCategoryGroup};
 
-pub(super) const MAXIMUM_DETAIL_LENGTH: usize = 256;
+pub(crate) const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const MAXIMUM_STACKED_MARKS: usize = 4;
 const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
@@ -30,7 +30,7 @@ enum Kind {
     Visible,
 }
 
-pub(super) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
+pub(crate) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
     let mut has_something_to_read = false;
     let mut follows_a_visible_character = false;
     let mut stacked_marks = 0;
@@ -78,7 +78,7 @@ pub(super) fn is_plain_text(text: &str, maximum_length: usize) -> bool {
         && text.chars().count() <= maximum_length
 }
 
-pub(super) fn is_command_identifier(text: &str) -> bool {
+pub(crate) fn is_command_identifier(text: &str) -> bool {
     let is_a_letter_or_digit = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
     let starts_with_one = text.bytes().next().is_some_and(is_a_letter_or_digit);
     let has_only_its_characters = text
@@ -87,7 +87,7 @@ pub(super) fn is_command_identifier(text: &str) -> bool {
     starts_with_one && has_only_its_characters && text.len() <= MAXIMUM_COMMAND_IDENTIFIER_LENGTH
 }
 
-pub(super) fn is_folder_name(text: &str) -> bool {
+pub(crate) fn is_folder_name(text: &str) -> bool {
     text.bytes()
         .next()
         .is_some_and(|byte| byte.is_ascii_lowercase())
@@ -97,7 +97,7 @@ pub(super) fn is_folder_name(text: &str) -> bool {
         && text.len() <= MAXIMUM_FOLDER_NAME_LENGTH
 }
 
-pub(super) fn is_host_name(text: &str) -> bool {
+pub(crate) fn is_host_name(text: &str) -> bool {
     let has_only_labels = text.split('.').all(|label| {
         let has_its_characters = label
             .bytes()
@@ -107,7 +107,7 @@ pub(super) fn is_host_name(text: &str) -> bool {
     has_only_labels && text.len() <= MAXIMUM_HOST_NAME_LENGTH
 }
 
-pub(super) fn flattened(text: &str, maximum_length: usize) -> String {
+pub(crate) fn flattened(text: &str, maximum_length: usize) -> String {
     let visible: String = text
         .chars()
         .map(|character| match kind(character) {

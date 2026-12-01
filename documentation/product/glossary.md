@@ -27,6 +27,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
 | **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request taps too, but that tap is counted apart and is not a cue: no hold applies to it. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
+| **Step back** | What `esc` does wherever the notch has the keyboard: detail returns to peek, a request is put off with later, and any other panel closes. It never answers anything. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
 | **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, the column of the context menu, or the rectangle of a panel as it is drawn. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |
@@ -107,13 +108,17 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
-| **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
+| **Block** | One part of the panel of a plugin: rows, chips, a code block, buttons, meters or links. A row may carry a state, one of the five of a stage. |
+| **Meter** | An amount in the panel of a plugin: a label, a value in words, and how much of a total is done, or nothing when the amount is not known. |
+| **Link** | A page the panel of a plugin offers to open in the browser: a label and an address on a host the plugin was granted. Only the user opens it, and sees the whole address first. |
 | **Capability** | Something a plugin may reach once granted: the network or files. |
 | **Scope** | The hosts or the paths of one capability: what a manifest asks for, what the user granted, or what a plugin has, which is both. |
 | **Moment** | What `now` tells a plugin: the seconds since 1970 in UTC and the offset of the local time. It needs no permission. |
 | **Chosen folder** | A folder a plugin names in its manifest and the user picks in settings. Picking it is its grant; the plugin reads inside it by its name, and the host never tells it where the folder is. |
 | **Setting** | A line of text a plugin declares and the user fills in, in settings. It is not a grant: it never widens what the plugin may reach. |
 | **Sending host** | A host a plugin declares it posts data to, granted with the network. A plugin only reads from the others. |
+| **Credential** | A token a plugin declares for one host and the user keeps in the Keychain; Blossom adds it to the requests of that plugin to that host, and the plugin never sees it. |
+| **Sending with its token** | The grant that lets a credential go in a `POST`, off until the user turns it on. Without it a credential only goes in a `GET`. |
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |

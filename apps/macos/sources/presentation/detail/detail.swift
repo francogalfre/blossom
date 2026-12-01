@@ -38,11 +38,11 @@ struct DetailView: View {
         } label: {
           HStack(spacing: ThemeSpacing.keycapMeaning) {
             KeycapView(key: "←", isOnPrimary: false)
+            KeycapView(key: "esc", isOnPrimary: false)
             Text("back")
           }
           .contentShape(Rectangle())
         }
-        .keyboardShortcut(.leftArrow, modifiers: [])
         if detail.canBeDismissed {
           Button {
             model.dismiss(detail)

@@ -915,6 +915,107 @@ fn back_does_nothing_outside_detail() {
 }
 
 #[test]
+fn back_returns_to_peek_from_detail_and_does_nothing_in_any_other_mode() {
+    for (situation, state) in panels_that_take_keys() {
+        let back = reduce(state.clone(), intent(Intent::ShowSessions));
+
+        if situation == "detail" {
+            assert!(matches!(Mode::from(&back), Mode::Panel(Panel::Peek(_))));
+            assert_eq!(
+                back.selected_session,
+                Some(SessionIdentifier("first".to_owned()))
+            );
+        } else {
+            assert_eq!(back, state, "{situation}");
+        }
+    }
+}
+
+#[test]
+fn esc_does_in_every_panel_that_takes_keys_what_closing_it_does_and_detail_goes_back() {
+    let closing = [
+        Intent::MovePointerAway,
+        Intent::ShowSessions,
+        Intent::MovePointerAway,
+        Intent::PutOffRequest,
+        Intent::CloseMenu,
+        Intent::CloseMenu,
+        Intent::CloseCommandBar,
+        Intent::CloseIntroduction,
+        Intent::PutOffRequest,
+    ];
+
+    for ((situation, state), same_as) in panels_that_take_keys().into_iter().zip(closing) {
+        let stepped_back = reduce(state.clone(), intent(Intent::StepBack));
+
+        assert_ne!(stepped_back, state, "{situation}");
+        assert_eq!(stepped_back, reduce(state, intent(same_as)), "{situation}");
+    }
+}
+
+#[test]
+fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
+    let outcomes: Vec<_> = panels_that_take_keys()
+        .into_iter()
+        .map(|(situation, state)| {
+            let stepped_back = reduce(state, intent(Intent::StepBack));
+            (situation, Mode::from(&stepped_back), stepped_back)
+        })
+        .collect();
+
+    let [
+        (_, peek_closed, _),
+        (_, back_in_peek, from_detail),
+        (_, waiting, _),
+        (_, put_off, with_two_pending),
+        (_, menu_closed, _),
+        (_, menu_over_the_request_closed, over_the_request),
+        (_, bar_closed, _),
+        (_, introduction_closed, _),
+        (_, introduction_again, _),
+    ] = <[_; 9]>::try_from(outcomes).expect("one outcome per panel");
+
+    assert_eq!(peek_closed, Mode::Idle);
+    assert!(matches!(back_in_peek, Mode::Panel(Panel::Peek(_))));
+    assert_eq!(
+        from_detail.selected_session,
+        Some(SessionIdentifier("first".to_owned()))
+    );
+    assert_eq!(
+        waiting,
+        shown(pending("tests", "first", "aurora"), 1, 1, None)
+    );
+    assert_eq!(put_off, Mode::Idle);
+    assert_eq!(with_two_pending.requests.len(), 2);
+    assert_eq!(menu_closed, Mode::Idle);
+    assert!(matches!(
+        menu_over_the_request_closed,
+        Mode::Panel(Panel::Request(_))
+    ));
+    assert!(over_the_request.has_panel_opened_by_itself);
+    assert_eq!(bar_closed, Mode::Idle);
+    assert_eq!(introduction_closed, Mode::Idle);
+    assert_eq!(
+        introduction_again,
+        introduction(IntroductionStep::Welcome, 1)
+    );
+}
+
+#[test]
+fn esc_changes_nothing_while_no_panel_is_open() {
+    for state in [
+        apply([started("first", "aurora")]),
+        apply([
+            started("first", "aurora"),
+            Event::RequestRaised(request("tests", "first")),
+            intent(Intent::PutOffRequest),
+        ]),
+    ] {
+        assert_eq!(reduce(state.clone(), intent(Intent::StepBack)), state);
+    }
+}
+
+#[test]
 fn a_session_row_opens_nothing_while_peek_is_closed() {
     let working = apply([started("first", "aurora")]);
 
@@ -1679,6 +1780,69 @@ fn the_introduction_waits_while_the_notch_hides_and_opens_no_peek_or_menu() {
         Mode::from(&with_an_ear),
         introduction(IntroductionStep::Welcome, 1)
     );
+}
+
+fn panels_that_take_keys() -> Vec<(&'static str, NotchState)> {
+    let peeking = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        intent(Intent::RestPointer),
+    ]);
+    let answering = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+    ]);
+    vec![
+        ("peek", peeking.clone()),
+        (
+            "detail",
+            after(
+                peeking.clone(),
+                [intent(Intent::OpenSession(SessionIdentifier(
+                    "first".to_owned(),
+                )))],
+            ),
+        ),
+        (
+            "peek over a request that waits",
+            apply([
+                started("first", "aurora"),
+                intent(Intent::RestPointer),
+                Event::RequestRaised(request("tests", "first")),
+            ]),
+        ),
+        ("a request with another pending", answering.clone()),
+        (
+            "the menu over peek",
+            after(peeking, [intent(Intent::OpenMenu)]),
+        ),
+        (
+            "the menu over a request",
+            after(answering, [intent(Intent::OpenMenu)]),
+        ),
+        (
+            "the command bar with a query",
+            apply([
+                started("first", "aurora"),
+                started("second", "borealis"),
+                intent(Intent::ToggleCommandBar),
+                intent(Intent::SearchCommands("aur".to_owned())),
+            ]),
+        ),
+        ("the introduction", introducing()),
+        (
+            "a request over the introduction",
+            after(
+                introducing(),
+                [
+                    started("first", "aurora"),
+                    Event::RequestRaised(request("tests", "first")),
+                ],
+            ),
+        ),
+    ]
 }
 
 fn introducing() -> NotchState {

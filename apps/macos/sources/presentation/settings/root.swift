@@ -23,7 +23,7 @@ public struct SettingsView: View {
         .tint(ThemeAccents.color(of: preferences.accent))
       }
     }
-    .frame(width: ThemeSizes.settingsWindow.width, height: ThemeSizes.settingsWindow.height)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(ThemeWindowColors.window)
     .ignoresSafeArea()
   }

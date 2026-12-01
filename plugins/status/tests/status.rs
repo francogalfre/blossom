@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use blossom_harness::{
     Access, Answer, Block, CommandIdentifier, Indicator, LoadedPlugin, NetworkResponse, Question,
-    Recorded, TemporaryFolder,
+    Recorded, StageStatus, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-status";
@@ -16,6 +16,11 @@ const HOSTS: [&str; 3] = [
     "status.openai.com",
 ];
 const LARGE_BODY_SIZE: usize = 2 * 1024 * 1024;
+
+#[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
 
 #[test]
 fn it_asks_for_exactly_the_three_status_pages_and_nothing_else() {
@@ -53,6 +58,8 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
         Some("Turn on its network in Settings to check")
     );
     assert_eq!(values(&panel.blocks), ["Not checked"; 3]);
+    assert_eq!(statuses(&panel.blocks), [None; 3]);
+    assert!(links(&panel.blocks).is_empty());
     assert!(network.asked().is_empty());
 }
 
@@ -69,6 +76,24 @@ fn with_the_network_it_reads_each_page_once_and_says_all_is_well() {
     };
     assert_eq!(values(&panel.blocks), ["Operational"; 3]);
     assert_eq!(titles(&panel.blocks), ["GitHub", "Claude", "OpenAI"]);
+    assert_eq!(statuses(&panel.blocks), [Some(StageStatus::Completed); 3]);
+    assert_eq!(
+        links(&panel.blocks),
+        [
+            (
+                "The status page of GitHub".to_owned(),
+                "https://www.githubstatus.com".to_owned()
+            ),
+            (
+                "The status page of Claude".to_owned(),
+                "https://status.claude.com".to_owned()
+            ),
+            (
+                "The status page of OpenAI".to_owned(),
+                "https://status.openai.com".to_owned()
+            ),
+        ]
+    );
     assert_eq!(network.asked(), [GITHUB, CLAUDE, OPENAI]);
 }
 
@@ -102,6 +127,10 @@ fn maintenance_and_an_indicator_it_does_not_know_are_said_apart_from_incidents()
         values(&panel.blocks),
         ["Maintenance", "Unknown state", "Operational"]
     );
+    assert_eq!(
+        statuses(&panel.blocks),
+        [None, None, Some(StageStatus::Completed)]
+    );
 }
 
 #[test]
@@ -122,6 +151,14 @@ fn it_counts_the_services_with_an_incident_and_never_repeats_their_words() {
     assert_eq!(
         values(&panel.blocks),
         ["Degraded", "Operational", "Partial outage"]
+    );
+    assert_eq!(
+        statuses(&panel.blocks),
+        [
+            Some(StageStatus::Failed),
+            Some(StageStatus::Completed),
+            Some(StageStatus::Failed)
+        ]
     );
 }
 
@@ -195,6 +232,8 @@ fn granted() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -208,6 +247,21 @@ fn said(value: &str) -> Indicator {
 fn values(blocks: &[Block]) -> Vec<String> {
     rows(blocks)
         .map(|row| row.value.clone().unwrap_or_default())
+        .collect()
+}
+
+fn statuses(blocks: &[Block]) -> Vec<Option<StageStatus>> {
+    rows(blocks).map(|row| row.status).collect()
+}
+
+fn links(blocks: &[Block]) -> Vec<(String, String)> {
+    blocks
+        .iter()
+        .flat_map(|block| match block {
+            Block::Links(links) => links.as_slice(),
+            _ => &[],
+        })
+        .map(|link| (link.label.clone(), link.address.text().to_owned()))
         .collect()
 }
 

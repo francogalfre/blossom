@@ -23,6 +23,11 @@ const NEARLY_LARGE_BODY_SIZE: usize = 1000 * 1000;
 const HANGING: Duration = Duration::from_secs(5);
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_for_exactly_the_api_of_hacker_news_and_nothing_else() {
     let (_home, news, _network) = loaded(&[]);
     let description = news.description();
@@ -301,6 +306,8 @@ fn granted() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 

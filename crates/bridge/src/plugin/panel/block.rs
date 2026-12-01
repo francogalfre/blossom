@@ -1,6 +1,8 @@
 use blossom_application::plugin;
 
 use super::button::PluginButton;
+use super::link::PluginLink;
+use super::meter::PluginMeter;
 use super::row::PluginRow;
 
 #[derive(uniffi::Enum)]
@@ -9,6 +11,8 @@ pub enum PluginBlock {
     Chips { labels: Vec<String> },
     Code { text: String },
     Buttons { buttons: Vec<PluginButton> },
+    Meters { meters: Vec<PluginMeter> },
+    Links { links: Vec<PluginLink> },
 }
 
 impl From<plugin::Block> for PluginBlock {
@@ -21,6 +25,12 @@ impl From<plugin::Block> for PluginBlock {
             plugin::Block::Code(text) => Self::Code { text },
             plugin::Block::Buttons(buttons) => Self::Buttons {
                 buttons: buttons.into_iter().map(PluginButton::from).collect(),
+            },
+            plugin::Block::Meters(meters) => Self::Meters {
+                meters: meters.into_iter().map(PluginMeter::from).collect(),
+            },
+            plugin::Block::Links(links) => Self::Links {
+                links: links.into_iter().map(PluginLink::from).collect(),
             },
         }
     }

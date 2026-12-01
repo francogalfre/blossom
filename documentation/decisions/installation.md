@@ -20,7 +20,7 @@ Plugins live in one folder, `plugins`, next to the configuration file. A plugin 
 - **A name cannot leave the folder.** The host builds the path of a module from an identifier only after checking it is one, so `../configuration` names no file. It skips links, and it writes a new module to a file it creates itself and renames.
 - **Settings follow the name in the folder.** The settings of a plugin that is no longer in the folder are forgotten when the folder is listed. A file that takes the place of a plugin while Blossom is closed takes its settings too: the folder is trusted like the configuration file next to it, which says the same things.
 - **The folder is not watched.** A file put there by hand shows up at the next start.
-- **Failures are kinds, not sentences.** The core says which of seven things went wrong and the app words it, so the text goes through the String Catalog. Four kinds carry a detail in English for the author, flattened to one plain line; part of a detail may be text the module wrote, so the app shows it as what the plugin said.
+- **Failures are kinds, not sentences.** The core says which of eight things went wrong and the app words it, so the text goes through the String Catalog; the eighth, a module of the catalog that is not its entry, came with [catalog.md](catalog.md). Five kinds carry a detail in English for the author, flattened to one plain line; part of a detail may be text the module wrote, so the app shows it as what the plugin said.
 - **Threads, as before.** A call that the host is told to make never reports on the thread that asked, so the notch may ask while it works. [threads.md](threads.md) stands.
 
 ## Consequences

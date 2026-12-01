@@ -36,7 +36,6 @@ struct IntroductionView: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(.cancelAction)
       }
     }
     .onAppear {

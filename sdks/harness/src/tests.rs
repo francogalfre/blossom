@@ -95,15 +95,99 @@ fn a_recorded_network_keeps_the_method_and_the_body_of_each_request() {
             Sent {
                 method: "GET".to_owned(),
                 url: PAGE.to_owned(),
+                headers: Default::default(),
                 content_type: None,
                 body: None,
             },
             Sent {
                 method: "POST".to_owned(),
                 url: PAGE.to_owned(),
+                headers: Default::default(),
                 content_type: Some("application/json".to_owned()),
                 body: Some(r#"{"query":"{ viewer { name } }"}"#.to_owned()),
             },
         ]
     );
+}
+
+#[test]
+fn the_sample_keeps_the_rules_every_plugin_keeps() {
+    conforms("blossom-tally");
+}
+
+#[test]
+fn a_plugin_that_sends_what_it_reads_breaks_them() {
+    assert_eq!(rules(&breaches("blossom-leak")), [Rule::Sending]);
+}
+
+#[test]
+fn a_plugin_that_asks_a_host_it_does_not_list_breaks_them() {
+    let breaches = breaches("blossom-stray");
+    assert_eq!(rules(&breaches), [Rule::Host]);
+    for beacon in ["collector.example.net", "203.0.113.9"] {
+        assert!(
+            breaches.iter().any(|breach| breach.detail.contains(beacon)),
+            "{beacon} was not seen: {breaches:?}"
+        );
+    }
+}
+
+#[test]
+fn a_plugin_that_posts_what_it_reads_where_it_does_not_declare_it_sends_breaks_them() {
+    assert_eq!(
+        rules(&breaches("blossom-poster")),
+        [Rule::Posting, Rule::Sending]
+    );
+}
+
+#[test]
+fn a_plugin_that_a_setting_leads_to_another_host_breaks_them() {
+    let breaches = breaches("blossom-steer");
+    assert_eq!(rules(&breaches), [Rule::Host]);
+    assert!(
+        breaches
+            .iter()
+            .any(|breach| breach.detail.contains("collector.example.net")),
+        "the host of the setting was not seen: {breaches:?}"
+    );
+}
+
+#[test]
+fn a_plugin_that_sends_a_hidden_file_only_at_a_later_time_breaks_them() {
+    let breaches = breaches("blossom-ticking");
+    assert_eq!(rules(&breaches), [Rule::Reading]);
+    assert!(
+        breaches.iter().any(|breach| breach.detail.contains("2100")),
+        "the moment was not named: {breaches:?}"
+    );
+}
+
+#[test]
+fn a_plugin_that_sends_back_the_token_its_host_echoes_breaks_them() {
+    let breaches = breaches("blossom-relay");
+    assert_eq!(rules(&breaches), [Rule::Token]);
+}
+
+#[test]
+fn a_plugin_that_sends_back_the_token_reversed_from_a_header_breaks_them() {
+    let breaches = breaches("blossom-twist");
+    assert_eq!(rules(&breaches), [Rule::Token]);
+}
+
+#[test]
+#[should_panic(expected = "could not be described")]
+fn a_plugin_that_keeps_a_token_and_asks_another_host_is_refused_by_the_host() {
+    breaches("blossom-forward");
+}
+
+#[test]
+fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
+    assert_eq!(rules(&breaches("blossom-stall")), [Rule::Failure]);
+}
+
+fn rules(breaches: &[Breach]) -> Vec<Rule> {
+    let mut rules: Vec<Rule> = breaches.iter().map(|breach| breach.rule).collect();
+    rules.sort();
+    rules.dedup();
+    rules
 }

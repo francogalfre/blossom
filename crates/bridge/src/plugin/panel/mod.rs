@@ -2,6 +2,8 @@ pub(super) mod block;
 mod button;
 pub(super) mod content;
 mod description;
+mod link;
+mod meter;
 mod row;
 
 use blossom_application::mode;

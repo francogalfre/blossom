@@ -8,7 +8,7 @@ use blossom_domain::request::{
 };
 use blossom_domain::session::{
     Activity, Output, PlanEntry, Progress, Session, SessionIdentifier, SessionStatus, Stage,
-    StageStatus, StepStatus,
+    StepStatus,
 };
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
@@ -299,13 +299,7 @@ fn session_status(status: session::SessionStatus) -> SessionStatus {
 fn stage(stage: session::Stage) -> Stage {
     Stage {
         name: stage.name,
-        status: match stage.status {
-            session::StageStatus::Pending => StageStatus::Pending,
-            session::StageStatus::InProgress => StageStatus::Working,
-            session::StageStatus::Completed => StageStatus::Completed,
-            session::StageStatus::Failed => StageStatus::Failed,
-            session::StageStatus::Skipped => StageStatus::Skipped,
-        },
+        status: crate::stage::status(stage.status),
     }
 }
 
@@ -364,6 +358,7 @@ fn permission_option(option: permission::PermissionOption) -> Option<PermissionO
 #[cfg(test)]
 mod tests {
     use blossom_domain::logo::Logo;
+    use blossom_domain::session::StageStatus;
 
     use super::*;
 

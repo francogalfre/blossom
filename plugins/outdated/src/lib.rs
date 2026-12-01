@@ -45,7 +45,9 @@ impl Plugin for Outdated {
             permissions: Permissions {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
-                    sends: Vec::new(),
+                    sends: vec![HOST.to_owned()],
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: Some(FilesPermission {
                     paths: vec![PACKAGE.to_owned()],

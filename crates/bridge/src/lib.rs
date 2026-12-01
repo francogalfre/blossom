@@ -1,8 +1,10 @@
 #![deny(unused, dead_code)]
 
 mod adapter;
+mod catalog;
 mod command;
 mod core;
+mod credential;
 mod cue;
 mod ear;
 mod error;

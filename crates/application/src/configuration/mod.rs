@@ -6,6 +6,7 @@ pub use command::AdapterCommand;
 
 use std::collections::BTreeMap;
 
+use crate::catalog::CatalogRecord;
 use crate::plugin::{PluginIdentifier, PluginSettings};
 use crate::preferences::Preferences;
 
@@ -15,4 +16,5 @@ pub struct Configuration {
     pub preferences: Preferences,
     pub is_new: bool,
     pub plugins: BTreeMap<PluginIdentifier, PluginSettings>,
+    pub catalog: CatalogRecord,
 }

@@ -14,10 +14,10 @@ struct PluginsPaneView: View {
       }
     } groups: {
       ViewThatFits(in: .vertical) {
-        list
+        content
         ScrollViewReader { reader in
           ScrollView {
-            list
+            content
           }
           .onChange(of: model.plugins.map(\.identifier)) { previous, identifiers in
             if let added = identifiers.first(where: { !previous.contains($0) }) {
@@ -26,12 +26,19 @@ struct PluginsPaneView: View {
           }
         }
       }
+      Spacer(minLength: 0)
+      footer
+    }
+  }
+
+  private var content: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.paneBlock) {
+      list
       if let rejection = model.pluginRejection {
         PluginRejectionView(rejection: rejection)
           .modifier(SettingsContainer())
       }
-      Spacer(minLength: 0)
-      footer
+      PluginCatalogView(model: model)
     }
   }
 
@@ -45,7 +52,7 @@ struct PluginsPaneView: View {
           .id(plugin.identifier)
       }
       if model.plugins.isEmpty {
-        Text("No plugins yet. Add one from its .wasm file.")
+        Text("No plugins yet. Add one from the catalog or from its .wasm file.")
           .font(ThemeTypography.body)
           .foregroundStyle(ThemeWindowColors.textTertiary)
           .frame(maxWidth: .infinity, alignment: .leading)

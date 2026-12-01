@@ -1,0 +1,195 @@
+{
+  "plugins": [
+    {
+      "identifier": "branch",
+      "package": "blossom-branch",
+      "displayName": "Branch",
+      "description": "Blossom plugin: the branch of the repository the user chose, read from its git metadata.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": ["repository"],
+      "settings": [],
+      "hidden": [".git", ".git/HEAD"],
+      "indicator": true,
+      "commands": [],
+      "panel": false,
+      "conformance": true
+    },
+    {
+      "identifier": "linear",
+      "package": "blossom-linear",
+      "displayName": "Linear",
+      "description": "Blossom plugin: the issues of Linear assigned to the user, read with a token Blossom keeps.",
+      "network": ["api.linear.app"],
+      "sends": ["api.linear.app"],
+      "tokens": ["api.linear.app authorization"],
+      "sendsWithToken": ["api.linear.app"],
+      "files": [],
+      "folders": [],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "manifest",
+      "package": "blossom-manifest",
+      "displayName": "Manifest",
+      "description": "Blossom plugin: the kind, the name and the version of the project the user chose, read from its manifest.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [
+        "~/.config/blossom/manifest/Cargo.toml",
+        "~/.config/blossom/manifest/package.json",
+        "~/.config/blossom/manifest/pyproject.toml"
+      ],
+      "folders": [],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": false,
+      "conformance": true
+    },
+    {
+      "identifier": "news",
+      "package": "blossom-news",
+      "displayName": "News",
+      "description": "Blossom plugin: the headlines of the front page of Hacker News.",
+      "network": ["hacker-news.firebaseio.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "outdated",
+      "package": "blossom-outdated",
+      "displayName": "Outdated",
+      "description": "Blossom plugin: how many direct dependencies of the project the user chose have a newer major version on npm.",
+      "network": ["registry.npmjs.org"],
+      "sends": ["registry.npmjs.org"],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": ["~/.config/blossom/outdated/package.json"],
+      "folders": [],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "again",
+          "title": "Check again"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "releases",
+      "package": "blossom-releases",
+      "displayName": "Releases",
+      "description": "Blossom plugin: the latest release of a few tools a developer of agents uses, from GitHub.",
+      "network": ["api.github.com", "github.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["repositories"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "status",
+      "package": "blossom-status",
+      "displayName": "Status",
+      "description": "Blossom plugin: the public status of the services a developer depends on.",
+      "network": ["status.claude.com", "status.openai.com", "www.githubstatus.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "todos",
+      "package": "blossom-todos",
+      "displayName": "Todos",
+      "description": "Blossom plugin: the TODO and FIXME marks of a folder the user chose.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": ["folder"],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "usage",
+      "package": "blossom-usage",
+      "displayName": "Usage",
+      "description": "Blossom plugin: the tokens Claude Code used on its latest day, read from its local logs.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": ["~/.claude/projects", "~/.config/claude/projects"],
+      "folders": [],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    }
+  ]
+}

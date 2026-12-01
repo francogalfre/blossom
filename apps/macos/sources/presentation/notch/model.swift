@@ -197,6 +197,16 @@ public final class NotchModel {
     send(.showSessions)
   }
 
+  public func goBack() -> Bool {
+    guard shownCommandBar == nil else { return false }
+    showSessions()
+    return true
+  }
+
+  public func stepBack() {
+    send(.stepBack)
+  }
+
   func dismiss(_ detail: SessionDetail) {
     guard canAnswer(detail.row.identifier) else { return }
     send(.dismissSession(sessionIdentifier: detail.row.identifier))
@@ -306,6 +316,11 @@ public final class NotchModel {
         )
       )
     )
+  }
+
+  func open(_ link: PluginLink, in panel: PluginPanel, with open: (URL) -> Void) {
+    guard canAnswer(subject(of: panel)), let address = URL(string: link.address) else { return }
+    open(address)
   }
 
   func hasAPanel(_ plugin: Plugin) -> Bool {

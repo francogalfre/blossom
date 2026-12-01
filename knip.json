@@ -1,6 +1,13 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "ignoreWorkspaces": ["apps/*", "crates/*", "sdks/harness", "sdks/plugin", "plugins/*"],
+  "ignoreWorkspaces": [
+    "apps/*",
+    "crates/*",
+    "sdks/harness",
+    "sdks/plugin",
+    "sdks/template",
+    "plugins/*"
+  ],
   "workspaces": {
     ".": {
       "entry": [".claude/hooks/*.ts"]

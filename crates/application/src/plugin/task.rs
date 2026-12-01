@@ -1,9 +1,11 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use super::{
     Access, Answer, FolderName, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry,
     PluginReport, Question,
 };
+use crate::catalog::{CatalogEntry, CatalogReport};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::CommandBar;
@@ -12,6 +14,10 @@ use crate::state::NotchState;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginTask {
     Install(PathBuf),
+    Admit {
+        entry: Box<CatalogEntry>,
+        module: Arc<[u8]>,
+    },
     Remove(PluginIdentifier),
     Unload {
         identifier: PluginIdentifier,
@@ -28,6 +34,10 @@ pub enum PluginTask {
         generation: u64,
         folder: FolderName,
         path: PathBuf,
+    },
+    ForgetCredential {
+        identifier: PluginIdentifier,
+        host: String,
     },
 }
 
@@ -48,8 +58,24 @@ pub fn tasks(
                 .map_or_else(Vec::new, |intent| asked_by(&intent, previous, current))
         }
         Event::PluginReported(report) => caused_by(report, previous, current),
+        Event::CatalogReported(CatalogReport::Downloaded {
+            entry,
+            outcome: Ok(module),
+        }) if current_state.catalog.is_awaiting(entry) => vec![PluginTask::Admit {
+            entry: entry.clone(),
+            module: Arc::clone(module),
+        }],
+        Event::CatalogReported(CatalogReport::Read(_)) => previous
+            .installed
+            .iter()
+            .filter(|plugin| {
+                previous.is_enabled(&plugin.identifier) && !current.is_enabled(&plugin.identifier)
+            })
+            .map(|plugin| unload(current, &plugin.identifier))
+            .collect(),
         _ => Vec::new(),
     };
+    tasks.extend(forgotten_credentials(previous, current));
     tasks.extend(
         current
             .installed
@@ -90,6 +116,11 @@ fn asked_by(
         {
             vec![unload(current, plugin)]
         }
+        PluginIntent::ForgetCredential { plugin, host }
+            if previous.access(plugin).credentials.contains_key(host) =>
+        {
+            vec![unload(current, plugin)]
+        }
         PluginIntent::Grant { plugin, .. } | PluginIntent::Revoke { plugin, .. }
             if previous.is_installed(plugin) =>
         {
@@ -111,15 +142,36 @@ fn caused_by(
     current: &PluginRegistry,
 ) -> Vec<PluginTask> {
     match report {
-        PluginReport::Installed { identifier, .. } if previous.is_installed(identifier) => {
+        PluginReport::Installed { identifier, .. } | PluginReport::Admitted { identifier, .. }
+            if previous.is_installed(identifier) =>
+        {
             vec![unload(current, identifier)]
         }
         PluginReport::Chosen {
             identifier,
             outcome: Ok(_),
             ..
+        }
+        | PluginReport::CredentialKept {
+            identifier,
+            is_kept: true,
+            ..
         } if previous.generation_of(identifier) != current.generation_of(identifier) => {
             vec![unload(current, identifier)]
+        }
+        PluginReport::CredentialKept {
+            identifier,
+            host,
+            is_kept: true,
+        } if !current
+            .settings
+            .get(identifier)
+            .is_some_and(|settings| settings.credentials.contains(host)) =>
+        {
+            vec![PluginTask::ForgetCredential {
+                identifier: identifier.clone(),
+                host: host.clone(),
+            }]
         }
         PluginReport::Answered {
             identifier,
@@ -134,6 +186,25 @@ fn caused_by(
         }
         _ => Vec::new(),
     }
+}
+
+fn forgotten_credentials(previous: &PluginRegistry, current: &PluginRegistry) -> Vec<PluginTask> {
+    previous
+        .settings
+        .iter()
+        .flat_map(|(identifier, settings)| {
+            settings.credentials.iter().filter_map(move |host| {
+                let is_still_kept = current
+                    .settings
+                    .get(identifier)
+                    .is_some_and(|settings| settings.credentials.contains(host));
+                (!is_still_kept).then(|| PluginTask::ForgetCredential {
+                    identifier: identifier.clone(),
+                    host: host.clone(),
+                })
+            })
+        })
+        .collect()
 }
 
 fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentifier) -> bool {
