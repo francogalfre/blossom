@@ -30,6 +30,7 @@ const PATIENCE: Duration = Duration::from_secs(60);
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
 const PROBE_PACKAGE: &str = "blossom-probe";
+const KEYED_PACKAGE: &str = "blossom-keyed";
 
 #[test]
 fn an_intent_about_a_plugin_names_it_for_the_core() {
@@ -221,11 +222,16 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     )
     .unwrap();
     fs::write(plugins.join("tally.wasm"), tally()).unwrap();
+    fs::write(
+        plugins.join("keyed.wasm"),
+        built(KEYED_PACKAGE, "blossom_keyed.wasm"),
+    )
+    .unwrap();
     let core = Core::start(configuration.display().to_string()).unwrap();
     let snapshots = Snapshots::of(&core);
 
     let listed = snapshots.until(|snapshot| {
-        snapshot.plugins.len() == 2
+        snapshot.plugins.len() == 3
             && snapshot
                 .plugins
                 .iter()
@@ -245,7 +251,6 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
                 Vec::new()
             ),
             (false, vec!["~/granted".to_owned()], Vec::new()),
-            (false, vec!["api.example.com".to_owned()], Vec::new()),
         ]
     );
 
@@ -263,7 +268,6 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
                 vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()]
             ),
             (false, vec!["~/granted".to_owned()], Vec::new()),
-            (false, vec!["api.example.com".to_owned()], Vec::new()),
         ]
     );
     assert!(stored(&configuration).contains("127.0.0.1"));
@@ -279,28 +283,29 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
 
     let keeper = Arc::new(KeptInMemory::default());
     core.keep_credentials_in(Arc::clone(&keeper) as Arc<_>);
-    let declared = &named(&listed, "probe").unwrap().credentials;
+    assert!(named(&listed, "probe").unwrap().credentials.is_empty());
+    let declared = &named(&listed, "keyed").unwrap().credentials;
     assert_eq!(declared.len(), 1);
     assert_eq!(declared[0].host, "api.example.com");
     assert!(!declared[0].is_kept);
     core.keep_credential(
-        "probe".to_owned(),
+        "keyed".to_owned(),
         "api.example.com".to_owned(),
         "s3cret-token".to_owned(),
     );
-    let kept = snapshots.until(|snapshot| named(snapshot, "probe").unwrap().credentials[0].is_kept);
+    let kept = snapshots.until(|snapshot| named(snapshot, "keyed").unwrap().credentials[0].is_kept);
     assert!(kept.plugin_unkept_credential.is_none());
     assert_eq!(
         *keeper.secrets.lock().unwrap(),
         BTreeMap::from([(
-            "probe api.example.com".to_owned(),
+            "keyed api.example.com".to_owned(),
             "s3cret-token".to_owned()
         )])
     );
     assert!(stored(&configuration).contains("\"credentials\""));
     assert!(!stored(&configuration).contains("s3cret-token"));
     core.keep_credential(
-        "probe".to_owned(),
+        "keyed".to_owned(),
         "elsewhere.example.com".to_owned(),
         "s3cret-elsewhere".to_owned(),
     );
@@ -310,10 +315,10 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
         "elsewhere.example.com"
     );
     core.send(manage(PluginIntent::ForgetCredential {
-        plugin_identifier: "probe".to_owned(),
+        plugin_identifier: "keyed".to_owned(),
         host: "api.example.com".to_owned(),
     }));
-    snapshots.until(|snapshot| !named(snapshot, "probe").unwrap().credentials[0].is_kept);
+    snapshots.until(|snapshot| !named(snapshot, "keyed").unwrap().credentials[0].is_kept);
     assert!(keeper.secrets.lock().unwrap().is_empty());
 
     let folders = &named(&listed, "probe").unwrap().folders;

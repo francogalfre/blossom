@@ -17,9 +17,12 @@ public enum Keychain {
   }
 
   public static func write(account: String, secret: String) -> Bool {
-    SecItemDelete(item(account: account) as CFDictionary)
+    let data = Data(secret.utf8)
+    let updated = SecItemUpdate(
+      item(account: account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+    guard updated == errSecItemNotFound else { return updated == errSecSuccess }
     var added = item(account: account)
-    added[kSecValueData as String] = Data(secret.utf8)
+    added[kSecValueData as String] = data
     added[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
     return SecItemAdd(added as CFDictionary, nil) == errSecSuccess
   }

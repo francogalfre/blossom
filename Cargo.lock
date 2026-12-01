@@ -215,6 +215,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-keyed"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-linear"
 version = "0.1.0"
 dependencies = [

@@ -136,6 +136,20 @@ fn caused_by(
         } if previous.generation_of(identifier) != current.generation_of(identifier) => {
             vec![unload(current, identifier)]
         }
+        PluginReport::CredentialKept {
+            identifier,
+            host,
+            is_kept: true,
+        } if !current
+            .settings
+            .get(identifier)
+            .is_some_and(|settings| settings.credentials.contains(host)) =>
+        {
+            vec![PluginTask::ForgetCredential {
+                identifier: identifier.clone(),
+                host: host.clone(),
+            }]
+        }
         PluginReport::Answered {
             identifier,
             generation,

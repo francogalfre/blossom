@@ -4,10 +4,9 @@
 use std::collections::BTreeMap;
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Command, Contributions, CredentialKind, CredentialPermission,
-    FilesPermission, FolderEntry, FolderPermission, Indicator, MAXIMUM_TEXT_LENGTH,
-    NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Refusal, Row, Setting, clock,
-    files, network, settings, text,
+    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry,
+    FolderPermission, Indicator, MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions,
+    Plugin, PluginManifest, Refusal, Row, Setting, clock, files, network, settings, text,
 };
 
 const READ: &str = "read";
@@ -20,8 +19,6 @@ const HEADERS: &str = "headers";
 const FOLDER: &str = "folder";
 const SETTINGS: &str = "settings";
 const POST: &str = "post";
-const CREDENTIAL: &str = "credential";
-const READING_ENDPOINT: &str = "https://api.example.com/whoami";
 const QUERY: &str = r#"{"query":"{ viewer { name } }"}"#;
 const JSON: &str = "application/json";
 const LARGEST_POST: usize = 64 * 1024;
@@ -88,11 +85,8 @@ impl Plugin for Probe {
                 network: Some(NetworkPermission {
                     hosts: vec![GRANTED_HOST.to_owned(), SENDING_HOST.to_owned()],
                     sends: vec![SENDING_HOST.to_owned()],
-                    credentials: vec![CredentialPermission {
-                        host: SENDING_HOST.to_owned(),
-                        kind: CredentialKind::Bearer,
-                    }],
-                    sends_with_credential: vec![SENDING_HOST.to_owned()],
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: Some(FilesPermission {
                     paths: vec!["~/granted".to_owned()],
@@ -135,7 +129,6 @@ impl Plugin for Probe {
             NOW => vec![row(NOW, told())],
             HEADERS => answered_headers(),
             POST => posted(),
-            CREDENTIAL => credentialed(),
             FOLDER => vec![row(FOLDER, files::read_text(CHOSEN_NOTES))],
             SETTINGS => vec![row(
                 SETTINGS,
@@ -182,37 +175,6 @@ fn answered_headers() -> Vec<Row> {
         row(title, response)
     })
     .collect()
-}
-
-fn credentialed() -> Vec<Row> {
-    let forged = BTreeMap::from([("authorization".to_owned(), "Bearer forged".to_owned())]);
-    let answered = |response: Result<blossom_plugin::NetworkResponse, Refusal>| {
-        response.map(|response| format!("{} {}", response.status, response.body))
-    };
-    vec![
-        row(
-            "read",
-            answered(network::get(READING_ENDPOINT, BTreeMap::new())),
-        ),
-        row(
-            "posted",
-            answered(network::post(
-                SENDING_ENDPOINT,
-                BTreeMap::new(),
-                JSON,
-                QUERY,
-            )),
-        ),
-        row("forged", answered(network::get(READING_ENDPOINT, forged))),
-        row(
-            "echoed",
-            answered(network::get_answering(
-                READING_ENDPOINT,
-                BTreeMap::new(),
-                &["authorization"],
-            )),
-        ),
-    ]
 }
 
 fn posted() -> Vec<Row> {

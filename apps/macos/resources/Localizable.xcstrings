@@ -73,7 +73,7 @@
     "Sends data to %@" : {
       "extractionState" : "manual"
     },
-    "Sent only to %@ as %@. %@ never reads it." : {
+    "Sent only to %@ as %@. Blossom never gives it to %@." : {
       "extractionState" : "manual"
     },
     "That is not a folder Blossom can read." : {

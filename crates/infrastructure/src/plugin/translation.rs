@@ -308,6 +308,14 @@ fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
             flattened(host, MAXIMUM_TEXT_LENGTH)
         ));
     }
+    if !credentialed.is_empty()
+        && let Some(host) = hosts.iter().find(|host| !credentialed.contains(host))
+    {
+        return Err(format!(
+            "it asks for `{}` beside a host it keeps a credential for, where an answer that carries the credential could be sent on",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
     if let Some(host) = sends_with_credential
         .iter()
         .find(|host| !sends.contains(host) || !credentialed.contains(host))
@@ -570,6 +578,7 @@ mod tests {
             r#"{"network":{"hosts":["api.example.com"],"sends":["*.example.com"]}}"#,
             r#"{"network":{"hosts":["localhost"],"sends":["localhost"]}}"#,
             r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"other.example.com","kind":"bearer"}]}}"#,
+            r#"{"network":{"hosts":["api.linear.app","other.example.com"],"credentials":[{"host":"api.linear.app","kind":"bearer"}]}}"#,
             r#"{"network":{"hosts":["localhost"],"credentials":[{"host":"localhost","kind":"bearer"}]}}"#,
             r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"api.linear.app","kind":"bearer"},{"host":"api.linear.app","kind":"token"}]}}"#,
             r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"api.linear.app","kind":"basic"}]}}"#,

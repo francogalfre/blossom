@@ -15,7 +15,7 @@ struct PluginCredentialView: View {
       Text("Token for \(credential.host)")
         .font(ThemeTypography.body)
         .foregroundStyle(ThemeWindowColors.text)
-      Text("Sent only to \(credential.host) as \(header). \(name) never reads it.")
+      Text("Sent only to \(credential.host) as \(header). Blossom never gives it to \(name).")
         .font(ThemeTypography.caption)
         .foregroundStyle(ThemeWindowColors.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
@@ -35,6 +35,7 @@ struct PluginCredentialView: View {
         }
         .onSubmit(keep)
         .accessibilityLabel(Text("Token of \(name) for \(credential.host)"))
+        .accessibilityValue(prompt)
         WindowButtonView(title: "Keep", isPrimary: false, action: keep)
           .disabled(secret.isEmpty)
           .accessibilityLabel(Text("Keep the token of \(name) for \(credential.host)"))

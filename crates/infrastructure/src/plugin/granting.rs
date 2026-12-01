@@ -40,12 +40,14 @@ fn the_probe_asks_for_one_host_it_sends_to_and_one_folder() {
             folders: Default::default(),
             settings: Default::default(),
             sends: scope([SENDING_HOST]),
-            sends_with_credential: scope([SENDING_HOST]),
+            sends_with_credential: Default::default(),
             credentials: Default::default(),
         }
     );
+    let keyed = sandbox::describe(fixture::keyed()).unwrap();
+    assert_eq!(keyed.asks.sends_with_credential, scope([SENDING_HOST]));
     assert_eq!(
-        description.credentials,
+        keyed.credentials,
         [Credential {
             host: SENDING_HOST.to_owned(),
             kind: CredentialKind::Bearer,
@@ -298,11 +300,11 @@ fn a_credential_kept_for_a_host_reaches_it_only_as_granted_and_never_the_plugin(
     let home = furnished(folder.path(), "http://127.0.0.1:9/");
     let plugins = folder.path().join("plugins");
     fs::create_dir(&plugins).unwrap();
-    fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
+    fs::write(plugins.join("keyed.wasm"), fixture::keyed()).unwrap();
     let recorded = Arc::new(Recorded::default());
     let credentials = Arc::new(CredentialMemory::default());
     credentials.write(
-        &named("probe"),
+        &named("keyed"),
         SENDING_HOST,
         &Secret::new("s3cret".to_owned()).unwrap(),
     );
@@ -320,7 +322,7 @@ fn a_credential_kept_for_a_host_reaches_it_only_as_granted_and_never_the_plugin(
     let run = |access: &Access| {
         recorded.asked.lock().unwrap().clear();
         host.perform(PluginTask::Ask {
-            identifier: named("probe"),
+            identifier: named("keyed"),
             generation: 1,
             question: command("credential"),
             access: access.clone(),
@@ -338,7 +340,7 @@ fn a_credential_kept_for_a_host_reaches_it_only_as_granted_and_never_the_plugin(
         (rows, recorded.asked.lock().unwrap().clone())
     };
     let without = Access {
-        hosts: scope([LOCAL_HOST, SENDING_HOST]),
+        hosts: scope([SENDING_HOST]),
         sends: scope([SENDING_HOST]),
         ..Access::default()
     };
