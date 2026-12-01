@@ -107,7 +107,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
-| **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
+| **Block** | One part of the panel of a plugin: rows, chips, a code block, buttons, meters or links. A row may carry a state, one of the five of a stage. |
+| **Meter** | An amount in the panel of a plugin: a label, a value in words, and how much of a total is done, or nothing when the amount is not known. |
+| **Link** | A page the panel of a plugin offers to open in the browser: a label and an address on a host the plugin was granted. Only the user opens it, and sees the whole address first. |
 | **Capability** | Something a plugin may reach once granted: the network or files. |
 | **Scope** | The hosts or the paths of one capability: what a manifest asks for, what the user granted, or what a plugin has, which is both. |
 | **Moment** | What `now` tells a plugin: the seconds since 1970 in UTC and the offset of the local time. It needs no permission. |

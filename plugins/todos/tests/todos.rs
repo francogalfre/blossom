@@ -221,6 +221,7 @@ fn rows(panel: &Panel) -> Vec<(&str, &str, &str)> {
                  title,
                  subtitle,
                  value,
+                 ..
              }| {
                 (
                     title.as_str(),

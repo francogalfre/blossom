@@ -5,12 +5,12 @@ A Blossom plugin that shows the latest release, on GitHub, of up to three reposi
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Releases` and the newest of the three with its date, such as `Claude Code 2.1.333, 2026-11-30`; or `Rate limited`, `Needs the network`, `Nothing read`, `No repository` |
-| Panel | One row per tool, with its repository, the date of its release and its version, and a button to read them again; a `No repository` chip when its setting names none |
+| Panel | One row per tool, with its repository, the date of its release and its version, a link to the latest release of each on GitHub once the network is on, and a button to read them again; a `No repository` chip when its setting names none |
 | Command | `Refresh`, which reads the releases again and opens the panel |
 
 ## What it reaches
 
-It asks for the network, with exactly one host, `api.github.com`. Its one setting, Repositories, names up to three repositories as `owner/name` separated by spaces, Claude Code, Codex and Gemini CLI by default; an entry that is not of that shape, an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, is left out, so a value cannot lead anywhere but the releases of a repository on GitHub, and the host refuses any other host whatever the value. By default it reads three addresses, with no header but `accept: application/vnd.github+json`, asking for two headers of the answer back, `x-ratelimit-remaining` and `x-ratelimit-reset`:
+It asks for the network, with two hosts: `api.github.com`, which it reads, and `github.com`, which it never reads and only links to. A link of a plugin may open only a page of a host the plugin was granted, so the second host is what lets the panel offer `https://github.com/<owner>/<name>/releases/latest` for each repository, built from the repository it checked and nothing a server said; the user sees the whole address and opens it with a click. A grant from before it asked for `github.com` does not reach it: until the network is turned off and on again in the Plugins pane, its panel is refused and says it is unavailable. Its one setting, Repositories, names up to three repositories as `owner/name` separated by spaces, Claude Code, Codex and Gemini CLI by default; an entry that is not of that shape, an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, is left out, so a value cannot lead anywhere but the releases of a repository on GitHub, and the host refuses any other host whatever the value. By default it reads three addresses, with no header but `accept: application/vnd.github+json`, asking for two headers of the answer back, `x-ratelimit-remaining` and `x-ratelimit-reset`:
 
 | Tool | Address |
 |---|---|

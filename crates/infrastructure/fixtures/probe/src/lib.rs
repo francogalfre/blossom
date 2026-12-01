@@ -251,6 +251,7 @@ fn row(title: &str, outcome: Result<String, Refusal>) -> Row {
         title: title.to_owned(),
         subtitle: None,
         value: text::line(&value, MAXIMUM_TEXT_LENGTH),
+        status: None,
     }
 }
 

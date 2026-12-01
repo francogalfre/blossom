@@ -34,6 +34,7 @@ enum ThemeSpacing {
   static let rowLine: CGFloat = 2
   static let rowBranch: CGFloat = 6
   static let stageSegment: CGFloat = 3
+  static let meterBar: CGFloat = 4
   static let toastTop: CGFloat = 4
   static let toastLine: CGFloat = 4
   static let toastBottom: CGFloat = 12
