@@ -179,7 +179,6 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Toast, leaving | ease out | The design gives 200 ms, not the curve |
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
 | Toast, a title that does not fit | truncated at the end | |
-| Virtual notch, height | the menu bar of its screen | The design said 32, which let a wide live reach below a menu bar of 24. The height is measured, so the theme holds only the width |
 | Cue, held | until 2 s after it plays | The design does not say how close two sounds may be. While a cue is held, only a sound that would otherwise be missed plays |
 | Toast, its four seconds | count from the moment it starts to grow | The design gives the time, not where it starts. Its text is whole a little over half a second in |
 | Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
