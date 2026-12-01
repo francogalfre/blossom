@@ -91,7 +91,7 @@ struct StripView: View {
       return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
     }
     if let introduction = model.shownIntroduction {
-      return Text("Step \(Int(introduction.position)) of \(Int(introduction.count))")
+      return Text(verbatim: IntroductionView.caption(of: introduction))
     }
     if model.shownCommandBar != nil {
       return Text("Command")

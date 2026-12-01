@@ -39,6 +39,21 @@ struct IntroductionView: View {
         .keyboardShortcut(.cancelAction)
       }
     }
+    .onAppear {
+      SpokenAnnouncement.post(Self.caption(of: introduction), Self.heading(of: introduction.step))
+    }
+  }
+
+  static func heading(of step: IntroductionStep) -> String {
+    switch step {
+    case .welcome: String(localized: "Blossom lives up here")
+    case .agents: String(localized: "Your agents")
+    case .login: String(localized: "Open Blossom at login?")
+    }
+  }
+
+  static func caption(of introduction: Introduction) -> String {
+    String(localized: "Step \(Int(introduction.position)) of \(Int(introduction.count))")
   }
 
   private var advance: some View {

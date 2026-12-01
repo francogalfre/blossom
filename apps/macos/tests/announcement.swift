@@ -50,6 +50,24 @@ struct SpokenAnnouncementTests {
     #expect(said(finished) == "Aurora Code is done. The run finished")
   }
 
+  @Test func aStepOfTheIntroductionIsSaidWithItsPlace() {
+    let welcome = Introduction(
+      step: .welcome, position: 1, count: 3, adapters: [], opensAtLogin: false)
+    let login = Introduction(step: .login, position: 3, count: 3, adapters: [], opensAtLogin: false)
+
+    let saidWelcome = SpokenAnnouncement.sentence(
+      IntroductionView.caption(of: welcome),
+      IntroductionView.heading(of: welcome.step)
+    )
+    let saidLogin = SpokenAnnouncement.sentence(
+      IntroductionView.caption(of: login),
+      IntroductionView.heading(of: login.step)
+    )
+
+    #expect(saidWelcome == "Step 1 of 3. Blossom lives up here")
+    #expect(saidLogin == "Step 3 of 3. Open Blossom at login?")
+  }
+
   @Test func aRequestIsSaidWithWhatItAsks() {
     let said = SpokenAnnouncement.sentence(
       RequestHeaderView.title(of: Self.tile),
