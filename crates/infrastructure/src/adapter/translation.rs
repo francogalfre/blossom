@@ -29,7 +29,7 @@ pub(super) fn translate(
                 agent_identifier: AgentIdentifier(started.agent_identifier),
                 status: SessionStatus::Working,
                 stages: Vec::new(),
-                address: started.web_address.as_deref().and_then(WebAddress::parse),
+                web_address: started.web_address.as_deref().and_then(WebAddress::parse),
             })],
             AdapterNotification::SessionUpdate(update) => {
                 let session_identifier = SessionIdentifier(update.session_identifier);
@@ -227,7 +227,7 @@ mod tests {
             let [Event::SessionStarted(session)] = events.as_slice() else {
                 panic!("no session started from {line}");
             };
-            session.address.clone()
+            session.web_address.clone()
         };
         let page = "https://github.com/galfrevn/blossom/actions/runs/46579417891";
 

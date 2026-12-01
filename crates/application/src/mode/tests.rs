@@ -465,7 +465,7 @@ fn opening_a_session_row_shows_its_detail() {
         Mode::Panel(Panel::Detail {
             session_identifier: second.clone(),
             stages: Vec::new(),
-            address: None,
+            web_address: None,
         })
     );
 
@@ -627,7 +627,7 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
         stages: Vec::new(),
-        address: None,
+        web_address: None,
     })
 }
 

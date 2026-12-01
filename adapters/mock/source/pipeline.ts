@@ -11,7 +11,11 @@ const service: AgentManifest = {
   colors: { background: "#1f2328", foreground: "#ffffff" },
 };
 
-const failingStage = Number(process.argv[2] ?? defaultFailingStage);
+const namedStage = Number(process.argv[2]);
+const failingStage =
+  Number.isInteger(namedStage) && namedStage >= 1 && namedStage <= stageNames.length
+    ? namedStage
+    : defaultFailingStage;
 
 async function play(host: Host): Promise<void> {
   await run(host, "nimbus-main");

@@ -84,7 +84,7 @@ In ACP the client creates sessions. Blossom observes sessions that agents start 
 { "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "aurora-refactor", "agentId": "aurora" } }
 ```
 
-`url` is optional: the page of the session in its own service, such as the page of a run on GitHub, where the user re-runs or cancels it. Blossom opens it in the browser and never loads it. Only an `https:` address of 2048 characters at most, with a host and with no white space or control character, is kept; any other is dropped and the session starts without one. It must still be a string.
+`url` is optional: the page of the session in its own service, such as the page of a run on GitHub, where the user re-runs or cancels it. Blossom opens it in the browser and never loads it. Only an `https:` address of 2048 characters at most, with a host, written in printable ASCII with no space, is kept, so no invisible or reordering character can make it read as another; any other is dropped and the session starts without one. It must still be a string.
 
 ```json
 { "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "nimbus-main", "agentId": "nimbus", "url": "https://ci.example.com/runs/1" } }
@@ -146,7 +146,7 @@ A Blossom variant of `sessionUpdate` that gives a run its stages, in order. It t
 | `failed` | The stage failed. |
 | `skipped` | The stage did not run, or did not run to its end, and did not fail: it was skipped by a condition, or cancelled after another failed. |
 
-ACP has no `failed` and no `skipped` for an entry of a plan, and its entries carry a priority that a stage has none of, so the update is Blossom's own. The stages do not decide the status of the run: the adapter reports both. An update whose stages hold a status the host does not know is skipped whole, like any message it cannot read. An update for a session the host does not know is ignored.
+ACP has no `failed` and no `skipped` for an entry of a plan, and its entries carry a priority that a stage has none of, so the update is Blossom's own. The stages do not decide the status of the run: the adapter reports both. An update whose stages hold a status the host does not know is skipped whole, like any message it cannot read. So an adapter maps what its service says onto these five, as GitHub's `cancelled` becomes `skipped`, and a status added later would leave older hosts without the stages of that adapter. The host puts no limit on the number of stages or on the length of a name. An update for a session the host does not know is ignored.
 
 ### session/closed
 

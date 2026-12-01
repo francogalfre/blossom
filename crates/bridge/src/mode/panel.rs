@@ -23,10 +23,12 @@ impl From<mode::Panel> for Panel {
                 request: Box::new((*request).into()),
             },
             mode::Panel::Detail {
-                stages, address, ..
+                stages,
+                web_address,
+                ..
             } => Self::Detail {
                 stages: stages.into_iter().map(Stage::from).collect(),
-                web_address: address.map(|address| address.text().to_owned()),
+                web_address: web_address.map(|web_address| web_address.text().to_owned()),
             },
         }
     }

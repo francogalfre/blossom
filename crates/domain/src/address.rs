@@ -10,9 +10,7 @@ impl WebAddress {
         let is_a_web_page = text.len() <= MAXIMUM_LENGTH
             && !host.is_empty()
             && !host.starts_with('/')
-            && !text
-                .chars()
-                .any(|character| character.is_whitespace() || character.is_control());
+            && text.bytes().all(|byte| byte.is_ascii_graphic());
         is_a_web_page.then(|| Self(text.to_owned()))
     }
 
@@ -49,6 +47,9 @@ mod tests {
             "github.com/galfrevn/blossom",
             "https://github.com/a b",
             "https://github.com/\nrm",
+            "https://github.com/\u{202e}moc.elgoog",
+            "https://git\u{200b}hub.com",
+            "https://g\u{ed}thub.com",
             " https://github.com",
         ] {
             assert_eq!(WebAddress::parse(text), None, "{text:?}");
