@@ -53,7 +53,7 @@ This was measured on macOS 26 only.
 1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`; see below.
-4. "Hide until something needs you" is on. The notch then shows nothing until a session needs you or fails, and the preference survives a restart. Open Blossom again while it runs, from Spotlight or Finder: the settings window opens and the General pane has the switch. A development run has no entry in Spotlight; open `apps/macos/build/Build/Products/Debug/Blossom.app` while `bun run dev` runs, or turn `hidesUntilNeeded` off in the configuration file.
+4. "Hide until something needs you" is on. The notch then shows nothing until a session needs you or fails, and the preference survives a restart. Open Blossom again while it runs, from Spotlight or Finder: that is meant to open the settings window, whose General pane has the switch. It was not seen yet on a running app; if it does nothing, quit Blossom, set `hidesUntilNeeded` to `false` in the configuration file and start it again. Blossom writes that file, so edit it only while Blossom is not running. For a development run the app to open again is `apps/macos/build/Build/Products/Debug/Blossom.app`.
 
 **The app quits at launch with an error.** An adapter in the configuration could not be started, the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent.
 
