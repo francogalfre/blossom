@@ -82,7 +82,7 @@ A static project on Vercel, deployed from `apps/catalog/public` with the command
 
 ## In Blossom
 
-Built in the core, the bridge and infrastructure; see "The catalog" in [../architecture/plugins.md](../architecture/plugins.md). The section of the Plugins pane is specified here.
+Built: the core, the bridge, infrastructure and the section "Catalog" of the Plugins pane; see "The catalog" and "The Plugins pane" in [../architecture/plugins.md](../architecture/plugins.md), and the measures and words in "Built choices" of [../design/tokens.md](../design/tokens.md). The section was rendered off screen in both themes, by a script kept out of the repository, and its model has tests; it was not tried by hand, see [checks.md](checks.md).
 
 - **The port.** The application defines a source of the catalog that reads the index and downloads a module; infrastructure implements it over `https` with the client the host already uses for `fetch`, `ureq` with `rustls`, and the checks of `crates/infrastructure/src/catalog`. Reading the catalog is a function of Blossom, never of a plugin, and shares nothing with what a plugin may reach.
 - **The address.** `CATALOG_ADDRESS` in `crates/bridge/src/core.rs`, `None` as the marker until the maintainer sets the address he deploys to; `BLOSSOM_CATALOG` replaces it for development, with `https`, or plain `http` only for `127.0.0.1` and `localhost`. While the address or the key is the marker, the section says the catalog is not set up and nothing is read.
