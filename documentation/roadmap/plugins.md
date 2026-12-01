@@ -130,6 +130,11 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Built: `settings` in the manifest, the intent `changeSetting` with the rule in the core, the values under `settings` of the plugin in the configuration file, the host function `settings` and `settings::values` in the SDK, a field per setting in the Plugins pane, and `plugins/releases` reads its repositories from one. See [../decisions/settings.md](../decisions/settings.md). The tests cover a manifest that breaks each limit, a value with a line break, a control, a reordering character, a separator of lines or past 256 characters, a key not declared, the default for an empty value, a module that stops declaring a key, the values through the host with the probe, and hostile repositories in releases that never reach a host but GitHub. The field was not tried with a pointer or VoiceOver; the steps are in [checks.md](checks.md).
 - Not built: a choice among declared options, which no plugin needs yet; `plugins/news` and `plugins/outdated` take no setting, since what they read is fixed by what they are.
 
+### Credentials a plugin never sees
+
+- Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
+- Specified, not built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads. The decisions, the tasks, the threats and the open questions are in [credentials.md](credentials.md).
+
 ## Open questions
 
 | Question | Why it matters |
