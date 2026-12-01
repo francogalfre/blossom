@@ -68,7 +68,7 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 
 ### First launch
 
-Built, in three steps: welcome, agents and opening at login. How it works is in [../decisions/introduction.md](../decisions/introduction.md). The core starts it when there is no configuration and writes the first one at once, so it never runs twice. Left from the specification below: the keyboard step, which waits for the global shortcut of [command.md](command.md), and an agents step that lists the adapters Blossom knows how to launch and whether each agent is installed; today it lists the adapters that are configured and opens the settings window to add one.
+Built, in three steps: welcome, agents and opening at login. How it works is in [../decisions/introduction.md](../decisions/introduction.md). The core starts it when there is no configuration and writes the first one at once, so it never runs twice. Left from the specification below: the keyboard step, which waits for the owner to say where it goes now that the global shortcut of [command.md](command.md) is registered, and an agents step that lists the adapters Blossom knows how to launch and whether each agent is installed; today it lists the adapters that are configured and opens the settings window to add one.
 
 The core has reducer tests, a test goes through the real core with a login item whose registrar is injected, and the three steps were rendered off screen. The first step was also seen in the running app. Nobody has moved through it with a pointer or a key: the script is in its pull request.
 
