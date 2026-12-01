@@ -38,6 +38,10 @@ class Scene {
     );
   }
 
+  ran(sessionIdentifier: string): void {
+    this.#tracker.observe(eventOf(hook(sessionIdentifier, "PostToolUse", touch)));
+  }
+
   check(): void {
     this.#tracker.closeSessionsWhoseProcessIsGone();
   }
@@ -129,6 +133,21 @@ test("a session closed for its process starts again with its next event", () => 
     "closed first",
     "started first claude",
   ]);
+});
+
+test("a session closed for its process expects no run of what was allowed in it", async () => {
+  const scene = new Scene();
+  const allowed = scene.ask("first", firstProcess);
+  scene.host.answer(0, { outcome: "selected", optionId: "allow" });
+
+  expect(await allowed).toBeDefined();
+
+  scene.living.delete(firstProcess);
+  scene.check();
+  void scene.ask("first", secondProcess);
+  scene.ran("first");
+
+  expect(scene.host.withdrawn()).toEqual([false, true]);
 });
 
 test("a session closed for its process while its completion waits is not completed later", () => {

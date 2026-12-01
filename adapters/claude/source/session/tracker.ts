@@ -49,7 +49,7 @@ export class SessionTracker {
   }
 
   observe(event: HookEvent): void {
-    this.#permissions.withdrawSettledBy(event);
+    this.#permissions.settleBy(event);
     if (event.name === "SessionEnd") {
       this.#close(event.sessionIdentifier);
       return;
@@ -85,7 +85,7 @@ export class SessionTracker {
         session.processIdentifier !== undefined &&
         !this.#processExists(session.processIdentifier)
       ) {
-        this.#permissions.withdrawEveryRequestOf(sessionIdentifier);
+        this.#permissions.settleEverythingOf(sessionIdentifier);
         this.#close(sessionIdentifier);
       }
     }
