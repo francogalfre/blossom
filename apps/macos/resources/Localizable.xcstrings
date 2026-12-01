@@ -1,6 +1,39 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Choose" : {
+      "extractionState" : "manual"
+    },
+    "Choose a folder inside your home folder, not the home folder itself." : {
+      "extractionState" : "manual"
+    },
+    "Choose a folder inside your home folder." : {
+      "extractionState" : "manual"
+    },
+    "Choose the folder %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Choose…" : {
+      "extractionState" : "manual"
+    },
+    "Choosing a folder lets %@ read everything in it." : {
+      "extractionState" : "manual"
+    },
+    "Forget" : {
+      "extractionState" : "manual"
+    },
+    "Forget the folder %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "Grants %@ reading everything in the folder you choose" : {
+      "extractionState" : "manual"
+    },
+    "No folder chosen" : {
+      "extractionState" : "manual"
+    },
+    "That is not a folder Blossom can read." : {
+      "extractionState" : "manual"
+    },
     "⇧" : {
       "extractionState" : "manual"
     },

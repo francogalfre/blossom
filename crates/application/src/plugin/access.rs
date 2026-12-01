@@ -1,11 +1,12 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::Capability;
+use super::{Capability, FolderName};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Access {
     pub hosts: BTreeSet<String>,
     pub paths: BTreeSet<String>,
+    pub folders: BTreeMap<FolderName, String>,
 }
 
 impl Access {
@@ -20,13 +21,6 @@ impl Access {
         match capability {
             Capability::Network => self.hosts = scope,
             Capability::Files => self.paths = scope,
-        }
-    }
-
-    pub fn shared_with(&self, other: &Self) -> Self {
-        Self {
-            hosts: self.hosts.intersection(&other.hosts).cloned().collect(),
-            paths: self.paths.intersection(&other.paths).cloned().collect(),
         }
     }
 }

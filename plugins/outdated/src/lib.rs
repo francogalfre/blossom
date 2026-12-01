@@ -48,6 +48,7 @@ impl Plugin for Outdated {
                 }),
                 files: Some(FilesPermission {
                     paths: vec![PACKAGE.to_owned()],
+                    folders: Vec::new(),
                 }),
             },
         }

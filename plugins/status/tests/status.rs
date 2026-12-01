@@ -192,6 +192,7 @@ fn granted() -> Access {
     Access {
         hosts: HOSTS.into_iter().map(str::to_owned).collect(),
         paths: BTreeSet::new(),
+        folders: Default::default(),
     }
 }
 

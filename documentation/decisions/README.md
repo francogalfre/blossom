@@ -24,6 +24,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [permissions.md](permissions.md) | A plugin reaches only the hosts and the paths its manifest asks for and the user granted. |
 | [listing.md](listing.md) | A plugin granted a folder can list it, one level, without following links. |
 | [windows.md](windows.md) | A plugin reads a file of any size one window of 1 MiB at a time. |
+| [folders.md](folders.md) | A plugin reads a folder the user chose in settings by its name, and choosing is the grant. |
 | [headers.md](headers.md) | A plugin names the headers of an answer it wants back, plain and never a cookie. |
 | [clock.md](clock.md) | A plugin reads the time, in seconds and with the offset of the local time, without a permission. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |

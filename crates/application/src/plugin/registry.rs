@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
 use super::{
-    Access, Answer, CommandIdentifier, Contributions, InstalledPlugin, OpenPanel, Panel,
-    PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent, PluginReport,
-    PluginSettings, PluginStatus, Question, Rejection,
+    Access, Answer, CommandIdentifier, Contributions, FolderName, InstalledPlugin, OpenPanel,
+    Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent,
+    PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder, Rejection,
 };
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
@@ -13,6 +13,7 @@ pub struct PluginRegistry {
     pub installed: Vec<InstalledPlugin>,
     pub settings: BTreeMap<PluginIdentifier, PluginSettings>,
     pub rejection: Option<Rejection>,
+    pub refused_folder: Option<RefusedFolder>,
     pub panel: Option<OpenPanel>,
     pub command_panel: Option<PluginIdentifier>,
     pub indicator_round: u64,
@@ -50,15 +51,19 @@ impl PluginRegistry {
     }
 
     pub fn access(&self, identifier: &PluginIdentifier) -> Access {
-        let asks = self.plugin(identifier).and_then(InstalledPlugin::asks);
         let granted = self
             .settings
             .get(identifier)
             .map(|settings| &settings.granted);
-        match (asks, granted) {
-            (Some(asks), Some(granted)) => asks.shared_with(granted),
+        match (self.description(identifier), granted) {
+            (Some(description), Some(granted)) => description.allows(granted),
             _ => Access::default(),
         }
+    }
+
+    pub fn asks_for_folder(&self, identifier: &PluginIdentifier, folder: &FolderName) -> bool {
+        self.description(identifier)
+            .is_some_and(|description| description.asks_for_folder(folder))
     }
 
     pub fn description(&self, identifier: &PluginIdentifier) -> Option<&PluginDescription> {
@@ -108,7 +113,7 @@ impl PluginRegistry {
                     let status = match outcome {
                         Ok(description) => {
                             if let Some(settings) = self.settings.get_mut(&identifier) {
-                                settings.granted = settings.granted.shared_with(&description.asks);
+                                settings.granted = description.allows(&settings.granted);
                             }
                             PluginStatus::Loaded(description)
                         }
@@ -133,6 +138,35 @@ impl PluginRegistry {
                 self.rejection = None;
             }
             PluginReport::Rejected(rejection) => self.rejection = Some(rejection),
+            PluginReport::Chosen {
+                identifier,
+                generation,
+                folder,
+                outcome,
+            } => {
+                let is_current = generation == self.generation_of(&identifier);
+                if is_current && self.asks_for_folder(&identifier, &folder) {
+                    match outcome {
+                        Ok(path) => {
+                            self.renew(&identifier);
+                            self.make_stale(&identifier);
+                            self.settings
+                                .entry(identifier)
+                                .or_default()
+                                .granted
+                                .folders
+                                .insert(folder, path);
+                        }
+                        Err(refusal) => {
+                            self.refused_folder = Some(RefusedFolder {
+                                plugin: identifier,
+                                folder,
+                                refusal,
+                            });
+                        }
+                    }
+                }
+            }
             PluginReport::Answered {
                 identifier,
                 generation,
@@ -177,6 +211,21 @@ impl PluginRegistry {
                         plugin: identifier,
                         content: PanelContent::Loading,
                     });
+                }
+            }
+            PluginIntent::ChooseFolder { .. } => self.refused_folder = None,
+            PluginIntent::ForgetFolder { plugin, folder } => {
+                self.refused_folder = None;
+                let was_chosen = self
+                    .settings
+                    .get_mut(&plugin)
+                    .is_some_and(|settings| settings.granted.folders.remove(&folder).is_some());
+                if was_chosen {
+                    self.renew(&plugin);
+                    self.make_stale(&plugin);
+                    if let Some(forgotten) = self.plugin_mut(&plugin) {
+                        forgotten.indicator = None;
+                    }
                 }
             }
             PluginIntent::ClosePanel => {

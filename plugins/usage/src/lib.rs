@@ -44,6 +44,7 @@ impl Plugin for Usage {
                 network: None,
                 files: Some(FilesPermission {
                     paths: ROOTS.iter().map(|root| (*root).to_owned()).collect(),
+                    folders: Vec::new(),
                 }),
             },
         }

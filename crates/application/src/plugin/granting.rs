@@ -1,4 +1,5 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 
 use super::*;
 use crate::event::Event;
@@ -201,6 +202,185 @@ fn what_was_granted_is_forgotten_with_the_plugin() {
     assert_eq!(asked_with(&found_again), Access::default());
 }
 
+#[test]
+fn a_folder_is_read_only_once_the_user_chose_it_and_never_after_it_is_forgotten() {
+    let state = with_a_folder();
+    assert_eq!(asked_with(&state).folders, BTreeMap::new());
+
+    let choose = manage(PluginIntent::ChooseFolder {
+        plugin: weather(),
+        folder: place(),
+        path: PathBuf::from("/Users/someone/code"),
+    });
+    let picked = reduce(state.clone(), choose.clone());
+    assert_eq!(
+        tasks(&state, &choose, &picked),
+        [PluginTask::Choose {
+            identifier: weather(),
+            generation: picked.plugins.generation_of(&weather()),
+            folder: place(),
+            path: PathBuf::from("/Users/someone/code"),
+        }]
+    );
+    assert_eq!(asked_with(&picked).folders, BTreeMap::new());
+
+    let report = chosen(&picked, Ok("~/code".to_owned()));
+    let granted = reduce(picked.clone(), report.clone());
+    assert_eq!(
+        asked_with(&granted).folders,
+        BTreeMap::from([(place(), "~/code".to_owned())])
+    );
+    assert_eq!(
+        granted.plugins.settings[&weather()].granted.folders,
+        BTreeMap::from([(place(), "~/code".to_owned())])
+    );
+    assert_eq!(
+        tasks(&picked, &report, &granted),
+        [PluginTask::Unload {
+            identifier: weather(),
+            generation: granted.plugins.generation_of(&weather()),
+        }]
+    );
+
+    let forget = manage(PluginIntent::ForgetFolder {
+        plugin: weather(),
+        folder: place(),
+    });
+    let forgotten = reduce(granted.clone(), forget.clone());
+    assert_eq!(asked_with(&forgotten).folders, BTreeMap::new());
+    assert_eq!(
+        tasks(&granted, &forget, &forgotten),
+        [PluginTask::Unload {
+            identifier: weather(),
+            generation: forgotten.plugins.generation_of(&weather()),
+        }]
+    );
+}
+
+#[test]
+fn a_folder_that_cannot_be_chosen_is_said_and_one_chosen_late_or_unasked_is_dropped() {
+    let state = with_a_folder();
+
+    let refused = reduce(state.clone(), chosen(&state, Err(FolderRefusal::WholeHome)));
+    assert_eq!(
+        refused.plugins.refused_folder,
+        Some(RefusedFolder {
+            plugin: weather(),
+            folder: place(),
+            refusal: FolderRefusal::WholeHome,
+        })
+    );
+    assert_eq!(asked_with(&refused).folders, BTreeMap::new());
+    let tried_again = reduce(
+        refused,
+        manage(PluginIntent::ChooseFolder {
+            plugin: weather(),
+            folder: place(),
+            path: PathBuf::from("/"),
+        }),
+    );
+    assert_eq!(tried_again.plugins.refused_folder, None);
+
+    let late = Event::PluginReported(PluginReport::Chosen {
+        identifier: weather(),
+        generation: state.plugins.generation_of(&weather()) - 1,
+        folder: place(),
+        outcome: Ok("~/code".to_owned()),
+    });
+    assert_eq!(
+        asked_with(&reduce(state.clone(), late)).folders,
+        BTreeMap::new()
+    );
+
+    let unasked = Event::PluginReported(PluginReport::Chosen {
+        identifier: weather(),
+        generation: state.plugins.generation_of(&weather()),
+        folder: FolderName("elsewhere".to_owned()),
+        outcome: Ok("~/.ssh".to_owned()),
+    });
+    let unasked = reduce(state.clone(), unasked);
+    assert!(
+        unasked.plugins.settings[&weather()]
+            .granted
+            .folders
+            .is_empty()
+    );
+
+    let choose_unasked = manage(PluginIntent::ChooseFolder {
+        plugin: weather(),
+        folder: FolderName("elsewhere".to_owned()),
+        path: PathBuf::from("/Users/someone/.ssh"),
+    });
+    let next = reduce(state.clone(), choose_unasked.clone());
+    assert_eq!(tasks(&state, &choose_unasked, &next), []);
+}
+
+#[test]
+fn a_module_that_stops_asking_for_a_folder_loses_it_and_a_new_one_starts_without() {
+    let state = with_a_folder();
+    let state = reduce(state.clone(), chosen(&state, Ok("~/code".to_owned())));
+
+    let found_again = reduce(
+        state.clone(),
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let without = reduce(found_again, described([], []));
+    assert!(
+        without.plugins.settings[&weather()]
+            .granted
+            .folders
+            .is_empty()
+    );
+
+    let replaced = reduce(
+        state,
+        Event::PluginReported(PluginReport::Installed {
+            identifier: weather(),
+            description: with_folder(description([], [])),
+        }),
+    );
+    assert!(
+        replaced.plugins.settings[&weather()]
+            .granted
+            .folders
+            .is_empty()
+    );
+}
+
+fn with_a_folder() -> NotchState {
+    [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(with_folder(description([], []))),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce)
+}
+
+fn with_folder(mut description: PluginDescription) -> PluginDescription {
+    description.folders = vec![Folder {
+        name: place(),
+        title: "Place".to_owned(),
+    }];
+    description
+}
+
+fn chosen(state: &NotchState, outcome: Result<String, FolderRefusal>) -> Event {
+    Event::PluginReported(PluginReport::Chosen {
+        identifier: weather(),
+        generation: state.plugins.generation_of(&weather()),
+        folder: place(),
+        outcome,
+    })
+}
+
+fn place() -> FolderName {
+    FolderName("place".to_owned())
+}
+
 fn with_weather<const HOSTS: usize, const PATHS: usize>(
     hosts: [&str; HOSTS],
     paths: [&str; PATHS],
@@ -253,6 +433,7 @@ fn description<const HOSTS: usize, const PATHS: usize>(
             has_panel: false,
         },
         asks: access(hosts, paths),
+        folders: Vec::new(),
     }
 }
 
@@ -266,6 +447,7 @@ fn access<const HOSTS: usize, const PATHS: usize>(
     Access {
         hosts: owned(&hosts),
         paths: owned(&paths),
+        folders: Default::default(),
     }
 }
 

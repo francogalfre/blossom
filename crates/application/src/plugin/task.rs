@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use super::{
-    Access, Answer, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry, PluginReport,
-    Question,
+    Access, Answer, FolderName, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry,
+    PluginReport, Question,
 };
 use crate::event::Event;
 use crate::intent::Intent;
@@ -22,6 +22,12 @@ pub enum PluginTask {
         generation: u64,
         question: Question,
         access: Access,
+    },
+    Choose {
+        identifier: PluginIdentifier,
+        generation: u64,
+        folder: FolderName,
+        path: PathBuf,
     },
 }
 
@@ -69,7 +75,19 @@ fn asked_by(
         PluginIntent::Disable(identifier) if previous.is_enabled(identifier) => {
             vec![unload(current, identifier)]
         }
-        PluginIntent::Grant { plugin, .. } | PluginIntent::Revoke { plugin, .. }
+        PluginIntent::ChooseFolder {
+            plugin,
+            folder,
+            path,
+        } if previous.asks_for_folder(plugin, folder) => vec![PluginTask::Choose {
+            identifier: plugin.clone(),
+            generation: current.generation_of(plugin),
+            folder: folder.clone(),
+            path: path.clone(),
+        }],
+        PluginIntent::Grant { plugin, .. }
+        | PluginIntent::Revoke { plugin, .. }
+        | PluginIntent::ForgetFolder { plugin, .. }
             if previous.is_installed(plugin) =>
         {
             vec![unload(current, plugin)]
@@ -91,6 +109,13 @@ fn caused_by(
 ) -> Vec<PluginTask> {
     match report {
         PluginReport::Installed { identifier, .. } if previous.is_installed(identifier) => {
+            vec![unload(current, identifier)]
+        }
+        PluginReport::Chosen {
+            identifier,
+            outcome: Ok(_),
+            ..
+        } if previous.generation_of(identifier) != current.generation_of(identifier) => {
             vec![unload(current, identifier)]
         }
         PluginReport::Answered {

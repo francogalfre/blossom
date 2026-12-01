@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry, Indicator,
-    MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Refusal,
-    Row, clock, files, network, text,
+    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry,
+    FolderPermission, Indicator, MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions,
+    Plugin, PluginManifest, Refusal, Row, clock, files, network, text,
 };
 
 const READ: &str = "read";
@@ -16,6 +16,8 @@ const PANIC: &str = "panic";
 const REREAD: &str = "reread";
 const NOW: &str = "now";
 const HEADERS: &str = "headers";
+const FOLDER: &str = "folder";
+const CHOSEN_NOTES: &str = "@work/notes.txt";
 const ASKED_HEADERS: [&str; 5] = [
     "x-ratelimit-remaining",
     "x-long",
@@ -61,7 +63,7 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, LIST, FETCH, PANIC, REREAD, NOW, HEADERS]
+                commands: [READ, LIST, FETCH, PANIC, REREAD, NOW, HEADERS, FOLDER]
                     .into_iter()
                     .map(|identifier| Command {
                         command_identifier: identifier.to_owned(),
@@ -76,6 +78,10 @@ impl Plugin for Probe {
                 }),
                 files: Some(FilesPermission {
                     paths: vec!["~/granted".to_owned()],
+                    folders: vec![FolderPermission {
+                        name: "work".to_owned(),
+                        title: "Work".to_owned(),
+                    }],
                 }),
             },
         }
@@ -104,6 +110,7 @@ impl Plugin for Probe {
             REREAD => vec![row(BULKY, reread())],
             NOW => vec![row(NOW, told())],
             HEADERS => answered_headers(),
+            FOLDER => vec![row(FOLDER, files::read_text(CHOSEN_NOTES))],
             _ => Vec::new(),
         };
         Some(Panel {

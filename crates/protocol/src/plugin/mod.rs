@@ -4,6 +4,7 @@ mod chip;
 mod command;
 mod contributions;
 mod files;
+mod folder;
 mod host;
 mod indicator;
 mod invocation;
@@ -26,6 +27,7 @@ pub use chip::Chip;
 pub use command::Command;
 pub use contributions::Contributions;
 pub use files::FilesPermission;
+pub use folder::FolderPermission;
 pub use host::{
     EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, HostReply,
     Moment, NetworkRequest, NetworkResponse, Refusal,

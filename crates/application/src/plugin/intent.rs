@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::{Capability, CommandIdentifier, PluginIdentifier};
+use super::{Capability, CommandIdentifier, FolderName, PluginIdentifier};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginIntent {
@@ -20,6 +20,15 @@ pub enum PluginIntent {
     Revoke {
         plugin: PluginIdentifier,
         capability: Capability,
+    },
+    ChooseFolder {
+        plugin: PluginIdentifier,
+        folder: FolderName,
+        path: PathBuf,
+    },
+    ForgetFolder {
+        plugin: PluginIdentifier,
+        folder: FolderName,
     },
     ClosePanel,
 }

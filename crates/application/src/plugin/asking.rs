@@ -996,6 +996,7 @@ fn description(contributions: Contributions) -> PluginDescription {
         logo: None,
         contributions,
         asks: Access::default(),
+        folders: Vec::new(),
     }
 }
 

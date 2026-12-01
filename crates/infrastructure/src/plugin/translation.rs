@@ -1,8 +1,8 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use blossom_application::plugin::{
-    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Indicator, Panel,
-    PluginDescription, PluginFailure, Row,
+    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Folder, FolderName,
+    Indicator, Panel, PluginDescription, PluginFailure, Row,
 };
 use blossom_protocol::plugin::{
     self, CONTRACT_VERSION, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
@@ -12,8 +12,8 @@ use serde::de::DeserializeOwned;
 
 use super::files::is_under_home;
 use super::text::{
-    MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_host_name, is_plain_line,
-    is_plain_text,
+    MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_folder_name, is_host_name,
+    is_plain_line, is_plain_text,
 };
 use crate::logo::drawable;
 
@@ -175,8 +175,36 @@ fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, Strin
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
         contributions: contributions(manifest.contributions)?,
+        folders: folders(
+            manifest
+                .permissions
+                .files
+                .as_ref()
+                .map_or_else(Vec::new, |files| files.folders.clone()),
+        )?,
         asks: asks(manifest.permissions)?,
     })
+}
+
+fn folders(asked: Vec<plugin::FolderPermission>) -> Result<Vec<Folder>, String> {
+    let mut folders: Vec<Folder> = Vec::new();
+    for folder in counted(asked, "folders", 0)? {
+        if !is_folder_name(&folder.name) {
+            return Err(format!(
+                "it names a folder `{}`, which is not a lowercase letter and then lowercase letters, digits and hyphens, 32 at most",
+                flattened(&folder.name, MAXIMUM_TEXT_LENGTH)
+            ));
+        }
+        let name = FolderName(folder.name);
+        if folders.iter().any(|known| known.name == name) {
+            return Err(format!("it names the folder `{}` twice", name.0));
+        }
+        folders.push(Folder {
+            name,
+            title: line(folder.title, "title of a folder")?,
+        });
+    }
+    Ok(folders)
 }
 
 fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
@@ -201,6 +229,7 @@ fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
     Ok(Access {
         hosts: scope(hosts, "hosts")?,
         paths: scope(paths, "paths")?,
+        folders: BTreeMap::new(),
     })
 }
 
@@ -271,6 +300,7 @@ mod tests {
                     has_panel: true,
                 },
                 asks: Access::default(),
+                folders: Vec::new(),
             })
         );
     }
@@ -298,8 +328,51 @@ mod tests {
                     "~/Library/Application Support/Weather/place.json".to_owned()
                 ]
                 .into(),
+                folders: Default::default(),
             }
         );
+    }
+
+    #[test]
+    fn a_manifest_names_the_folders_it_needs_the_user_to_choose() {
+        let description = described(
+            r#"{
+                "contractVersion": 1,
+                "displayName": "Branch",
+                "permissions": {
+                    "files": { "folders": [{ "name": "repository", "title": "Repository" }] }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            description.folders,
+            [Folder {
+                name: FolderName("repository".to_owned()),
+                title: "Repository".to_owned(),
+            }]
+        );
+        assert_eq!(description.asks, Access::default());
+
+        for folders in [
+            r#"[{"name":"Repository","title":"Repository"}]"#,
+            r#"[{"name":"../up","title":"Up"}]"#,
+            r#"[{"name":"","title":"Nothing"}]"#,
+            r#"[{"name":"9lives","title":"Digit"}]"#,
+            r#"[{"name":"a.b","title":"Dot"}]"#,
+            r#"[{"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Long"}]"#,
+            r#"[{"name":"twice","title":"One"},{"name":"twice","title":"Two"}]"#,
+            r#"[{"name":"hidden","title":"Hid\u202eden"}]"#,
+        ] {
+            let manifest = format!(
+                r#"{{"contractVersion":1,"displayName":"Branch","permissions":{{"files":{{"folders":{folders}}}}}}}"#
+            );
+            assert!(
+                matches!(described(&manifest), Err(PluginFailure::Invalid(_))),
+                "{folders}"
+            );
+        }
     }
 
     #[test]

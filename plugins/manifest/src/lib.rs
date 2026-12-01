@@ -36,6 +36,7 @@ impl Plugin for Manifest {
                 network: None,
                 files: Some(FilesPermission {
                     paths: KINDS.iter().map(|kind| kind.path.to_owned()).collect(),
+                    folders: Vec::new(),
                 }),
             },
         }

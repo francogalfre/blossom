@@ -212,8 +212,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **The four plugins.** Each has "Build, test and install" in its README under `plugins/`. Build each with `cargo build --package blossom-<name> --target wasm32-unknown-unknown --release` and add `target/wasm32-unknown-unknown/release/blossom_<name>.wasm` with "Add plugin" in the Plugins pane.
 
 1. **Status**. Before turning on its network, open peek: the chip says "Needs the network". Turn on its network, pick Refresh from the command bar and open peek again: the chip says "All operational" or what is wrong, and "Open its panel" shows the three rows.
-2. **Branch**. `mkdir -p ~/.config/blossom && ln -s <a repository> ~/.config/blossom/branch`. Open peek: "Not granted". Turn on its files and open peek again: the branch, since a grant asks again. `git switch` to another branch and look again a minute later.
-3. **Todos**. `ln -s <a project> ~/.config/blossom/todos`, turn on its files and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
+2. **Branch**. Open peek: "Choose a repository". In the Plugins pane, under Branch, press "Choose…": the panel of the system opens on the home folder over the settings window. Pick a repository: the path shows under "Repository" as `~/…`, and peek shows its branch when it opens again, since a choice asks again. `git switch` to another branch and look again a minute later.
+3. **Todos**. Choose a project under Todos and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
 4. **Usage**, not checked against real logs. Open peek: "Not granted". Turn on its files and open peek again: "Usage" and the total of today. Open its panel: your projects and today's date. Compare with the row of today in `bunx ccusage daily`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
 
 **The plugins after them.** Each has "Trying it by hand" in its README under `plugins/`, and builds and installs like the four above.
@@ -223,7 +223,9 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 - **News.** Turn on its network and pick Refresh three times: the five headlines of `news.ycombinator.com` with their points; the chip shows the top one, cut.
 - **Outdated.** `ln -s <a project with a package.json> ~/.config/blossom/outdated`. Turn on its files: "7 direct, needs the network" or its own count. Turn on its network and pick Check again, three names a look: the dependencies a major version behind, which `bun outdated` in the project should agree with. Settings names one file and one host and says it could send what it reads.
 
-Remove the links under `~/.config/blossom` afterwards.
+**Choosing a folder.** With Branch added: press "Choose…" with the pointer and again with `Tab` and `space`, and check that VoiceOver reads "Choose the folder Repository for Branch" and its hint. Pick the home folder itself: the pane says to choose a folder inside it, not the home folder, and the path kept does not change. Pick a folder outside the home folder, such as `/Applications`: the pane says to choose one inside it. Make a link in the home folder to a repository elsewhere on the disk and pick the link: it is refused as outside; make one to a repository inside the home folder and pick it: the path shown is where it leads. Press "Forget": "No folder chosen", the chip says "Choose a repository" when peek opens again, and `grants.folders` of the configuration file is empty. Remove the plugin: its entry leaves the configuration file.
+
+Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
 ### 12. Login item and opening again
 

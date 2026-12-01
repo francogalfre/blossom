@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use blossom_application::plugin::{self, CommandIdentifier, PluginIdentifier};
+use blossom_application::plugin::{self, CommandIdentifier, FolderName, PluginIdentifier};
 
 use super::capability::PluginCapability;
 
@@ -33,6 +33,15 @@ pub enum PluginIntent {
     Revoke {
         plugin_identifier: String,
         capability: PluginCapability,
+    },
+    ChooseFolder {
+        plugin_identifier: String,
+        folder: String,
+        path: String,
+    },
+    ForgetFolder {
+        plugin_identifier: String,
+        folder: String,
     },
 }
 
@@ -73,6 +82,22 @@ impl From<PluginIntent> for plugin::PluginIntent {
             } => Self::Revoke {
                 plugin: PluginIdentifier(plugin_identifier),
                 capability: capability.into(),
+            },
+            PluginIntent::ChooseFolder {
+                plugin_identifier,
+                folder,
+                path,
+            } => Self::ChooseFolder {
+                plugin: PluginIdentifier(plugin_identifier),
+                folder: FolderName(folder),
+                path: PathBuf::from(path),
+            },
+            PluginIntent::ForgetFolder {
+                plugin_identifier,
+                folder,
+            } => Self::ForgetFolder {
+                plugin: PluginIdentifier(plugin_identifier),
+                folder: FolderName(folder),
             },
         }
     }

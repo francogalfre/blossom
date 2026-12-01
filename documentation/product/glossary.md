@@ -110,6 +110,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Capability** | Something a plugin may reach once granted: the network or files. |
 | **Scope** | The hosts or the paths of one capability: what a manifest asks for, what the user granted, or what a plugin has, which is both. |
 | **Moment** | What `now` tells a plugin: the seconds since 1970 in UTC and the offset of the local time. It needs no permission. |
+| **Chosen folder** | A folder a plugin names in its manifest and the user picks in settings. Picking it is its grant; the plugin reads inside it by its name and never learns where it is. |
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |

@@ -198,15 +198,27 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 | Capability | The manifest asks with | The SDK calls |
 |---|---|---|
 | Network | `hosts`, the exact names of the hosts | `network::get(url, headers)`, `network::get_answering(url, headers, names)` |
-| Files | `paths` under the home folder, written `~/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
+| Files | `paths` under the home folder, written `~/…`, and `folders` the user chooses, read as `@name/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
 What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body, nothing more: a plugin does not see the headers, so it cannot read how many requests a service has left, and a redirect is a status of its own, never followed.
 
-A plugin cannot choose a folder. One that should look at a folder the user picks asks for a fixed path, and the user puts a link there, as `plugins/branch` and `plugins/todos` do with `~/.config/blossom/branch` and `~/.config/blossom/todos`; the host follows the link and keeps the plugin inside where it leads.
+**A folder the user chooses.** A plugin that should look at a folder of the user's choice names it in `folders`, next to `paths`, and reads inside it by that name, `@repository/.git/HEAD`. `plugins/branch` asks:
+
+```rust
+files: Some(FilesPermission {
+    paths: Vec::new(),
+    folders: vec![FolderPermission {
+        name: "repository".to_owned(),
+        title: "Repository".to_owned(),
+    }],
+}),
+```
+
+The Plugins pane shows "Choose…" next to the title, and the folder the user picks there is the grant: until then `files::read_text("@repository/.git/HEAD")` answers `NotGranted`, so say what is missing, as branch does with "Choose a repository". The host keeps the plugin inside the folder, follows no `..`, refuses a link that leads out of it, and never tells the plugin where the folder is. A folder grants every file in it. See [decisions/folders.md](decisions/folders.md).
 
 **The time** needs no permission: `blossom_plugin::clock::now()` answers with the seconds since 1970 in UTC and `offset_seconds`, the offset of the local time of the Mac, so a plugin can say "today" or "2 days ago" in the user's time; `plugins/usage` counts the tokens of the local day this way. It is whole seconds and nothing finer, see [decisions/clock.md](decisions/clock.md).
 
-When the plugin knows which files of that folder it reads, ask for those files and not for the folder: the grant then shows exactly what it may read, and nothing else of the folder, a `.env` neither, is within it. `plugins/manifest`, the second example of this guide, asks for three files under the link:
+When the plugin knows which files of that folder it reads, ask for those files and not for the folder: the grant then shows exactly what it may read, and nothing else of the folder, a `.env` neither, is within it. `plugins/manifest`, the second example of this guide, asks for three files under a fixed path where the user puts a link, `~/.config/blossom/manifest`, rather than for a folder the user chooses, which would grant the whole project:
 
 ```rust
 const KINDS: [Kind; 3] = [
@@ -284,7 +296,7 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
 - `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size, and keeps of the `headers` of a recorded response only those the request named, as it does with a real one; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
-- `Access` is the scope the test grants: `Access::default()` grants nothing.
+- `Access` is the scope the test grants: `Access::default()` grants nothing, and `folders` maps a name to the folder the test chose, `~/…` under its home folder.
 - `ask` answers with the types the core reads, not those of the SDK: a block is `Block::Rows(rows)`, `Block::Chips(labels)`, `Block::Code(text)` or `Block::Buttons(buttons)`, and a command is `Question::Command(CommandIdentifier(…))`.
 - `network.asked()` lists, in order, every address the plugin asked for that passed the checks of the host: assert on it to show what a plugin sends, and that it sends nothing without its grant.
 - Each `LoadedPlugin::start` compiles the module in a test build of the host, a few seconds each, and starts run one at a time; a test that loads ten homes takes a minute.
@@ -314,8 +326,8 @@ A module that cannot be added stays under the list with why, one of the failures
 | Plugin | Asks for | Shows |
 |---|---|---|
 | [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work |
-| [`plugins/branch`](../plugins/branch/README.md) | Files, one linked repository | Its branch, from `.git/HEAD` |
-| [`plugins/todos`](../plugins/todos/README.md) | Files, one linked folder | Its `TODO` and `FIXME` marks |
+| [`plugins/branch`](../plugins/branch/README.md) | Files, one repository the user chooses | Its branch, from `.git/HEAD` |
+| [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
 | [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
 | [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of Claude Code, Codex and Gemini CLI |

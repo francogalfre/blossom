@@ -4,6 +4,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use blossom_application::plugin::{Access, FolderName, FolderRefusal};
 use blossom_protocol::plugin::{
     EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, Refusal,
 };
@@ -12,6 +13,7 @@ const MAXIMUM_FILE_SIZE: u64 = 1024 * 1024;
 const MAXIMUM_ENTRY_COUNT: usize = 4096;
 const LONGEST_CUT_CHARACTER: usize = 3;
 const HOME_PREFIX: &str = "~/";
+const FOLDER_PREFIX: char = '@';
 
 pub(super) fn is_under_home(path: &str) -> bool {
     relative_to_home(path).is_some()
@@ -19,10 +21,10 @@ pub(super) fn is_under_home(path: &str) -> bool {
 
 pub(super) fn read(
     request: &FileRequest,
-    paths: &BTreeSet<String>,
+    access: &Access,
     home: Option<&Path>,
 ) -> Result<FileContent, Refusal> {
-    let file = granted(&request.path, paths, home)?;
+    let file = granted(&request.path, access, home)?;
     let metadata = fs::metadata(&file).map_err(|_| Refusal::Failed)?;
     if !metadata.is_file() {
         return Err(Refusal::Failed);
@@ -35,10 +37,10 @@ pub(super) fn read(
 
 pub(super) fn list(
     request: &FolderRequest,
-    paths: &BTreeSet<String>,
+    access: &Access,
     home: Option<&Path>,
 ) -> Result<FolderContent, Refusal> {
-    let folder = granted(&request.path, paths, home)?;
+    let folder = granted(&request.path, access, home)?;
     if !fs::metadata(&folder).is_ok_and(|metadata| metadata.is_dir()) {
         return Err(Refusal::Failed);
     }
@@ -59,7 +61,47 @@ pub(super) fn list(
     Ok(FolderContent { entries })
 }
 
-fn granted(path: &str, paths: &BTreeSet<String>, home: Option<&Path>) -> Result<PathBuf, Refusal> {
+pub(super) fn chosen(picked: &Path, home: Option<&Path>) -> Result<String, FolderRefusal> {
+    let home = home
+        .and_then(|home| fs::canonicalize(home).ok())
+        .ok_or(FolderRefusal::NotAFolder)?;
+    let resolved = fs::canonicalize(picked).map_err(|_| FolderRefusal::NotAFolder)?;
+    if !fs::metadata(&resolved).is_ok_and(|metadata| metadata.is_dir()) {
+        return Err(FolderRefusal::NotAFolder);
+    }
+    if resolved == home {
+        return Err(FolderRefusal::WholeHome);
+    }
+    let relative = resolved
+        .strip_prefix(&home)
+        .map_err(|_| FolderRefusal::OutsideHome)?
+        .to_str()
+        .ok_or(FolderRefusal::NotAFolder)?;
+    let path = format!("{HOME_PREFIX}{relative}");
+    if is_under_home(&path) {
+        Ok(path)
+    } else {
+        Err(FolderRefusal::NotAFolder)
+    }
+}
+
+fn granted(path: &str, access: &Access, home: Option<&Path>) -> Result<PathBuf, Refusal> {
+    let Some(named) = path.strip_prefix(FOLDER_PREFIX) else {
+        return inside(path, &access.paths, home);
+    };
+    let (name, rest) = named.split_once('/').unwrap_or((named, ""));
+    let folder = access
+        .folders
+        .get(&FolderName(name.to_owned()))
+        .ok_or(Refusal::NotGranted)?;
+    let within = match rest {
+        "" => folder.clone(),
+        rest => format!("{folder}/{rest}"),
+    };
+    inside(&within, &BTreeSet::from([folder.clone()]), home)
+}
+
+fn inside(path: &str, paths: &BTreeSet<String>, home: Option<&Path>) -> Result<PathBuf, Refusal> {
     let home = home.ok_or(Refusal::Failed)?;
     let requested = home.join(relative_to_home(path).ok_or(Refusal::NotAllowed)?);
     let granted: Vec<PathBuf> = paths

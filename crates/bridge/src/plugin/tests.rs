@@ -5,11 +5,14 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use blossom_application::plugin::{self, Capability, CommandIdentifier, PluginIdentifier};
+use blossom_application::plugin::{
+    self, Capability, CommandIdentifier, FolderName, PluginIdentifier,
+};
 use blossom_application::{intent, signal};
 
 use super::capability::PluginCapability;
 use super::failure::PluginFailure;
+use super::folder::refusal::PluginFolderRefusal;
 use super::panel::block::PluginBlock;
 use super::panel::content::PluginPanelContent;
 use super::status::PluginStatus;
@@ -53,6 +56,28 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
                 plugin_identifier: "tally".to_owned(),
             },
             plugin::PluginIntent::Remove(named("tally")),
+        ),
+        (
+            PluginIntent::ChooseFolder {
+                plugin_identifier: "branch".to_owned(),
+                folder: "repository".to_owned(),
+                path: "/Users/someone/code/blossom".to_owned(),
+            },
+            plugin::PluginIntent::ChooseFolder {
+                plugin: named("branch"),
+                folder: FolderName("repository".to_owned()),
+                path: PathBuf::from("/Users/someone/code/blossom"),
+            },
+        ),
+        (
+            PluginIntent::ForgetFolder {
+                plugin_identifier: "branch".to_owned(),
+                folder: "repository".to_owned(),
+            },
+            plugin::PluginIntent::ForgetFolder {
+                plugin: named("branch"),
+                folder: FolderName("repository".to_owned()),
+            },
         ),
         (
             PluginIntent::RunCommand {
@@ -227,6 +252,39 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     }));
     snapshots.until(|snapshot| permissions(snapshot)[0].2.is_empty());
     assert!(!stored(&configuration).contains("127.0.0.1"));
+
+    let folders = &named(&listed, "probe").unwrap().folders;
+    assert_eq!(
+        folders
+            .iter()
+            .map(|folder| (
+                folder.name.as_str(),
+                folder.title.as_str(),
+                folder.chosen.clone()
+            ))
+            .collect::<Vec<_>>(),
+        [("work", "Work", None)]
+    );
+    core.send(manage(PluginIntent::ChooseFolder {
+        plugin_identifier: "probe".to_owned(),
+        folder: "work".to_owned(),
+        path: temporary.0.display().to_string(),
+    }));
+    let refused = snapshots.until(|snapshot| snapshot.plugin_refused_folder.is_some());
+    let refused_folder = refused.plugin_refused_folder.as_ref().unwrap();
+    assert_eq!(
+        (
+            refused_folder.plugin_identifier.as_str(),
+            refused_folder.folder.as_str()
+        ),
+        ("probe", "work")
+    );
+    assert!(matches!(
+        refused_folder.refusal,
+        PluginFolderRefusal::OutsideHome | PluginFolderRefusal::NotAFolder
+    ));
+    assert_eq!(named(&refused, "probe").unwrap().folders[0].chosen, None);
+    assert!(!stored(&configuration).contains("folders\": [{"));
 }
 
 #[test]

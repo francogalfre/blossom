@@ -405,6 +405,7 @@ fn description(display_name: &str) -> PluginDescription {
         logo: None,
         contributions: Contributions::default(),
         asks: Access::default(),
+        folders: Vec::new(),
     }
 }
 

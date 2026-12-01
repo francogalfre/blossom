@@ -496,6 +496,7 @@ fn both() -> Access {
     Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::from([PATH.to_owned()]),
+        folders: Default::default(),
     }
 }
 
@@ -503,6 +504,7 @@ fn files_only() -> Access {
     Access {
         hosts: BTreeSet::new(),
         paths: BTreeSet::from([PATH.to_owned()]),
+        folders: Default::default(),
     }
 }
 
@@ -510,6 +512,7 @@ fn network_only() -> Access {
     Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::new(),
+        folders: Default::default(),
     }
 }
 

@@ -4,10 +4,14 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
-use blossom_application::plugin::{Access, PluginFailure, PluginIdentifier, PluginTask, Question};
+use blossom_application::event::Event;
+use blossom_application::plugin::{
+    Access, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Question,
+};
 use blossom_application::ports::{EventSink, PluginHost};
 
 use super::clock::Clock;
+use super::files;
 use super::folder::PluginFolder;
 use super::internet::Internet;
 use super::loader;
@@ -127,6 +131,26 @@ impl PluginHost for ExtismPluginHost {
                 question,
                 access,
             } => self.ask(identifier, generation, question, access),
+            PluginTask::Choose {
+                identifier,
+                generation,
+                folder,
+                path,
+            } => {
+                let sink = lock(&self.sink).clone();
+                let home = self.surroundings.home.clone();
+                if let Some(sink) = sink {
+                    thread::spawn(move || {
+                        let outcome = files::chosen(&path, home.as_deref());
+                        sink(vec![Event::PluginReported(PluginReport::Chosen {
+                            identifier,
+                            generation,
+                            folder,
+                            outcome,
+                        })]);
+                    });
+                }
+            }
         }
     }
 }

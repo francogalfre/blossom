@@ -3,6 +3,7 @@ mod command;
 mod contributions;
 mod description;
 mod failure;
+mod folder;
 mod indicator;
 mod intent;
 mod panel;
@@ -16,6 +17,8 @@ mod tests;
 
 use blossom_application::plugin::{InstalledPlugin, PluginRegistry};
 use failure::PluginFailure;
+use folder::PluginFolder;
+pub use folder::PluginRefusedFolder;
 use indicator::PluginIndicator;
 pub use intent::PluginIntent;
 pub use panel::PluginPanel;
@@ -32,6 +35,8 @@ pub struct Plugin {
     pub indicator: Option<PluginIndicator>,
     pub unavailability: Option<PluginFailure>,
     pub permissions: Vec<PluginPermission>,
+    #[uniffi(default = [])]
+    pub folders: Vec<PluginFolder>,
 }
 
 impl Plugin {
@@ -53,6 +58,12 @@ impl Plugin {
             permissions: plugin.asks().map_or_else(Vec::new, |asks| {
                 PluginPermission::all(asks, &registry.access(&plugin.identifier))
             }),
+            folders: registry.description(&plugin.identifier).map_or_else(
+                Vec::new,
+                |description| {
+                    PluginFolder::all(&description.folders, &registry.access(&plugin.identifier))
+                },
+            ),
         }
     }
 }

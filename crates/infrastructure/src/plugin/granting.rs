@@ -1,13 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::plugin::{
-    Access, Answer, Block, CommandIdentifier, Indicator, PluginFailure, PluginReport, PluginTask,
-    Question, TIME_LIMIT,
+    Access, Answer, Block, CommandIdentifier, FolderName, FolderRefusal, Indicator, PluginFailure,
+    PluginReport, PluginTask, Question, TIME_LIMIT,
 };
 use blossom_application::ports::PluginHost;
 use blossom_protocol::plugin::{
@@ -33,6 +33,7 @@ fn the_probe_asks_for_one_host_and_one_folder() {
         Access {
             hosts: scope([LOCAL_HOST]),
             paths: scope(["~/granted"]),
+            folders: Default::default(),
         }
     );
 }
@@ -125,6 +126,7 @@ fn a_plugin_reads_the_folder_it_was_granted_and_nothing_outside_it() {
     let access = Access {
         hosts: BTreeSet::new(),
         paths: scope(["~/granted"]),
+        folders: Default::default(),
     };
 
     let read = probing.run("read", &access);
@@ -168,6 +170,7 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
     let access = Access {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
+        folders: Default::default(),
     };
 
     let fetched = probing.run("fetch", &access);
@@ -186,6 +189,7 @@ fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
     let access = Access {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
+        folders: Default::default(),
     };
 
     let answered = probing.run("headers", &access);
@@ -212,6 +216,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
     let access = Access {
         hosts: BTreeSet::new(),
         paths: scope(["~/granted"]),
+        folders: Default::default(),
     };
 
     let answered =
@@ -236,6 +241,7 @@ fn a_revoked_grant_is_gone_on_the_next_call() {
     let granted = Access {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
+        folders: Default::default(),
     };
 
     assert_eq!(probing.run("fetch", &granted)["granted"], "ok: 200 sunny");
@@ -309,6 +315,7 @@ fn a_request_to_a_server_that_never_answers_ends_in_time_for_the_plugin_to_answe
     let access = Access {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
+        folders: Default::default(),
     };
     assert!(probing.ask(Question::Indicator, &access).is_ok());
     let asked = Instant::now();
@@ -410,7 +417,7 @@ fn a_file_is_read_only_inside_what_was_granted() {
             path: path.to_owned(),
             from: None,
         };
-        files::read(&request, &granted, Some(&home)).map(|content| content.text)
+        files::read(&request, &within(&granted), Some(&home)).map(|content| content.text)
     };
 
     assert_eq!(
@@ -457,7 +464,7 @@ fn a_window_of_a_file_of_any_size_is_read_in_whole_characters() {
             path: path.to_owned(),
             from: Some(from),
         };
-        files::read(&request, &granted, Some(&home)).map(|content| content.text)
+        files::read(&request, &within(&granted), Some(&home)).map(|content| content.text)
     };
 
     let first = window("~/granted/accented.txt", 0).unwrap();
@@ -496,16 +503,134 @@ fn nothing_is_read_without_a_home_or_a_grant() {
     };
 
     assert_eq!(
-        files::read(&request, &scope(["~/granted"]), None),
+        files::read(&request, &within(&scope(["~/granted"])), None),
         Err(Refusal::Failed)
     );
     assert_eq!(
-        files::read(&request, &BTreeSet::new(), Some(&home)),
+        files::read(&request, &Access::default(), Some(&home)),
         Err(Refusal::NotAllowed)
     );
     assert_eq!(
-        files::read(&request, &scope(["/", "~", "~/..", "granted"]), Some(&home)),
+        files::read(
+            &request,
+            &within(&scope(["/", "~", "~/..", "granted"])),
+            Some(&home)
+        ),
         Err(Refusal::NotAllowed)
+    );
+}
+
+#[test]
+fn a_folder_the_user_chose_is_read_by_its_name_and_nothing_around_it() {
+    let temporary = TemporaryFolder::new("grant-chosen");
+    let home = furnished(temporary.path(), "http://127.0.0.1:9/");
+    let chosen = Access {
+        folders: BTreeMap::from([(FolderName("work".to_owned()), "~/granted".to_owned())]),
+        ..Access::default()
+    };
+    let read = |path: &str, access: &Access| {
+        let request = FileRequest {
+            path: path.to_owned(),
+            from: None,
+        };
+        files::read(&request, access, Some(&home)).map(|content| content.text)
+    };
+    let list = |path: &str| {
+        let request = FolderRequest {
+            path: path.to_owned(),
+        };
+        files::list(&request, &chosen, Some(&home)).map(|content| content.entries.len())
+    };
+
+    assert_eq!(
+        read("@work/endpoint.txt", &chosen).as_deref(),
+        Ok("http://127.0.0.1:9/")
+    );
+    assert_eq!(
+        read("@work/nested/deep.txt", &chosen).as_deref(),
+        Ok("deep")
+    );
+    assert!(list("@work").is_ok_and(|count| count > 0));
+    assert!(list("@work/").is_ok_and(|count| count > 0));
+    assert_eq!(
+        read("@work/endpoint.txt", &Access::default()),
+        Err(Refusal::NotGranted)
+    );
+    assert_eq!(
+        read("@other/endpoint.txt", &chosen),
+        Err(Refusal::NotGranted)
+    );
+    assert_eq!(
+        read("@Work/endpoint.txt", &chosen),
+        Err(Refusal::NotGranted)
+    );
+    for outside in [
+        "@work/../secret.txt",
+        "@work/nested/../../secret.txt",
+        "@work/link.txt",
+        "@work/linked/secret.txt",
+        "@work/large.txt",
+        "~/granted/endpoint.txt",
+        "~/secret.txt",
+    ] {
+        assert_ne!(
+            read(outside, &chosen).ok(),
+            Some("secret".to_owned()),
+            "{outside}"
+        );
+    }
+    assert_eq!(
+        read("@work/../secret.txt", &chosen),
+        Err(Refusal::NotAllowed)
+    );
+    assert_eq!(read("@work/link.txt", &chosen), Err(Refusal::NotAllowed));
+    assert_eq!(
+        read("@work/linked/secret.txt", &chosen),
+        Err(Refusal::NotAllowed)
+    );
+    assert_eq!(
+        read("~/granted/endpoint.txt", &chosen),
+        Err(Refusal::NotAllowed)
+    );
+    assert_eq!(read("@work/large.txt", &chosen), Err(Refusal::TooLarge));
+}
+
+#[test]
+fn a_folder_is_chosen_only_under_the_home_folder_and_kept_where_it_leads() {
+    let temporary = TemporaryFolder::new("grant-choosing");
+    let home = furnished(temporary.path(), "http://127.0.0.1:9/");
+    std::os::unix::fs::symlink(home.join("granted/nested"), home.join("shortcut")).unwrap();
+    std::os::unix::fs::symlink(temporary.path().join("elsewhere"), home.join("away")).unwrap();
+    let chosen = |path: PathBuf| files::chosen(&path, Some(&home));
+
+    assert_eq!(chosen(home.join("granted")), Ok("~/granted".to_owned()));
+    assert_eq!(
+        chosen(home.join("granted/nested")),
+        Ok("~/granted/nested".to_owned())
+    );
+    assert_eq!(
+        chosen(home.join("shortcut")),
+        Ok("~/granted/nested".to_owned())
+    );
+    assert_eq!(
+        chosen(home.join("granted/..")),
+        Err(FolderRefusal::WholeHome)
+    );
+    assert_eq!(chosen(home.clone()), Err(FolderRefusal::WholeHome));
+    assert_eq!(chosen(home.join("away")), Err(FolderRefusal::OutsideHome));
+    assert_eq!(
+        chosen(temporary.path().join("elsewhere")),
+        Err(FolderRefusal::OutsideHome)
+    );
+    assert_eq!(chosen(PathBuf::from("/")), Err(FolderRefusal::OutsideHome));
+    assert_eq!(
+        chosen(home.join("secret.txt")),
+        Err(FolderRefusal::NotAFolder)
+    );
+    assert_eq!(chosen(home.join("missing")), Err(FolderRefusal::NotAFolder));
+    assert_eq!(
+        files::chosen(&home.join("granted"), None),
+        Err(FolderRefusal::NotAFolder)
     );
 }
 
@@ -524,7 +649,7 @@ fn a_folder_is_listed_only_inside_what_was_granted_and_within_its_count() {
         let request = FolderRequest {
             path: path.to_owned(),
         };
-        files::list(&request, &granted, Some(&home)).map(|content| content.entries)
+        files::list(&request, &within(&granted), Some(&home)).map(|content| content.entries)
     };
 
     let nested = list("~/granted/nested").unwrap();
@@ -741,6 +866,13 @@ fn request(url: &str) -> NetworkRequest {
 
 fn command(identifier: &str) -> Question {
     Question::Command(CommandIdentifier(identifier.to_owned()))
+}
+
+fn within(paths: &BTreeSet<String>) -> Access {
+    Access {
+        paths: paths.clone(),
+        ..Access::default()
+    }
 }
 
 fn scope<const COUNT: usize>(entries: [&str; COUNT]) -> BTreeSet<String> {

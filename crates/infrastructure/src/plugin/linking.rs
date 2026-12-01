@@ -26,14 +26,13 @@ struct Fetching {
 }
 
 struct Reach {
-    paths: BTreeSet<String>,
+    access: Access,
     home: Option<PathBuf>,
 }
 
 pub(super) type CallTime = Arc<Mutex<Result<Moment, Refusal>>>;
 
-type Visit<Request, Answer> =
-    fn(&Request, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
+type Visit<Request, Answer> = fn(&Request, &Access, Option<&Path>) -> Result<Answer, Refusal>;
 
 pub(super) fn functions(
     access: &Access,
@@ -49,10 +48,10 @@ pub(super) fn functions(
         })
     };
     let reach = || Reach {
-        paths: access.paths.clone(),
+        access: access.clone(),
         home: surroundings.home.clone(),
     };
-    let (read, list) = if access.paths.is_empty() {
+    let (read, list) = if access.paths.is_empty() && access.folders.is_empty() {
         (
             refusing::<FileContent>(READ_FUNCTION),
             refusing::<FolderContent>(LIST_FUNCTION),
@@ -133,7 +132,7 @@ fn visiting<Request: DeserializeOwned + 'static, Answer: Serialize + 'static>(
             let Json(request): Json<Request> = plugin.memory_get_val(&inputs[0])?;
             let reach = reach.get()?;
             let reach = reach.lock().map_err(|_| Error::msg("the paths are gone"))?;
-            let visited = visit(&request, &reach.paths, reach.home.as_deref());
+            let visited = visit(&request, &reach.access, reach.home.as_deref());
             reply(plugin, outputs, &settled(visited))
         },
     )

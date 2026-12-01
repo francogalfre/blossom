@@ -175,10 +175,39 @@ fn a_manifest_asks_for_the_hosts_and_the_paths_it_wants() {
             }),
             files: Some(FilesPermission {
                 paths: vec!["~/.config/weather/place.json".to_owned()],
+                folders: Vec::new(),
             }),
         }
     );
     assert_eq!(serde_json::to_value(manifest).unwrap(), wire);
+}
+
+#[test]
+fn a_manifest_may_name_folders_the_user_chooses_and_leave_out_its_paths() {
+    let wire = json!({
+        "contractVersion": 1,
+        "displayName": "Branch",
+        "permissions": {
+            "files": { "folders": [{ "name": "repository", "title": "Repository" }] }
+        }
+    });
+
+    let manifest: PluginManifest = serde_json::from_value(wire).unwrap();
+
+    assert_eq!(
+        manifest.permissions.files,
+        Some(FilesPermission {
+            paths: Vec::new(),
+            folders: vec![FolderPermission {
+                name: "repository".to_owned(),
+                title: "Repository".to_owned(),
+            }],
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(&manifest).unwrap()["permissions"]["files"]["paths"],
+        json!([])
+    );
 }
 
 #[test]
