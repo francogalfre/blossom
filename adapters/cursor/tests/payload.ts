@@ -28,7 +28,7 @@ test("a field that is not a string, or is empty, is no field", () => {
   });
 });
 
-test("a body without a session or an event name is no event", () => {
+test("a body without a session or an event name is not an event", () => {
   expect(readHookEvent({ session_id: "first" }, undefined)).toBeUndefined();
   expect(readHookEvent({ hook_event_name: "stop" }, undefined)).toBeUndefined();
   expect(readHookEvent({ session_id: 1, hook_event_name: "stop" }, undefined)).toBeUndefined();
