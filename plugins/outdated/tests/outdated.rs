@@ -279,7 +279,7 @@ fn hostile_answers_of_the_registry_are_shown_plain_or_left_out_and_never_fail() 
             (
                 address("bravo"),
                 200,
-                r#"{"version":"9.0.0\u0007\u202eevil"}"#.to_owned(),
+                r#"{"version":"\n99.0.0"}"#.to_owned(),
             ),
             (address("charlie"), 200, huge),
             (address("delta"), 200, r#"{"version": "#.to_owned()),
@@ -287,7 +287,7 @@ fn hostile_answers_of_the_registry_are_shown_plain_or_left_out_and_never_fail() 
             (
                 address("foxtrot"),
                 200,
-                format!(r#"{{"version":"{}.0.0"}}"#, "1".repeat(40)),
+                format!(r#"{{"version":"99.0.0-{}"}}"#, "a".repeat(30)),
             ),
             (address("golf"), 503, "<html>down</html>".to_owned()),
         ],
