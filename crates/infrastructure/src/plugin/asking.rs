@@ -79,10 +79,7 @@ fn a_plugin_that_never_answers_is_cut_off_and_holds_nobody_back() {
     ]);
     let (host, reports, _folder) = hosting(
         "hanging",
-        &[
-            ("hanging", hanging.into_bytes()),
-            ("tally", fixture::tally()),
-        ],
+        &[("hanging", hanging), ("tally", fixture::tally())],
     );
     asked(&host, &reports, "tally", Question::Indicator).unwrap();
 
@@ -108,7 +105,7 @@ fn questions_past_what_a_plugin_may_have_waiting_fail_at_once() {
         ("describe", Export::Answering(DESCRIBED)),
         ("indicator", Export::Forever),
     ]);
-    let (host, reports, _folder) = hosting("waiting", &[("hanging", hanging.into_bytes())]);
+    let (host, reports, _folder) = hosting("waiting", &[("hanging", hanging)]);
 
     for _ in 0..12 {
         ask(&host, "hanging", Question::Indicator);
@@ -208,7 +205,7 @@ fn a_command_gets_its_identifier_and_may_answer_with_nothing_or_a_panel() {
 #[test]
 fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
     let trapping = fixture::exporting(&[("indicator", Export::Trapping)]);
-    let mut sandbox = Sandbox::open(trapping.into_bytes()).unwrap();
+    let mut sandbox = Sandbox::open(trapping).unwrap();
 
     for question in [Question::Indicator, Question::Panel] {
         let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
@@ -258,7 +255,7 @@ fn asked(
 
 fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, PluginFailure> {
     let module = fixture::exporting(&[(export, Export::Answering(answer))]);
-    Sandbox::open(module.into_bytes())?.ask(question)
+    Sandbox::open(module)?.ask(question)
 }
 
 fn command(identifier: &str) -> Question {

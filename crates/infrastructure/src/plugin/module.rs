@@ -1,16 +1,20 @@
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::Read;
 use std::path::Path;
 
 use blossom_application::plugin::PluginFailure;
 
+use super::text::flattened;
+
 const MAXIMUM_MODULE_SIZE: u64 = 32 * 1024 * 1024;
+const MAXIMUM_DETAIL_LENGTH: usize = 256;
 
 pub(super) fn read(module: &Path) -> Result<Vec<u8>, PluginFailure> {
-    let unreadable = |error: std::io::Error| PluginFailure::Unreadable(error.to_string());
+    let unreadable = |error: std::io::Error| {
+        PluginFailure::Unreadable(flattened(&error.to_string(), MAXIMUM_DETAIL_LENGTH))
+    };
 
-    let file = File::open(module).map_err(unreadable)?;
-    let metadata = file.metadata().map_err(unreadable)?;
+    let metadata = fs::metadata(module).map_err(unreadable)?;
     if !metadata.is_file() {
         return Err(PluginFailure::Unreadable("it is not a file".to_owned()));
     }
@@ -18,7 +22,9 @@ pub(super) fn read(module: &Path) -> Result<Vec<u8>, PluginFailure> {
         return Err(PluginFailure::TooLarge);
     }
     let mut bytes = Vec::new();
-    file.take(MAXIMUM_MODULE_SIZE + 1)
+    File::open(module)
+        .map_err(unreadable)?
+        .take(MAXIMUM_MODULE_SIZE + 1)
         .read_to_end(&mut bytes)
         .map_err(unreadable)?;
     if bytes.len() as u64 > MAXIMUM_MODULE_SIZE {
@@ -51,6 +57,20 @@ mod tests {
         file.set_len(MAXIMUM_MODULE_SIZE + 1).unwrap();
 
         assert_eq!(read(&module), Err(PluginFailure::TooLarge));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_pipe_is_refused_without_waiting_for_someone_to_write_to_it() {
+        let folder = TemporaryFolder::new("module-pipe");
+        let pipe = folder.path().join("pipe.wasm");
+        let made = std::process::Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        assert!(matches!(read(&pipe), Err(PluginFailure::Unreadable(_))));
     }
 
     #[test]

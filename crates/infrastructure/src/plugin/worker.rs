@@ -1,3 +1,4 @@
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread;
@@ -12,6 +13,7 @@ use super::module;
 use super::sandbox::Sandbox;
 
 const WAITING_QUESTIONS: usize = 8;
+const ABANDONED: &str = "the runtime gave up on the module";
 
 pub(super) struct Worker {
     questions: SyncSender<Asked>,
@@ -53,7 +55,11 @@ pub(super) fn answered(
 fn serve(identifier: &PluginIdentifier, module: &Path, waiting: &Receiver<Asked>) {
     let mut sandbox = None;
     for asked in waiting {
-        let outcome = answer(&mut sandbox, module, &asked.question);
+        let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
+            answer(&mut sandbox, module, &asked.question)
+        }));
+        let outcome =
+            attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
         if outcome.is_err() {
             sandbox = None;
         }

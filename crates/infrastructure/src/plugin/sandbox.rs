@@ -2,6 +2,7 @@ use blossom_application::plugin::{Answer, PluginDescription, PluginFailure, Ques
 use blossom_protocol::plugin::CommandInvocation;
 use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
 
+use super::inspection;
 use super::text::flattened;
 use super::translation;
 
@@ -26,6 +27,7 @@ pub(super) struct Sandbox {
 
 impl Sandbox {
     pub(super) fn open(module: Vec<u8>) -> Result<Self, PluginFailure> {
+        inspection::inspect(&module)?;
         let manifest = Manifest::new([Wasm::data(module)])
             .with_memory_max(MAXIMUM_MEMORY_PAGES)
             .with_timeout(TIME_LIMIT);

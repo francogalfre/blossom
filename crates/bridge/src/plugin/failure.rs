@@ -4,6 +4,7 @@ use blossom_application::plugin;
 pub enum PluginFailure {
     Unreadable { detail: String },
     TooLarge,
+    Unsupported { detail: String },
     Exhausted,
     Incompatible { contract_version: u32 },
     Invalid { detail: String },
@@ -15,6 +16,7 @@ impl From<plugin::PluginFailure> for PluginFailure {
         match failure {
             plugin::PluginFailure::Unreadable(detail) => Self::Unreadable { detail },
             plugin::PluginFailure::TooLarge => Self::TooLarge,
+            plugin::PluginFailure::Unsupported(detail) => Self::Unsupported { detail },
             plugin::PluginFailure::Exhausted => Self::Exhausted,
             plugin::PluginFailure::Incompatible(contract_version) => {
                 Self::Incompatible { contract_version }

@@ -1,5 +1,7 @@
 mod folder;
 mod host;
+mod inspection;
+mod loader;
 mod module;
 mod naming;
 mod sandbox;
