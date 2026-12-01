@@ -40,10 +40,12 @@ pub(crate) fn claim(
 
 pub(crate) fn forget_sessions_that_left(state: &mut NotchState) {
     let sessions = &state.sessions;
+    let dismissed_sessions = &state.dismissed_sessions;
     for adapter in &mut state.adapters {
         adapter.session_identifiers.retain(|claimed| {
             sessions
                 .iter()
+                .chain(dismissed_sessions)
                 .any(|session| &session.identifier == claimed)
         });
     }
@@ -157,6 +159,9 @@ fn forget_sessions(state: &mut NotchState, adapter_identifier: &AdapterIdentifie
     let claimed = std::mem::take(&mut adapter.session_identifiers);
     state
         .sessions
+        .retain(|session| !claimed.contains(&session.identifier));
+    state
+        .dismissed_sessions
         .retain(|session| !claimed.contains(&session.identifier));
     state
         .requests

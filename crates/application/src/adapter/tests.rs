@@ -150,6 +150,34 @@ fn the_request_panel_of_a_session_that_leaves_with_its_adapter_closes() {
 }
 
 #[test]
+fn a_dismissed_session_still_belongs_to_its_adapter() {
+    let dismissed = after(
+        running(),
+        [
+            started("first", "aurora"),
+            claimed("1", "first"),
+            updated("first", SessionStatus::Completed),
+            intent(Intent::DismissFinishedSessions),
+        ],
+    );
+    assert!(dismissed.sessions.is_empty());
+
+    let back = reduce(dismissed.clone(), updated("first", SessionStatus::Working));
+    assert_eq!(
+        activities(&back)[0],
+        AdapterActivity::Active { session_count: 1 }
+    );
+    assert!(reduce(back, switch("1", false)).sessions.is_empty());
+
+    let off = after(
+        dismissed,
+        [switch("1", false), updated("first", SessionStatus::Working)],
+    );
+    assert!(off.sessions.is_empty());
+    assert!(off.dismissed_sessions.is_empty());
+}
+
+#[test]
 fn turning_an_adapter_on_starts_it_once() {
     let off = configured();
 
@@ -425,6 +453,15 @@ fn claimed(adapter_identifier: &str, session_identifier: &str) -> Event {
     Event::SessionClaimed {
         adapter_identifier: identifier(adapter_identifier),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
+    }
+}
+
+fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+    Event::SessionUpdated {
+        session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        status,
+        reason: None,
+        at: EpochMilliseconds(0),
     }
 }
 
