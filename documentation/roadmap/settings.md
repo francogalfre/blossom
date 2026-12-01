@@ -52,7 +52,7 @@ The pane was rendered off screen in both themes and compared with the design, it
 - Layers: application, infrastructure, bridge, presentation.
 - The pane lists the configured adapters with their status, turns each on and off, adds one by its command and removes one. An adapter that stops says why: the core must report a failed launch, an incompatible protocol version or an invalid manifest instead of dropping the adapter silently, which closes three of the known gaps in [README.md](README.md).
 - Adapter commands resolve for an app launched from Finder. Built, as [../decisions/commands.md](../decisions/commands.md) says: the question was the owner's and was decided while he was away.
-- The tiles of this pane draw logos. The catalog of logos reaches a view through the environment, and the composition root gives it to the notch only: give it to the settings window too, or a tile whose logo is a name shows initials.
+- The tiles of this pane draw logos. The catalog of logos reaches a view through the environment, and the composition root gives it to the notch and to the settings window, so a tile whose logo is a name shows it in both. Nothing tests that it reaches the pane: without it such a tile shows initials.
 - Done when: turning an adapter off ends its process and removes its sessions; a stopped adapter shows its reason; the list survives a restart.
 
 ### Shortcuts and About

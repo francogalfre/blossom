@@ -106,7 +106,7 @@ final class Composition {
       case .cancelled: settings?.recordingCancelled()
       }
     }
-    settingsWindow.show(SettingsView(model: settings))
+    settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
     openedSettingsWindow = settingsWindow
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
