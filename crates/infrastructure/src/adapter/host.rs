@@ -15,10 +15,10 @@ use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
+use blossom_protocol::elicitation::ElicitationResult;
 use blossom_protocol::envelope::{JsonRpcVersion, Request, Response};
 use blossom_protocol::initialize::InitializeParameters;
 use blossom_protocol::message::{AdapterMessage, HostRequest};
-use blossom_protocol::permission::{PermissionOutcome, PermissionResult};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
@@ -160,18 +160,9 @@ impl AdapterHost for StdioAdapterHost {
         let Some(origin) = lock(&self.origins).take(request_identifier) else {
             return;
         };
-        origin.connection.send(&Response {
-            jsonrpc: JsonRpcVersion::Two,
-            id: origin.wire_identifier,
-            result: PermissionResult {
-                outcome: match outcome {
-                    Outcome::Selected(option_identifier) => PermissionOutcome::Selected {
-                        option_identifier: option_identifier.0.clone(),
-                    },
-                    Outcome::Cancelled => PermissionOutcome::Cancelled,
-                },
-            },
-        });
+        origin
+            .reply
+            .send(&origin.connection, origin.wire_identifier, outcome);
     }
 }
 
@@ -209,9 +200,17 @@ fn forward_events(
         if matches!(message, AdapterMessage::Response(_)) {
             process.receive_introduction();
         }
-        let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
+        let remember =
+            |wire_identifier, reply| lock(origins).remember(connection, wire_identifier, reply);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
-        match translate(adapter_identifier, message, remember, find, now()) {
+        let refuse = |wire_identifier| {
+            connection.send(&Response {
+                jsonrpc: JsonRpcVersion::Two,
+                id: wire_identifier,
+                result: ElicitationResult::Cancel,
+            })
+        };
+        match translate(adapter_identifier, message, remember, find, refuse, now()) {
             Ok(events) => sink(events),
             Err(reason) => return reason,
         }
@@ -245,7 +244,7 @@ fn lock<Value>(mutex: &Mutex<Value>) -> MutexGuard<'_, Value> {
 mod tests {
     use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 
-    use blossom_domain::request::PermissionOptionIdentifier;
+    use blossom_domain::request::OptionIdentifier;
     use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
     use super::*;
@@ -257,6 +256,8 @@ mod tests {
     const SECOND: LaunchNumber = LaunchNumber(2);
 
     const MANIFEST: &str = r#"{"jsonrpc":"2.0","id":0,"result":{"protocolVersion":1,"manifest":{"displayName":"Fake","agents":[]}}}"#;
+
+    const WORKING: &str = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"working"}}}"#;
 
     const COMPLETED: &str = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"completed"}}}"#;
 
@@ -322,6 +323,52 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     const CANCELLATION: &str =
         r#"{"jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":7}}"#;
 
+    const ASKING_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+printf '%s\n' '{"jsonrpc":"2.0","id":9,"method":"elicitation/create","params":{"sessionId":"first","mode":"form","message":"Which database?","requestedSchema":{"type":"object","properties":{"database":{"type":"string","oneOf":[{"const":"postgres","title":"Postgres"},{"const":"sqlite","title":"SQLite"}]}}}}}'
+printf '%s\n' '{"jsonrpc":"2.0","id":10,"method":"elicitation/create","params":{"sessionId":"first","mode":"url","elicitationId":"login","url":"https://example.com","message":"Sign in"}}'
+printf '%s\n' "$3"
+read -r refusal
+read -r answer
+case "$refusal $answer" in
+  *'"id":10,"result":{"action":"cancel"}'*'"id":9,"result":'"$2"*) status=completed ;;
+  *) status=failed ;;
+esac
+printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
+"#;
+
+    #[test]
+    fn a_question_is_answered_with_the_chosen_value_and_one_it_cannot_ask_is_cancelled() {
+        for (outcome, expected_result) in [
+            (
+                Outcome::Selected(OptionIdentifier("sqlite".to_owned())),
+                r#"{"action":"accept","content":{"database":"sqlite"}}"#,
+            ),
+            (Outcome::Cancelled, r#"{"action":"cancel"}"#),
+        ] {
+            let host = host();
+            let events = start(
+                &host,
+                FIRST,
+                &script(ASKING_ADAPTER, &[MANIFEST, expected_result, WORKING]),
+            );
+            assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+            let question = raised_request(&events);
+            assert!(matches!(
+                events.recv_timeout(PATIENCE),
+                Ok(Event::SessionUpdated {
+                    status: SessionStatus::Working,
+                    ..
+                })
+            ));
+
+            host.answer(&question, &outcome);
+
+            assert!(is_confirmed(&events), "{expected_result}");
+        }
+    }
+
     #[test]
     fn an_answer_reaches_the_request_it_resolves() {
         let host = host();
@@ -331,7 +378,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
 
         host.answer(
             &first,
-            &Outcome::Selected(PermissionOptionIdentifier("allow".to_owned())),
+            &Outcome::Selected(OptionIdentifier("allow".to_owned())),
         );
 
         assert!(is_confirmed(&events));

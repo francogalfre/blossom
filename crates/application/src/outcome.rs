@@ -1,4 +1,4 @@
-use blossom_domain::request::{PermissionOptionIdentifier, Request, RequestIdentifier};
+use blossom_domain::request::{OptionIdentifier, Request, RequestIdentifier};
 
 use crate::event::Event;
 use crate::intent::Intent;
@@ -6,7 +6,7 @@ use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
-    Selected(PermissionOptionIdentifier),
+    Selected(OptionIdentifier),
     Cancelled,
 }
 

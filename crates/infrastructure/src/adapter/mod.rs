@@ -5,6 +5,7 @@ mod line;
 mod origins;
 mod output;
 mod process;
+mod reply;
 mod search;
 mod terminal;
 mod translation;

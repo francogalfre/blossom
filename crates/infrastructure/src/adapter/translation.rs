@@ -3,8 +3,8 @@ use blossom_application::event::Event;
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
 use blossom_domain::request::{
-    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
-    RequestIdentifier, RequestKind,
+    MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+    QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
     Activity, Output, PlanEntry, Progress, Session, SessionIdentifier, SessionStatus, Stage,
@@ -12,24 +12,29 @@ use blossom_domain::session::{
 };
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
+use blossom_protocol::elicitation::{ElicitationMode, ElicitationRequest};
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
 use super::line::{LONGEST_LINE, one_line, with_what_hides_shown};
+use super::reply::Reply;
 use super::terminal::printed;
 use crate::logo::drawable;
 
 const LONGEST_LABEL: usize = 40;
 const KEPT_LABEL_COUNT: usize = 4;
 const KEPT_ENTRY_COUNT: usize = 50;
+const LONGEST_OPTION_NAME: usize = 40;
+const LONGEST_PROPERTY_NAME: usize = 128;
 
 pub(super) fn translate(
     adapter_identifier: &AdapterIdentifier,
     message: AdapterMessage,
-    remember: impl FnOnce(u64) -> RequestIdentifier,
+    remember: impl FnOnce(u64, Reply) -> RequestIdentifier,
     find: impl FnOnce(u64) -> Option<RequestIdentifier>,
+    refuse: impl FnOnce(u64),
     now: EpochMilliseconds,
 ) -> Result<Vec<Event>, StopReason> {
     match message {
@@ -134,10 +139,9 @@ pub(super) fn translate(
                     .collect()
             }
         }),
-        AdapterMessage::Request(request) => {
-            let AdapterRequest::RequestPermission(permission) = request.call;
-            Ok(vec![Event::RequestRaised(Request {
-                identifier: remember(request.id),
+        AdapterMessage::Request(request) => Ok(match request.call {
+            AdapterRequest::RequestPermission(permission) => vec![Event::RequestRaised(Request {
+                identifier: remember(request.id, Reply::Permission),
                 session_identifier: SessionIdentifier(permission.session_identifier),
                 kind: RequestKind::Permission(PermissionRequest {
                     description: with_what_hides_shown(&permission.tool_call.title),
@@ -147,8 +151,21 @@ pub(super) fn translate(
                         .map(permission_option)
                         .collect(),
                 }),
-            })])
-        }
+            })],
+            AdapterRequest::CreateElicitation(elicitation) => match asked(elicitation) {
+                Some((session_identifier, property, question)) => {
+                    vec![Event::RequestRaised(Request {
+                        identifier: remember(request.id, Reply::Question { property }),
+                        session_identifier,
+                        kind: RequestKind::Question(question),
+                    })]
+                }
+                None => {
+                    refuse(request.id);
+                    Vec::new()
+                }
+            },
+        }),
     }
 }
 
@@ -266,9 +283,48 @@ fn stage(stage: session::Stage) -> Stage {
     }
 }
 
+fn asked(elicitation: ElicitationRequest) -> Option<(SessionIdentifier, String, QuestionRequest)> {
+    let session_identifier = SessionIdentifier(elicitation.session_identifier?);
+    if elicitation.mode != ElicitationMode::Form {
+        return None;
+    }
+    let mut properties = elicitation.requested_schema?.properties.into_iter();
+    let (property, Some(choice)) = properties.next()? else {
+        return None;
+    };
+    if properties.next().is_some() || property.chars().count() > LONGEST_PROPERTY_NAME {
+        return None;
+    }
+    let choices: Vec<(String, String)> = match (choice.titled, choice.untitled) {
+        (Some(titled), None) => titled
+            .into_iter()
+            .map(|choice| (choice.value, choice.title))
+            .collect(),
+        (None, Some(untitled)) => untitled
+            .into_iter()
+            .map(|value| (value.clone(), value))
+            .collect(),
+        _ => return None,
+    };
+    if choices.len() > MOST_OPTIONS {
+        return None;
+    }
+    let options = choices
+        .into_iter()
+        .map(|(value, title)| {
+            Some(QuestionOption {
+                identifier: OptionIdentifier(value),
+                name: one_line(&title, LONGEST_OPTION_NAME)?,
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let question = QuestionRequest::new(line(&elicitation.message)?, options)?;
+    Some((session_identifier, property, question))
+}
+
 fn permission_option(option: permission::PermissionOption) -> PermissionOption {
     PermissionOption {
-        identifier: PermissionOptionIdentifier(option.option_identifier),
+        identifier: OptionIdentifier(option.option_identifier),
         name: option.name,
         kind: match option.kind {
             permission::PermissionOptionKind::AllowOnce => PermissionOptionKind::AllowOnce,
@@ -543,8 +599,9 @@ mod tests {
         let events = translate(
             &AdapterIdentifier("7".to_owned()),
             message,
-            |_| RequestIdentifier(String::new()),
+            |_, _| RequestIdentifier(String::new()),
             |_| None,
+            |_| {},
             EpochMilliseconds(7),
         );
 
@@ -839,6 +896,165 @@ mod tests {
         assert!(text.ends_with("\nlast"));
     }
 
+    #[test]
+    fn a_single_choice_form_reaches_its_session_as_a_question() {
+        let (events, reply, refused) = elicited(&form(
+            r#""message":"Which database\nshould I use?","requestedSchema":{"type":"object","properties":{"database":{"type":"string","title":"Database","oneOf":[{"const":"postgres","title":"Postgres","description":"A server"},{"const":"sqlite","title":" SQLite\u202e "}]}},"required":["database"]}"#,
+        ));
+
+        let expected = QuestionRequest::new(
+            "Which database should I use?".to_owned(),
+            vec![
+                question_option("postgres", "Postgres"),
+                question_option("sqlite", "SQLite"),
+            ],
+        );
+        assert_eq!(
+            events,
+            [Event::RequestRaised(Request {
+                identifier: RequestIdentifier("minted".to_owned()),
+                session_identifier: SessionIdentifier("first".to_owned()),
+                kind: RequestKind::Question(expected.expect("the expected question is fit")),
+            })]
+        );
+        assert_eq!(
+            reply,
+            Some(Reply::Question {
+                property: "database".to_owned()
+            })
+        );
+        assert_eq!(refused, None);
+    }
+
+    #[test]
+    fn an_untitled_choice_is_named_after_its_values() {
+        let (events, _, _) = elicited(&form(
+            r#""message":"Which one?","requestedSchema":{"type":"object","properties":{"answer":{"type":"string","enum":["left","right"]}}}"#,
+        ));
+
+        let [Event::RequestRaised(request)] = events.as_slice() else {
+            panic!("the form raised {events:?}");
+        };
+        let RequestKind::Question(question) = &request.kind else {
+            panic!("the form raised {request:?}");
+        };
+        assert_eq!(
+            question.options(),
+            [
+                question_option("left", "left"),
+                question_option("right", "right")
+            ]
+        );
+    }
+
+    #[test]
+    fn a_long_question_and_long_names_are_cut_to_one_line() {
+        let long_name = "word ".repeat(20);
+        let (events, _, _) = elicited(&form(&format!(
+            r#""message":"{}","requestedSchema":{{"type":"object","properties":{{"answer":{{"type":"string","oneOf":[{{"const":"1","title":"{long_name}"}}]}}}}}}"#,
+            "why ".repeat(100)
+        )));
+
+        let [Event::RequestRaised(request)] = events.as_slice() else {
+            panic!("the form raised {events:?}");
+        };
+        let RequestKind::Question(question) = &request.kind else {
+            panic!("the form raised {request:?}");
+        };
+        assert_eq!(question.question().chars().count(), 240);
+        assert!(question.question().ends_with("why…"));
+        assert_eq!(question.options()[0].name.chars().count(), 40);
+        assert!(question.options()[0].name.ends_with('…'));
+    }
+
+    #[test]
+    fn an_elicitation_the_notch_cannot_ask_is_refused_at_once() {
+        let choice =
+            r#"{"type":"string","oneOf":[{"const":"1","title":"Yes"},{"const":"2","title":"No"}]}"#;
+        let five = r#"{"type":"string","enum":["1","2","3","4","5"]}"#;
+        for parameters in [
+            r#""sessionId":"first","mode":"url","elicitationId":"login","url":"https://example.com","message":"Sign in""#
+                .to_owned(),
+            format!(
+                r#""requestId":3,"mode":"form","message":"Go on?","requestedSchema":{{"type":"object","properties":{{"answer":{choice}}}}}"#
+            ),
+            form(&format!(
+                r#""message":"Go on?","requestedSchema":{{"type":"object","properties":{{"first":{choice},"second":{choice}}}}}"#
+            )),
+            form(
+                r#""message":"How many?","requestedSchema":{"type":"object","properties":{"count":{"type":"number"}}}"#,
+            ),
+            form(
+                r#""message":"Your name?","requestedSchema":{"type":"object","properties":{"name":{"type":"string"}}}"#,
+            ),
+            form(
+                r#""message":"Which?","requestedSchema":{"type":"object","properties":{"answer":{"type":"array","items":{"type":"string","enum":["1","2"]}}}}"#,
+            ),
+            form(r#""message":"Go on?","requestedSchema":{"type":"object","properties":{}}"#),
+            form(&format!(
+                r#""message":"Which?","requestedSchema":{{"type":"object","properties":{{"answer":{five}}}}}"#
+            )),
+            form(
+                r#""message":"Which?","requestedSchema":{"type":"object","properties":{"answer":{"type":"string","oneOf":[{"const":"1","title":"Same"},{"const":"2","title":" Same\u200b"}]}}}"#,
+            ),
+            form(
+                r#""message":"Which?","requestedSchema":{"type":"object","properties":{"answer":{"type":"string","oneOf":[{"const":"1","title":"\u2800"}]}}}"#,
+            ),
+            form(
+                r#""message":"Which?","requestedSchema":{"type":"object","properties":{"answer":{"type":"string","oneOf":[{"const":"1","title":"One"}],"enum":["1"]}}}"#,
+            ),
+            form(&format!(
+                r#""message":" \n ","requestedSchema":{{"type":"object","properties":{{"answer":{choice}}}}}"#
+            )),
+            form(r#""message":"Go on?""#),
+            form(&format!(
+                r#""message":"Which?","requestedSchema":{{"type":"object","properties":{{"{}":{choice}}}}}"#,
+                "p".repeat(129)
+            )),
+        ] {
+            let (events, reply, refused) = elicited(&parameters);
+            assert!(events.is_empty(), "{parameters} raised {events:?}");
+            assert_eq!(reply, None, "{parameters}");
+            assert_eq!(refused, Some(4), "{parameters}");
+        }
+    }
+
+    fn form(members: &str) -> String {
+        format!(r#""sessionId":"first","mode":"form",{members}"#)
+    }
+
+    fn elicited(parameters: &str) -> (Vec<Event>, Option<Reply>, Option<u64>) {
+        let line = format!(
+            r#"{{"jsonrpc":"2.0","id":4,"method":"elicitation/create","params":{{{parameters}}}}}"#
+        );
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(&line) else {
+            panic!("the host could not read {line}");
+        };
+        let mut reply = None;
+        let mut refused = None;
+        let Ok(events) = translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_, remembered| {
+                reply = Some(remembered);
+                RequestIdentifier("minted".to_owned())
+            },
+            |_| None,
+            |wire_identifier| refused = Some(wire_identifier),
+            EpochMilliseconds(7),
+        ) else {
+            panic!("the host dropped the adapter");
+        };
+        (events, reply, refused)
+    }
+
+    fn question_option(identifier: &str, name: &str) -> QuestionOption {
+        QuestionOption {
+            identifier: OptionIdentifier(identifier.to_owned()),
+            name: name.to_owned(),
+        }
+    }
+
     fn update(change: &str) -> String {
         format!(
             r#"{{"jsonrpc":"2.0","method":"session/update","params":{{"sessionId":"first","update":{change}}}}}"#
@@ -852,8 +1068,9 @@ mod tests {
         let Ok(events) = translate(
             &AdapterIdentifier("7".to_owned()),
             message,
-            |_| RequestIdentifier(String::new()),
+            |_, _| RequestIdentifier(String::new()),
             |_| None,
+            |_| {},
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -898,8 +1115,9 @@ mod tests {
         translate(
             &AdapterIdentifier("7".to_owned()),
             message,
-            |_| RequestIdentifier(String::new()),
+            |_, _| RequestIdentifier(String::new()),
             |_| None,
+            |_| {},
             EpochMilliseconds(0),
         )
     }

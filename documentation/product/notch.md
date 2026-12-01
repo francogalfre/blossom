@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. The context menu of the ear is a fourth one, and the panel of a plugin a fifth. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. The context menu of the ear is a fourth one, the panel of a plugin a fifth, and the introduction of first launch a sixth. | built, see Requests, Peek and Detail; detail shows the header, the context, the steps and the output of a session, or the stages of a run |
 | `command` | A command bar. | built, see Command; what needs a real keyboard is left for the owner to check |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -224,13 +224,13 @@ A panel that opens by itself never takes keyboard focus. The user is typing some
 An agent may stop and ask. There are two kinds.
 
 - **Permission.** The agent wants to do something it may not do on its own. The user picks one of the options the agent offers.
-- **Question.** The agent needs information only the user has.
+- **Question.** The agent needs information only the user has. It asks one question and offers a few answers of its own, and the user picks one. There is no allow and no reject, and none of the answers is the safe one.
 
-A pending request raises the badge to amber. The core answers a permission request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending and no session waits for the user. A pending request also ends, and stops counting for the badge, when its session is closed, when the user answers it in the agent's own interface, or when its adapter goes away. In every case but the adapter that goes away the agent is told it was cancelled. Dismissing a session is not one of these cases: a session with a pending request cannot be dismissed. The user chooses in the request panel.
+A pending request raises the badge to amber. The core answers a request when the user resolves it with one of its options: the agent continues, and the badge leaves amber once nothing is pending and no session waits for the user. A pending request also ends, and stops counting for the badge, when its session is closed, when the user answers it in the agent's own interface, or when its adapter goes away. In every case but the adapter that goes away the agent is told it was cancelled. Dismissing a session is not one of these cases: a session with a pending request cannot be dismissed. The user chooses in the request panel.
 
 ### The request panel
 
-Built for permission requests. Its look is in [../design/panels.md](../design/panels.md). A line marked *built choice* says what the app does today where the owner has not decided; the questions are listed in [../roadmap/README.md](../roadmap/README.md).
+Built for permission requests. A question is shown in the same panel, specified under "Questions" below and in [../roadmap/questions.md](../roadmap/questions.md). Its look is in [../design/panels.md](../design/panels.md). A line marked *built choice* says what the app does today where the owner has not decided; the questions are listed in [../roadmap/README.md](../roadmap/README.md).
 
 - **Opening.** It opens by itself when a request arrives, also when an earlier one was put off with later. It never takes the keyboard by itself. No toast comes first: see [../decisions/opening.md](../decisions/opening.md).
 - **VoiceOver.** *Built choice:* the panel opens without taking focus, so each request it shows is announced when it appears: who asks and what, "Aurora Code needs permission. bun run test". That covers the next request after an answer, the one `Tab` shows, and the panel shown again after later, the context menu or hiding. The description is said whole, however long.
@@ -244,3 +244,14 @@ Built for permission requests. Its look is in [../design/panels.md](../design/pa
 - **Later.** `esc`, or a click on later, closes the panel. The request stays pending and the badge stays amber. The pointer entering the ear opens the panel again, on the request it showed. *Built choice:* a click on the ear opens it too.
 - **Long text.** The description wraps. *Built choice:* past a fixed height it scrolls inside its block, so the buttons stay in place. *Built choice:* it is drawn without the ligatures of the code font, so no two characters the agent sent are merged into one.
 - **Rows of options.** Up to three options share one row when their whole labels fit in it. With more than three, or when three do not fit, there are two rows: the options that allow in the first and the options that reject in the second, each in the order the agent offered them, each with its whole label and its keycap. Four options are two rows of two. *Built choice:* a row is never split again, so when its options still do not fit, which takes more than three that allow or more than three that reject, or labels longer than those of the design, its widest labels are truncated.
+
+### Questions
+
+A question is a request, so everything above holds for it: it opens the panel by itself and never takes the keyboard, it waits in the order requests were raised, `Tab` and the waiting row reach it, later puts it off and the ear shows it again, the keys answer only once armed and never during the pause, a held key answers once, it plays the cue of "needs you", and it ends when it is answered, withdrawn, its session closes or its adapter goes away. What differs follows from having no allow. Specified while the owner was away, see [../roadmap/questions.md](../roadmap/questions.md); each *built choice* below is listed in [../roadmap/README.md](../roadmap/README.md).
+
+- **What it shows.** The agent, that it asks, and the question, in place of the command of a permission. Then one row per option, in the order the agent offered them. There is no code block.
+- **No default.** No option is primary, and none is chosen by `↩` or by any key that is not its own: the agent's options carry no allow, so Blossom cannot tell which one is safe.
+- **Keys.** The rows answer to `1`, `2`, `3` and `4`, in order. *Built choice:* a question has four options at most, so every option has a key.
+- **No approval.** Answering a question taps nothing: the tap goes with an approval, and a question has none.
+- **What cannot be shown is not asked.** *Built choice:* a question that is blank, that has no option or more than four, two options with the same value or names that draw the same once what draws nothing is left out, or an option with a blank name, is never shown: the agent is told at once that it was cancelled, and asks in its own interface. So is a question that is not a single choice.
+- **Long text.** *Built choice:* the question is one line of the agent's text, its breaks made spaces and what hides or reorders it dropped, cut to 240 characters with an ellipsis, and wraps under the header; the name of an option is cut the same way to 40 and drawn on two lines at most.

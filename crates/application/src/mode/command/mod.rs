@@ -74,11 +74,11 @@ impl CommandBar {
         PendingRequest::all(state)
             .into_iter()
             .map(|request| Candidate {
-                words: format!("{} {}", request.agent.display_name, request.description),
+                words: format!("{} {}", request.agent.display_name, request.description()),
                 result: CommandResult {
+                    title: Some(request.description().to_owned()),
                     command: Command::ShowRequest(request.identifier),
                     agent: Some(request.agent),
-                    title: Some(request.description),
                     count: None,
                     is_on: false,
                     is_selected: false,

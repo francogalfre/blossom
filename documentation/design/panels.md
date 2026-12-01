@@ -53,6 +53,15 @@ The content of a request waits for the panel to settle, as content does in the e
 
 Later closes the panel and leaves the request pending; the badge stays amber and hovering the ear opens it again.
 
+### Question
+
+The same panel, frame, caption, waiting strip, footer and motion as a permission. Drawn while the owner was away, after the "Question" view of the teaser, with the values the request panel already has; see [../roadmap/questions.md](../roadmap/questions.md).
+
+1. **Header:** the agent's tile at 28, aligned with the top of the text; "<agent> asks" at caption size in secondary; under it the question at title size, wrapping; and the "Needs you" chip at the trailing edge.
+2. **Options:** one row per option, the full width of the panel, 6 apart: raised fill, hairline border, radius 6, 8 horizontal and 6 vertical padding, at least 32 tall. The name at body size, medium, on two lines at most, and the keycap of its number at the trailing edge: `1` to `4`. No row is primary and none is selected.
+
+There is no code block. With Reduce Motion and without it, the content changes as it does for a permission.
+
 ## Detail
 
 Opens from a row in peek. Caption: a back chevron and "All sessions".

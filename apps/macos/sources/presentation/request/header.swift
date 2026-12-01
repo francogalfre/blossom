@@ -2,16 +2,29 @@ import Bridge
 import SwiftUI
 
 struct RequestHeaderView: View {
-  let agent: Tile
+  let request: PendingRequest
 
   var body: some View {
-    HStack(spacing: ThemeSpacing.headerItem) {
-      TileView(tile: agent, size: .header)
+    HStack(alignment: isQuestion ? .top : .center, spacing: ThemeSpacing.headerItem) {
+      TileView(tile: request.agent, size: .header)
         .accessibilityHidden(true)
-      Text(verbatim: Self.title(of: agent))
-        .font(ThemeTypography.title)
-        .foregroundStyle(ThemeColors.text)
-        .lineLimit(1)
+      if isQuestion {
+        VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
+          Text(verbatim: Self.title(of: request))
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeColors.textSecondary)
+            .lineLimit(1)
+          Text(verbatim: request.description)
+            .font(ThemeTypography.title)
+            .foregroundStyle(ThemeColors.text)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      } else {
+        Text(verbatim: Self.title(of: request))
+          .font(ThemeTypography.title)
+          .foregroundStyle(ThemeColors.text)
+          .lineLimit(1)
+      }
       Spacer(minLength: 0)
       ChipView(
         label: "Needs you",
@@ -23,7 +36,14 @@ struct RequestHeaderView: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  static func title(of agent: Tile) -> String {
-    String(localized: "\(agent.displayName) needs permission")
+  static func title(of request: PendingRequest) -> String {
+    switch request.kind {
+    case .permission: String(localized: "\(request.agent.displayName) needs permission")
+    case .question: String(localized: "\(request.agent.displayName) asks")
+    }
+  }
+
+  private var isQuestion: Bool {
+    if case .question = request.kind { true } else { false }
   }
 }
