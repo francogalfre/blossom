@@ -8,6 +8,7 @@ import type {
 
 interface RaisedRequest {
   request: PermissionRequest;
+  sessionWasStarted: boolean;
   withdrawal: AbortSignal | undefined;
   answer: (outcome: PermissionOutcome) => void;
 }
@@ -33,7 +34,12 @@ export class RecordingHost implements Host {
     withdrawal?: AbortSignal,
   ): Promise<PermissionOutcome> {
     return new Promise((answer) => {
-      this.raised.push({ request, withdrawal, answer });
+      this.raised.push({
+        request,
+        sessionWasStarted: this.calls.includes(`started ${request.sessionId} claude`),
+        withdrawal,
+        answer,
+      });
     });
   }
 

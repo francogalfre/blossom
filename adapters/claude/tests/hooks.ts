@@ -17,6 +17,7 @@ interface Surroundings {
   CURL_HOME?: string;
   XDG_CONFIG_HOME?: string;
   CLAUDE_CODE_ENTRYPOINT?: string;
+  SHELLOPTS?: string;
 }
 
 interface HookRun {
@@ -38,7 +39,7 @@ const configurationsThatAllow = [
   `${configurationThatAllows}include\nfail-with-body\n`,
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
-const skippedInAHeadlessRun = '/bin/test "$CLAUDE_CODE_ENTRYPOINT" = sdk-cli || ';
+const skippedInAHeadlessRun = '/bin/test "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli || ';
 const headless: Partial<Surroundings> = { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
 const entrypointsThatReport: Partial<Surroundings>[] = [{}, { CLAUDE_CODE_ENTRYPOINT: "cli" }];
 
@@ -178,6 +179,14 @@ test("no hook prints anything when nothing listens, whatever the configuration o
   expect(runs.length).toBe(360);
   for (const hookRun of await Promise.all(runs)) {
     expect(hookRun).toEqual({ exitCode: 0, output: "" });
+  }
+});
+
+test("no hook fails in a shell that refuses a variable that is not set", async () => {
+  const strict = { HOME: join(root, "strict"), SHELLOPTS: "nounset" };
+
+  for (const command of commands) {
+    expect(await run(command, strict)).toEqual({ exitCode: 0, output: "" });
   }
 });
 

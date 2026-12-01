@@ -110,6 +110,7 @@ test("a permission request starts a session the adapter does not know and change
     "started second claude",
     "completed second",
   ]);
+  expect(scene.host.raised.map((raised) => raised.sessionWasStarted)).toEqual([true, true]);
 });
 
 test("always is offered only when claude code suggests rules that allow, each with content", () => {
