@@ -34,7 +34,12 @@ impl Lookup {
         match response.status {
             FOUND => Ok(serde_json::from_str::<Latest>(&response.body)
                 .ok()
-                .filter(|latest| latest.version.len() <= LONGEST_VERSION)
+                .filter(|latest| {
+                    latest.version.len() <= LONGEST_VERSION
+                        && latest.version.bytes().all(|byte| {
+                            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'+')
+                        })
+                })
                 .and_then(|latest| {
                     Some(Self::Found {
                         major: major(&latest.version)?,
