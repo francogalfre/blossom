@@ -1,5 +1,5 @@
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::SessionIdentifier;
+use blossom_domain::session::{Session, SessionIdentifier};
 
 use crate::adapter::changes;
 use crate::command::{Command, CommandSearch};
@@ -12,6 +12,8 @@ use crate::state::{
     Cue, Ear, IntroductionStep, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier,
     ToastKind,
 };
+
+const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let issued_toast_count = state.issued_toast_count;
@@ -360,7 +362,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 && let Some(position) = position
             {
                 let dismissed = state.sessions.remove(position);
-                state.dismissed_sessions.push(dismissed);
+                remember_dismissed(&mut state, [dismissed]);
             }
         }
         Event::IntentReceived(Intent::OpenSelectedSession) => {
@@ -457,7 +459,16 @@ fn dismiss_finished_sessions(state: &mut NotchState) {
         .into_iter()
         .partition(|session| state.can_be_dismissed(session));
     state.sessions = kept;
+    remember_dismissed(state, dismissed);
+}
+
+fn remember_dismissed(state: &mut NotchState, dismissed: impl IntoIterator<Item = Session>) {
     state.dismissed_sessions.extend(dismissed);
+    let forgotten_count = state
+        .dismissed_sessions
+        .len()
+        .saturating_sub(REMEMBERED_DISMISSED_SESSIONS);
+    state.dismissed_sessions.drain(..forgotten_count);
 }
 
 fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
