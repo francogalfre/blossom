@@ -32,7 +32,7 @@ cargo build --package blossom-template --target wasm32-unknown-unknown --release
 cargo test --package blossom-template
 ```
 
-The tests load the plugin through the real host and run the battery every plugin passes. To install it, open the Plugins pane of settings, choose "Add plugin" and pick `target/wasm32-unknown-unknown/release/blossom_template.wasm`.
+The tests load the plugin through the real host and run the battery every plugin passes. To install it, open the Plugins pane of settings, choose "Add plugin" and pick `target/wasm32-unknown-unknown/release/blossom_template.wasm`. It is added as `blossom-template`, on.
 
 ## Trying it by hand
 

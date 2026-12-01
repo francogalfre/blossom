@@ -10,9 +10,9 @@ const NAME: &str = "Template";
 const READY: &str = "Ready";
 
 #[derive(Default)]
-struct Template;
+struct TemplatePlugin;
 
-impl Plugin for Template {
+impl Plugin for TemplatePlugin {
     fn describe(&self) -> PluginManifest {
         PluginManifest {
             contract_version: CONTRACT_VERSION,
@@ -47,4 +47,4 @@ impl Plugin for Template {
     }
 }
 
-blossom_plugin::plugin!(Template);
+blossom_plugin::plugin!(TemplatePlugin);

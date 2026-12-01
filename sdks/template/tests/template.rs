@@ -14,18 +14,18 @@ fn it_keeps_the_rules_every_plugin_keeps() {
 #[test]
 fn it_asks_for_nothing_and_says_it_is_ready() {
     let home = TemporaryFolder::new(PACKAGE);
-    let template = LoadedPlugin::start(PACKAGE, home.path(), Arc::new(Recorded::new([])));
+    let loaded = LoadedPlugin::start(PACKAGE, home.path(), Arc::new(Recorded::new([])));
 
-    assert_eq!(template.description().display_name, "Template");
-    assert_eq!(template.description().asks, Access::default());
+    assert_eq!(loaded.description().display_name, "Template");
+    assert_eq!(loaded.description().asks, Access::default());
     assert_eq!(
-        template.ask(Question::Indicator, &Access::default()),
+        loaded.ask(Question::Indicator, &Access::default()),
         Ok(Answer::Indicator(Some(Indicator {
             label: "Template".to_owned(),
             value: "Ready".to_owned(),
         })))
     );
-    let Ok(Answer::Panel(panel)) = template.ask(Question::Panel, &Access::default()) else {
+    let Ok(Answer::Panel(panel)) = loaded.ask(Question::Panel, &Access::default()) else {
         panic!("the panel was not answered");
     };
     assert_eq!(panel.blocks, [Block::Chips(vec!["Ready".to_owned()])]);
