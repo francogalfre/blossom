@@ -43,6 +43,7 @@ mod tests {
     use blossom_domain::logo::Logo;
 
     use super::super::fixture;
+    use super::super::text::is_plain_line;
     use super::*;
 
     #[test]
@@ -106,7 +107,11 @@ mod tests {
         let module: PathBuf = folder.module("text", "this is not web assembly");
 
         let error = ExtismPluginHost.load(&module).unwrap_err();
-        assert!(!error.reason.contains('\n'), "{:?}", error.reason);
+        assert!(
+            is_plain_line(&error.reason, MAXIMUM_REASON_LENGTH),
+            "{:?}",
+            error.reason
+        );
         assert!(
             ExtismPluginHost
                 .load(&module.with_extension("missing"))

@@ -193,6 +193,7 @@ dependencies = [
  "blossom-domain",
  "blossom-protocol",
  "extism",
+ "icu_properties",
  "serde",
  "serde_json",
 ]

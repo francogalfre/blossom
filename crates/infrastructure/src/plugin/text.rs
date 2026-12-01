@@ -1,36 +1,21 @@
+use icu_properties::CodePointMapData;
+use icu_properties::props::{GeneralCategory, GeneralCategoryGroup};
+
 const MAXIMUM_STACKED_MARKS: usize = 4;
+const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
 const JOINERS: [char; 3] = ['\u{200c}', '\u{200d}', '\u{fe0f}'];
-const HIDDEN_RANGES: [(char, char); 22] = [
-    ('\u{00ad}', '\u{00ad}'),
+const BLANK_RANGES: [(char, char); 10] = [
     ('\u{034f}', '\u{034f}'),
-    ('\u{061c}', '\u{061c}'),
     ('\u{115f}', '\u{1160}'),
     ('\u{17b4}', '\u{17b5}'),
     ('\u{180b}', '\u{180f}'),
-    ('\u{200b}', '\u{200b}'),
-    ('\u{200e}', '\u{200f}'),
-    ('\u{2028}', '\u{202e}'),
-    ('\u{2060}', '\u{206f}'),
     ('\u{2800}', '\u{2800}'),
     ('\u{3164}', '\u{3164}'),
-    ('\u{e000}', '\u{f8ff}'),
     ('\u{fe00}', '\u{fe0e}'),
-    ('\u{feff}', '\u{feff}'),
     ('\u{ffa0}', '\u{ffa0}'),
-    ('\u{fff0}', '\u{fffc}'),
-    ('\u{1bca0}', '\u{1bca3}'),
-    ('\u{1d173}', '\u{1d17a}'),
-    ('\u{e0000}', '\u{e0fff}'),
-    ('\u{f0000}', '\u{ffffd}'),
-    ('\u{100000}', '\u{10fffd}'),
-];
-const MARK_RANGES: [(char, char); 5] = [
-    ('\u{0300}', '\u{036f}'),
-    ('\u{1ab0}', '\u{1aff}'),
-    ('\u{1dc0}', '\u{1dff}'),
-    ('\u{20d0}', '\u{20ff}'),
-    ('\u{fe20}', '\u{fe2f}'),
+    ('\u{fffc}', '\u{fffc}'),
+    ('\u{e0100}', '\u{e01ef}'),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -46,11 +31,20 @@ pub(super) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
     let mut has_something_to_read = false;
     let mut follows_a_visible_character = false;
     let mut stacked_marks = 0;
+    let mut joiners_in_a_row = 0;
     for character in text.chars() {
-        match kind(character) {
+        let kind = kind(character);
+        joiners_in_a_row = match kind {
+            Kind::Joiner => joiners_in_a_row + 1,
+            _ => 0,
+        };
+        match kind {
             Kind::Hidden => return false,
-            Kind::Joiner if !follows_a_visible_character => return false,
-            Kind::Joiner => {}
+            Kind::Joiner => {
+                if !follows_a_visible_character || joiners_in_a_row > MAXIMUM_JOINERS_IN_A_ROW {
+                    return false;
+                }
+            }
             Kind::Space => {
                 follows_a_visible_character = false;
                 stacked_marks = 0;
@@ -93,22 +87,27 @@ pub(super) fn flattened(text: &str, maximum_length: usize) -> String {
 }
 
 fn kind(character: char) -> Kind {
-    let is_within = |ranges: &[(char, char)]| {
-        ranges
-            .iter()
-            .any(|(first, last)| (*first..=*last).contains(&character))
-    };
-    if character.is_control() || is_within(&HIDDEN_RANGES) {
-        Kind::Hidden
-    } else if JOINERS.contains(&character) {
+    let category = CodePointMapData::<GeneralCategory>::new().get(character);
+    let is_blank = BLANK_RANGES
+        .iter()
+        .any(|(first, last)| (*first..=*last).contains(&character));
+    if JOINERS.contains(&character) {
         Kind::Joiner
-    } else if character.is_whitespace() {
+    } else if is_blank || is_hidden(category) {
+        Kind::Hidden
+    } else if category == GeneralCategory::SpaceSeparator {
         Kind::Space
-    } else if is_within(&MARK_RANGES) {
+    } else if GeneralCategoryGroup::Mark.contains(category) {
         Kind::Mark
     } else {
         Kind::Visible
     }
+}
+
+fn is_hidden(category: GeneralCategory) -> bool {
+    GeneralCategoryGroup::Other.contains(category)
+        || category == GeneralCategory::LineSeparator
+        || category == GeneralCategory::ParagraphSeparator
 }
 
 #[cfg(test)]
@@ -126,6 +125,10 @@ mod tests {
             "می\u{200c}خواهم",
             "👩\u{200d}💻 at work",
             "I ❤\u{fe0f}\u{200d}🔥 it",
+            "สวัสดี",
+            "שָׁלוֹם",
+            "नमस्ते",
+            "a\u{3000}b",
         ] {
             assert!(is_plain_line(text, 16), "{text:?}");
         }
@@ -189,7 +192,13 @@ mod tests {
             "Ta\u{200b}lly",
             "Ta\u{ad}lly",
             "Tally \u{200d}",
+            "T\u{200d}\u{200d}\u{200d}ally",
             "Tally\u{fe00}",
+            "Tally\u{e0100}",
+            "Tally\u{fdd0}",
+            "Tally\u{ffff}",
+            "Tally\u{0378}",
+            "Tally\u{2064}",
         ] {
             assert!(!is_plain_line(text, 64), "{text:?}");
         }
@@ -202,6 +211,10 @@ mod tests {
         assert!(is_plain_line(&stacked(MAXIMUM_STACKED_MARKS), 64));
         assert!(!is_plain_line(&stacked(MAXIMUM_STACKED_MARKS + 1), 64));
         assert!(!is_plain_line(&"\u{20dd}".repeat(2), 64));
+        for mark in ['\u{0e49}', '\u{0489}', '\u{05b4}', '\u{0903}'] {
+            let stacked = format!("Z{}", mark.to_string().repeat(MAXIMUM_STACKED_MARKS + 1));
+            assert!(!is_plain_line(&stacked, 64), "{mark:?}");
+        }
     }
 
     #[test]
