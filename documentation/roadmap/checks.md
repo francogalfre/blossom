@@ -297,4 +297,4 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos`, `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
+Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
