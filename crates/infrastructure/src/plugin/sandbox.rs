@@ -1,10 +1,14 @@
-use blossom_application::plugin::{PluginDescription, PluginFailure, TIME_LIMIT};
-use extism::{DebugOptions, Manifest, PluginBuilder, Wasm};
+use blossom_application::plugin::{Answer, PluginDescription, PluginFailure, Question, TIME_LIMIT};
+use blossom_protocol::plugin::CommandInvocation;
+use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
 
 use super::text::flattened;
 use super::translation;
 
 const DESCRIBE_EXPORT: &str = "describe";
+const INDICATOR_EXPORT: &str = "indicator";
+const COMMAND_EXPORT: &str = "command";
+const PANEL_EXPORT: &str = "panel";
 const MAXIMUM_MEMORY_PAGES: u32 = 256;
 const MAXIMUM_ANSWER_SIZE: usize = 64 * 1024;
 const FUEL_LIMIT: u64 = 2_000_000_000;
@@ -16,31 +20,63 @@ const EXHAUSTION_CAUSES: [&str; 4] = [
     "wasm trap: all fuel consumed by WebAssembly",
 ];
 
-pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
-    let manifest = Manifest::new([Wasm::data(module)])
-        .with_memory_max(MAXIMUM_MEMORY_PAGES)
-        .with_timeout(TIME_LIMIT);
-    let mut plugin = PluginBuilder::new(manifest)
-        .with_cache_disabled()
-        .with_fuel_limit(FUEL_LIMIT)
-        .with_debug_options(DebugOptions {
-            coredump: None,
-            memdump: None,
-            debug_info: false,
-            ..DebugOptions::default()
-        })
-        .build()
-        .map_err(|error| failure(&error))?;
+pub(super) struct Sandbox {
+    plugin: Plugin,
+}
 
-    let answer = plugin
-        .call::<(), &[u8]>(DESCRIBE_EXPORT, ())
-        .map_err(|error| failure(&error))?;
-    if answer.len() > MAXIMUM_ANSWER_SIZE {
-        return Err(PluginFailure::Invalid(format!(
-            "its manifest is longer than {MAXIMUM_ANSWER_SIZE} bytes"
-        )));
+impl Sandbox {
+    pub(super) fn open(module: Vec<u8>) -> Result<Self, PluginFailure> {
+        let manifest = Manifest::new([Wasm::data(module)])
+            .with_memory_max(MAXIMUM_MEMORY_PAGES)
+            .with_timeout(TIME_LIMIT);
+        PluginBuilder::new(manifest)
+            .with_cache_disabled()
+            .with_fuel_limit(FUEL_LIMIT)
+            .with_debug_options(DebugOptions {
+                coredump: None,
+                memdump: None,
+                debug_info: false,
+                ..DebugOptions::default()
+            })
+            .build()
+            .map(|plugin| Self { plugin })
+            .map_err(|error| failure(&error))
     }
-    translation::read(answer)
+
+    pub(super) fn describe(&mut self) -> Result<PluginDescription, PluginFailure> {
+        translation::read(self.call(DESCRIBE_EXPORT, &[])?)
+    }
+
+    pub(super) fn ask(&mut self, question: &Question) -> Result<Answer, PluginFailure> {
+        match question {
+            Question::Indicator => translation::indicator(self.call(INDICATOR_EXPORT, &[])?),
+            Question::Command(command) => {
+                let invocation = serde_json::to_vec(&CommandInvocation {
+                    command_identifier: command.0.clone(),
+                })
+                .map_err(|error| PluginFailure::Unreadable(error.to_string()))?;
+                translation::command(self.call(COMMAND_EXPORT, &invocation)?)
+            }
+            Question::Panel => translation::panel(self.call(PANEL_EXPORT, &[])?),
+        }
+    }
+
+    fn call(&mut self, export: &str, input: &[u8]) -> Result<&[u8], PluginFailure> {
+        let answer = self
+            .plugin
+            .call::<&[u8], &[u8]>(export, input)
+            .map_err(|error| failure(&error))?;
+        if answer.len() > MAXIMUM_ANSWER_SIZE {
+            return Err(PluginFailure::Invalid(format!(
+                "its answer is longer than {MAXIMUM_ANSWER_SIZE} bytes"
+            )));
+        }
+        Ok(answer)
+    }
+}
+
+pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
+    Sandbox::open(module)?.describe()
 }
 
 fn failure(error: &extism::Error) -> PluginFailure {

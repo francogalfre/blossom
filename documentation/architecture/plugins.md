@@ -2,7 +2,7 @@
 
 A plugin is a WASM module that runs inside Blossom. Plugins are meant for small additions: an indicator, a command, a panel. Anything that drives an agent is an adapter, not a plugin; see [protocol.md](protocol.md).
 
-The contract exists, and the core finds, describes, installs and removes plugins and keeps which ones are on. Nothing calls a contribution yet, and nothing draws one.
+The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on, and asks them for their indicator, their commands and their panel when the user does something. Nothing draws a contribution yet.
 
 ## What exists
 
@@ -12,12 +12,12 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | JSON Schema | `crates/protocol/generated/plugin.json` | written by `bun run generate` |
 | SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them |
 | Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
-| Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, what the host is told to do |
+| Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, when the host is told to ask a plugin |
 | Port | `PluginHost` in `crates/application/src/ports` | start, and perform a task |
-| Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes |
-| Bridge | `crates/bridge/src/plugin` | the plugins in every snapshot, and the intents that manage them |
+| Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes, and asks a plugin on a thread of its own |
+| Bridge | `crates/bridge/src/plugin` | the plugins, their indicators and the open plugin panel in every snapshot, the intents that manage and ask them, and the signal that ages the indicators |
 
-The composition root gives the host its folder. The host calls no export but `describe` yet.
+The composition root gives the host its folder.
 
 ## Contract
 
@@ -109,7 +109,7 @@ The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema c
 | The text of a code block | 8192 characters |
 | Commands, blocks, and the rows, chips or buttons of one block | 32 |
 
-The host checks the manifest against them today. A manifest that breaks one is refused whole, with the reason, and nothing is cut to fit. The host does not call the other exports yet, so it does not check their answers yet.
+The host checks the manifest and every answer against them. A manifest that breaks one is refused whole, and so is an answer: nothing is cut to fit. A button also has to name a command its manifest declares.
 
 ## Where plugins live
 
@@ -154,7 +154,25 @@ A plugin the host finds in the folder is off until the user turns it on. Which p
 
 A plugin the file does not name is off. The core writes `plugins` when it changes, the way it writes the preferences: it keeps the keys it does not know inside each entry, and takes out the entry of a plugin that is gone. When the host lists the folder, the settings of a plugin that is not there any more are forgotten.
 
-Nothing is called on a plugin yet, so turning one on changes only what is stored and shown.
+Only a plugin that is loaded and on is ever asked for a contribution. Turning one off throws its module away, with whatever it remembered.
+
+## When the host asks
+
+Never by itself. Each call follows from something the user did, and the rule is `tasks` in `crates/application/src/plugin/task.rs`: a pure function of the registry before an event, the event, and the registry after it. The decisions are in [../decisions/asking.md](../decisions/asking.md).
+
+| Export | Asked when | And not |
+|---|---|---|
+| `indicator` | Peek opens, for every plugin that is on and declares one. | While its indicator is fresh. |
+| `command` | The user picks a command, or presses a button that names one. | For a command the manifest does not declare. |
+| `panel` | The user opens the panel of the plugin; and after one of its commands answered with nothing while that panel is open. | For a plugin that declares none. |
+
+**Fresh and stale.** Asking for an indicator makes it fresh, and a fresh indicator is not asked for again. Each time indicators are asked the registry counts a round, `pluginIndicatorRound` of the snapshot. The app holds a round for the interval of its theme and then reports the signal `pluginIndicatorsAged` with that round, which makes every indicator stale; a report for an older round is ignored. The core has no clock, see [../decisions/modes.md](../decisions/modes.md). A command also makes the indicator of its plugin stale. Indicators are not asked again while peek stays open.
+
+**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it. Closing is an intent, and an answer that arrives after it is dropped. The open plugin panel lives in the registry; making it a form of the panel of the notch is left for the interface.
+
+**Too slow, or wrong.** A call gets the limits of Loading. One that goes past them, traps, or answers with something that breaks the contract fails: the plugin is *unavailable* with that failure, it keeps no indicator, and its open panel says unavailable. The host throws the module away and loads it again for the next call, so the plugin starts from nothing. The next answer makes it available again.
+
+**Threads.** A plugin that has been asked has one thread, which owns its module; the questions to it wait in a line of eight and one more fails at once. A plugin that never answers holds up nobody else. The answer comes back as a report, on that thread.
 
 ## Adding and removing
 
@@ -166,15 +184,19 @@ Both happen at once, without a restart.
 
 ## What the bridge delivers
 
-Every snapshot carries `plugins`, in the order of their identifiers, and `pluginRejection`.
+Every snapshot carries `plugins`, in the order of their identifiers, `pluginRejection`, `pluginPanel` and `pluginIndicatorRound`.
 
 | Field of a plugin | Holds |
 |---|---|
 | `identifier` | The name of its file. |
 | `isEnabled` | Whether the user turned it on. |
 | `status` | `loading`; `loaded` with the description: `displayName`, `logo`, and `contributions` with `hasIndicator`, `commands` (each an `identifier` and a `title`) and `hasPanel`; or `failed` with the failure. |
+| `indicator` | The label and the value it answered last, or nothing: it has nothing to say, was not asked, or is unavailable. |
+| `unavailability` | The failure of its last call, until it answers again. |
 
-The app sends `managePlugin` with one of four intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, and `remove` with an identifier. An intent that names a plugin that is not installed changes nothing.
+`pluginPanel` is the open plugin panel: the identifier of its plugin and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
+
+The app sends `managePlugin` with one of seven intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, and `closePanel`. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
 
 ## Writing a plugin
 
@@ -225,7 +247,7 @@ The host compiles a module each time it describes it and keeps no cache of compi
 
 ## What is missing
 
-When the host calls `indicator`, `command` and `panel` and how their answers reach the notch state, and which host functions a plugin may ask for. They are the next tasks of [../roadmap/plugins.md](../roadmap/plugins.md). The interface is a later task: the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel.
+Which host functions a plugin may ask for: the next task of [../roadmap/plugins.md](../roadmap/plugins.md). The interface is a later task: the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel. It also has to report `pluginIndicatorsAged`, and to make the plugin panel a form of the panel of the notch.
 
 ## Build note
 

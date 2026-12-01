@@ -1,7 +1,17 @@
+use std::collections::BTreeMap;
+use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use blossom_application::event::Event;
+use blossom_application::plugin::{
+    Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Question,
+};
+use blossom_application::ports::EventSink;
 
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
@@ -10,8 +20,32 @@ const KERNEL_IMPORTS: &str = r#"
     (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
     (import "extism:host/env" "store_u8" (func $store (param i64 i32)))
     (import "extism:host/env" "output_set" (func $output (param i64 i64)))"#;
+const ANSWER_FUNCTION: &str = r#"
+    (func $answer (param $offset i32) (param $length i32)
+        (local $block i64)
+        (local $index i32)
+        (local.set $block (call $alloc (i64.extend_i32_u (local.get $length))))
+        (block $copied
+            (loop $copy
+                (br_if $copied (i32.ge_u (local.get $index) (local.get $length)))
+                (call $store
+                    (i64.add (local.get $block) (i64.extend_i32_u (local.get $index)))
+                    (i32.load8_u (i32.add (local.get $offset) (local.get $index))))
+                (local.set $index (i32.add (local.get $index) (i32.const 1)))
+                (br $copy)))
+        (call $output (local.get $block) (i64.extend_i32_u (local.get $length))))"#;
+
+const PATIENCE: Duration = Duration::from_secs(60);
 
 pub(crate) struct TemporaryFolder(PathBuf);
+
+pub(super) struct Reports(Receiver<PluginReport>);
+
+pub(super) enum Export<'answer> {
+    Answering(&'answer str),
+    Forever,
+    Trapping,
+}
 
 impl TemporaryFolder {
     pub(crate) fn new(name: &str) -> Self {
@@ -32,39 +66,89 @@ impl Drop for TemporaryFolder {
     }
 }
 
+impl Reports {
+    pub(super) fn next(&self) -> PluginReport {
+        self.0
+            .recv_timeout(PATIENCE)
+            .expect("the host reported nothing")
+    }
+
+    pub(super) fn within(&self, time: Duration) -> Option<PluginReport> {
+        self.0.recv_timeout(time).ok()
+    }
+
+    pub(super) fn described(
+        &self,
+        count: usize,
+    ) -> BTreeMap<PluginIdentifier, Result<PluginDescription, PluginFailure>> {
+        (0..count)
+            .map(|_| match self.next() {
+                PluginReport::Described {
+                    identifier,
+                    outcome,
+                } => (identifier, outcome),
+                other => panic!("the host reported {other:?}"),
+            })
+            .collect()
+    }
+
+    pub(super) fn answer(&self) -> (PluginIdentifier, Question, Result<Answer, PluginFailure>) {
+        match self.next() {
+            PluginReport::Answered {
+                identifier,
+                question,
+                outcome,
+            } => (identifier, question, outcome),
+            other => panic!("the host reported {other:?}"),
+        }
+    }
+}
+
+pub(super) fn listening() -> (EventSink, Reports) {
+    let (sender, receiver) = mpsc::channel();
+    let sink: EventSink = Arc::new(move |event| {
+        if let Event::PluginReported(report) = event {
+            let _ = sender.send(report);
+        }
+    });
+    (sink, Reports(receiver))
+}
+
+pub(super) fn named(name: &str) -> PluginIdentifier {
+    PluginIdentifier(name.to_owned())
+}
+
 pub(super) fn tally() -> Vec<u8> {
     static MODULE: OnceLock<Vec<u8>> = OnceLock::new();
     MODULE.get_or_init(build_tally).clone()
 }
 
-pub(super) fn describing(escaped_output: &str) -> String {
-    let length = escaped_output.replace("\\\"", "\"").len();
-    format!(
-        r#"(module {KERNEL_IMPORTS}
-            (memory 1)
-            (data (i32.const 0) "{escaped_output}")
-            (func (export "describe") (result i32)
-                (local $block i64)
-                (local $index i32)
-                (local.set $block (call $alloc (i64.const {length})))
-                (block $copied
-                    (loop $copy
-                        (br_if $copied (i32.ge_u (local.get $index) (i32.const {length})))
-                        (call $store
-                            (i64.add (local.get $block) (i64.extend_i32_u (local.get $index)))
-                            (i32.load8_u (local.get $index)))
-                        (local.set $index (i32.add (local.get $index) (i32.const 1)))
-                        (br $copy)))
-                (call $output (local.get $block) (i64.const {length}))
-                (i32.const 0)))"#
-    )
+pub(super) fn exporting(exports: &[(&str, Export)]) -> String {
+    let mut data = String::new();
+    let mut functions = String::new();
+    let mut offset = 0;
+    for (name, export) in exports {
+        let body = match export {
+            Export::Answering(answer) => {
+                let length = answer.len();
+                let _ = write!(data, "(data (i32.const {offset}) \"{}\")", escaped(answer));
+                let body = format!("(call $answer (i32.const {offset}) (i32.const {length}))");
+                offset += length;
+                body
+            }
+            Export::Forever => "(loop $forever (br $forever))".to_owned(),
+            Export::Trapping => "unreachable".to_owned(),
+        };
+        let _ = write!(
+            functions,
+            "(func (export \"{name}\") (result i32) {body} (i32.const 0))"
+        );
+    }
+    format!("(module {KERNEL_IMPORTS} (memory 1) {data} {ANSWER_FUNCTION} {functions})")
 }
 
-pub(super) fn describing_forever() -> &'static str {
-    r#"(module
-        (func (export "describe") (result i32)
-            (loop $forever (br $forever))
-            (i32.const 0)))"#
+pub(super) fn describing(manifest: &str) -> String {
+    exporting(&[("describe", Export::Answering(manifest))])
 }
 
 pub(super) fn starting_forever() -> &'static str {
@@ -92,6 +176,13 @@ pub(super) fn answering_with(bytes: usize) -> String {
                 (call $output (call $alloc (i64.const {bytes})) (i64.const {bytes}))
                 (i32.const 0)))"#
     )
+}
+
+fn escaped(text: &str) -> String {
+    text.bytes().fold(String::new(), |mut escaped, byte| {
+        let _ = write!(escaped, "\\{byte:02x}");
+        escaped
+    })
 }
 
 fn build_tally() -> Vec<u8> {

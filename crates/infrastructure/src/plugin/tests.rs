@@ -1,22 +1,15 @@
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
 
-use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure, PluginIdentifier,
-    PluginReport, PluginTask, Rejection,
+    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure, PluginReport,
+    PluginTask, Rejection,
 };
-use blossom_application::ports::{EventSink, PluginHost};
+use blossom_application::ports::PluginHost;
 use blossom_domain::logo::Logo;
 
-use super::fixture::{self, TemporaryFolder};
+use super::fixture::{self, Export, TemporaryFolder, listening, named};
 use super::{ExtismPluginHost, sandbox};
-
-const PATIENCE: Duration = Duration::from_secs(60);
 
 type Outcome = Result<PluginDescription, PluginFailure>;
 
@@ -38,8 +31,8 @@ fn the_sample_plugin_is_described_with_its_three_contributions() {
 
 #[test]
 fn a_module_that_cannot_be_described_says_why() {
-    let later = r#"{\"contractVersion\":2,\"displayName\":\"Later\"}"#;
-    let nameless = r#"{\"contractVersion\":1,\"displayName\":\"\"}"#;
+    let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
+    let nameless = r#"{"contractVersion":1,"displayName":""}"#;
 
     assert_eq!(
         describe(&fixture::describing(later)),
@@ -62,10 +55,7 @@ fn a_module_that_cannot_be_described_says_why() {
 
 #[test]
 fn a_module_that_never_answers_is_cut_off() {
-    assert_eq!(
-        describe(fixture::describing_forever()),
-        Err(PluginFailure::Exhausted)
-    );
+    assert_eq!(describe(&hanging()), Err(PluginFailure::Exhausted));
 }
 
 #[test]
@@ -95,13 +85,9 @@ fn a_module_gets_no_more_memory_than_a_plugin_may_have() {
 #[test]
 fn the_host_finds_the_modules_of_its_folder_and_describes_each() {
     let temporary = TemporaryFolder::new("discover");
-    let later = r#"{\"contractVersion\":2,\"displayName\":\"Later\"}"#;
+    let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
     fs::write(temporary.path().join("tally.wasm"), fixture::tally()).unwrap();
-    fs::write(
-        temporary.path().join("hanging.wasm"),
-        fixture::describing_forever(),
-    )
-    .unwrap();
+    fs::write(temporary.path().join("hanging.wasm"), hanging()).unwrap();
     fs::write(
         temporary.path().join("later.wasm"),
         fixture::describing(later),
@@ -170,11 +156,11 @@ fn a_module_the_user_adds_is_copied_into_the_folder_under_a_usable_name() {
 fn a_file_that_is_not_a_plugin_is_rejected_and_never_reaches_the_folder() {
     let temporary = TemporaryFolder::new("reject");
     let (host, reports) = started(temporary.path().join("plugins"));
-    let later = r#"{\"contractVersion\":2,\"displayName\":\"Later\"}"#;
+    let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
     let files = [
         ("notes.txt", "not web assembly".to_owned()),
         ("later.wasm", fixture::describing(later)),
-        ("hanging.wasm", fixture::describing_forever().to_owned()),
+        ("hanging.wasm", hanging()),
     ];
 
     for (file_name, content) in &files {
@@ -220,39 +206,7 @@ fn removing_a_plugin_deletes_its_module_and_nothing_else() {
     assert!(temporary.path().join("configuration.wasm").exists());
 }
 
-struct Reports(Receiver<PluginReport>);
-
-impl Reports {
-    fn next(&self) -> PluginReport {
-        self.0
-            .recv_timeout(PATIENCE)
-            .expect("the host reported nothing")
-    }
-
-    fn described(&self, count: usize) -> BTreeMap<PluginIdentifier, Outcome> {
-        (0..count)
-            .map(|_| match self.next() {
-                PluginReport::Described {
-                    identifier,
-                    outcome,
-                } => (identifier, outcome),
-                other => panic!("the host reported {other:?}"),
-            })
-            .collect()
-    }
-}
-
-fn listening() -> (EventSink, Reports) {
-    let (sender, receiver) = mpsc::channel();
-    let sink: EventSink = Arc::new(move |event| {
-        if let Event::PluginReported(report) = event {
-            let _ = sender.send(report);
-        }
-    });
-    (sink, Reports(receiver))
-}
-
-fn started(folder: PathBuf) -> (ExtismPluginHost, Reports) {
+fn started(folder: PathBuf) -> (ExtismPluginHost, fixture::Reports) {
     let (sink, reports) = listening();
     let host = ExtismPluginHost::new(folder);
     host.start(sink);
@@ -264,8 +218,8 @@ fn describe(module: &str) -> Outcome {
     sandbox::describe(module.as_bytes().to_vec())
 }
 
-fn named(name: &str) -> PluginIdentifier {
-    PluginIdentifier(name.to_owned())
+fn hanging() -> String {
+    fixture::exporting(&[("describe", Export::Forever)])
 }
 
 fn command(identifier: &str, title: &str) -> Command {

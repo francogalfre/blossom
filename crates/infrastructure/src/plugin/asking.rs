@@ -1,0 +1,292 @@
+use std::fs;
+use std::time::Duration;
+
+use blossom_application::plugin::{
+    Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure, PluginReport,
+    PluginTask, Question, Row,
+};
+use blossom_application::ports::PluginHost;
+
+use super::ExtismPluginHost;
+use super::fixture::{self, Export, Reports, TemporaryFolder, listening, named};
+use super::sandbox::Sandbox;
+
+const DESCRIBED: &str = r#"{"contractVersion":1,"displayName":"Fixture","contributions":{"indicator":true,"panel":true}}"#;
+const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
+const BEFORE_THE_TIME_LIMIT: Duration = Duration::from_millis(1500);
+
+#[test]
+fn the_sample_plugin_answers_its_three_contributions_and_remembers_between_calls() {
+    let (host, reports, _folder) = hosting("sample", &[("tally", fixture::tally())]);
+
+    assert_eq!(
+        asked(&host, &reports, "tally", Question::Indicator),
+        Ok(Answer::Indicator(None))
+    );
+    for _ in 0..7 {
+        assert_eq!(
+            asked(&host, &reports, "tally", command("add")),
+            Ok(Answer::Command(None))
+        );
+    }
+    assert_eq!(
+        asked(&host, &reports, "tally", Question::Indicator),
+        Ok(Answer::Indicator(Some(Indicator {
+            label: "Tally".to_owned(),
+            value: "7".to_owned(),
+        })))
+    );
+    assert_eq!(
+        asked(&host, &reports, "tally", Question::Panel),
+        Ok(Answer::Panel(tally_panel("7", "||||| ||")))
+    );
+    assert_eq!(
+        asked(&host, &reports, "tally", command("reset")),
+        Ok(Answer::Command(Some(tally_panel(
+            "0",
+            "nothing counted yet"
+        ))))
+    );
+    assert_eq!(
+        asked(&host, &reports, "tally", Question::Indicator),
+        Ok(Answer::Indicator(None))
+    );
+}
+
+#[test]
+fn a_plugin_that_is_unloaded_starts_again_from_nothing() {
+    let (host, reports, _folder) = hosting("unload", &[("tally", fixture::tally())]);
+    asked(&host, &reports, "tally", command("add")).unwrap();
+    assert!(matches!(
+        asked(&host, &reports, "tally", Question::Indicator),
+        Ok(Answer::Indicator(Some(_)))
+    ));
+
+    host.perform(PluginTask::Unload(named("tally")));
+
+    assert_eq!(
+        asked(&host, &reports, "tally", Question::Indicator),
+        Ok(Answer::Indicator(None))
+    );
+}
+
+#[test]
+fn a_plugin_that_never_answers_is_cut_off_and_holds_nobody_back() {
+    let hanging = fixture::exporting(&[
+        ("describe", Export::Answering(DESCRIBED)),
+        ("indicator", Export::Forever),
+        ("panel", Export::Answering(SHORT_PANEL)),
+    ]);
+    let (host, reports, _folder) = hosting(
+        "hanging",
+        &[
+            ("hanging", hanging.into_bytes()),
+            ("tally", fixture::tally()),
+        ],
+    );
+    asked(&host, &reports, "tally", Question::Indicator).unwrap();
+
+    ask(&host, "hanging", Question::Indicator);
+    ask(&host, "tally", Question::Indicator);
+
+    let (first, _, outcome) = reports.answer();
+    assert_eq!(first, named("tally"));
+    assert_eq!(outcome, Ok(Answer::Indicator(None)));
+    let (second, question, outcome) = reports.answer();
+    assert_eq!(second, named("hanging"));
+    assert_eq!(question, Question::Indicator);
+    assert_eq!(outcome, Err(PluginFailure::Exhausted));
+    assert!(matches!(
+        asked(&host, &reports, "hanging", Question::Panel),
+        Ok(Answer::Panel(_))
+    ));
+}
+
+#[test]
+fn questions_past_what_a_plugin_may_have_waiting_fail_at_once() {
+    let hanging = fixture::exporting(&[
+        ("describe", Export::Answering(DESCRIBED)),
+        ("indicator", Export::Forever),
+    ]);
+    let (host, reports, _folder) = hosting("waiting", &[("hanging", hanging.into_bytes())]);
+
+    for _ in 0..12 {
+        ask(&host, "hanging", Question::Indicator);
+    }
+
+    for _ in 0..3 {
+        let Some(PluginReport::Answered { outcome, .. }) = reports.within(BEFORE_THE_TIME_LIMIT)
+        else {
+            panic!("a question that could not wait was not refused at once");
+        };
+        assert_eq!(outcome, Err(PluginFailure::Exhausted));
+    }
+    host.perform(PluginTask::Unload(named("hanging")));
+}
+
+#[test]
+fn an_indicator_that_breaks_the_contract_is_not_kept() {
+    for indicator in [
+        "not an indicator",
+        r#"{"label":"Tally"}"#,
+        r#"{"label":"","value":"3"}"#,
+        r#"{"label":"two\nlines","value":"3"}"#,
+        r#"{"label":"Tally","value":"3\u202e"}"#,
+        r#"{"label":"Tally\u200b","value":"3"}"#,
+        r#"{"label":"Tally","value":"123456789012345678901234567890123"}"#,
+    ] {
+        assert!(
+            matches!(
+                answer("indicator", indicator, &Question::Indicator),
+                Err(PluginFailure::Invalid(_))
+            ),
+            "{indicator}"
+        );
+    }
+    assert_eq!(
+        answer("indicator", "null", &Question::Indicator),
+        Ok(Answer::Indicator(None))
+    );
+}
+
+#[test]
+fn a_panel_that_breaks_the_contract_is_not_kept() {
+    let rows = |count: usize| {
+        let rows = vec![r#"{"title":"Row"}"#; count].join(",");
+        format!(r#"{{"title":"Fixture","blocks":[{{"block":"rows","rows":[{rows}]}}]}}"#)
+    };
+    for panel in [
+        r#"{"subtitle":"No title"}"#.to_owned(),
+        r#"{"title":"Fixture","blocks":[{"block":"image","url":"https://example.com/a.png"}]}"#
+            .to_owned(),
+        r#"{"title":"Fixture","blocks":[{"block":"markup","html":"<b>3</b>"}]}"#.to_owned(),
+        r#"{"title":"Fixture","blocks":[{"block":"code","text":"a\u200bb"}]}"#.to_owned(),
+        r#"{"title":"Fixture","blocks":[{"block":"code","text":"\u001b[31mred"}]}"#.to_owned(),
+        r#"{"title":"Fixture","blocks":[{"block":"chips","chips":[]}]}"#.to_owned(),
+        r#"{"title":"Fixture","blocks":[{"block":"buttons","buttons":[{"label":"Go","commandId":"Not An Identifier"}]}]}"#
+            .to_owned(),
+        rows(33),
+    ] {
+        assert!(
+            matches!(
+                answer("panel", &panel, &Question::Panel),
+                Err(PluginFailure::Invalid(_))
+            ),
+            "{panel}"
+        );
+    }
+    assert!(answer("panel", &rows(32), &Question::Panel).is_ok());
+    assert_eq!(
+        answer(
+            "panel",
+            r#"{"title":"Fixture","blocks":[{"block":"code","text":"first\n\tsecond"}]}"#,
+            &Question::Panel
+        ),
+        Ok(Answer::Panel(Panel {
+            title: "Fixture".to_owned(),
+            subtitle: None,
+            blocks: vec![Block::Code("first\n\tsecond".to_owned())],
+        }))
+    );
+}
+
+#[test]
+fn a_command_gets_its_identifier_and_may_answer_with_nothing_or_a_panel() {
+    let add = Question::Command(CommandIdentifier("add".to_owned()));
+
+    assert_eq!(answer("command", "{}", &add), Ok(Answer::Command(None)));
+    assert!(matches!(
+        answer("command", r#"{"panel":{"title":"Fixture"}}"#, &add),
+        Ok(Answer::Command(Some(_)))
+    ));
+    assert!(matches!(
+        answer("command", r#"{"panel":{"title":""}}"#, &add),
+        Err(PluginFailure::Invalid(_))
+    ));
+}
+
+#[test]
+fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
+    let trapping = fixture::exporting(&[("indicator", Export::Trapping)]);
+    let mut sandbox = Sandbox::open(trapping.into_bytes()).unwrap();
+
+    for question in [Question::Indicator, Question::Panel] {
+        let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
+            panic!("the call did not fail as unreadable");
+        };
+        assert!(!detail.is_empty());
+        assert!(!detail.contains('\n'), "{detail:?}");
+    }
+}
+
+fn hosting(
+    name: &str,
+    modules: &[(&str, Vec<u8>)],
+) -> (ExtismPluginHost, Reports, TemporaryFolder) {
+    let temporary = TemporaryFolder::new(name);
+    for (identifier, module) in modules {
+        let file = temporary.path().join(identifier).with_extension("wasm");
+        fs::write(file, module).unwrap();
+    }
+    let (sink, reports) = listening();
+    let host = ExtismPluginHost::new(temporary.path().to_path_buf());
+    host.start(sink);
+    assert!(matches!(reports.next(), PluginReport::Found(_)));
+    reports.described(modules.len());
+    (host, reports, temporary)
+}
+
+fn ask(host: &ExtismPluginHost, name: &str, question: Question) {
+    host.perform(PluginTask::Ask {
+        identifier: named(name),
+        question,
+    });
+}
+
+fn asked(
+    host: &ExtismPluginHost,
+    reports: &Reports,
+    name: &str,
+    question: Question,
+) -> Result<Answer, PluginFailure> {
+    ask(host, name, question.clone());
+    let (identifier, answered, outcome) = reports.answer();
+    assert_eq!(identifier, named(name));
+    assert_eq!(answered, question);
+    outcome
+}
+
+fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, PluginFailure> {
+    let module = fixture::exporting(&[(export, Export::Answering(answer))]);
+    Sandbox::open(module.into_bytes())?.ask(question)
+}
+
+fn command(identifier: &str) -> Question {
+    Question::Command(CommandIdentifier(identifier.to_owned()))
+}
+
+fn tally_panel(count: &str, marks: &str) -> Panel {
+    Panel {
+        title: "Tally".to_owned(),
+        subtitle: Some("Counted since Blossom started".to_owned()),
+        blocks: vec![
+            Block::Rows(vec![Row {
+                title: "Count".to_owned(),
+                subtitle: None,
+                value: Some(count.to_owned()),
+            }]),
+            Block::Chips(vec!["Kept in memory".to_owned()]),
+            Block::Code(marks.to_owned()),
+            Block::Buttons(vec![
+                Button {
+                    label: "Add one".to_owned(),
+                    command: CommandIdentifier("add".to_owned()),
+                },
+                Button {
+                    label: "Start again".to_owned(),
+                    command: CommandIdentifier("reset".to_owned()),
+                },
+            ]),
+        ],
+    }
+}

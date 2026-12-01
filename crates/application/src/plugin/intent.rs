@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::PluginIdentifier;
+use super::{CommandIdentifier, PluginIdentifier};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginIntent {
@@ -8,4 +8,10 @@ pub enum PluginIntent {
     Disable(PluginIdentifier),
     Install(PathBuf),
     Remove(PluginIdentifier),
+    RunCommand {
+        plugin: PluginIdentifier,
+        command: CommandIdentifier,
+    },
+    OpenPanel(PluginIdentifier),
+    ClosePanel,
 }

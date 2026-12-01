@@ -1,16 +1,19 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Rejection,
+    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Question,
+    Rejection,
 };
 use blossom_application::ports::{EventSink, PluginHost};
 
 use super::folder::PluginFolder;
 use super::naming::identifier_for;
 use super::text::flattened;
+use super::worker::{Worker, answered};
 use super::{module, sandbox};
 
 const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
@@ -18,6 +21,7 @@ const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
 pub struct ExtismPluginHost {
     folder: PluginFolder,
     sink: Mutex<Option<EventSink>>,
+    workers: Mutex<BTreeMap<PluginIdentifier, Worker>>,
 }
 
 impl ExtismPluginHost {
@@ -25,13 +29,34 @@ impl ExtismPluginHost {
         Self {
             folder: PluginFolder::new(folder),
             sink: Mutex::new(None),
+            workers: Mutex::new(BTreeMap::new()),
+        }
+    }
+
+    fn ask(&self, identifier: PluginIdentifier, question: Question) {
+        let sink = lock(&self.sink).clone();
+        let (Some(sink), Some(module)) = (sink, self.folder.module(&identifier)) else {
+            return;
+        };
+        let refused = lock(&self.workers)
+            .entry(identifier.clone())
+            .or_insert_with(|| Worker::start(identifier.clone(), module))
+            .ask(question, sink.clone());
+        if let Err(question) = refused {
+            thread::spawn(move || {
+                sink(answered(
+                    identifier,
+                    question,
+                    Err(PluginFailure::Exhausted),
+                ));
+            });
         }
     }
 }
 
 impl PluginHost for ExtismPluginHost {
     fn start(&self, sink: EventSink) {
-        *self.sink.lock().unwrap_or_else(PoisonError::into_inner) = Some(sink.clone());
+        *lock(&self.sink) = Some(sink.clone());
         let folder = self.folder.clone();
         thread::spawn(move || discover(&folder, &sink));
     }
@@ -39,19 +64,28 @@ impl PluginHost for ExtismPluginHost {
     fn perform(&self, task: PluginTask) {
         match task {
             PluginTask::Install(source) => {
-                let sink = self
-                    .sink
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .clone();
-                if let Some(sink) = sink {
+                if let Some(sink) = lock(&self.sink).clone() {
                     let folder = self.folder.clone();
                     thread::spawn(move || sink(report(install(&folder, &source), &source)));
                 }
             }
-            PluginTask::Remove(identifier) => self.folder.remove(&identifier),
+            PluginTask::Remove(identifier) => {
+                lock(&self.workers).remove(&identifier);
+                self.folder.remove(&identifier);
+            }
+            PluginTask::Unload(identifier) => {
+                lock(&self.workers).remove(&identifier);
+            }
+            PluginTask::Ask {
+                identifier,
+                question,
+            } => self.ask(identifier, question),
         }
     }
+}
+
+fn lock<Locked>(mutex: &Mutex<Locked>) -> MutexGuard<'_, Locked> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn discover(folder: &PluginFolder, sink: &EventSink) {

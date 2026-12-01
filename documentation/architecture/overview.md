@@ -45,7 +45,7 @@ Views do not receive the whole state. The application projects it into a shape m
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
 
-Plugins follow the same shape. The plugin host reports what it found in its folder and how each module described itself, and each report is an event. After every event a pure function, `tasks`, says what the host must do because of it, such as installing a file the user picked or removing a plugin; the notch hands those tasks to the host after releasing the lock. The host never reports on the thread that gave it a task. The settings of the plugins are saved like the preferences, when an event left them different. See [plugins.md](plugins.md).
+Plugins follow the same shape. The plugin host reports what it found in its folder and how each module described itself, and each report is an event. After every event a pure function, `tasks`, says what the host must do because of it, such as installing a file the user picked, removing a plugin, or asking one for its indicator because peek opened; the notch hands those tasks to the host after releasing the lock. The host never reports on the thread that gave it a task. The settings of the plugins are saved like the preferences, when an event left them different. See [plugins.md](plugins.md).
 
 The preferences are part of the state and change only through the `ChangePreference` intent. After an event that left them different, and before the observers are called, the notch tells the configuration store to save them. The write happens while the state is locked, so two changes are stored in the order they were made. See [../decisions/preferences.md](../decisions/preferences.md).
 

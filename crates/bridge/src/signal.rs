@@ -5,6 +5,7 @@ use blossom_application::state::ToastIdentifier;
 pub enum Signal {
     ToastElapsed { toast_identifier: u64 },
     FullScreenChanged { is_in_front: bool },
+    PluginIndicatorsAged { round: u64 },
 }
 
 impl From<Signal> for signal::Signal {
@@ -14,6 +15,7 @@ impl From<Signal> for signal::Signal {
                 Self::ToastElapsed(ToastIdentifier(toast_identifier))
             }
             Signal::FullScreenChanged { is_in_front } => Self::FullScreenChanged { is_in_front },
+            Signal::PluginIndicatorsAged { round } => Self::IndicatorsAged { round },
         }
     }
 }

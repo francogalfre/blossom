@@ -139,18 +139,15 @@ fn removing_a_plugin_forgets_it_and_its_settings() {
 
 #[test]
 fn the_host_installs_and_removes_only_when_the_user_asks() {
-    let registry = apply([found(["tally"])]).plugins;
+    let state = apply([found(["tally"])]);
     let module = PathBuf::from("/downloads/weather.wasm");
 
     assert_eq!(
-        tasks(&registry, &manage(PluginIntent::Install(module.clone()))),
+        tasks_after(&state, manage(PluginIntent::Install(module.clone()))),
         [PluginTask::Install(module)]
     );
     assert_eq!(
-        tasks(
-            &registry,
-            &manage(PluginIntent::Remove(identifier("tally")))
-        ),
+        tasks_after(&state, manage(PluginIntent::Remove(identifier("tally")))),
         [PluginTask::Remove(identifier("tally"))]
     );
     for event in [
@@ -161,7 +158,7 @@ fn the_host_installs_and_removes_only_when_the_user_asks() {
         described("tally", Ok(description("Tally"))),
         Event::IntentReceived(Intent::DismissFinishedSessions),
     ] {
-        assert_eq!(tasks(&registry, &event), [], "{event:?}");
+        assert_eq!(tasks_after(&state, event.clone()), [], "{event:?}");
     }
 }
 
@@ -288,6 +285,11 @@ fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
     events.into_iter().fold(NotchState::default(), reduce)
 }
 
+fn tasks_after(state: &NotchState, event: Event) -> Vec<PluginTask> {
+    let next = reduce(state.clone(), event.clone());
+    tasks(&state.plugins, &event, &next.plugins)
+}
+
 fn found<const COUNT: usize>(identifiers: [&str; COUNT]) -> Event {
     Event::PluginReported(PluginReport::Found(
         identifiers.into_iter().map(identifier).collect(),
@@ -310,10 +312,7 @@ fn identifier(name: &str) -> PluginIdentifier {
 }
 
 fn installed(name: &str, status: PluginStatus) -> InstalledPlugin {
-    InstalledPlugin {
-        identifier: identifier(name),
-        status,
-    }
+    InstalledPlugin::new(identifier(name), status)
 }
 
 fn description(display_name: &str) -> PluginDescription {

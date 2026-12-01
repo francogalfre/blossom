@@ -34,6 +34,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: application, infrastructure.
 - Never by itself. The indicator is asked when peek opens, and not more often than an interval from the theme of timings; a command runs when the user picks it; a panel is asked when it opens. A plugin that takes too long is cut off and shown as unavailable.
 - Done when: a plugin that never answers cannot stall peek or the command bar, and tests cover the timeout.
+- Built in the core. The rule is in the application layer and the host carries it out, see [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/asking.md](../decisions/asking.md). The interval is the app's to time: it reports a signal, which the interface adds with the strip of indicators.
 
 ### Permissions
 

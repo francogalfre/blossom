@@ -5,15 +5,18 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use blossom_application::intent;
-use blossom_application::plugin::{self, PluginIdentifier};
+use blossom_application::plugin::{self, CommandIdentifier, PluginIdentifier};
+use blossom_application::{intent, signal};
 
 use super::failure::PluginFailure;
+use super::panel::block::PluginBlock;
+use super::panel::content::PluginPanelContent;
 use super::status::PluginStatus;
 use super::{Plugin, PluginIntent};
 use crate::core::Core;
 use crate::intent::Intent;
 use crate::observer::StateObserver;
+use crate::signal::Signal;
 use crate::snapshot::Snapshot;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -48,6 +51,23 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
             },
             plugin::PluginIntent::Remove(named("tally")),
         ),
+        (
+            PluginIntent::RunCommand {
+                plugin_identifier: "tally".to_owned(),
+                command_identifier: "add".to_owned(),
+            },
+            plugin::PluginIntent::RunCommand {
+                plugin: named("tally"),
+                command: CommandIdentifier("add".to_owned()),
+            },
+        ),
+        (
+            PluginIntent::OpenPanel {
+                plugin_identifier: "tally".to_owned(),
+            },
+            plugin::PluginIntent::OpenPanel(named("tally")),
+        ),
+        (PluginIntent::ClosePanel, plugin::PluginIntent::ClosePanel),
     ];
 
     for (intent, expected) in intents {
@@ -59,8 +79,77 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
 }
 
 #[test]
+fn the_app_reports_that_the_indicators_aged_with_the_round_it_timed() {
+    assert_eq!(
+        signal::Signal::from(Signal::PluginIndicatorsAged { round: 7 }),
+        signal::Signal::IndicatorsAged { round: 7 }
+    );
+}
+
+#[test]
+fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() {
+    let temporary = TemporaryFolder::new("calls");
+    let plugins = temporary.0.join("plugins");
+    let configuration = temporary.0.join("configuration.json");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(plugins.join("tally.wasm"), tally()).unwrap();
+    fs::write(
+        &configuration,
+        r#"{ "plugins": { "tally": { "enabled": true } } }"#,
+    )
+    .unwrap();
+    let core = Core::start(configuration.display().to_string()).unwrap();
+    let snapshots = Snapshots::of(&core);
+    snapshots.until(|snapshot| {
+        named(snapshot, "tally").is_some_and(|plugin| {
+            plugin.is_enabled && matches!(plugin.status, PluginStatus::Loaded { .. })
+        })
+    });
+
+    for _ in 0..2 {
+        core.send(run("add"));
+    }
+    core.send(manage(PluginIntent::OpenPanel {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    let opened = snapshots.until(|snapshot| counted(snapshot).is_some());
+    assert_eq!(counted(&opened).as_deref(), Some("2"));
+    assert_eq!(
+        opened.plugin_panel.map(|panel| panel.plugin_identifier),
+        Some("tally".to_owned())
+    );
+
+    core.send(run("reset"));
+    snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("0"));
+
+    core.send(run("add"));
+    let refreshed = snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("1"));
+    assert!(named(&refreshed, "tally").unwrap().unavailability.is_none());
+
+    core.send(manage(PluginIntent::ClosePanel));
+    snapshots.until(|snapshot| snapshot.plugin_panel.is_none());
+
+    core.send(manage(PluginIntent::OpenPanel {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("1"));
+    core.send(manage(PluginIntent::Disable {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    snapshots.until(|snapshot| snapshot.plugin_panel.is_none());
+    core.send(run("add"));
+    core.send(manage(PluginIntent::Enable {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    core.send(manage(PluginIntent::OpenPanel {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("0"));
+}
+
+#[test]
 fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
-    let temporary = TemporaryFolder::new();
+    let temporary = TemporaryFolder::new("managing");
     let plugins = temporary.0.join("plugins");
     let configuration = temporary.0.join("configuration.json");
     fs::create_dir(&plugins).unwrap();
@@ -149,9 +238,9 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
 struct TemporaryFolder(PathBuf);
 
 impl TemporaryFolder {
-    fn new() -> Self {
+    fn new(name: &str) -> Self {
         let folder =
-            std::env::temp_dir().join(format!("blossom-bridge-plugins-{}", std::process::id()));
+            std::env::temp_dir().join(format!("blossom-bridge-{}-{name}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         Self(folder)
     }
@@ -195,6 +284,23 @@ impl StateObserver for Forwarder {
 
 fn manage(intent: PluginIntent) -> Intent {
     Intent::ManagePlugin { intent }
+}
+
+fn run(command_identifier: &str) -> Intent {
+    manage(PluginIntent::RunCommand {
+        plugin_identifier: "tally".to_owned(),
+        command_identifier: command_identifier.to_owned(),
+    })
+}
+
+fn counted(snapshot: &Snapshot) -> Option<String> {
+    let PluginPanelContent::Shown { panel } = &snapshot.plugin_panel.as_ref()?.content else {
+        return None;
+    };
+    panel.blocks.iter().find_map(|block| match block {
+        PluginBlock::Rows { rows } => rows.first()?.value.clone(),
+        _ => None,
+    })
 }
 
 fn named<'snapshot>(snapshot: &'snapshot Snapshot, identifier: &str) -> Option<&'snapshot Plugin> {

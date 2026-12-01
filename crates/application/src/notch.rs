@@ -119,7 +119,7 @@ impl Shared {
         }
         Effects {
             outcomes: outcomes(&previously_pending, &event, &self.state),
-            tasks: tasks(&previous_plugins, &event),
+            tasks: tasks(&previous_plugins, &event, &self.state.plugins),
             plugin_host: Arc::clone(&self.plugin_host),
         }
     }

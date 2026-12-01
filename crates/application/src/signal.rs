@@ -4,4 +4,5 @@ use crate::state::ToastIdentifier;
 pub enum Signal {
     ToastElapsed(ToastIdentifier),
     FullScreenChanged { is_in_front: bool },
+    IndicatorsAged { round: u64 },
 }

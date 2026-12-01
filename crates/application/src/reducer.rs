@@ -21,7 +21,13 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     }
     .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
 
+    let was_peeking = state.panel == Some(PanelForm::Peek);
+
     let mut state = settle(advance(state, event));
+
+    if !was_peeking && state.panel == Some(PanelForm::Peek) {
+        state.plugins.ask_for_stale_indicators();
+    }
 
     if state.panel.is_some() {
         state
@@ -195,6 +201,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
             state.is_full_screen_application_in_front = is_in_front;
+        }
+        Event::SignalReceived(Signal::IndicatorsAged { round }) => {
+            state.plugins.age_indicators(round);
         }
     }
     state

@@ -1,7 +1,29 @@
-use super::{PluginIdentifier, PluginStatus};
+use super::{Contributions, Indicator, PluginFailure, PluginIdentifier, PluginStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstalledPlugin {
     pub identifier: PluginIdentifier,
     pub status: PluginStatus,
+    pub indicator: Option<Indicator>,
+    pub is_indicator_fresh: bool,
+    pub unavailability: Option<PluginFailure>,
+}
+
+impl InstalledPlugin {
+    pub fn new(identifier: PluginIdentifier, status: PluginStatus) -> Self {
+        Self {
+            identifier,
+            status,
+            indicator: None,
+            is_indicator_fresh: false,
+            unavailability: None,
+        }
+    }
+
+    pub fn contributions(&self) -> Option<&Contributions> {
+        match &self.status {
+            PluginStatus::Loaded(description) => Some(&description.contributions),
+            PluginStatus::Loading | PluginStatus::Failed(_) => None,
+        }
+    }
 }
