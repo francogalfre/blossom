@@ -22,6 +22,10 @@ pub enum Event {
         display_name: String,
         agent_identifiers: Vec<AgentIdentifier>,
     },
+    SessionClaimed {
+        adapter_identifier: AdapterIdentifier,
+        session_identifier: SessionIdentifier,
+    },
     AdapterStopped {
         adapter_identifier: AdapterIdentifier,
         reason: StopReason,

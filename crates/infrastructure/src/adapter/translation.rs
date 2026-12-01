@@ -23,11 +23,20 @@ pub(super) fn translate(
     match message {
         AdapterMessage::Response(response) => announce(adapter_identifier, response.result),
         AdapterMessage::Notification(notification) => Ok(match notification.call {
-            AdapterNotification::SessionStarted(started) => vec![Event::SessionStarted(Session {
-                identifier: SessionIdentifier(started.session_identifier),
-                agent_identifier: AgentIdentifier(started.agent_identifier),
-                status: SessionStatus::Working,
-            })],
+            AdapterNotification::SessionStarted(started) => {
+                let session_identifier = SessionIdentifier(started.session_identifier);
+                vec![
+                    Event::SessionStarted(Session {
+                        identifier: session_identifier.clone(),
+                        agent_identifier: AgentIdentifier(started.agent_identifier),
+                        status: SessionStatus::Working,
+                    }),
+                    Event::SessionClaimed {
+                        adapter_identifier: adapter_identifier.clone(),
+                        session_identifier,
+                    },
+                ]
+            }
             AdapterNotification::SessionUpdate(update) => {
                 let SessionChange::StatusUpdate { status } = update.update;
                 vec![Event::SessionUpdated {
@@ -212,6 +221,36 @@ mod tests {
         assert_eq!(
             answer_to_initialize(1, "orange", ""),
             Err(StopReason::InvalidManifest)
+        );
+    }
+
+    #[test]
+    fn a_session_that_starts_is_claimed_by_the_adapter_that_announced_it() {
+        let started = r#"{"jsonrpc":"2.0","method":"session/started","params":{"sessionId":"first","agentId":"aurora"}}"#;
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(started) else {
+            panic!("the host could not read {started}");
+        };
+
+        let events = translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_| RequestIdentifier(String::new()),
+            |_| None,
+        );
+
+        assert_eq!(
+            events,
+            Ok(vec![
+                Event::SessionStarted(Session {
+                    identifier: SessionIdentifier("first".to_owned()),
+                    agent_identifier: AgentIdentifier("aurora".to_owned()),
+                    status: SessionStatus::Working,
+                }),
+                Event::SessionClaimed {
+                    adapter_identifier: AdapterIdentifier("7".to_owned()),
+                    session_identifier: SessionIdentifier("first".to_owned()),
+                },
+            ])
         );
     }
 

@@ -1,6 +1,7 @@
 pub(crate) mod changes;
 mod identifier;
 mod launch;
+mod number;
 mod reason;
 mod status;
 mod summary;
@@ -8,12 +9,14 @@ mod summary;
 mod tests;
 
 pub use identifier::AdapterIdentifier;
-pub use launch::{Launch, launches};
+pub use launch::{Launch, has_a_process, launches};
+pub use number::LaunchNumber;
 pub use reason::StopReason;
 pub use status::AdapterStatus;
 pub use summary::{AdapterActivity, AdapterSummary};
 
 use blossom_domain::agent::AgentIdentifier;
+use blossom_domain::session::SessionIdentifier;
 
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 
@@ -24,6 +27,7 @@ pub struct Adapter {
     pub status: AdapterStatus,
     pub display_name: Option<String>,
     pub agent_identifiers: Vec<AgentIdentifier>,
+    pub session_identifiers: Vec<SessionIdentifier>,
 }
 
 impl Adapter {
@@ -38,6 +42,7 @@ impl Adapter {
             },
             display_name: None,
             agent_identifiers: Vec::new(),
+            session_identifiers: Vec::new(),
         }
     }
 

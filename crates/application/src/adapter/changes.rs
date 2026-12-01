@@ -1,4 +1,5 @@
 use blossom_domain::agent::AgentIdentifier;
+use blossom_domain::session::SessionIdentifier;
 
 use super::{Adapter, AdapterIdentifier, AdapterStatus, StopReason};
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
@@ -17,6 +18,24 @@ pub(crate) fn connect(
     }
 }
 
+pub(crate) fn claim(
+    state: &mut NotchState,
+    adapter_identifier: &AdapterIdentifier,
+    session_identifier: SessionIdentifier,
+) {
+    if state.session(&session_identifier).is_none() {
+        return;
+    }
+    for adapter in &mut state.adapters {
+        adapter
+            .session_identifiers
+            .retain(|claimed| claimed != &session_identifier);
+    }
+    if let Some(adapter) = with_a_process(state, adapter_identifier) {
+        adapter.session_identifiers.push(session_identifier);
+    }
+}
+
 pub(crate) fn stop(
     state: &mut NotchState,
     adapter_identifier: &AdapterIdentifier,
@@ -24,7 +43,6 @@ pub(crate) fn stop(
 ) {
     if let Some(adapter) = with_a_process(state, adapter_identifier) {
         adapter.status = AdapterStatus::Stopped(reason);
-        forget_sessions(state, adapter_identifier);
     }
 }
 
@@ -47,6 +65,7 @@ pub(crate) fn restart(state: &mut NotchState, adapter_identifier: &AdapterIdenti
         && matches!(adapter.status, AdapterStatus::Stopped(_))
     {
         adapter.status = AdapterStatus::Starting;
+        forget_sessions(state, adapter_identifier);
     }
 }
 
@@ -80,9 +99,25 @@ pub(crate) fn remove(state: &mut NotchState, adapter_identifier: &AdapterIdentif
         return;
     };
     let removed = state.adapters.remove(position);
+    let is_still_known = |agent_identifier: &AgentIdentifier| {
+        let is_announced_by_another = state
+            .adapters
+            .iter()
+            .any(|adapter| adapter.agent_identifiers.contains(agent_identifier));
+        let has_a_session = state
+            .sessions
+            .iter()
+            .any(|session| &session.agent_identifier == agent_identifier);
+        is_announced_by_another || has_a_session
+    };
+    let forgotten: Vec<&AgentIdentifier> = removed
+        .agent_identifiers
+        .iter()
+        .filter(|agent_identifier| !is_still_known(agent_identifier))
+        .collect();
     state
         .agents
-        .retain(|agent| !removed.agent_identifiers.contains(&agent.identifier));
+        .retain(|agent| !forgotten.contains(&&agent.identifier));
 }
 
 fn find<'state>(
@@ -103,21 +138,14 @@ fn with_a_process<'state>(
 }
 
 fn forget_sessions(state: &mut NotchState, adapter_identifier: &AdapterIdentifier) {
-    let Some(adapter) = state
-        .adapters
-        .iter()
-        .find(|adapter| &adapter.identifier == adapter_identifier)
-    else {
+    let Some(adapter) = find(state, adapter_identifier) else {
         return;
     };
-    let agent_identifiers = &adapter.agent_identifiers;
+    let claimed = std::mem::take(&mut adapter.session_identifiers);
     state
         .sessions
-        .retain(|session| !agent_identifiers.contains(&session.agent_identifier));
-    let sessions = &state.sessions;
-    state.requests.retain(|request| {
-        sessions
-            .iter()
-            .any(|session| session.identifier == request.session_identifier)
-    });
+        .retain(|session| !claimed.contains(&session.identifier));
+    state
+        .requests
+        .retain(|request| !claimed.contains(&request.session_identifier));
 }

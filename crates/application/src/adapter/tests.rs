@@ -11,6 +11,7 @@ use super::{
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::mode::{Mode, Panel};
 use crate::outcome::{Outcome, outcomes};
 use crate::reducer::reduce;
 use crate::state::NotchState;
@@ -43,7 +44,7 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
     assert_eq!(
         AdapterSummary::all(&running)[0],
         AdapterSummary {
-            identifier: AdapterIdentifier("1".to_owned()),
+            identifier: identifier("1"),
             name: "Mock".to_owned(),
             command_line: "bun run mock.ts".to_owned(),
             agent: Some(agent("aurora")),
@@ -54,13 +55,16 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
 }
 
 #[test]
-fn a_running_adapter_counts_the_sessions_of_its_agents() {
+fn a_running_adapter_counts_the_sessions_it_claimed() {
     let state = after(
         running(),
         [
             started("first", "aurora"),
+            claimed("1", "first"),
             started("second", "borealis"),
-            started("third", "stranger"),
+            claimed("1", "second"),
+            started("third", "aurora"),
+            claimed("1", "unknown"),
         ],
     );
 
@@ -71,31 +75,28 @@ fn a_running_adapter_counts_the_sessions_of_its_agents() {
 }
 
 #[test]
-fn a_manifest_for_an_adapter_that_is_off_changes_nothing() {
-    let state = configured();
+fn a_manifest_or_a_claim_for_an_adapter_that_is_off_changes_nothing() {
+    let state = after(configured(), [started("first", "cirrus")]);
 
     assert_eq!(
-        after(state.clone(), connected("2", "Other", &["cirrus"])),
+        after(
+            state.clone(),
+            connected("2", "Other", &["cirrus"])
+                .into_iter()
+                .chain([claimed("2", "first")])
+        ),
         after(state, [Event::AgentAnnounced(agent("cirrus"))])
     );
 }
 
 #[test]
 fn turning_an_adapter_off_removes_its_sessions_and_cancels_their_requests() {
-    let working = after(
-        running(),
-        [
-            started("first", "aurora"),
-            started("third", "stranger"),
-            Event::RequestRaised(request("tests", "first")),
-            Event::RequestRaised(request("deploy", "third")),
-        ],
-    );
+    let working = working();
     let switching = switch("1", false);
 
     let off = reduce(working.clone(), switching.clone());
 
-    assert_eq!(off.sessions, [session("third", "stranger")]);
+    assert_eq!(off.sessions, [session("third", "aurora")]);
     assert_eq!(off.requests, [request("deploy", "third")]);
     assert_eq!(
         outcomes(&working.requests, &switching, &off),
@@ -106,8 +107,29 @@ fn turning_an_adapter_off_removes_its_sessions_and_cancels_their_requests() {
     assert_eq!(AdapterSummary::all(&off)[0].agent, Some(agent("aurora")));
     assert_eq!(
         launches(&working.adapters, &off.adapters),
-        [Launch::Stop(AdapterIdentifier("1".to_owned()))]
+        [Launch::End(identifier("1"))]
     );
+}
+
+#[test]
+fn the_request_panel_of_a_session_that_leaves_with_its_adapter_closes() {
+    let asking = after(
+        running(),
+        [
+            started("first", "aurora"),
+            claimed("1", "first"),
+            Event::RequestRaised(request("tests", "first")),
+        ],
+    );
+    assert!(matches!(
+        Mode::from(&asking),
+        Mode::Panel(Panel::Request(_))
+    ));
+
+    let off = after(asking, [switch("1", false)]);
+
+    assert_eq!(Mode::from(&off), Mode::Idle);
+    assert_eq!(off.shown_request, None);
 }
 
 #[test]
@@ -126,20 +148,17 @@ fn turning_an_adapter_on_starts_it_once() {
 }
 
 #[test]
-fn an_adapter_that_stops_says_why_and_loses_its_sessions() {
-    let working = after(running(), [started("first", "aurora")]);
+fn an_adapter_that_stops_says_why_and_keeps_its_sessions_as_they_were() {
+    let working = working();
 
     let stopped = after(working.clone(), [stops("1", StopReason::Exited)]);
 
-    assert!(stopped.sessions.is_empty());
+    assert_eq!(stopped.sessions, working.sessions);
     assert_eq!(
         activities(&stopped)[0],
         AdapterActivity::Stopped(StopReason::Exited)
     );
-    assert_eq!(
-        launches(&working.adapters, &stopped.adapters),
-        [Launch::Stop(AdapterIdentifier("1".to_owned()))]
-    );
+    assert!(launches(&working.adapters, &stopped.adapters).is_empty());
     assert_eq!(
         after(stopped.clone(), [stops("1", StopReason::LaunchFailed)]),
         stopped
@@ -147,8 +166,8 @@ fn an_adapter_that_stops_says_why_and_loses_its_sessions() {
 }
 
 #[test]
-fn a_stopped_adapter_stays_enabled_and_starts_again_when_asked() {
-    let stopped = after(running(), [stops("1", StopReason::IncompatibleVersion)]);
+fn a_stopped_adapter_stays_enabled_and_starts_again_without_its_old_sessions() {
+    let stopped = after(working(), [stops("1", StopReason::IncompatibleVersion)]);
     assert!(stopped.adapters[0].configured().is_enabled);
 
     let restarted = after(
@@ -157,6 +176,7 @@ fn a_stopped_adapter_stays_enabled_and_starts_again_when_asked() {
     );
 
     assert_eq!(activities(&restarted)[0], AdapterActivity::Starting);
+    assert_eq!(restarted.sessions, [session("third", "aurora")]);
     assert_eq!(
         launches(&stopped.adapters, &restarted.adapters),
         [start("1", "bun run mock.ts")]
@@ -172,16 +192,75 @@ fn a_stopped_adapter_stays_enabled_and_starts_again_when_asked() {
 }
 
 #[test]
-fn a_stopped_adapter_that_is_turned_off_and_on_starts_again() {
-    let stopped = after(running(), [stops("1", StopReason::CommandNotFound)]);
+fn a_stopped_adapter_that_is_turned_off_loses_its_sessions_and_ends_nothing() {
+    let stopped = after(working(), [stops("1", StopReason::CommandNotFound)]);
 
     let off = after(stopped.clone(), [switch("1", false)]);
     let on = after(off.clone(), [switch("1", true)]);
 
+    assert_eq!(off.sessions, [session("third", "aurora")]);
     assert!(launches(&stopped.adapters, &off.adapters).is_empty());
     assert_eq!(
         launches(&off.adapters, &on.adapters),
         [start("1", "bun run mock.ts")]
+    );
+}
+
+#[test]
+fn an_adapter_only_takes_the_sessions_it_claimed_also_from_an_agent_it_shares() {
+    let shared = after(
+        working(),
+        [
+            add("second adapter"),
+            Event::AdapterConnected {
+                adapter_identifier: identifier("3"),
+                display_name: "Second".to_owned(),
+                agent_identifiers: vec![AgentIdentifier("aurora".to_owned())],
+            },
+            claimed("3", "third"),
+            stops("1", StopReason::Exited),
+        ],
+    );
+    let removal = intent(Intent::RemoveAdapter(identifier("1")));
+
+    let removed = reduce(shared.clone(), removal.clone());
+
+    assert_eq!(removed.sessions, [session("third", "aurora")]);
+    assert_eq!(removed.requests, [request("deploy", "third")]);
+    assert_eq!(
+        outcomes(&shared.requests, &removal, &removed),
+        [(RequestIdentifier("tests".to_owned()), Outcome::Cancelled)]
+    );
+    assert!(removed.agents.contains(&agent("aurora")));
+    assert!(!removed.agents.contains(&agent("borealis")));
+    assert_eq!(
+        activities(&removed),
+        [
+            AdapterActivity::Off,
+            AdapterActivity::Active { session_count: 1 }
+        ]
+    );
+}
+
+#[test]
+fn a_session_belongs_to_the_adapter_that_claimed_it_last() {
+    let state = after(
+        working(),
+        [
+            add("second adapter"),
+            Event::AdapterConnected {
+                adapter_identifier: identifier("3"),
+                display_name: "Second".to_owned(),
+                agent_identifiers: Vec::new(),
+            },
+            claimed("3", "first"),
+            switch("1", false),
+        ],
+    );
+
+    assert_eq!(
+        state.sessions,
+        [session("first", "aurora"), session("third", "aurora")]
     );
 }
 
@@ -211,23 +290,20 @@ fn a_line_without_a_command_or_with_one_already_configured_adds_nothing() {
 }
 
 #[test]
-fn removing_an_adapter_takes_its_sessions_and_its_agents_with_it() {
-    let working = after(
-        running(),
-        [started("first", "aurora"), started("third", "stranger")],
-    );
+fn removing_an_adapter_takes_its_sessions_and_the_agents_only_it_announced() {
+    let working = working();
 
     let removed = after(
         working.clone(),
         [intent(Intent::RemoveAdapter(identifier("1")))],
     );
 
-    assert_eq!(removed.sessions, [session("third", "stranger")]);
-    assert_eq!(removed.agents, [agent("stranger")]);
+    assert_eq!(removed.sessions, [session("third", "aurora")]);
+    assert_eq!(removed.agents, [agent("aurora"), agent("stranger")]);
     assert_eq!(activities(&removed), [AdapterActivity::Off]);
     assert_eq!(
         launches(&working.adapters, &removed.adapters),
-        [Launch::Stop(identifier("1"))]
+        [Launch::End(identifier("1"))]
     );
 }
 
@@ -268,6 +344,19 @@ fn running() -> NotchState {
         connected("1", "Mock", &["aurora", "borealis"])
             .into_iter()
             .chain([Event::AgentAnnounced(agent("stranger"))]),
+    )
+}
+
+fn working() -> NotchState {
+    after(
+        running(),
+        [
+            started("first", "aurora"),
+            claimed("1", "first"),
+            started("third", "aurora"),
+            Event::RequestRaised(request("tests", "first")),
+            Event::RequestRaised(request("deploy", "third")),
+        ],
     )
 }
 
@@ -313,6 +402,13 @@ fn connected(adapter_identifier: &str, display_name: &str, agents: &[&str]) -> V
             .collect(),
     };
     announced.chain([connected]).collect()
+}
+
+fn claimed(adapter_identifier: &str, session_identifier: &str) -> Event {
+    Event::SessionClaimed {
+        adapter_identifier: identifier(adapter_identifier),
+        session_identifier: SessionIdentifier(session_identifier.to_owned()),
+    }
 }
 
 fn stops(adapter_identifier: &str, reason: StopReason) -> Event {

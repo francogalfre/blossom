@@ -69,11 +69,7 @@ fn activity(state: &NotchState, adapter: &Adapter) -> AdapterActivity {
             let session_count = state
                 .sessions
                 .iter()
-                .filter(|session| {
-                    adapter
-                        .agent_identifiers
-                        .contains(&session.agent_identifier)
-                })
+                .filter(|session| adapter.session_identifiers.contains(&session.identifier))
                 .count();
             if session_count == 0 {
                 AdapterActivity::Idle

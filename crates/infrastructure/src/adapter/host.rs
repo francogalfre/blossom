@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use blossom_application::adapter::{AdapterIdentifier, StopReason};
+use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterCommand;
 use blossom_application::event::Event;
 use blossom_application::outcome::Outcome;
@@ -34,13 +34,24 @@ pub struct StdioAdapterHost {
     search_path: SearchPath,
     grace: Duration,
     origins: Arc<Mutex<Origins>>,
-    processes: Arc<Mutex<HashMap<AdapterIdentifier, Arc<AdapterProcess>>>>,
+    processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
 }
 
 #[derive(Deserialize)]
 struct Answer {
     id: u64,
     method: Option<IgnoredAny>,
+}
+
+#[derive(Deserialize)]
+struct VersionedAnswer {
+    result: AnsweredVersion,
+}
+
+#[derive(Deserialize)]
+struct AnsweredVersion {
+    #[serde(rename = "protocolVersion")]
+    protocol_version: u32,
 }
 
 impl StdioAdapterHost {
@@ -58,6 +69,7 @@ impl StdioAdapterHost {
 impl AdapterHost for StdioAdapterHost {
     fn launch(
         &self,
+        launch_number: LaunchNumber,
         adapter_identifier: &AdapterIdentifier,
         command: &AdapterCommand,
         sink: EventSink,
@@ -81,7 +93,7 @@ impl AdapterHost for StdioAdapterHost {
             process.end();
             return Err(StopReason::LaunchFailed);
         }
-        lock(&self.processes).insert(adapter_identifier.clone(), Arc::clone(&process));
+        lock(&self.processes).insert(launch_number, Arc::clone(&process));
 
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
@@ -95,7 +107,7 @@ impl AdapterHost for StdioAdapterHost {
                 &sink,
             );
             process.end();
-            lock(&processes).retain(|_, running| !Arc::ptr_eq(running, &process));
+            lock(&processes).remove(&launch_number);
             let withdrawn = lock(&origins).forget(&connection);
             withdrawn
                 .into_iter()
@@ -108,8 +120,8 @@ impl AdapterHost for StdioAdapterHost {
         Ok(())
     }
 
-    fn stop(&self, adapter_identifier: &AdapterIdentifier) {
-        let Some(process) = lock(&self.processes).remove(adapter_identifier) else {
+    fn end(&self, launch_number: LaunchNumber) {
+        let Some(process) = lock(&self.processes).remove(&launch_number) else {
             return;
         };
         process.connection.close();
@@ -161,10 +173,10 @@ fn forward_events(
             return StopReason::Exited;
         };
         let Ok(message) = serde_json::from_str::<AdapterMessage>(&line) else {
-            if is_an_answer_to_initialize(&line) {
-                return StopReason::InvalidManifest;
+            match reason_to_stop_at(&line) {
+                Some(reason) => return reason,
+                None => continue,
             }
-            continue;
         };
         let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
@@ -176,9 +188,16 @@ fn forward_events(
     StopReason::Exited
 }
 
-fn is_an_answer_to_initialize(line: &str) -> bool {
-    serde_json::from_str::<Answer>(line)
-        .is_ok_and(|answer| answer.id == INITIALIZE_REQUEST_IDENTIFIER && answer.method.is_none())
+fn reason_to_stop_at(unreadable_line: &str) -> Option<StopReason> {
+    let answer = serde_json::from_str::<Answer>(unreadable_line).ok()?;
+    let answers_initialize = answer.id == INITIALIZE_REQUEST_IDENTIFIER && answer.method.is_none();
+    let speaks_another_version = serde_json::from_str::<VersionedAnswer>(unreadable_line)
+        .is_ok_and(|answer| answer.result.protocol_version != PROTOCOL_VERSION);
+    answers_initialize.then_some(if speaks_another_version {
+        StopReason::IncompatibleVersion
+    } else {
+        StopReason::InvalidManifest
+    })
 }
 
 fn lock<Value>(mutex: &Mutex<Value>) -> MutexGuard<'_, Value> {
@@ -196,8 +215,13 @@ mod tests {
     use crate::temporary::TemporaryFolder;
 
     const PATIENCE: Duration = Duration::from_secs(10);
+    const NEVER: Duration = Duration::from_secs(3600);
+    const FIRST: LaunchNumber = LaunchNumber(1);
+    const SECOND: LaunchNumber = LaunchNumber(2);
 
     const MANIFEST: &str = r#"{"jsonrpc":"2.0","id":0,"result":{"protocolVersion":1,"manifest":{"displayName":"Fake","agents":[]}}}"#;
+
+    const COMPLETED: &str = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"completed"}}}"#;
 
     const FAKE_ADAPTER: &str = r#"
 read -r initialize
@@ -217,7 +241,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
 read -r initialize
 printf '%s\n' "$1"
 while read -r line; do :; done
-printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"completed"}}}'
+printf '%s\n' "$2"
 "#;
 
     const DEAF_ADAPTER: &str = r#"
@@ -226,9 +250,10 @@ printf '%s\n' "$1"
 exec sleep 600
 "#;
 
-    const ANSWERING_ADAPTER: &str = r#"
+    const TWO_LINE_ADAPTER: &str = r#"
 read -r initialize
 printf '%s\n' "$1"
+printf '%s\n' "$2"
 "#;
 
     const NEIGHBORLY_ADAPTER: &str = r#"#!/bin/sh
@@ -302,15 +327,19 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     }
 
     #[test]
-    fn stopping_an_adapter_closes_its_input_and_lets_it_finish() {
-        let host = host();
+    fn ending_a_launch_closes_its_input_and_lets_the_adapter_finish() {
+        let host = StdioAdapterHost {
+            grace: NEVER,
+            ..host()
+        };
         let events = start(
             &host,
-            &command("sh", &["-c", PATIENT_ADAPTER, "adapter", MANIFEST]),
+            FIRST,
+            &script(PATIENT_ADAPTER, &[MANIFEST, COMPLETED]),
         );
         assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
 
-        host.stop(&adapter_identifier());
+        host.end(FIRST);
 
         assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
         assert_eq!(
@@ -325,14 +354,11 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             grace: Duration::from_millis(50),
             ..host()
         };
-        let events = start(
-            &host,
-            &command("sh", &["-c", DEAF_ADAPTER, "adapter", MANIFEST]),
-        );
+        let events = start(&host, FIRST, &script(DEAF_ADAPTER, &[MANIFEST]));
         assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
 
-        host.stop(&adapter_identifier());
-        host.stop(&adapter_identifier());
+        host.end(FIRST);
+        host.end(FIRST);
 
         assert_eq!(
             events.recv_timeout(PATIENCE),
@@ -341,13 +367,48 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     }
 
     #[test]
+    fn ending_a_launch_leaves_the_next_one_of_the_same_adapter_running() {
+        let host = StdioAdapterHost {
+            grace: NEVER,
+            ..host()
+        };
+        let first = start(&host, FIRST, &script(PATIENT_ADAPTER, &[MANIFEST, ""]));
+        let second = start(
+            &host,
+            SECOND,
+            &script(PATIENT_ADAPTER, &[MANIFEST, COMPLETED]),
+        );
+        assert_eq!(first.recv_timeout(PATIENCE), Ok(connected()));
+        assert_eq!(second.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.end(FIRST);
+        assert_eq!(
+            first.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
+        host.end(FIRST);
+        assert_eq!(
+            second.recv_timeout(Duration::from_millis(200)),
+            Err(RecvTimeoutError::Timeout)
+        );
+
+        host.end(SECOND);
+        assert_eq!(second.recv_timeout(PATIENCE), Ok(confirmation()));
+    }
+
+    #[test]
     fn an_adapter_that_speaks_another_version_is_stopped_and_says_so() {
         let another_version = MANIFEST.replace(r#""protocolVersion":1"#, r#""protocolVersion":2"#);
 
-        assert_eq!(
-            reason_after(&another_version),
-            StopReason::IncompatibleVersion
-        );
+        for answer in [
+            another_version.as_str(),
+            r#"{"jsonrpc":"2.0","id":0,"result":{"protocolVersion":2,"capabilities":{}}}"#,
+        ] {
+            assert_eq!(
+                first_event_after(answer),
+                stopped(StopReason::IncompatibleVersion)
+            );
+        }
     }
 
     #[test]
@@ -355,19 +416,23 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         for answer in [
             r#"{"jsonrpc":"2.0","id":0,"error":{"code":-32601,"message":"no"}}"#,
             r#"{"jsonrpc":"2.0","id":0,"result":{"protocolVersion":1}}"#,
+            r#"{"jsonrpc":"2.0","id":0,"result":"hello"}"#,
         ] {
-            assert_eq!(reason_after(answer), StopReason::InvalidManifest);
+            assert_eq!(
+                first_event_after(answer),
+                stopped(StopReason::InvalidManifest)
+            );
         }
     }
 
     #[test]
-    fn a_line_the_host_cannot_read_is_skipped_unless_it_answers_initialize() {
+    fn a_line_the_host_cannot_read_is_skipped_and_the_next_one_is_read() {
         for line in [
             "not json",
             r#"{"jsonrpc":"2.0","id":0,"method":"session/later","params":{}}"#,
             r#"{"jsonrpc":"2.0","id":4,"result":{}}"#,
         ] {
-            assert_eq!(reason_after(line), StopReason::Exited);
+            assert_eq!(first_event_after(line), confirmation());
         }
     }
 
@@ -384,22 +449,25 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             ..host()
         };
 
-        let events = start(&host, &command("adapter", &[]));
+        let events = start(&host, FIRST, &command("adapter", &[]));
 
         assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
     }
 
     #[cfg(unix)]
     #[test]
-    fn a_command_is_started_in_the_folder_of_the_configuration() {
+    fn a_command_with_a_slash_is_a_path_from_the_folder_of_the_host() {
         let folder = TemporaryFolder::new("folder");
         std::fs::create_dir_all(folder.0.join("scripts")).unwrap();
         write_script(&folder.0.join("scripts/adapter"), NEIGHBORLY_ADAPTER, 0o755);
         let host = StdioAdapterHost::new(folder.0.clone());
 
-        let events = start(&host, &command("scripts/adapter", &[]));
+        let events = start(&host, FIRST, &command("scripts/adapter", &[]));
 
-        assert!(events.recv_timeout(PATIENCE).is_ok());
+        assert!(matches!(
+            events.recv_timeout(PATIENCE),
+            Ok(Event::SessionUpdated { .. })
+        ));
     }
 
     #[cfg(unix)]
@@ -407,9 +475,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     fn a_launch_that_fails_says_whether_the_command_was_found() {
         let folder = TemporaryFolder::new("refused");
         write_script(&folder.0.join("adapter"), NEIGHBORLY_ADAPTER, 0o644);
-        let host = StdioAdapterHost::new(folder.0.clone());
+        let host = StdioAdapterHost {
+            search_path: SearchPath::new(Some("/usr/bin:/bin".into()), None),
+            ..StdioAdapterHost::new(folder.0.clone())
+        };
         let launch = |program| {
             host.launch(
+                FIRST,
                 &adapter_identifier(),
                 &command(program, &[]),
                 Arc::new(|_| {}),
@@ -435,26 +507,22 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     ) -> (Receiver<Event>, [RequestIdentifier; 2]) {
         let events = start(
             host,
-            &command(
-                "sh",
-                &[
-                    "-c",
-                    FAKE_ADAPTER,
-                    "adapter",
-                    expected_answer,
-                    extra_line,
-                    MANIFEST,
-                ],
-            ),
+            FIRST,
+            &script(FAKE_ADAPTER, &[expected_answer, extra_line, MANIFEST]),
         );
         assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
         let raised = [raised_request(&events), raised_request(&events)];
         (events, raised)
     }
 
-    fn start(host: &StdioAdapterHost, command: &AdapterCommand) -> Receiver<Event> {
+    fn start(
+        host: &StdioAdapterHost,
+        launch_number: LaunchNumber,
+        command: &AdapterCommand,
+    ) -> Receiver<Event> {
         let (sender, events) = mpsc::channel();
         host.launch(
+            launch_number,
             &adapter_identifier(),
             command,
             Arc::new(move |event| {
@@ -465,15 +533,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         events
     }
 
-    fn reason_after(first_line: &str) -> StopReason {
+    fn first_event_after(first_line: &str) -> Event {
         let events = start(
             &host(),
-            &command("sh", &["-c", ANSWERING_ADAPTER, "adapter", first_line]),
+            FIRST,
+            &script(TWO_LINE_ADAPTER, &[first_line, COMPLETED]),
         );
-        let Ok(Event::AdapterStopped { reason, .. }) = events.recv_timeout(PATIENCE) else {
-            panic!("the adapter was not stopped first");
-        };
-        reason
+        events.recv_timeout(PATIENCE).unwrap()
     }
 
     #[cfg(unix)]
@@ -482,6 +548,15 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
 
         std::fs::write(path, script).unwrap();
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    fn script(script: &str, arguments: &[&str]) -> AdapterCommand {
+        let words: Vec<&str> = ["-c", script, "adapter"]
+            .iter()
+            .chain(arguments)
+            .copied()
+            .collect();
+        command("sh", &words)
     }
 
     fn command(program: &str, arguments: &[&str]) -> AdapterCommand {

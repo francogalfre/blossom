@@ -54,7 +54,7 @@ This was measured on macOS 26 only.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`, and its command may be in a folder Blossom does not search; see below.
 
-**The app quits at launch with an error.** The configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent. An adapter that cannot be started no longer does this: it is marked stopped and the rest starts.
+**The app quits at launch with an error.** The configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent. An adapter that cannot be started is not a reason: it is marked stopped and the rest starts.
 
 ## Adapters
 

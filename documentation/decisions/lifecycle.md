@@ -18,26 +18,31 @@ The adapters are part of the notch state. Each one has an identifier the core gi
 | stopped | It should run and does not, with one reason. | no |
 
 - **A reason is one of five.** The command was not found; it could not be started; it speaks another version of the protocol; its manifest could not be used; it stopped running. The app turns a reason into a sentence. The core sends no text of its own.
-- **Everything changes through the reducer.** The adapter host reports a manifest and a stop as events. Turning on or off, adding, removing and starting again are intents.
-- **The notch starts and stops processes from what changed.** After every event a pure function compares the adapters before and after and says which to start and which to stop, as `outcomes` does for requests. The notch tells the adapter host after it released the state.
-- **An adapter without a process has no sessions.** When one is turned off, removed or stops, the sessions of its agents leave the state, and their pending requests with them, answered `cancelled` while the adapter can still read.
+- **Everything changes through the reducer.** The adapter host reports a manifest, a session it claims and a stop as events. Turning on or off, adding, removing and starting again are intents.
+- **A session belongs to the adapter that announced it.** The adapter host says so with an event after each session that starts, and the adapter that claimed a session last owns it. Nothing is inferred from the agent of the session.
+- **The notch starts and ends processes from what changed.** After every event a pure function compares the adapters before and after and says which to start and which to end, as `outcomes` does for requests. It ends one that was turned off or removed, never one that stopped: that one has no process left. The notch tells the adapter host after it released the state.
+- **Turning an adapter off, removing it or starting it again takes its sessions out of the state**, and their pending requests with them. For one that is turned off or removed while it runs, those requests are answered `cancelled` before its process is ended.
+- **An adapter that stops by itself keeps its sessions** as they were, until the user starts it again, turns it off or removes it. The host withdraws its pending requests, as before.
 - **A launch that fails is a stopped adapter**, not an error of the core. The core starts with whatever adapters do start.
-- **Stopping is asking first.** The host closes the standard input of the adapter, which the protocol says makes it exit, and kills it two seconds later if it is still there.
-- **What a process said after it was told to stop is dropped.** Each launch has a number. The notch checks it, while the state is locked, before an event of that launch reaches the reducer.
-- **Adding takes a command line.** The core splits it into a program and arguments at white space, with single or double quotes around a word that has spaces. A line without a word, and a command that is already configured, add nothing.
+- **Ending is asking first.** The host closes the standard input of the adapter, which the protocol says makes it exit, and kills it two seconds later if it is still there.
+- **Each launch has a number.** The notch gives it to the adapter host with the launch, and names it again to end that launch, so an order to end can never reach a later launch of the same adapter. Before an event reaches the reducer the notch checks, while the state is locked, that it comes from the current launch of its adapter: what a process says after it was ended, or after it was reported stopped, is dropped.
+- **Adding takes a command line.** The core splits it into a program and arguments at white space, with single or double quotes around a word that has spaces. A line without a program, and a command that is already configured, add nothing.
 - **The configuration stores the list.** Each adapter of the file gains `enabled`. The core writes the `adapters` list when the list or a switch changed, and only then.
 
 ## Consequences
 
 - The Agents pane draws a projection, one row per adapter, and sends intents. It holds no rule.
-- An adapter that crashes takes its sessions out of the notch instead of leaving them there for good. Nothing in the notch says so; the pane does. The owner did not decide this: it is listed in [../roadmap/README.md](../roadmap/README.md) under "Decided while the owner was away".
-- Sessions belong to an adapter through their agent, because identifiers are not namespaced by adapter, a known gap. Two adapters that announce the same agent identifier share its sessions, and turning one off removes them all.
+- An adapter that crashes leaves its sessions in the notch as they were, which is what happened before this decision. Now the pane says that it stopped, and starting it again, turning it off or removing it clears them. Nothing in the notch says so. The owner did not decide this: it is listed in [../roadmap/README.md](../roadmap/README.md) under "Decided while the owner was away".
+- Session identifiers are not namespaced by adapter, a known gap. Two adapters that announce a session under the same identifier replace each other's, and the one that announced it last owns it.
+- Removing an adapter takes the agents that only it announced out of the state. An agent another adapter announced, or that still has a session, stays.
 - A stopped adapter is not started again by itself. The user starts it from the pane, or it starts with the next launch of Blossom.
-- An adapter that never answers `initialize` stays starting. Nothing measures how long. One that answers with something the host cannot read as a manifest, an error among them, is stopped for its manifest.
-- Stopping ends the process Blossom started. A process that one started itself and that keeps its output open is not killed with it; what it says is dropped.
+- An adapter that never answers `initialize` stays starting. Nothing measures how long. One that answers with something the host cannot read as a manifest, an error among them, is stopped for its manifest, or for its version when the answer names another one.
+- Ending and killing reach the process Blossom started. When that process started another one that keeps its output open, the host keeps reading: for an adapter that was turned off, what it says is dropped; for one whose own process died, the adapter is not reported stopped until the other process closes the output. That was reasoned and not seen.
 - An adapter that is off, and was never seen running since Blossom started, has no name and no tile: the manifest is not stored. The pane shows the name of its program.
+- A command line is not a shell line: `~` is not expanded, there is no escape character, and a word that holds both kinds of quote cannot be written.
 - Writing the list replaces the `adapters` of the file with the ones of the state. An adapter added to the file by hand while Blossom runs is lost at the next change made in the pane; a preference that changes does not touch the list. Keys of an adapter that the core does not know are kept as long as its command and arguments stay the same.
 - Rejected: restarting a stopped adapter automatically. A command that fails at once would be started in a loop.
 - Rejected: free text for the reason, such as the error of the system. It would reach the window without going through the String Catalog.
 - Rejected: killing an adapter at once when it is turned off. It would never read the `cancelled` answers written just before.
+- Rejected: reading from the agent of a session which adapter it belongs to. Two adapters can announce the same agent, and an adapter keeps the agents of its last manifest after it stopped, so turning one off would take the sessions of another.
 - Rejected: keeping the adapters in the Swift app, with the core launching what it is told. The rules would be written once per platform.

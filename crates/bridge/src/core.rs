@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use blossom_application::notch::Notch;
@@ -20,15 +20,9 @@ pub struct Core {
 impl Core {
     #[uniffi::constructor]
     pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
-        let configuration_path = PathBuf::from(configuration_path);
-        let configuration_folder = configuration_path
-            .parent()
-            .unwrap_or(Path::new("."))
-            .to_path_buf();
-        let notch = Notch::start(
-            Arc::new(FileConfigurationStore::new(configuration_path)),
-            Arc::new(StdioAdapterHost::new(configuration_folder)),
-        )?;
+        let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
+        let adapter_host = StdioAdapterHost::new(configuration_store.folder());
+        let notch = Notch::start(Arc::new(configuration_store), Arc::new(adapter_host))?;
         Ok(Arc::new(Self { notch }))
     }
 

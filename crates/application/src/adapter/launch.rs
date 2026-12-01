@@ -1,4 +1,4 @@
-use super::{Adapter, AdapterIdentifier};
+use super::{Adapter, AdapterIdentifier, AdapterStatus};
 use crate::configuration::AdapterCommand;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -7,15 +7,15 @@ pub enum Launch {
         adapter_identifier: AdapterIdentifier,
         command: AdapterCommand,
     },
-    Stop(AdapterIdentifier),
+    End(AdapterIdentifier),
 }
 
 pub fn launches(previous: &[Adapter], adapters: &[Adapter]) -> Vec<Launch> {
-    let stops = previous
+    let ends = previous
         .iter()
         .filter(|adapter| adapter.status.has_process())
-        .filter(|adapter| !has_a_process(adapters, &adapter.identifier))
-        .map(|adapter| Launch::Stop(adapter.identifier.clone()));
+        .filter(|adapter| is_off_or_gone(adapters, &adapter.identifier))
+        .map(|adapter| Launch::End(adapter.identifier.clone()));
     let starts = adapters
         .iter()
         .filter(|adapter| adapter.status.has_process())
@@ -24,11 +24,23 @@ pub fn launches(previous: &[Adapter], adapters: &[Adapter]) -> Vec<Launch> {
             adapter_identifier: adapter.identifier.clone(),
             command: adapter.command.clone(),
         });
-    stops.chain(starts).collect()
+    ends.chain(starts).collect()
 }
 
-fn has_a_process(adapters: &[Adapter], adapter_identifier: &AdapterIdentifier) -> bool {
+pub fn has_a_process(adapters: &[Adapter], adapter_identifier: &AdapterIdentifier) -> bool {
+    status(adapters, adapter_identifier).is_some_and(AdapterStatus::has_process)
+}
+
+fn is_off_or_gone(adapters: &[Adapter], adapter_identifier: &AdapterIdentifier) -> bool {
+    matches!(
+        status(adapters, adapter_identifier),
+        None | Some(AdapterStatus::Off)
+    )
+}
+
+fn status(adapters: &[Adapter], adapter_identifier: &AdapterIdentifier) -> Option<AdapterStatus> {
     adapters
         .iter()
-        .any(|adapter| &adapter.identifier == adapter_identifier && adapter.status.has_process())
+        .find(|adapter| &adapter.identifier == adapter_identifier)
+        .map(|adapter| adapter.status)
 }

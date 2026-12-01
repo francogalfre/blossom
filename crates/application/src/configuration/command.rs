@@ -7,7 +7,7 @@ pub struct AdapterCommand {
 impl AdapterCommand {
     pub fn parse(line: &str) -> Option<Self> {
         let mut words = words(line).into_iter();
-        let program = words.next()?;
+        let program = words.next().filter(|program| !program.is_empty())?;
         Some(Self {
             program,
             arguments: words.collect(),
@@ -44,7 +44,8 @@ fn words(line: &str) -> Vec<String> {
 }
 
 fn quoted(word: &str) -> String {
-    let needs_quotes = word.is_empty() || word.contains(char::is_whitespace);
+    let is_read_apart = |character: char| character.is_whitespace() || "\"'".contains(character);
+    let needs_quotes = word.is_empty() || word.contains(is_read_apart);
     match (needs_quotes, word.contains('"')) {
         (false, _) => word.to_owned(),
         (true, false) => format!("\"{word}\""),
@@ -84,17 +85,19 @@ mod tests {
     }
 
     #[test]
-    fn a_line_without_a_word_is_no_command() {
+    fn a_line_without_a_program_is_no_command() {
         assert_eq!(AdapterCommand::parse(""), None);
         assert_eq!(AdapterCommand::parse("  \t "), None);
+        assert_eq!(AdapterCommand::parse("'' run"), None);
     }
 
     #[test]
-    fn the_line_of_a_command_reads_back_as_the_same_command() {
+    fn the_line_of_a_command_reads_back_unless_a_word_has_both_kinds_of_quote() {
         for command in [
             command("bun", &["run", "source/main.ts"]),
             command("/Users/you/My Tools/bun", &["my adapter.ts", ""]),
-            command("say", &[r#"a "quoted" word"#]),
+            command("say", &[r#"a "quoted" word"#, "it's"]),
+            command("run", &[r#"--configuration={"port":1}"#]),
         ] {
             assert_eq!(AdapterCommand::parse(&command.line()), Some(command));
         }

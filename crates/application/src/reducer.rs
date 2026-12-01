@@ -125,6 +125,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             display_name,
             agent_identifiers,
         ),
+        Event::SessionClaimed {
+            adapter_identifier,
+            session_identifier,
+        } => changes::claim(&mut state, &adapter_identifier, session_identifier),
         Event::AdapterStopped {
             adapter_identifier,
             reason,

@@ -1,6 +1,6 @@
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use blossom_application::configuration::{Configuration, ConfiguredAdapter};
 use blossom_application::ports::{ConfigurationStore, StorageError};
@@ -21,6 +21,14 @@ pub struct FileConfigurationStore {
 impl FileConfigurationStore {
     pub fn new(path: PathBuf) -> Self {
         Self { path }
+    }
+
+    pub fn folder(&self) -> PathBuf {
+        self.path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_path_buf()
     }
 }
 
@@ -384,6 +392,35 @@ mod tests {
     }
 
     #[test]
+    fn saving_the_adapters_replaces_a_list_that_is_not_one() {
+        let folder = TemporaryFolder::new("shape");
+        folder.write(r#"{ "adapters": "bun", "unknown": 1 }"#);
+
+        folder.store().save_adapters(&[adapter("bun", true)]);
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document,
+            serde_json::json!({
+                "adapters": [{ "command": "bun", "arguments": [], "enabled": true }],
+                "unknown": 1
+            })
+        );
+    }
+
+    #[test]
+    fn the_folder_of_the_store_is_the_one_that_holds_its_file() {
+        let folder = TemporaryFolder::new("holds");
+
+        assert_eq!(folder.store().folder(), folder.0.join("nested"));
+        assert_eq!(
+            FileConfigurationStore::new(PathBuf::from("configuration.json")).folder(),
+            PathBuf::from(".")
+        );
+    }
+
+    #[test]
     fn saving_the_preferences_leaves_the_adapters_of_the_file_as_they_are() {
         let folder = TemporaryFolder::new("untouched");
         folder.write(r#"{ "adapters": [{ "command": "bun" }, { "command": "by hand" }] }"#);
@@ -426,6 +463,7 @@ mod tests {
         folder.write("{ not json");
 
         folder.store().save_preferences(&Preferences::default());
+        folder.store().save_adapters(&[adapter("bun", true)]);
 
         assert_eq!(fs::read_to_string(folder.file()).unwrap(), "{ not json");
     }

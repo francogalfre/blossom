@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use blossom_domain::request::RequestIdentifier;
 
-use crate::adapter::{Adapter, AdapterIdentifier, Launch, launches};
+use crate::adapter::{Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches};
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
@@ -24,21 +24,21 @@ struct Shared {
     state: NotchState,
     observers: Vec<Observer>,
     configuration_store: Arc<dyn ConfigurationStore>,
-    launch_numbers: HashMap<AdapterIdentifier, u64>,
+    launch_numbers: HashMap<AdapterIdentifier, LaunchNumber>,
     issued_launch_count: u64,
 }
 
 #[derive(Default)]
 struct Effects {
     outcomes: Vec<(RequestIdentifier, Outcome)>,
-    stops: Vec<AdapterIdentifier>,
+    ends: Vec<LaunchNumber>,
     starts: Vec<Start>,
 }
 
 struct Start {
+    launch_number: LaunchNumber,
     adapter_identifier: AdapterIdentifier,
     command: AdapterCommand,
-    launch_number: u64,
 }
 
 impl Notch {
@@ -121,7 +121,7 @@ impl Shared {
     fn apply_from(
         &mut self,
         adapter_identifier: &AdapterIdentifier,
-        launch_number: u64,
+        launch_number: LaunchNumber,
         event: Event,
     ) -> Effects {
         if self.launch_numbers.get(adapter_identifier) == Some(&launch_number) {
@@ -135,25 +135,30 @@ impl Shared {
         let mut effects = Effects::default();
         for launch in launches(previous_adapters, &self.state.adapters) {
             match launch {
-                Launch::Stop(adapter_identifier) => {
-                    self.launch_numbers.remove(&adapter_identifier);
-                    effects.stops.push(adapter_identifier);
+                Launch::End(adapter_identifier) => {
+                    effects
+                        .ends
+                        .extend(self.launch_numbers.remove(&adapter_identifier));
                 }
                 Launch::Start {
                     adapter_identifier,
                     command,
                 } => {
                     self.issued_launch_count += 1;
+                    let launch_number = LaunchNumber(self.issued_launch_count);
                     self.launch_numbers
-                        .insert(adapter_identifier.clone(), self.issued_launch_count);
+                        .insert(adapter_identifier.clone(), launch_number);
                     effects.starts.push(Start {
+                        launch_number,
                         adapter_identifier,
                         command,
-                        launch_number: self.issued_launch_count,
                     });
                 }
             }
         }
+        let adapters = &self.state.adapters;
+        self.launch_numbers
+            .retain(|adapter_identifier, _| has_a_process(adapters, adapter_identifier));
         effects
     }
 }
@@ -167,8 +172,8 @@ fn perform(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, eff
     for (request_identifier, outcome) in effects.outcomes {
         adapter_host.answer(&request_identifier, &outcome);
     }
-    for adapter_identifier in effects.stops {
-        adapter_host.stop(&adapter_identifier);
+    for launch_number in effects.ends {
+        adapter_host.end(launch_number);
     }
     for start in effects.starts {
         launch(shared, adapter_host, start);
@@ -185,7 +190,12 @@ fn launch(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, star
             perform(&shared, &adapter_host, effects);
         })
     };
-    let launched = adapter_host.launch(&start.adapter_identifier, &start.command, sink);
+    let launched = adapter_host.launch(
+        start.launch_number,
+        &start.adapter_identifier,
+        &start.command,
+        sink,
+    );
     if let Err(reason) = launched {
         let stopped = Event::AdapterStopped {
             adapter_identifier: start.adapter_identifier.clone(),
@@ -274,17 +284,23 @@ mod tests {
         fn calls(&self) -> Vec<String> {
             self.calls.lock().unwrap().clone()
         }
+
+        fn record(&self, call: String) {
+            self.calls.lock().unwrap().push(call);
+        }
     }
 
     impl AdapterHost for RecordingHost {
         fn launch(
             &self,
+            launch_number: LaunchNumber,
             adapter_identifier: &AdapterIdentifier,
             command: &AdapterCommand,
             sink: EventSink,
         ) -> Result<(), StopReason> {
-            self.calls.lock().unwrap().push(format!(
-                "launch {} {}",
+            self.record(format!(
+                "launch {} of {}: {}",
+                launch_number.0,
                 adapter_identifier.0,
                 command.line()
             ));
@@ -295,18 +311,12 @@ mod tests {
             Ok(())
         }
 
-        fn stop(&self, adapter_identifier: &AdapterIdentifier) {
-            self.calls
-                .lock()
-                .unwrap()
-                .push(format!("stop {}", adapter_identifier.0));
+        fn end(&self, launch_number: LaunchNumber) {
+            self.record(format!("end launch {}", launch_number.0));
         }
 
         fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
-            self.calls
-                .lock()
-                .unwrap()
-                .push(format!("answer {}", request_identifier.0));
+            self.record(format!("answer {}", request_identifier.0));
             self.answers
                 .lock()
                 .unwrap()
@@ -400,7 +410,10 @@ mod tests {
 
         let notch = Notch::start(store.clone(), host.clone()).unwrap();
 
-        assert_eq!(host.calls(), ["launch 1 broken", "stop 1", "launch 3 fake"]);
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: broken", "launch 2 of 3: fake"]
+        );
         assert_eq!(
             activities(&notch),
             [
@@ -413,19 +426,24 @@ mod tests {
     }
 
     #[test]
-    fn turning_an_adapter_off_answers_its_requests_then_stops_it_and_saves() {
+    fn turning_an_adapter_off_answers_its_requests_then_ends_it_and_saves() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let host = Arc::new(RecordingHost::default());
         let notch = Notch::start(store.clone(), host.clone()).unwrap();
         let sink = host.sink(0);
         connect(&sink);
         sink(started("session"));
+        sink(claimed("session"));
         sink(Event::RequestRaised(request("tests")));
 
         notch.send(switch("1", false));
 
-        assert_eq!(host.calls(), ["launch 1 fake", "answer tests", "stop 1"]);
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "answer tests", "end launch 1"]
+        );
         assert_eq!(activities(&notch), [AdapterActivity::Off]);
+        assert_eq!(session_count(&notch), 0);
         assert_eq!(
             *store.saved_adapters.lock().unwrap(),
             [vec![adapter("fake", false)]]
@@ -433,7 +451,7 @@ mod tests {
     }
 
     #[test]
-    fn what_an_adapter_says_after_it_was_turned_off_is_dropped() {
+    fn what_a_launch_says_after_it_was_ended_is_dropped() {
         let (notch, host, first) = notch_with_a_session();
 
         notch.send(switch("1", false));
@@ -442,44 +460,61 @@ mod tests {
 
         notch.send(switch("1", true));
         first(started("later"));
-        first(Event::AdapterStopped {
-            adapter_identifier: AdapterIdentifier("1".to_owned()),
-            reason: StopReason::Exited,
-        });
+        first(stopped(StopReason::Exited));
         assert_eq!(session_count(&notch), 0);
         assert_eq!(activities(&notch), [AdapterActivity::Starting]);
 
         let second = host.sink(1);
         connect(&second);
         second(started("fresh"));
+        second(claimed("fresh"));
         assert_eq!(
             activities(&notch),
             [AdapterActivity::Active { session_count: 1 }]
         );
-        assert_eq!(host.calls(), ["launch 1 fake", "stop 1", "launch 1 fake"]);
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "end launch 1", "launch 2 of 1: fake"]
+        );
     }
 
     #[test]
-    fn an_adapter_that_stops_is_started_again_only_when_asked() {
+    fn an_adapter_that_stops_is_not_ended_and_keeps_its_sessions_until_it_starts_again() {
         let (notch, host, sink) = notch_with_a_session();
 
-        sink(Event::AdapterStopped {
-            adapter_identifier: AdapterIdentifier("1".to_owned()),
-            reason: StopReason::Exited,
-        });
+        sink(stopped(StopReason::Exited));
+        sink(started("late"));
+
         assert_eq!(
             activities(&notch),
             [AdapterActivity::Stopped(StopReason::Exited)]
         );
-        assert_eq!(session_count(&notch), 0);
-        assert_eq!(host.calls(), ["launch 1 fake", "stop 1"]);
+        assert_eq!(session_count(&notch), 1);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
 
         notch.send(Intent::RestartAdapter(AdapterIdentifier("1".to_owned())));
-        assert_eq!(host.calls(), ["launch 1 fake", "stop 1", "launch 1 fake"]);
+
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "launch 2 of 1: fake"]);
     }
 
     #[test]
-    fn adding_and_removing_an_adapter_launches_stops_and_saves_the_list() {
+    fn a_stop_that_arrives_late_does_not_end_the_launch_that_followed() {
+        let (notch, host, first) = notch_with_a_session();
+        first(stopped(StopReason::Exited));
+        notch.send(Intent::RestartAdapter(AdapterIdentifier("1".to_owned())));
+
+        first(stopped(StopReason::Exited));
+        notch.send(switch("1", false));
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "launch 2 of 1: fake", "end launch 2"]
+        );
+    }
+
+    #[test]
+    fn adding_and_removing_an_adapter_launches_ends_and_saves_the_list() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let host = Arc::new(RecordingHost::default());
         let notch = Notch::start(store.clone(), host.clone()).unwrap();
@@ -491,15 +526,15 @@ mod tests {
             command_line: BROKEN.to_owned(),
         });
         notch.send(Intent::RemoveAdapter(AdapterIdentifier("2".to_owned())));
+        notch.send(Intent::RemoveAdapter(AdapterIdentifier("3".to_owned())));
 
         assert_eq!(
             host.calls(),
             [
-                "launch 1 fake",
-                "launch 2 other --flag",
-                "launch 3 broken",
-                "stop 3",
-                "stop 2"
+                "launch 1 of 1: fake",
+                "launch 2 of 2: other --flag",
+                "launch 3 of 3: broken",
+                "end launch 2"
             ]
         );
         assert_eq!(
@@ -512,6 +547,7 @@ mod tests {
                     adapter(BROKEN, true)
                 ],
                 vec![adapter("fake", true), adapter(BROKEN, true)],
+                vec![adapter("fake", true)],
             ]
         );
     }
@@ -532,11 +568,12 @@ mod tests {
 
     fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, EventSink) {
         let host = Arc::new(RecordingHost::default());
-        let notch =
-            Notch::start(RecordingStore::with(&[adapter("fake", true)]), host.clone()).unwrap();
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(store, host.clone()).unwrap();
         let sink = host.sink(0);
         connect(&sink);
         sink(started("session"));
+        sink(claimed("session"));
         (notch, host, sink)
     }
 
@@ -554,6 +591,20 @@ mod tests {
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
         })
+    }
+
+    fn claimed(session_identifier: &str) -> Event {
+        Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        }
+    }
+
+    fn stopped(reason: StopReason) -> Event {
+        Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            reason,
+        }
     }
 
     fn switch(adapter_identifier: &str, is_on: bool) -> Intent {
