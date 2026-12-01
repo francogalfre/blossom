@@ -138,6 +138,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .retain(|request| request.session_identifier != session_identifier);
         }
         Event::RequestRaised(request) => {
+            bring_back(&mut state, &request.session_identifier);
             if state.session(&request.session_identifier).is_some() {
                 let can_be_shown = PendingRequest::project(&state, &request).is_some();
                 if can_be_shown && state.panel.is_none() {
@@ -156,17 +157,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .retain(|request| request.identifier != request_identifier);
         }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
-            let (finished, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
+            let (dismissed, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
                 .into_iter()
-                .partition(|session| session.status.is_finished());
+                .partition(|session| state.can_be_dismissed(session));
             state.sessions = kept;
-            state.dismissed_sessions.extend(finished);
-            let sessions = &state.sessions;
-            state.requests.retain(|request| {
-                sessions
-                    .iter()
-                    .any(|session| session.identifier == request.session_identifier)
-            });
+            state.dismissed_sessions.extend(dismissed);
         }
         Event::IntentReceived(Intent::ResolveRequest {
             request_identifier,
@@ -480,7 +475,7 @@ mod tests {
     }
 
     #[test]
-    fn dismissing_a_finished_session_cancels_its_request() {
+    fn dismissing_keeps_a_finished_session_that_still_asks() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
             Event::SessionStarted(session("first", "aurora")),
@@ -498,11 +493,14 @@ mod tests {
 
         let dismissed = reduce(waiting.clone(), dismissal.clone());
 
-        assert_eq!(dismissed.requests, [request("deploy", "second")]);
-        assert_eq!(
-            outcomes(&waiting.requests, &dismissal, &dismissed),
-            [cancelled("tests")]
-        );
+        assert_eq!(dismissed, waiting);
+        assert!(outcomes(&waiting.requests, &dismissal, &dismissed).is_empty());
+
+        let answered = reduce(dismissed, Event::IntentReceived(resolve("tests", "allow")));
+        let cleared = reduce(answered, dismissal);
+
+        assert_eq!(cleared.sessions, [session("second", "aurora")]);
+        assert_eq!(cleared.requests, [request("deploy", "second")]);
     }
 
     #[test]

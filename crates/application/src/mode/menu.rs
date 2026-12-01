@@ -12,7 +12,7 @@ impl Menu {
             finished_count: state
                 .sessions
                 .iter()
-                .filter(|session| session.status.is_finished())
+                .filter(|session| state.can_be_dismissed(session))
                 .count(),
             hides_until_needed: state.preferences.hides_until_needed,
         }

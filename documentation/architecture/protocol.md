@@ -185,10 +185,9 @@ A request that stops being pending without the user resolving it gets the other 
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
 ```
 
-The host sends it in four cases:
+The host sends it in three cases:
 
-- The request names a session the host does not know: one the adapter never announced, one it closed, or one the user dismissed and that has not reported `working` since. The host answers at once and the request is never pending.
-- The user dismisses the session while the request is pending.
+- The request names a session the host does not know: one the adapter never announced or one it closed. The host answers at once and the request is never pending. A session the user dismissed is known: its request brings it back to the notch.
 - The adapter closes the session with `session/closed` while the request is pending.
 - The adapter cancels the request with `$/cancel_request`.
 

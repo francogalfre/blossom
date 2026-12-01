@@ -60,6 +60,10 @@ impl NotchState {
             .any(|request| &request.session_identifier == session_identifier)
     }
 
+    pub fn can_be_dismissed(&self, session: &Session) -> bool {
+        session.status.is_finished() && !self.asks(&session.identifier)
+    }
+
     pub fn priority(&self) -> Priority {
         if !self.requests.is_empty() {
             return Priority::NeedsYou;

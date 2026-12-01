@@ -944,6 +944,52 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
 }
 
 #[test]
+fn a_dismissed_session_comes_back_when_it_asks() {
+    let asked = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        intent(Intent::DismissFinishedSessions),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+
+    assert!(asked.dismissed_sessions.is_empty());
+    assert_eq!(asked.requests.len(), 1);
+    assert!(matches!(Mode::from(&asked), Mode::Panel(Panel::Request(_))));
+}
+
+#[test]
+fn the_menu_neither_counts_nor_dismisses_a_finished_session_that_still_asks() {
+    let open = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        updated("first", SessionStatus::Failed),
+        updated("second", SessionStatus::Completed),
+        elapsed(1),
+        elapsed(2),
+        intent(Intent::OpenMenu),
+    ]);
+    assert_eq!(
+        Mode::from(&open),
+        Mode::Panel(Panel::Menu(Menu {
+            finished_count: 1,
+            hides_until_needed: false,
+        }))
+    );
+
+    let dismissed = after(open, [intent(Intent::DismissFinishedSessions)]);
+    assert_eq!(dismissed.sessions.len(), 2);
+    assert_eq!(dismissed.requests.len(), 1);
+    assert!(
+        dismissed
+            .session(&SessionIdentifier("first".to_owned()))
+            .is_some()
+    );
+}
+
+#[test]
 fn the_menu_opens_over_a_request_that_was_put_off_and_leaves_it_put_off() {
     let put_off = apply([
         started("first", "aurora"),

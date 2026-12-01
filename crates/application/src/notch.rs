@@ -204,6 +204,11 @@ mod tests {
         assert!(host.answers.lock().unwrap().is_empty());
 
         notch.send(Intent::DismissFinishedSessions);
+        assert!(host.answers.lock().unwrap().is_empty());
+
+        sink(Event::SessionClosed(SessionIdentifier(
+            "session".to_owned(),
+        )));
         assert_eq!(*host.answers.lock().unwrap(), [cancelled("tests")]);
 
         sink(Event::RequestRaised(request("deploy")));

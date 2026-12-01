@@ -18,7 +18,7 @@ impl SessionDetail {
         Some(Self {
             agent: state.agent_of(session)?.clone(),
             row: SessionRow::project(state, &PendingRequest::all(state), session),
-            can_be_dismissed: session.status.is_finished() && !state.asks(session_identifier),
+            can_be_dismissed: state.can_be_dismissed(session),
         })
     }
 }
