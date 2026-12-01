@@ -4,6 +4,7 @@ mod introduction;
 mod line;
 mod origins;
 mod output;
+mod pace;
 mod process;
 mod reply;
 mod search;

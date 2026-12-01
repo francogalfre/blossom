@@ -25,6 +25,7 @@ use serde::de::IgnoredAny;
 use super::connection::Connection;
 use super::origins::Origins;
 use super::output::{AdapterOutput, OutputLine};
+use super::pace::Pace;
 use super::process::AdapterProcess;
 use super::search::SearchPath;
 use super::translation::translate;
@@ -32,12 +33,16 @@ use super::translation::translate;
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
 const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
+const BURST_OF_MESSAGES: u32 = 1000;
+const MESSAGES_PER_SECOND: u32 = 500;
 
 pub struct StdioAdapterHost {
     working_directory: PathBuf,
     search_path: SearchPath,
     grace: Duration,
     patience_for_a_manifest: Duration,
+    burst_of_messages: u32,
+    messages_per_second: u32,
     origins: Arc<Mutex<Origins>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
 }
@@ -66,6 +71,8 @@ impl StdioAdapterHost {
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
             patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
+            burst_of_messages: BURST_OF_MESSAGES,
+            messages_per_second: MESSAGES_PER_SECOND,
             origins: Arc::default(),
             processes: Arc::default(),
         }
@@ -107,9 +114,11 @@ impl AdapterHost for StdioAdapterHost {
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
         let processes = Arc::clone(&self.processes);
+        let pace = Pace::new(self.burst_of_messages, self.messages_per_second);
         thread::spawn(move || {
             let reason = forward_events(
                 BufReader::new(output),
+                pace,
                 &adapter_identifier,
                 &process,
                 &origins,
@@ -178,6 +187,7 @@ fn send_initialize(connection: &Connection) {
 
 fn forward_events(
     output: impl BufRead,
+    mut pace: Pace,
     adapter_identifier: &AdapterIdentifier,
     process: &AdapterProcess,
     origins: &Mutex<Origins>,
@@ -186,6 +196,7 @@ fn forward_events(
     let connection = &process.connection;
     let mut output = AdapterOutput::new(output);
     loop {
+        pace.wait_for_a_turn();
         let line = match output.next_line() {
             OutputLine::Readable(line) => line,
             OutputLine::Unreadable => continue,
@@ -312,6 +323,16 @@ exec sleep 600
 read -r initialize
 printf '%s\n' "$1"
 printf '%s\n' "$2"
+"#;
+
+    const TALKATIVE_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+count=0
+while [ "$count" -lt 60 ]; do
+  printf '%s\n' "$2"
+  count=$((count + 1))
+done
 "#;
 
     const NEIGHBORLY_ADAPTER: &str = r#"#!/bin/sh
@@ -612,6 +633,28 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         ] {
             assert!(is_confirmed(&events_after(line)));
         }
+    }
+
+    #[test]
+    fn an_adapter_that_talks_faster_than_its_pace_is_read_at_its_pace() {
+        let host = StdioAdapterHost {
+            burst_of_messages: 11,
+            messages_per_second: 50,
+            ..host()
+        };
+        let began = Instant::now();
+        let events = start(
+            &host,
+            FIRST,
+            &script(TALKATIVE_ADAPTER, &[MANIFEST, COMPLETED]),
+        );
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        for _ in 0..60 {
+            assert!(is_confirmed(&events));
+        }
+
+        assert!(began.elapsed() >= Duration::from_millis(900));
     }
 
     #[test]
