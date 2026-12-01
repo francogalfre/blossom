@@ -141,7 +141,7 @@ public struct ShellView: View {
       hasOpenedWithoutAClick: request?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? (introduction != nil),
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
-        ?? introduction.map { "introduction \($0.position)" }
+        ?? model.introductionSubject
     )
   }
 }

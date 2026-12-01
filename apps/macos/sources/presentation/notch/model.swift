@@ -97,6 +97,10 @@ public final class NotchModel {
     return introduction
   }
 
+  var introductionSubject: String? {
+    shownIntroduction.map { "introduction \($0.position)" }
+  }
+
   var form: ShellForm {
     switch mode {
     case .hidden, .idle: .ear
@@ -203,7 +207,7 @@ public final class NotchModel {
   }
 
   func continueIntroduction() {
-    guard canAnswer() else { return }
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
     send(.continueIntroduction)
   }
 
@@ -212,7 +216,7 @@ public final class NotchModel {
   }
 
   func openAtLogin(_ opensAtLogin: Bool) {
-    guard canAnswer() else { return }
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
     send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
   }
 
