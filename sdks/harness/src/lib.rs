@@ -3,10 +3,10 @@
 pub mod catalog;
 mod conformance;
 mod loaded;
+mod member;
 mod module;
 mod recorded;
 mod temporary;
-mod workspace;
 
 pub use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Indicator, Panel, Question, Row,

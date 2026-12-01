@@ -3,14 +3,14 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use super::listed::Listed;
-use crate::workspace::Member;
+use super::command::Command;
+use crate::member::Member;
 use crate::{LoadedPlugin, Recorded, TemporaryFolder};
 
-const BATTERY_CALL: &str = "conforms(";
+const BATTERY_CALL: &str = "blossom_harness::conforms(";
 
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Entry {
     pub identifier: String,
     pub package: String,
@@ -21,7 +21,7 @@ pub struct Entry {
     pub sends: Vec<String>,
     pub hidden: Vec<String>,
     pub indicator: bool,
-    pub commands: Vec<Listed>,
+    pub commands: Vec<Command>,
     pub panel: bool,
     pub conformance: bool,
 }
@@ -45,7 +45,7 @@ impl Entry {
                 .contributions
                 .commands
                 .iter()
-                .map(|command| Listed {
+                .map(|command| Command {
                     identifier: command.identifier.0.clone(),
                     title: command.title.clone(),
                 })

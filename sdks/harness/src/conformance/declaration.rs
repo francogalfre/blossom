@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::workspace::Member;
+use crate::member::Member;
 
 #[derive(Debug, Default)]
 pub(crate) struct Declaration {

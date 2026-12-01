@@ -1,36 +1,38 @@
+mod command;
 mod entry;
-mod listed;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::member::Member;
 use crate::module::workspace;
-use crate::workspace::Member;
 use entry::Entry;
 
 const PLUGINS: &str = "plugins";
 const FILE: &str = "index.json";
 const README: &str = "README.md";
 
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Catalog {
     plugins: Vec<Entry>,
 }
 
 pub fn write() {
-    let catalog = Catalog {
-        plugins: plugins()
-            .iter()
-            .map(|(identifier, member)| Entry::of(member, identifier.clone()))
-            .collect(),
-    };
-    let text = serde_json::to_string_pretty(&catalog).expect("the index could not be written");
+    let text = serde_json::to_string_pretty(&current()).expect("the index could not be written");
     fs::write(file(), format!("{text}\n")).expect("the index could not be written");
 }
 
-pub fn check(package: &str) -> Result<(), String> {
+pub fn check() -> Result<(), String> {
+    match written().is_some_and(|catalog| catalog == current()) {
+        true => Ok(()),
+        false => Err(stale("the plugins")),
+    }
+}
+
+pub fn check_one(package: &str) -> Result<(), String> {
     let Some((identifier, member)) = plugins()
         .into_iter()
         .find(|(_, member)| member.name == package)
@@ -38,16 +40,29 @@ pub fn check(package: &str) -> Result<(), String> {
         return Ok(());
     };
     let current = Entry::of(&member, identifier);
-    let written: Option<Catalog> = fs::read_to_string(file())
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok());
-    let is_current = written.is_some_and(|catalog| catalog.plugins.contains(&current));
-    match is_current {
+    match written().is_some_and(|catalog| catalog.plugins.contains(&current)) {
         true => Ok(()),
-        false => Err(format!(
-            "plugins/{FILE} does not say what {package} is now: run bun run index"
-        )),
+        false => Err(stale(package)),
     }
+}
+
+fn current() -> Catalog {
+    Catalog {
+        plugins: plugins()
+            .iter()
+            .map(|(identifier, member)| Entry::of(member, identifier.clone()))
+            .collect(),
+    }
+}
+
+fn written() -> Option<Catalog> {
+    fs::read_to_string(file())
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+}
+
+fn stale(what: &str) -> String {
+    format!("plugins/{FILE} is out of date for {what}: run bun run index")
 }
 
 fn plugins() -> Vec<(String, Member)> {

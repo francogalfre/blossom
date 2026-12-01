@@ -2,16 +2,21 @@ use std::process::ExitCode;
 
 use blossom_harness::catalog;
 
+const CHECK: &str = "--check";
+
 fn main() -> ExitCode {
-    let packages: Vec<String> = std::env::args().skip(1).collect();
-    if packages.is_empty() {
-        catalog::write();
-        return ExitCode::SUCCESS;
-    }
-    let refusals: Vec<String> = packages
-        .iter()
-        .filter_map(|package| catalog::check(package).err())
-        .collect();
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let refusals: Vec<String> = match arguments.as_slice() {
+        [] => {
+            catalog::write();
+            Vec::new()
+        }
+        [check] if check == CHECK => catalog::check().err().into_iter().collect(),
+        packages => packages
+            .iter()
+            .filter_map(|package| catalog::check_one(package).err())
+            .collect(),
+    };
     for refusal in &refusals {
         eprintln!("{refusal}");
     }
