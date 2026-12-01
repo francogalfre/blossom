@@ -47,7 +47,7 @@ The design copies Claude Code's, field for field where it can: the same event na
 ### How a command hook runs
 
 - Codex starts the command with the shell of the user and `-c`: `zsh -c`, `bash -c` or `sh -c`. On macOS a shell of another kind, such as fish, falls back to `zsh` (*source*: `core/src/session/mod.rs`, `build_hooks_config`; `core/src/shell.rs`, `derive_exec_args` with `use_login_shell` false; `shell-command/src/shell_detect.rs`). With no shell known it uses `$SHELL -lc` (*source*: `hooks/src/engine/command_runner.rs`, `build_command`).
-- So the shell reads its own startup file before the command runs: `~/.zshenv` for `zsh`, the file in `$BASH_ENV` for `bash`. What that file prints is part of what the hook prints (*supposed*, from how those shells start). That is the one piece of the user's configuration the hook cannot turn off; see "Security" below.
+- So the shell reads its own startup files before the command runs: `/etc/zshenv` and the `.zshenv` of `$ZDOTDIR`, `~/.zshenv` by default, for `zsh`, the file in `$BASH_ENV` for `bash`, and the login files, such as `.zprofile` or `.bash_profile`, in the fallback with `-lc`. What that file prints is part of what the hook prints (*supposed*, from how those shells start). That is the one piece of the user's configuration the hook cannot turn off; see "Security" below.
 - The environment is the one Codex started with, captured when the session starts, minus a few credentials (*source*: `hooks/src/registry.rs`, `Hooks::new`; `protocol/src/shell_environment.rs`). Codex gives the hook no variable of its own: there is no `CLAUDE_PID` and no entrypoint.
 - The command runs in the folder of the session, in a session and process group of its own, with the payload on standard input. On a timeout Codex kills the whole process group (*source*: `command_runner.rs`, `ProcessTreeGuard`).
 - The timeout defaults to 600 seconds. `SessionEnd` and `Interrupt` default to one second and take three at most (*documented*: "Config shape"; *source*: `discovery.rs`, `normalize_command_hook`).
@@ -82,7 +82,7 @@ Every payload carries `session_id`, `cwd`, `transcript_path` and `hook_event_nam
 - **The hook runs before Codex shows its own approval.** Codex asks the user, or its automatic reviewer, only after every `PermissionRequest` hook returned without a decision (*source*: `core/src/tools/approvals.rs`, `request_approval_with_user_prompt`; *documented*: "It can allow the request, deny the request, or decline to decide and let the normal approval prompt continue"). So while the adapter holds the hook open, the terminal shows no approval: the request can be answered in Blossom, or the turn interrupted, and nowhere else. This is the opposite of Claude Code, where both ask at once.
 - There is no "always": `updatedPermissions` is "reserved for future behavior and fail[s] closed today" (*documented*), and the source drops the decision of an output that carries it (*source*: `hooks/src/engine/output_parser.rs`, `parse_permission_request`). So the options are Allow and Reject.
 - A checkpoint that a managed policy says needs a person ignores an allow from a hook and still asks (*source*: `approvals.rs`, `requires_human_approval`).
-- The input of a shell command is `{"command": ..., "description": ...}`, where `description` is the justification the model gave, or `network-access <host>` for network access. A patch is `{"command": <the patch>}`. An MCP tool sends its arguments. `write_stdin` and `request_permissions` send objects of their own (*source*: `approvals.rs`, `permission_request_payload`; `core/src/tools/sandboxing.rs`, `PermissionRequestPayload::bash`). There is no `tool_use_id` in this payload (*source*: the input schema).
+- The input of a shell command is `{"command": ..., "description": ...}`, where `description` is the justification the model gave, or `network-access <host>` for network access. The title shows the command and leaves out the justification, which could contradict it, except a description that starts with `network-access `, which comes first: without it a network approval would look like the approval of a command. A patch is `{"command": <the patch>}`. An MCP tool sends its arguments. `write_stdin` and `request_permissions` send objects of their own (*source*: `approvals.rs`, `permission_request_payload`; `core/src/tools/sandboxing.rs`, `PermissionRequestPayload::bash`). There is no `tool_use_id` in this payload (*source*: the input schema).
 - Plain text on standard output is ignored, and JSON is read only when the whole output, trimmed, is one object (*documented*; *source*: `output_parser.rs`, `parse_json`). So text that a startup file prints before the decision makes the decision unreadable, and Codex asks as usual.
 - No `PermissionRequest` fires when the approval policy is `never`, as in `codex exec` by default (*supposed*, from `exec/src/lib.rs` and the documentation that it runs for approvals only).
 
@@ -107,7 +107,7 @@ The code the two adapters share, claiming the socket, holding a hook for a decis
 
 The hooks keep every rule of the Claude Code adapter: `/usr/bin/curl -q`, `/usr/bin/true` and full paths, so neither `~/.curlrc` nor a program earlier in the `PATH` nor a shell function can print a decision; a status of 0 whatever happens; nothing printed by an observation. Two things differ.
 
-- **The startup file of the shell.** Codex runs each hook through the user's shell, and that shell reads `~/.zshenv`, or `$BASH_ENV`, before the command. A file that prints text makes every decision unreadable, so Codex asks in the terminal, and makes the `Stop` hook fail, because `Stop` takes JSON or nothing. A file that printed an allow decision, with Blossom closed, would allow. Such a file is code that runs in every shell of the user, so whoever writes it already runs anything; that is the same trust as the rest of the user's configuration, and the hook cannot do better because it starts after the file ran.
+- **The startup file of the shell.** Codex runs each hook through the user's shell, and that shell reads its startup files, `~/.zshenv` or `$BASH_ENV` among them, before the command. The environment Codex inherited, such as `SHELLOPTS` with `BASH_XTRACEFD`, can make the shell print too. A file that prints text makes every decision unreadable, so Codex asks in the terminal, and makes the `Stop` hook fail, because `Stop` takes JSON or nothing. A file that printed an allow decision, with Blossom closed, would allow. Such a file is code that runs in every shell of the user, so whoever writes it already runs anything; that is the same trust as the rest of the user's configuration, and the hook cannot do better because it starts after the file ran.
 - **Exit 2 denies.** A hook that exits with 2 and writes to standard error denies the call or blocks the event. Every command ends with `|| /usr/bin/true`, so it always exits with 0.
 
 ## Scope
@@ -126,7 +126,7 @@ This file. Done when every question of the goal has an answer with its source, o
 
 ### The adapter
 
-In `adapters/codex`, with the commit scope `codex`.
+Built in `adapters/codex`, with the commit scope `codex`. Its tests pass; nothing was run against a real Codex.
 
 - Its manifest names one agent, `codex`, display name Codex, with the logo `codex` of the catalog and the suggested colors of [../design/logos.md](../design/logos.md): background `#f2f2f0`, foreground `#000000`. Until the catalog ships the shape, the tile shows initials, as for every agent.
 - It reports sessions and their status as the table above says, closes a session on `SessionEnd` and when its process is gone, and raises a permission request with Allow and Reject.
@@ -134,7 +134,7 @@ In `adapters/codex`, with the commit scope `codex`.
 
 ### Installing the hooks
 
-Documented in `adapters/codex/README.md`: a command that writes the merged `hooks.json` to a new file, a review with `diff`, a backup that is never overwritten, and putting the content in place; the same for removing them; trusting them in `/hooks`.
+Documented in `adapters/codex/README.md`, and the commands were run on copies in a scratch folder, never on the user's files: install and then remove gave back the original, compared with `jq -S`, for no file, which comes back as `{}`, an empty object, a file with no hooks, and a file with the user's own hooks, one of them a `curl` to another socket; installing twice and removing once gave back the original; a file of mode `600` kept its mode; a symbolic link stayed a link while its target changed; and a file that is not valid JSON was left untouched, with an empty merged file. Trusting the hooks in `/hooks` was not tried. The steps: a command that writes the merged `hooks.json` to a new file, a review with `diff`, a backup that is never overwritten, and putting the content in place; the same for removing them; trusting them in `/hooks`.
 
 ## Not verified
 

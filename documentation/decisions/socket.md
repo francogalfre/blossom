@@ -19,6 +19,8 @@ The adapter listens on a Unix socket, `~/Library/Application Support/Blossom/cla
 
 How it is built and what was tested is in [../roadmap/adapter.md](../roadmap/adapter.md).
 
+The Codex adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/codex/socket`, through the same code in the TypeScript SDK. What differs for its hooks is in [../roadmap/codex.md](../roadmap/codex.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

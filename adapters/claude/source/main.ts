@@ -1,8 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { type AdapterManifest, type Host, serve } from "@blossom/adapter";
-import { listenForHooks } from "./hook/server.ts";
-import { processExists } from "./session/process.ts";
+import { type AdapterManifest, type Host, processExists, serve } from "@blossom/adapter";
+import { listenForClaudeCodeHooks } from "./hook/server.ts";
 import { SessionTracker } from "./session/tracker.ts";
 
 const agentIdentifier = "claude";
@@ -32,7 +31,11 @@ async function track(host: Host): Promise<void> {
     runAfter,
   );
   try {
-    const stopListening = await listenForHooks(tracker, socketPath, millisecondsAHookIsHeld);
+    const stopListening = await listenForClaudeCodeHooks(
+      tracker,
+      socketPath,
+      millisecondsAHookIsHeld,
+    );
     process.on("exit", stopListening);
   } catch (error) {
     console.error(`claude adapter: cannot listen for the hooks of claude code. ${String(error)}`);

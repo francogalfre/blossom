@@ -28,6 +28,7 @@ const scopes = [
   "mock",
   "claude",
   "actions",
+  "codex",
   "theme",
   "documentation",
   "repo",

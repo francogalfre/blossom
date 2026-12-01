@@ -13,6 +13,9 @@
     },
     "adapters/actions": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/codex": {
+      "entry": ["source/main.ts"]
     }
   }
 }

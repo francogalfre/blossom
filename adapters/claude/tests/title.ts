@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { titleOfToolCall } from "../source/hook/title.ts";
-import { withEveryCharacterVisible } from "../source/hook/visible.ts";
+import { withEveryCharacterVisible } from "@blossom/adapter";
 
 function title(toolName: string, toolInput: object): string {
   return titleOfToolCall(toolName, toolInput, undefined);
