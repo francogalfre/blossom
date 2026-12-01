@@ -52,6 +52,10 @@ impl Worker {
     ) -> Self {
         let (questions, waiting) = mpsc::sync_channel(WAITING_QUESTIONS);
         let is_thrown_away = Arc::new(AtomicBool::new(false));
+        let surroundings = Surroundings {
+            plugin: Some(identifier.clone()),
+            ..surroundings
+        };
         let serving = Serving {
             identifier,
             generation,

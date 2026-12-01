@@ -71,6 +71,7 @@ struct PluginPermissionView: View {
     switch permission.capability {
     case .network: Text("Network, to these hosts")
     case .files: Text("Files, to read these paths")
+    case .sendingWithCredential: Text("Send data with its token to these hosts")
     }
   }
 
@@ -78,6 +79,7 @@ struct PluginPermissionView: View {
     switch permission.capability {
     case .network: String(localized: "Network")
     case .files: String(localized: "Files")
+    case .sendingWithCredential: String(localized: "Sending with its token")
     }
   }
 }

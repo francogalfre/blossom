@@ -4,6 +4,7 @@ use blossom_application::plugin::Capability;
 pub enum PluginCapability {
     Network,
     Files,
+    SendingWithCredential,
 }
 
 impl From<PluginCapability> for Capability {
@@ -11,6 +12,7 @@ impl From<PluginCapability> for Capability {
         match capability {
             PluginCapability::Network => Self::Network,
             PluginCapability::Files => Self::Files,
+            PluginCapability::SendingWithCredential => Self::SendingWithCredential,
         }
     }
 }
@@ -20,6 +22,7 @@ impl From<Capability> for PluginCapability {
         match capability {
             Capability::Network => Self::Network,
             Capability::Files => Self::Files,
+            Capability::SendingWithCredential => Self::SendingWithCredential,
         }
     }
 }
