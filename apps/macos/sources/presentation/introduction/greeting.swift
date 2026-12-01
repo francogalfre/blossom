@@ -11,7 +11,7 @@ struct IntroductionGreetingView: View {
         .frame(width: ThemeSizes.introductionMark, height: ThemeSizes.introductionMark)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-        Text("Blossom lives up here")
+        Text(verbatim: IntroductionView.heading(of: .welcome))
           .font(ThemeTypography.welcomeTitle)
           .foregroundStyle(ThemeColors.text)
           .accessibilityAddTraits(.isHeader)

@@ -1,5 +1,11 @@
 import type { PermissionOutcome, PermissionRequest } from "./protocol/permission.ts";
-import type { SessionProgress, SessionStarted, SessionStatus, Stage } from "./protocol/session.ts";
+import type {
+  PlanEntry,
+  SessionProgress,
+  SessionStarted,
+  SessionStatus,
+  Stage,
+} from "./protocol/session.ts";
 
 export interface Host {
   startSession(session: SessionStarted): void;
@@ -7,6 +13,10 @@ export interface Host {
   nameSession(sessionId: string, title: string, branch?: string): void;
   reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void;
   updateStages(sessionId: string, stages: Stage[]): void;
+  reportSubagents(sessionId: string, running: number): void;
+  reportContext(sessionId: string, context: string[]): void;
+  reportPlan(sessionId: string, entries: PlanEntry[]): void;
+  reportOutput(sessionId: string, text: string): void;
   closeSession(sessionId: string): void;
   requestPermission(
     request: PermissionRequest,

@@ -84,7 +84,7 @@ Done. With the mock and five agents the ear shows a logo from the catalog, a log
 Nothing here could be checked without clicking, typing or changing a setting of the system.
 
 1. **The Licenses link.** Open the settings with `⌘,`, go to About and click Licenses. The browser opens `documentation/licenses.md` of the repository. The page is there only once the catalog is merged to main.
-2. **VoiceOver.** With VoiceOver on, move to a tile with a logo. It reads the name of the agent, as a tile with initials does.
+2. **VoiceOver.** With VoiceOver on, move to the ear, which is one element. It reads the name of the agent whose tile has a logo, as it does for a tile with initials.
 3. **macOS 14 and 15.** Run the mock with `overflow.json` on each. The ear shows the first tile with a logo of the catalog, the second with the mark its adapter sends and the third with initials.
 4. **The logos held back.** Read the table of logos held back in [../design/logos.md](../design/logos.md) and the terms quoted in [../trademarks.md](../trademarks.md), and settle each: ask its owner, ship it as Codex ships, or leave it out.
 

@@ -94,7 +94,7 @@ struct StripView: View {
       return Text(verbatim: plugin.tile.displayName)
     }
     if let introduction = model.shownIntroduction {
-      return Text("Step \(Int(introduction.position)) of \(Int(introduction.count))")
+      return Text(verbatim: IntroductionView.caption(of: introduction))
     }
     if model.shownCommandBar != nil {
       return Text("Command")

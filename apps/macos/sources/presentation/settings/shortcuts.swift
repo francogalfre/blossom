@@ -45,6 +45,11 @@ struct ShortcutsPaneView: View {
         model.toggleRecording()
       }
     }
+    .onChange(of: globalNote) { _, note in
+      if let note {
+        AccessibilityNotification.Announcement(String(localized: note)).post()
+      }
+    }
   }
 
   private var globalNote: LocalizedStringResource? {

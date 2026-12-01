@@ -1,14 +1,20 @@
 mod activity;
 mod identifier;
+mod output;
+mod plan;
 mod progress;
 mod stage;
 mod status;
+mod step;
 
 pub use activity::Activity;
 pub use identifier::SessionIdentifier;
+pub use output::Output;
+pub use plan::PlanEntry;
 pub use progress::Progress;
 pub use stage::{Stage, StageStatus};
 pub use status::SessionStatus;
+pub use step::{Step, StepStatus};
 
 use crate::address::WebAddress;
 use crate::agent::AgentIdentifier;
@@ -26,6 +32,10 @@ pub struct Session {
     pub activity: Option<Activity>,
     pub stages: Vec<Stage>,
     pub web_address: Option<WebAddress>,
+    pub context: Vec<String>,
+    pub running_subagents: u32,
+    pub steps: Vec<Step>,
+    pub output: Output,
 }
 
 impl Session {
@@ -114,6 +124,10 @@ mod tests {
                 })
                 .collect(),
             web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
         }
     }
 }

@@ -13,7 +13,10 @@ pub trait ConfigurationStore: Send + Sync {
 
     fn save_adapters(&self, adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved>;
 
-    fn save_plugins(&self, settings: &BTreeMap<PluginIdentifier, PluginSettings>);
+    fn save_plugins(
+        &self,
+        settings: &BTreeMap<PluginIdentifier, PluginSettings>,
+    ) -> Result<(), NotSaved>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
