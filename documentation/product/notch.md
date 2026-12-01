@@ -11,7 +11,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
-| `command` | A command bar. | built, see Command; the global shortcut is not registered yet |
+| `command` | A command bar. | built, see Command; what needs a real keyboard is left for the owner to check |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
 
@@ -153,8 +153,9 @@ Built as far as the data goes. Its look is in [../design/panels.md](../design/pa
 
 A command bar opened with a global shortcut, `⌥ Space` by default. It is the one shortcut the user can change. Because the user asked for it, it may take the keyboard. Pending requests come first in its results.
 
-Built: what the bar lists, in which order, and what running a result does, in the core, and the bar that draws it and takes the keyboard. Its look is in [../design/panels.md](../design/panels.md). Registering the shortcut is the third task of [../roadmap/command.md](../roadmap/command.md); until it is built nothing opens the bar.
+Built: what the bar lists, in which order, and what running a result does, in the core, and the bar that draws it and takes the keyboard. Its look is in [../design/panels.md](../design/panels.md). The shortcut is registered with the system, see [../decisions/registration.md](../decisions/registration.md).
 
+- **The shortcut.** Registered with a call that asks for no permission and shows no dialog, so it works from any app and from a full screen app. Changing it in settings takes effect at once. *Built choice:* a shortcut another app holds as an exclusive hot key is refused when it is recorded, with a note in the Shortcuts pane, and is not stored; one that was stored and is taken at launch shows the same note. *Built choice:* while a shortcut is being recorded the shortcut is off, so pressing it records it. *Built choice:* a shortcut without `⌘`, `⌃` or `⌥`, which only a hand-edited file can hold, is not registered.
 - **Opening.** The shortcut opens it from any mode, and closes it while it is open. *Built choice:* it takes the place of any panel, and a request panel it replaces is put off, as with later; that request is listed under "Waiting for you". *Built choice:* it opens while the notch is concealed too, by the setting or behind a full screen app, because the user asked for it.
 - **Results.** Three groups, in order: "Waiting for you", the pending requests in the order they were raised; "Sessions", every session in the order of peek; "Blossom", dismiss finished sessions, settings, hide until something needs you, and quit. A group without results is not listed. *Built choice:* dismiss finished sessions is listed only while there is a finished session, with their number. Hide until something needs you says whether it is on.
 - **Typing.** *Built choice:* a result is listed when every word typed appears in its words, whatever the case: the agent and what it asks for a request, the agent and the title for a session, the name of the action for Blossom, and "preferences" too for settings.
@@ -200,7 +201,7 @@ There is no onboarding window. Blossom introduces itself from the notch in three
 A panel that opens by itself never takes keyboard focus. The user is typing somewhere else, and a stolen keystroke could approve something.
 
 - The window is an `NSPanel` with `.nonactivatingPanel`. It never becomes main, and it becomes key only while armed; see [../decisions/keys.md](../decisions/keys.md).
-- Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut. A hover is the pointer entering the panel and staying inside it for a short dwell; a pointer that only crosses the panel on its way elsewhere arms nothing. A click inside the panel arms at once. Both are built. The global shortcut arms the command bar, which is built; registering the shortcut is not.
+- Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut. A hover is the pointer entering the panel and staying inside it for a short dwell; a pointer that only crosses the panel on its way elsewhere arms nothing. A click inside the panel arms at once. All three are built: the global shortcut arms the command bar.
 - A panel that opens or grows under a resting pointer is not a hover, and it takes no click until the pointer moves inside it. The user moves and clicks, or leaves and enters again.
 - When the pointer leaves, the keys stop and the keyboard goes back to the window that had it. They also stop when the user moves the keyboard to another window, until the next entry or click.
 - Nothing destructive or irreversible is one accidental keystroke away.

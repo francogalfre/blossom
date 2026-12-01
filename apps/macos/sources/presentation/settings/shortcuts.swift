@@ -25,6 +25,9 @@ struct ShortcutsPaneView: View {
         if model.wasShortcutRefused {
           note("macOS already uses that shortcut. Record another one.")
         }
+        if model.wasShortcutTaken {
+          note("Another app uses that shortcut. Record another one.")
+        }
       }
       VStack(alignment: .leading, spacing: ThemeSpacing.groupCaption) {
         SettingsGroupView(caption: "Requests") {

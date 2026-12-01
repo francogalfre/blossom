@@ -8,6 +8,10 @@ public final class ShortcutRecorder {
 
   public init() {}
 
+  public var isRecording: Bool {
+    keyMonitor != nil
+  }
+
   public func start(in window: NSWindow) {
     guard keyMonitor == nil else { return }
     let reserved = ReservedShortcut.bySystem()

@@ -188,6 +188,10 @@ public final class NotchModel {
     send(.putOffRequest)
   }
 
+  public func toggleCommandBar() {
+    send(.toggleCommandBar)
+  }
+
   public func keyboardLost() {
     send(.closeCommandBar)
   }
