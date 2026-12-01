@@ -45,6 +45,7 @@ bun run dev
 | `sdks/plugin` | Rust SDK to write WASM plugins |
 | `adapters/mock` | Adapter that fakes two agents |
 | `adapters/claude` | Adapter for Claude Code |
+| `plugins/tally` | Sample plugin: a count |
 
 ## Documentation
 

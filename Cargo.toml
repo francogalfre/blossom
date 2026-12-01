@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "sdks/plugin"]
+members = ["crates/*", "sdks/plugin", "plugins/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,7 @@ publish = false
 blossom-application = { path = "crates/application" }
 blossom-domain = { path = "crates/domain" }
 blossom-infrastructure = { path = "crates/infrastructure" }
+blossom-plugin = { path = "sdks/plugin" }
 blossom-protocol = { path = "crates/protocol" }
 extism = "1"
 extism-pdk = "1"

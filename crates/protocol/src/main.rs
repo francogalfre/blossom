@@ -3,14 +3,26 @@
 use std::path::Path;
 use std::{env, fs, io};
 
-fn main() -> io::Result<()> {
-    let Some(destination) = env::args().nth(1) else {
-        return Err(io::Error::other("usage: blossom-protocol <destination>"));
-    };
+use schemars::Schema;
 
-    if let Some(folder) = Path::new(&destination).parent() {
-        fs::create_dir_all(folder)?;
-    }
-    let document = serde_json::to_string_pretty(&blossom_protocol::schema())?;
+const PROTOCOL_FILE: &str = "schema.json";
+const PLUGIN_FILE: &str = "plugin.json";
+
+fn main() -> io::Result<()> {
+    let Some(folder) = env::args().nth(1) else {
+        return Err(io::Error::other("usage: blossom-protocol <folder>"));
+    };
+    let folder = Path::new(&folder);
+
+    fs::create_dir_all(folder)?;
+    write(&folder.join(PROTOCOL_FILE), &blossom_protocol::schema())?;
+    write(
+        &folder.join(PLUGIN_FILE),
+        &blossom_protocol::plugin_schema(),
+    )
+}
+
+fn write(destination: &Path, schema: &Schema) -> io::Result<()> {
+    let document = serde_json::to_string_pretty(schema)?;
     fs::write(destination, document + "\n")
 }

@@ -203,6 +203,7 @@ version = "0.1.0"
 dependencies = [
  "blossom-protocol",
  "extism-pdk",
+ "serde",
 ]
 
 [[package]]
@@ -212,6 +213,13 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "blossom-tally"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
 ]
 
 [[package]]

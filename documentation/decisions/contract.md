@@ -1,0 +1,31 @@
+# The plugin contract is four exports and four blocks
+
+**Status:** accepted
+
+## Context
+
+[contributions.md](contributions.md) says what a plugin may contribute: an indicator, commands and a panel, described with the parts Blossom already has. It does not say how a plugin describes them, which parts those are, or how the contract changes later. The owner delegated these choices; each one is the most conservative option and they are listed for him in [../roadmap/README.md](../roadmap/README.md).
+
+## Decision
+
+A plugin exports up to four functions with fixed names, `describe`, `indicator`, `command` and `panel`, and each one takes and returns JSON. The manifest that `describe` returns says which of the other three the host may call. The shapes are types in `crates/protocol/src/plugin`, with a JSON Schema generated from them like the one of the adapter protocol.
+
+- **One version, in the manifest.** `contractVersion` is one integer that changes only on a breaking change. A plugin that speaks another version is not loaded and is told why. An addition does not change it: the host ignores a key it does not know.
+- **The manifest declares, the host asks.** An export the manifest does not declare is never called, and the contract gives a plugin no way to call the host.
+- **A panel is a header and blocks.** The header is a title and one secondary line. The blocks are rows, chips, a code block and buttons, and nothing else. A block of another kind makes the answer unreadable, so a plugin written for a later Blossom fails whole and never draws half a panel.
+- **A button runs a command of its own plugin.** It carries the identifier of that command and nothing else: no link and no input.
+- **No state and no color.** An indicator is a label and a value on a neutral chip, and the chips of a panel are neutral. State color stays with sessions.
+- **Plain text within limits.** Every text is one line without control characters or characters that reorder a line; a code block is the only text that may be long. A manifest that breaks a limit is refused, not cut to fit.
+- **The sample is a count.** `plugins/tally` keeps a number the user changes with two commands. The usage indicator the specification proposed needs the files of the user's agents, which a sample must not read.
+
+## Consequences
+
+- An author writes four functions, or implements one trait of the SDK, and never learns how Blossom draws.
+- A new kind of block or a new export is an addition; removing one, or changing what a field means, is a new version.
+- A plugin cannot mark something as urgent. If indicators ever carry state, it is a new field and a new decision.
+- A plugin cannot link to a web page from its panel. Opening the browser would be something a plugin does to the machine, which is a permission, not a block.
+- Text that is too long or not plain costs the plugin its manifest, or later its answer. The author sees the reason; the user sees a plugin that did not load.
+- Rejected: exports named by the manifest, which adds a level of indirection that nothing needs.
+- Rejected: one `call` export with a discriminator, which hides which contributions a module really has.
+- Rejected: reading unknown blocks as empty, which would draw a panel its author never saw.
+- Rejected: cutting long text to fit, which shows the user something the plugin did not say.

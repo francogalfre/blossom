@@ -6,6 +6,7 @@ pub mod intent;
 pub mod mode;
 pub mod notch;
 pub mod outcome;
+pub mod plugin;
 pub mod ports;
 pub mod preferences;
 pub mod reducer;

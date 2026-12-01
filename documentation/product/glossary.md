@@ -81,6 +81,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
+| **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
+| **Contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
 | **Core** | Everything written in Rust. Shared by every platform. |
 | **Bridge** | The UniFFI facade that exposes the core to a native app. |
 | **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state and its preferences, together. |
