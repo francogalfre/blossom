@@ -8,8 +8,10 @@
     "sdks/*",
     "sdks/assemblyscript/examples/*",
     "sdks/assemblyscript/fixtures/*",
-    "sdks/assemblyscript/parity",
     "sdks/assemblyscript/template",
+    "sdks/javascript/examples/*",
+    "sdks/javascript/fixtures/*",
+    "sdks/javascript/template",
     "adapters/*",
     "plugins/*",
     "scripts"

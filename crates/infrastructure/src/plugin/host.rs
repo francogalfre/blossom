@@ -80,7 +80,7 @@ impl ExtismPluginHost {
         access: Access,
     ) {
         let sink = lock(&self.sink).clone();
-        let (Some(sink), Some(module)) = (sink, self.folder.module(&identifier)) else {
+        let (Some(sink), Some(module)) = (sink, self.folder.plugin(&identifier)) else {
             return;
         };
         let mut workers = lock(&self.workers);

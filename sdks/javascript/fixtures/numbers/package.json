@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/javascript-numbers",
+  "private": true,
+  "description": "Plugin that shows a meter of the amount its setting names. Only the parity tests load it.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/numbers.js"
+  }
+}

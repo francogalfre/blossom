@@ -7,11 +7,11 @@ use std::time::Duration;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Access, Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask,
-    Question, Secret,
+    Access, Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginKind, PluginReport,
+    PluginTask, Question, Secret,
 };
 use blossom_application::ports::{CredentialStore, EventSink, PluginHost};
-use blossom_infrastructure::plugin::{CredentialMemory, ExtismPluginHost, Network};
+use blossom_infrastructure::plugin::{CredentialMemory, ExtismPluginHost, Network, extension};
 use blossom_protocol::plugin::Moment;
 
 use crate::module::built;
@@ -27,7 +27,7 @@ const STOPPED_AT: Moment = Moment {
     offset_seconds: 0,
 };
 
-static MODULES: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
+static MODULES: Mutex<BTreeMap<String, (Vec<u8>, PluginKind)>> = Mutex::new(BTreeMap::new());
 static DESCRIBING: Mutex<()> = Mutex::new(());
 
 pub struct LoadedPlugin {
@@ -48,8 +48,9 @@ impl LoadedPlugin {
         let folder = TemporaryFolder::new(package);
         let plugins = folder.path().join("plugins");
         fs::create_dir(&plugins).expect("the folder of plugins could not be made");
-        fs::write(plugins.join(format!("{IDENTIFIER}.wasm")), module(package))
-            .expect("the module could not be written");
+        let (module, kind) = loaded(package);
+        let file = plugins.join(IDENTIFIER).with_extension(extension(kind));
+        fs::write(file, module).expect("the module could not be written");
         let (sender, reports) = mpsc::channel();
         let sink: EventSink = Arc::new(move |events| {
             for event in events {
@@ -123,6 +124,14 @@ impl LoadedPlugin {
 }
 
 pub fn module(package: &str) -> Vec<u8> {
+    loaded(package).0
+}
+
+pub fn kind(package: &str) -> PluginKind {
+    loaded(package).1
+}
+
+fn loaded(package: &str) -> (Vec<u8>, PluginKind) {
     let mut modules = MODULES.lock().unwrap_or_else(PoisonError::into_inner);
     modules
         .entry(package.to_owned())

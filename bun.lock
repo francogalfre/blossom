@@ -107,6 +107,7 @@
       },
       "devDependencies": {
         "@blossom/tally": "workspace:*",
+        "quickjs-wasi": "3.7.0",
       },
     },
     "crates/protocol": {
@@ -213,6 +214,7 @@
       },
       "dependencies": {
         "@blossom/protocol": "workspace:*",
+        "@blossom/schema": "workspace:*",
         "assemblyscript": "^0.28.21",
         "binaryen": "131.0.0-nightly.20260721",
       },
@@ -241,21 +243,9 @@
         "@blossom/assemblyscript": "workspace:*",
       },
     },
-    "sdks/assemblyscript/parity": {
-      "name": "@blossom/parity",
-      "dependencies": {
-        "@blossom/harness": "workspace:*",
-      },
-      "devDependencies": {
-        "@blossom/assemblyscript-manifest": "workspace:*",
-        "@blossom/assemblyscript-memory": "workspace:*",
-        "@blossom/assemblyscript-status": "workspace:*",
-        "@blossom/manifest": "workspace:*",
-        "@blossom/status": "workspace:*",
-      },
-    },
     "sdks/assemblyscript/template": {
       "name": "@blossom/template-assemblyscript",
+      "version": "0.1.0",
       "dependencies": {
         "@blossom/assemblyscript": "workspace:*",
       },
@@ -271,11 +261,126 @@
         "@blossom/protocol": "workspace:*",
       },
       "devDependencies": {
+        "@blossom/javascript-deep": "workspace:*",
+        "@blossom/javascript-globals": "workspace:*",
+        "@blossom/javascript-hoarding": "workspace:*",
+        "@blossom/javascript-huge": "workspace:*",
+        "@blossom/javascript-leak": "workspace:*",
+        "@blossom/javascript-polluting": "workspace:*",
+        "@blossom/javascript-throwing": "workspace:*",
         "@blossom/tally": "workspace:*",
+      },
+    },
+    "sdks/javascript": {
+      "name": "@blossom/javascript",
+      "bin": {
+        "blossom-javascript": "tools/build.ts",
+      },
+      "dependencies": {
+        "@blossom/protocol": "workspace:*",
+        "@blossom/schema": "workspace:*",
+      },
+    },
+    "sdks/javascript/examples/manifest": {
+      "name": "@blossom/javascript-manifest",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "sdks/javascript/examples/status": {
+      "name": "@blossom/javascript-status",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/deep": {
+      "name": "@blossom/javascript-deep",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/globals": {
+      "name": "@blossom/javascript-globals",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/hoarding": {
+      "name": "@blossom/javascript-hoarding",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/huge": {
+      "name": "@blossom/javascript-huge",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/leak": {
+      "name": "@blossom/javascript-leak",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/numbers": {
+      "name": "@blossom/javascript-numbers",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/polluting": {
+      "name": "@blossom/javascript-polluting",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/fixtures/throwing": {
+      "name": "@blossom/javascript-throwing",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+    },
+    "sdks/javascript/template": {
+      "name": "@blossom/template-javascript",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "sdks/parity": {
+      "name": "@blossom/parity",
+      "dependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/assemblyscript-manifest": "workspace:*",
+        "@blossom/assemblyscript-memory": "workspace:*",
+        "@blossom/assemblyscript-status": "workspace:*",
+        "@blossom/javascript-manifest": "workspace:*",
+        "@blossom/javascript-numbers": "workspace:*",
+        "@blossom/javascript-status": "workspace:*",
+        "@blossom/manifest": "workspace:*",
+        "@blossom/status": "workspace:*",
       },
     },
     "sdks/plugin": {
       "name": "@blossom/plugin",
+      "dependencies": {
+        "@blossom/protocol": "workspace:*",
+      },
+    },
+    "sdks/schema": {
+      "name": "@blossom/schema",
       "dependencies": {
         "@blossom/protocol": "workspace:*",
       },
@@ -329,6 +434,28 @@
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 
+    "@blossom/javascript": ["@blossom/javascript@workspace:sdks/javascript"],
+
+    "@blossom/javascript-deep": ["@blossom/javascript-deep@workspace:sdks/javascript/fixtures/deep"],
+
+    "@blossom/javascript-globals": ["@blossom/javascript-globals@workspace:sdks/javascript/fixtures/globals"],
+
+    "@blossom/javascript-hoarding": ["@blossom/javascript-hoarding@workspace:sdks/javascript/fixtures/hoarding"],
+
+    "@blossom/javascript-huge": ["@blossom/javascript-huge@workspace:sdks/javascript/fixtures/huge"],
+
+    "@blossom/javascript-leak": ["@blossom/javascript-leak@workspace:sdks/javascript/fixtures/leak"],
+
+    "@blossom/javascript-manifest": ["@blossom/javascript-manifest@workspace:sdks/javascript/examples/manifest"],
+
+    "@blossom/javascript-numbers": ["@blossom/javascript-numbers@workspace:sdks/javascript/fixtures/numbers"],
+
+    "@blossom/javascript-polluting": ["@blossom/javascript-polluting@workspace:sdks/javascript/fixtures/polluting"],
+
+    "@blossom/javascript-status": ["@blossom/javascript-status@workspace:sdks/javascript/examples/status"],
+
+    "@blossom/javascript-throwing": ["@blossom/javascript-throwing@workspace:sdks/javascript/fixtures/throwing"],
+
     "@blossom/linear": ["@blossom/linear@workspace:plugins/linear"],
 
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
@@ -343,13 +470,15 @@
 
     "@blossom/outdated": ["@blossom/outdated@workspace:plugins/outdated"],
 
-    "@blossom/parity": ["@blossom/parity@workspace:sdks/assemblyscript/parity"],
+    "@blossom/parity": ["@blossom/parity@workspace:sdks/parity"],
 
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
 
     "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
+
+    "@blossom/schema": ["@blossom/schema@workspace:sdks/schema"],
 
     "@blossom/scripts": ["@blossom/scripts@workspace:scripts"],
 
@@ -360,6 +489,8 @@
     "@blossom/template": ["@blossom/template@workspace:sdks/template"],
 
     "@blossom/template-assemblyscript": ["@blossom/template-assemblyscript@workspace:sdks/assemblyscript/template"],
+
+    "@blossom/template-javascript": ["@blossom/template-javascript@workspace:sdks/javascript/template"],
 
     "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
 
@@ -752,6 +883,8 @@
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 
     "picomatch": ["picomatch@4.0.7", "", {}, "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="],
+
+    "quickjs-wasi": ["quickjs-wasi@3.7.0", "", {}, "sha512-6nOShBtCglrQL6yH+hptIfEdA1WlSmvY/Mm5Ypn9IvtsaDsrYIg8x+xoIXQt02w66a0f1eLTAj1lhfgAbJ4WVw=="],
 
     "require-from-string": ["require-from-string@2.0.2", "", {}, "sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw=="],
 

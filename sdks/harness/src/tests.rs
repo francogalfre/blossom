@@ -185,6 +185,28 @@ fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
     assert_eq!(rules(&breaches("blossom-stall")), [Rule::Failure]);
 }
 
+#[test]
+fn a_plugin_in_javascript_that_sends_what_it_reads_breaks_them() {
+    assert_eq!(
+        rules(&breaches("@blossom/javascript-leak")),
+        [Rule::Sending]
+    );
+}
+
+#[test]
+fn plugins_in_javascript_that_run_away_throw_pollute_or_reach_for_what_is_not_there_break_them() {
+    for fixture in [
+        "@blossom/javascript-deep",
+        "@blossom/javascript-hoarding",
+        "@blossom/javascript-throwing",
+        "@blossom/javascript-polluting",
+        "@blossom/javascript-huge",
+        "@blossom/javascript-globals",
+    ] {
+        assert_eq!(rules(&breaches(fixture)), [Rule::Failure], "{fixture}");
+    }
+}
+
 fn rules(breaches: &[Breach]) -> Vec<Rule> {
     let mut rules: Vec<Rule> = breaches.iter().map(|breach| breach.rule).collect();
     rules.sort();

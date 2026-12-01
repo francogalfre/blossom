@@ -1,5 +1,8 @@
 use blossom_application::catalog::CatalogFailure;
-use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex, Revocation};
+use blossom_application::plugin::PluginKind;
+use blossom_protocol::catalog::{
+    CATALOG_VERSION, CatalogCommand, CatalogEntry, CatalogIndex, CatalogKind, Revocation,
+};
 use blossom_protocol::logo::Logo;
 use blossom_protocol::plugin::{CredentialKind, CredentialPermission};
 
@@ -10,6 +13,7 @@ fn entry(identifier: &str) -> CatalogEntry {
     CatalogEntry {
         identifier: identifier.to_owned(),
         version: "0.1.0".to_owned(),
+        kind: CatalogKind::Module,
         display_name: "Status".to_owned(),
         description: "Blossom plugin: whether the services work.".to_owned(),
         logo: Some(Logo::Catalog("github".to_owned())),
@@ -38,7 +42,7 @@ fn entry(identifier: &str) -> CatalogEntry {
 
 fn index() -> CatalogIndex {
     CatalogIndex {
-        catalog_version: 1,
+        catalog_version: CATALOG_VERSION,
         sequence: 3,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins: vec![entry("status"), entry("news")],
@@ -229,6 +233,33 @@ fn an_entry_must_carry_a_digest_and_a_size_a_module_can_have() {
     for change in changes {
         assert!(matches!(refused(change), CatalogFailure::Malformed(_)));
     }
+}
+
+#[test]
+fn a_script_is_listed_with_its_kind_and_no_larger_than_a_script_can_be() {
+    let signer = Signer::new();
+    let mut index = index();
+    index.plugins[1].kind = CatalogKind::Script;
+    index.plugins[1].size = 4 * 1024 * 1024;
+    let catalog = signed(&signer, &serde_json::to_vec(&index).unwrap()).unwrap();
+
+    assert_eq!(catalog.entries[0].kind, PluginKind::Module);
+    assert_eq!(catalog.entries[1].kind, PluginKind::Script);
+    assert!(matches!(
+        refused(|index| {
+            index.plugins[1].kind = CatalogKind::Script;
+            index.plugins[1].size = 4 * 1024 * 1024 + 1;
+        }),
+        CatalogFailure::Malformed(_)
+    ));
+    let older = serde_json::to_vec(&index).unwrap();
+    let older = String::from_utf8(older)
+        .unwrap()
+        .replace("\"catalogVersion\":2", "\"catalogVersion\":1");
+    assert!(matches!(
+        signed(&signer, older.as_bytes()),
+        Err(CatalogFailure::Malformed(detail)) if detail.contains("version 1")
+    ));
 }
 
 #[test]

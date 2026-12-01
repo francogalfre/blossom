@@ -2,9 +2,10 @@ use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
 
+use blossom_application::catalog::CatalogEntry;
 use blossom_application::plugin::{
-    Access, Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure,
-    PluginReport, PluginTask, Question, Row,
+    Access, Answer, Block, Button, CommandIdentifier, Contributions, Indicator, Panel,
+    PluginFailure, PluginKind, PluginReport, PluginTask, Question, Rejection, Row,
 };
 use blossom_application::ports::PluginHost;
 
@@ -12,12 +13,14 @@ use super::fixture::{self, Export, Reports, TemporaryFolder, listening, named};
 use super::sandbox::Sandbox;
 use super::surroundings::Surroundings;
 use super::{CredentialMemory, ExtismPluginHost};
+use crate::catalog::digest;
 
 const DESCRIBED: &str = r#"{"contractVersion":1,"displayName":"Fixture","contributions":{"indicator":true,"panel":true}}"#;
 const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
 const AT_ONCE: Duration = Duration::from_millis(200);
 const PAST_A_CUT_OFF: Duration = Duration::from_millis(2500);
 const FIRST_GENERATION: u64 = 1;
+const COUNTING: &str = "export function describe() { return JSON.stringify({ contractVersion: 1, displayName: \"Counter\", contributions: { indicator: true } }); }\nlet count = 0;\nexport function indicator() { count += 1; return JSON.stringify({ label: \"Count\", value: String(count) }); }\n";
 
 #[test]
 fn the_sample_plugin_answers_its_three_contributions_and_remembers_between_calls() {
@@ -101,6 +104,110 @@ fn a_plugin_that_never_answers_is_cut_off_and_holds_nobody_back() {
         asked(&host, &reports, "hanging", Question::Panel),
         Ok(Answer::Panel(_))
     ));
+}
+
+#[test]
+fn a_script_added_from_a_file_takes_the_place_of_a_module_and_answers_like_one() {
+    let (host, reports, folder) = hosting("script", &[("counter", fixture::tally())]);
+    let picked = TemporaryFolder::new("script-picked");
+    let source = picked.path().join("Counter.js");
+    fs::write(&source, COUNTING).unwrap();
+
+    host.perform(PluginTask::Install(source));
+
+    let PluginReport::Installed {
+        identifier,
+        description,
+    } = reports.next()
+    else {
+        panic!("the script was not added");
+    };
+    assert_eq!(identifier, named("counter"));
+    assert_eq!(description.display_name, "Counter");
+    assert_eq!(
+        fs::read_to_string(folder.path().join("counter.js")).unwrap(),
+        COUNTING
+    );
+    assert!(!folder.path().join("counter.wasm").exists());
+    for count in ["1", "2"] {
+        assert_eq!(
+            asked(&host, &reports, "counter", Question::Indicator),
+            Ok(Answer::Indicator(Some(Indicator {
+                label: "Count".to_owned(),
+                value: count.to_owned(),
+            })))
+        );
+    }
+}
+
+#[test]
+fn a_script_that_never_answers_is_cut_off_and_holds_nobody_back() {
+    let (host, reports, folder) = hosting("script-hanging", &[("tally", fixture::tally())]);
+    let endless = COUNTING.replace("count += 1;", "for (;;) {}");
+    fs::write(folder.path().join("endless.js"), &endless).unwrap();
+    asked(&host, &reports, "tally", Question::Indicator).unwrap();
+
+    ask(&host, "endless", Question::Indicator);
+    ask(&host, "tally", Question::Indicator);
+
+    let (first, _, outcome) = reports.answer();
+    assert_eq!(first, named("tally"));
+    assert_eq!(outcome, Ok(Answer::Indicator(None)));
+    let (second, _, outcome) = reports.answer();
+    assert_eq!(second, named("endless"));
+    assert_eq!(outcome, Err(PluginFailure::Exhausted));
+}
+
+#[test]
+fn a_script_from_the_catalog_is_stored_as_a_script_once_it_is_what_its_entry_says() {
+    let (host, reports, folder) = hosting("script-catalog", &[("counter", fixture::tally())]);
+    let entry = CatalogEntry {
+        identifier: named("counter"),
+        version: "0.1.0".to_owned(),
+        kind: PluginKind::Script,
+        display_name: "Counter".to_owned(),
+        description: "Blossom plugin: a count.".to_owned(),
+        logo: None,
+        size: COUNTING.len() as u64,
+        digest: digest(COUNTING.as_bytes()),
+        asks: Access::default(),
+        credentials: Vec::new(),
+        folders: Vec::new(),
+        settings: Vec::new(),
+        hidden: Vec::new(),
+        contributions: Contributions {
+            has_indicator: true,
+            commands: Vec::new(),
+            has_panel: false,
+        },
+        has_passed: true,
+    };
+
+    host.perform(PluginTask::Admit {
+        entry: Box::new(CatalogEntry {
+            kind: PluginKind::Module,
+            ..entry.clone()
+        }),
+        module: Arc::from(COUNTING.as_bytes()),
+    });
+    assert!(matches!(
+        reports.next(),
+        PluginReport::Unadmitted(Rejection {
+            failure: PluginFailure::Unreadable(_),
+            ..
+        })
+    ));
+    host.perform(PluginTask::Admit {
+        entry: Box::new(entry),
+        module: Arc::from(COUNTING.as_bytes()),
+    });
+
+    assert!(matches!(reports.next(), PluginReport::Admitted { .. }));
+    assert_eq!(
+        fs::read_to_string(folder.path().join("counter.js")).unwrap(),
+        COUNTING
+    );
+    assert!(!folder.path().join("counter.wasm").exists());
 }
 
 #[test]
@@ -274,8 +381,13 @@ fn a_command_gets_its_identifier_and_may_answer_with_nothing_or_a_panel() {
 #[test]
 fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
     let trapping = fixture::exporting(&[("indicator", Export::Trapping)]);
-    let mut sandbox =
-        Sandbox::open(trapping, &Access::default(), &Surroundings::default()).unwrap();
+    let mut sandbox = Sandbox::open(
+        PluginKind::Module,
+        trapping,
+        &Access::default(),
+        &Surroundings::default(),
+    )
+    .unwrap();
 
     for question in [Question::Indicator, Question::Panel] {
         let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
@@ -342,7 +454,13 @@ fn asked(
 
 fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, PluginFailure> {
     let module = fixture::exporting(&[(export, Export::Answering(answer))]);
-    Sandbox::open(module, &Access::default(), &Surroundings::default())?.ask(question)
+    Sandbox::open(
+        PluginKind::Module,
+        module,
+        &Access::default(),
+        &Surroundings::default(),
+    )?
+    .ask(question)
 }
 
 fn command(identifier: &str) -> Question {

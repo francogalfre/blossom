@@ -6,7 +6,7 @@ use blossom_application::catalog::{
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
 use blossom_application::plugin::{
-    Access, Contributions, PluginDescription, PluginIdentifier, PluginReport,
+    Access, Contributions, PluginDescription, PluginIdentifier, PluginKind, PluginReport,
 };
 use blossom_application::reducer::reduce;
 use blossom_application::state::NotchState;
@@ -29,6 +29,7 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
     CatalogEntry {
         identifier: named("status"),
         version: "0.2.0".to_owned(),
+        kind: PluginKind::Module,
         display_name: "Status".to_owned(),
         description: "Whether the services work.".to_owned(),
         logo: None,

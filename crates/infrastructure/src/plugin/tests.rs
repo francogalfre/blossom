@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use blossom_application::plugin::{
-    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure, PluginReport,
-    PluginTask, Rejection,
+    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure, PluginKind,
+    PluginReport, PluginTask, Rejection,
 };
 use blossom_application::ports::PluginHost;
 use blossom_domain::logo::Logo;
@@ -17,7 +17,7 @@ type Outcome = Result<PluginDescription, PluginFailure>;
 
 #[test]
 fn the_sample_plugin_is_described_with_its_three_contributions() {
-    let description = sandbox::describe(fixture::tally()).unwrap();
+    let description = sandbox::describe(PluginKind::Module, fixture::tally()).unwrap();
 
     assert_eq!(description.display_name, "Tally");
     assert!(matches!(description.logo, Some(Logo::Path(_))));
@@ -219,7 +219,7 @@ fn started(folder: PathBuf) -> (ExtismPluginHost, fixture::Reports) {
 }
 
 fn describe(module: &[u8]) -> Outcome {
-    sandbox::describe(module.to_vec())
+    sandbox::describe(PluginKind::Module, module.to_vec())
 }
 
 fn hanging() -> Vec<u8> {

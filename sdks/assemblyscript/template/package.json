@@ -1,5 +1,6 @@
 {
   "name": "@blossom/template-assemblyscript",
+  "version": "0.1.0",
   "private": true,
   "description": "Blossom plugin: say in one plain line what it shows.",
   "scripts": {

@@ -85,7 +85,7 @@
     "No folder chosen" : {
       "extractionState" : "manual"
     },
-    "No plugins yet. Add one from the catalog or from its .wasm file." : {
+    "No plugins yet. Add one from the catalog or from its .wasm or .js file." : {
       "extractionState" : "manual"
     },
     "No token kept" : {

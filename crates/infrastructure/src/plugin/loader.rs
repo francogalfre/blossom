@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread;
@@ -12,6 +12,7 @@ use blossom_application::plugin::{
 use blossom_application::ports::EventSink;
 
 use super::addition::Addition;
+use super::file::{PluginFile, kind_of};
 use super::folder::PluginFolder;
 use super::naming::identifier_for;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
@@ -48,11 +49,11 @@ fn discover(folder: &PluginFolder, sink: &EventSink) {
         identifiers.clone(),
     ))]);
     for identifier in identifiers {
-        let Some(module) = folder.module(&identifier) else {
+        let Some(file) = folder.plugin(&identifier) else {
             continue;
         };
         within_the_deadline(
-            move || load(&module),
+            move || load(&file),
             |outcome| {
                 sink(vec![Event::PluginReported(PluginReport::Described {
                     identifier,
@@ -66,13 +67,15 @@ fn discover(folder: &PluginFolder, sink: &EventSink) {
 fn install(folder: &PluginFolder, source: PathBuf, sink: &EventSink) {
     let file_name = flattened(&name(source.file_name()), MAXIMUM_FILE_NAME_LENGTH);
     let identifier = identifier_for(&name(source.file_stem()));
+    let kind = kind_of(&source);
+    let file = PluginFile { path: source, kind };
     within_the_deadline(
-        move || load(&source),
+        move || load(&file),
         |loaded| {
             let installed = loaded.and_then(|(module, description)| {
                 let identifier = identifier
                     .ok_or_else(|| PluginFailure::Unsupported(NAMELESS_FILE.to_owned()))?;
-                folder.store(&identifier, &module).map_err(|error| {
+                folder.store(&identifier, kind, &module).map_err(|error| {
                     PluginFailure::NotStored(flattened(&error.to_string(), MAXIMUM_DETAIL_LENGTH))
                 })?;
                 Ok((identifier, description))
@@ -88,11 +91,12 @@ fn admit(folder: &PluginFolder, entry: Box<CatalogEntry>, module: Arc<[u8]>, sin
         MAXIMUM_FILE_NAME_LENGTH,
     );
     let identifier = entry.identifier.clone();
+    let kind = entry.kind;
     within_the_deadline(
         move || admitted(&entry, &module),
         |loaded| {
             let event = match loaded.and_then(|(module, description)| {
-                folder.store(&identifier, &module).map_err(|error| {
+                folder.store(&identifier, kind, &module).map_err(|error| {
                     PluginFailure::NotStored(flattened(&error.to_string(), MAXIMUM_DETAIL_LENGTH))
                 })?;
                 Ok(description)
@@ -112,16 +116,16 @@ fn admitted(entry: &CatalogEntry, module: &[u8]) -> Result<Loaded, PluginFailure
     if digest(module) != entry.digest {
         return Err(PluginFailure::Mismatched(CHANGED.to_owned()));
     }
-    let description = sandbox::describe(module.to_vec())?;
+    let description = sandbox::describe(entry.kind, module.to_vec())?;
     entry
         .admits(&description)
         .map_err(|detail| PluginFailure::Mismatched(flattened(&detail, MAXIMUM_DETAIL_LENGTH)))?;
     Ok((module.to_vec(), description))
 }
 
-fn load(module: &Path) -> Result<Loaded, PluginFailure> {
-    let module = module::read(module)?;
-    let description = sandbox::describe(module.clone())?;
+fn load(file: &PluginFile) -> Result<Loaded, PluginFailure> {
+    let module = module::read(&file.path)?;
+    let description = sandbox::describe(file.kind, module.clone())?;
     Ok((module, description))
 }
 

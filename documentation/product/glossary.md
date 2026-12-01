@@ -105,7 +105,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |
-| **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
+| **Plugin** | A WASM module, or a script of JavaScript, that runs inside Blossom, in a sandbox. |
+| **Script** | A plugin written in JavaScript: one file Blossom runs in its engine, with the same contract, permissions and limits as a module. |
+| **Engine** | The interpreter of JavaScript Blossom brings, QuickJS-NG compiled to WebAssembly and pinned by its hash, in which every script runs; the only module the host inspects with a profile of its own. |
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
 | **Block** | One part of the panel of a plugin: rows, chips, a code block, buttons, meters or links. A row may carry a state, one of the five of a stage. |

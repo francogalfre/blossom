@@ -3,13 +3,15 @@ use std::collections::BTreeSet;
 use blossom_domain::logo::Logo;
 
 use crate::plugin::{
-    Access, Contributions, Credential, FolderName, PluginDescription, PluginIdentifier, SettingKey,
+    Access, Contributions, Credential, FolderName, PluginDescription, PluginIdentifier, PluginKind,
+    SettingKey,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogEntry {
     pub identifier: PluginIdentifier,
     pub version: String,
+    pub kind: PluginKind,
     pub display_name: String,
     pub description: String,
     pub logo: Option<Logo>,

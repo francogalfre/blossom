@@ -13,6 +13,13 @@
     "@blossom/protocol": "workspace:*"
   },
   "devDependencies": {
+    "@blossom/javascript-deep": "workspace:*",
+    "@blossom/javascript-globals": "workspace:*",
+    "@blossom/javascript-hoarding": "workspace:*",
+    "@blossom/javascript-huge": "workspace:*",
+    "@blossom/javascript-leak": "workspace:*",
+    "@blossom/javascript-polluting": "workspace:*",
+    "@blossom/javascript-throwing": "workspace:*",
     "@blossom/tally": "workspace:*"
   }
 }

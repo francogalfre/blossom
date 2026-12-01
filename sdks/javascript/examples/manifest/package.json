@@ -1,0 +1,20 @@
+{
+  "name": "@blossom/javascript-manifest",
+  "private": true,
+  "description": "Blossom plugin: the kind, the name and the version of the project the user chose, in JavaScript.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json",
+    "test": "blossom-javascript && cargo run --quiet --package blossom-harness --bin conform -- @blossom/javascript-manifest"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/manifest.js"
+  }
+}

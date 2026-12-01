@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use blossom_application::catalog::{CatalogFailure, CatalogReport, CatalogTask};
 use blossom_application::event::Event;
+use blossom_application::plugin::PluginKind;
 use blossom_application::ports::CatalogSource;
-use blossom_protocol::catalog::{CatalogEntry, CatalogIndex};
+use blossom_protocol::catalog::{CATALOG_VERSION, CatalogEntry, CatalogIndex, CatalogKind};
 
 use super::fixture::Signer;
 use super::server::{Answer, CatalogServer};
@@ -18,6 +19,7 @@ fn entry() -> CatalogEntry {
     CatalogEntry {
         identifier: "status".to_owned(),
         version: "0.1.0".to_owned(),
+        kind: CatalogKind::Module,
         display_name: "Status".to_owned(),
         description: "Blossom plugin: whether the services work.".to_owned(),
         logo: None,
@@ -40,7 +42,7 @@ fn entry() -> CatalogEntry {
 
 fn index() -> CatalogIndex {
     CatalogIndex {
-        catalog_version: 1,
+        catalog_version: CATALOG_VERSION,
         sequence: 5,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins: vec![entry()],
@@ -131,6 +133,28 @@ fn a_signed_catalog_is_read_from_its_host_and_its_module_downloaded() {
     assert_eq!(
         catalog.server.paths(),
         ["/index.json", "/index.sig", "/modules/status/0.1.0.wasm"]
+    );
+}
+
+#[test]
+fn a_script_is_downloaded_from_its_own_address_and_never_from_that_of_a_module() {
+    let catalog = Catalog::published();
+    let mut scripted = index();
+    scripted.plugins[0].kind = CatalogKind::Script;
+    catalog.publish(&serde_json::to_vec_pretty(&scripted).unwrap());
+    catalog
+        .server
+        .serve("/modules/status/0.1.0.js", Answer::ok(MODULE));
+
+    let CatalogReport::Downloaded { entry, outcome } = catalog.download() else {
+        panic!("nothing was downloaded");
+    };
+
+    assert_eq!(entry.kind, PluginKind::Script);
+    assert_eq!(outcome.unwrap().as_ref(), MODULE);
+    assert_eq!(
+        catalog.server.paths(),
+        ["/index.json", "/index.sig", "/modules/status/0.1.0.js"]
     );
 }
 

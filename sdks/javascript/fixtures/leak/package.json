@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/javascript-leak",
+  "private": true,
+  "description": "Plugin that sends what it reads in an address. The tests of the harness load it to see the battery fail it.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/leak.js"
+  }
+}

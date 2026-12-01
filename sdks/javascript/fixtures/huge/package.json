@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/javascript-huge",
+  "private": true,
+  "description": "Plugin that answers with more text than an answer may hold. The tests of the harness load it to see the battery fail it.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/huge.js"
+  }
+}

@@ -38,6 +38,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
 | 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
+| 13a | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
 | 13b | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
@@ -280,6 +281,17 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
+
+### 13a. Plugins in JavaScript
+
+1. `cd sdks/javascript/examples/status && bun run build`. In the Plugins pane, "Add plugin": the panel of the system offers `.wasm` and `.js` files. Pick `build/status.js`: Status is added and on, and its network switch is off.
+2. Hover the ear: the chip says `Status` and `Needs the network`. Turn on its network: the next look says how the three services are, and its panel lists them with their links and "Refresh", as the plugin in Rust does.
+3. Quit and start Blossom: the first plugin in JavaScript is described within about a second of the others, the time to compile the engine once; Activity Monitor shows no thread of Blossom left busy once peek has closed.
+4. In a folder of your own, write `endless.js`: `export function describe() { return JSON.stringify({ contractVersion: 1, displayName: "Endless", contributions: { indicator: true } }); } export function indicator() { for (;;) {} }`. Add it and hover the ear: after two seconds Endless says it ran out of time in the Plugins pane, the other chips are there, and Blossom stays responsive.
+5. Replace the loop with `throw new Error("broken")`, add it again: the pane says the plugin could not be read, with `its indicator threw Error: broken` under it.
+6. Add `endless.js` renamed `status.js` over Status: it takes its place, off, and `status.wasm` of a plugin in Rust with that name, if there was one, is gone from the folder.
+
+Remove both plugins afterwards.
 
 ### 13b. The catalog
 

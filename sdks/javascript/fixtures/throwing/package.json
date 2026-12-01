@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/javascript-throwing",
+  "private": true,
+  "description": "Plugin that throws from every export but describe. The tests of the harness load it to see the battery fail it.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/throwing.js"
+  }
+}

@@ -52,7 +52,7 @@ struct PluginsPaneView: View {
           .id(plugin.identifier)
       }
       if model.plugins.isEmpty {
-        Text("No plugins yet. Add one from the catalog or from its .wasm file.")
+        Text("No plugins yet. Add one from the catalog or from its .wasm or .js file.")
           .font(ThemeTypography.body)
           .foregroundStyle(ThemeWindowColors.textTertiary)
           .frame(maxWidth: .infinity, alignment: .leading)

@@ -67,7 +67,7 @@ pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
     let mut problems = Vec::new();
     let mut expected: BTreeSet<PathBuf> = BTreeSet::new();
     for entry in &catalog.entries {
-        let path = layout.module(&entry.identifier.0, &entry.version);
+        let path = layout.module(&entry.identifier.0, &entry.version, entry.kind);
         match fs::read(&path) {
             Ok(module)
                 if u64::try_from(module.len()).ok() == Some(entry.size)

@@ -3,6 +3,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use blossom_application::plugin::PluginKind;
+use blossom_infrastructure::plugin::kind_of;
+
 use crate::member::Member;
 
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
@@ -20,15 +23,18 @@ pub(crate) fn cargo() -> OsString {
     std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into())
 }
 
-pub(crate) fn built(package: &str) -> Vec<u8> {
+pub(crate) fn built(package: &str) -> (Vec<u8>, PluginKind) {
     match Member::named(package).module() {
-        Some(module) => fs::read(&module).unwrap_or_else(|_| {
-            panic!(
-                "{} could not be read: build {package} with bun run build first",
-                module.display()
-            )
-        }),
-        None => compiled(package),
+        Some(module) => {
+            let bytes = fs::read(&module).unwrap_or_else(|_| {
+                panic!(
+                    "{} could not be read: build {package} with bun run build first",
+                    module.display()
+                )
+            });
+            (bytes, kind_of(&module))
+        }
+        None => (compiled(package), PluginKind::Module),
     }
 }
 

@@ -6,7 +6,8 @@ use crate::event::Event;
 use crate::intent::Intent;
 use crate::plugin::{
     Access, Capability, Contributions, Credential, CredentialKind, FolderName, PluginDescription,
-    PluginFailure, PluginIdentifier, PluginIntent, PluginReport, PluginTask, Rejection, tasks,
+    PluginFailure, PluginIdentifier, PluginIntent, PluginKind, PluginReport, PluginTask, Rejection,
+    tasks,
 };
 use crate::reducer::reduce;
 use crate::state::NotchState;
@@ -27,6 +28,7 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
     CatalogEntry {
         identifier: identifier(STATUS),
         version: "0.1.0".to_owned(),
+        kind: PluginKind::Module,
         display_name: "Status".to_owned(),
         description: "Whether the services work.".to_owned(),
         logo: None,

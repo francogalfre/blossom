@@ -1,0 +1,21 @@
+{
+  "name": "@blossom/template-javascript",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Blossom plugin: say in one plain line what it shows.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json && cargo run --quiet --package blossom-harness --bin index -- @blossom/template-javascript",
+    "test": "blossom-javascript && cargo run --quiet --package blossom-harness --bin conform -- @blossom/template-javascript"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/template.js"
+  }
+}

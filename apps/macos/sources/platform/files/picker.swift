@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 public enum FilePicker {
   @MainActor
   public static func pick(
-    fileWithExtension fileExtension: String,
+    fileWithExtensions fileExtensions: [String],
     prompt: String,
     in window: NSWindow,
     picked: @escaping @MainActor (String) -> Void
@@ -14,7 +14,7 @@ public enum FilePicker {
     panel.canChooseDirectories = false
     panel.allowsMultipleSelection = false
     panel.prompt = prompt
-    panel.allowedContentTypes = UTType(filenameExtension: fileExtension).map { [$0] } ?? []
+    panel.allowedContentTypes = fileExtensions.compactMap { UTType(filenameExtension: $0) }
     panel.beginSheetModal(for: window) { response in
       guard response == .OK, let file = panel.url else { return }
       picked(file.path)

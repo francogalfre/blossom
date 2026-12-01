@@ -1,7 +1,7 @@
 use blossom_application::catalog::{Catalog, CatalogEntry, CatalogFailure, Revocation};
 use blossom_application::plugin::{
     Access, Command, CommandIdentifier, Contributions, Credential, CredentialKind, FolderName,
-    PluginIdentifier, SettingKey,
+    PluginIdentifier, PluginKind, SettingKey,
 };
 use blossom_protocol::catalog::{
     self, CATALOG_VERSION, MAXIMUM_ENTRY_COUNT, MAXIMUM_LIST_LENGTH, MAXIMUM_REVOCATION_COUNT,
@@ -13,8 +13,8 @@ use serde::Deserialize;
 use super::digest::{DIGEST_LENGTH, digest};
 use super::hexadecimal::is_hexadecimal;
 use crate::logo::drawable;
+use crate::plugin::file::largest;
 use crate::plugin::files::is_under_home;
-use crate::plugin::module::MAXIMUM_MODULE_SIZE;
 use crate::plugin::naming::is_identifier;
 use crate::plugin::text::{
     MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_folder_name, is_host_name,
@@ -124,9 +124,14 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
             "the sha256 of `{name}` is not 64 lowercase hexadecimal digits"
         ));
     }
-    if entry.size == 0 || entry.size > MAXIMUM_MODULE_SIZE {
+    let kind = match entry.kind {
+        catalog::CatalogKind::Module => PluginKind::Module,
+        catalog::CatalogKind::Script => PluginKind::Script,
+    };
+    let largest = largest(kind);
+    if entry.size == 0 || entry.size > largest {
         return Err(format!(
-            "the size of `{name}` is not between 1 and {MAXIMUM_MODULE_SIZE} bytes"
+            "the size of `{name}` is not between 1 and {largest} bytes"
         ));
     }
     let hosts = listed(entry.network, &name, "host", |host| is_host_name(host))?;
@@ -204,6 +209,7 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
         description: line(entry.description, &name, "description")?,
         identifier,
         version,
+        kind,
         logo: entry.logo.and_then(drawable),
         size: entry.size,
         digest: entry.sha256,
