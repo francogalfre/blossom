@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+mod command;
 mod core;
 mod cue;
 mod ear;

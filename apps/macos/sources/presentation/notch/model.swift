@@ -85,7 +85,7 @@ public final class NotchModel {
 
   var form: ShellForm {
     switch mode {
-    case .hidden, .idle: .ear
+    case .hidden, .idle, .command: .ear
     case .live: .live
     case .toast: .toast
     case .panel(.menu): .menu

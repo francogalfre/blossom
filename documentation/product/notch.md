@@ -11,7 +11,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
-| `command` | A command bar. | specified, not built |
+| `command` | A command bar. | the core decides it, see Command; not drawn yet |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
 
@@ -40,7 +40,7 @@ The core applies this table: the mode is a projection of the notch state, see [.
 - **Peek.** The pointer rests on the ear while the mode is idle or live. *Built choice:* with a request pending peek does not open: the pointer that reaches the ear opens the request panel, as Later says. Peek closes once the pointer is away, and when the last session leaves. *Built choice:* a request that arrives while peek or detail is open leaves it open, and its panel opens when that one closes.
 - **Detail.** Opening the row of a session shows its detail. *Built choice:* a session with a pending request shows that request instead. *Built choice:* detail closes once the pointer is away, like peek, and falls back to peek when its session leaves.
 - **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws nothing at all, so on a screen without a notch the virtual notch goes too: a black shape over a full screen video is what hiding is for. When hiding ends the shape is back at once and grows from the notch; when it starts the shape fades while the ear shrinks.
-- **Command.** The core does not know this mode yet. It arrives with the command bar.
+- **Command.** The global shortcut opens the command bar from any mode and closes it, see Command. *Built choice:* it comes before everything else, a panel and hidden included.
 
 ## Idle
 
@@ -152,6 +152,16 @@ Built as far as the data goes. Its look is in [../design/panels.md](../design/pa
 ## Command
 
 A command bar opened with a global shortcut, `⌥ Space` by default. It is the one shortcut the user can change. Because the user asked for it, it may take the keyboard. Pending requests come first in its results.
+
+Built in the core: what the bar lists, in which order, and what running a result does. Its view and the shortcut are the other two tasks of [../roadmap/command.md](../roadmap/command.md).
+
+- **Opening.** The shortcut opens it from any mode, and closes it while it is open. *Built choice:* it takes the place of any panel, and a request panel it replaces is put off, as with later; that request is its first result. *Built choice:* it opens while the notch is concealed too, by the setting or behind a full screen app, because the user asked for it.
+- **Results.** Three groups, in order: "Waiting for you", the pending requests in the order they were raised; "Sessions", every session in the order of peek; "Blossom", dismiss finished sessions, settings, hide until something needs you, and quit. A group without results is not listed. *Built choice:* dismiss finished sessions is listed only while there is a finished session, with their number. Hide until something needs you says whether it is on.
+- **Typing.** *Built choice:* a result is listed when every word typed appears in its words, whatever the case: the agent and what it asks for a request, the agent and the title for a session, the name of the action for Blossom, and "preferences" too for settings.
+- **Selection.** *Built choice:* nothing is selected until an arrow is pressed; the first arrow, whichever it is, selects the first result, and the selection stops at the ends, as in the context menu. Typing drops it, and so does a result that leaves.
+- **Running.** The selected result runs with `↩`, and a click runs the result under the pointer. A request opens its request panel, as the user asked for it: the bar never answers it. A session opens its detail, or its request when it asks, as from peek. Dismiss, hide, settings and quit do what the context menu does and close the bar. *Built choice:* a result that the query does not list does nothing.
+- **Closing.** `esc`, the shortcut again, or running a result. A request that arrives while the bar is open is listed in it and waits, and its panel opens by itself when the bar closes, as under peek.
+- **The pointer.** *Built choice:* resting on the ear or moving away neither closes the bar nor opens peek, and a right click opens no menu over it.
 
 ## Context menu
 

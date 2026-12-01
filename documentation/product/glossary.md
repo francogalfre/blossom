@@ -29,6 +29,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
 | **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |
+| **Command bar** | The surface the command shortcut opens: a query and the results that answer it. Its mode is `command`. |
+| **Command** | What one result of the command bar does when it runs: show a request, open a session, or one of Blossom's own actions. |
+| **Query** | What the user typed in the command bar. Every word of it must appear in a result for the result to be listed. |
 
 ## Domain
 
@@ -98,4 +101,4 @@ The words below mean one thing each, in conversation, in documentation and in co
 | prompt, approval | request | Permission and question are the two kinds of request. |
 | integration, connector, provider | adapter | A plugin is something else. |
 | extension, add-on | plugin | An adapter is something else. |
-| action, command (for user input) | intent | A command is the future command bar. |
+| action, command (for user input) | intent | A command is what a result of the command bar runs, and running it sends an intent. |

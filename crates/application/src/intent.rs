@@ -1,6 +1,7 @@
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::command::Command;
 use crate::preferences::PreferenceChange;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,4 +25,10 @@ pub enum Intent {
     DismissSession(SessionIdentifier),
     SelectNextSession,
     SelectPreviousSession,
+    ToggleCommandBar,
+    CloseCommandBar,
+    SearchCommands(String),
+    SelectNextCommand,
+    SelectPreviousCommand,
+    RunCommand(Command),
 }
