@@ -228,6 +228,52 @@ fn picking_a_command_makes_the_indicator_stale_and_its_answer_does_not() {
 }
 
 #[test]
+fn a_grant_or_a_revocation_asks_for_the_indicator_the_next_time_peek_opens() {
+    let said = Indicator {
+        label: "Tally".to_owned(),
+        value: "3".to_owned(),
+    };
+    let (opened, _) = step(with_plugins(), rest_pointer());
+    let (answered_once, _) = step(
+        opened.clone(),
+        answered(
+            &opened,
+            "tally",
+            Question::Indicator,
+            Ok(Answer::Indicator(Some(said.clone()))),
+        ),
+    );
+    let (closed, _) = step(
+        answered_once,
+        Event::IntentReceived(Intent::MovePointerAway),
+    );
+
+    for (change, kept) in [
+        (
+            PluginIntent::Grant {
+                plugin: named("tally"),
+                capability: Capability::Network,
+            },
+            Some(said.clone()),
+        ),
+        (
+            PluginIntent::Revoke {
+                plugin: named("tally"),
+                capability: Capability::Network,
+            },
+            None,
+        ),
+    ] {
+        let (changed, _) = step(closed.clone(), manage(change));
+        assert!(!plugin(&changed, "tally").is_indicator_fresh);
+        assert_eq!(plugin(&changed, "tally").indicator, kept);
+
+        let (reopened, asked) = step(changed, rest_pointer());
+        assert_eq!(asked, [ask(&reopened, "tally", Question::Indicator)]);
+    }
+}
+
+#[test]
 fn a_command_that_answers_with_a_panel_opens_it_once_and_only_where_it_was_picked() {
     let answer = || Ok(Answer::Command(Some(panel("add"))));
     let (picked, _) = step(with_plugins(), run("tally", "reset"));

@@ -142,7 +142,7 @@ fn describe(&self) -> PluginManifest {
 
 ## The contributions
 
-**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). So it is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked. It says how many have an incident:
+**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, after the user granted or revoked one of its capabilities, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). So it is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked. It says how many have an incident:
 
 ```rust
 fn indicator(&mut self) -> Option<Indicator> {

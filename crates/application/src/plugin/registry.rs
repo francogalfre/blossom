@@ -160,10 +160,8 @@ impl PluginRegistry {
                 self.settings.remove(&identifier);
             }
             PluginIntent::RunCommand { plugin, command } => {
-                if self.offers(&plugin, &command)
-                    && let Some(offering) = self.plugin_mut(&plugin)
-                {
-                    offering.is_indicator_fresh = false;
+                if self.offers(&plugin, &command) {
+                    self.make_stale(&plugin);
                     self.command_panel = Some(plugin);
                 }
             }
@@ -184,6 +182,7 @@ impl PluginRegistry {
                 let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
                 if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
                     self.renew(&plugin);
+                    self.make_stale(&plugin);
                     self.settings
                         .entry(plugin)
                         .or_default()
@@ -193,6 +192,10 @@ impl PluginRegistry {
             }
             PluginIntent::Revoke { plugin, capability } => {
                 self.renew(&plugin);
+                self.make_stale(&plugin);
+                if let Some(revoked) = self.plugin_mut(&plugin) {
+                    revoked.indicator = None;
+                }
                 if let Some(settings) = self.settings.get_mut(&plugin) {
                     settings.granted.set(capability, Default::default());
                 }
@@ -269,6 +272,12 @@ impl PluginRegistry {
         let generation = self.last_generation;
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.generation = generation;
+        }
+    }
+
+    fn make_stale(&mut self, identifier: &PluginIdentifier) {
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.is_indicator_fresh = false;
         }
     }
 
