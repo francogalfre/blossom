@@ -84,7 +84,7 @@ Four targets, declared in `apps/macos/project.yml`:
 - `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme. The model keeps what the snapshot said, the mode and the ear, and nothing of its own: the next request, later and the pointer that engaged leave it as intents.
 - `Presentation` also holds the settings: a second observable model that keeps the preferences the snapshot said, which pane is shown and whether a shortcut is being recorded or was refused, and the views of the window.
 - `Platform` holds the non-activating panel, the measurement of the notch, and the rule for when the pointer gives the panel the mouse and the keys. See [../decisions/keys.md](../decisions/keys.md). It holds the recorder of a shortcut too: while it records, it takes the next key pressed in the settings window with `⌘`, `⌃` or `⌥`, refuses one that the system's own shortcuts already use, and stops on `esc` or when the window loses the keyboard. What a key press becomes is a pure value with tests. It also holds the settings window, a standard window that takes the keyboard because the user opens it and gives it back to the app that had it when it closes, and the main menu, whose `⌘,` opens it. While that window is open Blossom is the active app, which it never is otherwise, so the window asks for mouse-moved events: the notch panel watches the pointer through a local monitor then, and would see nothing without them.
-- `Blossom` creates the core, the models, the views, the windows and the menu, and connects them. Nothing else does. It also applies the preferences that the system or a window must be told, each time a snapshot brings them: the scheme becomes the appearance of the settings window, and without one the window follows the system; the screen decides which display the notch is measured on; and a change of opening at login is passed to the login item of the platform layer, which registers the app with the system or takes it out. The first value a launch brings is not a change, so starting Blossom never touches the login items.
+- `Blossom` creates the core, the models, the views, the windows and the menu, and connects them. Nothing else does. It also applies the preferences that the system or a window must be told, each time a snapshot brings them: the scheme becomes the appearance of the settings window, and without one the window follows the system; the screen decides which display the notch is measured on; and a change of opening at login is passed to the login item of the platform layer, which registers the app with the system or takes it out. The first value a launch brings is not a change, so starting Blossom never touches the login items, except in a release build: see [../decisions/login.md](../decisions/login.md).
 
 ## Data flow
 
@@ -116,7 +116,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 {
   "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"] }],
   "preferences": {
-    "opensAtLogin": true,
+    "opensAtLogin": false,
     "screen": "builtIn",
     "hidesInFullScreen": true,
     "hidesUntilNeeded": false,

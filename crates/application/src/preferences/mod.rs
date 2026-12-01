@@ -29,7 +29,7 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
-            opens_at_login: true,
+            opens_at_login: false,
             screen: Screen::default(),
             hides_in_full_screen: true,
             hides_until_needed: false,

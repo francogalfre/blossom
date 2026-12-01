@@ -72,7 +72,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
-| Opening at login is on by default and never asked. Should Blossom add itself to the login items the first time it runs, and put itself back at every launch when the user took it out in System Settings? Today it tells the system only when the switch changes, so a fresh install shows the switch on without being a login item. | Nothing; the default of opening at login, with first launch in phase 5 |
+| Which panel of first launch offers opening at login, and with which control? The owner decided that it is offered there; the design of the three panels does not show it. | The offer, with first launch in phase 5 |
 | While a shortcut is being recorded, should Blossom turn the system's own shortcuts off, so that pressing one of them shows why it is refused instead of triggering it? | Nothing; the Shortcuts pane |
 | What do "the licenses" in the About pane link to? Today the link opens the `LICENSE` file of the repository; a page with the licenses of what Blossom ships does not exist. | Nothing; the About pane |
 | Should `⌘Q` quit Blossom while the settings window has the keyboard? The main menu has no Quit yet: with it, `⌘Q` over an armed request panel would quit Blossom too, unless the item only works while the app is active. | Nothing; today Blossom quits from the context menu of phase 6, which is not built |
@@ -92,6 +92,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | Detail closes once the pointer is away, like peek. | A detail panel that stays until a key closes it. | The `MovePointerAway` arm of the reducer. |
 | Hidden draws what idle draws with nothing running, so a screen without a notch keeps its virtual notch. | Drawing nothing at all there. | `visibleEar` in the presentation model and the surface of `ShellView`. |
 | The interactive region exists whenever the ear is drawn, so the pointer is watched as long as a session exists. | A region only while a request is pending, with the app deciding what the pointer may open. | `interactiveRegion` in `ShellView`; see [../decisions/keys.md](../decisions/keys.md). |
+| When a release build starts and the login items disagree with the switch "Open Blossom at login", the switch wins: Blossom adds itself or takes itself out. The owner said to reconcile, and only in release builds, which reads as Blossom changing the login items; he did not say which side wins. This is that reading and not the most cautious option: a user who takes Blossom out in System Settings and leaves the switch on gets it back. | The switch following the system, so that taking Blossom out in System Settings also turns the switch off and Blossom never changes the login items by starting. | `mustTellTheSystem` in `apps/macos/sources/platform/login/item.swift`; see [../decisions/login.md](../decisions/login.md). |
 
 ## Known gaps
 

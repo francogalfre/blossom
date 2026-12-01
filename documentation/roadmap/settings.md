@@ -36,7 +36,7 @@ Built: the window, its sidebar with the General, Shortcuts and About items, the 
 
 Built. Every row of the table sends `ChangePreference` and shows what the core answers.
 
-- **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes, and only then: see the open question in [README.md](README.md).
+- **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes. The switch starts off, and what a release build does when it starts is in [../decisions/login.md](../decisions/login.md).
 - **Stored only:** hiding in full screen apps and hiding until something needs you, whose effect is the hidden mode of phase 6, and sounds and haptics, which the phase that builds each mode plays.
 
 - Layers: presentation, platform.
@@ -64,5 +64,13 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 ### First launch
 
 - Layers: application, presentation.
-- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips.
-- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app.
+- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
+- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
+
+## Decided by the owner
+
+Answers the owner gave to open questions of this phase. What was decided for him while he was away is in [README.md](README.md).
+
+| Question | Decision | State |
+|---|---|---|
+| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, except the offer of first launch |

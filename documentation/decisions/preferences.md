@@ -20,7 +20,7 @@ The preferences are part of the notch state. The configuration file of [configur
 
 - A rule that depends on a preference is written once, in the core, with reducer tests.
 - The preferences an app needs to draw, such as the scheme and the accent, arrive with the rest of the snapshot. The accent is a name: its color is a theme token.
-- What the system must be told, such as opening at login, is applied by the platform layer of each app when the snapshot says the preference changed.
+- What the system must be told, such as opening at login, is applied by the platform layer of each app when the snapshot says the preference changed. For opening at login a release build also applies it when it starts, see [login.md](login.md).
 - A value the core does not know, such as an accent that does not exist, makes the file invalid, and the app quits at launch with the error, as it does for a file that is not JSON.
 - A write that fails is not reported: the preference holds until the app quits. This is a known gap, listed in the roadmap.
 - An event from an adapter waits while a preference is being written. Preferences change when the user clicks, so this is rare and short.

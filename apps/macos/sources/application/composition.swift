@@ -9,7 +9,7 @@ final class Composition {
   private let panel: NotchPanel
   private let settings: SettingsModel
   private let settingsWindow: SettingsWindow
-  private let loginItem = LoginItem()
+  private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
 
   init() throws {
@@ -128,6 +128,14 @@ final class Composition {
     )
     model.notchSize = geometry.frame.size
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
+  }
+
+  private static var isReleaseBuild: Bool {
+    #if RELEASE
+      true
+    #else
+      false
+    #endif
   }
 
   private static var version: String {

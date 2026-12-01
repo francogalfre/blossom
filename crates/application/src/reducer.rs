@@ -459,7 +459,7 @@ mod tests {
         assert_eq!(
             NotchState::default().preferences,
             Preferences {
-                opens_at_login: true,
+                opens_at_login: false,
                 screen: Screen::BuiltIn,
                 hides_in_full_screen: true,
                 hides_until_needed: false,
@@ -511,7 +511,7 @@ mod tests {
     fn every_change_sets_its_own_preference() {
         let changed = apply(
             [
-                PreferenceChange::OpensAtLogin(false),
+                PreferenceChange::OpensAtLogin(true),
                 PreferenceChange::Screen(Screen::Main),
                 PreferenceChange::HidesInFullScreen(false),
                 PreferenceChange::HidesUntilNeeded(true),
@@ -530,7 +530,7 @@ mod tests {
         assert_eq!(
             changed.preferences,
             Preferences {
-                opens_at_login: false,
+                opens_at_login: true,
                 screen: Screen::Main,
                 hides_in_full_screen: false,
                 hides_until_needed: true,
