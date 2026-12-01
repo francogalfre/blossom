@@ -1002,6 +1002,18 @@ mod tests {
         intruder(Event::SessionClosed(SessionIdentifier(
             "session".to_owned(),
         )));
+        intruder(Event::SessionClosed(SessionIdentifier(
+            "1/session".to_owned(),
+        )));
+        intruder(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            display_name: "Forged".to_owned(),
+            agent_identifiers: Vec::new(),
+        });
+        intruder(Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            reason: StopReason::Exited,
+        });
         owner(Event::SessionClaimed {
             adapter_identifier: AdapterIdentifier("2".to_owned()),
             session_identifier: SessionIdentifier("session".to_owned()),
