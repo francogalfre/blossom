@@ -2,14 +2,15 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use blossom_application::configuration::{AdapterCommand, Configuration};
+use blossom_application::configuration::{Configuration, ConfiguredAdapter};
 use blossom_application::ports::{ConfigurationStore, StorageError};
 use blossom_application::preferences::Preferences;
 use serde_json::{Map, Value};
 
-use super::document::ConfigurationDocument;
+use super::document::{AdapterDocument, ConfigurationDocument};
 use super::preferences::PreferencesDocument;
 
+const ADAPTERS_KEY: &str = "adapters";
 const PREFERENCES_KEY: &str = "preferences";
 const TEMPORARY_EXTENSION: &str = "temporary";
 
@@ -20,6 +21,14 @@ pub struct FileConfigurationStore {
 impl FileConfigurationStore {
     pub fn new(path: PathBuf) -> Self {
         Self { path }
+    }
+
+    pub fn folder(&self) -> PathBuf {
+        self.path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_path_buf()
     }
 }
 
@@ -36,23 +45,51 @@ impl ConfigurationStore for FileConfigurationStore {
         let document: ConfigurationDocument =
             serde_json::from_str(&text).map_err(|error| failure(error.to_string()))?;
 
-        let working_directory = self.path.parent().unwrap_or(Path::new(".")).to_path_buf();
         Ok(Configuration {
             adapters: document
                 .adapters
                 .into_iter()
-                .map(|adapter| AdapterCommand {
-                    program: adapter.command,
-                    arguments: adapter.arguments,
-                    working_directory: working_directory.clone(),
-                })
+                .map(ConfiguredAdapter::from)
                 .collect(),
             preferences: document.preferences.into(),
         })
     }
 
-    fn save(&self, preferences: &Preferences) {
-        let _ = self.write(preferences);
+    fn save_preferences(&self, preferences: &Preferences) {
+        let _ = self.update(|document| {
+            let known = serde_json::to_value(PreferencesDocument::from(preferences))?;
+            match document.get_mut(PREFERENCES_KEY) {
+                Some(stored) => merge(stored, known),
+                None => {
+                    document.insert(PREFERENCES_KEY.to_owned(), known);
+                }
+            }
+            Ok(())
+        });
+    }
+
+    fn save_adapters(&self, adapters: &[ConfiguredAdapter]) {
+        let _ = self.update(|document| {
+            let mut stored = match document.remove(ADAPTERS_KEY) {
+                Some(Value::Array(entries)) => entries,
+                _ => Vec::new(),
+            };
+            let mut entries = Vec::new();
+            for adapter in adapters {
+                let position = stored.iter().position(|entry| names(entry, adapter));
+                let mut entry = position.map_or_else(
+                    || Value::Object(Map::new()),
+                    |position| stored.remove(position),
+                );
+                merge(
+                    &mut entry,
+                    serde_json::to_value(AdapterDocument::from(adapter))?,
+                );
+                entries.push(entry);
+            }
+            document.insert(ADAPTERS_KEY.to_owned(), Value::Array(entries));
+            Ok(())
+        });
     }
 }
 
@@ -65,18 +102,15 @@ impl FileConfigurationStore {
         }
     }
 
-    fn write(&self, preferences: &Preferences) -> io::Result<()> {
+    fn update(
+        &self,
+        change: impl FnOnce(&mut Map<String, Value>) -> serde_json::Result<()>,
+    ) -> io::Result<()> {
         let mut document: Map<String, Value> = match self.read()? {
             Some(text) => serde_json::from_str(&text)?,
             None => Map::new(),
         };
-        let known = serde_json::to_value(PreferencesDocument::from(preferences))?;
-        match document.get_mut(PREFERENCES_KEY) {
-            Some(stored) => merge(stored, known),
-            None => {
-                document.insert(PREFERENCES_KEY.to_owned(), known);
-            }
-        }
+        change(&mut document)?;
         let mut text = serde_json::to_string_pretty(&document)?;
         text.push('\n');
 
@@ -90,6 +124,11 @@ impl FileConfigurationStore {
         file.sync_all()?;
         fs::rename(temporary, destination)
     }
+}
+
+fn names(entry: &Value, adapter: &ConfiguredAdapter) -> bool {
+    serde_json::from_value::<AdapterDocument>(entry.clone())
+        .is_ok_and(|document| document.names(&adapter.command))
 }
 
 fn merge(stored: &mut Value, known: Value) {
@@ -110,6 +149,7 @@ fn merge(stored: &mut Value, known: Value) {
 
 #[cfg(test)]
 mod tests {
+    use blossom_application::configuration::AdapterCommand;
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
     use super::*;
@@ -145,14 +185,7 @@ mod tests {
         let configuration = folder.store().load().unwrap();
 
         assert_eq!(configuration.preferences, Preferences::default());
-        assert_eq!(
-            configuration.adapters,
-            [AdapterCommand {
-                program: "bun".to_owned(),
-                arguments: vec!["run".to_owned()],
-                working_directory: folder.file().parent().unwrap().to_path_buf(),
-            }]
-        );
+        assert_eq!(configuration.adapters, [adapter("bun run", true)]);
     }
 
     #[test]
@@ -228,7 +261,7 @@ mod tests {
             checks_for_updates: true,
         };
 
-        folder.store().save(&preferences);
+        folder.store().save_preferences(&preferences);
 
         assert_eq!(
             folder.store().load().unwrap(),
@@ -257,11 +290,11 @@ mod tests {
         let store = folder.store();
         let adapters = store.load().unwrap().adapters;
 
-        store.save(&Preferences {
+        store.save_preferences(&Preferences {
             accent: Accent::Sky,
             ..Preferences::default()
         });
-        store.save(&Preferences {
+        store.save_preferences(&Preferences {
             accent: Accent::Graphite,
             ..Preferences::default()
         });
@@ -279,6 +312,129 @@ mod tests {
         assert_eq!(document["preferences"]["scheme"], "system");
     }
 
+    #[test]
+    fn an_adapter_is_on_unless_the_file_says_otherwise() {
+        let folder = TemporaryFolder::new("enabled");
+        folder.write(
+            r#"{ "adapters": [
+                { "command": "bun", "arguments": ["run", "mock.ts"] },
+                { "command": "/opt/other", "enabled": false },
+                { "command": "third", "enabled": true }
+            ] }"#,
+        );
+
+        assert_eq!(
+            folder.store().load().unwrap().adapters,
+            [
+                adapter("bun run mock.ts", true),
+                adapter("/opt/other", false),
+                adapter("third", true)
+            ]
+        );
+    }
+
+    #[test]
+    fn saved_adapters_survive_a_restart_in_a_file_that_did_not_exist() {
+        let folder = TemporaryFolder::new("adapters");
+        let adapters = [
+            adapter("bun run mock.ts", true),
+            adapter("/opt/other", false),
+        ];
+
+        folder.store().save_adapters(&adapters);
+
+        assert_eq!(
+            folder.store().load().unwrap(),
+            Configuration {
+                adapters: adapters.to_vec(),
+                preferences: Preferences::default(),
+            }
+        );
+    }
+
+    #[test]
+    fn saving_the_adapters_keeps_what_the_file_says_about_the_ones_that_stay() {
+        let folder = TemporaryFolder::new("list");
+        folder.write(
+            r#"{
+                "adapters": [
+                    { "command": "bun", "arguments": ["run", "mock.ts"], "later": "kept" },
+                    { "command": "gone", "later": "dropped" },
+                    { "command": "bun", "arguments": ["run", "other.ts"], "note": 2 }
+                ],
+                "preferences": { "scheme": "dark", "later": true },
+                "unknown": [1, 2]
+            }"#,
+        );
+        let store = folder.store();
+
+        store.save_adapters(&[
+            adapter("bun run other.ts", false),
+            adapter("new --flag", true),
+            adapter("bun run mock.ts", true),
+        ]);
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document["adapters"],
+            serde_json::json!([
+                { "command": "bun", "arguments": ["run", "other.ts"], "enabled": false, "note": 2 },
+                { "command": "new", "arguments": ["--flag"], "enabled": true },
+                { "command": "bun", "arguments": ["run", "mock.ts"], "enabled": true, "later": "kept" }
+            ])
+        );
+        assert_eq!(
+            document["preferences"],
+            serde_json::json!({ "scheme": "dark", "later": true })
+        );
+        assert_eq!(document["unknown"], serde_json::json!([1, 2]));
+    }
+
+    #[test]
+    fn saving_the_adapters_replaces_a_list_that_is_not_one() {
+        let folder = TemporaryFolder::new("shape");
+        folder.write(r#"{ "adapters": "bun", "unknown": 1 }"#);
+
+        folder.store().save_adapters(&[adapter("bun", true)]);
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document,
+            serde_json::json!({
+                "adapters": [{ "command": "bun", "arguments": [], "enabled": true }],
+                "unknown": 1
+            })
+        );
+    }
+
+    #[test]
+    fn the_folder_of_the_store_is_the_one_that_holds_its_file() {
+        let folder = TemporaryFolder::new("holds");
+
+        assert_eq!(folder.store().folder(), folder.0.join("nested"));
+        assert_eq!(
+            FileConfigurationStore::new(PathBuf::from("configuration.json")).folder(),
+            PathBuf::from(".")
+        );
+    }
+
+    #[test]
+    fn saving_the_preferences_leaves_the_adapters_of_the_file_as_they_are() {
+        let folder = TemporaryFolder::new("untouched");
+        folder.write(r#"{ "adapters": [{ "command": "bun" }, { "command": "by hand" }] }"#);
+
+        folder.store().save_preferences(&Preferences::default());
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document["adapters"],
+            serde_json::json!([{ "command": "bun" }, { "command": "by hand" }])
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn saving_writes_through_a_link_to_the_file() {
@@ -288,7 +444,7 @@ mod tests {
         fs::create_dir_all(folder.file().parent().unwrap()).unwrap();
         std::os::unix::fs::symlink(&linked, folder.file()).unwrap();
 
-        folder.store().save(&Preferences {
+        folder.store().save_preferences(&Preferences {
             scheme: Scheme::Dark,
             ..Preferences::default()
         });
@@ -306,8 +462,16 @@ mod tests {
         let folder = TemporaryFolder::new("broken");
         folder.write("{ not json");
 
-        folder.store().save(&Preferences::default());
+        folder.store().save_preferences(&Preferences::default());
+        folder.store().save_adapters(&[adapter("bun", true)]);
 
         assert_eq!(fs::read_to_string(folder.file()).unwrap(), "{ not json");
+    }
+
+    fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            command: AdapterCommand::parse(command_line).unwrap(),
+            is_enabled,
+        }
     }
 }

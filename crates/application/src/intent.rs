@@ -1,6 +1,7 @@
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::adapter::AdapterIdentifier;
 use crate::preferences::PreferenceChange;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,4 +25,13 @@ pub enum Intent {
     DismissSession(SessionIdentifier),
     SelectNextSession,
     SelectPreviousSession,
+    SwitchAdapter {
+        adapter_identifier: AdapterIdentifier,
+        is_on: bool,
+    },
+    AddAdapter {
+        command_line: String,
+    },
+    RemoveAdapter(AdapterIdentifier),
+    RestartAdapter(AdapterIdentifier),
 }

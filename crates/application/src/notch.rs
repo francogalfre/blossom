@@ -1,12 +1,14 @@
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use blossom_domain::request::RequestIdentifier;
-use thiserror::Error;
 
+use crate::adapter::{Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches};
+use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::ports::{AdapterError, AdapterHost, ConfigurationStore, StorageError};
+use crate::ports::{AdapterHost, ConfigurationStore, EventSink, StorageError};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::NotchState;
@@ -22,42 +24,59 @@ struct Shared {
     state: NotchState,
     observers: Vec<Observer>,
     configuration_store: Arc<dyn ConfigurationStore>,
+    launch_numbers: HashMap<AdapterIdentifier, LaunchNumber>,
+    issued_launch_count: u64,
 }
 
-#[derive(Debug, Error)]
-pub enum StartError {
-    #[error(transparent)]
-    Storage(#[from] StorageError),
-    #[error(transparent)]
-    Adapter(#[from] AdapterError),
+#[derive(Default)]
+struct Effects {
+    outcomes: Vec<(RequestIdentifier, Outcome)>,
+    ends: Vec<LaunchNumber>,
+    starts: Vec<Start>,
+}
+
+struct Start {
+    launch_number: LaunchNumber,
+    adapter_identifier: AdapterIdentifier,
+    command: AdapterCommand,
+}
+
+impl Effects {
+    fn merge(&mut self, later: Self) {
+        self.outcomes.extend(later.outcomes);
+        self.ends.extend(later.ends);
+        self.starts.extend(later.starts);
+    }
 }
 
 impl Notch {
     pub fn start(
         configuration_store: Arc<dyn ConfigurationStore>,
         adapter_host: Arc<dyn AdapterHost>,
-    ) -> Result<Self, StartError> {
+    ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
+        let adapters: Vec<Adapter> = (1..)
+            .zip(configuration.adapters)
+            .map(|(number, configured)| Adapter::new(number, configured))
+            .collect();
+        let mut shared = Shared {
+            state: NotchState {
+                preferences: configuration.preferences,
+                minted_adapter_count: u64::try_from(adapters.len()).unwrap_or(u64::MAX),
+                adapters,
+                ..NotchState::default()
+            },
+            observers: Vec::new(),
+            configuration_store,
+            launch_numbers: HashMap::new(),
+            issued_launch_count: 0,
+        };
+        let effects = shared.launch_what_changed(&[]);
         let notch = Self {
-            shared: Arc::new(Mutex::new(Shared {
-                state: NotchState {
-                    preferences: configuration.preferences,
-                    ..NotchState::default()
-                },
-                observers: Vec::new(),
-                configuration_store,
-            })),
+            shared: Arc::new(Mutex::new(shared)),
             adapter_host,
         };
-
-        for command in &configuration.adapters {
-            let shared = Arc::clone(&notch.shared);
-            let adapter_host = Arc::clone(&notch.adapter_host);
-            notch.adapter_host.launch(
-                command,
-                Arc::new(move |event| handle(&shared, adapter_host.as_ref(), event)),
-            )?;
-        }
+        perform(&notch.shared, &notch.adapter_host, effects);
         Ok(notch)
     }
 
@@ -70,7 +89,7 @@ impl Notch {
     pub fn send(&self, intent: Intent) {
         handle(
             &self.shared,
-            self.adapter_host.as_ref(),
+            &self.adapter_host,
             Event::IntentReceived(intent),
         );
     }
@@ -78,32 +97,150 @@ impl Notch {
     pub fn report(&self, signal: Signal) {
         handle(
             &self.shared,
-            self.adapter_host.as_ref(),
+            &self.adapter_host,
             Event::SignalReceived(signal),
         );
     }
 }
 
 impl Shared {
-    fn apply(&mut self, event: Event) -> Vec<(RequestIdentifier, Outcome)> {
+    fn apply(&mut self, event: Event) -> Effects {
         let previously_pending = self.state.requests.clone();
         let previous_preferences = self.state.preferences.clone();
+        let previous_adapters = self.state.adapters.clone();
         self.state = reduce(std::mem::take(&mut self.state), event.clone());
         if self.state.preferences != previous_preferences {
-            self.configuration_store.save(&self.state.preferences);
+            self.configuration_store
+                .save_preferences(&self.state.preferences);
+        }
+        let configured = configured(&self.state.adapters);
+        if configured != self::configured(&previous_adapters) {
+            self.configuration_store.save_adapters(&configured);
         }
         for observer in &self.observers {
             observer(&self.state);
         }
-        outcomes(&previously_pending, &event, &self.state)
+        Effects {
+            outcomes: outcomes(&previously_pending, &event, &self.state),
+            ..self.launch_what_changed(&previous_adapters)
+        }
+    }
+
+    fn apply_from(
+        &mut self,
+        adapter_identifier: &AdapterIdentifier,
+        launch_number: LaunchNumber,
+        events: Vec<Event>,
+    ) -> Effects {
+        let mut effects = Effects::default();
+        for event in events {
+            let is_a_withdrawal = matches!(event, Event::RequestWithdrawn(_));
+            if is_a_withdrawal || self.is_current(adapter_identifier, launch_number) {
+                effects.merge(self.apply(event));
+            }
+        }
+        effects
+    }
+
+    fn is_current(
+        &self,
+        adapter_identifier: &AdapterIdentifier,
+        launch_number: LaunchNumber,
+    ) -> bool {
+        self.launch_numbers.get(adapter_identifier) == Some(&launch_number)
+    }
+
+    fn launch_what_changed(&mut self, previous_adapters: &[Adapter]) -> Effects {
+        let mut effects = Effects::default();
+        for launch in launches(previous_adapters, &self.state.adapters) {
+            match launch {
+                Launch::End(adapter_identifier) => {
+                    effects
+                        .ends
+                        .extend(self.launch_numbers.remove(&adapter_identifier));
+                }
+                Launch::Start {
+                    adapter_identifier,
+                    command,
+                } => {
+                    self.issued_launch_count += 1;
+                    let launch_number = LaunchNumber(self.issued_launch_count);
+                    self.launch_numbers
+                        .insert(adapter_identifier.clone(), launch_number);
+                    effects.starts.push(Start {
+                        launch_number,
+                        adapter_identifier,
+                        command,
+                    });
+                }
+            }
+        }
+        let adapters = &self.state.adapters;
+        self.launch_numbers
+            .retain(|adapter_identifier, _| has_a_process(adapters, adapter_identifier));
+        effects
     }
 }
 
-fn handle(shared: &Mutex<Shared>, adapter_host: &dyn AdapterHost, event: Event) {
-    let outcomes = lock(shared).apply(event);
-    for (request_identifier, outcome) in outcomes {
+fn handle(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, event: Event) {
+    let effects = lock(shared).apply(event);
+    perform(shared, adapter_host, effects);
+}
+
+fn perform(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, effects: Effects) {
+    for (request_identifier, outcome) in effects.outcomes {
         adapter_host.answer(&request_identifier, &outcome);
     }
+    for launch_number in effects.ends {
+        adapter_host.end(launch_number);
+    }
+    for start in effects.starts {
+        launch(shared, adapter_host, start);
+    }
+}
+
+fn launch(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, start: Start) {
+    let sink: EventSink = {
+        let shared = Arc::clone(shared);
+        let adapter_host = Arc::clone(adapter_host);
+        let adapter_identifier = start.adapter_identifier.clone();
+        Arc::new(move |events| {
+            let effects =
+                lock(&shared).apply_from(&adapter_identifier, start.launch_number, events);
+            perform(&shared, &adapter_host, effects);
+        })
+    };
+    let launched = adapter_host.launch(
+        start.launch_number,
+        &start.adapter_identifier,
+        &start.command,
+        sink,
+    );
+    match launched {
+        Ok(()) => {
+            let was_ended_meanwhile =
+                !lock(shared).is_current(&start.adapter_identifier, start.launch_number);
+            if was_ended_meanwhile {
+                adapter_host.end(start.launch_number);
+            }
+        }
+        Err(reason) => {
+            let stopped = Event::AdapterStopped {
+                adapter_identifier: start.adapter_identifier.clone(),
+                reason,
+            };
+            let effects = lock(shared).apply_from(
+                &start.adapter_identifier,
+                start.launch_number,
+                vec![stopped],
+            );
+            perform(shared, adapter_host, effects);
+        }
+    }
+}
+
+fn configured(adapters: &[Adapter]) -> Vec<ConfiguredAdapter> {
+    adapters.iter().map(Adapter::configured).collect()
 }
 
 fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
@@ -112,8 +249,6 @@ fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use blossom_domain::agent::AgentIdentifier;
     use blossom_domain::request::{
         PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
@@ -123,47 +258,99 @@ mod tests {
     use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
-    use crate::configuration::{AdapterCommand, Configuration};
-    use crate::ports::EventSink;
+    use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
+    use crate::configuration::Configuration;
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
 
     type Answer = (RequestIdentifier, Outcome);
 
-    #[derive(Default)]
-    struct SingleAdapterStore {
-        saved: Mutex<Vec<Preferences>>,
+    const BROKEN: &str = "broken";
+
+    struct RecordingStore {
+        adapters: Vec<ConfiguredAdapter>,
+        saved_preferences: Mutex<Vec<Preferences>>,
+        saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
     }
 
-    impl ConfigurationStore for SingleAdapterStore {
+    impl RecordingStore {
+        fn with(adapters: &[ConfiguredAdapter]) -> Arc<Self> {
+            Arc::new(Self {
+                adapters: adapters.to_vec(),
+                saved_preferences: Mutex::default(),
+                saved_adapters: Mutex::default(),
+            })
+        }
+    }
+
+    impl ConfigurationStore for RecordingStore {
         fn load(&self) -> Result<Configuration, StorageError> {
             Ok(Configuration {
-                adapters: vec![AdapterCommand {
-                    program: "fake".to_owned(),
-                    arguments: Vec::new(),
-                    working_directory: PathBuf::new(),
-                }],
+                adapters: self.adapters.clone(),
                 preferences: dark_preferences(),
             })
         }
 
-        fn save(&self, preferences: &Preferences) {
-            self.saved.lock().unwrap().push(preferences.clone());
+        fn save_preferences(&self, preferences: &Preferences) {
+            self.saved_preferences
+                .lock()
+                .unwrap()
+                .push(preferences.clone());
+        }
+
+        fn save_adapters(&self, adapters: &[ConfiguredAdapter]) {
+            self.saved_adapters.lock().unwrap().push(adapters.to_vec());
         }
     }
 
     #[derive(Default)]
     struct RecordingHost {
-        sink: Mutex<Option<EventSink>>,
+        sinks: Mutex<Vec<EventSink>>,
+        calls: Mutex<Vec<String>>,
         answers: Mutex<Vec<Answer>>,
     }
 
+    impl RecordingHost {
+        fn sink(&self, launch: usize) -> impl Fn(Event) + use<> {
+            let sink = self.sinks.lock().unwrap()[launch].clone();
+            move |event| sink(vec![event])
+        }
+
+        fn calls(&self) -> Vec<String> {
+            self.calls.lock().unwrap().clone()
+        }
+
+        fn record(&self, call: String) {
+            self.calls.lock().unwrap().push(call);
+        }
+    }
+
     impl AdapterHost for RecordingHost {
-        fn launch(&self, _command: &AdapterCommand, sink: EventSink) -> Result<(), AdapterError> {
-            *self.sink.lock().unwrap() = Some(sink);
+        fn launch(
+            &self,
+            launch_number: LaunchNumber,
+            adapter_identifier: &AdapterIdentifier,
+            command: &AdapterCommand,
+            sink: EventSink,
+        ) -> Result<(), StopReason> {
+            self.record(format!(
+                "launch {} of {}: {}",
+                launch_number.0,
+                adapter_identifier.0,
+                command.line()
+            ));
+            if command.program == BROKEN {
+                return Err(StopReason::CommandNotFound);
+            }
+            self.sinks.lock().unwrap().push(sink);
             Ok(())
         }
 
+        fn end(&self, launch_number: LaunchNumber) {
+            self.record(format!("end launch {}", launch_number.0));
+        }
+
         fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
+            self.record(format!("answer {}", request_identifier.0));
             self.answers
                 .lock()
                 .unwrap()
@@ -215,7 +402,7 @@ mod tests {
 
     #[test]
     fn a_changed_preference_is_saved_and_observed() {
-        let store = Arc::new(SingleAdapterStore::default());
+        let store = RecordingStore::with(&[adapter("fake", true)]);
         let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
         let observations = observed.clone();
@@ -233,9 +420,10 @@ mod tests {
         notch.send(Intent::DismissFinishedSessions);
 
         assert_eq!(
-            store.saved.lock().unwrap().as_slice(),
+            store.saved_preferences.lock().unwrap().as_slice(),
             std::slice::from_ref(&dark_and_sky)
         );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
         assert_eq!(
             *observed.lock().unwrap(),
             [
@@ -247,6 +435,227 @@ mod tests {
         );
     }
 
+    #[test]
+    fn starting_launches_the_adapters_that_are_on_and_survives_one_that_fails() {
+        let store = RecordingStore::with(&[
+            adapter(BROKEN, true),
+            adapter("off", false),
+            adapter("fake", true),
+        ]);
+        let host = Arc::new(RecordingHost::default());
+
+        let notch = Notch::start(store.clone(), host.clone()).unwrap();
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: broken", "launch 2 of 3: fake"]
+        );
+        assert_eq!(
+            activities(&notch),
+            [
+                AdapterActivity::Stopped(StopReason::CommandNotFound),
+                AdapterActivity::Off,
+                AdapterActivity::Starting
+            ]
+        );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn turning_an_adapter_off_answers_its_requests_then_ends_it_and_saves() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(store.clone(), host.clone()).unwrap();
+        let sink = host.sink(0);
+        connect(&sink);
+        sink(started("session"));
+        sink(claimed("session"));
+        sink(Event::RequestRaised(request("tests")));
+
+        notch.send(switch("1", false));
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "answer tests", "end launch 1"]
+        );
+        assert_eq!(activities(&notch), [AdapterActivity::Off]);
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [vec![adapter("fake", false)]]
+        );
+    }
+
+    #[test]
+    fn what_a_launch_says_after_it_was_ended_is_dropped() {
+        let (notch, host, first) = notch_with_a_session();
+
+        notch.send(switch("1", false));
+        first(started("late"));
+        assert_eq!(session_count(&notch), 0);
+
+        notch.send(switch("1", true));
+        first(started("later"));
+        first(stopped(StopReason::Exited));
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(activities(&notch), [AdapterActivity::Starting]);
+
+        let second = host.sink(1);
+        connect(&second);
+        second(started("fresh"));
+        second(claimed("fresh"));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active { session_count: 1 }]
+        );
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "end launch 1", "launch 2 of 1: fake"]
+        );
+    }
+
+    #[test]
+    fn an_adapter_that_stops_is_not_ended_and_keeps_its_sessions_until_it_starts_again() {
+        let (notch, host, sink) = notch_with_a_session();
+
+        sink(stopped(StopReason::Exited));
+        sink(started("late"));
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::Exited)]
+        );
+        assert_eq!(session_count(&notch), 1);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+
+        notch.send(Intent::RestartAdapter(AdapterIdentifier("1".to_owned())));
+
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "launch 2 of 1: fake"]);
+    }
+
+    #[test]
+    fn a_withdrawal_counts_whichever_launch_reports_it() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::RequestRaised(request("tests")));
+        sink(stopped(StopReason::Exited));
+
+        sink(Event::RequestWithdrawn(RequestIdentifier(
+            "tests".to_owned(),
+        )));
+
+        assert!(lock(&notch.shared).state.requests.is_empty());
+        assert_eq!(*host.answers.lock().unwrap(), [cancelled("tests")]);
+    }
+
+    #[test]
+    fn a_launch_that_was_ended_before_it_began_is_ended_again_once_it_has() {
+        struct RemovingHost {
+            notch: Mutex<Option<Arc<Notch>>>,
+            calls: Mutex<Vec<String>>,
+        }
+
+        impl AdapterHost for RemovingHost {
+            fn launch(
+                &self,
+                launch_number: LaunchNumber,
+                adapter_identifier: &AdapterIdentifier,
+                _command: &AdapterCommand,
+                _sink: EventSink,
+            ) -> Result<(), StopReason> {
+                self.calls
+                    .lock()
+                    .unwrap()
+                    .push(format!("launch {}", launch_number.0));
+                let notch = self.notch.lock().unwrap().clone();
+                if let Some(notch) = notch {
+                    notch.send(Intent::RemoveAdapter(adapter_identifier.clone()));
+                }
+                Ok(())
+            }
+
+            fn end(&self, launch_number: LaunchNumber) {
+                self.calls
+                    .lock()
+                    .unwrap()
+                    .push(format!("end launch {}", launch_number.0));
+            }
+
+            fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+        }
+
+        let host = Arc::new(RemovingHost {
+            notch: Mutex::default(),
+            calls: Mutex::default(),
+        });
+        let notch = Arc::new(Notch::start(RecordingStore::with(&[]), host.clone()).unwrap());
+        *host.notch.lock().unwrap() = Some(notch.clone());
+
+        notch.send(Intent::AddAdapter {
+            command_line: "fake".to_owned(),
+        });
+
+        assert_eq!(
+            *host.calls.lock().unwrap(),
+            ["launch 1", "end launch 1", "end launch 1"]
+        );
+        *host.notch.lock().unwrap() = None;
+    }
+
+    #[test]
+    fn a_stop_that_arrives_late_does_not_end_the_launch_that_followed() {
+        let (notch, host, first) = notch_with_a_session();
+        first(stopped(StopReason::Exited));
+        notch.send(Intent::RestartAdapter(AdapterIdentifier("1".to_owned())));
+
+        first(stopped(StopReason::Exited));
+        notch.send(switch("1", false));
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "launch 2 of 1: fake", "end launch 2"]
+        );
+    }
+
+    #[test]
+    fn adding_and_removing_an_adapter_launches_ends_and_saves_the_list() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(store.clone(), host.clone()).unwrap();
+
+        notch.send(Intent::AddAdapter {
+            command_line: "other --flag".to_owned(),
+        });
+        notch.send(Intent::AddAdapter {
+            command_line: BROKEN.to_owned(),
+        });
+        notch.send(Intent::RemoveAdapter(AdapterIdentifier("2".to_owned())));
+        notch.send(Intent::RemoveAdapter(AdapterIdentifier("3".to_owned())));
+
+        assert_eq!(
+            host.calls(),
+            [
+                "launch 1 of 1: fake",
+                "launch 2 of 2: other --flag",
+                "launch 3 of 3: broken",
+                "end launch 2"
+            ]
+        );
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [
+                vec![adapter("fake", true), adapter("other --flag", true)],
+                vec![
+                    adapter("fake", true),
+                    adapter("other --flag", true),
+                    adapter(BROKEN, true)
+                ],
+                vec![adapter("fake", true), adapter(BROKEN, true)],
+                vec![adapter("fake", true)],
+            ]
+        );
+    }
+
     fn dark_preferences() -> Preferences {
         Preferences {
             scheme: Scheme::Dark,
@@ -254,20 +663,74 @@ mod tests {
         }
     }
 
-    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, EventSink) {
+    fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            command: AdapterCommand::parse(command_line).unwrap(),
+            is_enabled,
+        }
+    }
+
+    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, impl Fn(Event)) {
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(Arc::new(SingleAdapterStore::default()), host.clone()).unwrap();
-        let sink = host.sink.lock().unwrap().clone().unwrap();
-        sink(Event::SessionStarted(Session {
-            identifier: SessionIdentifier("session".to_owned()),
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(store, host.clone()).unwrap();
+        let sink = host.sink(0);
+        connect(&sink);
+        sink(started("session"));
+        sink(claimed("session"));
+        (notch, host, sink)
+    }
+
+    fn connect(sink: &impl Fn(Event)) {
+        sink(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            display_name: "Fake".to_owned(),
+            agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
+        });
+    }
+
+    fn started(session_identifier: &str) -> Event {
+        Event::SessionStarted(Session {
+            identifier: SessionIdentifier(session_identifier.to_owned()),
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
             title: None,
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,
-        }));
-        (notch, host, sink)
+        })
+    }
+
+    fn claimed(session_identifier: &str) -> Event {
+        Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        }
+    }
+
+    fn stopped(reason: StopReason) -> Event {
+        Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            reason,
+        }
+    }
+
+    fn switch(adapter_identifier: &str, is_on: bool) -> Intent {
+        Intent::SwitchAdapter {
+            adapter_identifier: AdapterIdentifier(adapter_identifier.to_owned()),
+            is_on,
+        }
+    }
+
+    fn activities(notch: &Notch) -> Vec<AdapterActivity> {
+        AdapterSummary::all(&lock(&notch.shared).state)
+            .into_iter()
+            .map(|summary| summary.activity)
+            .collect()
+    }
+
+    fn session_count(notch: &Notch) -> usize {
+        lock(&notch.shared).state.sessions.len()
     }
 
     fn request(identifier: &str) -> Request {

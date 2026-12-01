@@ -1,0 +1,57 @@
+mod activity;
+pub(crate) mod changes;
+mod identifier;
+mod launch;
+mod number;
+mod reason;
+mod status;
+mod summary;
+#[cfg(test)]
+mod tests;
+
+pub use activity::AdapterActivity;
+pub use identifier::AdapterIdentifier;
+pub use launch::{Launch, has_a_process, launches};
+pub use number::LaunchNumber;
+pub use reason::StopReason;
+pub use status::AdapterStatus;
+pub use summary::AdapterSummary;
+
+use blossom_domain::agent::AgentIdentifier;
+use blossom_domain::session::SessionIdentifier;
+
+use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Adapter {
+    pub identifier: AdapterIdentifier,
+    pub command: AdapterCommand,
+    pub status: AdapterStatus,
+    pub display_name: Option<String>,
+    pub agent_identifiers: Vec<AgentIdentifier>,
+    pub session_identifiers: Vec<SessionIdentifier>,
+}
+
+impl Adapter {
+    pub fn new(number: u64, configured: ConfiguredAdapter) -> Self {
+        Self {
+            identifier: AdapterIdentifier(number.to_string()),
+            command: configured.command,
+            status: if configured.is_enabled {
+                AdapterStatus::Starting
+            } else {
+                AdapterStatus::Off
+            },
+            display_name: None,
+            agent_identifiers: Vec::new(),
+            session_identifiers: Vec::new(),
+        }
+    }
+
+    pub fn configured(&self) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            command: self.command.clone(),
+            is_enabled: self.status != AdapterStatus::Off,
+        }
+    }
+}

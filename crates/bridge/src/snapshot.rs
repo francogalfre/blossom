@@ -1,6 +1,8 @@
+use blossom_application::adapter::AdapterSummary;
 use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
 
+use crate::adapter::Adapter;
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
@@ -12,6 +14,7 @@ pub struct Snapshot {
     pub ear: Ear,
     pub cue: Option<Cue>,
     pub preferences: Preferences,
+    pub adapters: Vec<Adapter>,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -21,6 +24,10 @@ impl From<&NotchState> for Snapshot {
             ear: state::Ear::from(notch_state).into(),
             cue: Cue::latest(notch_state),
             preferences: Preferences::from(&notch_state.preferences),
+            adapters: AdapterSummary::all(notch_state)
+                .into_iter()
+                .map(Adapter::from)
+                .collect(),
         }
     }
 }

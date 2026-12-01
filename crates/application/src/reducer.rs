@@ -1,6 +1,7 @@
 use blossom_domain::request::Request;
 use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
+use crate::adapter::changes;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel, SessionDetail};
@@ -154,6 +155,37 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state
                 .requests
                 .retain(|request| request.identifier != request_identifier);
+        }
+        Event::AdapterConnected {
+            adapter_identifier,
+            display_name,
+            agent_identifiers,
+        } => changes::connect(
+            &mut state,
+            &adapter_identifier,
+            display_name,
+            agent_identifiers,
+        ),
+        Event::SessionClaimed {
+            adapter_identifier,
+            session_identifier,
+        } => changes::claim(&mut state, &adapter_identifier, session_identifier),
+        Event::AdapterStopped {
+            adapter_identifier,
+            reason,
+        } => changes::stop(&mut state, &adapter_identifier, reason),
+        Event::IntentReceived(Intent::SwitchAdapter {
+            adapter_identifier,
+            is_on,
+        }) => changes::switch(&mut state, &adapter_identifier, is_on),
+        Event::IntentReceived(Intent::AddAdapter { command_line }) => {
+            changes::add(&mut state, &command_line);
+        }
+        Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
+            changes::remove(&mut state, &adapter_identifier);
+        }
+        Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
+            changes::restart(&mut state, &adapter_identifier);
         }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             let (finished, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
@@ -338,6 +370,8 @@ fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, ki
 }
 
 fn settle(mut state: NotchState) -> NotchState {
+    changes::forget_sessions_that_left(&mut state);
+
     let pending = PendingRequest::all(&state);
     let is_shown_request_pending = pending
         .iter()

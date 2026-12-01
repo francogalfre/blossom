@@ -23,6 +23,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
 | [commands.md](commands.md) | The core adds a fixed list of folders to the path of an adapter. |
+| [lifecycle.md](lifecycle.md) | The core keeps the adapters in the notch state, turns them on and off, and says why one stopped. |
 | [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
 | [login.md](login.md) | Blossom opens at login only after the user says so, and only a release build reconciles. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |

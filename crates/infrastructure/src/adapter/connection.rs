@@ -1,17 +1,17 @@
-use std::io::{self, Write};
+use std::io::{self, ErrorKind, Write};
 use std::process::ChildStdin;
 use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 
 pub(super) struct Connection {
-    input: Mutex<ChildStdin>,
+    input: Mutex<Option<ChildStdin>>,
 }
 
 impl Connection {
     pub(super) fn new(input: ChildStdin) -> Self {
         Self {
-            input: Mutex::new(input),
+            input: Mutex::new(Some(input)),
         }
     }
 
@@ -21,6 +21,15 @@ impl Connection {
         self.input
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+            .as_mut()
+            .ok_or(ErrorKind::BrokenPipe)?
             .write_all(&line)
+    }
+
+    pub(super) fn close(&self) {
+        self.input
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
     }
 }

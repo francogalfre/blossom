@@ -1,4 +1,5 @@
-use serde::Deserialize;
+use blossom_application::configuration::{AdapterCommand, ConfiguredAdapter};
+use serde::{Deserialize, Serialize};
 
 use super::preferences::PreferencesDocument;
 
@@ -10,9 +11,43 @@ pub(super) struct ConfigurationDocument {
     pub preferences: PreferencesDocument,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 pub(super) struct AdapterDocument {
-    pub command: String,
+    command: String,
     #[serde(default)]
-    pub arguments: Vec<String>,
+    arguments: Vec<String>,
+    #[serde(default = "enabled_unless_said")]
+    enabled: bool,
+}
+
+impl AdapterDocument {
+    pub(super) fn names(&self, command: &AdapterCommand) -> bool {
+        self.command == command.program && self.arguments == command.arguments
+    }
+}
+
+impl From<&ConfiguredAdapter> for AdapterDocument {
+    fn from(adapter: &ConfiguredAdapter) -> Self {
+        Self {
+            command: adapter.command.program.clone(),
+            arguments: adapter.command.arguments.clone(),
+            enabled: adapter.is_enabled,
+        }
+    }
+}
+
+impl From<AdapterDocument> for ConfiguredAdapter {
+    fn from(document: AdapterDocument) -> Self {
+        Self {
+            command: AdapterCommand {
+                program: document.command,
+                arguments: document.arguments,
+            },
+            is_enabled: document.enabled,
+        }
+    }
+}
+
+fn enabled_unless_said() -> bool {
+    true
 }

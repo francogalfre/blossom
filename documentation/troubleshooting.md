@@ -54,7 +54,7 @@ This was measured on macOS 26 only.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`, and its command may be in a folder Blossom does not search; see below.
 
-**The app quits at launch with an error.** The catalog of logos is missing from the bundle or is not valid JSON, which only a broken build does; or an adapter in the configuration could not be started, the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent.
+**The app quits at launch with an error.** The catalog of logos is missing from the bundle or is not valid JSON, which only a broken build does; or the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent. An adapter that cannot be started is not a reason: it is marked stopped and the rest starts.
 
 ## Adapters
 
@@ -78,4 +78,4 @@ This was measured on macOS 26 only.
 
 **A tile is empty, or shows a blob, although its path data is right.** The path data was drawn to be stroked, as the icons of outline sets are. A logo is filled, with the nonzero rule, and a line has nothing to fill. Use the filled version of the mark, or turn its strokes into outlines before sending it. A shape is also cut at the edge of its 24 by 24 box.
 
-**An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.
+**An adapter connects and no agent appears.** The host kills an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. Nothing shows the reason until the Agents pane of settings is built.
