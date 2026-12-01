@@ -66,6 +66,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, plugin SDK, infrastructure.
 - A plugin granted a folder lists what it holds, one level at a time, with the kind, the size and the time of each entry, so it can walk a folder and read only what it needs within its call.
 - Built: the host function `list`, `files::entries` in the SDK, and the probe tries it inside and outside its grant. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/listing.md](../decisions/listing.md).
+- `read` also takes a window of a file of any size, so a plugin reads the end of a large log; see [../decisions/windows.md](../decisions/windows.md).
 
 ### Testing a plugin
 
