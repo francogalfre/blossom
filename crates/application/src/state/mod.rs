@@ -27,6 +27,7 @@ pub struct NotchState {
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,
+    pub is_cue_held: bool,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub is_request_waiting: bool,

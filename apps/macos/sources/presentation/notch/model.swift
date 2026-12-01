@@ -10,7 +10,7 @@ public final class NotchModel {
   private var mode = Mode.idle
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
-  private var playedCueNumber: UInt64?
+  private(set) var playedCueNumber: UInt64?
   private let canAnswer: () -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
@@ -184,5 +184,9 @@ public final class NotchModel {
 
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
+  }
+
+  func cueHeld(_ number: UInt64) {
+    report(.cueElapsed(number: number))
   }
 }
