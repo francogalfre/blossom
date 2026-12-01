@@ -195,8 +195,8 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 
 | Claude Code event | The adapter sends |
 |---|---|
-| Any event but `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else, and then `session_info_update` with the name of the folder in `cwd` as the title. A started session is working. No title is sent without `cwd` or from the home folder, whose name is the account, and every character that acts or hides is shown as its escape |
-| `SessionStart` | Nothing more |
+| Any event but `SessionStart` and `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else, and then `session_info_update` with the name of the folder in `cwd` as the title. A started session is working. No title is sent without `cwd` or from the home folder, whose name is the account, and every character that acts or hides is shown as its escape |
+| `SessionStart` | Nothing. A session it does not know yet stays unknown until its next event, so one that waits for its first prompt is not announced |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `SubagentStop` | `working` |
 | `PermissionRequest` | `session/request_permission`, and no status: a pending request already makes the session need you. Nothing for `AskUserQuestion` and `ExitPlanMode`. See "Permissions" |
 | `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` | `requires_action`. While that question is open, the tool, subagent and stop events of the other threads of the session send nothing. A thread is the session itself or one subagent, told apart by `agent_id` |

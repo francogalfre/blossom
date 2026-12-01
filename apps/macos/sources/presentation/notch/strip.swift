@@ -19,6 +19,7 @@ struct StripView: View {
       .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
     } else {
       sides(toast: toast, side: side)
+        .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
     }
   }
 

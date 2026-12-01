@@ -57,26 +57,39 @@ fn live_says_what_the_session_does_or_else_its_title() {
         titled,
         [Event::SessionActed {
             session_identifier: first.clone(),
-            activity: Activity {
+            activity: Some(Activity {
                 description: "Running the tests".to_owned(),
-                progress: Some(Progress {
-                    completed: 118,
-                    total: 240,
-                }),
-            },
+                progress: Progress::new(118, 240),
+            }),
         }],
     );
     let Mode::Live(by_activity) = Mode::from(&acting) else {
         panic!("the session is not live");
     };
     assert_eq!(by_activity.activity, Some("Running the tests".to_owned()));
-    assert_eq!(
-        by_activity.progress,
-        Some(Progress {
-            completed: 118,
-            total: 240
-        })
+    assert_eq!(by_activity.progress, Progress::new(118, 240));
+
+    let peeking = after(acting.clone(), [intent(Intent::RestPointer)]);
+    let Mode::Panel(Panel::Peek(peek)) = Mode::from(&peeking) else {
+        panic!("peek is not open");
+    };
+    assert_eq!(peek.groups[0].rows[0].progress, Progress::new(118, 240));
+
+    let withdrawn = after(
+        acting.clone(),
+        [Event::SessionActed {
+            session_identifier: first,
+            activity: None,
+        }],
     );
+    let Mode::Live(by_title_again) = Mode::from(&withdrawn) else {
+        panic!("the session is not live");
+    };
+    assert_eq!(
+        by_title_again.activity,
+        Some("Refactor the reducer".to_owned())
+    );
+    assert_eq!(by_title_again.progress, None);
 
     let done = after(acting, [updated("first", SessionStatus::Completed)]);
     assert_eq!(done.sessions[0].activity, None);

@@ -29,11 +29,11 @@ test("a session is named after the folder it runs in, once", () => {
   const host = new RecordingHost();
   const tracker = new SessionTracker(host, "claude");
   const payloads = [
-    hook("first", "SessionStart", { cwd: "/Users/someone/projects/blossom/" }),
-    hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/apps" }),
-    hook("second", "SessionStart", { cwd: undefined }),
-    hook("third", "SessionStart", { cwd: homedir() }),
-    hook("fourth", "SessionStart", { cwd: "/projects/left\u202eright" }),
+    hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/" }),
+    hook("first", "PreToolUse", { cwd: "/Users/someone/projects/blossom/apps" }),
+    hook("second", "UserPromptSubmit", { cwd: undefined }),
+    hook("third", "UserPromptSubmit", { cwd: homedir() }),
+    hook("fourth", "UserPromptSubmit", { cwd: "/projects/left\u202eright" }),
   ];
 
   for (const payload of payloads) {
@@ -114,8 +114,8 @@ test("two sessions stay separate", () => {
 
   expect(calls).toEqual([
     "started first claude",
-    "started second claude",
     "completed first",
+    "started second claude",
     "failed second",
     "closed first",
   ]);
@@ -216,19 +216,21 @@ test("a question stays open while another thread of the session works", () => {
   ]);
 });
 
-test("a cleared session closes and another one starts", () => {
+test("a cleared session closes and the next one starts with its first prompt", () => {
   const calls = callsAfter([
     hook("first", "Stop"),
     hook("first", "SessionEnd", { reason: "clear" }),
     hook("second", "SessionStart", { source: "clear" }),
   ]);
 
-  expect(calls).toEqual([
-    "started first claude",
-    "completed first",
-    "closed first",
-    "started second claude",
+  expect(calls).toEqual(["started first claude", "completed first", "closed first"]);
+
+  const prompted = callsAfter([
+    hook("second", "SessionStart", { source: "clear" }),
+    hook("second", "UserPromptSubmit", { prompt: "again" }),
   ]);
+
+  expect(prompted).toEqual(["started second claude"]);
 });
 
 test("unknown events, unknown fields and malformed payloads are tolerated", () => {

@@ -22,9 +22,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
-| **Interactive region** | The bounding rectangle of the visible shape while it shows the ear or a panel. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
+| **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, or a panel with every place it has covered since it opened. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |
-| **Rested** | Said of the pointer once it has stayed on the ear for the hover delay. Resting opens peek. |
+| **Rested** | Said of the pointer once it has stayed on the ear, or on live, for the hover delay. Resting opens peek. |
 | **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek and detail close. |
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
@@ -41,6 +41,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Status** | Where a session stands: working, waiting, completed or failed. |
 | **Waiting** | Said of a session whose agent stopped for the user without raising a request. It needs you and it is not finished. |
 | **Closed** | Said of a session the user ended in the agent's own interface. It leaves the notch state at once. |
+| **Activity** | What a working session is doing right now, in one line of its agent's words. It may carry a progress. |
+| **Progress** | How far a countable step of a session is: how many are done out of a total above zero. |
 | **Subagent** | A helper an agent starts inside a session. It belongs to that session and is never a session itself. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Option** | One of the answers an agent offers with a permission request. |

@@ -39,16 +39,12 @@ struct LiveView: View {
   @ViewBuilder private var measure: some View {
     if let progress = session.progress {
       HStack(spacing: ThemeSpacing.earItem) {
-        Text("\(Int(progress.completed)) / \(Int(progress.total))")
-        RingView(fraction: fraction(of: progress))
+        ProgressCountView(progress: progress)
+        RingView(fraction: progress.fraction)
           .frame(width: ThemeSizes.liveRing, height: ThemeSizes.liveRing)
       }
     } else {
       Text(Date(epochMilliseconds: session.sinceEpochMilliseconds), style: .timer)
     }
-  }
-
-  private func fraction(of progress: SessionProgress) -> Double {
-    progress.total == 0 ? 0 : min(Double(progress.completed) / Double(progress.total), 1)
   }
 }

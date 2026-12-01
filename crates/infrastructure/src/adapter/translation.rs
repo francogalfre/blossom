@@ -45,20 +45,19 @@ pub(super) fn translate(
                             at: now,
                         }]
                     }
-                    SessionChange::ActivityUpdate { activity, progress } => Some(activity)
-                        .filter(|activity| !activity.trim().is_empty())
-                        .map(|description| Event::SessionActed {
+                    SessionChange::ActivityUpdate { activity, progress } => {
+                        vec![Event::SessionActed {
                             session_identifier,
-                            activity: Activity {
-                                description,
-                                progress: progress.map(|progress| Progress {
-                                    completed: progress.completed,
-                                    total: progress.total,
+                            activity: Some(activity)
+                                .filter(|activity| !activity.trim().is_empty())
+                                .map(|description| Activity {
+                                    description,
+                                    progress: progress.and_then(|progress| {
+                                        Progress::new(progress.completed, progress.total)
+                                    }),
                                 }),
-                            },
-                        })
-                        .into_iter()
-                        .collect(),
+                        }]
+                    }
                     SessionChange::SessionInfoUpdate { title } => title
                         .filter(|title| !title.trim().is_empty())
                         .map(|title| Event::SessionTitled {
@@ -264,7 +263,7 @@ mod tests {
     }
 
     #[test]
-    fn an_activity_carries_its_progress_and_a_blank_one_says_nothing() {
+    fn an_activity_carries_a_progress_that_makes_sense_and_a_blank_one_withdraws_it() {
         let acting = notify(
             r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"Running the tests","progress":{"completed":118,"total":240}}}"#,
         );
@@ -272,20 +271,38 @@ mod tests {
             r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":" "}}"#,
         );
 
+        let impossible = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"Counting","progress":{"completed":18446744073709551615,"total":1}}}"#,
+        );
+        let first = SessionIdentifier("first".to_owned());
+
         assert_eq!(
             acting,
             [Event::SessionActed {
-                session_identifier: SessionIdentifier("first".to_owned()),
-                activity: Activity {
+                session_identifier: first.clone(),
+                activity: Some(Activity {
                     description: "Running the tests".to_owned(),
-                    progress: Some(Progress {
-                        completed: 118,
-                        total: 240,
-                    }),
-                },
+                    progress: Progress::new(118, 240),
+                }),
             }]
         );
-        assert!(blank.is_empty());
+        assert_eq!(
+            blank,
+            [Event::SessionActed {
+                session_identifier: first.clone(),
+                activity: None,
+            }]
+        );
+        assert_eq!(
+            impossible,
+            [Event::SessionActed {
+                session_identifier: first,
+                activity: Some(Activity {
+                    description: "Counting".to_owned(),
+                    progress: None,
+                }),
+            }]
+        );
     }
 
     fn notify(call: &str) -> Vec<Event> {
