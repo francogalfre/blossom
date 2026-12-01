@@ -35,6 +35,11 @@ public struct ShellView: View {
         PeekView(model: model, peek: peek)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let detail = model.shownDetail {
+        DetailView(model: model, detail: detail)
+          .id(detail.row.identifier)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
       if let toast {
         ToastMessageView(model: model, toast: toast)
           .id(toast.identifier)
@@ -60,6 +65,7 @@ public struct ShellView: View {
       value: model.shownRequest?.nextAgent
     )
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
     .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast

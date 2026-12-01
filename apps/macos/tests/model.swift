@@ -70,7 +70,7 @@ struct NotchModelTests {
   @Test func theOtherModesDrawTheEar() {
     let model = model()
 
-    for mode in [Mode.idle, .live(agent: Self.tile), .panel(panel: .detail)] {
+    for mode in [Mode.idle, .live(agent: Self.tile)] {
       model.show(snapshot(in: mode))
 
       #expect(model.shownRequest == nil)
@@ -88,6 +88,36 @@ struct NotchModelTests {
     #expect(model.shownPeek == peek)
     #expect(model.shownRequest == nil)
     #expect(model.form == .panel)
+  }
+
+  @Test func theDetailOfTheModeIsShownAsAPanel() {
+    let model = model()
+    let detail = SessionDetail(
+      agent: Self.tile,
+      row: Self.row("first", isSelected: false),
+      canBeDismissed: true
+    )
+
+    model.show(snapshot(in: .panel(panel: .detail(detail: detail))))
+
+    #expect(model.shownDetail == detail)
+    #expect(model.shownPeek == nil)
+    #expect(model.form == .panel)
+  }
+
+  @Test func backAndDismissAreSentAsIntents() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let detail = SessionDetail(
+      agent: Self.tile,
+      row: Self.row("first", isSelected: false),
+      canBeDismissed: true
+    )
+
+    model.showSessions()
+    model.dismiss(detail)
+
+    #expect(sent == [.showSessions, .dismissSession(sessionIdentifier: "first")])
   }
 
   @Test func theRestingPointerTheRowsAndTheSelectionAreSentAsIntents() {

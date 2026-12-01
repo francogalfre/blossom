@@ -14,7 +14,24 @@ struct StripView: View {
 
     HStack(spacing: 0) {
       ZStack {
-        if let caption {
+        if model.shownDetail != nil {
+          Button {
+            model.showSessions()
+          } label: {
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              Image(systemName: ThemeSymbols.back)
+              Text("All sessions")
+            }
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeColors.textSecondary)
+            .lineLimit(1)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .padding(.leading, ThemeSpacing.panelEdge)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .transition(requestContent)
+        } else if let caption {
           caption
             .font(ThemeTypography.caption)
             .foregroundStyle(ThemeColors.textSecondary)

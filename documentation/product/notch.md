@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. | request and peek built, see Requests and Peek; detail decided by the core, not drawn |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header only |
 | `command` | A command bar. | specified, not built |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -71,7 +71,7 @@ Built. The app holds a toast for the four seconds and reports it; the core takes
 - **Needs you.** The agent stopped to ask: a permission, a question, or anything it cannot continue without.
 - **Failed.** The agent stopped on an error.
 
-A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. A dismissed session comes back if it starts working again.
+A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built so far: from the detail panel, one session at a time. A dismissed session comes back if it starts working again.
 
 A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.
 
@@ -125,6 +125,15 @@ Built. Its look is in [../design/panels.md](../design/panels.md), and when it op
 ## Detail
 
 Opens from a session in peek. It shows that session: its status, its steps and its latest output. Steps and output need data the protocol does not carry yet.
+
+Built as far as the data goes. Its look is in [../design/panels.md](../design/panels.md).
+
+- **Header.** The tile of the agent, the title of the session, the agent and the state of the session, and for a working session how long it has been working. *Built choice:* a session that needs you, failed or is done shows no time, as in peek.
+- **Reason.** *Built choice:* below the header, the reason its adapter gave for a session that waits or failed, in secondary. It is the one thing detail can say today that peek cuts short.
+- **Back.** `←`, or a click on "All sessions" in the first strip, returns to peek.
+- **Dismiss.** `⌫`, or a click on dismiss in the footer, removes the session and returns to peek. It is offered only for a session that is done or failed; one that works or waits cannot be dismissed. Its pending requests are cancelled with it, as when every finished session is dismissed.
+- **Keys.** Detail opens with a click on a row or with `↩`, both explicit, so its keys answer at once.
+- **Not built.** Context, steps and output. Each needs a message the protocol does not have: the folder and the branch of a session; the steps of a turn, each with what happened, its state and its time; and the latest lines the agent printed.
 
 ## Command
 

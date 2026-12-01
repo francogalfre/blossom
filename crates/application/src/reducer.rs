@@ -187,6 +187,24 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
             open_session(&mut state, session_identifier);
         }
+        Event::IntentReceived(Intent::ShowSessions) => {
+            if matches!(state.panel, Some(PanelForm::Detail(_))) {
+                state.panel = Some(PanelForm::Peek);
+            }
+        }
+        Event::IntentReceived(Intent::DismissSession(session_identifier)) => {
+            let is_finished = state
+                .session(&session_identifier)
+                .is_some_and(|session| session.status.is_finished());
+            if is_finished {
+                state
+                    .sessions
+                    .retain(|session| session.identifier != session_identifier);
+                state
+                    .requests
+                    .retain(|request| request.session_identifier != session_identifier);
+            }
+        }
         Event::IntentReceived(Intent::OpenSelectedSession) => {
             if let Some(session_identifier) = state.selected_session.clone() {
                 open_session(&mut state, session_identifier);

@@ -76,3 +76,5 @@ Depends on phase 3 for steps and output.
 - Layers: application, bridge, presentation.
 - Opens from a row in peek. Build the header first: tile, session, agent, status and time. Steps, context and output follow when the protocol carries them.
 - Done when: opening a session shows its header, back returns to peek, and dismiss removes a finished session.
+
+Done as far as the protocol goes: the header, the reason of a session that waits or failed, back and dismiss. Context, steps and output are specified in [../product/notch.md](../product/notch.md) under Detail and wait for three messages the protocol does not have. Checked with reducer tests and off-screen renders. Not checked: the click on a row, the keys and the click on back, which need a real pointer.

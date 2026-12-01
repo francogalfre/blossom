@@ -10,10 +10,16 @@
     "⇧D" : {
       "extractionState" : "manual"
     },
+    "←" : {
+      "extractionState" : "manual"
+    },
     "↑↓" : {
       "extractionState" : "manual"
     },
     "↩" : {
+      "extractionState" : "manual"
+    },
+    "⌫" : {
       "extractionState" : "manual"
     },
     "⌃" : {
@@ -23,6 +29,9 @@
       "extractionState" : "manual"
     },
     "⌥" : {
+      "extractionState" : "manual"
+    },
+    "·" : {
       "extractionState" : "manual"
     },
     "%@ failed" : {
@@ -104,6 +113,9 @@
     "Adapter protocol" : {
       "extractionState" : "manual"
     },
+    "All sessions" : {
+      "extractionState" : "manual"
+    },
     "Allow once" : {
       "extractionState" : "manual"
     },
@@ -123,6 +135,9 @@
       "extractionState" : "manual"
     },
     "Appearance" : {
+      "extractionState" : "manual"
+    },
+    "back" : {
       "extractionState" : "manual"
     },
     "Bloom" : {
@@ -150,6 +165,9 @@
       "extractionState" : "manual"
     },
     "Dark" : {
+      "extractionState" : "manual"
+    },
+    "dismiss" : {
       "extractionState" : "manual"
     },
     "Done" : {
@@ -243,6 +261,9 @@
       "extractionState" : "manual"
     },
     "Open source, MIT" : {
+      "extractionState" : "manual"
+    },
+    "Opened from a row in peek" : {
       "extractionState" : "manual"
     },
     "Opened by hovering the ear" : {
