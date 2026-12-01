@@ -15,7 +15,7 @@ use crate::intent::Intent;
 use crate::preferences::PreferenceChange;
 use crate::reducer::reduce;
 use crate::signal::Signal;
-use crate::state::{NotchState, PendingRequest, ToastIdentifier, ToastKind};
+use crate::state::{NotchState, PanelForm, PendingRequest, ToastIdentifier, ToastKind};
 
 #[test]
 fn nothing_running_is_idle() {
@@ -311,7 +311,7 @@ fn the_next_request_follows_the_shown_one_and_the_first_follows_the_last() {
     let second_shown = after(first_shown, [intent(Intent::ShowNextRequest)]);
     assert_eq!(
         Mode::from(&second_shown),
-        shown(
+        opened_by_the_pointer(
             pending("deploy", "second", "borealis"),
             2,
             2,
@@ -322,7 +322,7 @@ fn the_next_request_follows_the_shown_one_and_the_first_follows_the_last() {
     let first_again = after(second_shown, [intent(Intent::ShowNextRequest)]);
     assert_eq!(
         Mode::from(&first_again),
-        shown(
+        opened_by_the_pointer(
             pending("tests", "first", "aurora"),
             1,
             2,
@@ -370,7 +370,7 @@ fn the_first_pending_request_follows_the_one_answered() {
 
     assert_eq!(
         Mode::from(&state),
-        shown(
+        opened_by_the_pointer(
             pending("tests", "first", "aurora"),
             1,
             2,
@@ -1112,8 +1112,10 @@ fn the_menu_opens_over_a_request_and_gives_it_back_and_does_not_open_over_a_deta
     ));
     assert!(!over_the_request.has_panel_opened_by_itself);
 
+    assert!(!answering.has_panel_opened_by_itself);
     let closed = after(over_the_request, [intent(Intent::CloseMenu)]);
-    assert_eq!(Mode::from(&closed), Mode::from(&answering));
+    assert_eq!(closed.shown_request, answering.shown_request);
+    assert_eq!(closed.panel, Some(PanelForm::Request));
     assert!(closed.has_panel_opened_by_itself);
     assert!(closed.waiting_requests.is_empty());
 
@@ -1126,6 +1128,71 @@ fn the_menu_opens_over_a_request_and_gives_it_back_and_does_not_open_over_a_deta
         after(detailed.clone(), [intent(Intent::OpenMenu)]),
         detailed
     );
+}
+
+#[test]
+fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
+    let answering = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        started("third", "aurora"),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        Event::RequestRaised(request("release", "third")),
+        intent(Intent::MovePointerAway),
+    ]);
+    let opened = after(answering, [intent(Intent::ShowNextRequest)]);
+    assert_eq!(
+        opened.shown_request,
+        Some(RequestIdentifier("deploy".to_owned()))
+    );
+    assert!(!opened.has_panel_opened_by_itself);
+
+    let withdrawn = after(
+        opened.clone(),
+        [Event::RequestWithdrawn(RequestIdentifier(
+            "deploy".to_owned(),
+        ))],
+    );
+    assert_ne!(withdrawn.shown_request, opened.shown_request);
+    assert_eq!(withdrawn.panel, Some(PanelForm::Request));
+    assert!(withdrawn.has_panel_opened_by_itself);
+
+    let answered = after(
+        withdrawn,
+        [intent(Intent::ResolveRequest {
+            request_identifier: RequestIdentifier("tests".to_owned()),
+            option_identifier: PermissionOptionIdentifier("allow".to_owned()),
+        })],
+    );
+    assert_eq!(answered.panel, Some(PanelForm::Request));
+    assert!(!answered.has_panel_opened_by_itself);
+}
+
+#[test]
+fn the_menu_over_a_request_keeps_the_requests_behind_it() {
+    let over_the_request = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        intent(Intent::OpenMenu),
+        Event::RequestWithdrawn(RequestIdentifier("tests".to_owned())),
+    ]);
+    assert!(matches!(
+        Mode::from(&over_the_request),
+        Mode::Panel(Panel::Menu(_))
+    ));
+
+    let closed = after(over_the_request, [intent(Intent::CloseMenu)]);
+    assert_eq!(
+        closed.shown_request,
+        Some(RequestIdentifier("deploy".to_owned()))
+    );
+    assert_eq!(closed.panel, Some(PanelForm::Request));
+    assert!(closed.has_panel_opened_by_itself);
 }
 
 #[test]

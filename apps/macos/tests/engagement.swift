@@ -652,7 +652,7 @@ struct PointerEngagementTests {
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
       hasOpenedWithoutAClick: true,
-      showing: "second",
+      showing: "first",
       pointerAt: inside,
       at: beforeTheDwell
     )
@@ -661,7 +661,7 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
-  @Test func aPanelThatOpensByItselfInPlaceOfOneThePointerOpenedDisarms() {
+  @Test func aPanelThatOpensByItselfInPlaceOfAnyOtherDisarms() {
     var engagement = armedEngagement()
 
     engagement.regionChanged(
@@ -686,6 +686,9 @@ struct PointerEngagementTests {
       at: afterTheDwell
     )
     engagement.pointerPressed(on: inside, at: afterTheDwell)
+
+    #expect(engagement.isArmed)
+
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
@@ -695,7 +698,7 @@ struct PointerEngagementTests {
       at: afterTheDwell
     )
 
-    #expect(engagement.isArmed)
+    #expect(!engagement.isArmed)
   }
 
   @Test func aPanelThatReplacesAnotherKeepsThePointerThatArmedIt() {
@@ -712,7 +715,53 @@ struct PointerEngagementTests {
 
     #expect(engagement.isEngaged)
     #expect(engagement.isArmed)
-    #expect(!engagement.canAnswer(at: afterTheDwell))
+    #expect(!engagement.canAnswer("second", at: afterTheDwell))
+  }
+
+  @Test func aRequestThatTakesThePlaceOfAnotherByItselfDropsTheKeys() {
+    var engagement = engagementOutsideTheRegion(hasOpenedWithoutAClick: true)
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "second",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.isArmed)
+    #expect(!engagement.canAnswer("second", at: afterTheDwell + answerPause))
+
+    engagement.pointerMoved(to: alsoInside, at: afterTheDwell + answerPause)
+    engagement.timePassed(until: afterTheDwell + answerPause + armingDwell, pointerAt: alsoInside)
+
+    #expect(!engagement.isArmed)
+
+    engagement.pointerPressed(on: alsoInside, at: afterTheDwell + answerPause + armingDwell)
+
+    #expect(engagement.isArmed)
+    #expect(engagement.canAnswer("second", at: afterTheDwell + answerPause + armingDwell))
+  }
+
+  @Test func onlyTheSubjectThatIsShownIsAnsweredAndOnlyWhileArmed() {
+    var engagement = engagementOutsideTheRegion()
+
+    #expect(!engagement.canAnswer("first", at: start + answerPause))
+
+    engagement.pointerMoved(to: inside, at: start)
+
+    #expect(!engagement.canAnswer("first", at: start + armingDwell / 2))
+
+    engagement.timePassed(until: start + answerPause, pointerAt: inside)
+
+    #expect(engagement.canAnswer("first", at: start + answerPause))
+    #expect(!engagement.canAnswer("second", at: start + answerPause))
   }
 
   @Test func aRegionThatGrowsDuringTheDwellNeitherArmsNorRestartsIt() {
@@ -747,8 +796,8 @@ struct PointerEngagementTests {
     engagement.timePassed(until: afterTheDwell, pointerAt: inside)
 
     #expect(engagement.isArmed)
-    #expect(!engagement.canAnswer(at: afterTheDwell))
-    #expect(engagement.canAnswer(at: beforeTheDwell + answerPause))
+    #expect(!engagement.canAnswer("second", at: afterTheDwell))
+    #expect(engagement.canAnswer("second", at: beforeTheDwell + answerPause))
   }
 
   @Test func aSubjectThatChangesPausesTheAnswersAndKeepsTheKeys() {
@@ -765,9 +814,9 @@ struct PointerEngagementTests {
 
     #expect(engagement.isArmed)
     #expect(engagement.hasPointerMovedInside)
-    #expect(!engagement.canAnswer(at: afterTheDwell))
-    #expect(!engagement.canAnswer(at: afterTheDwell + answerPause / 2))
-    #expect(engagement.canAnswer(at: afterTheDwell + answerPause))
+    #expect(!engagement.canAnswer("second", at: afterTheDwell))
+    #expect(!engagement.canAnswer("second", at: afterTheDwell + answerPause / 2))
+    #expect(engagement.canAnswer("second", at: afterTheDwell + answerPause))
   }
 
   @Test func aSubjectThatChangesAgainDuringThePauseStartsThePauseAgain() {
@@ -790,8 +839,8 @@ struct PointerEngagementTests {
       at: afterTheDwell + answerPause / 2
     )
 
-    #expect(!engagement.canAnswer(at: afterTheDwell + answerPause))
-    #expect(engagement.canAnswer(at: afterTheDwell + answerPause / 2 + answerPause))
+    #expect(!engagement.canAnswer("first", at: afterTheDwell + answerPause))
+    #expect(engagement.canAnswer("first", at: afterTheDwell + answerPause / 2 + answerPause))
   }
 
   @Test func aSubjectThatComesBackPausesTheAnswersAgain() {
@@ -813,15 +862,14 @@ struct PointerEngagementTests {
       pointerAt: inside,
       at: afterTheDwell + answerPause
     )
+    engagement.pointerPressed(on: inside, at: afterTheDwell + answerPause)
 
-    #expect(!engagement.canAnswer(at: afterTheDwell + answerPause))
-    #expect(engagement.canAnswer(at: afterTheDwell + answerPause + answerPause))
+    #expect(!engagement.canAnswer("first", at: afterTheDwell + answerPause))
+    #expect(engagement.canAnswer("first", at: afterTheDwell + answerPause + answerPause))
   }
 
   @Test func aSubjectThatAppearsPausesTheAnswers() {
     var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
-
-    #expect(engagement.canAnswer(at: start))
 
     engagement.regionChanged(
       to: region,
@@ -831,9 +879,11 @@ struct PointerEngagementTests {
       pointerAt: outside,
       at: start
     )
+    engagement.pointerPressed(on: inside, at: start)
 
-    #expect(!engagement.canAnswer(at: start))
-    #expect(engagement.canAnswer(at: start + answerPause))
+    #expect(engagement.isArmed)
+    #expect(!engagement.canAnswer("first", at: start))
+    #expect(engagement.canAnswer("first", at: start + answerPause))
   }
 
   @Test func aRegionThatChangesAroundTheSameSubjectPausesNothing() {
@@ -848,7 +898,7 @@ struct PointerEngagementTests {
       at: start + answerPause
     )
 
-    #expect(engagement.canAnswer(at: start + answerPause))
+    #expect(engagement.canAnswer("first", at: start + answerPause))
   }
 
   @Test func aPressDuringThePauseArmsWithoutAnswering() {
@@ -858,7 +908,7 @@ struct PointerEngagementTests {
     engagement.pointerPressed(on: inside, at: start)
 
     #expect(engagement.isArmed)
-    #expect(!engagement.canAnswer(at: start))
+    #expect(!engagement.canAnswer("first", at: start))
   }
 
   private func engagementOnTheEar() -> PointerEngagement {
@@ -875,12 +925,14 @@ struct PointerEngagementTests {
     return engagement
   }
 
-  private func engagementOutsideTheRegion() -> PointerEngagement {
+  private func engagementOutsideTheRegion(
+    hasOpenedWithoutAClick: Bool = false
+  ) -> PointerEngagement {
     var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedWithoutAClick: false,
+      hasOpenedWithoutAClick: hasOpenedWithoutAClick,
       showing: "first",
       pointerAt: outside,
       at: start
