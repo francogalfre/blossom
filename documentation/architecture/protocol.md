@@ -64,7 +64,7 @@ An addition does not change the version. The status `requires_action`, `session/
 }
 ```
 
-One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state.
+One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state. The `displayName` of the manifest and of each agent is treated as a line, like a title, and cut to 40; one that is then blank makes the manifest unusable, like a color that is not one.
 
 The adapter of a CI/CD service announces the service in `agents`, with the same fields, and reports its runs as sessions of it. The host treats an agent and a service the same way; what makes a session a run is that it carries stages, see `stages_update` below. Why there is one list and not two is in [../decisions/services.md](../decisions/services.md).
 
@@ -265,7 +265,7 @@ The host removes the session at once, with nothing left for the user to dismiss,
 }
 ```
 
-`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path. It is what the user approves, so the host shows it whole, line breaks included, and writes the characters that hide or reorder text as their escapes, `\u{202e}` for a right-to-left override, so no control character reorders what is shown. Letters of a right-to-left script still order themselves and the digits and punctuation next to them as such scripts do. Nothing else is escaped: blank lines, fillers, joiners and a literal backslash are shown as they are, and the block scrolls, so a long title can still keep part of a command below the fold. Write the command first. The names of the options and the name of an agent are not treated yet.
+`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path. It is what the user approves, so the host shows it whole, line breaks included, and writes the characters that hide or reorder text as their escapes, `\u{202e}` for a right-to-left override, so no control character reorders what is shown. Letters of a right-to-left script still order themselves and the digits and punctuation next to them as such scripts do. Nothing else is escaped: blank lines, fillers, joiners and a literal backslash are shown as they are, and the block scrolls, so a long title can still keep part of a command below the fold. Write the command first. The name of each option is treated as a line, like a title, and cut to 40; a request with an option whose name is then blank, or with no option, is answered `cancelled` at once and never shown.
 
 The host keeps the request pending until the user resolves it with one of the options it offered. Then it answers the adapter that asked, with the `id` of the request and the chosen option:
 

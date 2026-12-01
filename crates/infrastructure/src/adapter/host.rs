@@ -15,8 +15,7 @@ use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
-use blossom_protocol::elicitation::ElicitationResult;
-use blossom_protocol::envelope::{JsonRpcVersion, Request, Response};
+use blossom_protocol::envelope::{JsonRpcVersion, Request};
 use blossom_protocol::initialize::InitializeParameters;
 use blossom_protocol::message::{AdapterMessage, HostRequest};
 use serde::Deserialize;
@@ -27,6 +26,7 @@ use super::origins::Origins;
 use super::output::{AdapterOutput, OutputLine};
 use super::pace::Pace;
 use super::process::AdapterProcess;
+use super::reply::Reply;
 use super::search::SearchPath;
 use super::translation::translate;
 
@@ -232,12 +232,8 @@ fn forward_events(
         let remember =
             |wire_identifier, reply| lock(origins).remember(connection, wire_identifier, reply);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
-        let refuse = |wire_identifier| {
-            connection.send(&Response {
-                jsonrpc: JsonRpcVersion::Two,
-                id: wire_identifier,
-                result: ElicitationResult::Cancel,
-            })
+        let refuse = |wire_identifier, reply: Reply| {
+            reply.send(connection, wire_identifier, &Outcome::Cancelled);
         };
         match translate(adapter_identifier, message, remember, find, refuse, now()) {
             Ok(events) => sink(events),
