@@ -9,6 +9,8 @@ pub struct PluginPermission {
     pub granted: Vec<String>,
     #[uniffi(default = [])]
     pub sends: Vec<String>,
+    #[uniffi(default = [])]
+    pub granted_sends: Vec<String>,
 }
 
 impl PluginPermission {
@@ -22,6 +24,10 @@ impl PluginPermission {
                 granted: access.of(capability).iter().cloned().collect(),
                 sends: match capability {
                     Capability::Network => asks.sends.iter().cloned().collect(),
+                    Capability::Files => Vec::new(),
+                },
+                granted_sends: match capability {
+                    Capability::Network => access.sends.iter().cloned().collect(),
                     Capability::Files => Vec::new(),
                 },
             })

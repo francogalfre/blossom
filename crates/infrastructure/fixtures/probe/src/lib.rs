@@ -35,6 +35,8 @@ const REREAD_COUNT: usize = 20;
 const ENDPOINT: &str = "~/granted/endpoint.txt";
 const UNREACHABLE_ENDPOINT: &str = "http://127.0.0.1:9/";
 const GRANTED_HOST: &str = "127.0.0.1";
+const SENDING_HOST: &str = "api.example.com";
+const SENDING_ENDPOINT: &str = "https://api.example.com/graphql";
 const OTHER_NAME_OF_THE_HOST: &str = "localhost";
 const TRIED_FOLDERS: [&str; 6] = [
     "~/granted",
@@ -81,8 +83,8 @@ impl Plugin for Probe {
             },
             permissions: Permissions {
                 network: Some(NetworkPermission {
-                    hosts: vec![GRANTED_HOST.to_owned()],
-                    sends: vec![GRANTED_HOST.to_owned()],
+                    hosts: vec![GRANTED_HOST.to_owned(), SENDING_HOST.to_owned()],
+                    sends: vec![SENDING_HOST.to_owned()],
                 }),
                 files: Some(FilesPermission {
                     paths: vec!["~/granted".to_owned()],
@@ -174,9 +176,6 @@ fn answered_headers() -> Vec<Row> {
 }
 
 fn posted() -> Vec<Row> {
-    let endpoint = files::read_text(ENDPOINT)
-        .map(|endpoint| format!("{}graphql", endpoint.trim()))
-        .unwrap_or_else(|_| UNREACHABLE_ENDPOINT.to_owned());
     let typed = BTreeMap::from([("content-type".to_owned(), JSON.to_owned())]);
     let large = "x".repeat(LARGEST_POST + 1);
     [
@@ -184,10 +183,11 @@ fn posted() -> Vec<Row> {
         ("plain", BTreeMap::new(), "text/plain", QUERY),
         ("typed", typed, JSON, QUERY),
         ("large", BTreeMap::new(), JSON, large.as_str()),
+        ("broken", BTreeMap::new(), JSON, "{"),
     ]
     .into_iter()
     .map(|(title, headers, content_type, body)| {
-        let response = network::post(&endpoint, headers, content_type, body)
+        let response = network::post(SENDING_ENDPOINT, headers, content_type, body)
             .map(|response| format!("{} {}", response.status, response.body));
         row(title, response)
     })

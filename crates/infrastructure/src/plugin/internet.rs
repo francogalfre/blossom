@@ -9,10 +9,9 @@ use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 use ureq::{Agent, Error};
 
-use super::network::{MAXIMUM_BODY_SIZE, Network};
+use super::network::{CONTENT_TYPE, MAXIMUM_BODY_SIZE, Network};
 
 const USER_AGENT: &str = "blossom-plugin";
-const CONTENT_TYPE: &str = "content-type";
 
 pub(super) struct Internet;
 
