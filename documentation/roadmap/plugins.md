@@ -97,7 +97,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
-- Corrected after the second plugins were written by following it: `plugins/manifest` is its second example, for files, and it now says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
+- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
 ### Folders the user picks
 

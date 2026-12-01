@@ -189,7 +189,7 @@ Every text has a length it may not pass and must be plain, one line with somethi
 
 So never send text you read from a file or a server as it is. Either say it in your own words, as status does with the indicator of each page, or pass it through `blossom_plugin::text::line(text, length)`, which keeps printable ASCII, makes everything else a space, joins the spaces and cuts it to the length, as `plugins/todos` does with a file name and a line. Check what is left: a text made only of spaces becomes `None`.
 
-Cut text you checked yourself too: a name that passes the rules of npm may be 214 characters, past the 128 of a title. When a value joins your words and read text, give the read part the length that is left: `plugins/releases` cuts the name and the version to 20 characters so that `, 2026-11-30` still fits in the 32 of an indicator, instead of cutting the date away.
+Cut text you checked yourself too: a name that passes the rules of npm may be 214 characters, past the 128 of a title. Never cut a value that means something, such as a version or a date, into another that reads as true: leave it out instead. `plugins/releases` refuses a version past 32 characters, and when the name, the version and the date do not fit in the 32 of an indicator it leaves out the date, then the name.
 
 ## Permissions
 
@@ -229,7 +229,7 @@ fn found() -> Result<Project, &'static str> {
 
 `NotAllowed` is how the host answers a file that does not exist, so it means "try the next one". A link at a granted path or above it is followed wherever it leads, so a granted file that is itself a link is read where it leads: the grant is what the path leads to. A granted folder is stricter there, since a link inside it that leads out is refused, but it grants every file in it.
 
-A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise, and then for the least of each: `plugins/outdated` asks for one `package.json` and one host, and sends only the names of public packages, never the file.
+A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise, and then for the least of each: `plugins/outdated` asks for one `package.json` and one host, and sends only plain names with no scope, never the file; an unscoped name may still be private, and its README says so.
 
 ## Limits
 
@@ -237,11 +237,11 @@ A call has a time, an amount of work and a memory it may not pass, listed in "Lo
 
 - `plugins/todos` stops at 1 000 folders, 20 000 entries listed, 2 000 files and 8 MiB opened, and 12 levels, and adds `+` to its count when it stopped.
 - `plugins/usage` reads only the logs of one day, back from their end, at most 8 MiB.
-- `plugins/outdated` asks npm six names at most in one call and remembers the answers, so a project of many dependencies is compared over several looks.
+- `plugins/outdated` asks npm three names at most in one call and remembers the answers, so a project of many dependencies is compared over several looks.
 
 Requests run one after another and share the two seconds of their call, each with the time left less a quarter of a second. Each opens its own connection, about half a second on a usual network, so three fit in a call and six do not: `plugins/news` and `plugins/outdated` send three at most. A server that hangs costs the call its time and every request after it fails at once. Bound how many requests a call sends, and say what was left unread instead of failing.
 
-A plugin has no clock. When a service limits how often it may be asked, count the looks instead: peek asks an indicator at most once a minute, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
+A plugin has no clock. When a service limits how often it may be asked, count the looks instead: peek asks an indicator about once a minute, sooner only after a command or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
 
 Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
 
