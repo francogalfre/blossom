@@ -29,6 +29,11 @@ struct StepsView<Row: View>: View {
           list.scrollTo(index)
         }
       }
+      .onChange(of: stepsHeight) {
+        if let currentIndex {
+          list.scrollTo(currentIndex)
+        }
+      }
     }
   }
 }

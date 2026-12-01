@@ -11,7 +11,7 @@ struct ContextView: View {
           .foregroundStyle(ThemeColors.textSecondary)
           .lineLimit(1)
           .truncationMode(.middle)
-          .modifier(ChipOutline(border: ThemeColors.hairline))
+          .modifier(ChipBorder(border: ThemeColors.hairline))
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

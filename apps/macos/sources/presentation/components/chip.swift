@@ -9,7 +9,7 @@ struct ChipView: View {
     Text(label)
       .font(ThemeTypography.label)
       .foregroundStyle(color)
-      .modifier(ChipOutline(border: border))
+      .modifier(ChipBorder(border: border))
       .fixedSize()
   }
 }

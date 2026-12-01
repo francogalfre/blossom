@@ -122,7 +122,7 @@ struct DetailView: View {
       currentIndex: steps.firstIndex { $0.status == .working },
       limit: ThemeSizes.detailPlanLimit
     ) { index in
-      StepRowView(step: steps[index])
+      StepRowView(step: steps[index], isCounting: detail.row.badge == nil)
     }
   }
 
