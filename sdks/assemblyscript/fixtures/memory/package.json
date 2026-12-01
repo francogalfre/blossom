@@ -1,0 +1,14 @@
+{
+  "name": "@blossom/assemblyscript-memory",
+  "private": true,
+  "description": "Plugin that reads a large file forty times in one call. Only the parity tests load it.",
+  "scripts": {
+    "build": "blossom-assemblyscript"
+  },
+  "dependencies": {
+    "@blossom/assemblyscript": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/memory.wasm"
+  }
+}

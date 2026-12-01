@@ -254,6 +254,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-parity"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+]
+
+[[package]]
 name = "blossom-plugin"
 version = "0.1.0"
 dependencies = [

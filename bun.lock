@@ -187,6 +187,63 @@
       "name": "@blossom/adapter",
       "version": "0.1.0",
     },
+    "sdks/assemblyscript": {
+      "name": "@blossom/assemblyscript",
+      "bin": {
+        "blossom-assemblyscript": "tools/build.ts",
+      },
+      "dependencies": {
+        "@blossom/protocol": "workspace:*",
+        "assemblyscript": "^0.28.21",
+        "binaryen": "131.0.0-nightly.20260721",
+      },
+    },
+    "sdks/assemblyscript/examples/manifest": {
+      "name": "@blossom/assemblyscript-manifest",
+      "dependencies": {
+        "@blossom/assemblyscript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "sdks/assemblyscript/examples/status": {
+      "name": "@blossom/assemblyscript-status",
+      "dependencies": {
+        "@blossom/assemblyscript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "sdks/assemblyscript/fixtures/memory": {
+      "name": "@blossom/assemblyscript-memory",
+      "dependencies": {
+        "@blossom/assemblyscript": "workspace:*",
+      },
+    },
+    "sdks/assemblyscript/parity": {
+      "name": "@blossom/parity",
+      "dependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/assemblyscript-manifest": "workspace:*",
+        "@blossom/assemblyscript-memory": "workspace:*",
+        "@blossom/assemblyscript-status": "workspace:*",
+        "@blossom/manifest": "workspace:*",
+        "@blossom/status": "workspace:*",
+      },
+    },
+    "sdks/assemblyscript/template": {
+      "name": "@blossom/template-assemblyscript",
+      "dependencies": {
+        "@blossom/assemblyscript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "sdks/harness": {
       "name": "@blossom/harness",
       "dependencies": {
@@ -225,6 +282,14 @@
 
     "@blossom/application": ["@blossom/application@workspace:crates/application"],
 
+    "@blossom/assemblyscript": ["@blossom/assemblyscript@workspace:sdks/assemblyscript"],
+
+    "@blossom/assemblyscript-manifest": ["@blossom/assemblyscript-manifest@workspace:sdks/assemblyscript/examples/manifest"],
+
+    "@blossom/assemblyscript-memory": ["@blossom/assemblyscript-memory@workspace:sdks/assemblyscript/fixtures/memory"],
+
+    "@blossom/assemblyscript-status": ["@blossom/assemblyscript-status@workspace:sdks/assemblyscript/examples/status"],
+
     "@blossom/branch": ["@blossom/branch@workspace:plugins/branch"],
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
@@ -255,6 +320,8 @@
 
     "@blossom/outdated": ["@blossom/outdated@workspace:plugins/outdated"],
 
+    "@blossom/parity": ["@blossom/parity@workspace:sdks/assemblyscript/parity"],
+
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
@@ -268,6 +335,8 @@
     "@blossom/tally": ["@blossom/tally@workspace:plugins/tally"],
 
     "@blossom/template": ["@blossom/template@workspace:sdks/template"],
+
+    "@blossom/template-assemblyscript": ["@blossom/template-assemblyscript@workspace:sdks/assemblyscript/template"],
 
     "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
 
@@ -547,6 +616,10 @@
 
     "argue-cli": ["argue-cli@3.2.1", "", {}, "sha512-h8QG03KSAympQnbZe0k5h/mnQCCkoKO9rVQ0L+F99+NNTV4vm18Lq70WwIKE0aLN3mM1EUf42l960bl6Dd0jOw=="],
 
+    "assemblyscript": ["assemblyscript@0.28.21", "", { "dependencies": { "binaryen": "131.0.0-nightly.20260721", "long": "^5.2.4" }, "bin": { "asc": "bin/asc.js", "asinit": "bin/asinit.js" } }, "sha512-dlMfJ2Z0RQ+/DkQU4tR1uYulkp+sQkJt6IjjSTwdxs+XGkSfU8jmCihEP7z0Ckg3Wad9X9cmP2uSDeB62vnrnw=="],
+
+    "binaryen": ["binaryen@131.0.0-nightly.20260721", "", { "bin": { "wasm-as": "bin/wasm-as", "wasm2js": "bin/wasm2js", "wasm-dis": "bin/wasm-dis", "wasm-opt": "bin/wasm-opt", "wasm-merge": "bin/wasm-merge", "wasm-shell": "bin/wasm-shell", "wasm-reduce": "bin/wasm-reduce", "wasm-metadce": "bin/wasm-metadce", "wasm-ctor-eval": "bin/wasm-ctor-eval" } }, "sha512-AAQIkhfbYXh4FBObwBrlO+5L+6Rp6OOMOjh6AdT0M+GLNLyrwKWgtW+EzmizNgx9CWDfTJPfDtKoZi62QESbtg=="],
+
     "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
     "callsites": ["callsites@3.1.0", "", {}, "sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ=="],
@@ -634,6 +707,8 @@
     "lefthook-windows-x64": ["lefthook-windows-x64@2.2.4", "", { "os": "win32", "cpu": "x64" }, "sha512-WItmEGBXj4jJc0LqVwbqIuQUxETu8I3Bu76emeJBr0mX9lcGhXNiWnbjIRmY2HHBbK1iyj/ncCIClVBeiSAnNQ=="],
 
     "lines-and-columns": ["lines-and-columns@1.2.4", "", {}, "sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg=="],
+
+    "long": ["long@5.3.2", "", {}, "sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA=="],
 
     "oxc-parser": ["oxc-parser@0.160.0", "", { "dependencies": { "@oxc-project/types": "^0.160.0" }, "optionalDependencies": { "@oxc-parser/binding-android-arm-eabi": "0.160.0", "@oxc-parser/binding-android-arm64": "0.160.0", "@oxc-parser/binding-darwin-arm64": "0.160.0", "@oxc-parser/binding-darwin-x64": "0.160.0", "@oxc-parser/binding-freebsd-x64": "0.160.0", "@oxc-parser/binding-linux-arm-gnueabihf": "0.160.0", "@oxc-parser/binding-linux-arm-musleabihf": "0.160.0", "@oxc-parser/binding-linux-arm64-gnu": "0.160.0", "@oxc-parser/binding-linux-arm64-musl": "0.160.0", "@oxc-parser/binding-linux-ppc64-gnu": "0.160.0", "@oxc-parser/binding-linux-riscv64-gnu": "0.160.0", "@oxc-parser/binding-linux-riscv64-musl": "0.160.0", "@oxc-parser/binding-linux-s390x-gnu": "0.160.0", "@oxc-parser/binding-linux-x64-gnu": "0.160.0", "@oxc-parser/binding-linux-x64-musl": "0.160.0", "@oxc-parser/binding-openharmony-arm64": "0.160.0", "@oxc-parser/binding-win32-arm64-msvc": "0.160.0", "@oxc-parser/binding-win32-ia32-msvc": "0.160.0", "@oxc-parser/binding-win32-x64-msvc": "0.160.0" } }, "sha512-IIc9PydmdnTcH1hucWCHfTUbAuHWPDEs8+WlmW7td3jJnaYrbzvPQgcc99FEJc0gURrVU8EskpAr2VMyJ8VbzA=="],
 

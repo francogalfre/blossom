@@ -1,0 +1,18 @@
+{
+  "name": "@blossom/assemblyscript-manifest",
+  "private": true,
+  "description": "Blossom plugin: the kind, the name and the version of the project the user chose, in AssemblyScript.",
+  "scripts": {
+    "build": "blossom-assemblyscript",
+    "test": "blossom-assemblyscript && cargo run --quiet --package blossom-harness --bin conform -- @blossom/assemblyscript-manifest"
+  },
+  "dependencies": {
+    "@blossom/assemblyscript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/manifest.wasm"
+  }
+}
