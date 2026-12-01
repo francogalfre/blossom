@@ -14,7 +14,7 @@ const TIME_TO_ANSWER: Duration = Duration::from_millis(250);
 const MAXIMUM_ANSWER_HEADERS: usize = 16;
 const MAXIMUM_ANSWER_HEADER_NAME_LENGTH: usize = 64;
 const MAXIMUM_ANSWER_HEADER_VALUE_LENGTH: usize = 256;
-const WITHHELD_ANSWER_HEADER: &str = "set-cookie";
+const WITHHELD_ANSWER_HEADERS: [&str; 2] = ["set-cookie", "set-cookie2"];
 const FORBIDDEN_HEADERS: [&str; 12] = [
     "host",
     "connection",
@@ -57,9 +57,15 @@ pub(super) fn get(
     if response.body.len() as u64 > MAXIMUM_BODY_SIZE {
         return Err(Refusal::TooLarge);
     }
-    response.headers.retain(|name, value| {
-        request.answer_headers.contains(name) && is_plain_header_value(value)
-    });
+    response.headers = response
+        .headers
+        .into_iter()
+        .filter_map(|(name, value)| {
+            let name = name.to_ascii_lowercase();
+            let is_kept = request.answer_headers.contains(&name) && is_plain_header_value(&value);
+            is_kept.then_some((name, value))
+        })
+        .collect();
     Ok(response)
 }
 
@@ -97,7 +103,7 @@ fn is_answer_header_name(name: &str) -> bool {
         && name
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        && name != WITHHELD_ANSWER_HEADER
+        && !WITHHELD_ANSWER_HEADERS.contains(&name)
 }
 
 fn is_plain_header_value(value: &str) -> bool {

@@ -561,6 +561,29 @@ fn a_folder_is_listed_only_inside_what_was_granted_and_within_its_count() {
 }
 
 #[test]
+fn a_recorded_answer_keeps_only_the_plain_headers_named_whatever_their_case() {
+    let recorded = Recorded::default();
+    let hosts = scope(["example.com"]);
+    let mut asking = request("https://example.com/headers");
+    asking.answer_headers = vec!["x-ratelimit-remaining".to_owned(), "x-long".to_owned()];
+
+    let answered = network::get(&asking, &hosts, None, &recorded).unwrap();
+
+    assert_eq!(
+        answered.headers,
+        BTreeMap::from([("x-ratelimit-remaining".to_owned(), "42".to_owned())])
+    );
+    for withheld in ["set-cookie", "set-cookie2"] {
+        asking.answer_headers = vec![withheld.to_owned()];
+        assert_eq!(
+            network::get(&asking, &hosts, None, &recorded),
+            Err(Refusal::NotAllowed),
+            "{withheld}"
+        );
+    }
+}
+
+#[test]
 fn a_network_given_to_the_host_is_asked_only_what_was_granted_and_within_its_size() {
     let recorded = Recorded::default();
     let hosts = scope(["example.com"]);
@@ -636,10 +659,20 @@ impl Network for Recorded {
         } else {
             "small".to_owned()
         };
+        let headers = if request.url.ends_with("/headers") {
+            BTreeMap::from([
+                ("X-RateLimit-Remaining".to_owned(), "42".to_owned()),
+                ("x-long".to_owned(), "a".repeat(257)),
+                ("x-unasked".to_owned(), "hello".to_owned()),
+                ("Set-Cookie".to_owned(), "session=secret".to_owned()),
+            ])
+        } else {
+            BTreeMap::new()
+        };
         Ok(NetworkResponse {
             status: 200,
             body,
-            headers: BTreeMap::new(),
+            headers,
         })
     }
 }

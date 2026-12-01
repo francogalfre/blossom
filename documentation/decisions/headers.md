@@ -9,7 +9,7 @@ An answer of `fetch`, in [permissions.md](permissions.md), was a status and a bo
 ## Decision
 
 - **The plugin names them.** A request may carry `answerHeaders`, the names of the headers it wants, 16 at most, each of lowercase letters, digits and hyphens and 64 characters at most. The answer carries in `headers` those of them the server sent, and no other. A request that names none is answered as before.
-- **Never `set-cookie`.** Asking for it, for more than 16 names or for a name of another form is `not_allowed`, so the author learns the mistake instead of reading nothing.
+- **Never `set-cookie`**, nor the older `set-cookie2`. Asking for either, for more than 16 names or for a name of another form is `not_allowed`, so the author learns the mistake instead of reading nothing.
 - **A value is plain or left out.** One line of visible ASCII and spaces, 256 characters at most; any other value is left out, never cut. Of a header sent several times the first value is kept.
 - **The checks are the host's**, after the same checks of the address and the grant as before, so they hold for the internet and for the recorded network of the harness alike.
 - **An older Blossom ignores the key** and answers without `headers`, which the SDK reads as empty, so the contract keeps its version.

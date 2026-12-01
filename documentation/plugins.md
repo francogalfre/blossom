@@ -200,7 +200,7 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 | Network | `hosts`, the exact names of the hosts | `network::get(url, headers)`, `network::get_answering(url, headers, names)` |
 | Files | `paths` under the home folder, written `~/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
-What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body, nothing more: a plugin does not see the headers, so it cannot read how many requests a service has left, and a redirect is a status of its own, never followed.
+What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body; `network::get_answering` adds the headers it names, see Limits; a redirect is a status of its own, never followed.
 
 A plugin cannot choose a folder. One that should look at a folder the user picks asks for a fixed path, and the user puts a link there, as `plugins/branch` and `plugins/todos` do with `~/.config/blossom/branch` and `~/.config/blossom/todos`; the host follows the link and keeps the plugin inside where it leads.
 
