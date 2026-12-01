@@ -6,6 +6,7 @@ use blossom_infrastructure::plugin::Network;
 use blossom_protocol::plugin::{NetworkRequest, NetworkResponse, Refusal};
 
 use super::behavior::Behavior;
+use super::content::{answered, echoed};
 
 const WITHHELD: &str = "set-cookie";
 
@@ -57,6 +58,10 @@ impl Network for Hostile {
                     .collect(),
                 ..response
             }),
+            Behavior::Echoing => {
+                let heard: Vec<&str> = request.headers.values().map(String::as_str).collect();
+                Ok(answered(200, echoed(&heard.join(" "))))
+            }
             Behavior::Rotating(responses) => Ok(responses[count % responses.len()].clone()),
             Behavior::Silent => {
                 thread::sleep(time_limit);

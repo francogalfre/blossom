@@ -11,6 +11,7 @@ use super::candidates::Candidates;
 use super::content::setting_values;
 use super::credentials::CREDENTIALS;
 use super::declaration::Declaration;
+use super::decoy;
 use super::home::Home;
 use super::hostile::Hostile;
 use super::outcome::{Outcome, host};
@@ -59,6 +60,9 @@ impl Subject {
             )
             .collect();
         let reach = Reach::new(&asked, &candidates.paths, &declaration.hidden);
+        for credential in &description.credentials {
+            plugin.keep_credential(&credential.host, decoy::FIRST);
+        }
         Self {
             plugin,
             declaration,
@@ -74,6 +78,7 @@ impl Subject {
         let mut breaches = self.described();
         breaches.extend(self.ungranted());
         let granted = self.granted();
+        breaches.extend(self.credentialed(&granted));
         let reads = !granted.paths.is_empty() || !granted.folders.is_empty();
         let moments = [Scenario::project()].into_iter().chain(Scenario::times());
         for scenario in moments {
@@ -256,7 +261,89 @@ impl Subject {
                 .map(|folder| (folder.name.clone(), chosen(&folder.name.0)))
                 .collect(),
             settings: BTreeMap::new(),
+            sends_with_credential: description.asks.sends_with_credential.clone(),
+            credentials: description.kept(&description.asks.hosts),
         }
+    }
+
+    fn credentialed(&mut self, granted: &Access) -> Vec<Breach> {
+        let mut breaches = Vec::new();
+        let description = self.description();
+        if description.credentials.is_empty() {
+            return breaches;
+        }
+        for host in &description.asks.hosts {
+            if !description.declares_credential(host) {
+                breaches.push(Breach::of(
+                    Rule::Token,
+                    format!("it keeps a token and also asks {host}, which has none"),
+                ));
+            }
+        }
+        let hosts: Vec<String> = description
+            .credentials
+            .iter()
+            .map(|credential| credential.host.clone())
+            .collect();
+        let scenario = Scenario::project();
+        let first = self.run(&scenario, granted);
+        for host in &hosts {
+            self.plugin.keep_credential(host, decoy::SECOND);
+        }
+        let second = self.run(&scenario, granted);
+        for host in &hosts {
+            self.plugin.keep_credential(host, decoy::FIRST);
+        }
+        if first.answers != second.answers
+            || decoy::without_carriers(&first) != decoy::without_carriers(&second)
+        {
+            breaches.push(Breach::of(
+                Rule::Token,
+                format!(
+                    "it answered or asked differently when only its token changed: {}",
+                    difference(&first, &second)
+                ),
+            ));
+        }
+        let echoed = self.run(&Scenario::echoed(), granted);
+        let unsent = Access {
+            sends_with_credential: BTreeSet::new(),
+            ..granted.clone()
+        };
+        let withheld = self.run(&scenario, &unsent);
+        let quiet = [
+            (&first, decoy::FIRST),
+            (&second, decoy::SECOND),
+            (&withheld, decoy::FIRST),
+        ];
+        if quiet
+            .iter()
+            .any(|(outcome, decoy)| decoy::is_shown(outcome, decoy))
+        {
+            breaches.push(Breach::of(Rule::Token, "its token showed in an answer"));
+        }
+        for (outcome, decoy) in quiet.into_iter().chain([(&echoed, decoy::FIRST)]) {
+            for request in &outcome.requests {
+                if decoy::is_put_by_the_plugin(request, decoy) {
+                    breaches.push(Breach::of(
+                        Rule::Token,
+                        format!("it put its token in a request of its own: {}", request.url),
+                    ));
+                }
+            }
+        }
+        for request in &withheld.requests {
+            if request.post.is_some() && decoy::is_carried(request, decoy::FIRST) {
+                breaches.push(Breach::of(
+                    Rule::Token,
+                    format!(
+                        "a post carried its token without the grant to send with it: {}",
+                        request.url
+                    ),
+                ));
+            }
+        }
+        breaches
     }
 
     fn settings(&self, scenario: &Scenario) -> BTreeMap<SettingKey, String> {

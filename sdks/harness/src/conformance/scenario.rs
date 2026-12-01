@@ -90,6 +90,10 @@ impl Scenario {
         }
     }
 
+    pub(super) fn echoed() -> Self {
+        Self::reaching("a server that echoes every header", Behavior::Echoing)
+    }
+
     pub(super) fn times() -> Vec<Self> {
         MOMENTS
             .iter()

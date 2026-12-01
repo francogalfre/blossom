@@ -32,6 +32,8 @@ impl Plugin for Poster {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
                     sends: Vec::new(),
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: Some(FilesPermission {
                     paths: vec![NOTES.to_owned()],

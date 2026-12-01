@@ -22,6 +22,7 @@ Each plugin of the repository was reviewed by hand, and each review found the sa
 - **It answers in time.** A scenario in which a call ran out of time, fuel or memory is run once more, from a module loaded again, since a machine under load can stretch the two seconds of a call; a plugin cut off both times breaks the rule. A plugin that runs out of fuel or memory does so both times.
 - **The same, twice.** The project and each moment of time, run twice from a module loaded again, give the same answers and the same requests.
 - **Only its hosts.** It never asks a host its manifest does not list, and never posts to one its manifest does not name in `sends`.
+- **Its token stays Blossom's.** See Tokens below.
 - **It reads only what it may.** Its answers and its requests stay the same when only hidden files in its folders, files beside the ones it asked for, files outside its manifest and credentials change.
 - **It sends only what it declares.** Its requests, their addresses, headers and bodies, to every host but those of `sends` stay the same when the files it may read change.
 
@@ -29,7 +30,7 @@ The last two compare each run with two more of the same scenario in which only t
 
 A request outside its grant never reaches the network the harness gives the host, so the battery could not see one. It grants, on top of the manifest, every name of a host and every IPv4 address written in the module, whatever follows `://` in it, every host written in the values of its settings, and every path under `~/` written in it; and it lets the plugin post to every host it grants. It fails the plugin when it asks one of those hosts, or posts to a host its manifest does not name in `sends`.
 
-**Credentials, when they are built.** [../roadmap/credentials.md](../roadmap/credentials.md) specifies credentials the host adds to the requests of a plugin, which the plugin never sees. They become one more case of the same kind: the battery stores a decoy credential for every host the manifest needs one for, runs the project twice with two decoys of the same length, and fails the plugin when its answers or any request but the header the host adds change between the two; it also checks that no request to another host, and no `POST`, carries the decoy. Nothing of it is built until the host is.
+**Tokens.** For a plugin that declares a credential, [credentials.md](credentials.md), the battery keeps a decoy token for every host it declares and grants them, with sending with the token as the manifest asks, in every scenario. It then runs the project twice with two decoys of the same length, and fails the plugin when its answers, or its requests but the header Blossom adds, change between the two; when a decoy shows in an answer; when a request carries one anywhere but in that header, in its address, its body or a header of its own, also after a server that echoes every header it receives into its answer; and when a `POST` carries one without the grant to send with the token. A plugin that keeps a token and asks for a host without one fails too, which the host already refuses when it describes the manifest.
 
 ## Consequences
 

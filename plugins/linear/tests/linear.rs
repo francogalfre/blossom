@@ -13,6 +13,11 @@ const TOKEN: &str = "lin_api_0123456789abcdefTEST";
 const QUERY: &str = "query { viewer { assignedIssues(first: 50, filter: { state: { type: { nin: [\"completed\", \"canceled\"] } } }) { nodes { identifier title } pageInfo { hasNextPage } } } }";
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_reads_one_host_sends_to_it_and_keeps_a_token_for_it_that_needs_its_own_grant_to_post() {
     let (_home, linear, _network) = loaded(200, include_str!("../fixtures/assigned.json"));
     let description = linear.description();
