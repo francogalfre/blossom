@@ -17,7 +17,8 @@ A plugin could not be configured: `plugins/releases` watched three repositories 
 ## Consequences
 
 - `plugins/releases` reads the repositories of its setting, three at most.
-- A setting is not a secret: it is stored in the configuration file in plain text and shown in the pane. Credentials are a separate decision.
+- A setting is not a secret: it is stored in the configuration file in plain text and shown in the pane. Credentials are a separate decision. A plugin with the network can send what the user types to its hosts, and the pane says so under its settings, as it does for files.
+- A change loads the module again, so the plugin forgets what it remembered: `plugins/releases` reads GitHub again after one. Keeping the module and changing the values in place would spare that, and is left for when a plugin needs it.
 - A value the user types reaches the plugin as typed within the rule, and the plugin must still pass whatever it shows through `text::line`, since the host refuses an answer that is not plain.
 - Rejected: settings that change the manifest, such as a host typed by the user, which would turn a value into a grant.
 - Rejected: a choice kind now, which no plugin needs yet.

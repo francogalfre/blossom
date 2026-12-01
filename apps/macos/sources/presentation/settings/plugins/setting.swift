@@ -39,23 +39,29 @@ struct PluginSettingView: View {
       }
       .focused($isTyping)
       .onSubmit {
-        model.changeSetting(setting, of: plugin, to: text)
+        send()
       }
       .onChange(of: isTyping) { _, isTyping in
-        if !isTyping, text != (setting.value ?? "") {
-          model.changeSetting(setting, of: plugin, to: text)
+        if !isTyping {
+          if isRefused {
+            text = setting.value ?? ""
+          } else {
+            send()
+          }
         }
       }
       .accessibilityLabel(Text("\(setting.title) of \(name)"))
-      .accessibilityHint(Text("Empty to use \(setting.defaultValue)"))
+      .accessibilityHint(Text(verbatim: setting.help ?? ""))
+      .accessibilityElement(children: .combine)
       if let help = setting.help {
         Text(verbatim: help)
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeWindowColors.textTertiary)
           .fixedSize(horizontal: false, vertical: true)
+          .accessibilityHidden(true)
       }
       if isRefused {
-        Text("Not saved: one line of 256 characters at most, with no hidden characters.")
+        Text(Self.notSaved)
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeWindowColors.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -64,8 +70,25 @@ struct PluginSettingView: View {
     .onAppear {
       text = setting.value ?? ""
     }
+    .onDisappear {
+      send()
+    }
     .onChange(of: setting.value) { _, value in
       text = value ?? ""
+    }
+    .onChange(of: isRefused) { _, isRefused in
+      if isRefused {
+        AccessibilityNotification.Announcement(String(localized: Self.notSaved)).post()
+      }
+    }
+  }
+
+  private static let notSaved: LocalizedStringResource =
+    "Not saved: one line of 256 characters at most, with no hidden characters."
+
+  private func send() {
+    if text != (setting.value ?? "") {
+      model.changeSetting(setting, of: plugin, to: text)
     }
   }
 

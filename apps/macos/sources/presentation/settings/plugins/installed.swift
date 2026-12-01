@@ -66,6 +66,13 @@ struct PluginRowView: View {
       ForEach(plugin.settings, id: \.key) { setting in
         PluginSettingView(model: model, plugin: plugin, name: name, setting: setting)
       }
+      if !plugin.settings.isEmpty, plugin.permissions.contains(where: { $0.capability == .network })
+      {
+        Text("\(name) can send what you type here to these hosts.")
+          .font(ThemeTypography.caption)
+          .foregroundStyle(ThemeWindowColors.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       if canSendWhatItReads {
         Text("With both, \(name) can send what it reads to these hosts.")
           .font(ThemeTypography.caption)
