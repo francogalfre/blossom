@@ -471,6 +471,7 @@ fn slowed<Url: AsRef<str>, Body: AsRef<str>>(
             NetworkResponse {
                 status: *status,
                 body: body.as_ref().to_owned(),
+                headers: Default::default(),
             },
         )
     }));

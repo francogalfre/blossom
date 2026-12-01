@@ -1,15 +1,17 @@
 #![cfg(target_family = "wasm")]
 #![deny(unused, dead_code)]
 
+mod budget;
 mod outcome;
 mod release;
 mod tool;
 
 use blossom_plugin::{
     Block, Button, CONTRACT_VERSION, Command, Contributions, Indicator, MAXIMUM_INDICATOR_LENGTH,
-    NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Row,
+    NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Row, clock,
 };
 
+use budget::Budget;
 use outcome::Outcome;
 use tool::{HOST, TOOLS};
 
@@ -22,6 +24,7 @@ const ASKS_BEFORE_READING_AGAIN: u32 = 30;
 struct Releases {
     reading: Option<Vec<Outcome>>,
     asks_since_reading: u32,
+    budget: Option<Budget>,
 }
 
 impl Plugin for Releases {
@@ -114,12 +117,24 @@ impl Releases {
         for tool in &TOOLS {
             let outcome = match outcomes.last() {
                 Some(last) if last.stops_the_reading() => last.clone(),
-                _ => Outcome::of(tool),
+                _ if self.is_out_of_requests() => Outcome::RateLimited,
+                _ => {
+                    let (outcome, budget) = Outcome::of(tool);
+                    self.budget = budget.or(self.budget);
+                    outcome
+                }
             };
             outcomes.push(outcome);
         }
         self.asks_since_reading = 0;
         self.reading.insert(outcomes)
+    }
+
+    fn is_out_of_requests(&self) -> bool {
+        let Some(budget) = self.budget else {
+            return false;
+        };
+        clock::now().is_ok_and(|now| budget.is_spent_at(now.seconds))
     }
 }
 

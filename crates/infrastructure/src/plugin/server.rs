@@ -77,6 +77,15 @@ fn answer(mut stream: TcpStream, seen: &Mutex<Vec<String>>, address: SocketAddr)
             "HTTP/1.1 200 OK\r\nContent-Length: {LARGE_BODY_SIZE}\r\nConnection: close\r\n\r\n{}",
             "x".repeat(LARGE_BODY_SIZE)
         ),
+        Some("/headers") => {
+            let body = "headers";
+            let foreign = String::from_utf8_lossy(&[0xc3, 0xa9]);
+            format!(
+                "HTTP/1.1 200 OK\r\nX-RateLimit-Remaining: 42\r\nSet-Cookie: session=secret\r\nX-Long: {}\r\nX-Foreign: caf{foreign}\r\nX-Twice: first\r\nX-Twice: second\r\nX-Unasked: hello\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                "a".repeat(257),
+                body.len()
+            )
+        }
         Some("/silent") => {
             thread::sleep(SILENCE);
             return;

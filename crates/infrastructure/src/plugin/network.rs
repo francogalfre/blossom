@@ -11,6 +11,10 @@ const PLAIN_SCHEME: &str = "http";
 const SECURE_PORT: u16 = 443;
 const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
 const TIME_TO_ANSWER: Duration = Duration::from_millis(250);
+const MAXIMUM_ANSWER_HEADERS: usize = 16;
+const MAXIMUM_ANSWER_HEADER_NAME_LENGTH: usize = 64;
+const MAXIMUM_ANSWER_HEADER_VALUE_LENGTH: usize = 256;
+const WITHHELD_ANSWER_HEADER: &str = "set-cookie";
 const FORBIDDEN_HEADERS: [&str; 12] = [
     "host",
     "connection",
@@ -49,10 +53,13 @@ pub(super) fn get(
     if time_limit.is_zero() {
         return Err(Refusal::Failed);
     }
-    let response = network.get(request, is_local, time_limit)?;
+    let mut response = network.get(request, is_local, time_limit)?;
     if response.body.len() as u64 > MAXIMUM_BODY_SIZE {
         return Err(Refusal::TooLarge);
     }
+    response.headers.retain(|name, value| {
+        request.answer_headers.contains(name) && is_plain_header_value(value)
+    });
     Ok(response)
 }
 
@@ -71,9 +78,31 @@ fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<bool, R
             .any(|forbidden| name.eq_ignore_ascii_case(forbidden))
     });
 
+    let asks_for_plain_headers = request.answer_headers.len() <= MAXIMUM_ANSWER_HEADERS
+        && request
+            .answer_headers
+            .iter()
+            .all(|name| is_answer_header_name(name));
+
     let is_allowed = hosts.contains(&host)
         && (is_secure || is_plain_and_local)
         && names_itself
-        && keeps_its_host;
+        && keeps_its_host
+        && asks_for_plain_headers;
     is_allowed.then_some(is_local).ok_or(Refusal::NotAllowed)
+}
+
+fn is_answer_header_name(name: &str) -> bool {
+    (1..=MAXIMUM_ANSWER_HEADER_NAME_LENGTH).contains(&name.len())
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        && name != WITHHELD_ANSWER_HEADER
+}
+
+fn is_plain_header_value(value: &str) -> bool {
+    value.len() <= MAXIMUM_ANSWER_HEADER_VALUE_LENGTH
+        && value
+            .bytes()
+            .all(|byte| byte == b' ' || byte.is_ascii_graphic())
 }

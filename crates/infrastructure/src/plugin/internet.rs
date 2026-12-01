@@ -52,9 +52,18 @@ impl Network for Internet {
             .limit(MAXIMUM_BODY_SIZE)
             .read_to_string()
             .map_err(refusal)?;
+        let headers = request
+            .answer_headers
+            .iter()
+            .filter_map(|name| {
+                let value = response.headers().get(name)?.to_str().ok()?;
+                Some((name.clone(), value.to_owned()))
+            })
+            .collect();
         Ok(NetworkResponse {
             status: response.status().as_u16(),
             body,
+            headers,
         })
     }
 }

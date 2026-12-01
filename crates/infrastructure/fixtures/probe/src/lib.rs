@@ -15,6 +15,14 @@ const FETCH: &str = "fetch";
 const PANIC: &str = "panic";
 const REREAD: &str = "reread";
 const NOW: &str = "now";
+const HEADERS: &str = "headers";
+const ASKED_HEADERS: [&str; 5] = [
+    "x-ratelimit-remaining",
+    "x-long",
+    "x-foreign",
+    "x-twice",
+    "x-missing",
+];
 const BULKY: &str = "~/granted/bulky.txt";
 const REREAD_COUNT: usize = 20;
 const ENDPOINT: &str = "~/granted/endpoint.txt";
@@ -53,7 +61,7 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, LIST, FETCH, PANIC, REREAD, NOW]
+                commands: [READ, LIST, FETCH, PANIC, REREAD, NOW, HEADERS]
                     .into_iter()
                     .map(|identifier| Command {
                         command_identifier: identifier.to_owned(),
@@ -95,6 +103,7 @@ impl Plugin for Probe {
             PANIC => panic!("the probe was asked to panic"),
             REREAD => vec![row(BULKY, reread())],
             NOW => vec![row(NOW, told())],
+            HEADERS => answered_headers(),
             _ => Vec::new(),
         };
         Some(Panel {
@@ -103,6 +112,33 @@ impl Plugin for Probe {
             blocks: vec![Block::Rows { rows }],
         })
     }
+}
+
+fn answered_headers() -> Vec<Row> {
+    let endpoint = files::read_text(ENDPOINT)
+        .map(|endpoint| format!("{}headers", endpoint.trim()))
+        .unwrap_or_else(|_| UNREACHABLE_ENDPOINT.to_owned());
+    let seventeen: Vec<String> = (0..17).map(|index| format!("x-{index}")).collect();
+    let seventeen: Vec<&str> = seventeen.iter().map(String::as_str).collect();
+    [
+        ("asked", ASKED_HEADERS.as_slice()),
+        ("cookie", ["set-cookie"].as_slice()),
+        ("capital", ["X-Ratelimit-Remaining"].as_slice()),
+        ("seventeen", seventeen.as_slice()),
+    ]
+    .into_iter()
+    .map(|(title, names)| {
+        let response = network::get_answering(&endpoint, BTreeMap::new(), names).map(|response| {
+            response
+                .headers
+                .into_iter()
+                .map(|(name, value)| format!("{name}={value}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        });
+        row(title, response)
+    })
+    .collect()
 }
 
 fn told() -> Result<String, Refusal> {

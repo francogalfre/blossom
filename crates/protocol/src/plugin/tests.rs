@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
 use super::*;
@@ -190,6 +192,7 @@ fn the_host_answers_a_function_or_refuses_it_with_a_reason() {
         HostReply::Answered(NetworkResponse {
             status: 200,
             body: "sunny".to_owned(),
+            headers: BTreeMap::new(),
         })
     );
     assert_eq!(
@@ -203,6 +206,38 @@ fn the_host_answers_a_function_or_refuses_it_with_a_reason() {
             .len(),
         0
     );
+}
+
+#[test]
+fn a_request_names_the_headers_it_wants_back_and_an_older_answer_has_none() {
+    let request = NetworkRequest {
+        url: "https://api.github.com/".to_owned(),
+        headers: BTreeMap::new(),
+        answer_headers: vec!["x-ratelimit-remaining".to_owned()],
+    };
+    let wire = json!({
+        "url": "https://api.github.com/",
+        "headers": {},
+        "answerHeaders": ["x-ratelimit-remaining"]
+    });
+
+    assert_eq!(serde_json::to_value(&request).unwrap(), wire);
+    assert_eq!(
+        serde_json::from_value::<NetworkRequest>(json!({ "url": "https://api.github.com/" }))
+            .unwrap()
+            .answer_headers,
+        Vec::<String>::new()
+    );
+    let answered: NetworkResponse = serde_json::from_value(json!({
+        "status": 200,
+        "body": "",
+        "headers": { "x-ratelimit-remaining": "59" }
+    }))
+    .unwrap();
+    assert_eq!(answered.headers["x-ratelimit-remaining"], "59");
+    let older: NetworkResponse =
+        serde_json::from_value(json!({ "status": 200, "body": "" })).unwrap();
+    assert!(older.headers.is_empty());
 }
 
 #[test]

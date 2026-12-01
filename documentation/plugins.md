@@ -197,7 +197,7 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 
 | Capability | The manifest asks with | The SDK calls |
 |---|---|---|
-| Network | `hosts`, the exact names of the hosts | `network::get(url, headers)` |
+| Network | `hosts`, the exact names of the hosts | `network::get(url, headers)`, `network::get_answering(url, headers, names)` |
 | Files | `paths` under the home folder, written `~/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
 What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body, nothing more: a plugin does not see the headers, so it cannot read how many requests a service has left, and a redirect is a status of its own, never followed.
@@ -243,7 +243,7 @@ A call has a time, an amount of work and a memory it may not pass, listed in "Lo
 
 Requests run one after another and share the two seconds of their call, each with the time left less a quarter of a second. Each opens its own connection, about half a second on a usual network, so three fit in a call and six do not: `plugins/news` and `plugins/outdated` send three at most. A server that hangs costs the call its time and every request after it fails at once. Bound how many requests a call sends, and say what was left unread instead of failing.
 
-When a service limits how often it may be asked, count the looks, or keep the time of the last request with `clock::now`: peek asks an indicator about once a minute, sooner only after a command, a grant or a revocation, or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
+When a service limits how often it may be asked, count the looks, or keep the time of the last request with `clock::now`: peek asks an indicator about once a minute, sooner only after a command, a grant or a revocation, or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry. When the service says in a header how many requests are left, ask for it with `network::get_answering(url, headers, &["x-ratelimit-remaining", "x-ratelimit-reset"])`: the answer carries in `headers` those of the names the server sent, plain, and nothing else. `plugins/releases` sends nothing more while GitHub said none is left and `clock::now` is before the reset.
 
 Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
 
@@ -283,7 +283,7 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 ```
 
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
-- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
+- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size, and keeps of the `headers` of a recorded response only those the request named, as it does with a real one; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
 - `Access` is the scope the test grants: `Access::default()` grants nothing.
 - `ask` answers with the types the core reads, not those of the SDK: a block is `Block::Rows(rows)`, `Block::Chips(labels)`, `Block::Code(text)` or `Block::Buttons(buttons)`, and a command is `Question::Command(CommandIdentifier(…))`.
 - `network.asked()` lists, in order, every address the plugin asked for that passed the checks of the host: assert on it to show what a plugin sends, and that it sends nothing without its grant.

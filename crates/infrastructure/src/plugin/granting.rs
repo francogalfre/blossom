@@ -180,6 +180,27 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
 }
 
 #[test]
+fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
+    let server = Server::start();
+    let probing = Probing::start("headers", &server);
+    let access = Access {
+        hosts: scope([LOCAL_HOST]),
+        paths: scope(["~/granted"]),
+    };
+
+    let answered = probing.run("headers", &access);
+
+    assert_eq!(
+        answered["asked"],
+        "ok: x-ratelimit-remaining=42 x-twice=first"
+    );
+    assert_eq!(answered["cookie"], "refused: NotAllowed");
+    assert_eq!(answered["capital"], "refused: NotAllowed");
+    assert_eq!(answered["seventeen"], "refused: NotAllowed");
+    assert_eq!(server.requests(), ["GET /headers HTTP/1.1"]);
+}
+
+#[test]
 fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_memory() {
     let server = Server::start();
     let probing = Probing::start("reread", &server);
@@ -554,6 +575,7 @@ fn a_network_given_to_the_host_is_asked_only_what_was_granted_and_within_its_siz
         Ok(NetworkResponse {
             status: 200,
             body: "small".to_owned(),
+            headers: BTreeMap::new(),
         })
     );
     assert_eq!(
@@ -614,7 +636,11 @@ impl Network for Recorded {
         } else {
             "small".to_owned()
         };
-        Ok(NetworkResponse { status: 200, body })
+        Ok(NetworkResponse {
+            status: 200,
+            body,
+            headers: BTreeMap::new(),
+        })
     }
 }
 
@@ -709,6 +735,7 @@ fn request(url: &str) -> NetworkRequest {
     NetworkRequest {
         url: url.to_owned(),
         headers: BTreeMap::new(),
+        answer_headers: Vec::new(),
     }
 }
 

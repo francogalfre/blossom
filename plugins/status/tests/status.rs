@@ -172,6 +172,7 @@ fn loaded(pages: &[(&str, u16, &str)]) -> (TemporaryFolder, LoadedPlugin, Arc<Re
             NetworkResponse {
                 status: *status,
                 body: (*body).to_owned(),
+                headers: Default::default(),
             },
         )
     })));

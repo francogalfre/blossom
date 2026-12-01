@@ -270,6 +270,7 @@ fn slowed(
             NetworkResponse {
                 status: *status,
                 body: (*body).to_owned(),
+                headers: Default::default(),
             },
         )
     }));

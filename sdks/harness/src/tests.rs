@@ -40,11 +40,13 @@ fn a_waiting_network_answers_after_its_wait_or_fails_when_the_request_has_less_t
     let page = NetworkResponse {
         status: 200,
         body: "page".to_owned(),
+        headers: Default::default(),
     };
     let network = Recorded::new([(PAGE.to_owned(), page.clone())]).waiting(WAIT);
     let request = NetworkRequest {
         url: PAGE.to_owned(),
         headers: Default::default(),
+        answer_headers: Vec::new(),
     };
 
     let started = Instant::now();
