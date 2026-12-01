@@ -10,6 +10,9 @@ export enum JsonKind {
 const MINUS: i32 = 0x2d;
 const ZERO: i32 = 0x30;
 const NINE: i32 = 0x39;
+const HIGHEST_NATURAL = "18446744073709551615";
+const HIGHEST_WHOLE = "9223372036854775807";
+const LOWEST_WHOLE_DIGITS = "9223372036854775808";
 
 export class JsonValue {
   kind: JsonKind = JsonKind.Null;
@@ -51,6 +54,21 @@ export class JsonValue {
   }
 
   isWhole(): boolean {
+    if (!this.hasOnlyDigits()) {
+      return false;
+    }
+    const isNegative = this.text.charCodeAt(0) == MINUS;
+    const digits = isNegative ? this.text.substring(1) : this.text;
+    return fitsIn(digits, isNegative ? LOWEST_WHOLE_DIGITS : HIGHEST_WHOLE);
+  }
+
+  isNatural(): boolean {
+    return (
+      this.hasOnlyDigits() && this.text.charCodeAt(0) != MINUS && fitsIn(this.text, HIGHEST_NATURAL)
+    );
+  }
+
+  private hasOnlyDigits(): boolean {
     if (this.kind != JsonKind.Number || this.text.length == 0) {
       return false;
     }
@@ -64,10 +82,6 @@ export class JsonValue {
     return true;
   }
 
-  isNatural(): boolean {
-    return this.isWhole() && this.text.charCodeAt(0) != MINUS;
-  }
-
   natural(): u64 {
     return U64.parseInt(this.text, 10);
   }
@@ -75,4 +89,8 @@ export class JsonValue {
   whole(): i64 {
     return I64.parseInt(this.text, 10);
   }
+}
+
+function fitsIn(digits: string, highest: string): boolean {
+  return digits.length < highest.length || (digits.length == highest.length && digits <= highest);
 }

@@ -1,4 +1,4 @@
-import { JsonKind, Refusal, network, parse } from "@blossom/assemblyscript";
+import { JsonKind, Refusal, StageStatus, network, parse } from "@blossom/assemblyscript";
 
 import { Service } from "./service";
 
@@ -68,6 +68,16 @@ export function labelOf(health: Health): string {
     default:
       return "Not checked";
   }
+}
+
+export function statusOf(health: Health): string | null {
+  if (health == Health.Operational) {
+    return StageStatus.completed;
+  }
+  if (hasAnIncident(health)) {
+    return StageStatus.failed;
+  }
+  return null;
 }
 
 export function hasAnIncident(health: Health): boolean {

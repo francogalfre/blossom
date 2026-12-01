@@ -517,7 +517,7 @@ register(new Status());
 
 A plugin extends `Plugin`, registers one value with `register`, and exports the four functions of the SDK by name; only `describe` is required, as in Rust. `contractVersion` starts at the version of the contract. The value lives as long as the module, the same as in Rust. `sdks/assemblyscript/examples/status` and `sdks/assemblyscript/examples/manifest` are the two plugins of this guide, written again; read them next to their Rust.
 
-The types are generated from the JSON Schema of the contract by `bun run generate`, so they cannot fall behind it. They are classes with a default for every field, written field by field; a field the schema allows to be missing is `null` or empty, and is left out of the JSON as the Rust types leave it. A kind of block is a static function: `Block.rows(rows)`, `Block.chips(chips)`, `Block.code(text)`, `Block.buttons(buttons)`; a logo is `Logo.catalog(name)` or `Logo.path(path)`. Each limit of a text or a list is a static field, such as `Indicator.maximumValueLength`. An enumeration of the contract is a set of string constants: a token is declared with a `CredentialPermission` whose `kind` is one of `CredentialKind.bearer`, `CredentialKind.token`, `CredentialKind.authorization` and `CredentialKind.apiKey`.
+The types are generated from the JSON Schema of the contract by `bun run generate`, so they cannot fall behind it. They are classes with a default for every field, written field by field; a field the schema allows to be missing is `null` or empty, and is left out of the JSON as the Rust types leave it. A kind of block is a static function: `Block.rows(rows)`, `Block.chips(chips)`, `Block.code(text)`, `Block.buttons(buttons)`, `Block.meters(meters)` and `Block.links(links)`; a logo is `Logo.catalog(name)` or `Logo.path(path)`. Each limit of a text or a list is a static field, such as `Indicator.maximumValueLength`. An enumeration of the contract is a set of string constants: a token is declared with a `CredentialPermission` whose `kind` is one of `CredentialKind.bearer`, `CredentialKind.token`, `CredentialKind.authorization` and `CredentialKind.apiKey`, and the state of a row is one of `StageStatus.pending`, `StageStatus.inProgress`, `StageStatus.completed`, `StageStatus.failed` and `StageStatus.skipped`, or `null`. These came out of `bun run generate` when the contract gained them, with no change to the SDK but naming them among its exports.
 
 | In Rust | In AssemblyScript |
 |---|---|
@@ -540,7 +540,7 @@ if (response === null) {
 }
 ```
 
-`parse` reads JSON as `serde_json` does, nesting 127 deep at most, with two differences a plugin may meet: a key written twice in one object reads as its last value, where a struct of serde refuses it, and an object is read only from `{…}`, where serde also reads a struct from an array of its fields. Text is UTF-16 inside AssemblyScript and UTF-8 on the way to the host; the SDK writes a lone surrogate as U+FFFD.
+`parse` reads JSON as `serde_json` does, nesting 127 deep at most; `natural()` and `whole()` are for a value `isNatural()` or `isWhole()` says fits in 64 bits, which a fraction, an exponent or a number past the bounds does not. It has two differences a plugin may meet: a key written twice in one object reads as its last value, where a struct of serde refuses it, and an object is read only from `{…}`, where serde also reads a struct from an array of its fields. Text is UTF-16 inside AssemblyScript and UTF-8 on the way to the host; the SDK writes a lone surrogate as U+FFFD.
 
 ### Testing it
 

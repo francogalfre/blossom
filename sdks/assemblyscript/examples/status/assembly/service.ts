@@ -12,6 +12,10 @@ export class Service {
   address(): string {
     return "https://" + this.host + STATUS_PATH;
   }
+
+  page(): string {
+    return "https://" + this.host;
+  }
 }
 
 export const SERVICES: Service[] = [

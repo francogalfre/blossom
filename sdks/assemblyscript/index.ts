@@ -11,16 +11,20 @@ export {
   FolderEntry,
   FolderPermission,
   Indicator,
+  Link,
   Logo,
+  Meter,
   Moment,
   NetworkPermission,
   NetworkResponse,
   Panel,
   Permissions,
   PluginManifest,
+  Progress,
   Refusal,
   Row,
   Setting,
+  StageStatus,
 } from "./generated/contract";
 export { clock } from "./assembly/clock";
 export { command, describe, indicator, panel, register } from "./assembly/exports";

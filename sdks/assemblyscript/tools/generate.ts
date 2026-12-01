@@ -290,9 +290,15 @@ function reading(shape: Shape, source: string, target: string): string[] {
       ];
     case "number": {
       const isNatural = shape.type.startsWith("u");
+      const read = `${source}.${isNatural ? "natural" : "whole"}()`;
       return [
         `if (!${source}.${isNatural ? "isNatural" : "isWhole"}()) return null;`,
-        `const ${target} = <${shape.type}>${source}.${isNatural ? "natural" : "whole"}();`,
+        ...(shape.type === "u64"
+          ? []
+          : [
+              `if (${read} < <${isNatural ? "u64" : "i64"}>${shape.type}.MIN_VALUE || ${read} > <${isNatural ? "u64" : "i64"}>${shape.type}.MAX_VALUE) return null;`,
+            ]),
+        `const ${target} = <${shape.type}>${read};`,
       ];
     }
     case "boolean":
