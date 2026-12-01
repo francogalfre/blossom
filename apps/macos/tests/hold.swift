@@ -28,6 +28,22 @@ struct KeyboardHoldTests {
     #expect(!hold.isHeld)
   }
 
+  @Test func theHoldKeepsTheKeysOnlyForTheFirstSubjectTheBarOpens() {
+    var hold = KeyboardHold()
+    hold.regionChanged(canTakeKeys: true, takesTheKeyboard: true, hasOpenedWithoutAClick: false)
+    hold.subjectShown(nil)
+
+    hold.regionChanged(canTakeKeys: true, takesTheKeyboard: false, hasOpenedWithoutAClick: false)
+    hold.subjectShown("first")
+
+    #expect(hold.isHeld(for: "first"))
+
+    hold.subjectShown("second")
+
+    #expect(hold.isHeld)
+    #expect(!hold.isHeld(for: "second"))
+  }
+
   @Test func aPanelThatOpensByItselfEndsTheHold() {
     var hold = KeyboardHold()
     hold.regionChanged(canTakeKeys: true, takesTheKeyboard: true, hasOpenedWithoutAClick: false)
