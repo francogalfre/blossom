@@ -8,7 +8,6 @@ struct StageRowView: View {
   var body: some View {
     HStack(spacing: ThemeSpacing.rowItem) {
       icon
-        .frame(width: ThemeSizes.statusIcon, height: ThemeSizes.statusIcon)
       Text(verbatim: stage.name)
         .font(ThemeTypography.body)
         .foregroundStyle(isCurrent ? ThemeColors.text : ThemeColors.textSecondary)
@@ -34,6 +33,7 @@ struct StageRowView: View {
       Circle()
         .fill(ThemeColors.textTertiary)
         .frame(width: ThemeSizes.stepDot, height: ThemeSizes.stepDot)
+        .frame(width: ThemeSizes.statusIcon, height: ThemeSizes.statusIcon)
         .accessibilityHidden(true)
     }
   }

@@ -169,11 +169,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             session_identifier,
             branch,
         } => {
-            if let Some(session) = state
-                .sessions
-                .iter_mut()
-                .find(|session| session.identifier == session_identifier)
-            {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
                 session.branch = Some(branch);
             }
         }

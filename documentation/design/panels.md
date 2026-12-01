@@ -64,7 +64,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 
 Footer: "Opened from a row in peek", then `←` back and `⌫` dismiss.
 
-Steps, context and output need data the protocol does not carry yet. Build the header first.
+Steps, context and output need data the protocol does not carry yet. Build the header first. The steps of a run are built from its stages, without their time.
 
 For a pipeline, the steps are its stages, each with its time; a stage that has not started shows a small tertiary dot and "waiting". The footer offers `↩` to open the run in the browser.
 

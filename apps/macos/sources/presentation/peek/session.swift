@@ -89,7 +89,7 @@ struct SessionRowView: View {
     switch row.badge {
     case nil:
       Group {
-        if isRun, let stage = row.stage {
+        if let stage = row.stage {
           Text("\(stage.name) · \(Int(stage.position)) of \(Int(stage.count))")
             .accessibilityLabel(Text(verbatim: stage.name))
         } else if let progress = row.progress {
