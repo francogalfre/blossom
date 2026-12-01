@@ -176,7 +176,7 @@ The settings window takes the keyboard, because the user opened it. Closing it g
 
 ## First launch
 
-There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to turn on, and the shortcut, which the user learns by pressing it. Sound and haptics are not asked; they keep their defaults. Opening at login is off until the user accepts it at first launch or turns it on in settings, see [../decisions/login.md](../decisions/login.md).
+There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to turn on, and the shortcut, which the user learns by pressing it. Built as [../decisions/introduction.md](../decisions/introduction.md) says: the first time Blossom starts without a configuration, and never again; the steps are what it is, which agents there are, and opening at login, and the step about the shortcut waits for the command bar. It takes no key until a hover or a click, return continues, `esc` closes it for good at any step, and a request is shown over it. Sound and haptics are not asked; they keep their defaults. Opening at login is off until the user accepts it at first launch or turns it on in settings, see [../decisions/login.md](../decisions/login.md).
 
 ## Screens
 

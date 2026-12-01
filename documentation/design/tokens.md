@@ -187,6 +187,10 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing where it is one straight line and an unintended shape elsewhere. The app does not judge what an adapter sends; the tile keeps its color and its name |
 | A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge, 3.5 of its 12 points | The design centers the mark and overlaps the tiles; it does not say which wins |
 | Peek, list at its tallest | 320 | Past it the list scrolls. The design draws a short list |
+| First launch, list of agents at its tallest | 160 | Past it the list scrolls, so the panel stays inside the canvas |
+| First launch, caption | "Step 1 of 3" | The design names the panels "Welcome, 1 of 3", which truncates beside a notch of 190 |
+| First launch, mark to text | 8; the mark at the top of the text | The design gives the mark and the title, not how they sit |
+| First launch, what it says | "Your coding agents show up next to the notch."; "When one of them needs you, a panel opens here."; "Blossom never takes the keyboard by itself."; "Your agents"; "Open Blossom at login?" | The design asks for three short sentences and gives none |
 | Peek, rows of one group apart, and the lines of a two-line row | 2 | The design gives 8 between groups |
 | Peek, group header | aligned with its rows, 8 from the edge of the list; tile to name and name to count 8 | |
 | Status icon, stroke of the working ring | 2, like the check and the cross | The design gives the track and the arc, not their thickness |

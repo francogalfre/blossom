@@ -50,7 +50,7 @@ This was measured on macOS 26 only.
 
 **The app runs and nothing shows.** Check, in order:
 
-1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.
+1. No adapters. The first time Blossom starts without a configuration it introduces itself and writes one with the default preferences; from then on, without adapters in it, the notch correctly looks like hardware. Use `bun run dev`, or add an agent in the Agents pane of settings.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`, and its command may be in a folder Blossom does not search; see below.
 

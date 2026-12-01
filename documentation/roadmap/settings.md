@@ -68,6 +68,10 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 
 ### First launch
 
+Built, in three steps: welcome, agents and opening at login. How it works is in [../decisions/introduction.md](../decisions/introduction.md). The core starts it when there is no configuration and writes the first one at once, so it never runs twice. Left from the specification below: the keyboard step, which waits for the global shortcut of [command.md](command.md), and an agents step that lists the adapters Blossom knows how to launch and whether each agent is installed; today it lists the adapters that are configured and opens the settings window to add one.
+
+The core has reducer tests, a test goes through the real core with a login item whose registrar is injected, and the three steps were rendered off screen. The first step was also seen in the running app. Nobody has moved through it with a pointer or a key: the script is in its pull request.
+
 - Layers: application, presentation.
 - With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
 - Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
@@ -87,6 +91,6 @@ Answers the owner gave to open questions of this phase. What was decided for him
 
 | Question | Decision | State |
 |---|---|---|
-| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, except the offer of first launch |
+| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, with the offer in the last step of first launch |
 | `⌘Q` | [../decisions/quit.md](../decisions/quit.md) | Built in the main menu. The context menu of phase 6 will offer it too |
 | The system's shortcuts while a shortcut is recorded | They are turned off only while the global shortcut is being recorded, and always turned back on, unless the only way to do it needs a permission of the system that raises a dialog. | Not built: [../decisions/recording.md](../decisions/recording.md) |

@@ -19,6 +19,14 @@ The mock announces two agents, the first under the `jenkins` logo of the catalog
 BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
+To see the first launch, build and then start the app with a configuration that does not exist yet, in a folder you can throw away. Blossom writes the file when it starts, so the second run with the same path shows nothing:
+
+```sh
+BLOSSOM_CONFIGURATION="$(mktemp -d)/configuration.json" apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+Its last step offers "Open Blossom at login". Taking it is real in a Debug build too, see [troubleshooting.md](troubleshooting.md).
+
 To run the app with the Claude Code adapter instead of the mock, build and then, from the repository root:
 
 ```sh
