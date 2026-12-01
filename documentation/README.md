@@ -30,6 +30,7 @@ Read the rest when the task touches it.
 | [decisions/README.md](decisions/README.md) | Why is it built this way, and what was rejected? |
 | [roadmap/README.md](roadmap/README.md) | What is done, what is next, and what is undecided? |
 | [roadmap/morning.md](roadmap/morning.md) | What is left that only the owner can do or check, and how? |
+| [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |

@@ -36,7 +36,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 8. Pipelines | Show CI/CD runs and stages | built: the stages are in the core and in peek, detail, toast and live, the mock has a pipeline and GitHub Actions has an adapter; the time of each stage is specified and waits for an open question; not tried by hand | [pipelines.md](pipelines.md) |
 | 9. Plugins | Indicators, commands and panels from WASM plugins | built: the contract, the SDK, a sample plugin, finding, adding and removing plugins, asking them and their permissions, the Plugins pane of settings, the plugin panel, the strip of indicators in peek and the group of a plugin in the command bar; not tried with a real pointer or keyboard | [plugins.md](plugins.md) |
 | 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | ready; updates after phase 5 | [distribution.md](distribution.md) |
-| 11. Windows and Linux | Native apps on the same core | later | none yet |
+| 11. Windows and Linux | Native apps on the same core | later: studied, not specified | [platforms.md](platforms.md), a study |
 | 12. Logos | Agents and plugins show their own logo | built; nine logos of the approved list are held back until the owner decides, and the checks by hand are left | [logos.md](logos.md) |
 | 13. Second real adapter | Connect Codex | built from its source and documentation; never run against a real Codex | [codex.md](codex.md) |
 | 14. Third real adapter | Connect Gemini CLI | built from its source and documentation; never run against a real Gemini CLI | [gemini.md](gemini.md) |
