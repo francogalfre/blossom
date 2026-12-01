@@ -10,6 +10,8 @@ use blossom_application::plugin::{
     self, Capability, CommandIdentifier, FolderName, PluginIdentifier, SettingKey,
 };
 use blossom_application::{intent, signal};
+use blossom_domain::address::WebAddress;
+use blossom_domain::session::{self, Progress};
 
 use super::capability::PluginCapability;
 use super::failure::PluginFailure;
@@ -25,6 +27,7 @@ use crate::mode::{Mode, Panel};
 use crate::observer::StateObserver;
 use crate::signal::Signal;
 use crate::snapshot::Snapshot;
+use crate::stage::StageStatus;
 
 const PATIENCE: Duration = Duration::from_secs(60);
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
@@ -139,6 +142,52 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
             intent::Intent::ManagePlugin(expected)
         );
     }
+}
+
+#[test]
+fn a_row_carries_its_state_a_meter_its_fraction_and_a_link_its_address() {
+    let rows = PluginBlock::from(plugin::Block::Rows(vec![plugin::Row {
+        title: "Build".to_owned(),
+        subtitle: None,
+        value: Some("42s".to_owned()),
+        status: Some(session::StageStatus::Failed),
+    }]));
+    let meters = PluginBlock::from(plugin::Block::Meters(vec![
+        plugin::Meter {
+            label: "Requests".to_owned(),
+            value: Some("3 of 4".to_owned()),
+            progress: Progress::new(3, 4),
+        },
+        plugin::Meter {
+            label: "Copying".to_owned(),
+            value: None,
+            progress: None,
+        },
+    ]));
+    let links = PluginBlock::from(plugin::Block::Links(vec![plugin::Link {
+        label: "Open the run".to_owned(),
+        address: WebAddress::parse("https://example.com/runs/1").unwrap(),
+    }]));
+
+    let PluginBlock::Rows { rows } = rows else {
+        panic!("rows did not stay rows");
+    };
+    assert!(matches!(rows[0].status, Some(StageStatus::Failed)));
+    let PluginBlock::Meters { meters } = meters else {
+        panic!("meters did not stay meters");
+    };
+    assert_eq!(
+        meters
+            .iter()
+            .map(|meter| (meter.label.as_str(), meter.fraction))
+            .collect::<Vec<_>>(),
+        [("Requests", Some(0.75)), ("Copying", None)]
+    );
+    let PluginBlock::Links { links } = links else {
+        panic!("links did not stay links");
+    };
+    assert_eq!(links[0].address, "https://example.com/runs/1");
+    assert_eq!(links[0].label, "Open the run");
 }
 
 #[test]

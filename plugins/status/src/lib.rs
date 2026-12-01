@@ -6,8 +6,8 @@ mod page;
 mod service;
 
 use blossom_plugin::{
-    Block, Button, CONTRACT_VERSION, Command, Contributions, Indicator, NetworkPermission, Panel,
-    Permissions, Plugin, PluginManifest, Row,
+    Block, Button, CONTRACT_VERSION, Command, Contributions, Indicator, Link, NetworkPermission,
+    Panel, Permissions, Plugin, PluginManifest, Row,
 };
 
 use health::Health;
@@ -73,10 +73,11 @@ impl Plugin for Status {
             self.check();
         }
         let healths = self.checked.as_deref().unwrap_or_default();
-        let subtitle = if healths.contains(&Health::NotChecked) {
-            "Turn on its network in Settings to check"
-        } else {
+        let is_checked = !healths.contains(&Health::NotChecked);
+        let subtitle = if is_checked {
             "From the public status pages"
+        } else {
+            "Turn on its network in Settings to check"
         };
         let rows = SERVICES
             .iter()
@@ -85,20 +86,31 @@ impl Plugin for Status {
                 title: service.name.to_owned(),
                 subtitle: Some(service.host.to_owned()),
                 value: Some(health.label().to_owned()),
+                status: health.status(),
             })
             .collect();
+        let mut blocks = vec![Block::Rows { rows }];
+        if is_checked {
+            blocks.push(Block::Links {
+                links: SERVICES
+                    .iter()
+                    .map(|service| Link {
+                        label: format!("The status page of {}", service.name),
+                        url: service.page(),
+                    })
+                    .collect(),
+            });
+        }
+        blocks.push(Block::Buttons {
+            buttons: vec![Button {
+                label: REFRESH_TITLE.to_owned(),
+                command_identifier: REFRESH.to_owned(),
+            }],
+        });
         Some(Panel {
             title: NAME.to_owned(),
             subtitle: Some(subtitle.to_owned()),
-            blocks: vec![
-                Block::Rows { rows },
-                Block::Buttons {
-                    buttons: vec![Button {
-                        label: REFRESH_TITLE.to_owned(),
-                        command_identifier: REFRESH.to_owned(),
-                    }],
-                },
-            ],
+            blocks,
         })
     }
 }

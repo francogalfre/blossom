@@ -1,6 +1,7 @@
 use super::behavior::Behavior;
 use super::content::{
-    self, MEBIBYTE, answered, binary_text, deep_json, full_json, hostile_json, plain,
+    self, MEBIBYTE, answered, binary_text, deep_json, full_json, hostile_json, json_at_limits,
+    plain,
 };
 use super::layout::Layout;
 use super::variation::Variation;
@@ -127,6 +128,7 @@ impl Scenario {
             Self::reading("files of 1 MiB", Layout::Full),
             Self::reading("files past 2 MiB", Layout::Oversized),
             Self::reading("names and text that hide or reorder", Layout::Strange),
+            Self::reading("numbers at and past their limits", Layout::AtLimits),
             Self::reading("a folder of 4 100 entries", Layout::Crowded),
             Self::reading("thousands of folders, a hundred deep", Layout::Sprawling),
             Self::reading("links that lead out of the folder", Layout::Escaping),
@@ -167,6 +169,10 @@ impl Scenario {
             Self::reaching(
                 "answers that hide or reorder",
                 Behavior::Answering(answered(200, hostile_json())),
+            ),
+            Self::reaching(
+                "answers whose numbers are at and past their limits",
+                Behavior::Answering(answered(200, json_at_limits())),
             ),
             Self::reaching(
                 "binary answers",

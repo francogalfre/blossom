@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use blossom_harness::{
-    Access, Answer, Block, Indicator, LoadedPlugin, Question, Recorded, TemporaryFolder,
+    Access, Answer, Block, Indicator, LoadedPlugin, Question, Recorded, Row, StageStatus,
+    TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-template";
@@ -28,5 +29,13 @@ fn it_asks_for_nothing_and_says_it_is_ready() {
     let Ok(Answer::Panel(panel)) = loaded.ask(Question::Panel, &Access::default()) else {
         panic!("the panel was not answered");
     };
-    assert_eq!(panel.blocks, [Block::Chips(vec!["Ready".to_owned()])]);
+    assert_eq!(
+        panel.blocks,
+        [Block::Rows(vec![Row {
+            title: "Ready".to_owned(),
+            subtitle: None,
+            value: None,
+            status: Some(StageStatus::Completed),
+        }])]
+    );
 }

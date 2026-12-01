@@ -89,6 +89,7 @@ impl Plugin for Linear {
                             title: title.clone(),
                             subtitle: None,
                             value: Some(identifier.clone()),
+                            status: None,
                         })
                         .collect(),
                 },

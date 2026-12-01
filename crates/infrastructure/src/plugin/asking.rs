@@ -358,6 +358,7 @@ fn tally_panel(count: &str, marks: &str) -> Panel {
                 title: "Count".to_owned(),
                 subtitle: None,
                 value: Some(count.to_owned()),
+                status: None,
             }]),
             Block::Chips(vec!["Kept in memory".to_owned()]),
             Block::Code(marks.to_owned()),
