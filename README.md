@@ -6,14 +6,14 @@ Blossom shows which agents are running, tells you when one needs you, and stays 
 
 ## What it does today
 
-Blossom is built from source and has no release yet. Most of what is below was built while the owner was away and waits, verified locally, in the `integration` branch and its pull requests; nothing of it has run in CI, and much of it has not been tried by hand. [documentation/roadmap/README.md](documentation/roadmap/README.md) says what is done, what was not tried, and what is left.
+Blossom is built from source and has no release yet. Much of what is below has not been tried by hand. [documentation/roadmap/README.md](documentation/roadmap/README.md) says what is done, what was not tried by hand, and what is left.
 
 - **The notch.** Tiles of the running agents next to the notch, or next to a virtual notch Blossom draws on a screen without one, with a badge for the most urgent state. A toast when a session is done, fails or needs you, with an optional sound and trackpad tap. Peek lists the sessions under the pointer, detail shows one session, live shows the one working session on both sides of the notch, and a context menu sits on the ear. It hides behind a full screen app and, if you ask, until something needs you.
 - **Requests.** A permission request or a question of an agent opens its panel without taking the keyboard, and you answer it with a click, or with a key once the pointer armed the panel: an option of a question answers to `1` to `4`.
 - **Command bar.** A global shortcut, `⌥ Space` by default, opens a search over requests, sessions, the commands of plugins and Blossom's own actions.
 - **Settings.** General, Shortcuts, Agents, Plugins and About panes. Adapters and plugins are added, turned on and off and removed there.
 - **First launch.** Three steps in the notch: welcome, agents and opening at login.
-- **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; and GitHub Actions, through your own `gh`. The Codex and Gemini CLI adapters were built from source and documentation and never run against the real tools.
+- **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; and GitHub Actions, through your own `gh`. The Codex and Gemini CLI adapters were built from source and documentation and have not been run against the real tools.
 - **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and four plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project and the tokens Claude Code used on its latest day.
 
 ## Requirements
@@ -88,4 +88,4 @@ Everything is in [documentation/](documentation/README.md): vision, architecture
 
 ## Trademarks
 
-Blossom ships the logos of other products to identify their sessions. Each one is a trademark of its owner and implies no endorsement. The notice and the source of every logo are in [documentation/trademarks.md](documentation/trademarks.md).
+Blossom ships the logos of other products to identify their sessions. Each one is a trademark of its holder and implies no endorsement. The notice and the source of every logo are in [documentation/trademarks.md](documentation/trademarks.md).

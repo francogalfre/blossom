@@ -1,6 +1,6 @@
 # Design
 
-The visual specification of Blossom. The owner approved it; build from it. Rules that never change are in [../product/design.md](../product/design.md), and behavior is in [../product/notch.md](../product/notch.md).
+The visual specification of Blossom. The maintainer approved it; build from it. Rules that never change are in [../product/design.md](../product/design.md), and behavior is in [../product/notch.md](../product/notch.md).
 
 Every number and color here is a theme token. None of them appears as a literal in a view.
 
@@ -25,4 +25,4 @@ Every number and color here is a theme token. None of them appears as a literal 
 
 ## What is not designed
 
-Pipelines and plugins have no product specification, so they have no design. Do not invent one. The question was specified and drawn while the owner was away, in the frame of the request panel; see [panels.md](panels.md).
+Pipelines and plugins have no product specification, so they have no design. Do not invent one. The question is specified and drawn in the frame of the request panel; see [panels.md](panels.md).

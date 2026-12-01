@@ -4,7 +4,7 @@
 
 ## Context
 
-[contributions.md](contributions.md) says what a plugin may contribute: an indicator, commands and a panel, described with the parts Blossom already has. It does not say how a plugin describes them, which parts those are, or how the contract changes later. The owner delegated these choices; each one is the most conservative option and they are listed for him in [../roadmap/README.md](../roadmap/README.md).
+[contributions.md](contributions.md) says what a plugin may contribute: an indicator, commands and a panel, described with the parts Blossom already has. It does not say how a plugin describes them, which parts those are, or how the contract changes later. Each choice below is the most conservative option. They are provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Decision
 
@@ -30,7 +30,7 @@ A plugin exports up to four functions with fixed names, `describe`, `indicator`,
 - Text that is too long or not plain costs the plugin its manifest, or later its answer. The author sees the reason; the user sees a plugin that did not load.
 - Rejected: exports named by the manifest, which adds a level of indirection that nothing needs.
 - Rejected: one `call` export with a discriminator, which wraps every question and every answer in a second envelope.
-- Rejected: an object in place of `true` for each contribution, ready for options nobody has asked for.
+- Rejected: an object in place of `true` for each contribution, ready for options that do not exist.
 - Rejected: an identifier in the manifest, which a second plugin could copy to take the settings of the first.
 - Rejected: reading unknown blocks as empty, which would draw a panel its author never saw.
 - Rejected: cutting long text to fit, which shows the user something the plugin did not say.
