@@ -17,6 +17,7 @@ public final class SettingsModel {
   private(set) var wasShortcutTaken = false
   private(set) var plugins: [Plugin] = []
   private(set) var pluginRejection: PluginRejection?
+  private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
   private let revealConfiguration: () -> Void
@@ -47,6 +48,13 @@ public final class SettingsModel {
   }
 
   public func show(_ plugins: [Plugin], rejection: PluginRejection?) {
+    switchedPermissions = switchedPermissions.filter { key, isOn in
+      plugins.contains { plugin in
+        plugin.permissions.contains { permission in
+          Self.key(of: permission, of: plugin) == key && permission.granted.isEmpty == isOn
+        }
+      }
+    }
     if plugins != self.plugins {
       self.plugins = plugins
     }
@@ -145,7 +153,12 @@ public final class SettingsModel {
     manage(.remove(pluginIdentifier: plugin.identifier))
   }
 
+  func isGranted(_ permission: PluginPermission, of plugin: Plugin) -> Bool {
+    switchedPermissions[Self.key(of: permission, of: plugin)] ?? !permission.granted.isEmpty
+  }
+
   func switchPermission(_ permission: PluginPermission, of plugin: Plugin, isOn: Bool) {
+    switchedPermissions[Self.key(of: permission, of: plugin)] = isOn
     manage(
       isOn
         ? .grant(pluginIdentifier: plugin.identifier, capability: permission.capability)
@@ -155,5 +168,9 @@ public final class SettingsModel {
 
   private func manage(_ intent: PluginIntent) {
     send(.managePlugin(intent: intent))
+  }
+
+  private static func key(of permission: PluginPermission, of plugin: Plugin) -> String {
+    "\(plugin.identifier) \(permission.capability)"
   }
 }

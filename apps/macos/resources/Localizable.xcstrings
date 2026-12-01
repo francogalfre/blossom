@@ -43,7 +43,7 @@
     "%@ failed" : {
       "extractionState" : "manual"
     },
-    "%@ for %@: %@" : {
+    "%@ for %@" : {
       "extractionState" : "manual"
     },
     "%@ is also waiting" : {

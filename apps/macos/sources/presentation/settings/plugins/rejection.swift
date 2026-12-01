@@ -12,7 +12,6 @@ struct PluginRejectionView: View {
         .lineLimit(1)
         .truncationMode(.middle)
       PluginFailureView(failure: rejection.failure)
-        .padding(.top, ThemeSpacing.adapterLine)
     }
     .padding(ThemeSpacing.rowEdge)
   }

@@ -31,17 +31,18 @@ struct PluginPermissionView: View {
       .accessibilityElement(children: .combine)
       Spacer(minLength: 0)
       SwitchView(
-        label: Text("\(capability) for \(name): \(permission.asked.joined(separator: ", "))"),
+        label: Text("\(capability) for \(name)"),
         isOn: Binding(
           get: { isGranted },
           set: { model.switchPermission(permission, of: plugin, isOn: $0) }
         )
       )
+      .accessibilityHint(Text(verbatim: permission.asked.joined(separator: "\n")))
     }
   }
 
   private var isGranted: Bool {
-    !permission.granted.isEmpty
+    model.isGranted(permission, of: plugin)
   }
 
   private var title: Text {
