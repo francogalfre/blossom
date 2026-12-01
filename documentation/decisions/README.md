@@ -19,6 +19,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
+| [services.md](services.md) | A CI/CD service is announced in the list of agents. |
 | [centered.md](centered.md) | Every shape that grows from the notch is centered on it. |
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |

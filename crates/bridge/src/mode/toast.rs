@@ -8,6 +8,7 @@ pub struct Toast {
     pub identifier: u64,
     pub agent: Tile,
     pub badge: Badge,
+    pub stage: Option<String>,
 }
 
 impl From<mode::ShownToast> for Toast {
@@ -16,6 +17,7 @@ impl From<mode::ShownToast> for Toast {
             identifier: toast.identifier.0,
             agent: toast.agent.into(),
             badge: toast.kind.into(),
+            stage: toast.stage,
         }
     }
 }

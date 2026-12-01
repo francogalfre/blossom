@@ -1,0 +1,297 @@
+use blossom_domain::address::WebAddress;
+use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+use blossom_domain::priority::Priority;
+use blossom_domain::request::{
+    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    RequestIdentifier, RequestKind,
+};
+use blossom_domain::session::{Session, SessionIdentifier, SessionStatus, Stage, StageStatus};
+
+use crate::event::Event;
+use crate::intent::Intent;
+use crate::mode::{CurrentStage, LiveSession, Mode, Panel, ShownToast};
+use crate::reducer::reduce;
+use crate::state::{Ear, NotchState, ToastIdentifier, ToastKind};
+
+const STAGE_NAMES: [&str; 4] = ["build", "test", "package", "deploy"];
+
+#[test]
+fn a_run_advances_through_its_stages() {
+    let queued = apply([
+        started("run", "pipeline"),
+        stages("run", [StageStatus::Pending; 4]),
+    ]);
+    assert_eq!(Mode::from(&queued), live(Some(current("build", 1))));
+    assert_eq!(Ear::from(&queued).tiles, [service()]);
+    assert_eq!(Ear::from(&queued).priority, Priority::Routine);
+
+    let testing = after(
+        queued,
+        [stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Working,
+                StageStatus::Pending,
+                StageStatus::Pending,
+            ],
+        )],
+    );
+    assert_eq!(Mode::from(&testing), live(Some(current("test", 2))));
+    assert_eq!(testing.cue, None);
+    assert!(testing.toasts.is_empty());
+}
+
+#[test]
+fn a_run_that_finishes_is_done_like_an_agent() {
+    let finished = apply([
+        started("run", "pipeline"),
+        stages("run", [StageStatus::Completed; 4]),
+        updated("run", SessionStatus::Completed),
+    ]);
+
+    assert_eq!(Ear::from(&finished).priority, Priority::Done);
+    assert_eq!(Mode::from(&finished), toast(ToastKind::Done, None));
+
+    let dismissed = after(
+        finished,
+        [Event::IntentReceived(Intent::DismissFinishedSessions)],
+    );
+    assert!(dismissed.sessions.is_empty());
+}
+
+#[test]
+fn a_run_that_fails_at_a_stage_names_it() {
+    let failed = apply([
+        started("run", "pipeline"),
+        stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Failed,
+                StageStatus::Skipped,
+            ],
+        ),
+        updated("run", SessionStatus::Failed),
+    ]);
+
+    assert_eq!(Ear::from(&failed).priority, Priority::Failed);
+    assert_eq!(
+        Mode::from(&failed),
+        toast(ToastKind::Failed, Some("package"))
+    );
+}
+
+#[test]
+fn a_stage_that_failed_is_not_named_while_the_run_is_done() {
+    let done = apply([
+        started("run", "pipeline"),
+        stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Failed,
+                StageStatus::Completed,
+                StageStatus::Completed,
+            ],
+        ),
+        updated("run", SessionStatus::Completed),
+    ]);
+
+    assert_eq!(Mode::from(&done), toast(ToastKind::Done, None));
+}
+
+#[test]
+fn the_detail_of_a_run_lists_its_stages_and_its_page() {
+    let listed = [
+        StageStatus::Completed,
+        StageStatus::Working,
+        StageStatus::Pending,
+        StageStatus::Pending,
+    ];
+    let page = WebAddress::parse("https://github.com/galfrevn/blossom/actions/runs/1");
+    let detailed = apply([
+        Event::SessionStarted(Session {
+            address: page.clone(),
+            ..session("run", "pipeline")
+        }),
+        stages("run", listed),
+        Event::IntentReceived(Intent::RestPointer),
+        Event::IntentReceived(Intent::OpenSession(identifier("run"))),
+    ]);
+
+    assert_eq!(
+        Mode::from(&detailed),
+        Mode::Panel(Panel::Detail {
+            session_identifier: identifier("run"),
+            stages: named(listed),
+            address: page,
+        })
+    );
+}
+
+#[test]
+fn stages_of_a_session_the_notch_does_not_know_change_nothing() {
+    let running = apply([started("run", "pipeline")]);
+
+    let unchanged = after(
+        running.clone(),
+        [stages("unknown", [StageStatus::Working; 4])],
+    );
+
+    assert_eq!(unchanged, running);
+}
+
+#[test]
+fn a_run_that_waits_for_an_approval_needs_you() {
+    let waiting = apply([
+        started("run", "pipeline"),
+        stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Pending,
+            ],
+        ),
+        Event::RequestRaised(approval("run")),
+    ]);
+
+    assert_eq!(Ear::from(&waiting).priority, Priority::NeedsYou);
+    assert!(matches!(
+        Mode::from(&waiting),
+        Mode::Panel(Panel::Request(_))
+    ));
+}
+
+#[test]
+fn runs_and_agents_share_the_ear_and_its_priority() {
+    let state = apply([
+        Event::AgentAnnounced(identity("aurora")),
+        started("session", "aurora"),
+        started("run", "pipeline"),
+        updated("session", SessionStatus::Completed),
+        updated("run", SessionStatus::Failed),
+    ]);
+
+    let ear = Ear::from(&state);
+
+    assert_eq!(ear.tiles, [service(), identity("aurora")]);
+    assert_eq!(ear.priority, Priority::Failed);
+}
+
+fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
+    after(
+        NotchState::default(),
+        [Event::AgentAnnounced(service())].into_iter().chain(events),
+    )
+}
+
+fn after(state: NotchState, events: impl IntoIterator<Item = Event>) -> NotchState {
+    events.into_iter().fold(state, reduce)
+}
+
+fn service() -> AgentIdentity {
+    identity("pipeline")
+}
+
+fn identity(identifier: &str) -> AgentIdentity {
+    let color = Color {
+        red: 0,
+        green: 0,
+        blue: 0,
+    };
+    AgentIdentity {
+        identifier: AgentIdentifier(identifier.to_owned()),
+        display_name: identifier.to_owned(),
+        appearance: AgentAppearance {
+            background: color,
+            foreground: color,
+        },
+        logo: None,
+    }
+}
+
+fn identifier(session_identifier: &str) -> SessionIdentifier {
+    SessionIdentifier(session_identifier.to_owned())
+}
+
+fn started(session_identifier: &str, agent_identifier: &str) -> Event {
+    Event::SessionStarted(session(session_identifier, agent_identifier))
+}
+
+fn session(session_identifier: &str, agent_identifier: &str) -> Session {
+    Session {
+        identifier: identifier(session_identifier),
+        agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
+        status: SessionStatus::Working,
+        stages: Vec::new(),
+        address: None,
+    }
+}
+
+fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+    Event::SessionUpdated {
+        session_identifier: identifier(session_identifier),
+        status,
+    }
+}
+
+fn stages(session_identifier: &str, statuses: [StageStatus; 4]) -> Event {
+    Event::StagesUpdated {
+        session_identifier: identifier(session_identifier),
+        stages: named(statuses),
+    }
+}
+
+fn named(statuses: [StageStatus; 4]) -> Vec<Stage> {
+    STAGE_NAMES
+        .into_iter()
+        .zip(statuses)
+        .map(|(name, status)| Stage {
+            name: name.to_owned(),
+            status,
+        })
+        .collect()
+}
+
+fn current(name: &str, position: usize) -> CurrentStage {
+    CurrentStage {
+        name: name.to_owned(),
+        position,
+        count: STAGE_NAMES.len(),
+    }
+}
+
+fn live(stage: Option<CurrentStage>) -> Mode {
+    Mode::Live(LiveSession {
+        agent: service(),
+        stage,
+    })
+}
+
+fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
+    Mode::Toast(ShownToast {
+        identifier: ToastIdentifier(1),
+        agent: service(),
+        kind,
+        stage: stage.map(str::to_owned),
+    })
+}
+
+fn approval(session_identifier: &str) -> Request {
+    Request {
+        identifier: RequestIdentifier("approval".to_owned()),
+        session_identifier: identifier(session_identifier),
+        kind: RequestKind::Permission(PermissionRequest {
+            description: "Run deploy of release on main".to_owned(),
+            options: vec![PermissionOption {
+                identifier: PermissionOptionIdentifier("review".to_owned()),
+                name: "Review".to_owned(),
+                kind: PermissionOptionKind::AllowOnce,
+            }],
+        }),
+    }
+}

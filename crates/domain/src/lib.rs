@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+pub mod address;
 pub mod agent;
 pub mod logo;
 pub mod priority;

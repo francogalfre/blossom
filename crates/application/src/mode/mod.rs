@@ -1,6 +1,7 @@
 mod live;
 mod panel;
 mod request;
+mod stage;
 #[cfg(test)]
 mod tests;
 mod toast;
@@ -8,6 +9,7 @@ mod toast;
 pub use live::LiveSession;
 pub use panel::Panel;
 pub use request::ShownRequest;
+pub use stage::CurrentStage;
 pub use toast::ShownToast;
 
 use crate::state::NotchState;

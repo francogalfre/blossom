@@ -21,7 +21,7 @@ struct NotchModelTests {
     options: []
   )
   private let allow = PermissionOption(identifier: "allow", name: "Allow once", kind: .allowOnce)
-  private let toast = Toast(identifier: 7, agent: NotchModelTests.tile, badge: .done)
+  private let toast = Toast(identifier: 7, agent: NotchModelTests.tile, badge: .done, stage: nil)
 
   @Test func theRequestOfTheModeIsTheOneShown() {
     let model = model()
@@ -54,7 +54,10 @@ struct NotchModelTests {
   @Test func theOtherModesDrawTheEar() {
     let model = model()
 
-    for mode in [Mode.idle, .live(agent: Self.tile), .panel(panel: .peek), .panel(panel: .detail)] {
+    for mode in [
+      Mode.idle, .live(agent: Self.tile, stage: nil), .panel(panel: .peek),
+      .panel(panel: .detail(stages: [], webAddress: nil)),
+    ] {
       model.show(snapshot(in: mode))
 
       #expect(model.shownRequest == nil)

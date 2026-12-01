@@ -259,6 +259,8 @@ mod tests {
             identifier: SessionIdentifier("session".to_owned()),
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
+            stages: Vec::new(),
+            address: None,
         }));
         (notch, host, sink)
     }

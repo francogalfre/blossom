@@ -1,11 +1,13 @@
 use blossom_domain::agent::AgentIdentity;
 use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
+use super::CurrentStage;
 use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiveSession {
     pub agent: AgentIdentity,
+    pub stage: Option<CurrentStage>,
 }
 
 impl LiveSession {
@@ -20,6 +22,7 @@ impl LiveSession {
 
         Some(Self {
             agent: state.agent_of(session)?.clone(),
+            stage: CurrentStage::of(session),
         })
     }
 }

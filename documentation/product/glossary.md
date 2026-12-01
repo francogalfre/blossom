@@ -45,9 +45,11 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Option** | One of the answers an agent offers with a permission request. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
-| **Pipeline** | A CI/CD run, shown as a session with stages. Planned; no code yet. |
-| **Stage** | One step of a pipeline, in order, with its own status. |
-| **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent. |
+| **Pipeline** | A CI/CD run, shown as a session with stages. |
+| **Stage** | One step of a pipeline, in order, with its own status: pending, working, completed, failed or skipped. |
+| **Current stage** | The stage a run is at: the first that works, or else the first that has not started. |
+| **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent, and is announced like one. |
+| **Web address** | The page of a session in its own service, such as the page of a pipeline. Blossom opens it in the browser and never loads it. Only an `https:` address is kept. |
 
 ## Application
 

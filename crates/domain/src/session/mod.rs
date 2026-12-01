@@ -1,9 +1,12 @@
 mod identifier;
+mod stage;
 mod status;
 
 pub use identifier::SessionIdentifier;
+pub use stage::{Stage, StageStatus};
 pub use status::SessionStatus;
 
+use crate::address::WebAddress;
 use crate::agent::AgentIdentifier;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,4 +14,92 @@ pub struct Session {
     pub identifier: SessionIdentifier,
     pub agent_identifier: AgentIdentifier,
     pub status: SessionStatus,
+    pub stages: Vec<Stage>,
+    pub address: Option<WebAddress>,
+}
+
+impl Session {
+    pub fn current_stage(&self) -> Option<(usize, &Stage)> {
+        self.first_stage(StageStatus::Working)
+            .or_else(|| self.first_stage(StageStatus::Pending))
+    }
+
+    pub fn failed_stage(&self) -> Option<&Stage> {
+        self.first_stage(StageStatus::Failed)
+            .map(|(_, stage)| stage)
+    }
+
+    fn first_stage(&self, status: StageStatus) -> Option<(usize, &Stage)> {
+        self.stages
+            .iter()
+            .enumerate()
+            .find(|(_, stage)| stage.status == status)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_current_stage_is_the_first_that_works() {
+        let session = run(&[
+            StageStatus::Completed,
+            StageStatus::Pending,
+            StageStatus::Working,
+            StageStatus::Working,
+        ]);
+
+        assert_eq!(session.current_stage(), Some((2, &session.stages[2])));
+    }
+
+    #[test]
+    fn between_two_stages_the_current_one_is_the_next_to_start() {
+        let session = run(&[
+            StageStatus::Completed,
+            StageStatus::Skipped,
+            StageStatus::Pending,
+            StageStatus::Pending,
+        ]);
+
+        assert_eq!(session.current_stage(), Some((2, &session.stages[2])));
+    }
+
+    #[test]
+    fn a_run_whose_stages_all_ended_has_no_current_stage() {
+        let session = run(&[StageStatus::Completed, StageStatus::Failed]);
+
+        assert_eq!(session.current_stage(), None);
+        assert_eq!(run(&[]).current_stage(), None);
+    }
+
+    #[test]
+    fn the_failed_stage_is_the_first_that_failed() {
+        let session = run(&[
+            StageStatus::Completed,
+            StageStatus::Failed,
+            StageStatus::Failed,
+            StageStatus::Skipped,
+        ]);
+
+        assert_eq!(session.failed_stage(), Some(&session.stages[1]));
+        assert_eq!(run(&[StageStatus::Completed]).failed_stage(), None);
+    }
+
+    fn run(statuses: &[StageStatus]) -> Session {
+        Session {
+            identifier: SessionIdentifier("run".to_owned()),
+            agent_identifier: AgentIdentifier("service".to_owned()),
+            status: SessionStatus::Working,
+            stages: statuses
+                .iter()
+                .enumerate()
+                .map(|(index, &status)| Stage {
+                    name: format!("stage {index}"),
+                    status,
+                })
+                .collect(),
+            address: None,
+        }
+    }
 }

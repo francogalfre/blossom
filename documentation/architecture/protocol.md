@@ -19,7 +19,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request` and the `logo` of an agent were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the update `stages_update` and the `url` of a session were added within version `1`.
 
 ## Messages
 
@@ -61,6 +61,8 @@ An addition does not change the version. The status `requires_action`, `session/
 
 One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state.
 
+The adapter of a CI/CD service announces the service in `agents`, with the same fields, and reports its runs as sessions of it. The host treats an agent and a service the same way; what makes a session a run is that it carries stages, see `stages_update` below. Why there is one list and not two is in [../decisions/services.md](../decisions/services.md).
+
 `logo` is optional and has two forms. It carries exactly one of them. What a logo is and which names exist is in [../design/logos.md](../design/logos.md).
 
 | Form | Meaning |
@@ -80,6 +82,12 @@ In ACP the client creates sessions. Blossom observes sessions that agents start 
 
 ```json
 { "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "aurora-refactor", "agentId": "aurora" } }
+```
+
+`url` is optional: the page of the session in its own service, such as the page of a run on GitHub, where the user re-runs or cancels it. Blossom opens it in the browser and never loads it. Only an `https:` address of 2048 characters at most, with a host and with no white space or control character, is kept; any other is dropped and the session starts without one. It must still be a string.
+
+```json
+{ "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "nimbus-main", "agentId": "nimbus", "url": "https://ci.example.com/runs/1" } }
 ```
 
 ### session/update
@@ -105,6 +113,40 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 | `failed` | The agent stopped on an error. |
 
 A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
+
+A run of a CI/CD service is a session like any other, and its status means the same: `working` while it runs, `completed` when it passed, `failed` when it failed. A run that waits for a manual approval raises a `session/request_permission`, like an agent. A run cancelled in the service is closed with `session/closed`.
+
+#### stages_update
+
+A Blossom variant of `sessionUpdate` that gives a run its stages, in order. It takes after the `plan` update of ACP: every update carries the whole list, and the host replaces the stages it had with it. An empty list takes them away.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "session/update",
+  "params": {
+    "sessionId": "nimbus-main",
+    "update": {
+      "sessionUpdate": "stages_update",
+      "stages": [
+        { "name": "build", "status": "completed" },
+        { "name": "test", "status": "in_progress" },
+        { "name": "deploy", "status": "pending" }
+      ]
+    }
+  }
+}
+```
+
+| Stage status | Meaning |
+|---|---|
+| `pending` | The stage has not started. The name and the meaning are those of ACP. |
+| `in_progress` | The stage runs. The name and the meaning are those of ACP. |
+| `completed` | The stage passed. |
+| `failed` | The stage failed. |
+| `skipped` | The stage did not run, or did not run to its end, and did not fail: it was skipped by a condition, or cancelled after another failed. |
+
+ACP has no `failed` and no `skipped` for an entry of a plan, and its entries carry a priority that a stage has none of, so the update is Blossom's own. The stages do not decide the status of the run: the adapter reports both. An update whose stages hold a status the host does not know is skipped whole, like any message it cannot read. An update for a session the host does not know is ignored.
 
 ### session/closed
 
@@ -193,12 +235,13 @@ await serve(manifest, (host) => {
 | Method of `host` | Sends |
 |---|---|
 | `startSession(session)` | `session/started` |
-| `updateSession(sessionId, status)` | `session/update` |
+| `updateSession(sessionId, status)` | `session/update` with `status_update` |
+| `updateStages(sessionId, stages)` | `session/update` with `stages_update` |
 | `closeSession(sessionId)` | `session/closed` |
 | `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
 
 `withdrawal` is an optional `AbortSignal`. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
-`adapters/mock` is a complete example.
+`adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 
 The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.

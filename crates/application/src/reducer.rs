@@ -89,6 +89,18 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 queue_toast(&mut state, session_identifier, kind);
             }
         }
+        Event::StagesUpdated {
+            session_identifier,
+            stages,
+        } => {
+            if let Some(session) = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier)
+            {
+                session.stages = stages;
+            }
+        }
         Event::SessionClosed(session_identifier) => {
             state
                 .sessions
@@ -731,6 +743,8 @@ mod tests {
             identifier: SessionIdentifier(identifier.to_owned()),
             agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
             status: SessionStatus::Working,
+            stages: Vec::new(),
+            address: None,
         }
     }
 

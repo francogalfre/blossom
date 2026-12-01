@@ -4,6 +4,7 @@ import type {
   PermissionRequest,
   SessionStarted,
   SessionStatus,
+  Stage,
 } from "@blossom/adapter";
 
 interface RaisedRequest {
@@ -22,6 +23,10 @@ export class RecordingHost implements Host {
 
   updateSession(sessionIdentifier: string, status: SessionStatus): void {
     this.calls.push(`${status} ${sessionIdentifier}`);
+  }
+
+  updateStages(sessionIdentifier: string, stages: Stage[]): void {
+    this.calls.push(`stages ${sessionIdentifier} ${stages.map((stage) => stage.status).join(" ")}`);
   }
 
   closeSession(sessionIdentifier: string): void {

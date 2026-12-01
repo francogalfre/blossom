@@ -1,10 +1,11 @@
 use blossom_application::event::Event;
+use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
 use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Session, SessionIdentifier, SessionStatus, Stage, StageStatus};
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
@@ -27,12 +28,20 @@ pub(super) fn translate(
                 identifier: SessionIdentifier(started.session_identifier),
                 agent_identifier: AgentIdentifier(started.agent_identifier),
                 status: SessionStatus::Working,
+                stages: Vec::new(),
+                address: started.web_address.as_deref().and_then(WebAddress::parse),
             })],
             AdapterNotification::SessionUpdate(update) => {
-                let SessionChange::StatusUpdate { status } = update.update;
-                vec![Event::SessionUpdated {
-                    session_identifier: SessionIdentifier(update.session_identifier),
-                    status: session_status(status),
+                let session_identifier = SessionIdentifier(update.session_identifier);
+                vec![match update.update {
+                    SessionChange::StatusUpdate { status } => Event::SessionUpdated {
+                        session_identifier,
+                        status: session_status(status),
+                    },
+                    SessionChange::StagesUpdate { stages } => Event::StagesUpdated {
+                        session_identifier,
+                        stages: stages.into_iter().map(stage).collect(),
+                    },
                 }]
             }
             AdapterNotification::SessionClosed(closed) => vec![Event::SessionClosed(
@@ -94,6 +103,19 @@ fn session_status(status: session::SessionStatus) -> SessionStatus {
         session::SessionStatus::RequiresAction => SessionStatus::Waiting,
         session::SessionStatus::Completed => SessionStatus::Completed,
         session::SessionStatus::Failed => SessionStatus::Failed,
+    }
+}
+
+fn stage(stage: session::Stage) -> Stage {
+    Stage {
+        name: stage.name,
+        status: match stage.status {
+            session::StageStatus::Pending => StageStatus::Pending,
+            session::StageStatus::InProgress => StageStatus::Working,
+            session::StageStatus::Completed => StageStatus::Completed,
+            session::StageStatus::Failed => StageStatus::Failed,
+            session::StageStatus::Skipped => StageStatus::Skipped,
+        },
     }
 }
 
@@ -169,6 +191,71 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_stages_of_a_run_reach_its_session_in_order() {
+        let events = notified(
+            r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"stages_update","stages":[{"name":"build","status":"completed"},{"name":"test","status":"in_progress"},{"name":"lint","status":"failed"},{"name":"package","status":"pending"},{"name":"deploy","status":"skipped"}]}}}"#,
+        );
+
+        assert_eq!(
+            events,
+            [Event::StagesUpdated {
+                session_identifier: SessionIdentifier("run".to_owned()),
+                stages: [
+                    ("build", StageStatus::Completed),
+                    ("test", StageStatus::Working),
+                    ("lint", StageStatus::Failed),
+                    ("package", StageStatus::Pending),
+                    ("deploy", StageStatus::Skipped),
+                ]
+                .map(|(name, status)| Stage {
+                    name: name.to_owned(),
+                    status,
+                })
+                .to_vec(),
+            }]
+        );
+    }
+
+    #[test]
+    fn the_page_of_a_run_reaches_its_session_and_any_other_address_is_dropped() {
+        let address_of = |url: &str| {
+            let line = format!(
+                r#"{{"jsonrpc":"2.0","method":"session/started","params":{{"sessionId":"run","agentId":"service"{url}}}}}"#
+            );
+            let events = notified(&line);
+            let [Event::SessionStarted(session)] = events.as_slice() else {
+                panic!("no session started from {line}");
+            };
+            session.address.clone()
+        };
+        let page = "https://github.com/galfrevn/blossom/actions/runs/46579417891";
+
+        assert_eq!(
+            address_of(&format!(r#","url":"{page}""#)),
+            WebAddress::parse(page)
+        );
+        assert_eq!(address_of(r#","url":"file:///etc/passwd""#), None);
+        assert_eq!(address_of(""), None);
+    }
+
+    #[test]
+    fn stages_with_a_status_the_host_does_not_know_are_skipped_like_an_unknown_message() {
+        let line = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"stages_update","stages":[{"name":"build","status":"cancelled"}]}}}"#;
+
+        assert!(serde_json::from_str::<AdapterMessage>(line).is_err());
+    }
+
+    fn notified(line: &str) -> Vec<Event> {
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            panic!("the host could not read {line}");
+        };
+        let Ok(events) = translate(message, |_| RequestIdentifier(String::new()), |_| None) else {
+            panic!("the host dropped the adapter");
+        };
+        events
+    }
+
     fn announced_logo(logo: &str) -> Option<Logo> {
         logo_of(&announce_agent(&format!(r#","logo":{logo}"#)))
     }
@@ -185,12 +272,6 @@ mod tests {
         let response = format!(
             r##"{{"jsonrpc":"2.0","id":0,"result":{{"protocolVersion":1,"manifest":{{"displayName":"Fake","agents":[{{"agentId":"aurora","displayName":"Aurora Code","colors":{{"background":"#d97757","foreground":"#ffffff"}}{logo_member}}}]}}}}}}"##
         );
-        let Ok(message) = serde_json::from_str::<AdapterMessage>(&response) else {
-            panic!("the host could not read {response}");
-        };
-        let Ok(events) = translate(message, |_| RequestIdentifier(String::new()), |_| None) else {
-            panic!("the host dropped the adapter");
-        };
-        events
+        notified(&response)
     }
 }

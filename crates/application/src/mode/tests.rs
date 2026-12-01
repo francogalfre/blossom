@@ -462,7 +462,11 @@ fn opening_a_session_row_shows_its_detail() {
     let detailed = after(peeking, [intent(Intent::OpenSession(second.clone()))]);
     assert_eq!(
         Mode::from(&detailed),
-        Mode::Panel(Panel::Detail(second.clone()))
+        Mode::Panel(Panel::Detail {
+            session_identifier: second.clone(),
+            stages: Vec::new(),
+            address: None,
+        })
     );
 
     let gone = after(detailed.clone(), [Event::SessionClosed(second)]);
@@ -622,6 +626,8 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         identifier: SessionIdentifier(identifier.to_owned()),
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
+        stages: Vec::new(),
+        address: None,
     })
 }
 
@@ -656,6 +662,7 @@ fn resolve(request_identifier: &str) -> Intent {
 fn live(agent_identifier: &str) -> Mode {
     Mode::Live(LiveSession {
         agent: agent(agent_identifier),
+        stage: None,
     })
 }
 
@@ -664,6 +671,7 @@ fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
         identifier: ToastIdentifier(identifier),
         agent: agent(agent_identifier),
         kind,
+        stage: None,
     })
 }
 

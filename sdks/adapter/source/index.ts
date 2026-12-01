@@ -5,5 +5,5 @@ export type {
   PermissionOutcome,
   PermissionRequest,
 } from "./protocol/permission.ts";
-export type { SessionStarted, SessionStatus } from "./protocol/session.ts";
+export type { SessionStarted, SessionStatus, Stage, StageStatus } from "./protocol/session.ts";
 export { serve } from "./serve.ts";
