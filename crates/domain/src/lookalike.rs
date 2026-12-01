@@ -1,5 +1,8 @@
 use crate::text::{hides_or_reorders, is_drawn};
 
+const SHORTEST_CONTAINED: usize = 4;
+const SHORTEST_WITH_A_TYPO: usize = 5;
+
 fn latin_lookalike(character: char) -> Option<char> {
     let latin = match character {
         'А' | 'а' | 'Α' | 'α' => 'a',
@@ -74,6 +77,42 @@ pub fn skeleton(text: &str) -> String {
         .collect()
 }
 
+pub fn reads_like(name: &str, other: &str) -> bool {
+    let (first, second) = (skeleton(name), skeleton(other));
+    let (shorter, longer) = if first.chars().count() <= second.chars().count() {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    let shorter_length = shorter.chars().count();
+    shorter == longer
+        || (shorter_length >= SHORTEST_CONTAINED && longer.contains(&shorter))
+        || (shorter_length >= SHORTEST_WITH_A_TYPO && is_one_edit_apart(&shorter, &longer))
+}
+
+fn is_one_edit_apart(shorter: &str, longer: &str) -> bool {
+    let shorter: Vec<char> = shorter.chars().collect();
+    let longer: Vec<char> = longer.chars().collect();
+    if longer.len() - shorter.len() > 1 {
+        return false;
+    }
+    let common_start = shorter
+        .iter()
+        .zip(&longer)
+        .take_while(|(one, another)| one == another)
+        .count();
+    if common_start >= longer.len() {
+        return true;
+    }
+    let rest_of_longer = &longer[common_start + 1..];
+    let rest_of_shorter = if shorter.len() == longer.len() {
+        &shorter[(common_start + 1).min(shorter.len())..]
+    } else {
+        &shorter[common_start..]
+    };
+    rest_of_shorter == rest_of_longer
+}
+
 fn mathematical_letter(character: char) -> char {
     let place = (u32::from(character) - 0x1D400) % 52 % 26;
     char::from_u32(u32::from('a') + place).unwrap_or(character)
@@ -100,6 +139,27 @@ mod tests {
         assert_eq!(latin_lookalike('ｒ'), Some('r'));
         assert_eq!(latin_lookalike('o'), None);
         assert_eq!(latin_lookalike('ж'), None);
+    }
+
+    #[test]
+    fn a_name_one_letter_off_or_inside_another_reads_like_it() {
+        for (near, real) in [
+            ("Codax", "Codex"),
+            ("Codex CLI", "Codex"),
+            ("Claude Coder", "Claude Code"),
+            ("Open Code", "OpenCode"),
+            ("Clade Code", "Claude Code"),
+        ] {
+            assert!(reads_like(near, real) && reads_like(real, near), "{near:?}");
+        }
+        for (one, another) in [
+            ("Cirrus", "Codex"),
+            ("Dorado", "Borealis"),
+            ("Gemini CLI", "Cursor CLI"),
+            ("Claude Code", "Aurora Code"),
+        ] {
+            assert!(!reads_like(one, another), "{one:?} and {another:?}");
+        }
     }
 
     #[test]

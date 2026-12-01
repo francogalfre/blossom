@@ -1,3 +1,4 @@
+mod drawing;
 mod grammar;
 
 const MAXIMUM_NAME_LENGTH: usize = 32;
@@ -22,6 +23,16 @@ impl Logo {
     pub fn from_path(data: &str) -> Option<Self> {
         let is_a_shape = data.len() <= MAXIMUM_PATH_LENGTH && grammar::is_path_data(data);
         is_a_shape.then(|| Self::Path(data.to_owned()))
+    }
+
+    pub fn draws_like(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Catalog(name), Self::Catalog(other_name)) => name == other_name,
+            (Self::Path(data), Self::Path(other_data)) => {
+                drawing::drawing(data) == drawing::drawing(other_data)
+            }
+            (Self::Catalog(_), Self::Path(_)) | (Self::Path(_), Self::Catalog(_)) => false,
+        }
     }
 }
 

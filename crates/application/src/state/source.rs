@@ -3,7 +3,7 @@ use blossom_domain::lookalike::skeleton;
 use blossom_domain::session::Session;
 
 use super::NotchState;
-use crate::adapter::Adapter;
+use crate::adapter::{Adapter, AdapterStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestSource {
@@ -27,15 +27,19 @@ impl RequestSource {
             };
         };
         let name = adapter.name();
-        let is_named_like_another = state
+        let others: Vec<&Adapter> = state
             .adapters
             .iter()
             .filter(|other| other.identifier != adapter.identifier)
+            .filter(|other| other.status != AdapterStatus::Off)
+            .collect();
+        let is_named_like_another = others
+            .iter()
             .any(|other| skeleton(&other.name()) == skeleton(&name));
         let is_drawn_like_another = state
             .agents
             .iter()
-            .filter(|other| !is_announced_by(adapter, other))
+            .filter(|other| others.iter().any(|owner| is_announced_by(owner, other)))
             .any(|other| agent.looks_like(other));
         Self {
             adapter_name: Some(name),

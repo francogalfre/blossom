@@ -89,7 +89,9 @@ With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion`
 
 1. With dev, the permission of Borealis says "From adapter 1 in Agents settings, “Mock”" under its header, with no chip, and VoiceOver, when on, says "Borealis needs permission. From adapter 1 in Agents settings, “Mock”. Run the test suite".
 2. Quit. Write `adapters/mock/twice.json` with the two adapters `{ "command": "bun", "arguments": ["run", "source/main.ts"] }` and `{ "command": "bun", "arguments": ["source/main.ts"] }`, and start the app with `BLOSSOM_CONFIGURATION=adapters/mock/twice.json`. Both mocks announce the same agents: every request carries the "Look-alike" chip and says "adapter 1" or "adapter 2", the order of the rows in the Agents pane of settings.
-3. Delete `adapters/mock/twice.json` afterwards.
+3. Turn the second mock off in the Agents pane: the next request of the first carries no chip. Start it again: the chip is back.
+4. With Codex, Cursor CLI or OpenCode set up next to the mock, their requests carry no chip, although the three share their colors.
+5. Delete `adapters/mock/twice.json` afterwards.
 
 **What is approved is seen.** With Claude Code, as in check 2 below, ask for one `echo` of about 1500 characters followed by `&& ls`:
 
