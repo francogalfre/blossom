@@ -188,7 +188,7 @@ Write `~/Library/Application Support/Blossom/configuration.json` as "From Finder
 
 ### 9. VoiceOver
 
-The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 settle an open question.
+The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 check the announcement of the selection.
 
 Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the ear read by the name of its agent like a tile of initials, check 2 of "Manual checks" in [logos.md](logos.md#manual-checks).
 

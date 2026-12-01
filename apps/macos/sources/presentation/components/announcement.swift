@@ -6,6 +6,10 @@ enum SpokenAnnouncement {
   }
 
   static func post(_ title: String, _ detail: String) {
-    AccessibilityNotification.Announcement(sentence(title, detail)).post()
+    say(sentence(title, detail))
+  }
+
+  static func say(_ sentence: String) {
+    AccessibilityNotification.Announcement(sentence).post()
   }
 }
