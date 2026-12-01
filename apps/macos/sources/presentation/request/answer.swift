@@ -3,7 +3,8 @@ import SwiftUI
 
 struct RequestAnswerButton: View {
   let option: PermissionOption
-  let hasKey: Bool
+  let key: AnswerKey?
+  let canBeClicked: Bool
   let answer: () -> Void
 
   var body: some View {
@@ -14,8 +15,8 @@ struct RequestAnswerButton: View {
         Text(verbatim: option.name)
           .font(ThemeTypography.button)
           .lineLimit(1)
-        if hasKey {
-          KeycapView(key: keycap, isOnPrimary: isPrimary)
+        if let key {
+          KeycapView(key: AnswerLegend.label(of: key), isOnPrimary: isPrimary)
         }
       }
       .padding(.horizontal, ThemeSpacing.controlEdge)
@@ -32,28 +33,12 @@ struct RequestAnswerButton: View {
       .contentShape(shape)
     }
     .buttonStyle(.plain)
-    .keyboardShortcut(hasKey ? shortcut : nil)
+    .disabled(!canBeClicked)
+    .opacity(canBeClicked ? ThemeOpacity.shown : ThemeOpacity.disabled)
+    .accessibilityHint(AnswerLegend.hint(of: key))
   }
 
   private var isPrimary: Bool {
-    option.kind == .allowOnce && hasKey
-  }
-
-  private var keycap: LocalizedStringKey {
-    switch option.kind {
-    case .allowOnce: "A"
-    case .allowAlways: "⇧A"
-    case .rejectOnce: "D"
-    case .rejectAlways: "⇧D"
-    }
-  }
-
-  private var shortcut: KeyboardShortcut {
-    switch option.kind {
-    case .allowOnce: KeyboardShortcut("a", modifiers: [])
-    case .allowAlways: KeyboardShortcut("a", modifiers: .shift)
-    case .rejectOnce: KeyboardShortcut("d", modifiers: [])
-    case .rejectAlways: KeyboardShortcut("d", modifiers: .shift)
-    }
+    option.kind == .allowOnce && key != nil
   }
 }

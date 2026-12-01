@@ -383,8 +383,8 @@ fn lock(running: &Running) -> MutexGuard<'_, Shared> {
 mod tests {
     use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
     use blossom_domain::request::{
-        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
-        RequestKind,
+        Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+        Request, RequestKind,
     };
     use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
@@ -401,6 +401,7 @@ mod tests {
     };
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Scheme};
+    use crate::state::PendingRequest;
 
     type Answer = (RequestIdentifier, Outcome);
 
@@ -1120,6 +1121,73 @@ mod tests {
     }
 
     #[test]
+    fn a_request_names_its_adapter_and_says_when_an_agent_of_another_looks_the_same() {
+        let sources = |intruder: (&str, &str, &str)| {
+            let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
+            let host = Arc::new(RecordingHost::default());
+            let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+            for (index, (adapter_name, agent_name, background)) in
+                [("Codex adapter", "Codex", "#f2f2f0"), intruder]
+                    .into_iter()
+                    .enumerate()
+            {
+                let sink = host.sink(index);
+                sink(announced_as(agent_name, background));
+                sink(Event::AdapterConnected {
+                    adapter_identifier: AdapterIdentifier((index + 1).to_string()),
+                    display_name: adapter_name.to_owned(),
+                    agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
+                });
+                sink(started("session"));
+                sink(Event::SessionClaimed {
+                    adapter_identifier: AdapterIdentifier((index + 1).to_string()),
+                    session_identifier: SessionIdentifier("session".to_owned()),
+                });
+                sink(Event::RequestRaised(request(&index.to_string())));
+            }
+            let state = lock(&notch.running).state.clone();
+            PendingRequest::all(&state)
+                .into_iter()
+                .map(|request| request.source)
+                .collect::<Vec<_>>()
+        };
+        let lookalikes = |intruder| {
+            sources(intruder)
+                .into_iter()
+                .map(|source| source.is_lookalike)
+                .collect::<Vec<_>>()
+        };
+
+        let apart = sources(("Aurora adapter", "Aurora", "#000000"));
+        assert_eq!(
+            apart
+                .iter()
+                .map(|source| (source.adapter_name.as_deref(), source.position))
+                .collect::<Vec<_>>(),
+            [
+                (Some("Codex adapter"), Some(1)),
+                (Some("Aurora adapter"), Some(2))
+            ]
+        );
+        assert_eq!(
+            lookalikes(("Aurora adapter", "Aurora", "#000000")),
+            [false, false]
+        );
+        assert_eq!(
+            lookalikes(("Aurora adapter", "C\u{43e}dex\u{3164}", "#000000")),
+            [true, true]
+        );
+        assert_eq!(
+            lookalikes(("Aurora adapter", "Aurora", "#f2f2f1")),
+            [true, true]
+        );
+        assert_eq!(
+            lookalikes(("Codex Adapter", "Aurora", "#000000")),
+            [true, true]
+        );
+    }
+
+    #[test]
     fn an_adapter_that_starts_too_many_sessions_is_stopped_and_ended_and_keeps_the_rest() {
         let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
 
@@ -1428,11 +1496,15 @@ mod tests {
     }
 
     fn announced(display_name: &str) -> Event {
+        announced_as(display_name, "#000000")
+    }
+
+    fn announced_as(display_name: &str, background: &str) -> Event {
         Event::AgentAnnounced(AgentIdentity {
             identifier: AgentIdentifier("agent".to_owned()),
             display_name: display_name.to_owned(),
             appearance: AgentAppearance {
-                background: Color::from_hexadecimal("#000000").unwrap(),
+                background: Color::from_hexadecimal(background).unwrap(),
                 foreground: Color::from_hexadecimal("#ffffff").unwrap(),
             },
             logo: None,
@@ -1510,7 +1582,7 @@ mod tests {
             identifier: RequestIdentifier(identifier.to_owned()),
             session_identifier: SessionIdentifier("session".to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
-                description: "run the tests".to_owned(),
+                description: Description::read("run the tests"),
                 options: vec![PermissionOption {
                     identifier: OptionIdentifier("allow".to_owned()),
                     name: "Allow".to_owned(),

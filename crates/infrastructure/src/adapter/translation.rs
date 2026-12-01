@@ -1,10 +1,10 @@
-use blossom_application::adapter::{AdapterIdentifier, StopReason};
+use blossom_application::adapter::{AdapterIdentifier, MOST_AGENTS, StopReason};
 use blossom_application::event::Event;
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
-    MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
-    QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
+    Description, MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind,
+    PermissionRequest, QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
     Activity, Output, PlanEntry, Progress, Session, SessionIdentifier, SessionStatus, Stage,
@@ -18,7 +18,7 @@ use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequ
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
-use super::line::{LONGEST_LINE, one_line, with_what_hides_shown};
+use super::line::{LONGEST_LINE, one_line};
 use super::reply::Reply;
 use super::terminal::printed;
 use crate::logo::drawable;
@@ -142,20 +142,25 @@ pub(super) fn translate(
         }),
         AdapterMessage::Request(request) => Ok(match request.call {
             AdapterRequest::RequestPermission(permission) => {
-                let options = permission
-                    .options
-                    .into_iter()
-                    .map(permission_option)
-                    .collect::<Option<Vec<_>>>()
-                    .filter(|options| !options.is_empty());
-                match options {
-                    Some(options) => vec![Event::RequestRaised(Request {
+                let asked = (permission.options.len() <= MOST_OPTIONS)
+                    .then_some(permission.options)
+                    .and_then(|options| {
+                        options
+                            .into_iter()
+                            .map(permission_option)
+                            .collect::<Option<Vec<_>>>()
+                    })
+                    .and_then(|options| {
+                        PermissionRequest::new(
+                            Description::read(&permission.tool_call.title),
+                            options,
+                        )
+                    });
+                match asked {
+                    Some(asked) => vec![Event::RequestRaised(Request {
                         identifier: remember(request.id, Reply::Permission),
                         session_identifier: SessionIdentifier(permission.session_identifier),
-                        kind: RequestKind::Permission(PermissionRequest {
-                            description: with_what_hides_shown(&permission.tool_call.title),
-                            options,
-                        }),
+                        kind: RequestKind::Permission(asked),
                     })],
                     None => {
                         refuse(request.id, Reply::Permission);
@@ -191,6 +196,9 @@ fn announce(
 ) -> Result<Vec<Event>, StopReason> {
     if result.protocol_version != PROTOCOL_VERSION {
         return Err(StopReason::IncompatibleVersion);
+    }
+    if result.manifest.agents.len() > MOST_AGENTS {
+        return Err(StopReason::TooManyAgents);
     }
     let agents = result
         .manifest
@@ -658,6 +666,110 @@ mod tests {
         let (events, refused) = refused_without_options();
         assert!(events.is_empty());
         assert_eq!(refused, Some((6, Reply::Permission)));
+    }
+
+    #[test]
+    fn a_manifest_of_more_agents_than_an_adapter_keeps_stops_the_adapter() {
+        let manifest = |count: usize| {
+            let agents: Vec<_> = (0..count)
+                .map(|index| {
+                    serde_json::json!({
+                        "agentId": format!("agent{index}"),
+                        "displayName": format!("Agent {index}"),
+                        "colors": { "background": "#d97757", "foreground": "#ffffff" }
+                    })
+                })
+                .collect();
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 0,
+                "result": {
+                    "protocolVersion": 1,
+                    "manifest": { "displayName": "Fake", "agents": agents }
+                }
+            })
+            .to_string()
+        };
+        let announced = |count: usize| {
+            let Ok(message) = serde_json::from_str::<AdapterMessage>(&manifest(count)) else {
+                panic!("the host could not read a manifest of {count} agents");
+            };
+            translate(
+                &AdapterIdentifier("7".to_owned()),
+                message,
+                |_, _| RequestIdentifier(String::new()),
+                |_| None,
+                |_, _| {},
+                EpochMilliseconds(0),
+            )
+            .map(|events| events.len())
+        };
+
+        assert_eq!(announced(MOST_AGENTS), Ok(MOST_AGENTS + 1));
+        assert_eq!(announced(MOST_AGENTS + 1), Err(StopReason::TooManyAgents));
+    }
+
+    #[test]
+    fn a_permission_of_more_options_than_a_panel_holds_or_with_a_long_identifier_is_refused() {
+        let options = |identifiers: &[String]| {
+            identifiers
+                .iter()
+                .enumerate()
+                .map(|(index, identifier)| {
+                    serde_json::json!({
+                        "optionId": identifier,
+                        "name": format!("Option {index}"),
+                        "kind": (["allow_once", "allow_always", "reject_once", "reject_always"]
+                            [index % MOST_OPTIONS])
+                    })
+                })
+                .collect::<Vec<_>>()
+        };
+        let asked = |identifiers: &[String]| {
+            let line = serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 8,
+                "method": "session/request_permission",
+                "params": {
+                    "sessionId": "first",
+                    "toolCall": { "toolCallId": "call", "title": "Run the tests" },
+                    "options": options(identifiers)
+                }
+            })
+            .to_string();
+            let Ok(message) = serde_json::from_str::<AdapterMessage>(&line) else {
+                panic!("the host could not read {line}");
+            };
+            let mut refused = None;
+            let Ok(events) = translate(
+                &AdapterIdentifier("7".to_owned()),
+                message,
+                |_, _| RequestIdentifier("minted".to_owned()),
+                |_| None,
+                |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+                EpochMilliseconds(7),
+            ) else {
+                panic!("the host dropped the adapter");
+            };
+            (events.len(), refused)
+        };
+        let numbered = |count: usize| {
+            (0..count)
+                .map(|index| index.to_string())
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(asked(&numbered(MOST_OPTIONS)), (1, None));
+        assert_eq!(
+            asked(&numbered(MOST_OPTIONS + 1)),
+            (0, Some((8, Reply::Permission)))
+        );
+        assert_eq!(asked(&["x".repeat(128)]), (1, None));
+        assert_eq!(asked(&["x".repeat(129)]), (0, Some((8, Reply::Permission))));
+        assert_eq!(
+            asked(&["same".to_owned(), "same".to_owned()]),
+            (0, Some((8, Reply::Permission)))
+        );
     }
 
     fn introduced(adapter_name: &str, agent_name: &str) -> Result<Vec<Event>, StopReason> {

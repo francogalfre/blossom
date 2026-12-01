@@ -72,27 +72,47 @@ struct SpokenAnnouncementTests {
     let permission = PendingRequest(
       identifier: "first",
       agent: Self.tile,
+      source: RequestSource(adapterName: "Aurora", position: 1, isLookalike: false),
       description: "bun run test",
-      kind: .permission(options: [])
+      kind: .permission(
+        description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [])
     )
     let question = PendingRequest(
       identifier: "second",
       agent: Self.tile,
+      source: RequestSource(adapterName: "Aurora", position: 1, isLookalike: false),
       description: "Which database should I use?",
-      kind: .question(options: [QuestionOption(identifier: "sqlite", name: "SQLite")])
+      kind: .question(options: [QuestionOption(identifier: "sqlite", name: "SQLite", key: nil)])
     )
 
     let saidPermission = SpokenAnnouncement.sentence(
-      RequestHeaderView.title(of: permission),
+      RequestPanelView.heading(of: permission),
       permission.description
     )
     let saidQuestion = SpokenAnnouncement.sentence(
-      RequestHeaderView.title(of: question),
+      RequestPanelView.heading(of: question),
       question.description
     )
 
-    #expect(saidPermission == "Aurora Code needs permission. bun run test")
-    #expect(saidQuestion == "Aurora Code asks. Which database should I use?")
+    #expect(
+      saidPermission
+        == "Aurora Code needs permission. From adapter 1 in Agents settings, “Aurora”. bun run test"
+    )
+    #expect(
+      saidQuestion
+        == "Aurora Code asks. From adapter 1 in Agents settings, “Aurora”. Which database should I use?"
+    )
+  }
+
+  @Test func aRequestOfALookalikeOrOfAnUnnamedAdapterSaysSo() {
+    let lookalike = RequestSource(adapterName: "Codex, adapter 1", position: 2, isLookalike: true)
+    let unnamed = RequestSource(adapterName: nil, position: nil, isLookalike: true)
+
+    #expect(
+      RequestSourceView.sentence(of: lookalike)
+        == "An agent of another adapter looks the same. From adapter 2 in Agents settings, “Codex, adapter 1”"
+    )
+    #expect(RequestSourceView.sentence(of: unnamed) == "From an adapter Blossom cannot name")
   }
 
   private func said(_ toast: Toast) -> String {

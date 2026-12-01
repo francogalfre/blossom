@@ -54,17 +54,20 @@ struct CommandResultView: View {
     }
   }
 
-  private var label: Text {
+  static func words(of result: CommandResult) -> String {
     switch result.command {
-    case .showRequest: Text(verbatim: result.title ?? "")
-    case .openSession: result.title.map { Text(verbatim: $0) } ?? Text("Untitled session")
-    case .askPlugin: Text(verbatim: result.title ?? "")
-    case .openPluginPanel: Text("Open its panel")
-    case .dismissFinishedSessions: Text("Dismiss finished sessions")
-    case .openSettings: Text("Settings")
-    case .hideUntilNeeded: Text("Hide until something needs you")
-    case .quit: Text("Quit Blossom")
+    case .showRequest, .askPlugin: result.title ?? ""
+    case .openSession: result.title ?? String(localized: "Untitled session")
+    case .openPluginPanel: String(localized: "Open its panel")
+    case .dismissFinishedSessions: String(localized: "Dismiss finished sessions")
+    case .openSettings: String(localized: "Settings")
+    case .hideUntilNeeded: String(localized: "Hide until something needs you")
+    case .quit: String(localized: "Quit Blossom")
     }
+  }
+
+  private var label: Text {
+    Text(verbatim: Self.words(of: result))
   }
 
   private var symbol: String? {

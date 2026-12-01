@@ -35,6 +35,14 @@ public enum ShortcutKeys {
     }
   }
 
+  static func typedOnTheLatinLayout(_ keyCode: UInt16) -> String? {
+    guard
+      let latin = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
+      let layout = layoutData(of: latin)
+    else { return nil }
+    return typed(keyCode, holdsShift: false, on: layout)
+  }
+
   static func code(of key: String, typing: (UInt16, Bool) -> String?) -> UInt16? {
     if let named = names.first(where: { $0.value == key }) {
       return UInt16(named.key)
@@ -47,9 +55,11 @@ public enum ShortcutKeys {
   }
 
   private static func currentLayout() -> Data? {
-    guard
-      let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
-      let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
+    TISCopyCurrentKeyboardLayoutInputSource().flatMap { layoutData(of: $0.takeRetainedValue()) }
+  }
+
+  private static func layoutData(of source: TISInputSource) -> Data? {
+    guard let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
     else { return nil }
     return Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
   }

@@ -74,6 +74,13 @@ struct CommandBarView: View {
           list.scrollTo(command)
         }
       }
+      .onChange(of: selectedCommand) { _, command in
+        for group in bar.groups {
+          if let command, let selected = group.results.first(where: { $0.command == command }) {
+            SpokenAnnouncement.say(SpokenSelection.sentence(of: selected, in: group))
+          }
+        }
+      }
     }
   }
 

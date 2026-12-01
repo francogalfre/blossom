@@ -2,8 +2,8 @@ use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{
-    OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
-    RequestIdentifier, RequestKind,
+    Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+    Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
     Output, Session, SessionIdentifier, SessionStatus, Stage, StageStatus,
@@ -433,7 +433,7 @@ fn approval(session_identifier: &str) -> Request {
         identifier: RequestIdentifier("approval".to_owned()),
         session_identifier: identifier(session_identifier),
         kind: RequestKind::Permission(PermissionRequest {
-            description: "Run deploy of release on main".to_owned(),
+            description: Description::read("Run deploy of release on main"),
             options: vec![PermissionOption {
                 identifier: OptionIdentifier("review".to_owned()),
                 name: "Review".to_owned(),

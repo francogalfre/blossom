@@ -14,11 +14,14 @@ mod tests;
 pub use activity::AdapterActivity;
 pub use identifier::AdapterIdentifier;
 pub use launch::{Launch, has_a_process, launches};
+pub use limits::MOST_AGENTS;
 pub use number::LaunchNumber;
 pub(crate) use ownership::owned_by;
 pub use reason::StopReason;
 pub use status::AdapterStatus;
 pub use summary::AdapterSummary;
+
+use std::path::Path;
 
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
@@ -49,6 +52,16 @@ impl Adapter {
             agent_identifiers: Vec::new(),
             session_identifiers: Vec::new(),
         }
+    }
+
+    pub fn name(&self) -> String {
+        self.display_name.clone().unwrap_or_else(|| {
+            Path::new(&self.command.program)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or(&self.command.program)
+                .to_owned()
+        })
     }
 
     pub fn configured(&self) -> ConfiguredAdapter {

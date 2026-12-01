@@ -78,9 +78,24 @@ The command bar lends the keyboard the same way, so closing the bar should give 
 3. Move the pointer across the panel quickly and out: nothing arms. Rest it inside for half a second and press `2`: the session of Aurora works, "Setting up SQLite", and at 8 seconds the permission of Borealis is shown; pressing `2` again during the next half second answers nothing.
 4. Start again; when the question shows, hover and press `esc`: the panel closes and the badge stays amber. Hover the ear: the question is back. Click "Keep the JSON files": it answers.
 5. With VoiceOver on, the question is announced as "Aurora Code asks. Which database should I use?" when it appears, and each option is read by its name.
-6. On a French keyboard layout, check whether the digits answer without `⇧`, a known gap.
+6. With the French layout, the AZERTY one, the key printed `1` and `&` answers the first option without `⇧` and with it; `Q`, where the US layout has `A`, answers nothing on a permission, and the key printed `A` allows.
+7. With the Russian layout, the key printed `Ф` and `A` allows and the one printed `В` and `D` rejects; with `⌘` held they answer nothing. With Caps Lock on, `A` allows once and is not Always allow.
 
 With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion` opens the request panel with its options and keycaps while the terminal shows it too; `2` after half a second answers it there, and a question answered in the terminal leaves the panel.
+
+**Which adapter asks.** With dev, then with the mock twice:
+
+1. With dev, the permission of Borealis says "From adapter 1 in Agents settings, “Mock”" under its header, with no chip, and VoiceOver, when on, says "Borealis needs permission. From adapter 1 in Agents settings, “Mock”. Run the test suite".
+2. Quit. Write `adapters/mock/twice.json` with the two adapters `{ "command": "bun", "arguments": ["run", "source/main.ts"] }` and `{ "command": "bun", "arguments": ["source/main.ts"] }`, and start the app with `BLOSSOM_CONFIGURATION=adapters/mock/twice.json`. Both mocks announce the same agents: every request carries the "Look-alike" chip and says "adapter 1" or "adapter 2", the order of the rows in the Agents pane of settings.
+3. Delete `adapters/mock/twice.json` afterwards.
+
+**What is approved is seen.** With Claude Code, as in check 2 below, ask for one `echo` of about 1500 characters followed by `&& ls`:
+
+1. The request opens with a block that scrolls and "More below. Allow waits until you scroll to the end." under it; Allow is at half strength, has no keycap and is not drawn as the primary button.
+2. Arm the panel and press `A`: nothing is answered, and the letter does not reach the app in front. `D` would reject.
+3. Scroll the block to its end, with the trackpad or the wheel: the line goes, the keycap comes back, and `A` allows after the pause.
+4. Ask again and click Allow without scrolling: nothing is answered. Turn VoiceOver on and click it again: it allows.
+5. Ask for `printf 'a‮b'` written with the real character and for `cat /etc/pаsswd` with a Cyrillic `а`: the override shows shaded as a code, the `а` underlined, and the line about shading and underlines shows under the block. Claude Code escapes the override itself before it sends it, so expect plain text there, a known gap.
 
 ### 2. Claude Code
 
@@ -173,7 +188,7 @@ Write `~/Library/Application Support/Blossom/configuration.json` as "From Finder
 
 ### 9. VoiceOver
 
-The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 settle an open question.
+The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 check the announcement of the selection.
 
 Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the ear read by the name of its agent like a tile of initials, check 2 of "Manual checks" in [logos.md](logos.md#manual-checks).
 

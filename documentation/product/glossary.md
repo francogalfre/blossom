@@ -46,6 +46,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
 | **Identity** | Who an agent is: its identifier, display name, appearance and logo. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
+| **Look-alike** | Said of an agent that shares, with an agent of another adapter, its name read loosely, its logo or two colors within a few steps of its own, or whose adapter is named like another adapter. Both are look-alikes, and the request panel says so. |
 | **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
 | **Dismissed** | Said of a finished session the user took out of the notch. The core remembers the hundred dismissed last and brings one back when it works, waits or asks again. Dismissing never cancels a request. |
 | **Status** | Where a session stands: working, waiting, completed or failed. |
@@ -99,7 +100,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
-| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it did not introduce itself in time, or it stopped running. |
+| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it brought more than 16 agents, it did not introduce itself in time, it stopped running, it passed its sessions or its pending requests, or it stopped reading what Blossom sends it. |
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |

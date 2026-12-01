@@ -4,6 +4,7 @@ use super::{AdapterIdentifier, StopReason};
 use crate::event::Event;
 use crate::state::NotchState;
 
+pub const MOST_AGENTS: usize = 16;
 pub(crate) const MOST_SESSIONS: usize = 128;
 pub(crate) const MOST_PENDING_REQUESTS: usize = 32;
 

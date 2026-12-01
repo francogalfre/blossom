@@ -91,6 +91,7 @@ fn approves(state: &NotchState, event: &Event) -> bool {
         .requests
         .iter()
         .filter(|request| &request.identifier == request_identifier)
+        .filter(|request| request.can_be_answered_with(option_identifier))
         .filter_map(|request| request.permission_option(option_identifier))
         .any(|option| option.kind.is_approval())
 }
@@ -324,7 +325,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             option_identifier,
         }) => {
             state.requests.retain(|request| {
-                request.identifier != request_identifier || !request.offers(&option_identifier)
+                request.identifier != request_identifier
+                    || !request.can_be_answered_with(&option_identifier)
             });
         }
         Event::IntentReceived(Intent::ChangePreference(change)) => {
@@ -758,7 +760,7 @@ mod tests {
     use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
     use blossom_domain::priority::Priority;
     use blossom_domain::request::{
-        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+        Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
         QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
     };
     use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
@@ -767,7 +769,7 @@ mod tests {
     use super::*;
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen, Shortcut};
-    use crate::state::{Cue, Ear, PendingRequest, ToastKind};
+    use crate::state::{Cue, Ear, PendingRequest, RequestSource, ToastKind};
 
     #[test]
     fn a_started_session_puts_its_agent_in_the_ear() {
@@ -984,6 +986,39 @@ mod tests {
     }
 
     #[test]
+    fn a_request_whose_description_was_cut_is_rejected_and_never_allowed() {
+        let cut = Request {
+            kind: RequestKind::Permission(PermissionRequest {
+                description: Description::read(&"x".repeat(8193)),
+                options: vec![
+                    allow_option(),
+                    PermissionOption {
+                        identifier: OptionIdentifier("reject".to_owned()),
+                        name: "Reject".to_owned(),
+                        kind: PermissionOptionKind::RejectOnce,
+                    },
+                ],
+            }),
+            ..request("long", "first")
+        };
+        let waiting = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(cut),
+        ]);
+
+        let allowed = reduce(
+            waiting.clone(),
+            Event::IntentReceived(resolve("long", "allow")),
+        );
+        assert_eq!(allowed.requests, waiting.requests);
+        assert_eq!(allowed.approval_count, waiting.approval_count);
+
+        let rejected = reduce(waiting, Event::IntentReceived(resolve("long", "reject")));
+        assert!(rejected.requests.is_empty());
+    }
+
+    #[test]
     fn resolving_a_request_takes_an_option_the_agent_offered() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
@@ -1127,8 +1162,13 @@ mod tests {
                 identifier: RequestIdentifier("tests".to_owned()),
                 session_identifier: SessionIdentifier("second".to_owned()),
                 agent: agent("borealis"),
+                source: RequestSource {
+                    adapter_name: None,
+                    position: None,
+                    is_lookalike: true,
+                },
                 kind: RequestKind::Permission(PermissionRequest {
-                    description: "run the tests".to_owned(),
+                    description: Description::read("run the tests"),
                     options: vec![allow_option()],
                 }),
             }]
@@ -1345,7 +1385,7 @@ mod tests {
                 identifier: RequestIdentifier("tests".to_owned()),
                 session_identifier: SessionIdentifier("first".to_owned()),
                 kind: RequestKind::Permission(PermissionRequest {
-                    description: "run the tests".to_owned(),
+                    description: Description::read("run the tests"),
                     options: vec![
                         always("always", PermissionOptionKind::AllowAlways),
                         always("never", PermissionOptionKind::RejectAlways),
@@ -1608,7 +1648,7 @@ mod tests {
             identifier: RequestIdentifier(identifier.to_owned()),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
-                description: "run the tests".to_owned(),
+                description: Description::read("run the tests"),
                 options: vec![
                     allow_option(),
                     PermissionOption {
@@ -1654,7 +1694,7 @@ mod tests {
             identifier: RequestIdentifier(identifier.to_owned()),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
-                description: "run the tests".to_owned(),
+                description: Description::read("run the tests"),
                 options: vec![allow_option()],
             }),
         }

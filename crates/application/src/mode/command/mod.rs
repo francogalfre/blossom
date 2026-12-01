@@ -76,7 +76,7 @@ impl CommandBar {
             .map(|request| Candidate {
                 words: format!("{} {}", request.agent.display_name, request.description()),
                 result: CommandResult {
-                    title: Some(request.description().to_owned()),
+                    title: Some(request.description()),
                     command: Command::ShowRequest(request.identifier),
                     agent: Some(request.agent),
                     count: None,

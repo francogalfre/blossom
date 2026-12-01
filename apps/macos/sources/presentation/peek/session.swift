@@ -70,19 +70,19 @@ struct SessionRowView: View {
       HStack(spacing: ThemeSpacing.rowItem) {
         StageBarView(stages: row.stages, stage: row.stage)
           .layoutPriority(1)
-        (whereTheRunIs ?? Text(verbatim: ""))
-          .accessibilityHidden(whereTheRunIs == nil)
+        Text(verbatim: Self.secondLine(of: row) ?? "")
+          .accessibilityHidden(Self.secondLine(of: row) == nil)
       }
-    } else if let reason = row.reason {
+    } else if let reason = Self.secondLine(of: row) {
       Text(verbatim: reason)
     }
   }
 
-  private var whereTheRunIs: Text? {
-    if row.badge == .failed, let stage = row.stage {
-      return Text("Stopped at \(stage.name)")
+  static func secondLine(of row: SessionRow) -> String? {
+    if !row.stages.isEmpty, row.badge == .failed, let stage = row.stage {
+      return String(localized: "Stopped at \(stage.name)")
     }
-    return row.reason.map { Text(verbatim: $0) }
+    return row.reason
   }
 
   @ViewBuilder private var trailing: some View {

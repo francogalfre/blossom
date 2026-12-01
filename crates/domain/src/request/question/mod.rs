@@ -3,10 +3,8 @@ mod option;
 pub use option::QuestionOption;
 
 use super::OptionIdentifier;
-use crate::text::{hides_or_reorders, is_blank, is_drawn};
-
-pub const MOST_OPTIONS: usize = 4;
-const LONGEST_OPTION_IDENTIFIER: usize = 128;
+use super::option::can_be_offered;
+use crate::text::is_blank;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuestionRequest {
@@ -16,14 +14,11 @@ pub struct QuestionRequest {
 
 impl QuestionRequest {
     pub fn new(question: String, options: Vec<QuestionOption>) -> Option<Self> {
-        let can_be_answered = !is_blank(&question)
-            && (1..=MOST_OPTIONS).contains(&options.len())
-            && options.iter().all(QuestionOption::can_be_told_apart)
-            && options.iter().enumerate().all(|(position, option)| {
-                options[..position]
-                    .iter()
-                    .all(|earlier| !earlier.is_confused_with(option))
-            });
+        let named: Vec<_> = options
+            .iter()
+            .map(|option| (&option.identifier, option.name.as_str()))
+            .collect();
+        let can_be_answered = !is_blank(&question) && can_be_offered(&named);
         can_be_answered.then_some(Self { question, options })
     }
 
@@ -40,26 +35,6 @@ impl QuestionRequest {
             .iter()
             .any(|option| &option.identifier == option_identifier)
     }
-}
-
-impl QuestionOption {
-    fn can_be_told_apart(&self) -> bool {
-        let identifier_length = self.identifier.0.chars().count();
-        (1..=LONGEST_OPTION_IDENTIFIER).contains(&identifier_length) && !is_blank(&self.name)
-    }
-
-    fn is_confused_with(&self, other: &Self) -> bool {
-        self.identifier == other.identifier || drawn(&self.name).eq(drawn(&other.name))
-    }
-}
-
-fn drawn(name: &str) -> impl Iterator<Item = char> + '_ {
-    name.chars().filter(|character| {
-        is_drawn(*character)
-            && !hides_or_reorders(*character)
-            && !character.is_whitespace()
-            && !character.is_control()
-    })
 }
 
 #[cfg(test)]
