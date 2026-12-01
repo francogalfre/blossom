@@ -1,3 +1,4 @@
+mod candidate;
 mod group;
 mod kind;
 mod result;
@@ -11,16 +12,12 @@ pub use result::CommandResult;
 use super::Menu;
 use crate::command::{Command, CommandSearch};
 use crate::state::{NotchState, PendingRequest};
+use candidate::Candidate;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandBar {
     pub query: String,
     pub groups: Vec<CommandGroup>,
-}
-
-struct Candidate {
-    words: String,
-    result: CommandResult,
 }
 
 impl CommandBar {
@@ -133,26 +130,5 @@ impl CommandBar {
                 Candidate::of_blossom("quit blossom", Command::Quit, None, false),
             ])
             .collect()
-    }
-}
-
-impl Candidate {
-    fn of_blossom(words: &str, command: Command, count: Option<usize>, is_on: bool) -> Self {
-        Self {
-            words: words.to_owned(),
-            result: CommandResult {
-                command,
-                agent: None,
-                title: None,
-                count,
-                is_on,
-                is_selected: false,
-            },
-        }
-    }
-
-    fn answers(&self, query: &[String]) -> bool {
-        let words = self.words.to_lowercase();
-        query.iter().all(|word| words.contains(word.as_str()))
     }
 }

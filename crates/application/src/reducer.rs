@@ -394,8 +394,12 @@ fn run_command(state: &mut NotchState, command: Command) {
             state.shown_request = Some(request_identifier);
             state.panel = Some(PanelForm::Request);
             state.has_panel_opened_by_itself = false;
+            state.has_panel_opened_from_the_command_bar = true;
         }
-        Command::OpenSession(session_identifier) => open_session(state, session_identifier),
+        Command::OpenSession(session_identifier) => {
+            open_session(state, session_identifier);
+            state.has_panel_opened_from_the_command_bar = true;
+        }
         Command::DismissFinishedSessions => {
             dismiss_finished_sessions(state);
             close_to_the_waiting_request(state);
@@ -444,7 +448,7 @@ fn settle(mut state: NotchState) -> NotchState {
     let has_an_ear = !Ear::from(&state).tiles.is_empty();
     state.panel = state.panel.take().and_then(|form| match form {
         PanelForm::Command(search) => Some(PanelForm::Command(keep_offered(&state, search))),
-        _ if is_concealed => None,
+        _ if is_concealed && !state.has_panel_opened_from_the_command_bar => None,
         PanelForm::Request => state.shown_request.is_some().then_some(form),
         PanelForm::Detail(ref session_identifier)
             if state.session(session_identifier).is_some() =>
@@ -455,6 +459,8 @@ fn settle(mut state: NotchState) -> NotchState {
         PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
     });
     state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
+    state.has_panel_opened_from_the_command_bar =
+        state.has_panel_opened_from_the_command_bar && state.panel.is_some();
     state.is_request_waiting = state.is_request_waiting
         && state.shown_request.is_some()
         && state.panel != Some(PanelForm::Request);

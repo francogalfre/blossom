@@ -29,6 +29,7 @@ pub struct NotchState {
     pub cue: Option<Cue>,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
+    pub has_panel_opened_from_the_command_bar: bool,
     pub is_request_waiting: bool,
     pub shown_request: Option<RequestIdentifier>,
     pub selected_session: Option<SessionIdentifier>,

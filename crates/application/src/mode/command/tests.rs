@@ -329,9 +329,77 @@ fn the_bar_opens_while_the_notch_is_concealed_and_can_show_it_again() {
             .any(|result| result == &blossom(Command::HideUntilNeeded, None, true))
     );
 
-    let shown = after(open, [intent(Intent::RunCommand(Command::HideUntilNeeded))]);
+    let shown = after(
+        open.clone(),
+        [intent(Intent::RunCommand(Command::HideUntilNeeded))],
+    );
     assert!(!shown.preferences.hides_until_needed);
     assert_eq!(Mode::from(&shown), Mode::Hidden);
+
+    let detail = after(open, [intent(Intent::RunCommand(open_session("first")))]);
+    assert!(matches!(
+        Mode::from(&detail),
+        Mode::Panel(Panel::Detail(shown)) if shown.row.identifier.0 == "first"
+    ));
+
+    let back = after(detail.clone(), [intent(Intent::ShowSessions)]);
+    assert!(matches!(Mode::from(&back), Mode::Panel(Panel::Peek(_))));
+
+    let closed = after(detail, [intent(Intent::MovePointerAway)]);
+    assert_eq!(Mode::from(&closed), Mode::Hidden);
+}
+
+#[test]
+fn the_bar_takes_the_place_of_peek_detail_and_the_menu() {
+    let peeking = apply([
+        Event::AgentAnnounced(agent("aurora")),
+        Event::SessionStarted(session("first", "aurora")),
+        intent(Intent::RestPointer),
+    ]);
+    let opened = after(
+        peeking.clone(),
+        [intent(Intent::OpenSession(SessionIdentifier(
+            "first".to_owned(),
+        )))],
+    );
+    let menu = after(peeking.clone(), [intent(Intent::OpenMenu)]);
+    assert_eq!(
+        opened.panel,
+        Some(PanelForm::Detail(SessionIdentifier("first".to_owned())))
+    );
+    assert_eq!(menu.panel, Some(PanelForm::Menu));
+
+    for state in [peeking, opened, menu] {
+        let open = after(state, [intent(Intent::ToggleCommandBar)]);
+        assert!(matches!(Mode::from(&open), Mode::Command(_)));
+
+        let closed = after(open, [intent(Intent::CloseCommandBar)]);
+        assert_eq!(closed.panel, None);
+    }
+}
+
+#[test]
+fn a_selected_session_that_leaves_drops_the_selection() {
+    let selecting = after(
+        busy(),
+        [
+            intent(Intent::ToggleCommandBar),
+            search("aurora"),
+            intent(Intent::SelectNextCommand),
+            intent(Intent::SelectNextCommand),
+        ],
+    );
+    assert_eq!(selected(&selecting), Some(open_session("first")));
+
+    let closed = after(
+        selecting,
+        [Event::SessionClosed(SessionIdentifier("first".to_owned()))],
+    );
+    assert_eq!(selected(&closed), None);
+    assert_eq!(
+        commands(&bar(&closed)),
+        [show_request("tests"), open_session("third")]
+    );
 }
 
 fn busy() -> NotchState {
