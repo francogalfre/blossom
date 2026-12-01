@@ -84,10 +84,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             if status == SessionStatus::Working {
                 bring_back(&mut state, &session_identifier);
             }
-            let session = state
-                .sessions
-                .iter_mut()
-                .find(|session| session.identifier == session_identifier);
+            let session = state.known_session_mut(&session_identifier);
             let has_changed = session.is_some_and(|session| {
                 let has_changed = session.status != status;
                 session.status = status;
@@ -118,11 +115,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             session_identifier,
             title,
         } => {
-            let session = state
-                .sessions
-                .iter_mut()
-                .find(|session| session.identifier == session_identifier);
-            if let Some(session) = session {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
                 session.title = Some(title);
             }
         }

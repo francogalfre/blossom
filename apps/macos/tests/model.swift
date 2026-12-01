@@ -197,7 +197,7 @@ struct NotchModelTests {
 
   @Test func theMenuOfTheModeHasItsOwnForm() {
     let model = model()
-    let menu = EarMenu(finishedCount: 2, hidesUntilNeeded: true)
+    let menu = EarMenu(dismissibleCount: 2, hidesUntilNeeded: true)
 
     model.show(snapshot(in: .panel(panel: .menu(menu: menu))))
 

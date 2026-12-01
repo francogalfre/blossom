@@ -48,6 +48,16 @@ impl NotchState {
             .find(|session| &session.identifier == session_identifier)
     }
 
+    pub fn known_session_mut(
+        &mut self,
+        session_identifier: &SessionIdentifier,
+    ) -> Option<&mut Session> {
+        self.sessions
+            .iter_mut()
+            .chain(&mut self.dismissed_sessions)
+            .find(|session| &session.identifier == session_identifier)
+    }
+
     pub fn agent_of(&self, session: &Session) -> Option<&AgentIdentity> {
         self.agents
             .iter()
