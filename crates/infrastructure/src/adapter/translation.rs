@@ -146,7 +146,8 @@ pub(super) fn translate(
                     .options
                     .into_iter()
                     .map(permission_option)
-                    .collect::<Option<Vec<_>>>();
+                    .collect::<Option<Vec<_>>>()
+                    .filter(|options| !options.is_empty());
                 match options {
                     Some(options) => vec![Event::RequestRaised(Request {
                         identifier: remember(request.id, Reply::Permission),
@@ -649,9 +650,14 @@ mod tests {
         assert_eq!(permission.options[0].name, "Allow once");
         assert_eq!(refused, None);
 
-        let (events, refused) = permitted("\u{200b}\t");
+        for refused_name in ["\u{200b}\t", ""] {
+            let (events, refused) = permitted(refused_name);
+            assert!(events.is_empty());
+            assert_eq!(refused, Some((5, Reply::Permission)));
+        }
+        let (events, refused) = refused_without_options();
         assert!(events.is_empty());
-        assert_eq!(refused, Some((5, Reply::Permission)));
+        assert_eq!(refused, Some((6, Reply::Permission)));
     }
 
     fn introduced(adapter_name: &str, agent_name: &str) -> Result<Vec<Event>, StopReason> {
@@ -682,6 +688,25 @@ mod tests {
             |_, _| {},
             EpochMilliseconds(0),
         )
+    }
+
+    fn refused_without_options() -> (Vec<Event>, Option<(u64, Reply)>) {
+        let line = r#"{"jsonrpc":"2.0","id":6,"method":"session/request_permission","params":{"sessionId":"first","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[]}}"#;
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            panic!("the host could not read {line}");
+        };
+        let mut refused = None;
+        let Ok(events) = translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_, _| RequestIdentifier("minted".to_owned()),
+            |_| None,
+            |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+            EpochMilliseconds(7),
+        ) else {
+            panic!("the host dropped the adapter");
+        };
+        (events, refused)
     }
 
     fn permitted(option_name: &str) -> (Vec<Event>, Option<(u64, Reply)>) {
@@ -1139,7 +1164,10 @@ mod tests {
             let (events, reply, refused) = elicited(&parameters);
             assert!(events.is_empty(), "{parameters} raised {events:?}");
             assert_eq!(reply, None, "{parameters}");
-            assert_eq!(refused, Some(4), "{parameters}");
+            assert!(
+                matches!(refused, Some((4, Reply::Question { .. }))),
+                "{parameters}"
+            );
         }
     }
 
@@ -1147,7 +1175,7 @@ mod tests {
         format!(r#""sessionId":"first","mode":"form",{members}"#)
     }
 
-    fn elicited(parameters: &str) -> (Vec<Event>, Option<Reply>, Option<u64>) {
+    fn elicited(parameters: &str) -> (Vec<Event>, Option<Reply>, Option<(u64, Reply)>) {
         let line = format!(
             r#"{{"jsonrpc":"2.0","id":4,"method":"elicitation/create","params":{{{parameters}}}}}"#
         );
@@ -1164,7 +1192,7 @@ mod tests {
                 RequestIdentifier("minted".to_owned())
             },
             |_| None,
-            |wire_identifier, _| refused = Some(wire_identifier),
+            |wire_identifier, reply| refused = Some((wire_identifier, reply)),
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
