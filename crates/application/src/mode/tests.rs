@@ -302,7 +302,12 @@ fn the_next_request_follows_the_shown_one_and_the_first_follows_the_last() {
         Event::RequestRaised(request("deploy", "second")),
     ]);
 
-    let second_shown = after(first_shown, [intent(Intent::ShowNextRequest)]);
+    let second_shown = after(
+        first_shown,
+        [intent(Intent::ShowNextRequest(RequestIdentifier(
+            "tests".to_owned(),
+        )))],
+    );
     assert_eq!(
         Mode::from(&second_shown),
         opened_by_the_pointer(
@@ -313,7 +318,12 @@ fn the_next_request_follows_the_shown_one_and_the_first_follows_the_last() {
         )
     );
 
-    let first_again = after(second_shown, [intent(Intent::ShowNextRequest)]);
+    let first_again = after(
+        second_shown,
+        [intent(Intent::ShowNextRequest(RequestIdentifier(
+            "deploy".to_owned(),
+        )))],
+    );
     assert_eq!(
         Mode::from(&first_again),
         opened_by_the_pointer(
@@ -333,7 +343,9 @@ fn the_pointer_opens_the_panel_again_on_the_request_it_showed() {
         started("third", "borealis"),
         Event::RequestRaised(request("tests", "first")),
         Event::RequestRaised(request("deploy", "second")),
-        intent(Intent::ShowNextRequest),
+        intent(Intent::ShowNextRequest(RequestIdentifier(
+            "tests".to_owned(),
+        ))),
         intent(Intent::PutOffRequest),
     ]);
     assert_eq!(Mode::from(&put_off), live("borealis"));
@@ -358,7 +370,9 @@ fn the_first_pending_request_follows_the_one_answered() {
         Event::RequestRaised(request("tests", "first")),
         Event::RequestRaised(request("deploy", "second")),
         Event::RequestRaised(request("migrate", "second")),
-        intent(Intent::ShowNextRequest),
+        intent(Intent::ShowNextRequest(RequestIdentifier(
+            "tests".to_owned(),
+        ))),
         intent(resolve("deploy")),
     ]);
 
@@ -1097,7 +1111,9 @@ fn the_menu_opens_over_a_request_and_gives_it_back_and_does_not_open_over_a_deta
         started("second", "aurora"),
         Event::RequestRaised(request("tests", "first")),
         Event::RequestRaised(request("deploy", "second")),
-        intent(Intent::ShowNextRequest),
+        intent(Intent::ShowNextRequest(RequestIdentifier(
+            "tests".to_owned(),
+        ))),
     ]);
     let over_the_request = after(answering.clone(), [intent(Intent::OpenMenu)]);
     assert!(matches!(
@@ -1137,7 +1153,12 @@ fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
         Event::RequestRaised(request("release", "third")),
         intent(Intent::MovePointerAway),
     ]);
-    let opened = after(answering, [intent(Intent::ShowNextRequest)]);
+    let opened = after(
+        answering,
+        [intent(Intent::ShowNextRequest(RequestIdentifier(
+            "tests".to_owned(),
+        )))],
+    );
     assert_eq!(
         opened.shown_request,
         Some(RequestIdentifier("deploy".to_owned()))
@@ -1153,6 +1174,14 @@ fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
     assert_ne!(withdrawn.shown_request, opened.shown_request);
     assert_eq!(withdrawn.panel, Some(PanelForm::Request));
     assert!(withdrawn.has_panel_opened_by_itself);
+
+    let seen_late = after(
+        withdrawn.clone(),
+        [intent(Intent::ShowNextRequest(RequestIdentifier(
+            "deploy".to_owned(),
+        )))],
+    );
+    assert_eq!(seen_late, withdrawn);
 
     let closed = after(
         opened.clone(),

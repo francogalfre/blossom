@@ -24,7 +24,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let is_chosen_by_the_user = matches!(
         event,
         Event::IntentReceived(
-            Intent::ResolveRequest { .. } | Intent::ShowNextRequest | Intent::OpenSession(_)
+            Intent::ResolveRequest { .. } | Intent::ShowNextRequest(_) | Intent::OpenSession(_)
         )
     );
     let is_from_the_user = matches!(event, Event::IntentReceived(_));
@@ -231,8 +231,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 close_to_the_waiting_request(&mut state);
             }
         }
-        Event::IntentReceived(Intent::ShowNextRequest) => {
+        Event::IntentReceived(Intent::ShowNextRequest(seen_request)) => {
             if let Some(Panel::Request(shown)) = Panel::open(&state)
+                && shown.request.identifier == seen_request
                 && let Some(next) = shown.next
             {
                 state.shown_request = Some(next.identifier);

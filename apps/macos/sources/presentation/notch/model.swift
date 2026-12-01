@@ -184,7 +184,7 @@ public final class NotchModel {
 
   func showNextRequest(after request: PendingRequest) {
     guard isArmed(request.identifier) else { return }
-    send(.showNextRequest)
+    send(.showNextRequest(requestIdentifier: request.identifier))
   }
 
   func putOff() {

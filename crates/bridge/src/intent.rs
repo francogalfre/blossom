@@ -15,7 +15,9 @@ pub enum Intent {
         change: PreferenceChange,
     },
     EngagePointer,
-    ShowNextRequest,
+    ShowNextRequest {
+        request_identifier: String,
+    },
     PutOffRequest,
     RestPointer,
     MovePointerAway,
@@ -46,7 +48,9 @@ impl From<Intent> for intent::Intent {
             },
             Intent::ChangePreference { change } => Self::ChangePreference(change.into()),
             Intent::EngagePointer => Self::EngagePointer,
-            Intent::ShowNextRequest => Self::ShowNextRequest,
+            Intent::ShowNextRequest { request_identifier } => {
+                Self::ShowNextRequest(RequestIdentifier(request_identifier))
+            }
             Intent::PutOffRequest => Self::PutOffRequest,
             Intent::RestPointer => Self::RestPointer,
             Intent::MovePointerAway => Self::MovePointerAway,

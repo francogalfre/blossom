@@ -14,7 +14,7 @@ pub enum Intent {
     EngagePointer,
     RestPointer,
     MovePointerAway,
-    ShowNextRequest,
+    ShowNextRequest(RequestIdentifier),
     PutOffRequest,
     OpenSession(SessionIdentifier),
     OpenSelectedSession,
