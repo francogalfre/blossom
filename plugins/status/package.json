@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/status",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-status --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-status --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-status --tests -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-status",
+    "test": "cargo test --package blossom-status"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}

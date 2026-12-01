@@ -90,6 +90,15 @@
     "crates/protocol": {
       "name": "@blossom/protocol",
     },
+    "plugins/status": {
+      "name": "@blossom/status",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/tally": {
       "name": "@blossom/tally",
       "dependencies": {
@@ -155,6 +164,8 @@
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
 
     "@blossom/scripts": ["@blossom/scripts@workspace:scripts"],
+
+    "@blossom/status": ["@blossom/status@workspace:plugins/status"],
 
     "@blossom/tally": ["@blossom/tally@workspace:plugins/tally"],
 
