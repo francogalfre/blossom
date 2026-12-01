@@ -28,8 +28,8 @@ The meanings below are tested unless a row says otherwise. The last column is th
 | `PermissionRequest` | The agent asks before using a tool | A permission request, except for `AskUserQuestion` and `ExitPlanMode` |
 | `Stop` | A turn finished. The session is still open | The session is done, unless `background_tasks` lists a subagent still running |
 | `StopFailure` | A turn ended on an error from the API; `error` names it | The session failed |
-| `SubagentStart`, `SubagentStop` | A subagent ran inside the session. `/compact` fires a `SubagentStop` with an empty `agent_type`, which is not a subagent of the user | No session of its own: the session is working. How many are running waits for peek |
-| `Notification` | `permission_prompt` when a permission dialog has waited about six seconds; `idle_prompt` about a minute after a turn ended with nothing typed (*documented*) | Nothing for now. `idle_prompt` may be the only sign after an interrupted turn (not verified, see below); `permission_prompt` is the only one for a network prompt of the sandbox (*documented*) |
+| `SubagentStart`, `SubagentStop` | A subagent ran inside the session. `/compact` fires a `SubagentStop` with an empty `agent_type`, which is not a subagent of the user | No session of its own: the session is working, unless `agent_type` is empty or missing. How many are running waits for peek |
+| `Notification` | `permission_prompt` when a permission dialog has waited about six seconds; `idle_prompt` about a minute after a turn ended with nothing typed (*documented*) | `permission_prompt`: the session waits for the user; it is the only sign of a network prompt of the sandbox (*documented*). `idle_prompt`: a session that did not fail is done; it may be the only sign after an interrupted turn (not verified, see below) |
 | `SessionEnd` | The session closed; `reason` says why | The session closed |
 
 What a session identifier means (*tested*):
@@ -125,7 +125,7 @@ Unless a check says otherwise, start a session in that folder with `claude --set
 
 1. The adapter is the long-lived process Blossom launches, like any other. It listens on a local port, on the loopback interface only.
 2. Claude Code sends each event to that port with an HTTP hook. An HTTP hook always makes Claude Code wait, so the adapter answers an observation at once, with an empty response.
-3. `SessionStart` takes no HTTP hook. A command hook posts its payload to the same port with `curl`, in the background.
+3. `SessionStart` takes no HTTP hook. A command hook posts its payload to the same port with `curl`, and Claude Code waits for it, so the payload cannot arrive after a later event.
 4. The permission hook is the same HTTP call, held open: the adapter answers it with the decision when Blossom answers. An empty response, or the timeout of the hook, means no decision. The dialog of the terminal is expected to decide then; that is not verified, see above.
 5. The adapter translates events into protocol messages.
 6. The user installs the hooks once, as a Claude Code plugin or as an entry in their Claude Code settings.
@@ -173,13 +173,46 @@ Not built yet, on purpose:
 
 ### The adapter
 
-- A new workspace, `adapters/claude`, with its scope added to `commitlint.config.ts` and `CLAUDE.md`.
-- It keeps one entry per `session_id`, tolerates events and fields it does not know, and clears a pending request when its hook times out or the user answers in the terminal.
+Built in `adapters/claude`, a workspace with the commit scope `claude`. It reports sessions and their status. Requests are the next task.
+
+- The process listens on `127.0.0.1`, port `47821`, and answers every hook at once with an empty response. Then it translates the payload. When it cannot take the port it says so on standard error and exits with a failure.
+- A request with an `Origin` header, or whose content type is not `application/json`, is answered `403` and translates nothing. A web page can post to `127.0.0.1`, but it cannot leave out the first nor send the second. The HTTP hooks of Claude Code send that content type and no `Origin`, and the `curl` of `SessionStart` does the same.
+- `adapters/claude/settings.json` is a Claude Code settings file that holds only the hooks: an HTTP hook per event, with a timeout of five seconds, and for `SessionStart` a command hook that posts the payload with `curl`. `claude --settings` takes it as it is. The hook of `SessionEnd` sets no timeout: one would raise the time that every `SessionEnd` hook of the user shares (*documented*).
+- The adapter keeps one entry per `session_id`: the last status it reported and, while a question is open, the thread that asked it. It reports a status only when it changes.
+- It reads `session_id`, `hook_event_name`, `tool_name`, `notification_type`, `agent_id`, `agent_type` and `background_tasks`. A payload without the first two is dropped. Every other field is ignored. An event it does not know changes no status; like any other, it starts a session the adapter did not know.
+
+| Claude Code event | The adapter sends |
+|---|---|
+| Any event but `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else. A started session is working |
+| `SessionStart` | Nothing more |
+| `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `SubagentStop` | `working` |
+| `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` | `requires_action`. While that question is open, the tool, subagent and stop events of the other threads of the session send nothing. A thread is the session itself or one subagent, told apart by `agent_id` |
+| `SubagentStart` or `SubagentStop` with an empty or missing `agent_type` | Nothing. It is an agent of Claude Code itself, such as the one that compacts, and no `Stop` follows it |
+| `Stop` | `completed`, or `working` while `background_tasks` lists a subagent with the status `running` |
+| `StopFailure` | `failed` |
+| `Notification` | `requires_action` for `permission_prompt` and `elicitation_dialog`. `completed` for `idle_prompt` unless the session failed: Claude Code waits at its prompt, which also ends a wait. Nothing for any other |
+| `SessionEnd` | `session/closed`, and the entry is forgotten. Nothing for a session it does not know |
+
+A `requires_action` that came from a `Notification` names no thread. Unless a question is open as well, the next prompt, tool, subagent or stop event of the session ends it, also one of a subagent that works while the dialog is still open.
+
+Verified on Claude Code 2.1.333 on 30 November 2026, with headless runs in a temporary folder, the hooks passed by `--settings`, and a program in the place of Blossom that printed what the adapter wrote:
+
+- `claude --init-only`: `session/started`, then `session/closed`.
+- A prompt with no tool: `session/started`, `completed` when the turn ended, `session/closed` when the process exited.
+- Two `claude -p` at once, one of them with a tool: two session identifiers, each with its own `completed` and its own `session/closed`.
+- A subagent that outlived the turn: one `session/started`. The `Stop` that listed the running subagent sent nothing, and `completed` came once, after the turn the session started by itself.
+- A subagent that ended before the turn did: one `session/started`. `Stop` listed no running subagent, so the adapter sent `completed`. The turn the session starts by itself came 24 milliseconds later and sent `working`, and its `Stop` sent `completed` again. A quick subagent therefore finishes its session twice.
+- Closing the standard input of the adapter ended the process and freed the port. So did terminating the app that had launched it.
+- A second adapter, started while the first held the port, logged the failure and exited with code 1.
+
+Not verified against a real session, because each needs an interactive one: `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones. Two things were added after those runs. The open question that outlives the events of other threads has a test and no real run. The `403` was checked with `curl`, where a request with an `Origin` or another content type got `403`, and with one more `claude --init-only` on 2.1.333, where the `curl` of `SessionStart` and the HTTP hook of `SessionEnd` both got through. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
+
 - Done when: a real session shows the Claude Code tile; a prompt turns it to working and the end of the turn to done; closing the session removes it at once; a subagent adds no session; several sessions at once stay separate; closing Blossom ends the adapter.
 
 ### Permissions
 
 - Answering from Blossom allows or denies the tool in Claude Code. "Always allow" adds the rule for the session only, never to a settings file.
+- The adapter clears a pending request when its hook times out or the user answers in the terminal.
 - Done when: allow, always allow and deny each have the effect they name in a real session; ignoring the request leaves Claude Code's own dialog working.
 
 ### Installing the hooks

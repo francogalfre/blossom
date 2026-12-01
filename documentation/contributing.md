@@ -19,6 +19,14 @@ The mock announces two agents. The first session completes after four seconds an
 BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
+To run the app with the Claude Code adapter instead of the mock, build and then, from the repository root:
+
+```sh
+BLOSSOM_CONFIGURATION=adapters/claude/configuration.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+A session shows up when it is started with the hooks of the adapter: `claude --settings <absolute path to adapters/claude/settings.json>`. Installing the hooks for every session is not documented yet.
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).

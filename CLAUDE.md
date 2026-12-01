@@ -80,7 +80,7 @@ Everything runs through `bun run` scripts that call `turbo`. Never use npm, npx,
 | `bun run build` | Builds every workspace, including the xcframework and the app |
 | `bun run lint` | clippy, cargo-machete, oxlint, oxfmt, knip, tsc, swift-format, periphery and the naming check |
 | `bun run format` | rustfmt, oxfmt and swift-format |
-| `bun run test` | Rust and Swift tests |
+| `bun run test` | Rust, Swift and adapter tests |
 | `bun run dev` | Runs the app with the mock adapter |
 
 Tooling behind `lint`:
@@ -96,7 +96,7 @@ Checked by commitlint in the `commit-msg` hook.
 
 - Conventional Commits: `type(scope): subject`. English only. Everything lowercase: type, scope, subject and body.
 - Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `theme`, `documentation`, `repo`, `ci`. Optional for repository-wide changes.
+- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `claude`, `theme`, `documentation`, `repo`, `ci`. Optional for repository-wide changes.
 - Header of 72 characters at most, no trailing period, imperative mood (`add`, not `added`), ASCII letters only.
 - **Never credit a co-author.** No `Co-Authored-By` trailer, for people or for agents.
 - The body justifies every dependency the commit adds.

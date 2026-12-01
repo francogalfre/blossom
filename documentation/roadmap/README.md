@@ -15,7 +15,7 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Bridge | Start, subscribe, send; a snapshot of the ear and the pending requests; bindings and xcframework | More FFI records as the state grows |
 | macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click | Logos, every other mode, settings |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
-| Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed | Any real agent |
+| Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code: its sessions and their status, from its hooks | Permission requests of Claude Code, installing its hooks, any other agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
 The core handles two intents, `DismissFinishedSessions` and `ResolveRequest`. The app sends `ResolveRequest` from the request panel. Nothing sends `DismissFinishedSessions` yet.
@@ -28,7 +28,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 |---|---|---|---|
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
-| 3. First real adapter | Connect Claude Code | in progress: hooks tested, protocol extended, adapter next | [adapter.md](adapter.md) |
+| 3. First real adapter | Connect Claude Code | in progress: the adapter reports sessions; permissions and installing next | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the approved design through the theme | in progress: tokens done, the ear and motion next | [design.md](design.md) |
 | 5. Settings and first launch | Configure adapters without editing JSON | ready, after phase 4 | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
@@ -64,6 +64,8 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
 | What does "always allow" do when Claude Code suggests no rule to add, as for a file it creates in the project? | "Always allow" for those requests, in phase 3 |
 | Should a `claude -p` run, which opens and closes within seconds, appear in the notch? | Nothing; phase 3 shows them |
+| Should the Claude Code hooks reach the adapter over a local TCP port, as built, or over a socket in the user's folder with command hooks? The port is simpler and faster; the socket keeps other users of the Mac out. | Nothing; hardening the Claude Code adapter |
+| What does a session show before its first prompt, and after `/clear` or a resume? Today it counts as working, with no badge. | Nothing today; live mode in phase 6 |
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
@@ -81,3 +83,5 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The translation from wire messages to events has no tests of its own. Only the smoke tests of the adapter host pass through it.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
+- A Claude Code that is killed or crashes sends no `SessionEnd`, so its session stays in the notch until Blossom restarts.
+- The hook port of the Claude Code adapter is not authenticated. Any process of any user of the Mac can post events to it, and whoever binds the port while Blossom is not running receives every hook payload. A socket in the user's own folder, reached by a command hook, would close that; it is an open question for the owner.

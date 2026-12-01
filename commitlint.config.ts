@@ -26,6 +26,7 @@ const scopes = [
   "adapter",
   "plugin",
   "mock",
+  "claude",
   "theme",
   "documentation",
   "repo",

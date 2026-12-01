@@ -4,7 +4,7 @@ A control center for AI coding agents that lives in the MacBook notch. Open sour
 
 Blossom shows which agents are running, tells you when one needs you, and stays out of the way the rest of the time. It works with any agent: an external adapter is a small process that speaks JSON-RPC over stdio, in any language.
 
-This repository is at the scaffolding stage. What exists is a walking skeleton: a mock adapter reports two agents, the Rust core reduces that into state, and the macOS app draws their tiles next to the notch.
+This repository is at the scaffolding stage. What exists is a walking skeleton: a mock adapter reports two agents, or the Claude Code adapter its real sessions, the Rust core reduces that into state, and the macOS app draws their tiles next to the notch.
 
 ## Requirements
 
@@ -29,7 +29,7 @@ bun run dev
 | `bun run build` | Builds every workspace |
 | `bun run lint` | Linters, unused-code checks and the naming check |
 | `bun run format` | Formats Rust, TypeScript and Swift |
-| `bun run test` | Rust and Swift tests |
+| `bun run test` | Rust, Swift and adapter tests |
 
 ## Layout
 
@@ -44,6 +44,7 @@ bun run dev
 | `sdks/adapter` | TypeScript SDK to write adapters |
 | `sdks/plugin` | Rust SDK to write WASM plugins |
 | `adapters/mock` | Adapter that fakes two agents |
+| `adapters/claude` | Adapter for Claude Code |
 
 ## Documentation
 

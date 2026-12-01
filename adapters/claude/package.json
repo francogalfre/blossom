@@ -1,0 +1,12 @@
+{
+  "name": "@blossom/claude",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test ./tests/tracker.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  }
+}

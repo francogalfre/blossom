@@ -17,6 +17,12 @@
         "typescript": "^7.0.2",
       },
     },
+    "adapters/claude": {
+      "name": "@blossom/claude",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/mock": {
       "name": "@blossom/mock",
       "dependencies": {
@@ -84,6 +90,8 @@
     "@blossom/application": ["@blossom/application@workspace:crates/application"],
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
+
+    "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
 

@@ -34,7 +34,7 @@ The app targets macOS 14 Sonoma or later.
 | Technology | Role | Why | Configured in |
 |---|---|---|---|
 | Bun | Package manager and TypeScript runtime | Runs TypeScript directly, one tool for install and run | `package.json` (`packageManager`), `bun.lock` |
-| TypeScript | Adapter SDK, mock adapter, scripts | Types for the protocol on the adapter side | `tsconfig.json` |
+| TypeScript | Adapter SDK, adapters, scripts | Types for the protocol on the adapter side | `tsconfig.json` |
 
 Use `bun install`, `bun run` and `bunx`. Never npm, npx, pnpm or yarn.
 

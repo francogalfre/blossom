@@ -1,0 +1,123 @@
+import type { Host, SessionStatus } from "@blossom/adapter";
+import type { HookEvent } from "../hook/event.ts";
+
+interface TrackedSession {
+  status: SessionStatus;
+  openQuestion: { subagentIdentifier: string | undefined } | undefined;
+}
+
+const eventsOfOneThread = new Set([
+  "PreToolUse",
+  "PostToolUse",
+  "PostToolUseFailure",
+  "PostToolBatch",
+  "SubagentStart",
+  "SubagentStop",
+  "Stop",
+]);
+
+export class SessionTracker {
+  readonly #host: Host;
+  readonly #agentIdentifier: string;
+  readonly #sessions = new Map<string, TrackedSession>();
+
+  constructor(host: Host, agentIdentifier: string) {
+    this.#host = host;
+    this.#agentIdentifier = agentIdentifier;
+  }
+
+  observe(event: HookEvent): void {
+    if (event.name === "SessionEnd") {
+      this.#close(event.sessionIdentifier);
+      return;
+    }
+
+    const session =
+      this.#sessions.get(event.sessionIdentifier) ?? this.#start(event.sessionIdentifier);
+    const nextSession = sessionAfter(event, session);
+    this.#sessions.set(event.sessionIdentifier, nextSession);
+    if (nextSession.status !== session.status) {
+      this.#host.updateSession(event.sessionIdentifier, nextSession.status);
+    }
+  }
+
+  #start(sessionIdentifier: string): TrackedSession {
+    this.#host.startSession({ sessionId: sessionIdentifier, agentId: this.#agentIdentifier });
+    return { status: "working", openQuestion: undefined };
+  }
+
+  #close(sessionIdentifier: string): void {
+    if (this.#sessions.delete(sessionIdentifier)) {
+      this.#host.closeSession(sessionIdentifier);
+    }
+  }
+}
+
+function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession {
+  if (isQuestion(event)) {
+    return {
+      status: "requires_action",
+      openQuestion: { subagentIdentifier: event.subagentIdentifier },
+    };
+  }
+  if (isFromAnotherThreadThanTheQuestion(event, session)) {
+    return session;
+  }
+  const status = statusAfter(event, session.status);
+  return {
+    status,
+    openQuestion: status === "requires_action" ? session.openQuestion : undefined,
+  };
+}
+
+function isQuestion(event: HookEvent): boolean {
+  return (
+    event.name === "PreToolUse" &&
+    (event.toolName === "AskUserQuestion" || event.toolName === "ExitPlanMode")
+  );
+}
+
+function isFromAnotherThreadThanTheQuestion(event: HookEvent, session: TrackedSession): boolean {
+  return (
+    session.openQuestion !== undefined &&
+    eventsOfOneThread.has(event.name) &&
+    event.subagentIdentifier !== session.openQuestion.subagentIdentifier
+  );
+}
+
+function statusAfter(event: HookEvent, status: SessionStatus): SessionStatus {
+  switch (event.name) {
+    case "UserPromptSubmit":
+    case "PreToolUse":
+    case "PostToolUse":
+    case "PostToolUseFailure":
+    case "PostToolBatch":
+      return "working";
+    case "SubagentStart":
+    case "SubagentStop":
+      return event.agentType ? "working" : status;
+    case "Stop":
+      return event.hasRunningSubagent ? "working" : "completed";
+    case "StopFailure":
+      return "failed";
+    case "Notification":
+      return statusAfterNotification(event.notificationType, status);
+    default:
+      return status;
+  }
+}
+
+function statusAfterNotification(
+  notificationType: string | undefined,
+  status: SessionStatus,
+): SessionStatus {
+  switch (notificationType) {
+    case "permission_prompt":
+    case "elicitation_dialog":
+      return "requires_action";
+    case "idle_prompt":
+      return status === "failed" ? status : "completed";
+    default:
+      return status;
+  }
+}

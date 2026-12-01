@@ -7,6 +7,9 @@
     },
     "adapters/mock": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/claude": {
+      "entry": ["source/main.ts"]
     }
   }
 }

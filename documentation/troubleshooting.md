@@ -50,4 +50,6 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **The app quits by itself when an adapter exits.** A write to a closed pipe raises `SIGPIPE`, which terminates the process by default. The core is a static library, so nothing ignores that signal for it the way the startup of a Rust program would. `main.swift` ignores it before anything else runs. Keep that line first.
 
+**Claude Code sessions do not show up.** The Claude Code adapter listens on port `47821` of `127.0.0.1`, and one process holds it at a time. A second Blossom, or anything else on that port, makes the adapter log `cannot listen for the hooks of claude code` and exit. The log goes to standard error, so it shows in the terminal that launched the app. Find the holder with `lsof -nP -iTCP:47821 -sTCP:LISTEN` and quit it. A session also needs the hooks: start it with `claude --settings` and the path of `adapters/claude/settings.json`.
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

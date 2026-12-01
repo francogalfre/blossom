@@ -17,7 +17,7 @@ Bun workspaces are declared in the root `package.json`. A Rust crate or the Swif
 | `build` | Compiles every workspace, the xcframework and the app. |
 | `lint` | Linters, format checks, unused-code checks, type checks and the naming check. |
 | `format` | Rewrites files with rustfmt, oxfmt and swift-format. |
-| `test` | Rust and Swift tests. |
+| `test` | Rust, Swift and adapter tests. |
 | `dev` | Runs the app with the mock adapter. |
 
 The task graph is in `turbo.json`. Read it before changing a script.
