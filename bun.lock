@@ -17,6 +17,12 @@
         "typescript": "^7.0.2",
       },
     },
+    "adapters/actions": {
+      "name": "@blossom/actions",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/claude": {
       "name": "@blossom/claude",
       "dependencies": {
@@ -84,6 +90,8 @@
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.7", "", {}, "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg=="],
+
+    "@blossom/actions": ["@blossom/actions@workspace:adapters/actions"],
 
     "@blossom/adapter": ["@blossom/adapter@workspace:sdks/adapter"],
 

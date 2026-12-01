@@ -25,6 +25,8 @@ The mock pipeline, Nimbus CI, has a configuration of its own, so live can show i
 BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
+To watch the runs of a real repository with the GitHub Actions adapter, sign `gh` in, name the repository in `adapters/actions/configuration.json`, and start the app with that configuration; see [`../adapters/actions/README.md`](../adapters/actions/README.md).
+
 To run the app with the Claude Code adapter instead of the mock, build and then, from the repository root:
 
 ```sh

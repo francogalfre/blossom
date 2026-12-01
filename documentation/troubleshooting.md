@@ -60,6 +60,8 @@ This was measured on macOS 26 only.
 
 **An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Use absolute paths in the configuration until the core resolves commands.
 
+**GitHub Actions runs do not show up.** Read what the adapter logged in the terminal that started Blossom. `gh was not found` means `gh` is in none of the `PATH`, `/opt/homebrew/bin` and `/usr/local/bin`. `gh is not signed in to github` means `gh auth login` is missing. `HTTP 404` means the repository is written wrong or the account cannot see it. Without a log line, remember that runs which finished before Blossom started are never shown, that a poll comes every sixty seconds, and that only the ten newest runs of a repository are read: a run that waits for a review behind ten newer ones is missed.
+
 **The host ignores an adapter's messages.** Anything on standard output that is not a protocol message breaks the stream. Log with standard error: `console.error`, never `console.log`.
 
 **An adapter keeps running after Blossom quits.** It must exit when its standard input closes. The TypeScript SDK does this; an adapter in another language has to.

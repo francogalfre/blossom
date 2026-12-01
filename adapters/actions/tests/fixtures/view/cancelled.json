@@ -1,0 +1,308 @@
+{
+  "attempt": 1,
+  "conclusion": "cancelled",
+  "databaseId": 46570044179,
+  "jobs": [
+    {
+      "completedAt": "2026-12-01T03:44:59Z",
+      "conclusion": "cancelled",
+      "databaseId": 142378642832,
+      "name": "cargo clippy",
+      "startedAt": "2026-12-01T03:38:55Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-01T03:38:56Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-01T03:38:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:39:17Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-01T03:38:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:39:58Z",
+          "conclusion": "success",
+          "name": "Setup",
+          "number": 3,
+          "startedAt": "2026-12-01T03:39:17Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:41:35Z",
+          "conclusion": "success",
+          "name": "cargo clippy",
+          "number": 4,
+          "startedAt": "2026-12-01T03:39:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:56Z",
+          "conclusion": "cancelled",
+          "name": "cargo check --all-targets",
+          "number": 5,
+          "startedAt": "2026-12-01T03:41:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:56Z",
+          "conclusion": "success",
+          "name": "Post Setup",
+          "number": 9,
+          "startedAt": "2026-12-01T03:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:57Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 10,
+          "startedAt": "2026-12-01T03:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:57Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 11,
+          "startedAt": "2026-12-01T03:44:57Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/oven-sh/bun/actions/runs/46570044179/job/142378642832"
+    },
+    {
+      "completedAt": "2026-12-01T03:45:00Z",
+      "conclusion": "cancelled",
+      "databaseId": 142378643079,
+      "name": "cargo miri test",
+      "startedAt": "2026-12-01T03:38:56Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-01T03:38:57Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-01T03:38:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:39:17Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-01T03:38:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:59Z",
+          "conclusion": "success",
+          "name": "Setup",
+          "number": 3,
+          "startedAt": "2026-12-01T03:39:17Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:56Z",
+          "conclusion": "cancelled",
+          "name": "cargo miri test",
+          "number": 4,
+          "startedAt": "2026-12-01T03:40:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:56Z",
+          "conclusion": "success",
+          "name": "Post Setup",
+          "number": 7,
+          "startedAt": "2026-12-01T03:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:57Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 8,
+          "startedAt": "2026-12-01T03:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:57Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "startedAt": "2026-12-01T03:44:57Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/oven-sh/bun/actions/runs/46570044179/job/142378643079"
+    },
+    {
+      "completedAt": "2026-12-01T03:40:48Z",
+      "conclusion": "success",
+      "databaseId": 142378643083,
+      "name": "lol-html cargo test",
+      "startedAt": "2026-12-01T03:38:55Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-01T03:38:57Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-01T03:38:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:39:19Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-01T03:38:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:13Z",
+          "conclusion": "success",
+          "name": "Setup",
+          "number": 3,
+          "startedAt": "2026-12-01T03:39:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:45Z",
+          "conclusion": "success",
+          "name": "cargo test",
+          "number": 4,
+          "startedAt": "2026-12-01T03:40:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:45Z",
+          "conclusion": "success",
+          "name": "Post Setup",
+          "number": 7,
+          "startedAt": "2026-12-01T03:40:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:46Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 8,
+          "startedAt": "2026-12-01T03:40:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:46Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "startedAt": "2026-12-01T03:40:46Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/oven-sh/bun/actions/runs/46570044179/job/142378643083"
+    },
+    {
+      "completedAt": "2026-12-01T03:44:59Z",
+      "conclusion": "cancelled",
+      "databaseId": 142378643313,
+      "name": "mordant",
+      "startedAt": "2026-12-01T03:38:55Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-01T03:38:56Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-01T03:38:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:39:16Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-01T03:38:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:12Z",
+          "conclusion": "success",
+          "name": "Setup",
+          "number": 3,
+          "startedAt": "2026-12-01T03:39:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:13Z",
+          "conclusion": "success",
+          "name": "Restore the mordant binaries",
+          "number": 4,
+          "startedAt": "2026-12-01T03:40:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:13Z",
+          "conclusion": "skipped",
+          "name": "Build the mordant binaries",
+          "number": 5,
+          "startedAt": "2026-12-01T03:40:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:40:13Z",
+          "conclusion": "skipped",
+          "name": "Save the mordant binaries",
+          "number": 6,
+          "startedAt": "2026-12-01T03:40:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:56Z",
+          "conclusion": "cancelled",
+          "name": "mordant",
+          "number": 7,
+          "startedAt": "2026-12-01T03:40:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:56Z",
+          "conclusion": "success",
+          "name": "Post Setup",
+          "number": 13,
+          "startedAt": "2026-12-01T03:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:57Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 14,
+          "startedAt": "2026-12-01T03:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-01T03:44:57Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-01T03:44:57Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/oven-sh/bun/actions/runs/46570044179/job/142378643313"
+    }
+  ],
+  "status": "completed"
+}

@@ -57,10 +57,59 @@ Not exposed yet, and needed by the design of [../design/panels.md](../design/pan
 - Research first, as phase 3 did: how the chosen service reports runs and stages to a local process, and what the user has to authorize. Write what you find in the specification before building.
 - Done when: a real run on a real repository appears with its stages and its outcome.
 
-## Questions for the owner
+#### What the research found
 
-| Question | Why it matters |
+The service is GitHub Actions, and the adapter reads it through `gh`, the GitHub command line the user already signed in to. Tested with `gh` 2.106.0 on 1 December 2026, read only, against `galfrevn/blossom` and public repositories: `oven-sh/bun`, `vercel/next.js`, `supabase/supabase`, `microsoft/vscode`, `denoland/deno` and `nodejs/node`. A statement marked *tested* was shown by a run of `gh`; one marked *documented* comes from the help of `gh` or from GitHub.
+
+How a local process learns about runs:
+
+- `gh run list --repo <owner/name> --limit <n> --json <fields>` prints the newest runs first, as a JSON list (*tested*). The fields the adapter asks for are `databaseId`, `attempt`, `status`, `conclusion`, `workflowName`, `headBranch` and `url`. `conclusion` is an empty string until the run completes (*tested*). The statuses `gh` accepts are `queued`, `in_progress`, `completed`, `requested`, `waiting` and `pending`; the conclusions `success`, `failure`, `neutral`, `cancelled`, `skipped`, `timed_out`, `action_required`, `stale` and `startup_failure` (*documented* in `gh run list --help`).
+- `gh run view <id> --repo <owner/name> --json databaseId,attempt,status,conclusion,jobs` prints the jobs of the latest attempt, each with `name`, `status`, `conclusion`, `startedAt`, `completedAt`, `url` and its steps (*tested*). The jobs come in the order of the API, not of the workflow file: the four shards of one supabase run came as 4, 1, 2, 3 (*tested*).
+- A run that waits for the review of an environment has the status `waiting`, and the job that waits has the status `waiting` and no steps (*tested* on a `vercel/next.js` run, with fifteen jobs that passed and one skipped). A run from a fork that waits for a maintainer to let its workflows run is `completed` with the conclusion `action_required` and has no jobs at all (*tested*).
+- A run that failed on a mistake in its workflow file has no jobs either (*tested* on `nodejs/node`). The runs of this repository that the billing blocked have one job, `verify`, that failed in two seconds with no steps (*tested*).
+- A cancelled run has the conclusion `cancelled`, and so do its jobs that had not finished (*tested*).
+- For a run of a pull request, `gh run view` prints a hint on standard error about `gh event listen` (*tested*). Standard output carries only the JSON.
+- `gh` exits with 0 on success, 1 on a failure such as a repository that does not exist (`HTTP 404`), and 4 when it is not signed in (*tested* with an empty `GH_CONFIG_DIR`). `gh auth status` exits with 1 when nobody is signed in (*tested*).
+- Nothing pushes runs to a local process. `gh event listen` streams events, but it is a preview, it covers pull requests only, it reports a check suite when it completes and nothing about its jobs, and it creates a subscription on GitHub, which is a write (*documented* in `gh event listen --help`). Webhooks need a server GitHub can reach. So the adapter polls.
+- GitHub allows 5000 requests an hour to a signed-in user (*documented* by GitHub, not tested). Each poll of a repository costs one list and one view per run that is not settled.
+
+What the user has to authorize: nothing new. `gh auth login` stores the token in the keychain of the system, and the adapter never reads it, never prints it and never passes one. A private repository needs the `repo` scope, which `gh auth login` asks for by default (*documented*). The adapter writes nothing to GitHub: it calls only `gh run list` and `gh run view`.
+
+What could not be known without inventing: the repository of the folder an agent works in. The protocol does not carry the folder of a session, and one adapter never sees the sessions of another, so the user names the repositories in the arguments of the adapter.
+
+#### The adapter
+
+Built in `adapters/actions`, a workspace with the commit scope `actions`. It announces the service GitHub Actions, with the `actions` logo of the catalog, and watches the repositories its arguments name, written as `owner/name` or `host/owner/name`. How to run it and the checks by hand are in [`adapters/actions/README.md`](../../adapters/actions/README.md).
+
+- It finds `gh` in its `PATH`, then in `/opt/homebrew/bin` and `/usr/local/bin`, so it works when Blossom is opened from Finder. Without `gh`, or with no repository named, it says so on standard error and shows nothing. A `gh` that is not signed in fails every poll; the adapter says so once and shows nothing until it can read the runs.
+- It runs `gh` with no standard input, with prompts and the update notice turned off, and gives it thirty seconds. It polls every repository one after the other, then waits sixty seconds, so two polls never overlap.
+- Each poll lists the ten newest runs of a repository. A run that finished before the first poll is never shown. A run that runs or waits for a review is shown, also when it started before Blossom did, and so is a run that appears later, whatever its end. Every run it follows is viewed on each poll until it finished and its last stages were sent; then it is settled and costs nothing more.
+- A run is a session named `<repository>/runs/<id>`, with the page of the run as its `url`. Its stages are its jobs, in the order `gh` lists them.
+
+| GitHub says | The run | Its stage |
+|---|---|---|
+| `queued`, `requested`, `pending`, `in_progress` | working | `in_progress` for a job in progress; `pending` for one that has not started or waits |
+| `waiting`, or the conclusion `action_required` | working, and a request to review it | |
+| `success`, `neutral` | completed | `completed` |
+| `failure`, `timed_out`, `startup_failure` | failed | `failed` |
+| `cancelled`, `skipped`, `stale` | closed with `session/closed`, or never shown if it was not followed | `skipped`, and so is any other end of a job |
+| a status or a conclusion it does not know | nothing changes | |
+
+- A run that waits for a review raises one request per attempt. Its title is `Run <waiting jobs> of <workflow> on <branch> in <repository>`, and its one option is Review in GitHub, of the kind `allow_once`. Choosing it opens the page of the run in the browser with `/usr/bin/open`, only when it is an `https:` address in printable ASCII, and the run then waits for the user, amber, until GitHub moves it. Approving or rejecting happens in GitHub. When the run moves on, the request is withdrawn if it is still pending.
+- A run that runs again, a new attempt, starts its session again.
+
+Verified by tests in `adapters/actions/tests`, with outputs of `gh` recorded from real runs as fixtures: a run in progress and the same run once it passed, a run that passed, one that failed with six jobs, one that failed with no steps, one that was cancelled, one that waits for a review, one that waits for a maintainer, and the lists that hold them. Where a test needs a run in a state that was not recorded, such as the run in progress back in a list, or a run that leaves its review, it changes the recorded list in the test itself and says so. The tests run no `gh` and reach no network.
+
+Verified by hand on 1 December 2026, read only, by running the adapter with a program in the place of Blossom: it announced the service; with `galfrevn/blossom` it showed nothing, since every run had finished; with `microsoft/vscode` it started a session for a run in progress with its stage `in_progress`; with `denoland/deno` it raised a request for each of two runs of a fork that waited for a maintainer; a run of `oven-sh/bun` that appeared between two polls was shown with its stages and its outcome; a repository that does not exist logged the `HTTP 404` of `gh` once; `gh` with an empty configuration logged that it is not signed in and showed nothing; an argument that is not a repository was refused.
+
+Not verified: the tile, the toast and the request in the notch with a real run, choosing Review in GitHub, and a run of the user's own repository from start to end, which would need Actions to run. "Checks by hand" in [`adapters/actions/README.md`](../../adapters/actions/README.md) says how.
+
+## Decided while the owner was away
+
+The owner's questions, answered by the agent that built the phase, the most conservative way. Each row is in "Decided while the owner was away" of [README.md](README.md) with how to undo it.
+
+| Question | Decision |
 |---|---|
-| Which service first? GitHub Actions is the natural choice: this repository uses it. | It decides the research. |
-| Which runs does Blossom show: every run of the repositories the user chooses, or only runs the user's agents triggered? | Too many runs would bury the agents. |
-| How does the adapter authenticate with the service? | It needs a token the user grants, and Blossom must never store it in plain text. |
+| Which service first? | GitHub Actions. |
+| Which runs does Blossom show? | Every run of the repositories the user names that runs, waits for a review, or starts while Blossom watches. Not the runs that finished before. |
+| How does the adapter authenticate with the service? | It does not: it calls the user's own `gh`, already signed in, and never holds a token. See [../decisions/actions.md](../decisions/actions.md). |

@@ -1,0 +1,12 @@
+{
+  "name": "@blossom/actions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test ./tests/stages.ts ./tests/watcher.ts ./tests/command.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  }
+}

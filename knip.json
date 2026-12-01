@@ -10,6 +10,9 @@
     },
     "adapters/claude": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/actions": {
+      "entry": ["source/main.ts"]
     }
   }
 }
