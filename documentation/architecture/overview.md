@@ -29,7 +29,7 @@ A rule of thumb for any new line of code: if another platform would need the sam
 
 ### State and reducer
 
-`NotchState` in `crates/application` is the single source of truth. It changes in exactly one place: `reduce(state, event) -> state`, a pure function with no I/O and no clock. Everything that can happen is an `Event`. A user `Intent` enters the reducer wrapped in an event, so there is one path for every change. So does a `Signal`: what the app observed and the user did not ask for, such as a toast that was held for its duration.
+`NotchState` in `crates/application` is the single source of truth. It changes in exactly one place: `reduce(state, event) -> state`, a pure function with no I/O and no clock. Everything that can happen is an `Event`. A user `Intent` enters the reducer wrapped in an event, so there is one path for every change. So does a `Signal`: what the app observed and the user did not ask for, such as a toast that was held for its duration. The state holds each session behind a shared pointer, so the state before an event, which the running notch keeps to compare, shares with the state after it every session the event did not change.
 
 After every event the reducer settles the state: a toast that stopped being true leaves the queue, and a panel whose subject is gone closes or falls back. See [../decisions/modes.md](../decisions/modes.md).
 
