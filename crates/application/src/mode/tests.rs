@@ -944,7 +944,7 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
 }
 
 #[test]
-fn a_dismissed_session_comes_back_when_it_waits_and_keeps_the_title_it_was_given() {
+fn a_dismissed_session_comes_back_when_it_waits_or_starts_again_and_keeps_its_title() {
     let first = SessionIdentifier("first".to_owned());
     let dismissed = apply([
         started("first", "aurora"),
