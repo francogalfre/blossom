@@ -15,6 +15,7 @@ mod panel;
 mod permissions;
 mod result;
 mod row;
+mod setting;
 mod version;
 mod versioned;
 
@@ -30,12 +31,13 @@ pub use files::FilesPermission;
 pub use folder::FolderPermission;
 pub use host::{
     EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, HostReply,
-    Moment, NetworkRequest, NetworkResponse, Refusal,
+    Moment, NetworkRequest, NetworkResponse, Refusal, SettingValues,
 };
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;
 pub use limits::{
-    MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH,
+    MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT, MAXIMUM_SETTING_COUNT,
+    MAXIMUM_SETTING_LENGTH, MAXIMUM_TEXT_LENGTH,
 };
 pub use manifest::PluginManifest;
 pub use network::NetworkPermission;
@@ -43,5 +45,6 @@ pub use panel::Panel;
 pub use permissions::Permissions;
 pub use result::CommandResult;
 pub use row::Row;
+pub use setting::Setting;
 pub use version::CONTRACT_VERSION;
 pub use versioned::Versioned;

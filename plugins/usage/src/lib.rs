@@ -47,6 +47,7 @@ impl Plugin for Usage {
                     folders: Vec::new(),
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

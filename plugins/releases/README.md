@@ -10,7 +10,7 @@ A Blossom plugin that shows the latest release, on GitHub, of the command line t
 
 ## What it reaches
 
-It asks for the network, with exactly one host, `api.github.com`, and reads three addresses, with no header but `accept: application/vnd.github+json`, asking for two headers of the answer back, `x-ratelimit-remaining` and `x-ratelimit-reset`:
+It asks for the network, with exactly one host, `api.github.com`. Its one setting, Repositories, names up to three repositories as `owner/name` separated by spaces, Claude Code, Codex and Gemini CLI by default; an entry that is not of that shape, an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, is left out, so a value cannot lead anywhere but the releases of a repository on GitHub, and the host refuses any other host whatever the value. By default it reads three addresses, with no header but `accept: application/vnd.github+json`, asking for two headers of the answer back, `x-ratelimit-remaining` and `x-ratelimit-reset`:
 
 | Tool | Address |
 |---|---|

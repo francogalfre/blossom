@@ -39,6 +39,7 @@ impl Plugin for Manifest {
                     folders: Vec::new(),
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

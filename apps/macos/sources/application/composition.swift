@@ -158,6 +158,7 @@ final class Composition {
         settings.show(snapshot.adapters)
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
+        settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }

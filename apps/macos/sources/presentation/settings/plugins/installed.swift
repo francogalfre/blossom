@@ -44,7 +44,7 @@ struct PluginRowView: View {
       }
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.pluginRow)
-      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty {
+      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty {
         permissions
       }
       if let failure {
@@ -62,6 +62,9 @@ struct PluginRowView: View {
       }
       ForEach(plugin.folders, id: \.name) { folder in
         PluginFolderView(model: model, plugin: plugin, name: name, folder: folder)
+      }
+      ForEach(plugin.settings, id: \.key) { setting in
+        PluginSettingView(model: model, plugin: plugin, name: name, setting: setting)
       }
       if canSendWhatItReads {
         Text("With both, \(name) can send what it reads to these hosts.")

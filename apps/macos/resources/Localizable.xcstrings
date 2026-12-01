@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ of %@" : {
+      "extractionState" : "manual"
+    },
     "Choose" : {
       "extractionState" : "manual"
     },
@@ -19,6 +22,9 @@
     "Choosing a folder lets %@ read everything in it." : {
       "extractionState" : "manual"
     },
+    "Empty to use %@" : {
+      "extractionState" : "manual"
+    },
     "Forget" : {
       "extractionState" : "manual"
     },
@@ -29,6 +35,9 @@
       "extractionState" : "manual"
     },
     "No folder chosen" : {
+      "extractionState" : "manual"
+    },
+    "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
     "That is not a folder Blossom can read." : {

@@ -9,6 +9,7 @@ mod intent;
 mod panel;
 mod permission;
 mod rejection;
+mod setting;
 mod status;
 mod tile;
 
@@ -24,6 +25,8 @@ pub use intent::PluginIntent;
 pub use panel::PluginPanel;
 use permission::PluginPermission;
 pub use rejection::PluginRejection;
+pub use setting::PluginRefusedSetting;
+use setting::PluginSetting;
 use status::PluginStatus;
 pub(crate) use tile::PluginTile;
 
@@ -37,6 +40,8 @@ pub struct Plugin {
     pub permissions: Vec<PluginPermission>,
     #[uniffi(default = [])]
     pub folders: Vec<PluginFolder>,
+    #[uniffi(default = [])]
+    pub settings: Vec<PluginSetting>,
 }
 
 impl Plugin {
@@ -62,6 +67,17 @@ impl Plugin {
                 Vec::new,
                 |description| {
                     PluginFolder::all(&description.folders, &registry.access(&plugin.identifier))
+                },
+            ),
+            settings: registry.description(&plugin.identifier).map_or_else(
+                Vec::new,
+                |description| {
+                    let chosen = registry
+                        .settings
+                        .get(&plugin.identifier)
+                        .map(|settings| settings.values.clone())
+                        .unwrap_or_default();
+                    PluginSetting::all(&description.settings, &chosen)
                 },
             ),
         }

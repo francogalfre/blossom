@@ -185,7 +185,7 @@ fn replace(stored: &mut Value, known: Value) {
 #[cfg(test)]
 mod tests {
     use blossom_application::configuration::AdapterCommand;
-    use blossom_application::plugin::{Access, FolderName};
+    use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
     use super::*;
@@ -640,6 +640,7 @@ mod tests {
         weather.granted.paths = ["~/.config/weather".to_owned()].into();
         weather.granted.folders =
             [(FolderName("place".to_owned()), "~/code/weather".to_owned())].into();
+        weather.values = [(SettingKey("city".to_owned()), "Porto".to_owned())].into();
 
         store.save_plugins(&settings).unwrap();
         assert_eq!(store.load().unwrap().plugins, settings);
@@ -653,6 +654,10 @@ mod tests {
                 "folders": [{ "name": "place", "path": "~/code/weather" }],
                 "later": "kept"
             })
+        );
+        assert_eq!(
+            document["plugins"]["weather"]["settings"],
+            serde_json::json!([{ "key": "city", "value": "Porto" }])
         );
 
         store
@@ -684,6 +689,7 @@ mod tests {
                 let settings = PluginSettings {
                     is_enabled,
                     granted: Access::default(),
+                    values: Default::default(),
                 };
                 (PluginIdentifier(name.to_owned()), settings)
             })

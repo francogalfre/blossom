@@ -60,6 +60,7 @@ A manifest carries no identifier. The host names a plugin after its file, so a p
 - `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
 - `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md). Until it is answered every plugin tile takes one neutral pair of the theme, `ThemeColors.pluginTile` and `ThemeColors.onPluginTile`.
 - `permissions` is optional. It asks for the network with the `hosts` the plugin wants to reach, and for files with the `paths` it wants to read and the `folders` it needs the user to choose; see Permissions. A manifest that asks for nothing can only compute.
+- `settings` is optional: up to eight lines of text the user fills in, each a `key`, a `title`, an optional `help` and a `default`; see Settings.
 - `contributions` is optional, and so is each of its members. What the manifest does not declare, the host never asks for. A `commandId` is lowercase letters, digits, dots, underscores and hyphens, starting with a letter or a digit, 64 characters at most: `add`, `reset-all`. It only has to mean something to the plugin, and no two commands share one.
 
 ### The indicator
@@ -210,7 +211,7 @@ Both happen at once, without a restart.
 
 ## What the bridge delivers
 
-Every snapshot carries `plugins`, in the order of their identifiers, `pluginRejection`, `pluginIndicatorRound` and `pluginRefusedFolder`, the folder the user picked last that could not be kept, with the plugin, the name and why: `wholeHome`, `outsideHome` or `notAFolder`, until the next choice. The open plugin panel comes in the mode, as the panel `plugin`.
+Every snapshot carries `plugins`, in the order of their identifiers, `pluginRejection`, `pluginIndicatorRound`, `pluginRefusedSetting`, the setting whose last value the core did not keep, and `pluginRefusedFolder`, the folder the user picked last that could not be kept, with the plugin, the name and why: `wholeHome`, `outsideHome` or `notAFolder`, until the next choice. The open plugin panel comes in the mode, as the panel `plugin`.
 
 | Field of a plugin | Holds |
 |---|---|
@@ -221,10 +222,11 @@ Every snapshot carries `plugins`, in the order of their identifiers, `pluginReje
 | `unavailability` | The failure of its last call, until it answers again. |
 | `permissions` | One entry per capability the manifest asks for: the `capability`, `network` or `files`, what it `asked` for and what of that is `granted`. It is fully granted when both lists are equal. |
 | `folders` | One entry per folder the manifest names: its `name`, its `title` and the folder `chosen`, written `~/…`, or nothing. |
+| `settings` | One entry per setting the manifest declares: its `key`, `title`, `help`, `defaultValue` and the `value` the user kept, or nothing. |
 
 The panel `plugin` of the mode is the open plugin panel: the identifier of its plugin, its `tile`, whether it `hasOpenedByItself`, and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
 
-The app sends `managePlugin` with one of eleven intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, `grant` and `revoke` with the identifier of a plugin and a capability, `chooseFolder` with the identifier of a plugin, the name of a folder and the path the panel of the system picked, and `forgetFolder` with the identifier and the name. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
+The app sends `managePlugin` with one of twelve intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, `grant` and `revoke` with the identifier of a plugin and a capability, `chooseFolder` with the identifier of a plugin, the name of a folder and the path the panel of the system picked, `forgetFolder` with the identifier and the name, and `changeSetting` with the identifier, the key of a setting and the value typed. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
 
 ## Permissions
 
@@ -252,9 +254,9 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [], "folders": [{ "name": "place", "path": "~/Documents/weather" }] } } } }
 ```
 
-**Linking.** The host links a module with four functions, always under the same names: the three below that a permission covers, and `now`, which tells the time and needs none. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits. Its indicator is stale after either, see Fresh and stale.
+**Linking.** The host links a module with five functions, always under the same names: the three below that a permission covers, and `now` and `settings`, which need none. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits. Its indicator is stale after either, see Fresh and stale.
 
-**The functions.** Each takes JSON, except `now`, which takes nothing, returns JSON, and answers instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
+**The functions.** Each takes JSON, except `now` and `settings`, which take nothing, returns JSON, and answers instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
 
 | Function | Takes | Answers with |
 |---|---|---|
@@ -262,6 +264,7 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 | `read` | `{ "path": "~/.config/weather/place.json" }` | `{ "text": "…" }` |
 | `list` | `{ "path": "~/.config/weather" }` | `{ "entries": [{ "name": "place.json", "kind": "file", "size": 120, "modifiedSeconds": 1764583200 }] }` |
 | `now` | nothing | `{ "seconds": 1796126400, "offsetSeconds": -10800 }` |
+| `settings` | nothing | `{ "values": { "repositories": "anthropics/claude-code" } }` |
 
 | Refusal | Means |
 |---|---|
@@ -280,9 +283,11 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 
 **Folders the user chooses.** A manifest may name, under `files`, `folders` the user picks: `{ "files": { "paths": [], "folders": [{ "name": "repository", "title": "Repository" }] } }`, 32 at most, each name a lowercase letter and then lowercase letters, digits and hyphens, 32 characters at most, never twice, and each title one plain line. The Plugins pane offers "Choose…" for each and sends `chooseFolder` with the path the panel of the system picked. The host follows every link in that path and keeps it only if it leads to a folder strictly under the home folder: the home folder itself is `wholeHome`, a folder outside it `outsideHome`, and a file or a path that does not exist `notAFolder`. It keeps where the path leads, written `~/…`, and refuses a read once the path kept, or a folder above it, has become a link, so a link put there later does not move the grant. Choosing and forgetting raise the generation of the plugin, throw its thread away and make its indicator stale. `read` and `list` take a path that starts with `@` and a name, `@repository/.git/HEAD`: the host puts the folder kept in place of the name and applies the rules above with that folder as the only granted path, so `..` is refused, a link that leads out of the folder is refused, and the host never tells the plugin where the folder is. A name with no folder chosen is `not_granted`. The decision is in [../decisions/folders.md](../decisions/folders.md).
 
+**Settings.** A manifest may declare `settings`, eight at most: a `key` of a lowercase letter and then lowercase letters, digits and hyphens, 32 at most and never twice, a `title` and an optional `help` of one plain line each, and a `default` of one plain line of 256 characters at most, or empty. The Plugins pane draws a field per setting and sends `changeSetting` with what the user typed. The core keeps a value only for a declared key and only when it is 256 characters at most with no control character, no character that hides or reorders text and no separator of lines; otherwise it keeps the last value and says so with `pluginRefusedSetting`. An empty value means the default. Values are kept under `settings` of the plugin in the configuration file, as a list of `{ "key", "value" }`, dropped with the plugin, when a module stops declaring them, and when a value in the file breaks the rule. The host function `settings`, linked to every module, takes nothing and answers `{ "values": { "repositories": "…" } }`, every declared key with its value or its default. The values travel with each question, so a change reaches the next call, loads the module again and makes its indicator stale. A setting never widens what a plugin may reach: an address or a path built from one goes through the same checks as any other. The decision is in [../decisions/settings.md](../decisions/settings.md).
+
 **What `list` reaches.** The same paths as `read`, checked the same way, when they lead to a folder: a path that is not a folder is `failed`. It answers with one level of the folder, sorted by name: each entry has its `name`, its `kind`, `file`, `folder` or `other`, the `size` of a file in bytes, and `modifiedSeconds`, when it last changed, in seconds since 1970. A link is `other` and is not followed. A name that is not UTF-8 is left out, and a folder of more than 4 096 entries is `too_large`. The decision is in [../decisions/listing.md](../decisions/listing.md).
 
-In Rust the SDK wraps them: `blossom_plugin::network::get(url, headers)`, `blossom_plugin::network::get_answering(url, headers, names)`, `blossom_plugin::files::read_text(path)`, `blossom_plugin::files::read_window(path, from)`, `blossom_plugin::files::entries(path)` and `blossom_plugin::clock::now()` return the answer or the refusal. `blossom_plugin::text::line(text, length)` turns text a plugin read into one line the host accepts, or nothing: it keeps the printable ASCII characters, makes everything else a space, joins the spaces and cuts it to the length; a line it makes is plain to the host, which is never refused for it. A name in another script becomes spaces.
+In Rust the SDK wraps them: `blossom_plugin::network::get(url, headers)`, `blossom_plugin::network::get_answering(url, headers, names)`, `blossom_plugin::files::read_text(path)`, `blossom_plugin::files::read_window(path, from)`, `blossom_plugin::files::entries(path)`, `blossom_plugin::clock::now()` and `blossom_plugin::settings::values()` return the answer or the refusal. `blossom_plugin::text::line(text, length)` turns text a plugin read into one line the host accepts, or nothing: it keeps the printable ASCII characters, makes everything else a space, joins the spaces and cuts it to the length; a line it makes is plain to the host, which is never refused for it. A name in another script becomes spaces.
 
 ## Writing a plugin
 
@@ -310,6 +315,7 @@ impl Plugin for Tally {
                 has_panel: false,
             },
             permissions: Permissions::default(),
+            settings: Vec::new(),
         }
     }
 
@@ -328,7 +334,7 @@ blossom_plugin::plugin!(Tally);
 
 A plugin in another language exports the same four functions through the Extism kit of that language and follows the JSON Schema.
 
-Every answer of a host function lands in the memory of the call, which has its limit. The SDK frees each answer as soon as it has read it, so a plugin can read many files in one call; the `host_fn` macro of the Rust kit of Extism does not, and a plugin that uses it runs out of memory after a few large reads. The functions that call the host, `clock`, `files` and `network`, only exist when the SDK is built for WebAssembly.
+Every answer of a host function lands in the memory of the call, which has its limit. The SDK frees each answer as soon as it has read it, so a plugin can read many files in one call; the `host_fn` macro of the Rust kit of Extism does not, and a plugin that uses it runs out of memory after a few large reads. The functions that call the host, `clock`, `files`, `network` and `settings`, only exist when the SDK is built for WebAssembly.
 
 ## Sandbox
 
@@ -338,7 +344,7 @@ Extism is built without its own HTTP, so the function it offers a module for it 
 
 ## The Plugins pane
 
-Settings lists every plugin of the folder, in the order of `plugins`, as the Agents pane lists adapters: the tile, the name and what the plugin asks for, a switch, and "Remove" while it is off or failed to load. Under a plugin that asks for a capability, each capability is a switch of its own, with every host or path it asks for written next to it, and a plugin that asks for both, or for the network and a folder, says that it could send what it reads to those hosts. Under it each folder it names has its title, the folder chosen or "No folder chosen", the sentence "Choosing a folder lets it read everything in it.", "Choose…", which opens the panel of the system on the home folder, and "Forget" once one is chosen; a pick the core refused says why under it. A switch is on while the plugin has any of that scope; a host or a path it asks for and was not granted, after its module came to ask for more, is marked as not granted yet, and turning the switch off and on grants what it asks now. A plugin that failed to load, or that failed its last call while it is on, says why in one sentence for each kind of failure, with the detail under it as the plugin or the file said it. "Add plugin" opens the panel of the system to pick a `.wasm` file, and a file that could not be added stays under the list with why, until the next one. Every control sends `managePlugin`; the app decides nothing. The words and the measures are in "Built choices" of [../design/tokens.md](../design/tokens.md).
+Settings lists every plugin of the folder, in the order of `plugins`, as the Agents pane lists adapters: the tile, the name and what the plugin asks for, a switch, and "Remove" while it is off or failed to load. Under a plugin that asks for a capability, each capability is a switch of its own, with every host or path it asks for written next to it, and a plugin that asks for both, or for the network and a folder, says that it could send what it reads to those hosts. Under it each setting has its title, a field with the default as its placeholder, its help, and "Not saved" with the rule when the core did not keep what was typed; and each folder it names has its title, the folder chosen or "No folder chosen", the sentence "Choosing a folder lets it read everything in it.", "Choose…", which opens the panel of the system on the home folder, and "Forget" once one is chosen; a pick the core refused says why under it. A switch is on while the plugin has any of that scope; a host or a path it asks for and was not granted, after its module came to ask for more, is marked as not granted yet, and turning the switch off and on grants what it asks now. A plugin that failed to load, or that failed its last call while it is on, says why in one sentence for each kind of failure, with the detail under it as the plugin or the file said it. "Add plugin" opens the panel of the system to pick a `.wasm` file, and a file that could not be added stays under the list with why, until the next one. Every control sends `managePlugin`; the app decides nothing. The words and the measures are in "Built choices" of [../design/tokens.md](../design/tokens.md).
 
 ## The plugin panel
 

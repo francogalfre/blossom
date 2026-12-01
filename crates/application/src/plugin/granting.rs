@@ -181,6 +181,7 @@ fn a_module_that_replaces_a_plugin_starts_with_nothing_granted() {
         PluginSettings {
             is_enabled: true,
             granted: Access::default(),
+            values: Default::default(),
         }
     );
 }
@@ -347,6 +348,107 @@ fn a_module_that_stops_asking_for_a_folder_loses_it_and_a_new_one_starts_without
     );
 }
 
+#[test]
+fn a_setting_the_user_changes_reaches_the_next_question_and_an_empty_one_is_the_default() {
+    let state = with_a_setting();
+    assert_eq!(asked_with(&state).settings, values("Lisbon"));
+
+    let changed = reduce(state.clone(), change("city", "Porto"));
+    assert_eq!(asked_with(&changed).settings, values("Porto"));
+    assert_eq!(
+        changed.plugins.settings[&weather()].values,
+        BTreeMap::from([(city(), "Porto".to_owned())])
+    );
+    assert_eq!(changed.plugins.refused_setting, None);
+
+    let reset = reduce(changed, change("city", ""));
+    assert_eq!(asked_with(&reset).settings, values("Lisbon"));
+    assert!(reset.plugins.settings[&weather()].values.is_empty());
+}
+
+#[test]
+fn a_setting_that_is_not_one_plain_line_or_not_declared_changes_nothing() {
+    let state = with_a_setting();
+
+    for hostile in [
+        "Por\nto",
+        "Por\u{202e}to",
+        "Por\u{7}to",
+        "Por\u{2028}to",
+        &"a".repeat(257),
+    ] {
+        let refused = reduce(state.clone(), change("city", hostile));
+        assert_eq!(
+            asked_with(&refused).settings,
+            values("Lisbon"),
+            "{hostile:?}"
+        );
+        assert_eq!(
+            refused.plugins.refused_setting,
+            Some(RefusedSetting {
+                plugin: weather(),
+                key: city(),
+            })
+        );
+    }
+    let undeclared = reduce(state.clone(), change("host", "evil.example.com"));
+    assert!(undeclared.plugins.settings[&weather()].values.is_empty());
+    assert_eq!(undeclared.plugins.refused_setting, None);
+    assert_eq!(
+        asked_with(&reduce(state, change("city", "São Paulo"))).settings,
+        values("São Paulo")
+    );
+}
+
+#[test]
+fn a_changed_setting_asks_for_the_indicator_again_and_a_module_that_drops_it_forgets_it() {
+    let state = with_a_setting();
+    let state = reduce(state, change("city", "Porto"));
+
+    let found_again = reduce(
+        state,
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let without = reduce(found_again, described([], []));
+    assert!(without.plugins.settings[&weather()].values.is_empty());
+}
+
+fn with_a_setting() -> NotchState {
+    let mut description = description([], []);
+    description.settings = vec![Setting {
+        key: city(),
+        title: "City".to_owned(),
+        help: None,
+        default: "Lisbon".to_owned(),
+    }];
+    [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(description),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce)
+}
+
+fn change(key: &str, value: &str) -> Event {
+    manage(PluginIntent::ChangeSetting {
+        plugin: weather(),
+        key: SettingKey(key.to_owned()),
+        value: value.to_owned(),
+    })
+}
+
+fn values(city: &str) -> BTreeMap<SettingKey, String> {
+    BTreeMap::from([(SettingKey("city".to_owned()), city.to_owned())])
+}
+
+fn city() -> SettingKey {
+    SettingKey("city".to_owned())
+}
+
 fn with_a_folder() -> NotchState {
     [
         Event::PluginReported(PluginReport::Found(vec![weather()])),
@@ -434,6 +536,7 @@ fn description<const HOSTS: usize, const PATHS: usize>(
         },
         asks: access(hosts, paths),
         folders: Vec::new(),
+        settings: Vec::new(),
     }
 }
 
@@ -448,6 +551,7 @@ fn access<const HOSTS: usize, const PATHS: usize>(
         hosts: owned(&hosts),
         paths: owned(&paths),
         folders: Default::default(),
+        settings: Default::default(),
     }
 }
 

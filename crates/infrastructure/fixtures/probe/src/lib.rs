@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry,
     FolderPermission, Indicator, MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions,
-    Plugin, PluginManifest, Refusal, Row, clock, files, network, text,
+    Plugin, PluginManifest, Refusal, Row, Setting, clock, files, network, settings, text,
 };
 
 const READ: &str = "read";
@@ -17,6 +17,7 @@ const REREAD: &str = "reread";
 const NOW: &str = "now";
 const HEADERS: &str = "headers";
 const FOLDER: &str = "folder";
+const SETTINGS: &str = "settings";
 const CHOSEN_NOTES: &str = "@work/notes.txt";
 const ASKED_HEADERS: [&str; 5] = [
     "x-ratelimit-remaining",
@@ -63,13 +64,15 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, LIST, FETCH, PANIC, REREAD, NOW, HEADERS, FOLDER]
-                    .into_iter()
-                    .map(|identifier| Command {
-                        command_identifier: identifier.to_owned(),
-                        title: identifier.to_owned(),
-                    })
-                    .collect(),
+                commands: [
+                    READ, LIST, FETCH, PANIC, REREAD, NOW, HEADERS, FOLDER, SETTINGS,
+                ]
+                .into_iter()
+                .map(|identifier| Command {
+                    command_identifier: identifier.to_owned(),
+                    title: identifier.to_owned(),
+                })
+                .collect(),
                 has_panel: false,
             },
             permissions: Permissions {
@@ -84,6 +87,12 @@ impl Plugin for Probe {
                     }],
                 }),
             },
+            settings: vec![Setting {
+                key: "place".to_owned(),
+                title: "Place".to_owned(),
+                help: Some("A city".to_owned()),
+                default: "Lisbon".to_owned(),
+            }],
         }
     }
 
@@ -111,6 +120,16 @@ impl Plugin for Probe {
             NOW => vec![row(NOW, told())],
             HEADERS => answered_headers(),
             FOLDER => vec![row(FOLDER, files::read_text(CHOSEN_NOTES))],
+            SETTINGS => vec![row(
+                SETTINGS,
+                settings::values().map(|values| {
+                    values
+                        .into_iter()
+                        .map(|(key, value)| format!("{key}={value}"))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                }),
+            )],
             _ => Vec::new(),
         };
         Some(Panel {

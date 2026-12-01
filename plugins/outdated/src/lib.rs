@@ -51,6 +51,7 @@ impl Plugin for Outdated {
                     folders: Vec::new(),
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

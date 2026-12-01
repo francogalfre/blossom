@@ -45,6 +45,7 @@ impl Plugin for Status {
                 }),
                 files: None,
             },
+            settings: Vec::new(),
         }
     }
 

@@ -18,6 +18,7 @@ public final class SettingsModel {
   private(set) var plugins: [Plugin] = []
   private(set) var pluginRejection: PluginRejection?
   private(set) var pluginRefusedFolder: PluginRefusedFolder?
+  private(set) var pluginRefusedSetting: PluginRefusedSetting?
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
@@ -70,6 +71,12 @@ public final class SettingsModel {
   public func show(refusedFolder: PluginRefusedFolder?) {
     if refusedFolder != pluginRefusedFolder {
       pluginRefusedFolder = refusedFolder
+    }
+  }
+
+  public func show(refusedSetting: PluginRefusedSetting?) {
+    if refusedSetting != pluginRefusedSetting {
+      pluginRefusedSetting = refusedSetting
     }
   }
 
@@ -181,6 +188,10 @@ public final class SettingsModel {
       self?.manage(
         .chooseFolder(pluginIdentifier: plugin.identifier, folder: folder.name, path: path))
     }
+  }
+
+  func changeSetting(_ setting: PluginSetting, of plugin: Plugin, to value: String) {
+    manage(.changeSetting(pluginIdentifier: plugin.identifier, key: setting.key, value: value))
   }
 
   func forgetFolder(_ folder: PluginFolder, of plugin: Plugin) {

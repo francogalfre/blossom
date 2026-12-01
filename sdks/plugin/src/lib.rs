@@ -8,6 +8,8 @@ pub mod export;
 pub mod files;
 #[cfg(target_family = "wasm")]
 pub mod network;
+#[cfg(target_family = "wasm")]
+pub mod settings;
 pub mod text;
 
 mod plugin;
@@ -19,6 +21,7 @@ pub use blossom_protocol::plugin::{
     Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, EntryKind, FilesPermission,
     FolderEntry, FolderPermission, Indicator, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_TEXT_LENGTH,
     Moment, NetworkPermission, NetworkResponse, Panel, Permissions, PluginManifest, Refusal, Row,
+    Setting,
 };
 pub use plugin::Plugin;
 

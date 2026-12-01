@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use blossom_application::plugin::{self, CommandIdentifier, FolderName, PluginIdentifier};
+use blossom_application::plugin::{
+    self, CommandIdentifier, FolderName, PluginIdentifier, SettingKey,
+};
 
 use super::capability::PluginCapability;
 
@@ -42,6 +44,11 @@ pub enum PluginIntent {
     ForgetFolder {
         plugin_identifier: String,
         folder: String,
+    },
+    ChangeSetting {
+        plugin_identifier: String,
+        key: String,
+        value: String,
     },
 }
 
@@ -98,6 +105,15 @@ impl From<PluginIntent> for plugin::PluginIntent {
             } => Self::ForgetFolder {
                 plugin: PluginIdentifier(plugin_identifier),
                 folder: FolderName(folder),
+            },
+            PluginIntent::ChangeSetting {
+                plugin_identifier,
+                key,
+                value,
+            } => Self::ChangeSetting {
+                plugin: PluginIdentifier(plugin_identifier),
+                key: SettingKey(key),
+                value,
             },
         }
     }

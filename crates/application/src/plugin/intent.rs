@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::{Capability, CommandIdentifier, FolderName, PluginIdentifier};
+use super::{Capability, CommandIdentifier, FolderName, PluginIdentifier, SettingKey};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginIntent {
@@ -29,6 +29,11 @@ pub enum PluginIntent {
     ForgetFolder {
         plugin: PluginIdentifier,
         folder: FolderName,
+    },
+    ChangeSetting {
+        plugin: PluginIdentifier,
+        key: SettingKey,
+        value: String,
     },
     ClosePanel,
 }

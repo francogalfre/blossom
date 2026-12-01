@@ -41,6 +41,7 @@ impl Plugin for Todos {
                     }],
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

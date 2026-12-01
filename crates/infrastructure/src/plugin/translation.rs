@@ -2,11 +2,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use blossom_application::plugin::{
     Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Folder, FolderName,
-    Indicator, Panel, PluginDescription, PluginFailure, Row,
+    Indicator, MAXIMUM_SETTING_LENGTH, Panel, PluginDescription, PluginFailure, Row, Setting,
+    SettingKey, is_setting_value,
 };
 use blossom_protocol::plugin::{
     self, CONTRACT_VERSION, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
-    MAXIMUM_TEXT_LENGTH,
+    MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH,
 };
 use serde::de::DeserializeOwned;
 
@@ -183,7 +184,49 @@ fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, Strin
                 .map_or_else(Vec::new, |files| files.folders.clone()),
         )?,
         asks: asks(manifest.permissions)?,
+        settings: settings(manifest.settings)?,
     })
+}
+
+fn settings(declared: Vec<plugin::Setting>) -> Result<Vec<Setting>, String> {
+    if declared.len() > MAXIMUM_SETTING_COUNT {
+        return Err(format!(
+            "it declares {} settings where {MAXIMUM_SETTING_COUNT} fit",
+            declared.len()
+        ));
+    }
+    let mut settings: Vec<Setting> = Vec::new();
+    for setting in declared {
+        if !is_folder_name(&setting.key) {
+            return Err(format!(
+                "it declares a setting `{}`, which is not a lowercase letter and then lowercase letters, digits and hyphens, 32 at most",
+                flattened(&setting.key, MAXIMUM_TEXT_LENGTH)
+            ));
+        }
+        let key = SettingKey(setting.key);
+        if settings.iter().any(|known| known.key == key) {
+            return Err(format!("it declares the setting `{}` twice", key.0));
+        }
+        let is_a_default = setting.default.is_empty()
+            || (is_setting_value(&setting.default)
+                && is_plain_line(&setting.default, MAXIMUM_SETTING_LENGTH));
+        if !is_a_default {
+            return Err(format!(
+                "the default of the setting `{}` is not one plain line of {MAXIMUM_SETTING_LENGTH} characters at most",
+                key.0
+            ));
+        }
+        settings.push(Setting {
+            key,
+            title: line(setting.title, "title of a setting")?,
+            help: setting
+                .help
+                .map(|help| line(help, "help of a setting"))
+                .transpose()?,
+            default: setting.default,
+        });
+    }
+    Ok(settings)
 }
 
 fn folders(asked: Vec<plugin::FolderPermission>) -> Result<Vec<Folder>, String> {
@@ -230,6 +273,7 @@ fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
         hosts: scope(hosts, "hosts")?,
         paths: scope(paths, "paths")?,
         folders: BTreeMap::new(),
+        settings: BTreeMap::new(),
     })
 }
 
@@ -301,6 +345,7 @@ mod tests {
                 },
                 asks: Access::default(),
                 folders: Vec::new(),
+                settings: Vec::new(),
             })
         );
     }
@@ -329,8 +374,56 @@ mod tests {
                 ]
                 .into(),
                 folders: Default::default(),
+                settings: Default::default(),
             }
         );
+    }
+
+    #[test]
+    fn a_manifest_declares_settings_of_one_plain_line_within_their_limits() {
+        let description = described(
+            r#"{
+                "contractVersion": 1,
+                "displayName": "Releases",
+                "settings": [{ "key": "repositories", "title": "Repositories", "help": "owner/name", "default": "anthropics/claude-code" }]
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            description.settings,
+            [Setting {
+                key: SettingKey("repositories".to_owned()),
+                title: "Repositories".to_owned(),
+                help: Some("owner/name".to_owned()),
+                default: "anthropics/claude-code".to_owned(),
+            }]
+        );
+
+        let nine: Vec<String> = (0..9)
+            .map(|index| format!(r#"{{"key":"k{index}","title":"T"}}"#))
+            .collect();
+        for settings in [
+            r#"[{"key":"Repositories","title":"R"}]"#.to_owned(),
+            r#"[{"key":"../up","title":"R"}]"#.to_owned(),
+            r#"[{"key":"twice","title":"A"},{"key":"twice","title":"B"}]"#.to_owned(),
+            r#"[{"key":"hidden","title":"Hid\u202eden"}]"#.to_owned(),
+            r#"[{"key":"help","title":"H","help":"two\nlines"}]"#.to_owned(),
+            r#"[{"key":"default","title":"D","default":"a\u0007b"}]"#.to_owned(),
+            format!(
+                r#"[{{"key":"long","title":"L","default":"{}"}}]"#,
+                "a".repeat(257)
+            ),
+            format!("[{}]", nine.join(",")),
+        ] {
+            let manifest = format!(
+                r#"{{"contractVersion":1,"displayName":"Releases","settings":{settings}}}"#
+            );
+            assert!(
+                matches!(described(&manifest), Err(PluginFailure::Invalid(_))),
+                "{settings}"
+            );
+        }
     }
 
     #[test]

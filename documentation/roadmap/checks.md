@@ -225,6 +225,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **Choosing a folder.** With Branch added: press "Choose…" with the pointer and again with `Tab` and `space`, and check that VoiceOver reads "Choose the folder Repository for Branch" and its hint. Pick the home folder itself: the pane says to choose a folder inside it, not the home folder, and the path kept does not change. Pick a folder outside the home folder, such as `/Applications`: the pane says to choose one inside it. Make a link in the home folder to a repository elsewhere on the disk and pick the link: it is refused as outside; make one to a repository inside the home folder and pick it: the path shown is where it leads. Press "Forget": "No folder chosen", the chip says "Choose a repository" when peek opens again, and `grants.folders` of the configuration file is empty. Remove the plugin: its entry leaves the configuration file.
 
+**A setting.** With Releases added: its Repositories field shows the three defaults as its placeholder. Reach it with `Tab`, check that VoiceOver reads "Repositories of Releases" and the hint, type `openai/codex` and press return: open peek, and the chip names Codex alone. Type a repository with a tab pasted inside, or a reordering character: "Not saved" shows under the field and the chip does not change. Empty the field and leave it with `Tab`: the three defaults are back.
+
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
 ### 12. Login item and opening again

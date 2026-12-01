@@ -1,6 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use blossom_application::plugin::{Access, FolderName, PluginIdentifier, PluginSettings};
+use blossom_application::plugin::{
+    Access, FolderName, PluginIdentifier, PluginSettings, SettingKey, is_setting_value,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -9,6 +11,14 @@ pub(super) struct PluginDocument {
     enabled: bool,
     #[serde(default)]
     grants: GrantsDocument,
+    #[serde(default)]
+    settings: Vec<SettingDocument>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SettingDocument {
+    key: String,
+    value: String,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -44,7 +54,14 @@ pub(super) fn settings(
                         .into_iter()
                         .map(|folder| (FolderName(folder.name), folder.path))
                         .collect(),
+                    settings: Default::default(),
                 },
+                values: plugin
+                    .settings
+                    .into_iter()
+                    .filter(|setting| is_setting_value(&setting.value))
+                    .map(|setting| (SettingKey(setting.key), setting.value))
+                    .collect(),
             };
             (PluginIdentifier(identifier), settings)
         })
@@ -72,6 +89,14 @@ pub(super) fn document(
                         })
                         .collect(),
                 },
+                settings: settings
+                    .values
+                    .iter()
+                    .map(|(key, value)| SettingDocument {
+                        key: key.0.clone(),
+                        value: value.clone(),
+                    })
+                    .collect(),
             };
             (identifier.0.as_str(), plugin)
         })

@@ -48,6 +48,7 @@ impl Plugin for News {
                 }),
                 files: None,
             },
+            settings: Vec::new(),
         }
     }
 

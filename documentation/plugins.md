@@ -132,6 +132,7 @@ fn describe(&self) -> PluginManifest {
             }),
             files: None,
         },
+        settings: Vec::new(),
     }
 }
 ```
@@ -243,6 +244,19 @@ fn found() -> Result<Project, &'static str> {
 
 `NotAllowed` is how the host answers a file that does not exist, so it means "try the next one". A link at a granted path or above it is followed wherever it leads, so a granted file that is itself a link is read where it leads: the grant is what the path leads to. A granted folder is stricter there, since a link inside it that leads out is refused, but it grants every file in it.
 
+**Settings.** A plugin that the user should be able to point somewhere declares settings in its manifest, eight lines of text at most, and reads them with `blossom_plugin::settings::values()`, which needs no permission and answers every declared key with what the user typed or its default. `plugins/releases` declares one:
+
+```rust
+settings: vec![Setting {
+    key: "repositories".to_owned(),
+    title: "Repositories".to_owned(),
+    help: Some("Up to three owner/name on GitHub, separated by spaces".to_owned()),
+    default: "anthropics/claude-code openai/codex google-gemini/gemini-cli".to_owned(),
+}],
+```
+
+A setting never widens what the plugin may reach: an address built from it goes through the check of the hosts like any other. Keep the host and the shape of the address in your code and put only a checked part of the value in it: releases accepts `owner/name` with an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, never `..`, and leaves out anything else, so a value cannot become another path, a query or another host. A setting is shown in the pane and stored in plain text: never ask for a secret in one. See [decisions/settings.md](decisions/settings.md). In a test, put the values in `Access::settings`.
+
 A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise, and then for the least of each: `plugins/outdated` asks for one `package.json` and one host, and sends only plain names with no scope, never the file; an unscoped name may still be private, and its README says so.
 
 ## Limits
@@ -330,6 +344,6 @@ A module that cannot be added stays under the list with why, one of the failures
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
 | [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
-| [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of Claude Code, Codex and Gemini CLI |
+| [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default |
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
 | [`plugins/outdated`](../plugins/outdated/README.md) | Files, one `package.json`, and the network, the registry of npm | Its dependencies a major version behind |

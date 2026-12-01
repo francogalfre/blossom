@@ -274,6 +274,42 @@ fn a_grant_or_a_revocation_asks_for_the_indicator_the_next_time_peek_opens() {
 }
 
 #[test]
+fn a_changed_setting_asks_for_the_indicator_the_next_time_peek_opens() {
+    let state = with_plugins();
+    let mut description = state.plugins.description(&named("tally")).cloned().unwrap();
+    description.settings = vec![Setting {
+        key: SettingKey("step".to_owned()),
+        title: "Step".to_owned(),
+        help: None,
+        default: "1".to_owned(),
+    }];
+    let state = reduce(
+        state,
+        Event::PluginReported(PluginReport::Installed {
+            identifier: named("tally"),
+            description,
+        }),
+    );
+    let (opened, _) = step(state, rest_pointer());
+    let (closed, _) = step(opened, Event::IntentReceived(Intent::MovePointerAway));
+    let (changed, _) = step(
+        closed,
+        manage(PluginIntent::ChangeSetting {
+            plugin: named("tally"),
+            key: SettingKey("step".to_owned()),
+            value: "2".to_owned(),
+        }),
+    );
+    assert!(!plugin(&changed, "tally").is_indicator_fresh);
+    let (reopened, asked) = step(changed, rest_pointer());
+    let [PluginTask::Ask { access, .. }] = asked.as_slice() else {
+        panic!("peek did not ask the indicator: {asked:?}");
+    };
+    assert_eq!(access.settings[&SettingKey("step".to_owned())], "2");
+    assert!(plugin(&reopened, "tally").is_indicator_fresh);
+}
+
+#[test]
 fn a_command_that_answers_with_a_panel_opens_it_once_and_only_where_it_was_picked() {
     let answer = || Ok(Answer::Command(Some(panel("add"))));
     let (picked, _) = step(with_plugins(), run("tally", "reset"));
@@ -997,6 +1033,7 @@ fn description(contributions: Contributions) -> PluginDescription {
         contributions,
         asks: Access::default(),
         folders: Vec::new(),
+        settings: Vec::new(),
     }
 }
 

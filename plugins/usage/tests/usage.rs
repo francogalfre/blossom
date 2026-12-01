@@ -373,5 +373,6 @@ fn granted() -> Access {
         hosts: BTreeSet::new(),
         paths: ROOTS.into_iter().map(str::to_owned).collect(),
         folders: Default::default(),
+        settings: Default::default(),
     }
 }

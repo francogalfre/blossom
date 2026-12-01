@@ -9,6 +9,7 @@ mod read;
 mod refusal;
 mod reply;
 mod response;
+mod values;
 
 pub use content::FileContent;
 pub use entry::FolderEntry;
@@ -21,3 +22,4 @@ pub use read::FileRequest;
 pub use refusal::Refusal;
 pub use reply::HostReply;
 pub use response::NetworkResponse;
+pub use values::SettingValues;

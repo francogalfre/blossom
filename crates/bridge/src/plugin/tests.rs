@@ -6,7 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use blossom_application::plugin::{
-    self, Capability, CommandIdentifier, FolderName, PluginIdentifier,
+    self, Capability, CommandIdentifier, FolderName, PluginIdentifier, SettingKey,
 };
 use blossom_application::{intent, signal};
 
@@ -77,6 +77,18 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
             plugin::PluginIntent::ForgetFolder {
                 plugin: named("branch"),
                 folder: FolderName("repository".to_owned()),
+            },
+        ),
+        (
+            PluginIntent::ChangeSetting {
+                plugin_identifier: "releases".to_owned(),
+                key: "repositories".to_owned(),
+                value: "openai/codex".to_owned(),
+            },
+            plugin::PluginIntent::ChangeSetting {
+                plugin: named("releases"),
+                key: SettingKey("repositories".to_owned()),
+                value: "openai/codex".to_owned(),
             },
         ),
         (
@@ -284,6 +296,42 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
         PluginFolderRefusal::OutsideHome | PluginFolderRefusal::NotAFolder
     ));
     assert_eq!(named(&refused, "probe").unwrap().folders[0].chosen, None);
+
+    let settings = &named(&refused, "probe").unwrap().settings;
+    assert_eq!(
+        settings
+            .iter()
+            .map(|setting| (
+                setting.key.as_str(),
+                setting.default_value.as_str(),
+                setting.value.clone()
+            ))
+            .collect::<Vec<_>>(),
+        [("place", "Lisbon", None)]
+    );
+    core.send(manage(PluginIntent::ChangeSetting {
+        plugin_identifier: "probe".to_owned(),
+        key: "place".to_owned(),
+        value: "Por\u{202e}to".to_owned(),
+    }));
+    let refused_setting = snapshots.until(|snapshot| snapshot.plugin_refused_setting.is_some());
+    assert_eq!(
+        refused_setting.plugin_refused_setting.as_ref().unwrap().key,
+        "place"
+    );
+    core.send(manage(PluginIntent::ChangeSetting {
+        plugin_identifier: "probe".to_owned(),
+        key: "place".to_owned(),
+        value: "Porto".to_owned(),
+    }));
+    let changed = snapshots.until(|snapshot| {
+        named(snapshot, "probe").unwrap().settings[0]
+            .value
+            .as_deref()
+            == Some("Porto")
+    });
+    assert!(changed.plugin_refused_setting.is_none());
+    assert!(stored(&configuration).contains("Porto"));
     assert!(!stored(&configuration).contains("folders\": [{"));
 }
 

@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use super::{
     Access, Answer, CommandIdentifier, Contributions, FolderName, InstalledPlugin, OpenPanel,
     Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent,
-    PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder, Rejection,
+    PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder, RefusedSetting, Rejection,
+    is_setting_value,
 };
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
@@ -14,6 +15,7 @@ pub struct PluginRegistry {
     pub settings: BTreeMap<PluginIdentifier, PluginSettings>,
     pub rejection: Option<Rejection>,
     pub refused_folder: Option<RefusedFolder>,
+    pub refused_setting: Option<RefusedSetting>,
     pub panel: Option<OpenPanel>,
     pub command_panel: Option<PluginIdentifier>,
     pub indicator_round: u64,
@@ -51,12 +53,15 @@ impl PluginRegistry {
     }
 
     pub fn access(&self, identifier: &PluginIdentifier) -> Access {
-        let granted = self
-            .settings
-            .get(identifier)
-            .map(|settings| &settings.granted);
-        match (self.description(identifier), granted) {
-            (Some(description), Some(granted)) => description.allows(granted),
+        match (self.description(identifier), self.settings.get(identifier)) {
+            (Some(description), Some(settings)) => Access {
+                settings: description.values(&settings.values),
+                ..description.allows(&settings.granted)
+            },
+            (Some(description), None) => Access {
+                settings: description.values(&BTreeMap::new()),
+                ..Access::default()
+            },
             _ => Access::default(),
         }
     }
@@ -114,6 +119,7 @@ impl PluginRegistry {
                         Ok(description) => {
                             if let Some(settings) = self.settings.get_mut(&identifier) {
                                 settings.granted = description.allows(&settings.granted);
+                                settings.values.retain(|key, _| description.declares(key));
                             }
                             PluginStatus::Loaded(description)
                         }
@@ -128,7 +134,7 @@ impl PluginRegistry {
             } => {
                 let settings = PluginSettings {
                     is_enabled: true,
-                    granted: Access::default(),
+                    ..PluginSettings::default()
                 };
                 self.settings.insert(identifier.clone(), settings);
                 self.place(InstalledPlugin::new(
@@ -201,6 +207,13 @@ impl PluginRegistry {
                 {
                     self.refused_folder = None;
                 }
+                if self
+                    .refused_setting
+                    .as_ref()
+                    .is_some_and(|refused| refused.plugin == identifier)
+                {
+                    self.refused_setting = None;
+                }
                 self.installed
                     .retain(|plugin| plugin.identifier != identifier);
                 self.settings.remove(&identifier);
@@ -233,6 +246,26 @@ impl PluginRegistry {
                     if let Some(forgotten) = self.plugin_mut(&plugin) {
                         forgotten.indicator = None;
                     }
+                }
+            }
+            PluginIntent::ChangeSetting { plugin, key, value } => {
+                self.refused_setting = None;
+                let is_declared = self
+                    .description(&plugin)
+                    .is_some_and(|description| description.declares(&key));
+                if !is_declared {
+                    return;
+                }
+                if !is_setting_value(&value) {
+                    self.refused_setting = Some(RefusedSetting { plugin, key });
+                    return;
+                }
+                self.make_stale(&plugin);
+                let values = &mut self.settings.entry(plugin).or_default().values;
+                if value.is_empty() {
+                    values.remove(&key);
+                } else {
+                    values.insert(key, value);
                 }
             }
             PluginIntent::ClosePanel => {

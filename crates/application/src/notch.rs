@@ -658,8 +658,10 @@ mod tests {
                             hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
                             paths: Default::default(),
                             folders: Default::default(),
+                            settings: Default::default(),
                         },
                         folders: Vec::new(),
+                        settings: Vec::new(),
                     }),
                 }),
             ]);

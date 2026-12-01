@@ -132,6 +132,32 @@ struct PluginsPaneTests {
     #expect(model.pluginRefusedFolder == nil)
   }
 
+  @Test func aSettingIsSentAsTypedAndTheCoreSaysWhetherItWasKept() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let repositories = PluginSetting(
+      key: "repositories", title: "Repositories", help: nil,
+      defaultValue: "anthropics/claude-code", value: nil)
+    var releases = plugin("releases", isEnabled: true)
+    releases.settings = [repositories]
+    model.show([releases], rejection: nil)
+
+    model.changeSetting(repositories, of: releases, to: "openai/codex")
+
+    #expect(
+      sent == [
+        .managePlugin(
+          intent: .changeSetting(
+            pluginIdentifier: "releases", key: "repositories", value: "openai/codex"))
+      ]
+    )
+    let refused = PluginRefusedSetting(pluginIdentifier: "releases", key: "repositories")
+    model.show(refusedSetting: refused)
+    #expect(model.pluginRefusedSetting == refused)
+    model.show(refusedSetting: nil)
+    #expect(model.pluginRefusedSetting == nil)
+  }
+
   private func plugin(_ identifier: String, isEnabled: Bool) -> Plugin {
     Plugin(
       identifier: identifier,

@@ -8,6 +8,7 @@ mod temporary;
 
 pub use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, FolderName, Indicator, Panel, Question, Row,
+    SettingKey,
 };
 pub use blossom_protocol::plugin::{Moment, NetworkResponse};
 pub use loaded::LoadedPlugin;

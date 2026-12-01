@@ -124,6 +124,12 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - A request that asks for `set-cookie`, for more than 16 names or for a name that is not lowercase letters, digits and hyphens is refused as `not_allowed`, so a plugin learns its mistake. A value past 256 characters, or with a character that is not visible ASCII or a space, is left out of `headers`, never cut. A header the server sends several times keeps its first value. The SDK gains `network::get_answering(url, headers, names)`; `network::get` stays as it is.
 - Done when: `plugins/releases` reads how many requests it has left and stops before GitHub limits it; the tests of the host cover a header not asked for, `set-cookie` asked for, a value too long, and more than 16 names.
 
+### Settings of a plugin
+
+- Layers: protocol, application, infrastructure, bridge, presentation, plugin SDK, harness.
+- Built: `settings` in the manifest, the intent `changeSetting` with the rule in the core, the values under `settings` of the plugin in the configuration file, the host function `settings` and `settings::values` in the SDK, a field per setting in the Plugins pane, and `plugins/releases` reads its repositories from one. See [../decisions/settings.md](../decisions/settings.md). The tests cover a manifest that breaks each limit, a value with a line break, a control, a reordering character, a separator of lines or past 256 characters, a key not declared, the default for an empty value, a module that stops declaring a key, the values through the host with the probe, and hostile repositories in releases that never reach a host but GitHub. The field was not tried with a pointer or VoiceOver; the steps are in [checks.md](checks.md).
+- Not built: a choice among declared options, which no plugin needs yet; `plugins/news` and `plugins/outdated` take no setting, since what they read is fixed by what they are.
+
 ## Open questions
 
 | Question | Why it matters |

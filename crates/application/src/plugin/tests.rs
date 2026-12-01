@@ -406,6 +406,7 @@ fn description(display_name: &str) -> PluginDescription {
         contributions: Contributions::default(),
         asks: Access::default(),
         folders: Vec::new(),
+        settings: Vec::new(),
     }
 }
 
@@ -423,6 +424,7 @@ fn settings<const COUNT: usize>(entries: [(&str, bool); COUNT]) -> Settings {
             let settings = PluginSettings {
                 is_enabled,
                 granted: Access::default(),
+                values: Default::default(),
             };
             (identifier(name), settings)
         })

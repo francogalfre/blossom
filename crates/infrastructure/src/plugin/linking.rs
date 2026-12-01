@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use blossom_application::plugin::Access;
 use blossom_protocol::plugin::{
     FileContent, FolderContent, HostReply, Moment, NetworkRequest, NetworkResponse, Refusal,
+    SettingValues,
 };
 use extism::convert::Json;
 use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val, ValType};
@@ -19,6 +20,7 @@ const FETCH_FUNCTION: &str = "fetch";
 const READ_FUNCTION: &str = "read";
 const LIST_FUNCTION: &str = "list";
 const NOW_FUNCTION: &str = "now";
+const SETTINGS_FUNCTION: &str = "settings";
 
 struct Fetching {
     hosts: BTreeSet<String>,
@@ -38,7 +40,7 @@ pub(super) fn functions(
     access: &Access,
     surroundings: &Surroundings,
     call_time: &CallTime,
-) -> [Function; 4] {
+) -> [Function; 5] {
     let fetch = if access.hosts.is_empty() {
         refusing::<NetworkResponse>(FETCH_FUNCTION)
     } else {
@@ -62,7 +64,38 @@ pub(super) fn functions(
             visiting(LIST_FUNCTION, reach(), files::list),
         )
     };
-    [fetch, read, list, telling(Arc::clone(call_time))]
+    let values = SettingValues {
+        values: access
+            .settings
+            .iter()
+            .map(|(key, value)| (key.0.clone(), value.clone()))
+            .collect(),
+    };
+    [
+        fetch,
+        read,
+        list,
+        telling(Arc::clone(call_time)),
+        settling(values),
+    ]
+}
+
+fn settling(values: SettingValues) -> Function {
+    let no_inputs: [ValType; 0] = [];
+    Function::new(
+        SETTINGS_FUNCTION,
+        no_inputs,
+        [PTR],
+        UserData::new(values),
+        |plugin, _, outputs, values| {
+            let values = values.get()?;
+            let values = values
+                .lock()
+                .map_err(|_| Error::msg("the settings are gone"))?
+                .clone();
+            reply(plugin, outputs, &HostReply::Answered(values))
+        },
+    )
 }
 
 fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {

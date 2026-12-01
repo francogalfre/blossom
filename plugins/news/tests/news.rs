@@ -299,6 +299,7 @@ fn granted() -> Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::new(),
         folders: Default::default(),
+        settings: Default::default(),
     }
 }
 

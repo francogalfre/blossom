@@ -43,6 +43,7 @@ impl Plugin for Branch {
                     }],
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

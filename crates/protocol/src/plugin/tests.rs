@@ -35,6 +35,7 @@ fn a_manifest_names_its_contributions_in_camel_case() {
                 has_panel: true,
             },
             permissions: Permissions::default(),
+            settings: Vec::new(),
         }
     );
     let mut written = serde_json::to_value(manifest).unwrap();

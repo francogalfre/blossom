@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, FolderName, FolderRefusal, Indicator, PluginFailure,
-    PluginReport, PluginTask, Question, TIME_LIMIT,
+    PluginReport, PluginTask, Question, SettingKey, TIME_LIMIT,
 };
 use blossom_application::ports::PluginHost;
 use blossom_protocol::plugin::{
@@ -34,6 +34,7 @@ fn the_probe_asks_for_one_host_and_one_folder() {
             hosts: scope([LOCAL_HOST]),
             paths: scope(["~/granted"]),
             folders: Default::default(),
+            settings: Default::default(),
         }
     );
 }
@@ -127,6 +128,7 @@ fn a_plugin_reads_the_folder_it_was_granted_and_nothing_outside_it() {
         hosts: BTreeSet::new(),
         paths: scope(["~/granted"]),
         folders: Default::default(),
+        settings: Default::default(),
     };
 
     let read = probing.run("read", &access);
@@ -171,6 +173,7 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
         folders: Default::default(),
+        settings: Default::default(),
     };
 
     let fetched = probing.run("fetch", &access);
@@ -183,6 +186,30 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
 }
 
 #[test]
+fn a_plugin_reads_its_settings_without_a_grant_and_a_change_reaches_the_next_call() {
+    let server = Server::start();
+    let probing = Probing::start("settings", &server);
+    let with = |value: &str| Access {
+        settings: BTreeMap::from([(SettingKey("place".to_owned()), value.to_owned())]),
+        ..Access::default()
+    };
+
+    assert_eq!(
+        probing.run("settings", &with("Lisbon"))["settings"],
+        "ok: place=Lisbon"
+    );
+    assert_eq!(
+        probing.run("settings", &with("Porto"))["settings"],
+        "ok: place=Porto"
+    );
+    assert_eq!(
+        probing.run("settings", &Access::default())["settings"],
+        "ok:"
+    );
+    assert_eq!(server.requests(), Vec::<String>::new());
+}
+
+#[test]
 fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
     let server = Server::start();
     let probing = Probing::start("headers", &server);
@@ -190,6 +217,7 @@ fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
         folders: Default::default(),
+        settings: Default::default(),
     };
 
     let answered = probing.run("headers", &access);
@@ -217,6 +245,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
         hosts: BTreeSet::new(),
         paths: scope(["~/granted"]),
         folders: Default::default(),
+        settings: Default::default(),
     };
 
     let answered =
@@ -242,6 +271,7 @@ fn a_revoked_grant_is_gone_on_the_next_call() {
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
         folders: Default::default(),
+        settings: Default::default(),
     };
 
     assert_eq!(probing.run("fetch", &granted)["granted"], "ok: 200 sunny");
@@ -316,6 +346,7 @@ fn a_request_to_a_server_that_never_answers_ends_in_time_for_the_plugin_to_answe
         hosts: scope([LOCAL_HOST]),
         paths: scope(["~/granted"]),
         folders: Default::default(),
+        settings: Default::default(),
     };
     assert!(probing.ask(Question::Indicator, &access).is_ok());
     let asked = Instant::now();

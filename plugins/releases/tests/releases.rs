@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use blossom_harness::{
     Access, Answer, Block, CommandIdentifier, Indicator, LoadedPlugin, Moment, NetworkResponse,
-    Panel, Question, Recorded, Row, TemporaryFolder,
+    Panel, Question, Recorded, Row, SettingKey, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-releases";
@@ -298,6 +298,50 @@ fn it_stops_before_github_limits_it_and_reads_again_once_the_limit_resets() {
     assert_eq!(network.asked(), [CLAUDE, CLAUDE, CODEX, GEMINI]);
 }
 
+#[test]
+fn the_repositories_of_its_setting_are_read_and_a_hostile_one_never_leaves_github() {
+    let chosen = "https://api.github.com/repos/someone/tool/releases/latest";
+    let (_home, releases, network) =
+        loaded(&[(chosen, 200, include_str!("../fixtures/claude.json"))]);
+    let hostile = [
+        "../../users/someone",
+        "evil.example.com/x",
+        "someone/tool?per_page=100",
+        "someone/..",
+        "someone@evil.example.com/x",
+        "%2e%2e/x",
+        "https://evil.example.com/a",
+        "someone/tool#fragment",
+        "someone/tool/../../../x",
+        "someone/tool",
+    ]
+    .join(" ");
+    let with = |value: &str| Access {
+        settings: BTreeMap::from([(SettingKey("repositories".to_owned()), value.to_owned())]),
+        ..granted()
+    };
+
+    let panel = panel(&releases, &with(&hostile));
+    assert_eq!(
+        rows(&panel),
+        [("tool", "someone/tool, 2026-11-30", "2.1.333")]
+    );
+    assert_eq!(network.asked(), [chosen]);
+
+    let Ok(Answer::Panel(nothing)) = releases.ask(Question::Panel, &with("   ")) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(
+        nothing.blocks[0],
+        Block::Chips(vec!["No repository".to_owned()])
+    );
+    assert_eq!(
+        releases.ask(Question::Indicator, &with("not-a-repository")),
+        Ok(Answer::Indicator(Some(said("No repository"))))
+    );
+    assert_eq!(network.asked(), [chosen]);
+}
+
 fn loaded(answers: &[(&str, u16, &str)]) -> (TemporaryFolder, LoadedPlugin, Arc<Recorded>) {
     slowed(answers, Duration::ZERO)
 }
@@ -339,6 +383,7 @@ fn granted() -> Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::new(),
         folders: Default::default(),
+        settings: Default::default(),
     }
 }
 
