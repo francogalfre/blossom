@@ -25,7 +25,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, the column of the context menu, or the rectangle of a panel as it is drawn. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |
 | **Rested** | Said of the pointer once it has stayed on the ear, or on live, for the hover delay. Resting opens peek. |
-| **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek and detail close. |
+| **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek, detail and the context menu close. A pointer that was inside when a panel became smaller is not away while it stays where it was. |
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
 | **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |

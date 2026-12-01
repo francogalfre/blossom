@@ -94,7 +94,7 @@ function play(host: Host): void {
   const [firstAgent, ...otherAgents] = announcedAgents;
   if (firstAgent !== undefined) {
     start(host, firstAgent);
-    host.reportActivity(`${firstAgent.agentId}-session`, "Reading the reducer");
+    host.reportActivity("aurora-session", "Reading the reducer");
   }
 
   setTimeout(() => {

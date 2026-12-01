@@ -12,7 +12,7 @@ use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequ
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
-use super::line::one_line;
+use super::line::{one_line, with_what_hides_shown};
 use crate::logo::drawable;
 
 pub(super) struct Incompatible;
@@ -84,7 +84,7 @@ pub(super) fn translate(
                 identifier: remember(request.id),
                 session_identifier: SessionIdentifier(permission.session_identifier),
                 kind: RequestKind::Permission(PermissionRequest {
-                    description: permission.tool_call.title,
+                    description: with_what_hides_shown(&permission.tool_call.title),
                     options: permission
                         .options
                         .into_iter()
@@ -225,7 +225,10 @@ mod tests {
     #[test]
     fn a_status_carries_its_reason_and_its_moment() {
         let events = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"the build broke"}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"\nthe build\u202e broke "}}"#,
+        );
+        let without_a_reason = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"\u3164"}}"#,
         );
 
         assert_eq!(
@@ -237,18 +240,27 @@ mod tests {
                 at: EpochMilliseconds(7),
             }]
         );
+        assert_eq!(
+            without_a_reason,
+            [Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Failed,
+                reason: None,
+                at: EpochMilliseconds(7),
+            }]
+        );
     }
 
     #[test]
     fn a_session_is_titled_only_when_the_update_carries_a_title() {
         let titled = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"Refactor the reducer"}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"Refactor\tthe reducer\n"}}"#,
         );
         let untitled = notify(
             r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update"}}"#,
         );
         let blank = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"  "}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":" \u200b\u2800 "}}"#,
         );
 
         assert_eq!(

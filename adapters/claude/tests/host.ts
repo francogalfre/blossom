@@ -15,7 +15,7 @@ interface RaisedRequest {
 export class RecordingHost implements Host {
   readonly calls: string[] = [];
   readonly titles: string[] = [];
-  readonly activities: string[] = [];
+  readonly journal: string[] = [];
   readonly raised: RaisedRequest[] = [];
 
   startSession(session: SessionStarted): void {
@@ -24,6 +24,7 @@ export class RecordingHost implements Host {
 
   updateSession(sessionIdentifier: string, status: SessionStatus): void {
     this.calls.push(`${status} ${sessionIdentifier}`);
+    this.journal.push(`${status} ${sessionIdentifier}`);
   }
 
   nameSession(sessionIdentifier: string, title: string): void {
@@ -31,7 +32,7 @@ export class RecordingHost implements Host {
   }
 
   reportActivity(sessionIdentifier: string, activity: string): void {
-    this.activities.push(`${sessionIdentifier} ${activity}`);
+    this.journal.push(`${sessionIdentifier} does "${activity}"`);
   }
 
   closeSession(sessionIdentifier: string): void {

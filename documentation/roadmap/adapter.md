@@ -22,7 +22,7 @@ The meanings below are tested unless a row says otherwise. The last column is th
 
 | Claude Code event | Meaning | The adapter reports |
 |---|---|---|
-| `SessionStart` | A session began, resumed, was cleared or was compacted; `source` says which | Nothing by itself: the session is announced with its next event, see the table of what the adapter sends |
+| `SessionStart` | A session began, resumed, was cleared or was compacted; `source` says which | Nothing by itself: the session is announced with its next event that is not its end, see the table of what the adapter sends |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch` | The agent is working. `PreToolUse` names the tool and its input | The session is working |
 | `PreToolUse` for `AskUserQuestion`, or for `ExitPlanMode` (*documented*) | The agent asks something that is not a permission | The session waits for the user |
 | `PermissionRequest` | The agent asks before using a tool | A permission request, except for `AskUserQuestion` and `ExitPlanMode` |
@@ -62,7 +62,7 @@ A `PermissionRequest` hook decides by returning a decision: allow, or deny with 
 
 - The Agent SDK and headless mode only see sessions they start themselves (*documented*).
 - Transcript files are an internal format (*documented*).
-- Nothing replays `SessionStart`. A hook that fails does not stop the session (*tested*), so a session that started while Blossom was closed is expected to send its later events, and the adapter starts a session from whichever event it sees first that is not `SessionStart`. The documentation says a running session also picks up hooks added to a settings file later, while a plugin needs a restart or `/reload-plugins` (*documented*, not verified, see below).
+- Nothing replays `SessionStart`. A hook that fails does not stop the session (*tested*), so a session that started while Blossom was closed is expected to send its later events, and the adapter starts a session from whichever event it sees first that is neither `SessionStart` nor `SessionEnd`. The documentation says a running session also picks up hooks added to a settings file later, while a plugin needs a restart or `/reload-plugins` (*documented*, not verified, see below).
 - A managed policy can keep the hooks from running: `allowManagedHooksOnly` (*documented*). An `allowedHttpHookUrls` list limits HTTP hooks only, which the adapter does not use.
 
 ### Confirmed
@@ -169,7 +169,7 @@ Two conventions, with no new field:
 
 Not built yet, on purpose:
 
-- The current activity of a session exists in the protocol since live, in [modes.md](modes.md). The adapter sends the name of the tool in use: `PreToolUse` of the session itself reports it and `PostToolUse` or `PostToolUseFailure` withdraws it, only while the session is working. The tools of a subagent are not reported, and two tools at once show the one that started last until the first of them ends.
+- The current activity of a session exists in the protocol since live, in [modes.md](modes.md). The adapter sends the name of the tool in use: `PreToolUse` of the session itself reports it, and `PostToolUse`, `PostToolUseFailure`, `PostToolBatch` or the next `UserPromptSubmit` withdraws it, only while the session is working. The last two are for a tool that never ran: a rejected permission fires neither of the first two. A tool the user interrupts may leave its name until the next prompt. The tools of a subagent are not reported, and two tools at once show the one that started last until the first of them ends.
 - The title of a session and the reason of a status exist since peek. The adapter sends the folder of a session as its title; it sends no reason yet, because the hooks say that a turn failed and not why.
 - A subagent needs no message, because it is never a session: its work is reported as its session working and its request as a request of its session, with the subagent named in `toolCall.title`.
 - How many subagents a session is running waits for peek, which shows it.
@@ -199,7 +199,7 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 | `SessionStart` | Nothing. A session it does not know yet stays unknown until its next event, so one that waits for its first prompt is not announced |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `SubagentStop` | `working` |
 | `PreToolUse` of the session itself, while it works | `activity_update` with the name of the tool, after the status |
-| `PostToolUse`, `PostToolUseFailure` of the session itself, while it works | `activity_update` with a blank activity, which withdraws it |
+| `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `UserPromptSubmit` of the session itself, while it works | `activity_update` with a blank activity, which withdraws it |
 | `PermissionRequest` | `session/request_permission`, and no status: a pending request already makes the session need you. Nothing for `AskUserQuestion` and `ExitPlanMode`. See "Permissions" |
 | `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` | `requires_action`. While that question is open, the tool, subagent and stop events of the other threads of the session send nothing. A thread is the session itself or one subagent, told apart by `agent_id` |
 | `SubagentStart` or `SubagentStop` with an empty or missing `agent_type` | Nothing. It is an agent of Claude Code itself, such as the one that compacts, and no `Stop` follows it |
