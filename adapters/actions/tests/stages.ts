@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
-import { readJobs, stagesOf, waitingJobsOf } from "../source/run/detail.ts";
+import { readDetail, stagesOf, waitingJobsOf } from "../source/run/detail.ts";
 import { stateOf } from "../source/run/state.ts";
 import { readSummaries } from "../source/run/summary.ts";
 import { fixture } from "./recorded.ts";
 
 async function recordedRun(name: string): Promise<{ state: string | undefined; stages: string[] }> {
   const view = await fixture(`view/${name}`);
-  const run = JSON.parse(view) as { status: string; conclusion: string };
+  const run = readDetail(view);
   return {
     state: stateOf(run),
-    stages: stagesOf(readJobs(view)).map((stage) => `${stage.name}: ${stage.status}`),
+    stages: stagesOf(run.jobs).map((stage) => `${stage.name}: ${stage.status}`),
   };
 }
 
@@ -76,7 +76,7 @@ test("a run that waits for a review names the stage that waits", async () => {
     "Potentially publish release: pending",
     "Prepare preview tarball: skipped",
   ]);
-  expect(waitingJobsOf(readJobs(view))).toEqual(["Potentially publish release"]);
+  expect(waitingJobsOf(readDetail(view).jobs)).toEqual(["Potentially publish release"]);
 });
 
 test("a run whose workflows wait for a maintainer needs an approval", async () => {
@@ -112,7 +112,8 @@ test("the list of runs keeps what it can read and drops the rest", () => {
 
   expect(summaries.map((summary) => summary.databaseId)).toEqual([1]);
   expect(() => readSummaries("{}")).toThrow();
-  expect(() => readJobs("[]")).toThrow();
+  expect(() => readDetail("[]")).toThrow();
+  expect(() => readDetail('{"databaseId":1}')).toThrow();
 });
 
 test("a status or a conclusion gh may add later is not guessed", () => {

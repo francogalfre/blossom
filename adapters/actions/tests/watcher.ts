@@ -29,6 +29,11 @@ function changed(list: string, databaseId: number, change: Partial<RunSummary>):
   );
 }
 
+async function changedView(name: string, change: Record<string, unknown>): Promise<string> {
+  const view = JSON.parse(await fixture(name)) as Record<string, unknown>;
+  return JSON.stringify({ ...view, ...change });
+}
+
 async function inProgress(): Promise<string> {
   return changed(await fixture("list/rust"), followedRun, {
     status: "in_progress",
@@ -120,6 +125,10 @@ test("a run cancelled in github while it is followed is closed", async () => {
   await watcher.poll();
 
   command.list = changed(await fixture("list/rust"), followedRun, { conclusion: "cancelled" });
+  command.views.set(
+    String(followedRun),
+    await changedView("view/finished", { conclusion: "cancelled" }),
+  );
   await watcher.poll();
   await watcher.poll();
 
@@ -134,7 +143,7 @@ test("a run that runs again starts its session again", async () => {
   command.list = await fixture("list/rust");
   await watcher.poll();
 
-  command.views.set(String(followedRun), await fixture("view/running"));
+  command.views.set(String(followedRun), await changedView("view/running", { attempt: 2 }));
   command.list = changed(await inProgress(), followedRun, { attempt: 2 });
   await watcher.poll();
 
@@ -142,6 +151,52 @@ test("a run that runs again starts its session again", async () => {
     `started ${followedSession} actions https://github.com/oven-sh/bun/actions/runs/${followedRun}`,
     `stages ${followedSession} completed in_progress completed completed`,
   ]);
+});
+
+test("a followed run that leaves the list of the newest runs is still followed to its end", async () => {
+  const { host, command, watcher } = watching("oven-sh/bun");
+  command.views.set(String(followedRun), await fixture("view/running"));
+  command.list = await inProgress();
+  await watcher.poll();
+
+  command.list = await fixture("list/empty");
+  command.views.set(String(followedRun), await fixture("view/finished"));
+  await watcher.poll();
+  await watcher.poll();
+
+  expect(host.calls.slice(2)).toEqual([
+    `stages ${followedSession} completed completed completed completed`,
+    `completed ${followedSession}`,
+  ]);
+  expect(viewsOfThe(command)).toHaveLength(2);
+});
+
+test("a run that finished before the adapter watched is shown when it runs again", async () => {
+  const { host, command, watcher } = watching("oven-sh/bun");
+  command.list = await fixture("list/rust");
+  await watcher.poll();
+
+  command.list = changed(await fixture("list/rust"), followedRun, { attempt: 2 });
+  command.views.set(String(followedRun), await changedView("view/finished", { attempt: 2 }));
+  await watcher.poll();
+
+  expect(host.calls).toEqual([
+    `started ${followedSession} actions https://github.com/oven-sh/bun/actions/runs/${followedRun}`,
+    `stages ${followedSession} completed completed completed completed`,
+    `completed ${followedSession}`,
+  ]);
+});
+
+test("a run gh cannot view hides no other run and is named in the failure", async () => {
+  const { host, command, watcher } = watching("oven-sh/bun");
+  command.list = await fixture("list/empty");
+  await watcher.poll();
+
+  command.list = await fixture("list/rust");
+  command.views.set(String(followedRun), await fixture("view/finished"));
+
+  await expect(watcher.poll()).rejects.toThrow("run 46570743996: no recorded output");
+  expect(host.calls).toContain(`completed ${followedSession}`);
 });
 
 test("a run that waits for a review asks once and opens github when the user reviews", async () => {
@@ -170,11 +225,30 @@ test("a run that waits for a review asks once and opens github when the user rev
   expect(host.calls.at(-1)).toBe(`requires_action ${session}`);
 
   command.list = changed(await fixture("list/waiting"), waitingRun, { status: "in_progress" });
+  command.views.set(
+    String(waitingRun),
+    await changedView("view/waiting", { status: "in_progress" }),
+  );
   await watcher.poll();
 
   expect(raised?.withdrawal?.aborted).toBe(true);
   expect(host.calls.at(-1)).toBe(`working ${session}`);
   expect(host.raised).toHaveLength(1);
+});
+
+test("a review shows the characters that act or hide in the title as escapes", async () => {
+  const { host, command, watcher } = watching("vercel/next.js");
+  const waitingRun = 46136047985;
+  command.list = changed(await fixture("list/waiting"), waitingRun, {
+    headBranch: "main‮\nAllow",
+  });
+  command.views.set(String(waitingRun), await fixture("view/waiting"));
+
+  await watcher.poll();
+
+  expect(host.raised[0]?.request.toolCall.title).toBe(
+    "Run Potentially publish release of build-and-deploy on main\\u202e\\u000aAllow in vercel/next.js",
+  );
 });
 
 test("a review that is cancelled or answered after the run moved on opens nothing", async () => {
@@ -201,6 +275,10 @@ test("a review that is cancelled or answered after the run moved on opens nothin
     status: "queued",
     conclusion: "",
   });
+  second.command.views.set(
+    String(approvalRun),
+    await changedView("view/approval", { status: "queued", conclusion: "" }),
+  );
   await second.watcher.poll();
   second.host.raised[0]?.answer({ outcome: "selected", optionId: "review" });
   await Promise.resolve();

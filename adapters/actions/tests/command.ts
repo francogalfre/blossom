@@ -40,7 +40,18 @@ test("a repository is an owner and a name, with a host before them or not", () =
   for (const repository of ["galfrevn/blossom", "oven-sh/bun", "github.example.com/team/app.js"]) {
     expect(isRepository(repository)).toBe(true);
   }
-  for (const text of ["", "blossom", "-R/x", "--repo=a/b", "a/b/c/d", "a b/c", "a/b;rm"]) {
+  for (const text of [
+    "",
+    "blossom",
+    "a/..",
+    "a/.",
+    "../b/c",
+    "-R/x",
+    "--repo=a/b",
+    "a/b/c/d",
+    "a b/c",
+    "a/b;rm",
+  ]) {
     expect(isRepository(text)).toBe(false);
   }
 });

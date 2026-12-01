@@ -19,18 +19,22 @@ export class GitHubCommand implements CommandRunner {
   }
 
   async run(commandArguments: string[]): Promise<string> {
-    const process = Bun.spawn([this.#program, ...commandArguments], {
+    const deadline = AbortSignal.timeout(millisecondsBeforeGivingUp);
+    const child = Bun.spawn([this.#program, ...commandArguments], {
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
       env: { ...Bun.env, GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1", NO_COLOR: "1" },
-      signal: AbortSignal.timeout(millisecondsBeforeGivingUp),
+      signal: deadline,
     });
     const [output, errors, exitCode] = await Promise.all([
-      new Response(process.stdout).text(),
-      new Response(process.stderr).text(),
-      process.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
     ]);
+    if (deadline.aborted) {
+      throw new Error(`gh did not answer within ${millisecondsBeforeGivingUp / 1000} seconds`);
+    }
     if (exitCode !== 0) {
       throw new CommandFailure(exitCode, errors);
     }
