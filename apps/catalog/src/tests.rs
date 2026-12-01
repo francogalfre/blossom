@@ -3,6 +3,7 @@ use std::io::Cursor;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use blossom_application::plugin::PluginKind;
 use blossom_harness::TemporaryFolder;
 use blossom_infrastructure::catalog::KEYS;
 
@@ -13,6 +14,7 @@ use crate::layout::Layout;
 use crate::secrecy::generate;
 use crate::signing::sign;
 use crate::verifying::verify;
+use blossom_protocol::catalog::{CatalogEntry, CatalogKind};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -45,18 +47,35 @@ impl Repository {
     }
 
     fn build(&self, keys: &[&str], modules: &[(&str, &str, &[u8])]) {
+        let kinded: Vec<(&str, &str, PluginKind, &[u8])> = modules
+            .iter()
+            .map(|(identifier, version, module)| {
+                (*identifier, *version, PluginKind::Module, *module)
+            })
+            .collect();
+        self.build_kinds(keys, &kinded);
+    }
+
+    fn build_kinds(&self, keys: &[&str], modules: &[(&str, &str, PluginKind, &[u8])]) {
         let layout = self.layout();
         let previous = crate::record::previous(&layout, keys).unwrap();
         let entries = modules
             .iter()
-            .map(|(identifier, version, module)| entry(identifier, version, module))
+            .map(|(identifier, version, kind, module)| CatalogEntry {
+                kind: match kind {
+                    PluginKind::Module => CatalogKind::Module,
+                    PluginKind::Script => CatalogKind::Script,
+                },
+                ..entry(identifier, version, module)
+            })
             .collect();
         let index = assemble(entries, previous.as_ref(), Vec::new(), COMMIT.to_owned()).unwrap();
         let built: Vec<Built> = modules
             .iter()
-            .map(|(identifier, version, module)| Built {
+            .map(|(identifier, version, kind, module)| Built {
                 identifier: (*identifier).to_owned(),
                 version: (*version).to_owned(),
+                kind: *kind,
                 module: module.to_vec(),
             })
             .collect();
@@ -102,6 +121,52 @@ fn a_folder_signed_with_a_trusted_key_is_verified_and_recorded() {
 }
 
 #[test]
+fn a_script_is_published_beside_the_modules_under_its_own_name_and_checked_the_same_way() {
+    let repository = Repository::new("catalog-script");
+    let (key, public) = repository.key("blossom.key");
+    let script: &[u8] = b"export function describe() { return \"{}\"; }\n";
+    repository.build_kinds(
+        &[],
+        &[
+            ("status", "0.1.0", PluginKind::Module, b"status"),
+            ("notes", "0.1.0", PluginKind::Script, script),
+        ],
+    );
+    let layout = repository.layout();
+
+    assert_eq!(signed(&repository, &key, &public), Ok(1));
+    assert_eq!(verify(&layout, &[&public]), Ok(1));
+    assert_eq!(
+        fs::read(layout.module("notes", "0.1.0", PluginKind::Script)).unwrap(),
+        script
+    );
+    assert!(
+        fs::read_to_string(layout.index())
+            .unwrap()
+            .contains("\"kind\": \"script\"")
+    );
+
+    fs::rename(
+        layout.module("notes", "0.1.0", PluginKind::Script),
+        layout.module("notes", "0.1.0", PluginKind::Module),
+    )
+    .unwrap();
+    let problems = verify(&layout, &[&public]).unwrap_err();
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("notes/0.1.0.js")),
+        "{problems:?}"
+    );
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("notes/0.1.0.wasm is not named by the index")),
+        "{problems:?}"
+    );
+}
+
+#[test]
 fn publishing_is_refused_while_blossom_ships_the_marker() {
     let repository = Repository::new("catalog-marker");
     let (key, public) = repository.key("blossom.key");
@@ -130,7 +195,13 @@ fn a_module_changed_after_signing_is_refused() {
     repository.build(&[], &[("status", "0.1.0", b"status")]);
     signed(&repository, &key, &public).unwrap();
 
-    fs::write(repository.layout().module("status", "0.1.0"), b"another").unwrap();
+    fs::write(
+        repository
+            .layout()
+            .module("status", "0.1.0", PluginKind::Module),
+        b"another",
+    )
+    .unwrap();
 
     let problems = verify(&repository.layout(), &[&public]).unwrap_err();
     assert!(
@@ -147,7 +218,11 @@ fn a_file_the_index_does_not_name_is_refused() {
     signed(&repository, &key, &public).unwrap();
     let layout = repository.layout();
 
-    fs::write(layout.module("status", "0.0.1"), b"older").unwrap();
+    fs::write(
+        layout.module("status", "0.0.1", PluginKind::Module),
+        b"older",
+    )
+    .unwrap();
     fs::write(layout.public().join("index.html"), b"<p>").unwrap();
 
     let problems = verify(&layout, &[&public]).unwrap_err();
@@ -189,8 +264,12 @@ fn an_index_older_than_the_last_published_is_refused() {
 
     fs::write(layout.index(), first_index).unwrap();
     fs::write(layout.signature(), first_signature).unwrap();
-    fs::write(layout.module("status", "0.1.0"), b"status").unwrap();
-    fs::remove_file(layout.module("status", "0.2.0")).unwrap();
+    fs::write(
+        layout.module("status", "0.1.0", PluginKind::Module),
+        b"status",
+    )
+    .unwrap();
+    fs::remove_file(layout.module("status", "0.2.0", PluginKind::Module)).unwrap();
 
     let problems = verify(&layout, &[&public]).unwrap_err();
     assert!(problems[0].contains("already published"), "{problems:?}");

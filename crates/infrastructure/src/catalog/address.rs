@@ -1,13 +1,14 @@
 use blossom_application::catalog::CatalogEntry;
 use ureq::http::Uri;
 
+use crate::plugin::extension;
+
 const SECURE: &str = "https";
 const PLAIN: &str = "http";
 const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
 const INDEX: &str = "index.json";
 const SIGNATURE: &str = "index.sig";
 const MODULES: &str = "modules";
-const MODULE_EXTENSION: &str = "wasm";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct CatalogAddress {
@@ -42,8 +43,11 @@ impl CatalogAddress {
 
     pub(super) fn module(&self, entry: &CatalogEntry) -> String {
         format!(
-            "{}{MODULES}/{}/{}.{MODULE_EXTENSION}",
-            self.base, entry.identifier.0, entry.version
+            "{}{MODULES}/{}/{}.{}",
+            self.base,
+            entry.identifier.0,
+            entry.version,
+            extension(entry.kind)
         )
     }
 }

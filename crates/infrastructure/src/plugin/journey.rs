@@ -22,7 +22,9 @@ use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Col
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
-use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex, Revocation};
+use blossom_protocol::catalog::{
+    CATALOG_VERSION, CatalogCommand, CatalogEntry, CatalogIndex, CatalogKind, Revocation,
+};
 
 use super::fixture::{self, TemporaryFolder, named};
 use super::sandbox;
@@ -583,6 +585,7 @@ fn entry(identifier: &str, module: &[u8], left_out: &[&str]) -> CatalogEntry {
     CatalogEntry {
         identifier: identifier.to_owned(),
         version: "0.1.0".to_owned(),
+        kind: CatalogKind::Module,
         display_name: description.display_name.clone(),
         description: "A plugin of the tests.".to_owned(),
         logo: None,
@@ -634,7 +637,7 @@ fn publish(
     revoked: Vec<Revocation>,
 ) {
     let index = serde_json::to_vec_pretty(&CatalogIndex {
-        catalog_version: 1,
+        catalog_version: CATALOG_VERSION,
         sequence,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins,

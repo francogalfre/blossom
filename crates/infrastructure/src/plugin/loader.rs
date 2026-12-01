@@ -7,7 +7,7 @@ use std::time::Duration;
 use blossom_application::catalog::CatalogEntry;
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    PluginDescription, PluginFailure, PluginIdentifier, PluginKind, PluginReport, Rejection,
+    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Rejection,
 };
 use blossom_application::ports::EventSink;
 
@@ -91,18 +91,14 @@ fn admit(folder: &PluginFolder, entry: Box<CatalogEntry>, module: Arc<[u8]>, sin
         MAXIMUM_FILE_NAME_LENGTH,
     );
     let identifier = entry.identifier.clone();
+    let kind = entry.kind;
     within_the_deadline(
         move || admitted(&entry, &module),
         |loaded| {
             let event = match loaded.and_then(|(module, description)| {
-                folder
-                    .store(&identifier, PluginKind::Module, &module)
-                    .map_err(|error| {
-                        PluginFailure::NotStored(flattened(
-                            &error.to_string(),
-                            MAXIMUM_DETAIL_LENGTH,
-                        ))
-                    })?;
+                folder.store(&identifier, kind, &module).map_err(|error| {
+                    PluginFailure::NotStored(flattened(&error.to_string(), MAXIMUM_DETAIL_LENGTH))
+                })?;
                 Ok(description)
             }) {
                 Ok(description) => PluginReport::Admitted {
@@ -120,7 +116,7 @@ fn admitted(entry: &CatalogEntry, module: &[u8]) -> Result<Loaded, PluginFailure
     if digest(module) != entry.digest {
         return Err(PluginFailure::Mismatched(CHANGED.to_owned()));
     }
-    let description = sandbox::describe(PluginKind::Module, module.to_vec())?;
+    let description = sandbox::describe(entry.kind, module.to_vec())?;
     entry
         .admits(&description)
         .map_err(|detail| PluginFailure::Mismatched(flattened(&detail, MAXIMUM_DETAIL_LENGTH)))?;

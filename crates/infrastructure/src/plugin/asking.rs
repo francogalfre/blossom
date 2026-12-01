@@ -2,9 +2,10 @@ use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
 
+use blossom_application::catalog::CatalogEntry;
 use blossom_application::plugin::{
-    Access, Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure, PluginKind,
-    PluginReport, PluginTask, Question, Row,
+    Access, Answer, Block, Button, CommandIdentifier, Contributions, Indicator, Panel,
+    PluginFailure, PluginKind, PluginReport, PluginTask, Question, Rejection, Row,
 };
 use blossom_application::ports::PluginHost;
 
@@ -12,6 +13,7 @@ use super::fixture::{self, Export, Reports, TemporaryFolder, listening, named};
 use super::sandbox::Sandbox;
 use super::surroundings::Surroundings;
 use super::{CredentialMemory, ExtismPluginHost};
+use crate::catalog::digest;
 
 const DESCRIBED: &str = r#"{"contractVersion":1,"displayName":"Fixture","contributions":{"indicator":true,"panel":true}}"#;
 const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
@@ -153,6 +155,58 @@ fn a_script_that_never_answers_is_cut_off_and_holds_nobody_back() {
     let (second, _, outcome) = reports.answer();
     assert_eq!(second, named("endless"));
     assert_eq!(outcome, Err(PluginFailure::Exhausted));
+}
+
+#[test]
+fn a_script_from_the_catalog_is_stored_as_a_script_once_it_is_what_its_entry_says() {
+    let (host, reports, folder) = hosting("script-catalog", &[("counter", fixture::tally())]);
+    let entry = CatalogEntry {
+        identifier: named("counter"),
+        version: "0.1.0".to_owned(),
+        kind: PluginKind::Script,
+        display_name: "Counter".to_owned(),
+        description: "Blossom plugin: a count.".to_owned(),
+        logo: None,
+        size: COUNTING.len() as u64,
+        digest: digest(COUNTING.as_bytes()),
+        asks: Access::default(),
+        credentials: Vec::new(),
+        folders: Vec::new(),
+        settings: Vec::new(),
+        hidden: Vec::new(),
+        contributions: Contributions {
+            has_indicator: true,
+            commands: Vec::new(),
+            has_panel: false,
+        },
+        has_passed: true,
+    };
+
+    host.perform(PluginTask::Admit {
+        entry: Box::new(CatalogEntry {
+            kind: PluginKind::Module,
+            ..entry.clone()
+        }),
+        module: Arc::from(COUNTING.as_bytes()),
+    });
+    assert!(matches!(
+        reports.next(),
+        PluginReport::Unadmitted(Rejection {
+            failure: PluginFailure::Unreadable(_),
+            ..
+        })
+    ));
+    host.perform(PluginTask::Admit {
+        entry: Box::new(entry),
+        module: Arc::from(COUNTING.as_bytes()),
+    });
+
+    assert!(matches!(reports.next(), PluginReport::Admitted { .. }));
+    assert_eq!(
+        fs::read_to_string(folder.path().join("counter.js")).unwrap(),
+        COUNTING
+    );
+    assert!(!folder.path().join("counter.wasm").exists());
 }
 
 #[test]

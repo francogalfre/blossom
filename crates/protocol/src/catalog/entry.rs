@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::command::CatalogCommand;
+use super::kind::CatalogKind;
 use crate::logo::Logo;
 use crate::plugin::CredentialPermission;
 
@@ -9,6 +10,7 @@ use crate::plugin::CredentialPermission;
 pub struct CatalogEntry {
     pub identifier: String,
     pub version: String,
+    pub kind: CatalogKind,
     pub display_name: String,
     pub description: String,
     pub logo: Option<Logo>,

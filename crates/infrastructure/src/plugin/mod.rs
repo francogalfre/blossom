@@ -2,7 +2,7 @@ mod addition;
 mod capabilities;
 mod clock;
 mod credentialed;
-mod file;
+pub(crate) mod file;
 pub(crate) mod files;
 mod folder;
 mod function;

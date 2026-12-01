@@ -9,6 +9,7 @@ use blossom_protocol::plugin::{Moment, Refusal};
 use wasmparser::{Parser, Payload, TypeRef};
 
 use super::super::capabilities::{CallTime, Capabilities};
+use super::super::file::MAXIMUM_SCRIPT_SIZE;
 use super::super::fixture;
 use super::super::inspection;
 use super::super::runtime::Runtime;
@@ -16,7 +17,6 @@ use super::super::sandbox::{self, Sandbox};
 use super::super::surroundings::Surroundings;
 use super::ScriptRuntime;
 use super::engine::{self, ENGINE};
-use super::source::MAXIMUM_SCRIPT_SIZE;
 
 const MOMENT: Moment = Moment {
     seconds: 1_796_126_400,
@@ -398,7 +398,10 @@ fn a_script_that_is_not_text_or_too_large_is_refused_before_it_runs() {
         );
     }
     assert_eq!(
-        sandbox::describe(PluginKind::Script, vec![b' '; MAXIMUM_SCRIPT_SIZE + 1]),
+        sandbox::describe(
+            PluginKind::Script,
+            vec![b' '; MAXIMUM_SCRIPT_SIZE as usize + 1]
+        ),
         Err(PluginFailure::TooLarge)
     );
 }

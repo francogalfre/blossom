@@ -4,12 +4,12 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 
-use blossom_application::plugin::CredentialKind;
+use blossom_application::plugin::{CredentialKind, PluginKind};
 use blossom_domain::logo::Logo;
 use blossom_harness::catalog::{Listed, listed};
-use blossom_harness::{breaches, module};
+use blossom_harness::{BunPackage, breaches, bun_package, kind, module};
 use blossom_infrastructure::catalog::{KEYS, digest};
-use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex};
+use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex, CatalogKind};
 use blossom_protocol::logo;
 use blossom_protocol::plugin::{self, CredentialPermission};
 
@@ -18,10 +18,13 @@ use crate::layout::Layout;
 use crate::record;
 
 const BATTERY_TEST: &str = "it_keeps_the_rules_every_plugin_keeps";
+const BUILD_SCRIPT: &str = "build";
+const TEST_SCRIPT: &str = "test";
 
 pub(crate) struct Built {
     pub(crate) identifier: String,
     pub(crate) version: String,
+    pub(crate) kind: PluginKind,
     pub(crate) module: Vec<u8>,
 }
 
@@ -34,7 +37,15 @@ pub(crate) fn build(layout: &Layout) -> Result<CatalogIndex, Vec<String>> {
     let mut problems = Vec::new();
     for plugin in listed() {
         let package = plugin.entry.package.clone();
+        let bun = bun_package(&package);
+        if let Some(bun) = &bun
+            && !runs(&bun.folder, BUILD_SCRIPT)
+        {
+            problems.push(format!("{package} did not build"));
+            continue;
+        }
         let module = module(&package);
+        let kind = kind(&package);
         let breaches = breaches(&package);
         if !breaches.is_empty() {
             let listed: Vec<String> = breaches.iter().map(ToString::to_string).collect();
@@ -44,14 +55,19 @@ pub(crate) fn build(layout: &Layout) -> Result<CatalogIndex, Vec<String>> {
             ));
             continue;
         }
-        if !passes_its_tests(&layout.repository(), &package) {
-            problems.push(format!("the tests of {package} fail"));
+        let tested = match &bun {
+            Some(bun) => passes_its_script(bun, &module),
+            None => passes_its_tests(&layout.repository(), &package),
+        };
+        if let Err(problem) = tested {
+            problems.push(format!("{package}: {problem}"));
             continue;
         }
-        entries.push(entry(&plugin, &module));
+        entries.push(entry(&plugin, kind, &module));
         built.push(Built {
             identifier: plugin.entry.identifier.clone(),
             version: plugin.version.clone(),
+            kind,
             module,
         });
     }
@@ -73,7 +89,7 @@ pub(crate) fn write(layout: &Layout, index: &CatalogIndex, built: &[Built]) -> R
     let text = serde_json::to_string_pretty(index).map_err(|error| error.to_string())?;
     fs::write(layout.index(), format!("{text}\n")).map_err(failed)?;
     for module in built {
-        let path = layout.module(&module.identifier, &module.version);
+        let path = layout.module(&module.identifier, &module.version, module.kind);
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).map_err(failed)?;
         }
@@ -83,11 +99,15 @@ pub(crate) fn write(layout: &Layout, index: &CatalogIndex, built: &[Built]) -> R
     Ok(())
 }
 
-fn entry(plugin: &Listed, module: &[u8]) -> CatalogEntry {
+fn entry(plugin: &Listed, kind: PluginKind, module: &[u8]) -> CatalogEntry {
     let listed = &plugin.entry;
     CatalogEntry {
         identifier: listed.identifier.clone(),
         version: plugin.version.clone(),
+        kind: match kind {
+            PluginKind::Module => CatalogKind::Module,
+            PluginKind::Script => CatalogKind::Script,
+        },
         display_name: listed.display_name.clone(),
         description: listed.description.clone(),
         logo: plugin.description.logo.as_ref().map(|logo| match logo {
@@ -154,11 +174,36 @@ fn git(repository: &Path, arguments: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-fn passes_its_tests(repository: &Path, package: &str) -> bool {
+fn passes_its_tests(repository: &Path, package: &str) -> Result<(), String> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo"));
-    Command::new(cargo)
+    let passed = Command::new(cargo)
         .args(["test", "--package", package, "--", "--skip", BATTERY_TEST])
         .current_dir(repository)
+        .status()
+        .is_ok_and(|status| status.success());
+    match passed {
+        true => Ok(()),
+        false => Err("its tests fail".to_owned()),
+    }
+}
+
+fn passes_its_script(bun: &BunPackage, module: &[u8]) -> Result<(), String> {
+    if !runs(&bun.folder, TEST_SCRIPT) {
+        return Err("its tests fail".to_owned());
+    }
+    match fs::read(&bun.module).ok().as_deref() == Some(module) {
+        true => Ok(()),
+        false => Err(format!(
+            "{} is not the same after its tests built it again",
+            bun.module.display()
+        )),
+    }
+}
+
+fn runs(folder: &Path, script: &str) -> bool {
+    Command::new("bun")
+        .args(["run", script])
+        .current_dir(folder)
         .status()
         .is_ok_and(|status| status.success())
 }

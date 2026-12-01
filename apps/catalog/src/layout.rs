@@ -1,5 +1,8 @@
 use std::path::{Path, PathBuf};
 
+use blossom_application::plugin::PluginKind;
+use blossom_infrastructure::plugin::extension;
+
 const PUBLIC: &str = "public";
 const PUBLISHED: &str = "published";
 const MODULES: &str = "modules";
@@ -7,7 +10,6 @@ const INDEX: &str = "index.json";
 const SIGNATURE: &str = "index.sig";
 const REVOKED: &str = "revoked.json";
 const CONFIGURATION: &str = "vercel.json";
-const MODULE_EXTENSION: &str = "wasm";
 
 pub(crate) struct Layout {
     root: PathBuf,
@@ -44,10 +46,10 @@ impl Layout {
         self.public().join(MODULES)
     }
 
-    pub(crate) fn module(&self, identifier: &str, version: &str) -> PathBuf {
+    pub(crate) fn module(&self, identifier: &str, version: &str, kind: PluginKind) -> PathBuf {
         self.modules()
             .join(identifier)
-            .join(format!("{version}.{MODULE_EXTENSION}"))
+            .join(format!("{version}.{}", extension(kind)))
     }
 
     pub(crate) fn published_configuration(&self) -> PathBuf {

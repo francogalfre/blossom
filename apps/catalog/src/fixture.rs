@@ -1,10 +1,11 @@
 use blossom_infrastructure::catalog::digest;
-use blossom_protocol::catalog::{CatalogEntry, Revocation};
+use blossom_protocol::catalog::{CatalogEntry, CatalogKind, Revocation};
 
 pub(crate) fn entry(identifier: &str, version: &str, module: &[u8]) -> CatalogEntry {
     CatalogEntry {
         identifier: identifier.to_owned(),
         version: version.to_owned(),
+        kind: CatalogKind::Module,
         display_name: "Status".to_owned(),
         description: "Blossom plugin: whether the services work.".to_owned(),
         logo: None,
