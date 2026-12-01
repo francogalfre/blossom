@@ -1005,6 +1005,18 @@ mod tests {
         intruder(Event::SessionClosed(SessionIdentifier(
             "session".to_owned(),
         )));
+        intruder(Event::SessionClosed(SessionIdentifier(
+            "1/session".to_owned(),
+        )));
+        intruder(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            display_name: "Forged".to_owned(),
+            agent_identifiers: Vec::new(),
+        });
+        intruder(Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            reason: StopReason::Exited,
+        });
         owner(Event::SessionClaimed {
             adapter_identifier: AdapterIdentifier("2".to_owned()),
             session_identifier: SessionIdentifier("session".to_owned()),
@@ -1060,15 +1072,28 @@ mod tests {
             }]
         );
 
-        sink(started("one too many"));
-        sink(claimed("one too many"));
-        sink(started("later"));
+        sink(Event::SessionUpdated {
+            session_identifier: SessionIdentifier("1".to_owned()),
+            status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
+        });
+        notch.send(Intent::DismissFinishedSessions);
+        assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
+
+        let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![
+            started("one too many"),
+            claimed("one too many"),
+            titled("session"),
+        ]);
 
         assert_eq!(
             activities(&notch),
             [AdapterActivity::Stopped(StopReason::TooManySessions)]
         );
-        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert_eq!(session_count(&notch), MOST_SESSIONS - 1);
+        assert!(is_untitled(&notch));
         assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
 
         sink(stopped(StopReason::Exited));
@@ -1089,12 +1114,17 @@ mod tests {
             MOST_PENDING_REQUESTS
         );
 
-        sink(Event::RequestRaised(request("one too many")));
+        let batch = host.sinks.lock().unwrap()[0].clone();
+        batch(vec![
+            Event::RequestRaised(request("one too many")),
+            titled("session"),
+        ]);
 
         assert_eq!(
             activities(&notch),
             [AdapterActivity::Stopped(StopReason::TooManyRequests)]
         );
+        assert!(is_untitled(&notch));
         assert!(
             !lock(&notch.running)
                 .state
@@ -1311,6 +1341,21 @@ mod tests {
             steps: Vec::new(),
             output: Output::default(),
         })
+    }
+
+    fn titled(session_identifier: &str) -> Event {
+        Event::SessionTitled {
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            title: "Titled".to_owned(),
+        }
+    }
+
+    fn is_untitled(notch: &Notch) -> bool {
+        lock(&notch.running)
+            .state
+            .sessions
+            .iter()
+            .all(|session| session.title.is_none())
     }
 
     fn claimed(session_identifier: &str) -> Event {
