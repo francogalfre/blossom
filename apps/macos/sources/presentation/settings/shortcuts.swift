@@ -48,11 +48,11 @@ struct ShortcutsPaneView: View {
   }
 
   private var globalNote: LocalizedStringResource? {
-    if model.wasShortcutRefused {
-      return "macOS already uses that shortcut. Record another one."
-    }
     if model.wasShortcutTaken {
       return "Another app uses that shortcut. Record another one."
+    }
+    if model.wasShortcutRefused {
+      return "macOS already uses that shortcut. Record another one."
     }
     return nil
   }
