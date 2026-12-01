@@ -252,7 +252,7 @@ public final class NotchModel {
   }
 
   func subject(of panel: PluginPanel) -> String {
-    "plugin \(panel.pluginIdentifier) \(panel.content.hashValue)"
+    "plugin \(panel.pluginIdentifier)"
   }
 
   func closePluginPanel() {
