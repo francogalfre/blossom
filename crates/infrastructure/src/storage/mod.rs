@@ -1,3 +1,4 @@
+mod catalog;
 mod document;
 mod file;
 mod plugins;

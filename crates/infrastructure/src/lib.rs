@@ -8,3 +8,4 @@ pub mod storage;
 mod logo;
 #[cfg(test)]
 mod temporary;
+mod vetting;

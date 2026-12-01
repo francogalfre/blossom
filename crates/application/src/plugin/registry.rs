@@ -6,6 +6,7 @@ use super::{
     PluginIntent, PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder,
     RefusedSetting, Rejection, is_setting_value,
 };
+use crate::catalog::Revocation;
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
 
@@ -20,6 +21,7 @@ pub struct PluginRegistry {
     pub command_panel: Option<PluginIdentifier>,
     pub indicator_round: u64,
     pub last_generation: u64,
+    pub revoked: Vec<Revocation>,
 }
 
 impl PluginRegistry {
@@ -36,6 +38,28 @@ impl PluginRegistry {
     pub fn is_indicator_fresh(&self, identifier: &PluginIdentifier) -> bool {
         self.plugin(identifier)
             .is_some_and(|plugin| plugin.is_indicator_fresh)
+    }
+
+    pub fn is_revoked(&self, digest: &str) -> bool {
+        self.revoked
+            .iter()
+            .any(|revocation| revocation.digest == digest)
+    }
+
+    pub fn revocation(&self, identifier: &PluginIdentifier) -> Option<&Revocation> {
+        let digest = &self.description(identifier)?.digest;
+        self.revoked
+            .iter()
+            .find(|revocation| &revocation.digest == digest)
+    }
+
+    pub fn revoke(&mut self, revoked: &[Revocation]) {
+        for revocation in revoked {
+            if !self.is_revoked(&revocation.digest) {
+                self.revoked.push(revocation.clone());
+            }
+        }
+        self.withdraw_the_revoked();
     }
 
     pub fn generation_of(&self, identifier: &PluginIdentifier) -> u64 {
@@ -126,6 +150,7 @@ impl PluginRegistry {
                         Err(failure) => PluginStatus::Failed(failure),
                     };
                     self.place(InstalledPlugin::new(identifier, status));
+                    self.withdraw_the_revoked();
                 }
             }
             PluginReport::Installed {
@@ -137,6 +162,19 @@ impl PluginRegistry {
                     ..PluginSettings::default()
                 };
                 self.settings.insert(identifier.clone(), settings);
+                self.place(InstalledPlugin::new(
+                    identifier,
+                    PluginStatus::Loaded(Box::new(description)),
+                ));
+                self.rejection = None;
+                self.withdraw_the_revoked();
+            }
+            PluginReport::Admitted {
+                identifier,
+                description,
+            } => {
+                self.settings
+                    .insert(identifier.clone(), PluginSettings::default());
                 self.place(InstalledPlugin::new(
                     identifier,
                     PluginStatus::Loaded(Box::new(description)),
@@ -192,7 +230,11 @@ impl PluginRegistry {
 
     pub fn manage(&mut self, intent: PluginIntent) {
         match intent {
-            PluginIntent::Enable(identifier) => self.turn(identifier, true),
+            PluginIntent::Enable(identifier) => {
+                if self.revocation(&identifier).is_none() {
+                    self.turn(identifier, true);
+                }
+            }
             PluginIntent::Disable(identifier) => {
                 self.forget_the_answers_of(&identifier);
                 self.turn(identifier, false);
@@ -364,6 +406,21 @@ impl PluginRegistry {
         if self.is_installed(&identifier) && self.is_enabled(&identifier) != is_enabled {
             self.renew(&identifier);
             self.settings.entry(identifier).or_default().is_enabled = is_enabled;
+        }
+    }
+
+    fn withdraw_the_revoked(&mut self) {
+        let withdrawn: Vec<PluginIdentifier> = self
+            .installed
+            .iter()
+            .map(|plugin| plugin.identifier.clone())
+            .filter(|identifier| {
+                self.is_enabled(identifier) && self.revocation(identifier).is_some()
+            })
+            .collect();
+        for identifier in withdrawn {
+            self.forget_the_answers_of(&identifier);
+            self.turn(identifier, false);
         }
     }
 

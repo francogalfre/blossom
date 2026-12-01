@@ -1,0 +1,52 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use super::CatalogEntry;
+use crate::plugin::{Access, FolderName, PluginRegistry};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Standing {
+    Available,
+    Added,
+    Replaces {
+        asks_more: Access,
+        more_folders: Vec<FolderName>,
+    },
+}
+
+impl Standing {
+    pub fn of(entry: &CatalogEntry, plugins: &PluginRegistry) -> Self {
+        if !plugins.is_installed(&entry.identifier) {
+            return Self::Available;
+        }
+        let installed = plugins.description(&entry.identifier);
+        if installed.is_some_and(|description| description.digest == entry.digest) {
+            return Self::Added;
+        }
+        let asks = installed.map(|description| &description.asks);
+        Self::Replaces {
+            asks_more: Access {
+                hosts: beyond(&entry.asks.hosts, asks.map(|asks| &asks.hosts)),
+                sends: beyond(&entry.asks.sends, asks.map(|asks| &asks.sends)),
+                paths: beyond(&entry.asks.paths, asks.map(|asks| &asks.paths)),
+                folders: BTreeMap::new(),
+                settings: BTreeMap::new(),
+            },
+            more_folders: entry
+                .folders
+                .iter()
+                .filter(|folder| {
+                    installed.is_none_or(|description| !description.asks_for_folder(folder))
+                })
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
+fn beyond(listed: &BTreeSet<String>, installed: Option<&BTreeSet<String>>) -> BTreeSet<String> {
+    listed
+        .iter()
+        .filter(|value| installed.is_none_or(|installed| !installed.contains(*value)))
+        .cloned()
+        .collect()
+}

@@ -10,6 +10,7 @@ use blossom_application::plugin::{
 };
 use blossom_application::ports::{EventSink, PluginHost};
 
+use super::addition::Addition;
 use super::clock::Clock;
 use super::files;
 use super::folder::PluginFolder;
@@ -24,7 +25,7 @@ pub struct ExtismPluginHost {
     folder: PluginFolder,
     surroundings: Surroundings,
     sink: Mutex<Option<EventSink>>,
-    installs: Mutex<Option<Sender<PathBuf>>>,
+    additions: Mutex<Option<Sender<Addition>>>,
     workers: Mutex<BTreeMap<PluginIdentifier, Worker>>,
 }
 
@@ -47,8 +48,14 @@ impl ExtismPluginHost {
                 clock,
             },
             sink: Mutex::new(None),
-            installs: Mutex::new(None),
+            additions: Mutex::new(None),
             workers: Mutex::new(BTreeMap::new()),
+        }
+    }
+
+    fn add(&self, addition: Addition) {
+        if let Some(additions) = lock(&self.additions).as_ref() {
+            let _ = additions.send(addition);
         }
     }
 
@@ -99,16 +106,13 @@ impl ExtismPluginHost {
 impl PluginHost for ExtismPluginHost {
     fn start(&self, sink: EventSink) {
         *lock(&self.sink) = Some(sink.clone());
-        *lock(&self.installs) = Some(loader::start(self.folder.clone(), sink));
+        *lock(&self.additions) = Some(loader::start(self.folder.clone(), sink));
     }
 
     fn perform(&self, task: PluginTask) {
         match task {
-            PluginTask::Install(source) => {
-                if let Some(installs) = lock(&self.installs).as_ref() {
-                    let _ = installs.send(source);
-                }
-            }
+            PluginTask::Install(source) => self.add(Addition::File(source)),
+            PluginTask::Admit { entry, module } => self.add(Addition::Catalog { entry, module }),
             PluginTask::Remove(identifier) => {
                 lock(&self.workers).remove(&identifier);
                 self.folder.remove(&identifier);

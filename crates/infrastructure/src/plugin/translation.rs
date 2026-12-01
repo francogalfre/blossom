@@ -176,6 +176,7 @@ fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, Strin
     Ok(PluginDescription {
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
+        digest: String::new(),
         contributions: contributions(manifest.contributions)?,
         folders: folders(
             manifest
@@ -354,6 +355,7 @@ mod tests {
             Ok(PluginDescription {
                 display_name: "Tally".to_owned(),
                 logo: None,
+                digest: String::new(),
                 contributions: Contributions {
                     has_indicator: true,
                     commands: vec![command("add", "Add one"), command("reset", "Start again")],

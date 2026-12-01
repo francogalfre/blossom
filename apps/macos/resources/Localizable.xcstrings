@@ -37,6 +37,9 @@
     "Grants %@ reading everything in the folder you choose" : {
       "extractionState" : "manual"
     },
+    "It is not the plugin the catalog described, so it was not added." : {
+      "extractionState" : "manual"
+    },
     "No folder chosen" : {
       "extractionState" : "manual"
     },

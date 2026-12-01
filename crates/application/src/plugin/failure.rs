@@ -7,4 +7,5 @@ pub enum PluginFailure {
     Incompatible(u32),
     Invalid(String),
     NotStored(String),
+    Mismatched(String),
 }

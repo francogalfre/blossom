@@ -210,7 +210,8 @@ struct PluginPanelModelTests {
       hasUnsavedConfiguration: false,
       plugins: plugins,
       pluginRejection: nil,
-      pluginIndicatorRound: round
+      pluginIndicatorRound: round,
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
     )
   }
 }

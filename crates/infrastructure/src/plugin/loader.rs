@@ -1,35 +1,43 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::Duration;
 
+use blossom_application::catalog::CatalogEntry;
 use blossom_application::event::Event;
 use blossom_application::plugin::{
     PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Rejection,
 };
 use blossom_application::ports::EventSink;
 
+use super::addition::Addition;
 use super::folder::PluginFolder;
 use super::naming::identifier_for;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::{module, sandbox};
+use crate::catalog::digest;
 
 const DEADLINE: Duration = Duration::from_secs(30);
 const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
 const NAMELESS_FILE: &str = "the name of the file has no letter or digit to call the plugin by";
 const ABANDONED: &str = "the runtime gave up on the module";
+const CHANGED: &str = "its bytes are not those the catalog names";
 
 type Loaded = (Vec<u8>, PluginDescription);
 
-pub(super) fn start(folder: PluginFolder, sink: EventSink) -> Sender<PathBuf> {
-    let (installs, picked) = mpsc::channel::<PathBuf>();
+pub(super) fn start(folder: PluginFolder, sink: EventSink) -> Sender<Addition> {
+    let (additions, picked) = mpsc::channel::<Addition>();
     thread::spawn(move || {
         discover(&folder, &sink);
-        for source in picked {
-            install(&folder, source, &sink);
+        for addition in picked {
+            match addition {
+                Addition::File(source) => install(&folder, source, &sink),
+                Addition::Catalog { entry, module } => admit(&folder, entry, module, &sink),
+            }
         }
     });
-    installs
+    additions
 }
 
 fn discover(folder: &PluginFolder, sink: &EventSink) {
@@ -72,6 +80,43 @@ fn install(folder: &PluginFolder, source: PathBuf, sink: &EventSink) {
             sink(vec![report(installed, file_name)]);
         },
     );
+}
+
+fn admit(folder: &PluginFolder, entry: Box<CatalogEntry>, module: Arc<[u8]>, sink: &EventSink) {
+    let file_name = flattened(
+        &format!("{} {}", entry.display_name, entry.version),
+        MAXIMUM_FILE_NAME_LENGTH,
+    );
+    let identifier = entry.identifier.clone();
+    within_the_deadline(
+        move || admitted(&entry, &module),
+        |loaded| {
+            let event = match loaded.and_then(|(module, description)| {
+                folder.store(&identifier, &module).map_err(|error| {
+                    PluginFailure::NotStored(flattened(&error.to_string(), MAXIMUM_DETAIL_LENGTH))
+                })?;
+                Ok(description)
+            }) {
+                Ok(description) => PluginReport::Admitted {
+                    identifier,
+                    description,
+                },
+                Err(failure) => PluginReport::Rejected(Rejection { file_name, failure }),
+            };
+            sink(vec![Event::PluginReported(event)]);
+        },
+    );
+}
+
+fn admitted(entry: &CatalogEntry, module: &[u8]) -> Result<Loaded, PluginFailure> {
+    if digest(module) != entry.digest {
+        return Err(PluginFailure::Mismatched(CHANGED.to_owned()));
+    }
+    let description = sandbox::describe(module.to_vec())?;
+    entry
+        .admits(&description)
+        .map_err(|detail| PluginFailure::Mismatched(flattened(&detail, MAXIMUM_DETAIL_LENGTH)))?;
+    Ok((module.to_vec(), description))
 }
 
 fn load(module: &Path) -> Result<Loaded, PluginFailure> {

@@ -42,6 +42,8 @@ pub struct Plugin {
     pub folders: Vec<PluginFolder>,
     #[uniffi(default = [])]
     pub settings: Vec<PluginSetting>,
+    #[uniffi(default = None)]
+    pub revocation: Option<String>,
 }
 
 impl Plugin {
@@ -80,6 +82,9 @@ impl Plugin {
                     PluginSetting::all(&description.settings, &chosen)
                 },
             ),
+            revocation: registry
+                .revocation(&plugin.identifier)
+                .map(|revocation| revocation.reason.clone()),
         }
     }
 }

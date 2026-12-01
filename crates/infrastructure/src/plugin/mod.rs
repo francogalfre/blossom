@@ -1,3 +1,4 @@
+mod addition;
 mod clock;
 pub(crate) mod files;
 mod folder;

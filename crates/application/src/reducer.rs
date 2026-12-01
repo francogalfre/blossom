@@ -8,7 +8,7 @@ use crate::command::{Command, CommandSearch};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
-use crate::plugin::PluginIntent;
+use crate::plugin::{PluginIntent, PluginReport};
 use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
 use crate::state::{
@@ -307,8 +307,21 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             changes::restart(&mut state, &adapter_identifier);
         }
         Event::PluginReported(report) => {
+            if matches!(
+                report,
+                PluginReport::Admitted { .. } | PluginReport::Rejected(_)
+            ) {
+                state.catalog.adding = None;
+            }
             state.plugins.record(report);
             follow_the_plugin_panel(&mut state, false);
+        }
+        Event::CatalogReported(report) => {
+            state.catalog.record(&report, &mut state.plugins);
+            follow_the_plugin_panel(&mut state, false);
+        }
+        Event::IntentReceived(Intent::ManageCatalog(intent)) => {
+            state.catalog.manage(&intent, &mut state.plugins);
         }
         Event::IntentReceived(Intent::ManagePlugin(intent)) => {
             let is_opening = matches!(intent, PluginIntent::OpenPanel(_));

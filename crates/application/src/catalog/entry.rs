@@ -1,6 +1,10 @@
+use std::collections::BTreeSet;
+
 use blossom_domain::logo::Logo;
 
-use crate::plugin::{Access, Contributions, FolderName, PluginIdentifier, SettingKey};
+use crate::plugin::{
+    Access, Contributions, FolderName, PluginDescription, PluginIdentifier, SettingKey,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogEntry {
@@ -17,4 +21,51 @@ pub struct CatalogEntry {
     pub hidden: Vec<String>,
     pub contributions: Contributions,
     pub has_passed: bool,
+}
+
+impl CatalogEntry {
+    pub fn admits(&self, described: &PluginDescription) -> Result<(), String> {
+        if described.display_name != self.display_name {
+            return Err(format!(
+                "it calls itself `{}`, and its entry `{}`",
+                described.display_name, self.display_name
+            ));
+        }
+        for (role, asked, listed) in [
+            ("host", &described.asks.hosts, &self.asks.hosts),
+            ("host it sends to", &described.asks.sends, &self.asks.sends),
+            ("path", &described.asks.paths, &self.asks.paths),
+        ] {
+            if let Some(unlisted) = asked.difference(listed).next() {
+                return Err(format!(
+                    "it asks for the {role} `{unlisted}`, which its entry does not list"
+                ));
+            }
+            if asked != listed {
+                return Err(format!(
+                    "it asks for fewer of the {role}s than its entry lists"
+                ));
+            }
+        }
+        let folders: BTreeSet<&FolderName> = described
+            .folders
+            .iter()
+            .map(|folder| &folder.name)
+            .collect();
+        if folders != self.folders.iter().collect() {
+            return Err("the folders it asks to choose are not those of its entry".to_owned());
+        }
+        let settings: BTreeSet<&SettingKey> = described
+            .settings
+            .iter()
+            .map(|setting| &setting.key)
+            .collect();
+        if settings != self.settings.iter().collect() {
+            return Err("its settings are not those of its entry".to_owned());
+        }
+        if described.contributions != self.contributions {
+            return Err("what it contributes is not what its entry says".to_owned());
+        }
+        Ok(())
+    }
 }

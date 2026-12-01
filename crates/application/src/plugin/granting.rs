@@ -576,6 +576,7 @@ fn description<const HOSTS: usize, const PATHS: usize>(
     PluginDescription {
         display_name: "Weather".to_owned(),
         logo: None,
+        digest: String::new(),
         contributions: Contributions {
             has_indicator: false,
             commands: vec![Command {

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
@@ -7,13 +7,15 @@ use crate::adapter::limits::within_limits;
 use crate::adapter::{
     Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
 };
+use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::plugin::{PluginIdentifier, PluginRegistry, PluginSettings, PluginTask, tasks};
-use crate::ports::{AdapterHost, ConfigurationStore, EventSink, PluginHost, StorageError};
-use crate::preferences::Preferences;
+use crate::plugin::{PluginRegistry, PluginTask, tasks};
+use crate::ports::{
+    AdapterHost, CatalogSource, ConfigurationStore, EventSink, PluginHost, StorageError,
+};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{IntroductionStep, NotchState};
@@ -38,6 +40,7 @@ struct Shared {
     launch_numbers: HashMap<AdapterIdentifier, LaunchNumber>,
     issued_launch_count: u64,
     plugin_host: Arc<dyn PluginHost>,
+    catalog_source: Arc<dyn CatalogSource>,
 }
 
 #[derive(Default)]
@@ -46,6 +49,7 @@ struct Effects {
     ends: Vec<LaunchNumber>,
     starts: Vec<Start>,
     tasks: Vec<PluginTask>,
+    catalog_tasks: Vec<CatalogTask>,
 }
 
 struct Start {
@@ -60,6 +64,7 @@ impl Effects {
         self.ends.extend(later.ends);
         self.starts.extend(later.starts);
         self.tasks.extend(later.tasks);
+        self.catalog_tasks.extend(later.catalog_tasks);
     }
 }
 
@@ -68,6 +73,7 @@ impl Notch {
         configuration_store: Arc<dyn ConfigurationStore>,
         adapter_host: Arc<dyn AdapterHost>,
         plugin_host: Arc<dyn PluginHost>,
+        catalog_source: Arc<dyn CatalogSource>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
         let has_unsaved_preferences = configuration.is_new
@@ -87,7 +93,12 @@ impl Notch {
                 introduction: configuration.is_new.then_some(IntroductionStep::Welcome),
                 plugins: PluginRegistry {
                     settings: configuration.plugins,
+                    revoked: configuration.catalog.revoked,
                     ..PluginRegistry::default()
+                },
+                catalog: CatalogState {
+                    sequence: configuration.catalog.sequence,
+                    ..CatalogState::default()
                 },
                 ..NotchState::default()
             }),
@@ -97,6 +108,7 @@ impl Notch {
             launch_numbers: HashMap::new(),
             issued_launch_count: 0,
             plugin_host: Arc::clone(&plugin_host),
+            catalog_source: Arc::clone(&catalog_source),
         };
         let effects = shared.launch_what_changed(&[]);
         let notch = Self {
@@ -108,6 +120,7 @@ impl Notch {
         };
         perform(&notch.running, &notch.adapter_host, effects);
         plugin_host.start(weak_sink(&notch.running, &notch.adapter_host));
+        catalog_source.start(weak_sink(&notch.running, &notch.adapter_host));
         Ok(notch)
     }
 
@@ -146,29 +159,27 @@ impl Shared {
     fn apply(&mut self, event: Event) -> Effects {
         let previous_state = self.state.clone();
         self.advance(event.clone());
-        self.save_what_changed(
-            &previous_state.preferences,
-            &previous_state.adapters,
-            &previous_state.plugins.settings,
-        );
+        self.save_what_changed(&previous_state);
         Effects {
             outcomes: outcomes(&previous_state.requests, &event, &self.state),
             tasks: tasks(&previous_state, &event, &self.state),
+            catalog_tasks: catalog_tasks(&previous_state, &event, &self.state),
             ..self.launch_what_changed(&previous_state.adapters)
         }
     }
 
-    fn save_what_changed(
-        &mut self,
-        previous_preferences: &Preferences,
-        previous_adapters: &[Adapter],
-        previous_plugin_settings: &BTreeMap<PluginIdentifier, PluginSettings>,
-    ) {
+    fn save_what_changed(&mut self, previous: &NotchState) {
         let configured = configured(&self.state.adapters);
-        let have_preferences_changed = &self.state.preferences != previous_preferences;
-        let have_adapters_changed = configured != self::configured(previous_adapters);
-        let have_plugins_changed = &self.state.plugins.settings != previous_plugin_settings;
-        if !have_preferences_changed && !have_adapters_changed && !have_plugins_changed {
+        let have_preferences_changed = self.state.preferences != previous.preferences;
+        let have_adapters_changed = configured != self::configured(&previous.adapters);
+        let have_plugins_changed = self.state.plugins.settings != previous.plugins.settings;
+        let catalog = record(&self.state);
+        let has_catalog_changed = catalog != record(previous);
+        if !have_preferences_changed
+            && !have_adapters_changed
+            && !have_plugins_changed
+            && !has_catalog_changed
+        {
             return;
         }
         let mut has_unsaved_preferences = self.state.has_unsaved_preferences;
@@ -183,11 +194,13 @@ impl Shared {
         if have_adapters_changed || has_unsaved_adapters {
             has_unsaved_adapters = self.configuration_store.save_adapters(&configured).is_err();
         }
-        if have_plugins_changed || has_unsaved_plugins {
-            has_unsaved_plugins = self
+        if have_plugins_changed || has_catalog_changed || has_unsaved_plugins {
+            let are_plugins_saved = self
                 .configuration_store
                 .save_plugins(&self.state.plugins.settings)
-                .is_err();
+                .is_ok();
+            let is_catalog_saved = self.configuration_store.save_catalog(&catalog).is_ok();
+            has_unsaved_plugins = !are_plugins_saved || !is_catalog_saved;
         }
         self.advance(Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
@@ -268,6 +281,13 @@ impl Shared {
     }
 }
 
+fn record(state: &NotchState) -> CatalogRecord {
+    CatalogRecord {
+        sequence: state.catalog.sequence,
+        revoked: state.plugins.revoked.clone(),
+    }
+}
+
 fn handle(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, event: Event) {
     let effects = lock(running).apply(event);
     perform(running, adapter_host, effects);
@@ -287,6 +307,12 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
         let plugin_host = Arc::clone(&lock(running).plugin_host);
         for task in effects.tasks {
             plugin_host.perform(task);
+        }
+    }
+    if !effects.catalog_tasks.is_empty() {
+        let catalog_source = Arc::clone(&lock(running).catalog_source);
+        for task in effects.catalog_tasks {
+            catalog_source.perform(task);
         }
     }
     notify(running);
@@ -396,12 +422,15 @@ mod tests {
     use super::*;
     use crate::adapter::limits::{MOST_PENDING_REQUESTS, MOST_SESSIONS};
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
+    use std::collections::BTreeMap;
+
     use crate::configuration::Configuration;
     use crate::plugin::{
-        Access, Capability, Contributions, PluginDescription, PluginIntent, PluginReport,
+        Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
+        PluginReport, PluginSettings,
     };
     use crate::ports::NotSaved;
-    use crate::preferences::{Accent, PreferenceChange, Scheme};
+    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
     use crate::state::PendingRequest;
 
     type Answer = (RequestIdentifier, Outcome);
@@ -461,6 +490,7 @@ mod tests {
                 preferences: dark_preferences(),
                 is_new: self.is_new,
                 plugins: BTreeMap::new(),
+                catalog: CatalogRecord::default(),
             })
         }
 
@@ -487,6 +517,10 @@ mod tests {
             self.saved_plugins.lock().unwrap().push(settings.clone());
             Ok(())
         }
+
+        fn save_catalog(&self, _record: &CatalogRecord) -> Result<(), NotSaved> {
+            self.saved("catalog")
+        }
     }
 
     #[derive(Default)]
@@ -508,6 +542,14 @@ mod tests {
         fn start(&self, _sink: EventSink) {}
 
         fn perform(&self, _task: PluginTask) {}
+    }
+
+    struct NoCatalog;
+
+    impl CatalogSource for NoCatalog {
+        fn start(&self, _sink: EventSink) {}
+
+        fn perform(&self, _task: CatalogTask) {}
     }
 
     #[derive(Default)]
@@ -643,6 +685,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             plugins.clone(),
+            Arc::new(NoCatalog),
         )
         .unwrap();
         let sink = plugins.sink.lock().unwrap().clone().unwrap();
@@ -655,6 +698,7 @@ mod tests {
                     outcome: Ok(PluginDescription {
                         display_name: "Weather".to_owned(),
                         logo: None,
+                        digest: String::new(),
                         contributions: Contributions::default(),
                         asks: Access {
                             hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
@@ -693,6 +737,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -735,6 +780,7 @@ mod tests {
                     RecordingStore::with(&[]),
                     Arc::new(RecordingHost::default()),
                     Arc::new(NoPlugins),
+                    Arc::new(NoCatalog),
                 )
                 .unwrap(),
             );
@@ -762,6 +808,7 @@ mod tests {
                 RecordingStore::with(&[]),
                 Arc::new(RecordingHost::default()),
                 Arc::new(NoPlugins),
+                Arc::new(NoCatalog),
             )
             .unwrap(),
         );
@@ -812,6 +859,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
         )
         .unwrap();
 
@@ -832,6 +880,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
         )
         .unwrap();
 
@@ -846,6 +895,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
         )
         .unwrap();
         assert!(lock(&notch.running).state.has_unsaved_configuration());
@@ -868,6 +918,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -916,6 +967,7 @@ mod tests {
             store.clone(),
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
         )
         .unwrap();
         let is_unsaved = || lock(&notch.running).state.has_unsaved_configuration();
@@ -953,7 +1005,13 @@ mod tests {
         ]);
         let host = Arc::new(RecordingHost::default());
 
-        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+        )
+        .unwrap();
 
         assert_eq!(
             host.calls(),
@@ -974,7 +1032,13 @@ mod tests {
     fn turning_an_adapter_off_answers_its_requests_then_ends_it_and_saves() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+        )
+        .unwrap();
         let sink = host.sink(0);
         connect(&sink);
         sink(started("session"));
@@ -1047,7 +1111,13 @@ mod tests {
     fn an_adapter_reaches_only_its_own_sessions_and_agents_under_any_identifier() {
         let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+        let notch = Notch::start(
+            store,
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+        )
+        .unwrap();
         let (owner, intruder) = (host.sink(0), host.sink(1));
         owner(announced("Owner"));
         connect(&owner);
@@ -1133,7 +1203,13 @@ mod tests {
         let started_with = |second: &AgentIdentity, second_name: &str| {
             let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
             let host = Arc::new(RecordingHost::default());
-            let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+            let notch = Notch::start(
+                store,
+                host.clone(),
+                Arc::new(NoPlugins),
+                Arc::new(NoCatalog),
+            )
+            .unwrap();
             for (index, (agent, adapter_name)) in [(&codex, "Codex"), (second, second_name)]
                 .into_iter()
                 .enumerate()
@@ -1357,7 +1433,13 @@ mod tests {
             calls: Mutex::default(),
         });
         let notch = Arc::new(
-            Notch::start(RecordingStore::with(&[]), host.clone(), Arc::new(NoPlugins)).unwrap(),
+            Notch::start(
+                RecordingStore::with(&[]),
+                host.clone(),
+                Arc::new(NoPlugins),
+                Arc::new(NoCatalog),
+            )
+            .unwrap(),
         );
         *host.notch.lock().unwrap() = Some(notch.clone());
 
@@ -1407,7 +1489,13 @@ mod tests {
     fn adding_and_removing_an_adapter_launches_ends_and_saves_the_list() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+        )
+        .unwrap();
 
         notch.send(Intent::AddAdapter {
             command_line: "other --flag".to_owned(),
@@ -1496,7 +1584,13 @@ mod tests {
     fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, impl Fn(Event)) {
         let host = Arc::new(RecordingHost::default());
         let store = RecordingStore::with(&[adapter("fake", true)]);
-        let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+        let notch = Notch::start(
+            store,
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+        )
+        .unwrap();
         let sink = host.sink(0);
         connect(&sink);
         sink(started("session"));

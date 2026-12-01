@@ -1,11 +1,17 @@
+mod address;
 mod digest;
 mod hexadecimal;
 mod keys;
 mod signature;
+mod source;
 mod translation;
 
 #[cfg(test)]
-mod fixture;
+pub(crate) mod fixture;
+#[cfg(test)]
+mod network;
+#[cfg(test)]
+pub(crate) mod server;
 #[cfg(test)]
 mod tests;
 
@@ -16,6 +22,7 @@ pub use digest::digest;
 pub use hexadecimal::encoded;
 pub use keys::{KEYS, MARKER};
 pub use signature::is_configured;
+pub use source::HttpsCatalog;
 pub use translation::is_version;
 
 pub fn read(index: &[u8], signature: &[u8], keys: &[&str]) -> Result<Catalog, CatalogFailure> {

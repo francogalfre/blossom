@@ -3,6 +3,7 @@ use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
 
 use crate::adapter::Adapter;
+use crate::catalog::PluginCatalog;
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
@@ -28,6 +29,7 @@ pub struct Snapshot {
     pub plugin_refused_folder: Option<PluginRefusedFolder>,
     #[uniffi(default = None)]
     pub plugin_refused_setting: Option<PluginRefusedSetting>,
+    pub catalog: PluginCatalog,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -60,6 +62,7 @@ impl From<&NotchState> for Snapshot {
                 .refused_setting
                 .clone()
                 .map(PluginRefusedSetting::from),
+            catalog: PluginCatalog::from(notch_state),
         }
     }
 }
