@@ -9,7 +9,7 @@ const DESCRIBE_EXPORT: &str = "describe";
 const MAXIMUM_MEMORY_PAGES: u32 = 256;
 const MAXIMUM_ANSWER_SIZE: usize = 64 * 1024;
 const FUEL_LIMIT: u64 = 2_000_000_000;
-const MAXIMUM_DETAIL_LENGTH: usize = 256;
+pub(super) const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const EXHAUSTION_CAUSES: [&str; 4] = [
     "timeout",
     "oom",
