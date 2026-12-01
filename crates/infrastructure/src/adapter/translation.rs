@@ -112,11 +112,15 @@ pub(super) fn translate(
                     }],
                     SessionChange::OutputUpdate { text } => {
                         let (text, is_cut) = printed(&text);
-                        vec![Event::SessionPrinted {
-                            session_identifier,
-                            text,
-                            is_cut,
-                        }]
+                        let adds_something = is_cut || !text.is_empty();
+                        adds_something
+                            .then_some(Event::SessionPrinted {
+                                session_identifier,
+                                text,
+                                is_cut,
+                            })
+                            .into_iter()
+                            .collect()
                     }
                 }
             }
@@ -218,14 +222,16 @@ fn line(text: &str) -> Option<String> {
 fn planned(entries: Vec<session::PlanEntry>) -> Vec<PlanEntry> {
     let mut kept: Vec<PlanEntry> = entries
         .into_iter()
+        .rev()
         .filter_map(|entry| {
             line(&entry.content).map(|content| PlanEntry {
                 content,
                 status: step_status(entry.status),
             })
         })
+        .take(KEPT_ENTRY_COUNT)
         .collect();
-    kept.drain(..kept.len().saturating_sub(KEPT_ENTRY_COUNT));
+    kept.reverse();
     kept
 }
 
@@ -766,6 +772,17 @@ mod tests {
                 is_cut: false,
             }]
         );
+    }
+
+    #[test]
+    fn output_with_nothing_but_what_a_terminal_reads_adds_nothing() {
+        assert!(
+            notified(&update(
+                r#"{"sessionUpdate":"output_update","text":"\u001b[?25h\u001b[0m"}"#
+            ))
+            .is_empty()
+        );
+        assert!(notified(&update(r#"{"sessionUpdate":"output_update","text":""}"#)).is_empty());
     }
 
     #[test]
