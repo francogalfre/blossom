@@ -35,6 +35,12 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/cursor": {
+      "name": "@blossom/cursor",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/gemini": {
       "name": "@blossom/gemini",
       "dependencies": {
@@ -211,6 +217,8 @@
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
+
+    "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
 

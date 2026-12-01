@@ -17,7 +17,7 @@ The times of the mock count from its start: the first session completes at 4 sec
 
 Only one Blossom can hold the socket of each adapter: quit any other running Blossom, from another clone or worktree too, before you start.
 
-Some surfaces need more than the repository: a signed-in Claude Code, Codex or Gemini CLI; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
+Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI or `cursor-agent`; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
 
 ## By surface
 
@@ -41,6 +41,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex or G
 | 14 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 15 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 16 | Live | low | The motion between live and the ear, a long activity |
+| 17 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
 
 ### 1. Requests and the keyboard
 
@@ -278,6 +279,10 @@ Remove the links under `~/.config/blossom` afterwards.
 ### 16. Live
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
+
+### 17. Cursor CLI
+
+"Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
 
 ## Afterwards
 

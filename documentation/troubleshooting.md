@@ -95,4 +95,8 @@ This was measured on macOS 26 only.
 
 **Gemini CLI asks and Blossom shows no request.** That is expected. No hook of Gemini CLI can answer a confirmation, so the session shows amber and you answer in Gemini CLI.
 
+**Cursor CLI sessions do not show up.** Check, in order: Blossom runs with the Cursor CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/cursor/socket` and a second one logs `cannot listen for the hooks of cursor`; the session has the hooks, in the `.cursor/hooks.json` at the root of its workspace or in `~/.cursor/hooks.json`; it is not a headless run, `agent -p`, which fires no hook of a prompt; you typed a prompt since Blossom started; and the payloads of your release keep the order of fields the hooks expect, the first check of [`../adapters/cursor/README.md`](../adapters/cursor/README.md#checks-by-hand).
+
+**Cursor CLI waits for an approval and Blossom shows it working.** That is expected. No hook of the Cursor CLI fires while it waits for you, and none can approve, so you answer in `cursor-agent`.
+
 **An adapter connects and no agent appears.** The host kills an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. The Agents pane of settings says why, and offers to start it again.

@@ -96,7 +96,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | Term | Meaning |
 |---|---|
 | **Adapter** | A separate process that translates one or more agents into the Blossom protocol. |
-| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex and Gemini CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI and the Cursor CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
