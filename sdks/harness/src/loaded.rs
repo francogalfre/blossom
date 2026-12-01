@@ -22,6 +22,7 @@ const GENERATION: u64 = 1;
 const PATIENCE: Duration = Duration::from_secs(60);
 
 static MODULES: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
+static DESCRIBING: Mutex<()> = Mutex::new(());
 
 pub struct LoadedPlugin {
     host: ExtismPluginHost,
@@ -46,6 +47,7 @@ impl LoadedPlugin {
             }
         });
         let host = ExtismPluginHost::reaching(plugins, Some(home.to_path_buf()), network);
+        let describing = DESCRIBING.lock().unwrap_or_else(PoisonError::into_inner);
         host.start(sink);
         let description = loop {
             match next(&reports) {
@@ -60,6 +62,7 @@ impl LoadedPlugin {
                 _ => {}
             }
         };
+        drop(describing);
         Self {
             host,
             reports,
