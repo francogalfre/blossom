@@ -63,16 +63,15 @@ pub(super) fn describing(escaped_output: &str) -> String {
 
 fn build_tally() -> PathBuf {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let status = Command::new(env!("CARGO"))
+    let target = workspace.join("target");
+    let status = Command::new("cargo")
         .args(["build", "--package", TALLY_PACKAGE, "--target", WASM_TARGET])
+        .arg("--target-dir")
+        .arg(&target)
         .current_dir(&workspace)
         .status()
         .unwrap();
     assert!(status.success(), "the sample plugin did not build");
 
-    workspace
-        .join("target")
-        .join(WASM_TARGET)
-        .join("debug")
-        .join(TALLY_MODULE)
+    target.join(WASM_TARGET).join("debug").join(TALLY_MODULE)
 }

@@ -148,6 +148,32 @@ fn a_style_on_a_part_is_not_kept() {
 }
 
 #[test]
+fn the_version_of_a_manifest_is_read_without_the_rest() {
+    let later = json!({ "contractVersion": 2, "name": "Later", "contributions": 7 });
+
+    let versioned: Versioned = serde_json::from_value(later).unwrap();
+
+    assert_eq!(versioned.contract_version, 2);
+    assert!(serde_json::from_value::<Versioned>(json!({ "displayName": "Old" })).is_err());
+}
+
+#[test]
+fn the_schema_carries_the_version_and_the_shape_of_a_command_identifier() {
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    let version = &schema["$defs"]["PluginManifest"]["properties"]["contractVersion"];
+
+    assert_eq!(version["minimum"], CONTRACT_VERSION);
+    assert_eq!(version["maximum"], CONTRACT_VERSION);
+    for definition in ["Command", "Button", "CommandInvocation"] {
+        assert_eq!(
+            schema["$defs"][definition]["properties"]["commandId"]["pattern"],
+            "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "{definition}"
+        );
+    }
+}
+
+#[test]
 fn the_schema_describes_every_export() {
     let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
 

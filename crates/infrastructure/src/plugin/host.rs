@@ -1,13 +1,13 @@
 use std::path::Path;
 
 use blossom_application::ports::{PluginDescription, PluginError, PluginHost};
-use blossom_protocol::plugin::PluginManifest;
-use extism::convert::Json;
 use extism::{Manifest, PluginBuilder, Wasm};
 
-use super::translation::describe;
+use super::text::flattened;
+use super::translation;
 
 const DESCRIBE_EXPORT: &str = "describe";
+const MAXIMUM_REASON_LENGTH: usize = 256;
 
 pub struct ExtismPluginHost;
 
@@ -21,13 +21,17 @@ impl PluginHost for ExtismPluginHost {
         let mut plugin = PluginBuilder::new(Manifest::new([Wasm::file(module)]))
             .with_cache_disabled()
             .build()
-            .map_err(|error| failure(error.to_string()))?;
-        let Json(manifest) = plugin
-            .call::<(), Json<PluginManifest>>(DESCRIBE_EXPORT, ())
-            .map_err(|error| failure(error.to_string()))?;
+            .map_err(|error| failure(plain(&error)))?;
+        let manifest = plugin
+            .call::<(), &[u8]>(DESCRIBE_EXPORT, ())
+            .map_err(|error| failure(plain(&error)))?;
 
-        describe(manifest).map_err(failure)
+        translation::read(manifest).map_err(failure)
     }
+}
+
+fn plain(error: &extism::Error) -> String {
+    flattened(&format!("{error:#}"), MAXIMUM_REASON_LENGTH)
 }
 
 #[cfg(test)]
@@ -74,13 +78,17 @@ mod tests {
         let error = ExtismPluginHost.load(&module).unwrap_err();
 
         assert_eq!(error.module, module.display().to_string());
-        assert!(!error.reason.is_empty());
+        assert!(
+            error.reason.starts_with("its manifest cannot be read"),
+            "{}",
+            error.reason
+        );
     }
 
     #[test]
     fn a_module_of_a_later_contract_says_which_version_it_speaks() {
         let folder = fixture::TemporaryFolder::new("later");
-        let manifest = r#"{\"contractVersion\":2,\"displayName\":\"Later\"}"#;
+        let manifest = r#"{\"contractVersion\":2,\"name\":\"Later\"}"#;
         let module = folder.module("later", &fixture::describing(manifest));
 
         let error = ExtismPluginHost.load(&module).unwrap_err();
@@ -97,7 +105,8 @@ mod tests {
         let folder = fixture::TemporaryFolder::new("text");
         let module: PathBuf = folder.module("text", "this is not web assembly");
 
-        assert!(ExtismPluginHost.load(&module).is_err());
+        let error = ExtismPluginHost.load(&module).unwrap_err();
+        assert!(!error.reason.contains('\n'), "{:?}", error.reason);
         assert!(
             ExtismPluginHost
                 .load(&module.with_extension("missing"))

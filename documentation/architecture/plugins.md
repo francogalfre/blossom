@@ -28,7 +28,9 @@ A plugin is a `cdylib` built for `wasm32-unknown-unknown`. It exports up to four
 | `command` | `{ "commandId": "add" }` | `{}`, or `{ "panel": … }` | only for a command the manifest declares |
 | `panel` | nothing | a panel | only if the manifest declares a panel |
 
-A plugin never does anything by itself: it has no way to call the host, and the host decides when to ask.
+A plugin never does anything by itself: it has no way to call the host, and the host decides when to ask. A plugin ignores the keys it does not know in what it is given, and anything given to `describe`, `indicator` and `panel`, so that the host can pass more later.
+
+A manifest carries no identifier. The host names a plugin after its file, so a plugin cannot choose who it is.
 
 ### The manifest
 
@@ -48,10 +50,10 @@ A plugin never does anything by itself: it has no way to call the host, and the 
 }
 ```
 
-- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. A plugin that speaks another version is not loaded, and the reason says which version it speaks.
-- `displayName` is required.
+- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever shape the rest has.
+- `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
 - `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
-- `contributions` is optional, and so is each of its members. What the manifest does not declare, the host never asks for. `commandId` only has to mean something to the plugin, and no two commands share one.
+- `contributions` is optional, and so is each of its members. What the manifest does not declare, the host never asks for. A `commandId` is lowercase letters, digits, dots, underscores and hyphens, starting with a letter or a digit, 64 characters at most: `add`, `reset-all`. It only has to mean something to the plugin, and no two commands share one.
 
 ### The indicator
 
@@ -89,15 +91,18 @@ A panel is a header and blocks. The header is the `title` and the optional `subt
 | `code` | One `text`, drawn as a code block. |
 | `buttons` | Buttons: a `label` and the `commandId` of the command of this plugin that the button runs. |
 
-A plugin describes and Blossom draws: there is no markup, no image, no color, no font and no size to send. A block of a kind Blossom does not have makes the whole answer unreadable. A key Blossom does not know, such as a color on a row, is ignored. A button can only run a command of its own plugin: it cannot open a link or run anything else.
+A plugin describes and Blossom draws: there is no markup, no image, no color, no font and no size to send. A block of a kind Blossom does not have makes the whole answer unreadable, so a plugin that uses a block newer than the Blossom that runs it has no panel there. A key Blossom does not know, such as a color on a row, is ignored. A button can only run a command of its own plugin: it cannot open a link or run anything else.
 
 ### Limits
 
-Every text a plugin sends is plain: one line, with something to read in it, no control characters and none of the characters that reorder a line or break it. The limits are constants in `crates/protocol/src/plugin/limits.rs` and the schema carries them.
+Every text a plugin sends is plain: one line with something to read in it. It holds no control character, no character that reorders a line or breaks it, and no character that is drawn as nothing or hides others: zero-width spaces, soft hyphens, tag characters, private use. A joiner is only kept after a visible character, as emoji and some scripts need, and no more than four combining marks stack on one. The text of a code block is the exception to one line: it may hold line feeds and tabs.
+
+The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema carries the lengths, the counts and the pattern of a command identifier; the rule about plain text is only in the host. To check a manifest against the schema, use the definition `PluginManifest` under `$defs`, and the other definitions for the other answers: the root of the document only lists the exports.
 
 | What | At most |
 |---|---|
-| A name, a title, a subtitle, a label, a value, a command identifier | 128 characters |
+| A name, a title, a subtitle, a label, a value | 128 characters |
+| A command identifier | 64 characters |
 | The label and the value of an indicator | 32 characters each |
 | The text of a code block | 8192 characters |
 | Commands, blocks, and the rows, chips or buttons of one block | 32 |
@@ -106,7 +111,7 @@ The host checks the manifest against them today. A manifest that breaks one is r
 
 ## Writing a plugin
 
-A crate that depends on `blossom-plugin` and nothing else, with `crate-type = ["cdylib"]`. It implements `Plugin` for a type that has a default value, and hands the type to the `plugin!` macro, which exports the four functions. The value lives as long as the module stays loaded, so a plugin can remember things between calls; it starts again from its default when the module is loaded again.
+A crate that depends on `blossom-plugin` and nothing else, with `crate-type = ["cdylib"]`. It implements `Plugin` for a type that has a default value, and hands the type to the `plugin!` macro, which exports the four functions. The type must also be `Send`, because the macro keeps its value in a static. The value lives as long as the module stays loaded, so a plugin can remember things between calls; it starts again from its default when the module is loaded again. A host may load a module again at any time, and has to after a call that panicked or was cut off: the value was left in the middle of that call, and the SDK refuses every later call on it.
 
 ```rust
 use blossom_plugin::{CONTRACT_VERSION, Contributions, Indicator, Plugin, PluginManifest};
@@ -141,7 +146,7 @@ impl Plugin for Tally {
 blossom_plugin::plugin!(Tally);
 ```
 
-`describe` is the only method a plugin must write. `indicator`, `command` and `panel` answer with nothing until the plugin writes them. `plugins/tally` is a complete example with the three contributions; build it with `cargo build --package blossom-tally --target wasm32-unknown-unknown`.
+`describe` is the only method a plugin must write. Until the plugin writes them, `indicator` and `command` answer with nothing and `panel` fails, which a plugin that declares no panel never sees. `plugins/tally` is a complete example with the three contributions; build it with `cargo build --package blossom-tally --target wasm32-unknown-unknown`.
 
 A plugin in another language exports the same four functions through the Extism kit of that language and follows the JSON Schema.
 

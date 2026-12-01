@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+#[doc(hidden)]
 pub mod export;
 
 mod plugin;
@@ -14,27 +15,29 @@ pub use plugin::Plugin;
 #[macro_export]
 macro_rules! plugin {
     ($plugin:ty) => {
-        static PLUGIN: ::std::sync::LazyLock<::std::sync::Mutex<$plugin>> =
-            ::std::sync::LazyLock::new(::std::default::Default::default);
+        const _: () = {
+            static PLUGIN: ::std::sync::LazyLock<::std::sync::Mutex<$plugin>> =
+                ::std::sync::LazyLock::new(::std::default::Default::default);
 
-        #[unsafe(no_mangle)]
-        pub extern "C" fn describe() -> i32 {
-            $crate::export::describe(&PLUGIN)
-        }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn describe() -> i32 {
+                $crate::export::describe(&PLUGIN)
+            }
 
-        #[unsafe(no_mangle)]
-        pub extern "C" fn indicator() -> i32 {
-            $crate::export::indicator(&PLUGIN)
-        }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn indicator() -> i32 {
+                $crate::export::indicator(&PLUGIN)
+            }
 
-        #[unsafe(no_mangle)]
-        pub extern "C" fn command() -> i32 {
-            $crate::export::command(&PLUGIN)
-        }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn command() -> i32 {
+                $crate::export::command(&PLUGIN)
+            }
 
-        #[unsafe(no_mangle)]
-        pub extern "C" fn panel() -> i32 {
-            $crate::export::panel(&PLUGIN)
-        }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn panel() -> i32 {
+                $crate::export::panel(&PLUGIN)
+            }
+        };
     };
 }
