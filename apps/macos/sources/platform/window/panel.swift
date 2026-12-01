@@ -20,6 +20,7 @@ public final class NotchPanel: NSPanel {
   private var subject: String?
   private var pointerMonitors: [Any] = []
   private var pendingDwell: Task<Void, Never>?
+  private var keyboardLoan = KeyboardLoan()
 
   public init(
     armingDwell: TimeInterval,
@@ -43,6 +44,7 @@ public final class NotchPanel: NSPanel {
     isMovable = false
     hidesOnDeactivate = false
     ignoresMouseEvents = true
+    acceptsMouseMovedEvents = true
     level = Self.aboveMenuBarExtras
     collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
   }
@@ -66,6 +68,7 @@ public final class NotchPanel: NSPanel {
     super.resignKey()
     if engagement.isArmed {
       engagement.keyboardLost()
+      _ = keyboardLoan.giveBack()
     }
   }
 
@@ -194,9 +197,14 @@ public final class NotchPanel: NSPanel {
       ignoresMouseEvents = !engagement.hasPointerMovedInside
     }
     if engagement.isArmed, !wasArmed {
+      keyboardLoan.take(
+        from: NSApplication.shared.keyWindow,
+        isApplicationActive: NSApplication.shared.isActive,
+        for: self
+      )
       makeKey()
     } else if !engagement.isArmed, isKeyWindow {
-      resignKey()
+      giveTheKeyboardBack()
     }
     let wasResting = rest.isResting
     rest.follow(
@@ -212,6 +220,16 @@ public final class NotchPanel: NSPanel {
       onPointerChange(rest.isResting ? .rested : .left)
     }
     waitForTheDwell(from: instant)
+  }
+
+  private func giveTheKeyboardBack() {
+    let lender = keyboardLoan.giveBack()
+    if let lender, lender.isVisible, lender.isOnActiveSpace, NSApplication.shared.isActive {
+      lender.makeKey()
+    }
+    if isKeyWindow {
+      resignKey()
+    }
   }
 
   private func waitForTheDwell(from instant: TimeInterval) {
