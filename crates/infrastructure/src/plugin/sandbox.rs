@@ -1,12 +1,15 @@
+use std::sync::{Arc, Mutex, PoisonError};
+
 use blossom_application::plugin::{
     Access, Answer, PluginDescription, PluginFailure, Question, TIME_LIMIT,
 };
-use blossom_protocol::plugin::CommandInvocation;
+use blossom_protocol::plugin::{CommandInvocation, Refusal};
 use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
 use wasmtime::Config;
 
+use super::clock::Clock;
 use super::inspection;
-use super::linking;
+use super::linking::{self, CallTime};
 use super::surroundings::Surroundings;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::translation;
@@ -27,6 +30,8 @@ const EXHAUSTION_CAUSES: [&str; 4] = [
 
 pub(super) struct Sandbox {
     plugin: Plugin,
+    clock: Arc<dyn Clock>,
+    call_time: CallTime,
 }
 
 impl Sandbox {
@@ -39,8 +44,9 @@ impl Sandbox {
         let manifest = Manifest::new([Wasm::data(module)])
             .with_memory_max(MAXIMUM_MEMORY_PAGES)
             .with_timeout(TIME_LIMIT);
+        let call_time: CallTime = Arc::new(Mutex::new(Err(Refusal::Failed)));
         PluginBuilder::new(manifest)
-            .with_functions(linking::functions(access, surroundings))
+            .with_functions(linking::functions(access, surroundings, &call_time))
             .with_wasmtime_config(compiling_one_function_at_a_time())
             .with_cache_disabled()
             .with_fuel_limit(FUEL_LIMIT)
@@ -51,7 +57,11 @@ impl Sandbox {
                 ..DebugOptions::default()
             })
             .build()
-            .map(|plugin| Self { plugin })
+            .map(|plugin| Self {
+                plugin,
+                clock: Arc::clone(&surroundings.clock),
+                call_time,
+            })
             .map_err(|error| failure(&error))
     }
 
@@ -74,6 +84,10 @@ impl Sandbox {
     }
 
     fn call(&mut self, export: &str, input: &[u8]) -> Result<&[u8], PluginFailure> {
+        *self
+            .call_time
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = self.clock.now();
         let answer = self
             .plugin
             .call::<&[u8], &[u8]>(export, input)

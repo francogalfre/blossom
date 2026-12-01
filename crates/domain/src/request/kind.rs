@@ -7,10 +7,10 @@ pub enum RequestKind {
 }
 
 impl RequestKind {
-    pub fn description(&self) -> &str {
+    pub fn description(&self) -> String {
         match self {
-            Self::Permission(permission) => &permission.description,
-            Self::Question(question) => question.question(),
+            Self::Permission(permission) => permission.description.text(),
+            Self::Question(question) => question.question().to_owned(),
         }
     }
 }

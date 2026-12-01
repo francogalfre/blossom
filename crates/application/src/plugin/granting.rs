@@ -1,4 +1,5 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 
 use super::*;
 use crate::event::Event;
@@ -180,6 +181,7 @@ fn a_module_that_replaces_a_plugin_starts_with_nothing_granted() {
         PluginSettings {
             is_enabled: true,
             granted: Access::default(),
+            values: Default::default(),
         }
     );
 }
@@ -199,6 +201,336 @@ fn what_was_granted_is_forgotten_with_the_plugin() {
     .fold(removed, reduce);
 
     assert_eq!(asked_with(&found_again), Access::default());
+}
+
+#[test]
+fn a_folder_is_read_only_once_the_user_chose_it_and_never_after_it_is_forgotten() {
+    let state = with_a_folder();
+    assert_eq!(asked_with(&state).folders, BTreeMap::new());
+
+    let choose = manage(PluginIntent::ChooseFolder {
+        plugin: weather(),
+        folder: place(),
+        path: PathBuf::from("/Users/someone/code"),
+    });
+    let picked = reduce(state.clone(), choose.clone());
+    assert_eq!(
+        tasks(&state, &choose, &picked),
+        [PluginTask::Choose {
+            identifier: weather(),
+            generation: picked.plugins.generation_of(&weather()),
+            folder: place(),
+            path: PathBuf::from("/Users/someone/code"),
+        }]
+    );
+    assert_eq!(asked_with(&picked).folders, BTreeMap::new());
+
+    let report = chosen(&picked, Ok("~/code".to_owned()));
+    let granted = reduce(picked.clone(), report.clone());
+    assert_eq!(
+        asked_with(&granted).folders,
+        BTreeMap::from([(place(), "~/code".to_owned())])
+    );
+    assert_eq!(
+        granted.plugins.settings[&weather()].granted.folders,
+        BTreeMap::from([(place(), "~/code".to_owned())])
+    );
+    assert_eq!(
+        tasks(&picked, &report, &granted),
+        [PluginTask::Unload {
+            identifier: weather(),
+            generation: granted.plugins.generation_of(&weather()),
+        }]
+    );
+
+    let forget = manage(PluginIntent::ForgetFolder {
+        plugin: weather(),
+        folder: place(),
+    });
+    let forgotten = reduce(granted.clone(), forget.clone());
+    assert_eq!(asked_with(&forgotten).folders, BTreeMap::new());
+    assert_eq!(
+        tasks(&granted, &forget, &forgotten),
+        [PluginTask::Unload {
+            identifier: weather(),
+            generation: forgotten.plugins.generation_of(&weather()),
+        }]
+    );
+}
+
+#[test]
+fn a_folder_that_cannot_be_chosen_is_said_and_one_chosen_late_or_unasked_is_dropped() {
+    let state = with_a_folder();
+
+    let refused = reduce(state.clone(), chosen(&state, Err(FolderRefusal::WholeHome)));
+    assert_eq!(
+        refused.plugins.refused_folder,
+        Some(RefusedFolder {
+            plugin: weather(),
+            folder: place(),
+            refusal: FolderRefusal::WholeHome,
+        })
+    );
+    assert_eq!(asked_with(&refused).folders, BTreeMap::new());
+    let tried_again = reduce(
+        refused,
+        manage(PluginIntent::ChooseFolder {
+            plugin: weather(),
+            folder: place(),
+            path: PathBuf::from("/"),
+        }),
+    );
+    assert_eq!(tried_again.plugins.refused_folder, None);
+
+    let late = Event::PluginReported(PluginReport::Chosen {
+        identifier: weather(),
+        generation: state.plugins.generation_of(&weather()) - 1,
+        folder: place(),
+        outcome: Ok("~/code".to_owned()),
+    });
+    assert_eq!(
+        asked_with(&reduce(state.clone(), late)).folders,
+        BTreeMap::new()
+    );
+
+    let unasked = Event::PluginReported(PluginReport::Chosen {
+        identifier: weather(),
+        generation: state.plugins.generation_of(&weather()),
+        folder: FolderName("elsewhere".to_owned()),
+        outcome: Ok("~/.ssh".to_owned()),
+    });
+    let unasked = reduce(state.clone(), unasked);
+    assert!(
+        unasked.plugins.settings[&weather()]
+            .granted
+            .folders
+            .is_empty()
+    );
+
+    let choose_unasked = manage(PluginIntent::ChooseFolder {
+        plugin: weather(),
+        folder: FolderName("elsewhere".to_owned()),
+        path: PathBuf::from("/Users/someone/.ssh"),
+    });
+    let next = reduce(state.clone(), choose_unasked.clone());
+    assert_eq!(tasks(&state, &choose_unasked, &next), []);
+}
+
+#[test]
+fn a_module_that_stops_asking_for_a_folder_loses_it_and_a_new_one_starts_without() {
+    let state = with_a_folder();
+    let state = reduce(state.clone(), chosen(&state, Ok("~/code".to_owned())));
+
+    let found_again = reduce(
+        state.clone(),
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let without = reduce(found_again, described([], []));
+    assert!(
+        without.plugins.settings[&weather()]
+            .granted
+            .folders
+            .is_empty()
+    );
+
+    let replaced = reduce(
+        state,
+        Event::PluginReported(PluginReport::Installed {
+            identifier: weather(),
+            description: with_folder(description([], [])),
+        }),
+    );
+    assert!(
+        replaced.plugins.settings[&weather()]
+            .granted
+            .folders
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_setting_the_user_changes_reaches_the_next_question_and_an_empty_one_is_the_default() {
+    let state = with_a_setting();
+    assert_eq!(asked_with(&state).settings, values("Lisbon"));
+
+    let changed = reduce(state.clone(), change("city", "Porto"));
+    assert_eq!(asked_with(&changed).settings, values("Porto"));
+    assert_eq!(
+        changed.plugins.settings[&weather()].values,
+        BTreeMap::from([(city(), "Porto".to_owned())])
+    );
+    assert_eq!(changed.plugins.refused_setting, None);
+
+    let reset = reduce(changed, change("city", "   "));
+    assert_eq!(asked_with(&reset).settings, values("Lisbon"));
+    assert!(reset.plugins.settings[&weather()].values.is_empty());
+}
+
+#[test]
+fn a_setting_that_is_not_one_plain_line_or_not_declared_changes_nothing() {
+    let state = with_a_setting();
+
+    for hostile in [
+        "Por\nto",
+        "Por\u{202e}to",
+        "Por\u{7}to",
+        "Por\u{2028}to",
+        &"a".repeat(257),
+    ] {
+        let refused = reduce(state.clone(), change("city", hostile));
+        assert_eq!(
+            asked_with(&refused).settings,
+            values("Lisbon"),
+            "{hostile:?}"
+        );
+        assert_eq!(
+            refused.plugins.refused_setting,
+            Some(RefusedSetting {
+                plugin: weather(),
+                key: city(),
+            })
+        );
+    }
+    let undeclared = reduce(state.clone(), change("host", "evil.example.com"));
+    assert!(undeclared.plugins.settings[&weather()].values.is_empty());
+    assert_eq!(undeclared.plugins.refused_setting, None);
+    assert_eq!(
+        asked_with(&reduce(state, change("city", "São Paulo"))).settings,
+        values("São Paulo")
+    );
+}
+
+#[test]
+fn a_module_that_stops_declaring_a_setting_forgets_its_value() {
+    let state = with_a_setting();
+    let state = reduce(state, change("city", "Porto"));
+
+    let found_again = reduce(
+        state,
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let without = reduce(found_again, described([], []));
+    assert!(without.plugins.settings[&weather()].values.is_empty());
+}
+
+#[test]
+fn granting_the_network_grants_sending_to_the_hosts_the_manifest_sends_to_then_and_no_later() {
+    let mut sending = description(["api.example.com", "other.example.com"], []);
+    sending.asks.sends = ["api.example.com".to_owned()].into();
+    let state = [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(sending.clone()),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce);
+    assert!(asked_with(&state).sends.is_empty());
+
+    let granted = reduce(state, grant(Capability::Network));
+    assert_eq!(
+        asked_with(&granted).sends,
+        BTreeSet::from(["api.example.com".to_owned()])
+    );
+
+    let mut greedier = sending;
+    greedier.asks.sends = ["api.example.com".to_owned(), "other.example.com".to_owned()].into();
+    let found_again = reduce(
+        granted,
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let described_again = reduce(
+        found_again,
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(greedier),
+        }),
+    );
+    assert_eq!(
+        asked_with(&described_again).sends,
+        BTreeSet::from(["api.example.com".to_owned()])
+    );
+
+    let revoked = reduce(described_again, revoke(Capability::Network));
+    assert!(asked_with(&revoked).sends.is_empty());
+    assert!(
+        revoked.plugins.settings[&weather()]
+            .granted
+            .sends
+            .is_empty()
+    );
+}
+
+fn with_a_setting() -> NotchState {
+    let mut description = description([], []);
+    description.settings = vec![Setting {
+        key: city(),
+        title: "City".to_owned(),
+        help: None,
+        default: "Lisbon".to_owned(),
+    }];
+    [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(description),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce)
+}
+
+fn change(key: &str, value: &str) -> Event {
+    manage(PluginIntent::ChangeSetting {
+        plugin: weather(),
+        key: SettingKey(key.to_owned()),
+        value: value.to_owned(),
+    })
+}
+
+fn values(city: &str) -> BTreeMap<SettingKey, String> {
+    BTreeMap::from([(SettingKey("city".to_owned()), city.to_owned())])
+}
+
+fn city() -> SettingKey {
+    SettingKey("city".to_owned())
+}
+
+fn with_a_folder() -> NotchState {
+    [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(with_folder(description([], []))),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce)
+}
+
+fn with_folder(mut description: PluginDescription) -> PluginDescription {
+    description.folders = vec![Folder {
+        name: place(),
+        title: "Place".to_owned(),
+    }];
+    description
+}
+
+fn chosen(state: &NotchState, outcome: Result<String, FolderRefusal>) -> Event {
+    Event::PluginReported(PluginReport::Chosen {
+        identifier: weather(),
+        generation: state.plugins.generation_of(&weather()),
+        folder: place(),
+        outcome,
+    })
+}
+
+fn place() -> FolderName {
+    FolderName("place".to_owned())
 }
 
 fn with_weather<const HOSTS: usize, const PATHS: usize>(
@@ -253,6 +585,8 @@ fn description<const HOSTS: usize, const PATHS: usize>(
             has_panel: false,
         },
         asks: access(hosts, paths),
+        folders: Vec::new(),
+        settings: Vec::new(),
     }
 }
 
@@ -266,6 +600,9 @@ fn access<const HOSTS: usize, const PATHS: usize>(
     Access {
         hosts: owned(&hosts),
         paths: owned(&paths),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

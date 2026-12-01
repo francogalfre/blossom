@@ -11,8 +11,8 @@ use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
 use blossom_application::plugin::{
-    Block, Capability, CommandIdentifier, Indicator, InstalledPlugin, PanelContent, PluginIntent,
-    PluginStatus,
+    Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
+    PanelContent, PluginIntent, PluginStatus,
 };
 use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_application::signal::Signal;
@@ -184,6 +184,102 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
     );
 }
 
+#[test]
+fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
+    let temporary = TemporaryFolder::new("journey-folder");
+    let configuration = temporary.path().join("configuration.json");
+    let plugins = temporary.path().join("plugins");
+    let home = temporary.path().join("home");
+    fs::create_dir(&plugins).unwrap();
+    fs::create_dir_all(home.join("work")).unwrap();
+    fs::create_dir_all(temporary.path().join("elsewhere")).unwrap();
+    fs::write(home.join("work/notes.txt"), "notes").unwrap();
+    fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
+    fs::write(
+        &configuration,
+        r#"{ "plugins": { "probe": { "enabled": true } } }"#,
+    )
+    .unwrap();
+    let notch = Notch::start(
+        Arc::new(FileConfigurationStore::new(configuration.clone())),
+        Arc::new(Adapters::default()),
+        Arc::new(ExtismPluginHost::new(plugins, Some(home.clone()))),
+    )
+    .unwrap();
+    let states = States::of(&notch);
+    states.until(|state| {
+        state
+            .plugins
+            .installed
+            .iter()
+            .any(|plugin| matches!(plugin.status, PluginStatus::Loaded(_)))
+    });
+    let work = FolderName("work".to_owned());
+    let choose = |path: std::path::PathBuf| {
+        manage(PluginIntent::ChooseFolder {
+            plugin: named("probe"),
+            folder: work.clone(),
+            path,
+        })
+    };
+
+    notch.send(read_chosen());
+    let refused = states.until(|state| row(state, "folder").is_some());
+    assert_eq!(row(&refused, "folder").as_deref(), Some(NOT_GRANTED));
+    notch.send(manage(PluginIntent::ClosePanel));
+
+    notch.send(choose(home.join("work")));
+    states.until(|state| !state.plugins.access(&named("probe")).folders.is_empty());
+    assert!(
+        fs::read_to_string(&configuration)
+            .unwrap()
+            .contains("~/work")
+    );
+    notch.send(read_chosen());
+    states.until(|state| row(state, "folder").as_deref() == Some("ok: notes"));
+    notch.send(manage(PluginIntent::ClosePanel));
+
+    notch.send(choose(temporary.path().join("elsewhere")));
+    let outside = states.until(|state| state.plugins.refused_folder.is_some());
+    assert_eq!(
+        outside
+            .plugins
+            .refused_folder
+            .as_ref()
+            .map(|refused| refused.refusal),
+        Some(FolderRefusal::OutsideHome)
+    );
+    assert_eq!(
+        outside.plugins.access(&named("probe")).folders[&work],
+        "~/work"
+    );
+    notch.send(choose(home.clone()));
+    let whole = states.until(|state| {
+        state
+            .plugins
+            .refused_folder
+            .as_ref()
+            .is_some_and(|refused| refused.refusal == FolderRefusal::WholeHome)
+    });
+    assert_eq!(
+        whole.plugins.access(&named("probe")).folders[&work],
+        "~/work"
+    );
+
+    notch.send(manage(PluginIntent::ForgetFolder {
+        plugin: named("probe"),
+        folder: work.clone(),
+    }));
+    states.until(|state| state.plugins.access(&named("probe")).folders.is_empty());
+    notch.send(read_chosen());
+    states.until(|state| row(state, "folder").as_deref() == Some(NOT_GRANTED));
+    assert!(
+        !fs::read_to_string(&configuration)
+            .unwrap()
+            .contains("~/work")
+    );
+}
+
 #[derive(Default)]
 struct Adapters {
     sink: Mutex<Option<EventSink>>,
@@ -269,6 +365,23 @@ fn fetched(state: &NotchState) -> Option<String> {
             .value
             .clone(),
         _ => None,
+    })
+}
+
+fn row(state: &NotchState, title: &str) -> Option<String> {
+    let PanelContent::Shown(panel) = &state.plugins.panel.as_ref()?.content else {
+        return None;
+    };
+    panel.blocks.iter().find_map(|block| match block {
+        Block::Rows(rows) => rows.iter().find(|row| row.title == title)?.value.clone(),
+        _ => None,
+    })
+}
+
+fn read_chosen() -> Intent {
+    manage(PluginIntent::RunCommand {
+        plugin: named("probe"),
+        command: CommandIdentifier("folder".to_owned()),
     })
 }
 

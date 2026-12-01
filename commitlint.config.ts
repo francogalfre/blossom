@@ -30,6 +30,8 @@ const scopes = [
   "actions",
   "codex",
   "gemini",
+  "cursor",
+  "opencode",
   "theme",
   "documentation",
   "repo",

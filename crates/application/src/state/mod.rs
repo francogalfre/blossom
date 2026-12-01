@@ -3,6 +3,7 @@ mod ear;
 mod introduction;
 mod panel;
 mod pending;
+mod source;
 mod toast;
 
 pub use cue::Cue;
@@ -10,6 +11,7 @@ pub use ear::Ear;
 pub use introduction::IntroductionStep;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;
+pub use source::RequestSource;
 pub use toast::{Toast, ToastIdentifier, ToastKind};
 
 use std::sync::Arc;

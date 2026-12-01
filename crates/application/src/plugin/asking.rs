@@ -1,7 +1,7 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
-    OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
-    RequestIdentifier, RequestKind,
+    Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+    Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
@@ -225,6 +225,88 @@ fn picking_a_command_makes_the_indicator_stale_and_its_answer_does_not() {
 
     let (undeclared, _) = step(answered_late, run("tally", "delete-everything"));
     assert!(plugin(&undeclared, "tally").is_indicator_fresh);
+}
+
+#[test]
+fn a_grant_or_a_revocation_asks_for_the_indicator_the_next_time_peek_opens() {
+    let said = Indicator {
+        label: "Tally".to_owned(),
+        value: "3".to_owned(),
+    };
+    let (opened, _) = step(with_plugins(), rest_pointer());
+    let (answered_once, _) = step(
+        opened.clone(),
+        answered(
+            &opened,
+            "tally",
+            Question::Indicator,
+            Ok(Answer::Indicator(Some(said.clone()))),
+        ),
+    );
+    let (closed, _) = step(
+        answered_once,
+        Event::IntentReceived(Intent::MovePointerAway),
+    );
+
+    for (change, kept) in [
+        (
+            PluginIntent::Grant {
+                plugin: named("tally"),
+                capability: Capability::Network,
+            },
+            Some(said.clone()),
+        ),
+        (
+            PluginIntent::Revoke {
+                plugin: named("tally"),
+                capability: Capability::Network,
+            },
+            None,
+        ),
+    ] {
+        let (changed, _) = step(closed.clone(), manage(change));
+        assert!(!plugin(&changed, "tally").is_indicator_fresh);
+        assert_eq!(plugin(&changed, "tally").indicator, kept);
+
+        let (reopened, asked) = step(changed, rest_pointer());
+        assert_eq!(asked, [ask(&reopened, "tally", Question::Indicator)]);
+    }
+}
+
+#[test]
+fn a_changed_setting_asks_for_the_indicator_the_next_time_peek_opens() {
+    let state = with_plugins();
+    let mut description = state.plugins.description(&named("tally")).cloned().unwrap();
+    description.settings = vec![Setting {
+        key: SettingKey("step".to_owned()),
+        title: "Step".to_owned(),
+        help: None,
+        default: "1".to_owned(),
+    }];
+    let state = reduce(
+        state,
+        Event::PluginReported(PluginReport::Installed {
+            identifier: named("tally"),
+            description,
+        }),
+    );
+    let (opened, _) = step(state, rest_pointer());
+    let (closed, _) = step(opened, Event::IntentReceived(Intent::MovePointerAway));
+    let (changed, _) = step(
+        closed,
+        manage(PluginIntent::ChangeSetting {
+            plugin: named("tally"),
+            key: SettingKey("step".to_owned()),
+            value: "2".to_owned(),
+        }),
+    );
+    assert!(!plugin(&changed, "tally").is_indicator_fresh);
+    let (reopened, asked) = step(changed, rest_pointer());
+    let [PluginTask::Ask { access, .. }] = asked.as_slice() else {
+        panic!("peek did not ask the indicator: {asked:?}");
+    };
+    assert_eq!(access.settings[&SettingKey("step".to_owned())], "2");
+    assert!(plugin(&reopened, "tally").is_indicator_fresh);
 }
 
 #[test]
@@ -688,7 +770,7 @@ fn request() -> Request {
         identifier: RequestIdentifier("request".to_owned()),
         session_identifier: SessionIdentifier("session".to_owned()),
         kind: RequestKind::Permission(PermissionRequest {
-            description: "run the tests".to_owned(),
+            description: Description::read("run the tests"),
             options: vec![PermissionOption {
                 identifier: OptionIdentifier("allow".to_owned()),
                 name: "Allow".to_owned(),
@@ -950,6 +1032,8 @@ fn description(contributions: Contributions) -> PluginDescription {
         logo: None,
         contributions,
         asks: Access::default(),
+        folders: Vec::new(),
+        settings: Vec::new(),
     }
 }
 

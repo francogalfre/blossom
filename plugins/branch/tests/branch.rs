@@ -1,13 +1,14 @@
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use blossom_harness::{Access, Answer, LoadedPlugin, Question, Recorded, TemporaryFolder};
+use blossom_harness::{
+    Access, Answer, FolderName, LoadedPlugin, Question, Recorded, TemporaryFolder,
+};
 
 const PACKAGE: &str = "blossom-branch";
-const REPOSITORY: &str = "~/.config/blossom/branch";
 const LARGE_FILE_SIZE: u64 = 1024 * 1024 + 1;
 
 struct Home {
@@ -17,8 +18,7 @@ struct Home {
 impl Home {
     fn new(name: &str) -> Self {
         let folder = TemporaryFolder::new(name);
-        fs::create_dir_all(folder.path().join("home/.config/blossom")).unwrap();
-        fs::create_dir_all(folder.path().join("repository")).unwrap();
+        fs::create_dir_all(folder.path().join("home")).unwrap();
         fs::write(folder.path().join("secret.txt"), "ref: refs/heads/secret").unwrap();
         Self { folder }
     }
@@ -28,15 +28,11 @@ impl Home {
     }
 
     fn repository(&self) -> PathBuf {
-        self.folder.path().join("repository")
+        self.path().join("repository")
     }
 
     fn chosen(self) -> Self {
-        symlink(
-            self.repository(),
-            self.path().join(".config/blossom/branch"),
-        )
-        .unwrap();
+        fs::create_dir_all(self.repository()).unwrap();
         self
     }
 
@@ -59,7 +55,15 @@ fn it_asks_to_read_one_folder_and_only_contributes_an_indicator() {
     let description = branch.description();
 
     assert_eq!(description.display_name, "Branch");
-    assert_eq!(description.asks, granted());
+    assert_eq!(description.asks, Access::default());
+    assert_eq!(
+        description
+            .folders
+            .iter()
+            .map(|folder| folder.name.0.as_str())
+            .collect::<Vec<_>>(),
+        ["repository"]
+    );
     assert!(description.contributions.has_indicator);
     assert!(!description.contributions.has_panel);
     assert!(description.contributions.commands.is_empty());
@@ -71,7 +75,10 @@ fn without_its_folder_it_reads_nothing_and_says_so() {
         .chosen()
         .with_head(b"ref: refs/heads/main\n");
 
-    assert_eq!(value(&home.path(), &Access::default()), "Not granted");
+    assert_eq!(
+        value(&home.path(), &Access::default()),
+        "Choose a repository"
+    );
 }
 
 #[test]
@@ -165,7 +172,10 @@ fn value(home: &Path, access: &Access) -> String {
 
 fn granted() -> Access {
     Access {
-        hosts: BTreeSet::new(),
-        paths: BTreeSet::from([REPOSITORY.to_owned()]),
+        folders: BTreeMap::from([(
+            FolderName("repository".to_owned()),
+            "~/repository".to_owned(),
+        )]),
+        ..Access::default()
     }
 }

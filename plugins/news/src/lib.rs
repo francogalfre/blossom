@@ -45,9 +45,11 @@ impl Plugin for News {
             permissions: Permissions {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
+                    sends: Vec::new(),
                 }),
                 files: None,
             },
+            settings: Vec::new(),
         }
     }
 

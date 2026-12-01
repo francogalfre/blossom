@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
 use super::*;
@@ -33,6 +35,7 @@ fn a_manifest_names_its_contributions_in_camel_case() {
                 has_panel: true,
             },
             permissions: Permissions::default(),
+            settings: Vec::new(),
         }
     );
     let mut written = serde_json::to_value(manifest).unwrap();
@@ -170,13 +173,43 @@ fn a_manifest_asks_for_the_hosts_and_the_paths_it_wants() {
         Permissions {
             network: Some(NetworkPermission {
                 hosts: vec!["api.example.com".to_owned()],
+                sends: Vec::new(),
             }),
             files: Some(FilesPermission {
                 paths: vec!["~/.config/weather/place.json".to_owned()],
+                folders: Vec::new(),
             }),
         }
     );
     assert_eq!(serde_json::to_value(manifest).unwrap(), wire);
+}
+
+#[test]
+fn a_manifest_may_name_folders_the_user_chooses_and_leave_out_its_paths() {
+    let wire = json!({
+        "contractVersion": 1,
+        "displayName": "Branch",
+        "permissions": {
+            "files": { "folders": [{ "name": "repository", "title": "Repository" }] }
+        }
+    });
+
+    let manifest: PluginManifest = serde_json::from_value(wire).unwrap();
+
+    assert_eq!(
+        manifest.permissions.files,
+        Some(FilesPermission {
+            paths: Vec::new(),
+            folders: vec![FolderPermission {
+                name: "repository".to_owned(),
+                title: "Repository".to_owned(),
+            }],
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(&manifest).unwrap()["permissions"]["files"]["paths"],
+        json!([])
+    );
 }
 
 #[test]
@@ -190,6 +223,7 @@ fn the_host_answers_a_function_or_refuses_it_with_a_reason() {
         HostReply::Answered(NetworkResponse {
             status: 200,
             body: "sunny".to_owned(),
+            headers: BTreeMap::new(),
         })
     );
     assert_eq!(
@@ -203,6 +237,39 @@ fn the_host_answers_a_function_or_refuses_it_with_a_reason() {
             .len(),
         0
     );
+}
+
+#[test]
+fn a_request_names_the_headers_it_wants_back_and_an_older_answer_has_none() {
+    let request = NetworkRequest {
+        url: "https://api.github.com/".to_owned(),
+        headers: BTreeMap::new(),
+        answer_headers: vec!["x-ratelimit-remaining".to_owned()],
+        post: None,
+    };
+    let wire = json!({
+        "url": "https://api.github.com/",
+        "headers": {},
+        "answerHeaders": ["x-ratelimit-remaining"]
+    });
+
+    assert_eq!(serde_json::to_value(&request).unwrap(), wire);
+    assert_eq!(
+        serde_json::from_value::<NetworkRequest>(json!({ "url": "https://api.github.com/" }))
+            .unwrap()
+            .answer_headers,
+        Vec::<String>::new()
+    );
+    let answered: NetworkResponse = serde_json::from_value(json!({
+        "status": 200,
+        "body": "",
+        "headers": { "x-ratelimit-remaining": "59" }
+    }))
+    .unwrap();
+    assert_eq!(answered.headers["x-ratelimit-remaining"], "59");
+    let older: NetworkResponse =
+        serde_json::from_value(json!({ "status": 200, "body": "" })).unwrap();
+    assert!(older.headers.is_empty());
 }
 
 #[test]
@@ -238,6 +305,25 @@ fn a_folder_is_listed_as_entries_with_their_kind_size_and_time() {
     );
     let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
     assert!(schema["hostFunctions"]["list"]["output"].is_object());
+}
+
+#[test]
+fn the_time_is_seconds_since_1970_and_the_offset_of_the_local_time() {
+    let now: HostReply<Moment> = serde_json::from_value(json!({
+        "answered": { "seconds": 1_796_126_400u64, "offsetSeconds": -10_800 }
+    }))
+    .unwrap();
+
+    assert_eq!(
+        now,
+        HostReply::Answered(Moment {
+            seconds: 1_796_126_400,
+            offset_seconds: -10_800,
+        })
+    );
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    assert!(schema["hostFunctions"]["now"]["output"].is_object());
+    assert!(schema["hostFunctions"]["now"].get("input").is_none());
 }
 
 #[test]
@@ -277,4 +363,28 @@ fn the_schema_describes_every_export() {
     for definition in ["PluginManifest", "Indicator", "Panel", "Block", "Logo"] {
         assert!(schema["$defs"][definition].is_object(), "{definition}");
     }
+}
+
+#[test]
+fn a_post_carries_its_type_and_its_body_and_a_request_without_one_is_a_get() {
+    let wire = json!({
+        "url": "https://api.linear.app/graphql",
+        "post": { "contentType": "application/json", "body": "{}" }
+    });
+
+    let request: NetworkRequest = serde_json::from_value(wire).unwrap();
+
+    assert_eq!(
+        request.post,
+        Some(NetworkPost {
+            content_type: "application/json".to_owned(),
+            body: "{}".to_owned(),
+        })
+    );
+    let reading: NetworkRequest =
+        serde_json::from_value(json!({ "url": "https://api.linear.app/" })).unwrap();
+    assert_eq!(reading.post, None);
+    let permission: NetworkPermission =
+        serde_json::from_value(json!({ "hosts": ["api.linear.app"] })).unwrap();
+    assert!(permission.sends.is_empty());
 }

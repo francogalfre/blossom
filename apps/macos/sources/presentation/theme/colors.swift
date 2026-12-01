@@ -7,6 +7,7 @@ enum ThemeColors {
   static let textTertiary = Color(hexadecimal: 0x7D7D85)
   static let raised = Color.white.opacity(0.07)
   static let hairline = Color.white.opacity(0.10)
+  static let escapedFill = Color.white.opacity(0.16)
   static let primaryFill = Color(hexadecimal: 0xF5F5F7)
   static let onPrimary = Color(hexadecimal: 0x0E0E10)
   static let keycapBorder = Color.white.opacity(0.18)

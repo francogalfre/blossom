@@ -50,7 +50,10 @@ fn a_described_plugin_is_loaded_and_one_that_could_not_be_says_why() {
                 "broken",
                 PluginStatus::Failed(PluginFailure::Incompatible(2))
             ),
-            installed("tally", PluginStatus::Loaded(description("Tally"))),
+            installed(
+                "tally",
+                PluginStatus::Loaded(Box::new(description("Tally")))
+            ),
         ]
     );
 }
@@ -104,7 +107,10 @@ fn a_plugin_the_user_adds_is_on_and_takes_the_place_of_the_one_it_replaces() {
     assert_eq!(
         listed(&state.plugins.installed),
         [
-            installed("tally", PluginStatus::Loaded(description("Tally"))),
+            installed(
+                "tally",
+                PluginStatus::Loaded(Box::new(description("Tally")))
+            ),
             installed("weather", PluginStatus::Loading),
         ]
     );
@@ -128,7 +134,7 @@ fn a_description_that_arrives_late_does_not_replace_a_newer_one() {
         listed(&state.plugins.installed),
         [installed(
             "tally",
-            PluginStatus::Loaded(description("Newer"))
+            PluginStatus::Loaded(Box::new(description("Newer")))
         )]
     );
 }
@@ -405,6 +411,8 @@ fn description(display_name: &str) -> PluginDescription {
         logo: None,
         contributions: Contributions::default(),
         asks: Access::default(),
+        folders: Vec::new(),
+        settings: Vec::new(),
     }
 }
 
@@ -422,6 +430,7 @@ fn settings<const COUNT: usize>(entries: [(&str, bool); COUNT]) -> Settings {
             let settings = PluginSettings {
                 is_enabled,
                 granted: Access::default(),
+                values: Default::default(),
             };
             (identifier(name), settings)
         })

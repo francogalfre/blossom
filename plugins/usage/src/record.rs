@@ -18,10 +18,8 @@ struct Message {
 }
 
 impl Record {
-    pub(crate) fn is_of(&self, day: &str) -> bool {
-        self.timestamp
-            .as_deref()
-            .is_some_and(|timestamp| timestamp.starts_with(day))
+    pub(crate) fn timestamp(&self) -> Option<&str> {
+        self.timestamp.as_deref()
     }
 
     pub(crate) fn tokens(&self) -> Option<Tokens> {

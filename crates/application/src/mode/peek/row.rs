@@ -31,7 +31,7 @@ impl SessionRow {
             session.status.priority()
         };
         let reason = request
-            .map(|request| request.description().to_owned())
+            .map(PendingRequest::description)
             .or_else(|| session.reason.clone());
 
         Self {

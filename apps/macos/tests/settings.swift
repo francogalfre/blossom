@@ -225,7 +225,8 @@ struct SettingsModelTests {
       send: send,
       record: record,
       revealConfiguration: revealConfiguration,
-      pickPlugin: { _ in }
+      pickPlugin: { _ in },
+      pickFolder: { _ in }
     )
   }
 }

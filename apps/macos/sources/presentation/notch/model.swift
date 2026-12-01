@@ -15,6 +15,7 @@ public final class NotchModel {
   private var playedApprovalNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
+  private var descriptionReading = DescriptionReading()
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let send: (Intent) -> Void
@@ -226,6 +227,50 @@ public final class NotchModel {
         optionIdentifier: optionIdentifier
       )
     )
+  }
+
+  public func press(_ keystroke: Keystroke) -> Bool {
+    guard let request = shownRequest?.request, let key = answerKey(keystroke: keystroke) else {
+      return false
+    }
+    switch request.kind {
+    case .permission(_, let options):
+      guard let option = options.first(where: { $0.key == key }),
+        !option.isApproval || letsKeysApprove(request)
+      else { return false }
+      answer(request, with: option.identifier)
+    case .question(let options):
+      guard let option = options.first(where: { $0.key == key }) else { return false }
+      answer(request, with: option.identifier)
+    }
+    return true
+  }
+
+  func measureDescription(
+    of request: PendingRequest,
+    contentHeight: CGFloat,
+    visibleHeight: CGFloat,
+    contentBottom: CGFloat
+  ) {
+    guard shownRequest?.request.identifier == request.identifier else { return }
+    var reading = descriptionReading
+    reading.measure(
+      request.identifier,
+      contentHeight: contentHeight,
+      visibleHeight: visibleHeight,
+      contentBottom: contentBottom
+    )
+    if reading != descriptionReading {
+      descriptionReading = reading
+    }
+  }
+
+  func letsKeysApprove(_ request: PendingRequest) -> Bool {
+    descriptionReading.letsKeysApprove(request.identifier)
+  }
+
+  func asksToScroll(_ request: PendingRequest) -> Bool {
+    descriptionReading.asksToScroll(request.identifier)
   }
 
   func showNextRequest(after request: PendingRequest) {

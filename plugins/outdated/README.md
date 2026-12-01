@@ -10,7 +10,7 @@ A Blossom plugin that counts how many direct dependencies of a project you choos
 
 ## What it reads
 
-It asks to read one file, `~/.config/blossom/outdated/package.json`, and nothing else. A plugin cannot pick a folder, so you choose the project by putting a link there:
+It asks to read one file, `~/.config/blossom/outdated/package.json`, and nothing else. It asks for a fixed file rather than a folder you choose, which would grant every file of the project, so you choose the project by putting a link there:
 
 ```sh
 mkdir -p ~/.config/blossom

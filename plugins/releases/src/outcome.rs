@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
-use blossom_plugin::{Refusal, network};
+use blossom_plugin::{NetworkResponse, Refusal, network};
 
+use crate::budget::Budget;
 use crate::release::Release;
 use crate::tool::Tool;
 
@@ -24,9 +25,15 @@ pub(crate) enum Outcome {
 }
 
 impl Outcome {
-    pub(crate) fn of(tool: &Tool) -> Self {
+    pub(crate) fn of(tool: &Tool) -> (Self, Option<Budget>) {
         let headers = BTreeMap::from([("accept".to_owned(), ACCEPTED.to_owned())]);
-        match network::get(&tool.address(), headers) {
+        let answered = network::get_answering(&tool.address(), headers, &Budget::HEADERS);
+        let budget = answered.as_ref().ok().and_then(Budget::of);
+        (Self::answered(answered), budget)
+    }
+
+    fn answered(answered: Result<NetworkResponse, Refusal>) -> Self {
+        match answered {
             Err(Refusal::NotGranted) => Self::NotChecked,
             Err(Refusal::TooLarge) => Self::Unreadable,
             Err(_) => Self::Unreachable,

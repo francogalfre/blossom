@@ -1,0 +1,12 @@
+{
+  "name": "@blossom/opencode",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/payload.ts ./tests/registration.ts ./tests/stream.ts ./tests/tracker.ts ./tests/watch.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  }
+}

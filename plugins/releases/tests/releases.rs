@@ -1,10 +1,10 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 use blossom_harness::{
-    Access, Answer, Block, CommandIdentifier, Indicator, LoadedPlugin, NetworkResponse, Panel,
-    Question, Recorded, Row, TemporaryFolder,
+    Access, Answer, Block, CommandIdentifier, Indicator, LoadedPlugin, Moment, NetworkResponse,
+    Panel, Question, Recorded, Row, SettingKey, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-releases";
@@ -258,6 +258,90 @@ fn a_server_that_hangs_costs_its_request_and_the_plugin_still_answers_in_time() 
     assert_eq!(values(&panel(&releases, &granted())), ["Unreachable"; 3]);
 }
 
+#[test]
+fn it_stops_before_github_limits_it_and_reads_again_once_the_limit_resets() {
+    let home = TemporaryFolder::new("releases-budget");
+    let spent = BTreeMap::from([
+        ("x-ratelimit-remaining".to_owned(), "0".to_owned()),
+        ("x-ratelimit-reset".to_owned(), "1796130000".to_owned()),
+        ("set-cookie".to_owned(), "session=secret".to_owned()),
+    ]);
+    let answers = recorded().map(|(url, status, body)| {
+        (
+            url.to_owned(),
+            NetworkResponse {
+                status,
+                body: body.to_owned(),
+                headers: spent.clone(),
+            },
+        )
+    });
+    let network = Arc::new(Recorded::new(answers));
+    let releases = LoadedPlugin::start(PACKAGE, home.path(), Arc::clone(&network));
+    releases.set_time(Moment {
+        seconds: 1_796_126_400,
+        offset_seconds: 0,
+    });
+
+    let panel = panel(&releases, &granted());
+    assert_eq!(values(&panel), ["2.1.333", "Rate limited", "Rate limited"]);
+    assert_eq!(network.asked(), [CLAUDE]);
+
+    releases.set_time(Moment {
+        seconds: 1_796_130_000,
+        offset_seconds: 0,
+    });
+    let Ok(Answer::Command(Some(refreshed))) = releases.ask(refresh(), &granted()) else {
+        panic!("refresh did not answer with a panel");
+    };
+    assert_eq!(values(&refreshed), ["2.1.333", "0.172.0", "0.71.1"]);
+    assert_eq!(network.asked(), [CLAUDE, CLAUDE, CODEX, GEMINI]);
+}
+
+#[test]
+fn the_repositories_of_its_setting_are_read_and_a_hostile_one_never_leaves_github() {
+    let chosen = "https://api.github.com/repos/someone/tool/releases/latest";
+    let (_home, releases, network) =
+        loaded(&[(chosen, 200, include_str!("../fixtures/claude.json"))]);
+    let hostile = [
+        "../../users/someone",
+        "evil.example.com/x",
+        "someone/tool?per_page=100",
+        "someone/..",
+        "someone@evil.example.com/x",
+        "%2e%2e/x",
+        "https://evil.example.com/a",
+        "someone/tool#fragment",
+        "someone/tool/../../../x",
+        "someone/tool",
+    ]
+    .join(" ");
+    let with = |value: &str| Access {
+        settings: BTreeMap::from([(SettingKey("repositories".to_owned()), value.to_owned())]),
+        ..granted()
+    };
+
+    let panel = panel(&releases, &with(&hostile));
+    assert_eq!(
+        rows(&panel),
+        [("tool", "someone/tool, 2026-11-30", "2.1.333")]
+    );
+    assert_eq!(network.asked(), [chosen]);
+
+    let Ok(Answer::Panel(nothing)) = releases.ask(Question::Panel, &with("   ")) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(
+        nothing.blocks[0],
+        Block::Chips(vec!["No repository".to_owned()])
+    );
+    assert_eq!(
+        releases.ask(Question::Indicator, &with("not-a-repository")),
+        Ok(Answer::Indicator(Some(said("No repository"))))
+    );
+    assert_eq!(network.asked(), [chosen]);
+}
+
 fn loaded(answers: &[(&str, u16, &str)]) -> (TemporaryFolder, LoadedPlugin, Arc<Recorded>) {
     slowed(answers, Duration::ZERO)
 }
@@ -273,6 +357,7 @@ fn slowed(
             NetworkResponse {
                 status: *status,
                 body: (*body).to_owned(),
+                headers: Default::default(),
             },
         )
     }));
@@ -297,6 +382,9 @@ fn granted() -> Access {
     Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::new(),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

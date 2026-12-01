@@ -32,18 +32,6 @@ pub(super) fn one_line(text: &str, limit: usize) -> Option<String> {
     Some(line)
 }
 
-pub(super) fn with_what_hides_shown(text: &str) -> String {
-    let mut shown = String::with_capacity(text.len());
-    for character in text.chars() {
-        if hides_or_reorders(character) {
-            shown.extend(character.escape_unicode());
-        } else {
-            shown.push(character);
-        }
-    }
-    shown
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,14 +122,6 @@ mod tests {
         assert_eq!(
             one_line(&joined, LONGEST_LINE),
             Some(format!("{}{CUT_MARK}", "a".repeat(LONGEST_LINE - 2)))
-        );
-    }
-
-    #[test]
-    fn what_hides_or_reorders_a_text_is_shown_as_its_escape() {
-        assert_eq!(
-            with_what_hides_shown("echo ok\u{202E}\nfi"),
-            "echo ok\\u{202e}\nfi"
         );
     }
 }

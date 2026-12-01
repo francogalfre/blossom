@@ -46,6 +46,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
 | **Identity** | Who an agent is: its identifier, display name, appearance and logo. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
+| **Look-alike** | Said of an agent of an adapter that is not off when an agent of another adapter that is not off could be taken for it: a name that reads like it, read loosely or one letter off or inside it; a logo that draws the same, the same catalog name or path data that rounds to the same; or close colors together with the same initials, or with two logos of path data; or when its adapter has the same name as another, read loosely. Both are look-alikes, and the request panel says so. |
 | **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
 | **Dismissed** | Said of a finished session the user took out of the notch. The core remembers the hundred dismissed last and brings one back when it works, waits or asks again. Dismissing never cancels a request. |
 | **Status** | Where a session stands: working, waiting, completed or failed. |
@@ -95,11 +96,11 @@ The words below mean one thing each, in conversation, in documentation and in co
 | Term | Meaning |
 |---|---|
 | **Adapter** | A separate process that translates one or more agents into the Blossom protocol. |
-| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex and Gemini CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI and the Cursor CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
-| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it did not introduce itself in time, or it stopped running. |
+| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it brought more than 16 agents, it did not introduce itself in time, it stopped running, it passed its sessions or its pending requests, or it stopped reading what Blossom sends it. |
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |
@@ -109,10 +110,14 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
 | **Capability** | Something a plugin may reach once granted: the network or files. |
 | **Scope** | The hosts or the paths of one capability: what a manifest asks for, what the user granted, or what a plugin has, which is both. |
+| **Moment** | What `now` tells a plugin: the seconds since 1970 in UTC and the offset of the local time. It needs no permission. |
+| **Chosen folder** | A folder a plugin names in its manifest and the user picks in settings. Picking it is its grant; the plugin reads inside it by its name, and the host never tells it where the folder is. |
+| **Setting** | A line of text a plugin declares and the user fills in, in settings. It is not a grant: it never widens what the plugin may reach. |
+| **Sending host** | A host a plugin declares it posts data to, granted with the network. A plugin only reads from the others. |
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
-| **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, or one of its commands ran. The opposite is fresh. |
+| **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, one of its commands ran, or one of its capabilities was granted or revoked. The opposite is fresh. |
 | **Generation** | A number of a plugin that the registry raises each time the plugin is found, described, added, turned on or off, or granted or revoked a capability. An answer of another generation is dropped. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
 | **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |

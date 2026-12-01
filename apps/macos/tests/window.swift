@@ -32,7 +32,8 @@ struct SettingsWindowTests {
           send: { _ in },
           record: { _ in },
           revealConfiguration: {},
-          pickPlugin: { _ in }
+          pickPlugin: { _ in },
+          pickFolder: { _ in }
         )
       )
     )

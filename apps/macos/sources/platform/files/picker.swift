@@ -20,4 +20,23 @@ public enum FilePicker {
       picked(file.path)
     }
   }
+
+  @MainActor
+  public static func pickFolder(
+    prompt: String,
+    in window: NSWindow,
+    picked: @escaping @MainActor (String) -> Void
+  ) {
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = false
+    panel.canChooseDirectories = true
+    panel.canCreateDirectories = false
+    panel.allowsMultipleSelection = false
+    panel.prompt = prompt
+    panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser
+    panel.beginSheetModal(for: window) { response in
+      guard response == .OK, let folder = panel.url else { return }
+      picked(folder.path)
+    }
+  }
 }

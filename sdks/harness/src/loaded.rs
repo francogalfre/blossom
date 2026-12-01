@@ -12,14 +12,20 @@ use blossom_application::plugin::{
 };
 use blossom_application::ports::{EventSink, PluginHost};
 use blossom_infrastructure::plugin::ExtismPluginHost;
+use blossom_protocol::plugin::Moment;
 
 use crate::module::built;
 use crate::recorded::Recorded;
+use crate::stopped::StoppedClock;
 use crate::temporary::TemporaryFolder;
 
 const IDENTIFIER: &str = "plugin";
 const GENERATION: u64 = 1;
 const PATIENCE: Duration = Duration::from_secs(60);
+const STOPPED_AT: Moment = Moment {
+    seconds: 0,
+    offset_seconds: 0,
+};
 
 static MODULES: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
 static DESCRIBING: Mutex<()> = Mutex::new(());
@@ -28,6 +34,7 @@ pub struct LoadedPlugin {
     host: ExtismPluginHost,
     reports: Receiver<PluginReport>,
     description: PluginDescription,
+    clock: Arc<StoppedClock>,
     _folder: TemporaryFolder,
 }
 
@@ -46,7 +53,13 @@ impl LoadedPlugin {
                 }
             }
         });
-        let host = ExtismPluginHost::reaching(plugins, Some(home.to_path_buf()), network);
+        let clock = Arc::new(StoppedClock::at(STOPPED_AT));
+        let host = ExtismPluginHost::reaching(
+            plugins,
+            Some(home.to_path_buf()),
+            network,
+            Arc::clone(&clock) as Arc<_>,
+        );
         let describing = DESCRIBING.lock().unwrap_or_else(PoisonError::into_inner);
         host.start(sink);
         let description = loop {
@@ -67,12 +80,17 @@ impl LoadedPlugin {
             host,
             reports,
             description,
+            clock,
             _folder: folder,
         }
     }
 
     pub fn description(&self) -> &PluginDescription {
         &self.description
+    }
+
+    pub fn set_time(&self, moment: Moment) {
+        self.clock.set(moment);
     }
 
     pub fn ask(&self, question: Question, access: &Access) -> Result<Answer, PluginFailure> {

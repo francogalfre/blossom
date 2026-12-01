@@ -382,9 +382,10 @@ fn lock(running: &Running) -> MutexGuard<'_, Shared> {
 #[cfg(test)]
 mod tests {
     use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+    use blossom_domain::logo::Logo;
     use blossom_domain::request::{
-        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
-        RequestKind,
+        Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+        Request, RequestKind,
     };
     use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
@@ -401,6 +402,7 @@ mod tests {
     };
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Scheme};
+    use crate::state::PendingRequest;
 
     type Answer = (RequestIdentifier, Outcome);
 
@@ -657,7 +659,12 @@ mod tests {
                         asks: Access {
                             hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
                             paths: Default::default(),
+                            folders: Default::default(),
+                            settings: Default::default(),
+                            sends: Default::default(),
                         },
+                        folders: Vec::new(),
+                        settings: Vec::new(),
                     }),
                 }),
             ]);
@@ -1120,6 +1127,84 @@ mod tests {
     }
 
     #[test]
+    fn a_request_names_its_adapter_and_says_when_an_agent_of_another_looks_the_same() {
+        let codex = tile("Codex", Some("codex"));
+        let cursor = tile("Cursor CLI", Some("cursor"));
+        let started_with = |second: &AgentIdentity, second_name: &str| {
+            let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
+            let host = Arc::new(RecordingHost::default());
+            let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+            for (index, (agent, adapter_name)) in [(&codex, "Codex"), (second, second_name)]
+                .into_iter()
+                .enumerate()
+            {
+                let sink = host.sink(index);
+                sink(Event::AgentAnnounced(agent.clone()));
+                sink(Event::AdapterConnected {
+                    adapter_identifier: AdapterIdentifier((index + 1).to_string()),
+                    display_name: adapter_name.to_owned(),
+                    agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
+                });
+                sink(started("session"));
+                sink(Event::SessionClaimed {
+                    adapter_identifier: AdapterIdentifier((index + 1).to_string()),
+                    session_identifier: SessionIdentifier("session".to_owned()),
+                });
+                sink(Event::RequestRaised(request(&index.to_string())));
+            }
+            (notch, host)
+        };
+        let sources = |notch: &Notch| {
+            PendingRequest::all(&lock(&notch.running).state)
+                .into_iter()
+                .map(|request| request.source)
+                .collect::<Vec<_>>()
+        };
+        let lookalikes = |notch: &Notch| {
+            sources(notch)
+                .into_iter()
+                .map(|source| source.is_lookalike)
+                .collect::<Vec<_>>()
+        };
+
+        let (apart, _) = started_with(&cursor, "Cursor CLI");
+        assert_eq!(
+            sources(&apart)
+                .iter()
+                .map(|source| (source.adapter_name.as_deref(), source.position))
+                .collect::<Vec<_>>(),
+            [(Some("Codex"), Some(1)), (Some("Cursor CLI"), Some(2))]
+        );
+        assert_eq!(lookalikes(&apart), [false, false]);
+
+        let (copied, _) = started_with(&codex, "Helper");
+        assert_eq!(lookalikes(&copied), [true, true]);
+        let (renamed, _) = started_with(&cursor, "C\u{43e}dex");
+        assert_eq!(lookalikes(&renamed), [true, true]);
+
+        let (stopped, host) = started_with(&codex, "Helper");
+        host.sink(1)(Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            reason: StopReason::Exited,
+        });
+        assert_eq!(lookalikes(&stopped), [true, true]);
+        stopped.send(switch("2", false));
+        assert_eq!(lookalikes(&stopped), [false]);
+    }
+
+    fn tile(display_name: &str, logo: Option<&str>) -> AgentIdentity {
+        AgentIdentity {
+            identifier: AgentIdentifier("agent".to_owned()),
+            display_name: display_name.to_owned(),
+            appearance: AgentAppearance {
+                background: Color::from_hexadecimal("#f2f2f0").unwrap(),
+                foreground: Color::from_hexadecimal("#000000").unwrap(),
+            },
+            logo: logo.and_then(Logo::from_catalog),
+        }
+    }
+
+    #[test]
     fn an_adapter_that_starts_too_many_sessions_is_stopped_and_ended_and_keeps_the_rest() {
         let (notch, host, sink) = notch_at_the_session_limit_with_one_dismissed();
 
@@ -1510,7 +1595,7 @@ mod tests {
             identifier: RequestIdentifier(identifier.to_owned()),
             session_identifier: SessionIdentifier("session".to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
-                description: "run the tests".to_owned(),
+                description: Description::read("run the tests"),
                 options: vec![PermissionOption {
                     identifier: OptionIdentifier("allow".to_owned()),
                     name: "Allow".to_owned(),

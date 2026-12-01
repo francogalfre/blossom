@@ -24,6 +24,12 @@ struct PeekView: View {
             list.scrollTo(identifier)
           }
         }
+        .onChange(of: selectedIdentifier) { _, identifier in
+          let rows = peek.groups.flatMap(\.rows)
+          if let identifier, let selected = rows.first(where: { $0.identifier == identifier }) {
+            SpokenAnnouncement.say(SpokenSelection.sentence(of: selected))
+          }
+        }
       }
       if !model.indicatingPlugins.isEmpty {
         PeekIndicatorsView(model: model)

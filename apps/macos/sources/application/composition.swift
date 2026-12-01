@@ -67,6 +67,17 @@ final class Composition {
     panel.onKeyboardLost = {
       model.closeCommandBar()
     }
+    panel.onKeyPressed = { pressed in
+      model.press(
+        Keystroke(
+          typed: pressed.typed,
+          latin: pressed.latin,
+          digitPosition: pressed.digitPosition,
+          holdsShift: pressed.holdsShift,
+          holdsAnotherModifier: pressed.holdsAnotherModifier
+        )
+      )
+    }
     panel.show(
       ShellView(model: model) { [weak panel] region in
         panel?.interact(
@@ -114,6 +125,14 @@ final class Composition {
           in: settingsWindow,
           picked: picked
         )
+      },
+      pickFolder: { [weak settingsWindow] picked in
+        guard let settingsWindow else { return }
+        FilePicker.pickFolder(
+          prompt: String(localized: "Choose"),
+          in: settingsWindow,
+          picked: picked
+        )
       }
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
@@ -149,6 +168,8 @@ final class Composition {
         model.show(snapshot)
         settings.show(snapshot.adapters)
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
+        settings.show(refusedFolder: snapshot.pluginRefusedFolder)
+        settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }

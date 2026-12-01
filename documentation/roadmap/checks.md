@@ -17,7 +17,7 @@ The times of the mock count from its start: the first session completes at 4 sec
 
 Only one Blossom can hold the socket of each adapter: quit any other running Blossom, from another clone or worktree too, before you start.
 
-Some surfaces need more than the repository: a signed-in Claude Code, Codex or Gemini CLI; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
+Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI or `cursor-agent`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
 
 ## By surface
 
@@ -33,14 +33,16 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex or G
 | 6 | Starting from Finder | high | An adapter found outside the path of the shell |
 | 7 | Codex | high | The thirteen checks of its guide |
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
-| 9 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
-| 10 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 11 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use |
-| 12 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
-| 13 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
-| 14 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
-| 15 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 16 | Live | low | The motion between live and the ear, a long activity |
+| 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
+| 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
+| 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
+| 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
+| 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
+| 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
+| 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
+| 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
+| 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
+| 18 | Live | low | The motion between live and the ear, a long activity |
 
 ### 1. Requests and the keyboard
 
@@ -78,9 +80,26 @@ The command bar lends the keyboard the same way, so closing the bar should give 
 3. Move the pointer across the panel quickly and out: nothing arms. Rest it inside for half a second and press `2`: the session of Aurora works, "Setting up SQLite", and at 8 seconds the permission of Borealis is shown; pressing `2` again during the next half second answers nothing.
 4. Start again; when the question shows, hover and press `esc`: the panel closes and the badge stays amber. Hover the ear: the question is back. Click "Keep the JSON files": it answers.
 5. With VoiceOver on, the question is announced as "Aurora Code asks. Which database should I use?" when it appears, and each option is read by its name.
-6. On a French keyboard layout, check whether the digits answer without `⇧`, a known gap.
+6. With the French layout, the AZERTY one, the key printed `1` and `&` answers the first option without `⇧` and with it; `Q`, where the US layout has `A`, answers nothing on a permission, and the key printed `A` allows.
+7. With the Russian layout, the key printed `Ф` and `A` allows and the one printed `В` and `D` rejects; with `⌘` held they answer nothing. With Caps Lock on, `A` allows once and is not Always allow.
 
 With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion` opens the request panel with its options and keycaps while the terminal shows it too; `2` after half a second answers it there, and a question answered in the terminal leaves the panel.
+
+**Which adapter asks.** With dev, then with the mock twice:
+
+1. With dev, the permission of Borealis says "From adapter 1 in Agents settings, “Mock”" under its header, with no chip, and VoiceOver, when on, says "Borealis needs permission. From adapter 1 in Agents settings, “Mock”. Run the test suite".
+2. Quit. Write `adapters/mock/twice.json` with the two adapters `{ "command": "bun", "arguments": ["run", "source/main.ts"] }` and `{ "command": "bun", "arguments": ["source/main.ts"] }`, and start the app with `BLOSSOM_CONFIGURATION=adapters/mock/twice.json`. Both mocks announce the same agents: every request carries the "Look-alike" chip and says "adapter 1" or "adapter 2", the order of the rows in the Agents pane of settings.
+3. Turn the second mock off in the Agents pane: the next request of the first carries no chip. Start it again: the chip is back.
+4. With Codex, Cursor CLI or OpenCode set up next to the mock, their requests carry no chip, although the three share their colors.
+5. Delete `adapters/mock/twice.json` afterwards.
+
+**What is approved is seen.** With Claude Code, as in check 2 below, ask for one `echo` of about 1500 characters followed by `&& ls`:
+
+1. The request opens with a block that scrolls and "More below. Allow waits until you scroll to the end." under it; Allow is at half strength, has no keycap and is not drawn as the primary button.
+2. Arm the panel and press `A`: nothing is answered, and the letter does not reach the app in front. `D` would reject.
+3. Scroll the block to its end, with the trackpad or the wheel: the line goes, the keycap comes back, and `A` allows after the pause.
+4. Ask again and click Allow without scrolling: nothing is answered. Turn VoiceOver on and click it again: it allows.
+5. Ask for `printf 'a‮b'` written with the real character and for `cat /etc/pаsswd` with a Cyrillic `а`: the override shows shaded as a code, the `а` underlined, and the line about shading and underlines shows under the block. Claude Code escapes the override itself before it sends it, so expect plain text there, a known gap.
 
 ### 2. Claude Code
 
@@ -171,13 +190,21 @@ Write `~/Library/Application Support/Blossom/configuration.json` as "From Finder
 
 "Checks by hand" in [`../../adapters/gemini/README.md`](../../adapters/gemini/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real Gemini CLI. The twelve checks of raw hooks in "Not verified" of [gemini.md](gemini.md#not-verified) are another script, with a logger in place of the adapter.
 
-### 9. VoiceOver
+### 9. Cursor CLI
 
-The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 settle an open question.
+"Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
+
+### 10. OpenCode
+
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says.
+
+### 11. VoiceOver
+
+The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 check the announcement of the selection.
 
 Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the ear read by the name of its agent like a tile of initials, check 2 of "Manual checks" in [logos.md](logos.md#manual-checks).
 
-### 10. Settings
+### 12. Settings
 
 **Agents.** See "Agents" in [settings.md](settings.md#agents). With dev, rest on the request panel until armed, press `⌘,` and open Agents:
 
@@ -201,7 +228,7 @@ Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the e
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
-### 11. Plugins in the notch
+### 13. Plugins in the notch
 
 Add the sample and turn it on as under Settings above. The scripts are in "Drawing the contributions" of [plugins.md](plugins.md#drawing-the-contributions); in short:
 
@@ -212,20 +239,24 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **The four plugins.** Each has "Build, test and install" in its README under `plugins/`. Build each with `cargo build --package blossom-<name> --target wasm32-unknown-unknown --release` and add `target/wasm32-unknown-unknown/release/blossom_<name>.wasm` with "Add plugin" in the Plugins pane.
 
 1. **Status**. Before turning on its network, open peek: the chip says "Needs the network". Turn on its network, pick Refresh from the command bar and open peek again: the chip says "All operational" or what is wrong, and "Open its panel" shows the three rows.
-2. **Branch**. `mkdir -p ~/.config/blossom && ln -s <a repository> ~/.config/blossom/branch`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command and a grant does not ask again, and open peek: the branch. `git switch` to another branch and look again a minute later.
-3. **Todos**. `ln -s <a project> ~/.config/blossom/todos`, turn on its files, wait a minute and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
-4. **Usage**, not checked against real logs. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: "Usage" and a total on its latest day in UTC. Open its panel: your projects. Compare with the row of that day in `bunx ccusage daily --timezone UTC`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
+2. **Branch**. Open peek: "Choose a repository". In the Plugins pane, under Branch, press "Choose…": the panel of the system opens on the home folder over the settings window. Pick a repository: the path shows under "Repository" as `~/…`, and peek shows its branch when it opens again, since a choice asks again. `git switch` to another branch and look again a minute later.
+3. **Todos**. Choose a project under Todos and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
+4. **Usage**, not checked against real logs. Open peek: "Not granted". Turn on its files and open peek again: "Usage" and the total of today. Open its panel: your projects and today's date. Compare with the row of today in `bunx ccusage daily`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
 
 **The plugins after them.** Each has "Trying it by hand" in its README under `plugins/`, and builds and installs like the four above.
 
-- **Manifest.** `ln -s <a project> ~/.config/blossom/manifest`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: the kind as the label, and the name and version of the project.
+- **Manifest.** `ln -s <a project> ~/.config/blossom/manifest`. Open peek: "Not granted". Turn on its files and open peek again: the kind as the label, and the name and version of the project.
 - **Releases.** Open peek: "Needs the network". Turn on its network and pick Refresh: three rows with a version and a date that match the releases pages on GitHub; the chip names the newest.
 - **News.** Turn on its network and pick Refresh three times: the five headlines of `news.ycombinator.com` with their points; the chip shows the top one, cut.
 - **Outdated.** `ln -s <a project with a package.json> ~/.config/blossom/outdated`. Turn on its files: "7 direct, needs the network" or its own count. Turn on its network and pick Check again, three names a look: the dependencies a major version behind, which `bun outdated` in the project should agree with. Settings names one file and one host and says it could send what it reads.
 
-Remove the links under `~/.config/blossom` afterwards.
+**Choosing a folder.** With Branch added: press "Choose…" with the pointer and again with `Tab` and `space`, and check that VoiceOver reads "Choose the folder Repository for Branch" and its hint. Pick the home folder itself: the pane says to choose a folder inside it, not the home folder, and the path kept does not change. Pick a folder outside the home folder, such as `/Applications`: the pane says to choose one inside it. Make a link in the home folder to a repository elsewhere on the disk and pick the link: it is refused as outside; make one to a repository inside the home folder and pick it: the path shown is where it leads. Press "Forget": "No folder chosen", the chip says "Choose a repository" when peek opens again, and `grants.folders` of the configuration file is empty. Remove the plugin: its entry leaves the configuration file.
 
-### 12. Login item and opening again
+**A setting.** With Releases added: its Repositories field shows the three defaults as its placeholder. Reach it with `Tab`, check that VoiceOver reads "Repositories of Releases" and the hint, type `openai/codex` and press return: open peek, and the chip names Codex alone. Type a repository with a tab pasted inside, or a reordering character: "Not saved" shows under the field and the chip does not change. Empty the field and leave it with `Tab`: the three defaults are back.
+
+Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
+
+### 14. Login item and opening again
 
 **A release build reconciles.** See "Release builds" in [distribution.md](distribution.md#release-builds). Build Release and start it with `opensAtLogin` set to `true`: Blossom shows in the login items of System Settings. Take it out there and start it again: it is back. Turn the switch off in settings: it leaves and stays out after the next start. Note which status the system reports for an app signed ad hoc.
 
@@ -236,14 +267,14 @@ Remove the links under `~/.config/blossom` afterwards.
 3. With settings open, switch app, open Blossom again and `⌘W`: the other app gets the keyboard.
 4. Log in with "Open Blossom at login" on: settings does not open by itself.
 
-### 13. Toast, sound and tap
+### 15. Toast, sound and tap
 
 1. **The cues.** With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
 4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
 
-### 14. GitHub Actions and the mock pipeline
+### 16. GitHub Actions and the mock pipeline
 
 **GitHub Actions.** "Checks by hand" in [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand), six steps, with a workflow of two jobs started by `workflow_dispatch` and an environment that requires a review. Not tried by hand.
 
@@ -254,16 +285,16 @@ Remove the links under `~/.config/blossom` afterwards.
 3. When the second run fails: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
 4. VoiceOver reads "Stage 2 of 4". With Reduce Motion on, nothing new moves.
 
-### 15. Full screen and displays
+### 17. Full screen and displays
 
 1. **Full screen.** With dev and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is. A request still opens its panel. Swiping between two full screen spaces does not flash the ear.
 2. **A display without a notch.** The ear and live end where the menu bar ends, with the menu bar shown and set to hide.
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
 
-### 16. Live
+### 18. Live
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
 
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos`, `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
+Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.

@@ -5,6 +5,7 @@ pub(super) const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const MAXIMUM_STACKED_MARKS: usize = 4;
 const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
+const MAXIMUM_FOLDER_NAME_LENGTH: usize = 32;
 const MAXIMUM_HOST_NAME_LENGTH: usize = 253;
 const JOINERS: [char; 3] = ['\u{200c}', '\u{200d}', '\u{fe0f}'];
 const BLANK_RANGES: [(char, char); 10] = [
@@ -84,6 +85,16 @@ pub(super) fn is_command_identifier(text: &str) -> bool {
         .bytes()
         .all(|byte| is_a_letter_or_digit(byte) || matches!(byte, b'.' | b'_' | b'-'));
     starts_with_one && has_only_its_characters && text.len() <= MAXIMUM_COMMAND_IDENTIFIER_LENGTH
+}
+
+pub(super) fn is_folder_name(text: &str) -> bool {
+    text.bytes()
+        .next()
+        .is_some_and(|byte| byte.is_ascii_lowercase())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        && text.len() <= MAXIMUM_FOLDER_NAME_LENGTH
 }
 
 pub(super) fn is_host_name(text: &str) -> bool {

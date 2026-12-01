@@ -30,7 +30,8 @@ struct PluginsThroughTheCoreTests {
         send: { core.send(intent: $0) },
         record: { _ in },
         revealConfiguration: {},
-        pickPlugin: { $0(picked.path) }
+        pickPlugin: { $0(picked.path) },
+        pickFolder: { _ in }
       )
     }
     var snapshots = core.snapshots().makeAsyncIterator()
@@ -65,14 +66,17 @@ struct PluginsThroughTheCoreTests {
     let probePlugin = try #require(asking.first { $0.identifier == "probe" })
     #expect(
       probePlugin.permissions == [
-        PluginPermission(capability: .network, asked: ["127.0.0.1"], granted: []),
+        PluginPermission(
+          capability: .network, asked: ["127.0.0.1", "api.example.com"], granted: [],
+          sends: ["api.example.com"]),
         PluginPermission(capability: .files, asked: ["~/granted"], granted: []),
       ]
     )
 
     await model.switchPermission(probePlugin.permissions[0], of: probePlugin, isOn: true)
     let granted = await plugins {
-      $0.first { $0.identifier == "probe" }?.permissions.first?.granted == ["127.0.0.1"]
+      $0.first { $0.identifier == "probe" }?.permissions.first?.granted
+        == ["127.0.0.1", "api.example.com"]
     }
     #expect(granted.first { $0.identifier == "probe" }?.permissions.last?.granted == [])
     #expect(try String(contentsOf: configuration, encoding: .utf8).contains("127.0.0.1"))

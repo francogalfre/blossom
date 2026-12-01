@@ -44,7 +44,7 @@ struct PluginRowView: View {
       }
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.pluginRow)
-      if !plugin.permissions.isEmpty {
+      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty {
         permissions
       }
       if let failure {
@@ -60,7 +60,20 @@ struct PluginRowView: View {
       ForEach(plugin.permissions, id: \.capability) { permission in
         PluginPermissionView(model: model, plugin: plugin, name: name, permission: permission)
       }
-      if plugin.permissions.count > 1 {
+      ForEach(plugin.folders, id: \.name) { folder in
+        PluginFolderView(model: model, plugin: plugin, name: name, folder: folder)
+      }
+      ForEach(plugin.settings, id: \.key) { setting in
+        PluginSettingView(model: model, plugin: plugin, name: name, setting: setting)
+      }
+      if !plugin.settings.isEmpty, plugin.permissions.contains(where: { $0.capability == .network })
+      {
+        Text("\(name) can send what you type here to these hosts.")
+          .font(ThemeTypography.caption)
+          .foregroundStyle(ThemeWindowColors.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if canSendWhatItReads {
         Text("With both, \(name) can send what it reads to these hosts.")
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeWindowColors.textTertiary)
@@ -109,10 +122,17 @@ struct PluginRowView: View {
     }
   }
 
+  private var canSendWhatItReads: Bool {
+    let capabilities = Set(plugin.permissions.map(\.capability))
+    return capabilities.contains(.network)
+      && (capabilities.contains(.files) || !plugin.folders.isEmpty)
+  }
+
   private var asks: LocalizedStringKey? {
     guard description != nil else { return nil }
     let capabilities = Set(plugin.permissions.map(\.capability))
-    return switch (capabilities.contains(.network), capabilities.contains(.files)) {
+    let readsFiles = capabilities.contains(.files) || !plugin.folders.isEmpty
+    return switch (capabilities.contains(.network), readsFiles) {
     case (true, true): "Asks for the network and to read files"
     case (true, false): "Asks for the network"
     case (false, true): "Asks to read files"
