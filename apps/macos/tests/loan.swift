@@ -17,7 +17,7 @@ struct KeyboardLoanTests {
     #expect(loan.giveBack() == nil)
   }
 
-  @Test func theWindowOfAnotherAppIsNotOursToMakeKey() {
+  @Test func nothingIsRememberedWhileBlossomIsNotTheActiveApp() {
     var loan = KeyboardLoan()
 
     loan.take(from: nil, isApplicationActive: false, for: notchPanel)
@@ -44,12 +44,10 @@ struct KeyboardLoanTests {
     #expect(loan.giveBack() == nil)
   }
 
-  @Test func aLenderThatIsGoneGetsNothingBack() {
+  @Test func aLenderThatWasReleasedGetsNothingBack() {
     var loan = KeyboardLoan()
     autoreleasepool {
-      let closed = NSWindow()
-      closed.isReleasedWhenClosed = false
-      loan.take(from: closed, isApplicationActive: true, for: notchPanel)
+      loan.take(from: NSWindow(), isApplicationActive: true, for: notchPanel)
     }
 
     #expect(loan.giveBack() == nil)

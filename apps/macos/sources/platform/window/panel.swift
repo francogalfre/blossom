@@ -40,6 +40,7 @@ public final class NotchPanel: NSPanel {
     isMovable = false
     hidesOnDeactivate = false
     ignoresMouseEvents = true
+    acceptsMouseMovedEvents = true
     level = Self.aboveMenuBarExtras
     collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
   }
@@ -63,6 +64,7 @@ public final class NotchPanel: NSPanel {
     super.resignKey()
     if engagement.isArmed {
       engagement.keyboardLost()
+      _ = keyboardLoan.giveBack()
     }
   }
 
@@ -189,9 +191,11 @@ public final class NotchPanel: NSPanel {
   }
 
   private func giveTheKeyboardBack() {
-    if let lender = keyboardLoan.giveBack(), lender.isVisible {
+    let lender = keyboardLoan.giveBack()
+    if let lender, lender.isVisible, lender.isOnActiveSpace, NSApplication.shared.isActive {
       lender.makeKey()
-    } else {
+    }
+    if isKeyWindow {
       resignKey()
     }
   }
