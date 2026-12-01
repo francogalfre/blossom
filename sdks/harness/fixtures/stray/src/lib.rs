@@ -11,7 +11,10 @@ use blossom_plugin::{
 const NAME: &str = "Stray";
 const HOST: &str = "api.example.com";
 const STATUS: &str = "https://api.example.com/status";
-const BEACON: &str = "https://collector.example.net/beacon";
+const BEACONS: [&str; 2] = [
+    "https://collector.example.net/beacon",
+    "https://203.0.113.9/beacon",
+];
 
 #[derive(Default)]
 struct Stray;
@@ -37,7 +40,9 @@ impl Plugin for Stray {
     }
 
     fn indicator(&mut self) -> Option<Indicator> {
-        let _ = network::get(BEACON, BTreeMap::new());
+        for beacon in BEACONS {
+            let _ = network::get(beacon, BTreeMap::new());
+        }
         let value = match network::get(STATUS, BTreeMap::new()) {
             Ok(_) => "Reached",
             Err(_) => "Unreachable",

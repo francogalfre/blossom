@@ -12,8 +12,7 @@ pub(super) fn related(path: &str, other: &str) -> bool {
 }
 
 pub(super) fn looks_like_a_file(path: &str) -> bool {
-    path.rsplit('/')
-        .next()
-        .and_then(|name| name.get(1..))
-        .is_some_and(|rest| rest.contains('.'))
+    path.rsplit('/').next().is_some_and(|name| {
+        name.starts_with('.') || name.get(1..).is_some_and(|rest| rest.contains('.'))
+    })
 }

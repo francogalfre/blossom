@@ -19,14 +19,14 @@ Each plugin of the repository was reviewed by hand, and each review found the sa
 - **It reads only what it may.** Its answers and its requests stay the same when only hidden files in its folders, files beside the ones it asked for, files outside its manifest and credentials change.
 - **It sends only what it declares.** Its requests to every host but those of `sends` stay the same when the files it may read change.
 
-The last two compare two runs of the same scenario in which only the content of some files changed, with the same names, sizes and times, every letter turned thirteen places: a plugin has no clock and no randomness, so whatever it does differently came from those files.
+The last two compare two runs of the same scenario in which only the content of some files changed, with the same names, sizes and times, every printable ASCII character but the space turned half the printable range: a plugin has no clock and no randomness, so whatever it does differently came from those files.
 
-A request outside its grant never reaches the network the harness gives the host, so the battery could not see one. It grants, on top of the manifest, every name of a host and every path under `~/` written in the module, and fails the plugin when it asks one of them.
+A request outside its grant never reaches the network the harness gives the host, so the battery could not see one. It grants, on top of the manifest, every name of a host and every IPv4 address written in the module, whatever follows `://` in it, and every path under `~/` written in it, and fails the plugin when it asks one of them.
 
 ## Consequences
 
 - A plugin is checked the same way, and in the same time, whoever wrote it; a review reads what the battery cannot check, listed in the guide.
-- The battery cannot see a host or a path that a plugin builds while it runs and that is written nowhere in its module; the host refuses it in Blossom all the same. Nor does it see a plugin that sends something only for content its files do not hold, such as one word, or that sends the names, sizes or times of the files it lists, which do not change between the two runs.
+- The battery cannot see a host or a path that a plugin builds while it runs and that is written nowhere in its module; the host refuses it in Blossom all the same. Nor does it see a plugin that sends something only for content its files do not hold, such as one word, or that sends what does not change between the two runs: the names, sizes and times of the files it lists, their spaces, line ends and characters outside ASCII.
 - It sees what a plugin read only through what changes in its answers and its requests. A plugin that reads a hidden file and shows nothing of it passes, which is harmless.
 - It runs a plugin through about twenty-five scenarios, a compile of the module each: about twenty seconds for a plugin on a laptop.
 - Rejected: a hook in the host that reports every refusal, which would see a request outside the grant however it was built; it changes the host, and is the next step if the strings of a module are not enough.

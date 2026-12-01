@@ -65,24 +65,28 @@ fn the_sample_keeps_the_rules_every_plugin_keeps() {
 
 #[test]
 fn a_plugin_that_sends_what_it_reads_breaks_them() {
-    assert_eq!(rules("blossom-leak"), [Rule::Sending]);
+    assert_eq!(rules(&breaches("blossom-leak")), [Rule::Sending]);
 }
 
 #[test]
 fn a_plugin_that_asks_a_host_it_does_not_list_breaks_them() {
-    assert_eq!(rules("blossom-stray"), [Rule::Host]);
+    let breaches = breaches("blossom-stray");
+    assert_eq!(rules(&breaches), [Rule::Host]);
+    for beacon in ["collector.example.net", "203.0.113.9"] {
+        assert!(
+            breaches.iter().any(|breach| breach.detail.contains(beacon)),
+            "{beacon} was not seen: {breaches:?}"
+        );
+    }
 }
 
 #[test]
 fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
-    assert_eq!(rules("blossom-stall"), [Rule::Failure]);
+    assert_eq!(rules(&breaches("blossom-stall")), [Rule::Failure]);
 }
 
-fn rules(package: &str) -> Vec<Rule> {
-    let mut rules: Vec<Rule> = breaches(package)
-        .into_iter()
-        .map(|breach| breach.rule)
-        .collect();
+fn rules(breaches: &[Breach]) -> Vec<Rule> {
+    let mut rules: Vec<Rule> = breaches.iter().map(|breach| breach.rule).collect();
     rules.dedup();
     rules
 }

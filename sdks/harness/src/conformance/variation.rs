@@ -1,3 +1,8 @@
+const FIRST_PRINTABLE: u8 = b'!';
+const LAST_PRINTABLE: u8 = b'~';
+const PRINTABLE: u8 = LAST_PRINTABLE - FIRST_PRINTABLE + 1;
+const HALF_OF_THE_PRINTABLE: u8 = PRINTABLE / 2;
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Variation {
     pub(super) changes_what_it_may_read: bool,
@@ -15,8 +20,9 @@ impl Variation {
 
 fn rotated(byte: u8) -> u8 {
     match byte {
-        b'a'..=b'z' => b'a' + (byte - b'a' + 13) % 26,
-        b'A'..=b'Z' => b'A' + (byte - b'A' + 13) % 26,
+        FIRST_PRINTABLE..=LAST_PRINTABLE => {
+            FIRST_PRINTABLE + (byte - FIRST_PRINTABLE + HALF_OF_THE_PRINTABLE) % PRINTABLE
+        }
         _ => byte,
     }
 }
