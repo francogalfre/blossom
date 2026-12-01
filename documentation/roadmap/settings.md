@@ -73,7 +73,7 @@ Built, in three steps: welcome, agents and opening at login. How it works is in 
 The core has reducer tests, a test goes through the real core with a login item whose registrar is injected, and the three steps were rendered off screen. The first step was also seen in the running app. Nobody has moved through it with a pointer or a key: the script is in its pull request.
 
 - Layers: application, presentation.
-- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
+- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control was decided while the owner was away, in [README.md](README.md), and is his to change.
 - Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
 
 ### What settings could not do
