@@ -197,7 +197,9 @@ struct CommandBarModelTests {
           holdsShift: false
         ),
         checksForUpdates: false
-      )
+      ),
+      adapters: [],
+      hasUnsavedConfiguration: false
     )
   }
 }
