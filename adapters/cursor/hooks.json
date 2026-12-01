@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [
+      {
+        "command": "{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '1s/^\\{\"conversation_id\":.*,\"session_id\":\"([0-9A-Za-z._-]{1,64})\",\"hook_event_name\":\"beforeSubmitPrompt\",\"cursor_version\":\"[^\"]*\",\"workspace_roots\":\\[\"(([^\"\\\\]|\\\\.)*)\"\\],\"user_email\":(null|\"([^\"\\\\]|\\\\.)*\"),\"transcript_path\":(null|\"([^\"\\\\]|\\\\.)*\")\\}$/{\"session_id\":\"\\1\",\"hook_event_name\":\"beforeSubmitPrompt\",\"folder\":\"\\2\"}/p'); case $b in '') ;; *) /usr/bin/printf '%s' \"$b\" | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/cursor/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '1s/^\\{(\"[a-z_]+\":\"[^\"]*\",){0,3}\"tool_name\":\"([0-9A-Za-z_:.-]{1,64})\",.*,\"session_id\":\"([0-9A-Za-z._-]{1,64})\",\"hook_event_name\":\"preToolUse\",\"cursor_version\":\"[^\"]*\",\"workspace_roots\":\\[\"(([^\"\\\\]|\\\\.)*)\"\\],\"user_email\":(null|\"([^\"\\\\]|\\\\.)*\"),\"transcript_path\":(null|\"([^\"\\\\]|\\\\.)*\")\\}$/{\"session_id\":\"\\3\",\"hook_event_name\":\"preToolUse\",\"tool_name\":\"\\2\"}/p'); case $b in '') ;; *) /usr/bin/printf '%s' \"$b\" | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/cursor/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '1s/^\\{(\"[a-z_]+\":\"[^\"]*\",){0,3}\"tool_name\":\"([0-9A-Za-z_:.-]{1,64})\",.*,\"session_id\":\"([0-9A-Za-z._-]{1,64})\",\"hook_event_name\":\"postToolUse\",\"cursor_version\":\"[^\"]*\",\"workspace_roots\":\\[\"(([^\"\\\\]|\\\\.)*)\"\\],\"user_email\":(null|\"([^\"\\\\]|\\\\.)*\"),\"transcript_path\":(null|\"([^\"\\\\]|\\\\.)*\")\\}$/{\"session_id\":\"\\3\",\"hook_event_name\":\"postToolUse\",\"tool_name\":\"\\2\"}/p'); case $b in '') ;; *) /usr/bin/printf '%s' \"$b\" | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/cursor/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '1s/^\\{(\"[a-z_]+\":\"[^\"]*\",){0,3}\"tool_name\":\"([0-9A-Za-z_:.-]{1,64})\",.*,\"session_id\":\"([0-9A-Za-z._-]{1,64})\",\"hook_event_name\":\"postToolUseFailure\",\"cursor_version\":\"[^\"]*\",\"workspace_roots\":\\[\"(([^\"\\\\]|\\\\.)*)\"\\],\"user_email\":(null|\"([^\"\\\\]|\\\\.)*\"),\"transcript_path\":(null|\"([^\"\\\\]|\\\\.)*\")\\}$/{\"session_id\":\"\\3\",\"hook_event_name\":\"postToolUseFailure\",\"tool_name\":\"\\2\"}/p'); case $b in '') ;; *) /usr/bin/printf '%s' \"$b\" | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/cursor/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+      }
+    ],
+    "stop": [
+      {
+        "command": "{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '1s/^\\{(\"[a-z_]+\":\"[^\"]*\",){0,3}\"status\":\"(completed|aborted|error)\",.*,\"session_id\":\"([0-9A-Za-z._-]{1,64})\",\"hook_event_name\":\"stop\",\"cursor_version\":\"[^\"]*\",\"workspace_roots\":\\[\"(([^\"\\\\]|\\\\.)*)\"\\],\"user_email\":(null|\"([^\"\\\\]|\\\\.)*\"),\"transcript_path\":(null|\"([^\"\\\\]|\\\\.)*\")\\}$/{\"session_id\":\"\\3\",\"hook_event_name\":\"stop\",\"status\":\"\\2\"}/p'); case $b in '') ;; *) /usr/bin/printf '%s' \"$b\" | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/cursor/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '1s/^\\{\"conversation_id\":.*,\"session_id\":\"([0-9A-Za-z._-]{1,64})\",\"hook_event_name\":\"sessionEnd\",\"cursor_version\":\"[^\"]*\",\"workspace_roots\":\\[\"(([^\"\\\\]|\\\\.)*)\"\\],\"user_email\":(null|\"([^\"\\\\]|\\\\.)*\"),\"transcript_path\":(null|\"([^\"\\\\]|\\\\.)*\")\\}$/{\"session_id\":\"\\1\",\"hook_event_name\":\"sessionEnd\"}/p'); case $b in '') ;; *) /usr/bin/printf '%s' \"$b\" | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/cursor/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+      }
+    ]
+  }
+}

@@ -67,6 +67,10 @@ Codex has a tool `request_user_input` that asks one to three short questions (*d
 
 A hook of Gemini CLI can only refuse a tool call, before the policy runs, and nothing it returns answers a dialog (see [gemini.md](gemini.md), "A hook can only refuse, and too early"). Whether Gemini CLI has a tool that asks a question was not looked at. Nothing is built for it.
 
+### Cursor CLI: nothing
+
+The Cursor CLI has a tool that asks the user to pick among options, and it fires no hook at all (see [cursor.md](cursor.md), "A question has no hook"). Nothing is built for it.
+
 ### What can be answered from Blossom
 
 | Agent | Blossom knows it asks | Blossom answers it |
@@ -76,6 +80,7 @@ A hook of Gemini CLI can only refuse a tool call, before the policy runs, and no
 | Claude Code, `ExitPlanMode` | Yes: the session needs you | No: you answer in Claude Code |
 | Codex, `request_user_input` | Supposed: the session needs you | No |
 | Gemini CLI | No | No |
+| Cursor CLI | No | No |
 | Any adapter of its own that sends `elicitation/create` | Yes | Yes |
 
 ## The question, as part of the product

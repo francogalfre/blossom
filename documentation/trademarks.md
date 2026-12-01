@@ -104,4 +104,6 @@ Codex is in the catalog although its terms, quoted above, are no more open: the 
 
 ## What was not checked
 
+The page of Cursor was read on 1 December 2026, for the adapter that names its logo. [cursor.com/brand](https://cursor.com/brand) offers the logos of Cursor and states no terms for their use; its only rule is "Refer to us as Cursor. Not Cursor AI or Cursor Code.", and it says "Cursor is now Grok Build". It neither forbids a tile that identifies Cursor next to its own sessions nor grants it in so many words.
+
 The terms behind the other logos were not read with the same care: a few pages were fetched and searched, some gave nothing to read, and most were not opened. They ship as the list the owner approved in [design/logos.md](design/logos.md) has them. Nobody has asked any owner for permission. When the terms of an owner turn out not to allow it, the logo is held back too.

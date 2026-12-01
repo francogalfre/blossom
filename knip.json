@@ -19,6 +19,9 @@
     },
     "adapters/gemini": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/cursor": {
+      "entry": ["source/main.ts"]
     }
   }
 }
