@@ -382,6 +382,7 @@ mod tests {
             Configuration {
                 adapters: adapters.to_vec(),
                 preferences: Preferences::default(),
+                plugins: BTreeMap::new(),
             }
         );
     }
