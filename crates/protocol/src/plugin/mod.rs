@@ -26,7 +26,10 @@ pub use chip::Chip;
 pub use command::Command;
 pub use contributions::Contributions;
 pub use files::FilesPermission;
-pub use host::{FileContent, FileRequest, HostReply, NetworkRequest, NetworkResponse, Refusal};
+pub use host::{
+    EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, HostReply,
+    NetworkRequest, NetworkResponse, Refusal,
+};
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;
 pub use limits::{

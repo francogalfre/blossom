@@ -5,8 +5,8 @@ use crate::envelope::{Request, Response};
 use crate::message::{AdapterMessage, HostRequest};
 use crate::permission::PermissionResult;
 use crate::plugin::{
-    CommandInvocation, CommandResult, FileContent, FileRequest, HostReply, Indicator,
-    NetworkRequest, NetworkResponse, Panel, PluginManifest,
+    CommandInvocation, CommandResult, FileContent, FileRequest, FolderContent, FolderRequest,
+    HostReply, Indicator, NetworkRequest, NetworkResponse, Panel, PluginManifest,
 };
 
 pub fn schema() -> Schema {
@@ -39,6 +39,8 @@ pub fn plugin_schema() -> Schema {
     let fetch_reply = generator.subschema_for::<HostReply<NetworkResponse>>();
     let read_request = generator.subschema_for::<FileRequest>();
     let read_reply = generator.subschema_for::<HostReply<FileContent>>();
+    let list_request = generator.subschema_for::<FolderRequest>();
+    let list_reply = generator.subschema_for::<HostReply<FolderContent>>();
 
     let mut schema = json_schema!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -57,6 +59,7 @@ pub fn plugin_schema() -> Schema {
         "hostFunctions": {
             "fetch": { "input": fetch_request, "output": fetch_reply },
             "read": { "input": read_request, "output": read_reply },
+            "list": { "input": list_request, "output": list_reply },
         },
     });
     schema.insert("$defs".to_owned(), generator.take_definitions(true).into());
