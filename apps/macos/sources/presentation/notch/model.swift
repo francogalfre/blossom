@@ -11,6 +11,7 @@ public final class NotchModel {
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
+  private var playedApprovalNumber: UInt64?
   private let canAnswer: () -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
@@ -106,6 +107,10 @@ public final class NotchModel {
     if let cue = snapshot.cue, cue.number != playedCueNumber {
       playedCueNumber = cue.number
       play(cue)
+    }
+    if let approval = snapshot.approval, approval.number != playedApprovalNumber {
+      playedApprovalNumber = approval.number
+      play(approval)
     }
   }
 

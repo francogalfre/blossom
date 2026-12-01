@@ -22,6 +22,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         Event::RequestRaised(request) => Some(request.clone()),
         _ => None,
     };
+    let is_approval = approves(&state, &event);
 
     let mut state = settle(advance(state, event));
 
@@ -45,16 +46,36 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         state.cue = Some(Cue { number, kind });
         state.is_cue_held = true;
     }
+    if is_approval {
+        state.approval_count += 1;
+    }
     state
+}
+
+fn approves(state: &NotchState, event: &Event) -> bool {
+    let Event::IntentReceived(Intent::ResolveRequest {
+        request_identifier,
+        option_identifier,
+    }) = event
+    else {
+        return false;
+    };
+    state
+        .requests
+        .iter()
+        .filter(|request| &request.identifier == request_identifier)
+        .filter_map(|request| request.option(option_identifier))
+        .any(|option| option.kind.is_approval())
 }
 
 fn is_heard_over_the_held_cue(state: &NotchState, kind: ToastKind) -> bool {
     let Some(held) = state.cue.filter(|_| state.is_cue_held) else {
         return true;
     };
-    let plays_sound = state.preferences.plays_sound_of(kind);
-    let is_over_a_sound = state.preferences.plays_sound_of(held.kind);
-    plays_sound && (!is_over_a_sound || kind.priority() > held.kind.priority())
+    let is_more_urgent = held
+        .sound(&state.preferences)
+        .is_none_or(|held| kind.priority() > held.priority());
+    state.preferences.plays_sound_of(kind) && is_more_urgent
 }
 
 fn is_news(state: &NotchState, request: &Request) -> bool {
@@ -972,6 +993,70 @@ mod tests {
 
         let answered = reduce(asked, Event::IntentReceived(resolve("tests", "allow")));
         assert_eq!(answered.cue, Some(needs_you));
+        assert_eq!(answered.approval_count, 1);
+    }
+
+    #[test]
+    fn approving_a_request_is_counted_and_leaves_the_cue_alone() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request_with_two_options("tests", "first")),
+            Event::RequestRaised(request_with_two_options("deploy", "first")),
+        ]);
+        let needs_you = Cue {
+            number: 1,
+            kind: ToastKind::NeedsYou,
+        };
+        assert_eq!(asked.cue, Some(needs_you));
+
+        let rejected = reduce(asked, Event::IntentReceived(resolve("tests", "reject")));
+        assert_eq!(rejected.requests.len(), 1);
+        assert_eq!(rejected.approval_count, 0);
+
+        let unknown = reduce(rejected, Event::IntentReceived(resolve("tests", "allow")));
+        assert_eq!(unknown.approval_count, 0);
+
+        let approved = reduce(unknown, Event::IntentReceived(resolve("deploy", "allow")));
+        assert!(approved.requests.is_empty());
+        assert_eq!(approved.approval_count, 1);
+        assert_eq!(approved.cue, Some(needs_you));
+
+        let done_at_once = reduce(approved, updated("first", SessionStatus::Completed));
+        assert_eq!(done_at_once.cue, Some(needs_you));
+    }
+
+    #[test]
+    fn allowing_always_is_an_approval_and_rejecting_always_is_not() {
+        let always = |identifier: &str, kind: PermissionOptionKind| PermissionOption {
+            identifier: PermissionOptionIdentifier(identifier.to_owned()),
+            name: identifier.to_owned(),
+            kind,
+        };
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(Request {
+                identifier: RequestIdentifier("tests".to_owned()),
+                session_identifier: SessionIdentifier("first".to_owned()),
+                kind: RequestKind::Permission(PermissionRequest {
+                    description: "run the tests".to_owned(),
+                    options: vec![
+                        always("always", PermissionOptionKind::AllowAlways),
+                        always("never", PermissionOptionKind::RejectAlways),
+                    ],
+                }),
+            }),
+        ]);
+
+        let rejected = reduce(
+            asked.clone(),
+            Event::IntentReceived(resolve("tests", "never")),
+        );
+        assert_eq!(rejected.approval_count, 0);
+
+        let approved = reduce(asked, Event::IntentReceived(resolve("tests", "always")));
+        assert_eq!(approved.approval_count, 1);
     }
 
     #[test]
@@ -1068,16 +1153,13 @@ mod tests {
             updated("second", SessionStatus::Completed),
         ]));
         assert_eq!(both_done.toasts.len(), 2);
-        assert_eq!(cue_of(&both_done), Some((1, ToastKind::Done)));
+        assert_eq!(both_done.cue, said(1, ToastKind::Done));
 
         let failed = reduce(both_done, updated("third", SessionStatus::Failed));
-        assert_eq!(cue_of(&failed), Some((2, ToastKind::Failed)));
+        assert_eq!(failed.cue, said(2, ToastKind::Failed));
 
         let done_after_the_failure = reduce(failed, updated("fourth", SessionStatus::Completed));
-        assert_eq!(
-            cue_of(&done_after_the_failure),
-            Some((2, ToastKind::Failed))
-        );
+        assert_eq!(done_after_the_failure.cue, said(2, ToastKind::Failed));
 
         let still_held = [
             Event::SignalReceived(Signal::CueElapsed(1)),
@@ -1085,7 +1167,7 @@ mod tests {
         ]
         .into_iter()
         .fold(done_after_the_failure.clone(), reduce);
-        assert_eq!(cue_of(&still_held), Some((2, ToastKind::Failed)));
+        assert_eq!(still_held.cue, said(2, ToastKind::Failed));
 
         let elapsed = [
             Event::SignalReceived(Signal::CueElapsed(2)),
@@ -1093,7 +1175,7 @@ mod tests {
         ]
         .into_iter()
         .fold(done_after_the_failure, reduce);
-        assert_eq!(cue_of(&elapsed), Some((3, ToastKind::Failed)));
+        assert_eq!(elapsed.cue, said(3, ToastKind::Failed));
     }
 
     #[test]
@@ -1107,7 +1189,7 @@ mod tests {
             Event::RequestRaised(request("tests", "first")),
             Event::RequestRaised(request("deploy", "second")),
         ]);
-        assert_eq!(cue_of(&asked_twice), Some((1, ToastKind::NeedsYou)));
+        assert_eq!(asked_twice.cue, said(1, ToastKind::NeedsYou));
 
         let asked_later = [
             Event::SignalReceived(Signal::CueElapsed(1)),
@@ -1115,7 +1197,7 @@ mod tests {
         ]
         .into_iter()
         .fold(asked_twice, reduce);
-        assert_eq!(cue_of(&asked_later), Some((2, ToastKind::NeedsYou)));
+        assert_eq!(asked_later.cue, said(2, ToastKind::NeedsYou));
     }
 
     #[test]
@@ -1129,10 +1211,7 @@ mod tests {
             updated("first", SessionStatus::Completed),
             updated("second", SessionStatus::Failed),
         ]));
-        assert_eq!(
-            cue_of(&silent_done_then_failure),
-            Some((2, ToastKind::Failed))
-        );
+        assert_eq!(silent_done_then_failure.cue, said(2, ToastKind::Failed));
 
         let failure_then_silent_request = apply(
             [Event::IntentReceived(Intent::ChangePreference(
@@ -1145,10 +1224,7 @@ mod tests {
                 Event::RequestRaised(request("tests", "second")),
             ]),
         );
-        assert_eq!(
-            cue_of(&failure_then_silent_request),
-            Some((1, ToastKind::Failed))
-        );
+        assert_eq!(failure_then_silent_request.cue, said(1, ToastKind::Failed));
 
         let silent_request_then_failure = apply(
             [Event::IntentReceived(Intent::ChangePreference(
@@ -1161,10 +1237,7 @@ mod tests {
                 updated("first", SessionStatus::Failed),
             ]),
         );
-        assert_eq!(
-            cue_of(&silent_request_then_failure),
-            Some((2, ToastKind::Failed))
-        );
+        assert_eq!(silent_request_then_failure.cue, said(2, ToastKind::Failed));
     }
 
     #[test]
@@ -1216,8 +1289,26 @@ mod tests {
         }
     }
 
-    fn cue_of(state: &NotchState) -> Option<(u64, ToastKind)> {
-        state.cue.map(|cue| (cue.number, cue.kind))
+    fn said(number: u64, kind: ToastKind) -> Option<Cue> {
+        Some(Cue { number, kind })
+    }
+
+    fn request_with_two_options(identifier: &str, session_identifier: &str) -> Request {
+        Request {
+            identifier: RequestIdentifier(identifier.to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            kind: RequestKind::Permission(PermissionRequest {
+                description: "run the tests".to_owned(),
+                options: vec![
+                    allow_option(),
+                    PermissionOption {
+                        identifier: PermissionOptionIdentifier("reject".to_owned()),
+                        name: "Reject".to_owned(),
+                        kind: PermissionOptionKind::RejectOnce,
+                    },
+                ],
+            }),
+        }
     }
 
     fn updated(session_identifier: &str, status: SessionStatus) -> Event {
