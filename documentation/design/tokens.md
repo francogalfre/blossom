@@ -154,6 +154,7 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Token | Value | Why it exists |
 |---|---|---|
 | Tile initials, panel header | 12 | The design gives a size only for the 20 point tile. The weight is the design's |
+| Tile border in a stack, side | outside the tile | The design gives its thickness, not its side. Outside, a tile in a stack still measures 20 and the border only shows over the tile before it |
 | Hairline and every border, thickness | 1 | The design gives borders a color, not a thickness. The tile border in a stack is the exception |
 | Code of a request, ligatures | off | No two characters the agent sent are merged into one, as [../product/notch.md](../product/notch.md) says |
 | Code block of a request, tallest | 160 | Past it the description scrolls inside its block, as [../product/notch.md](../product/notch.md) says |
