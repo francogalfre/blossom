@@ -73,7 +73,7 @@ fn found(scan: &Scan) -> String {
         count => format!("{count} marks"),
     };
     if scan.is_partial {
-        format!("{marks} in the first {files} read, where it stopped")
+        format!("{marks} in {files} read before it stopped at a limit")
     } else {
         format!("{marks} in {files}")
     }

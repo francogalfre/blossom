@@ -73,6 +73,38 @@ fn with_the_network_it_reads_each_page_once_and_says_all_is_well() {
 }
 
 #[test]
+fn maintenance_and_an_indicator_it_does_not_know_are_said_apart_from_incidents() {
+    let maintenance = r#"{"status":{"indicator":"maintenance","description":"Under Maintenance"}}"#;
+    let unknown = r#"{"status":{"indicator":"meteor","description":"Something new"}}"#;
+    let (_home, status, _network) = loaded(&[
+        (GITHUB, 200, maintenance),
+        (CLAUDE, 200, include_str!("../fixtures/claude.json")),
+        (OPENAI, 200, include_str!("../fixtures/openai.json")),
+    ]);
+    let (_other_home, other, _other_network) = loaded(&[
+        (GITHUB, 200, maintenance),
+        (CLAUDE, 200, unknown),
+        (OPENAI, 200, include_str!("../fixtures/openai.json")),
+    ]);
+
+    assert_eq!(
+        status.ask(Question::Indicator, &granted()),
+        Ok(Answer::Indicator(Some(said("1 in maintenance"))))
+    );
+    assert_eq!(
+        other.ask(Question::Indicator, &granted()),
+        Ok(Answer::Indicator(Some(said("1 unknown"))))
+    );
+    let Ok(Answer::Panel(panel)) = other.ask(Question::Panel, &granted()) else {
+        panic!("the panel was not answered");
+    };
+    assert_eq!(
+        values(&panel.blocks),
+        ["Maintenance", "Unknown state", "Operational"]
+    );
+}
+
+#[test]
 fn it_counts_the_services_with_an_incident_and_never_repeats_their_words() {
     let (_home, status, _network) = loaded(&[
         (GITHUB, 200, include_str!("../fixtures/incident.json")),

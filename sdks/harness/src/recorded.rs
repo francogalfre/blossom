@@ -30,6 +30,7 @@ impl Network for Recorded {
     fn get(
         &self,
         request: &NetworkRequest,
+        _is_local: bool,
         _time_limit: Duration,
     ) -> Result<NetworkResponse, Refusal> {
         self.asked

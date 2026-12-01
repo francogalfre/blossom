@@ -104,7 +104,10 @@ fn a_folder_that_is_not_a_repository_or_a_linked_worktree_is_said_as_such() {
 
     assert_eq!(value(&missing.path(), &granted()), "No repository");
     assert_eq!(value(&empty.path(), &granted()), "No repository");
-    assert_eq!(value(&worktree.path(), &granted()), "Linked worktree");
+    assert_eq!(
+        value(&worktree.path(), &granted()),
+        "Linked worktree or submodule"
+    );
 }
 
 #[test]
@@ -112,6 +115,12 @@ fn a_hostile_head_is_never_shown_as_it_is_and_never_leads_outside() {
     let reordering = Home::new("branch-reordering")
         .chosen()
         .with_head("ref: refs/heads/fix/\u{202e}txt.exe\u{7}\u{200b}\n".as_bytes());
+    let marked = Home::new("branch-marked")
+        .chosen()
+        .with_head("ref: refs/heads/\u{05b0}x-\u{2713}\u{093e}-a\u{0345}\u{0345}\u{0345}\u{0345}\u{0345}-\u{0e31}\n".as_bytes());
+    let foreign = Home::new("branch-foreign")
+        .chosen()
+        .with_head("ref: refs/heads/rama-añadida\n".as_bytes());
     let long = Home::new("branch-long")
         .chosen()
         .with_head(format!("ref: refs/heads/{}\n", "a".repeat(200)).as_bytes());
@@ -131,6 +140,8 @@ fn a_hostile_head_is_never_shown_as_it_is_and_never_leads_outside() {
     symlink(linked.secret(), linked.repository().join(".git/HEAD")).unwrap();
 
     assert_eq!(value(&reordering.path(), &granted()), "fix/ txt.exe");
+    assert_eq!(value(&marked.path(), &granted()), "x- -a -");
+    assert_eq!(value(&foreign.path(), &granted()), "rama-a adida");
     assert_eq!(value(&long.path(), &granted()), "a".repeat(32));
     for unreadable in [&binary, &garbage, &large] {
         assert_eq!(value(&unreadable.path(), &granted()), "Unreadable");

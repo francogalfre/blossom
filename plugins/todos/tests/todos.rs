@@ -60,7 +60,8 @@ impl Home {
             )
             .with("node_modules/library/index.js", b"// TODO in a dependency\n")
             .with("target/debug/built.rs", b"// TODO in a build\n")
-            .with(".git/HEAD", b"TODO in the metadata\n");
+            .with(".git/HEAD", b"TODO in the metadata\n")
+            .with(".env", b"# TODO rotate the key\n");
         let elsewhere = home.folder.path().join("elsewhere");
         symlink(elsewhere.join("secret.rs"), home.project().join("link.rs")).unwrap();
         symlink(&elsewhere, home.project().join("linked")).unwrap();
@@ -131,7 +132,7 @@ fn hostile_files_are_shown_plain_skipped_or_counted_as_a_partial_look() {
     let panel = panel(&home.path(), &granted());
     assert_eq!(
         panel.subtitle.as_deref(),
-        Some("1 mark in the first 2 files read, where it stopped")
+        Some("1 mark in 1 file read before it stopped at a limit")
     );
     assert_eq!(
         rows(&panel),
@@ -156,6 +157,13 @@ fn a_folder_too_wide_too_deep_or_too_heavy_is_looked_at_only_up_to_its_limits() 
         heavy = heavy.with(&format!("{index}.txt"), full_of_marks.as_bytes());
     }
 
+    let mut binary = Home::new("todos-binary").chosen();
+    let not_text = [0xff_u8; 256 * 1024];
+    for index in 0..40 {
+        binary = binary.with(&format!("{index}.bin"), &not_text);
+    }
+
+    assert_eq!(value(&binary.path(), &granted()), "0+");
     assert_eq!(value(&wide.path(), &granted()), "2000+");
     assert_eq!(value(&deep.path(), &granted()), "1+");
     assert_eq!(
