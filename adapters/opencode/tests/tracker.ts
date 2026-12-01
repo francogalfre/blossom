@@ -4,9 +4,9 @@ import {
   created,
   envelope,
   eventOf,
+  execution,
   permissionAsked,
   questionForm,
-  status,
   toolEnded,
   toolStarted,
 } from "./events.ts";
@@ -24,59 +24,51 @@ async function settled(): Promise<void> {
   await Bun.sleep(0);
 }
 
-test("a busy session starts, named and placed after its folder, and its idle status is done", async () => {
+test("a session starts with its execution, named and placed after its folder, and its success is done", async () => {
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
-  await tracker.observe(status("first", "idle"));
+  await tracker.observe(execution("first", "started"));
+  await tracker.observe(execution("first", "succeeded"));
 
   expect(host.calls).toEqual(["started first opencode", "completed first"]);
   expect(host.work).toEqual(["first titled blossom", "first in blossom"]);
 });
 
-test("a session it did not see created is described once, and a session nobody knows has no title", async () => {
+test("a session it did not see created is described, and one that cannot be described is left out", async () => {
   const { host, service, tracker } = scene();
   service.lineages.set("first", { parentIdentifier: undefined, directory: "/Users/someone/notch" });
 
-  await tracker.observe(status("first", "busy"));
-  await tracker.observe(status("first", "idle"));
-  await tracker.observe(status("unknown", "busy"));
+  await tracker.observe(execution("first", "started"));
+  await tracker.observe(execution("first", "succeeded"));
+  await tracker.observe(execution("unknown", "started"));
+  await tracker.observe(execution("unknown", "started"));
 
-  expect(service.described).toEqual(["first", "unknown"]);
-  expect(host.calls).toEqual([
-    "started first opencode",
-    "completed first",
-    "started unknown opencode",
-  ]);
+  expect(service.described).toEqual(["first", "unknown", "unknown"]);
+  expect(host.calls).toEqual(["started first opencode", "completed first"]);
   expect(host.work).toEqual(["first titled notch", "first in notch"]);
 });
 
-test("a failed turn fails and stays failed when the session goes idle", async () => {
+test("a failed execution fails and ends the steps that ran", async () => {
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   await tracker.observe(toolStarted("first", "call", "shell"));
-  await tracker.observe(
-    eventOf(envelope("session.execution.failed", { sessionID: "first", error: {} })),
-  );
-  await tracker.observe(status("first", "idle"));
+  await tracker.observe(execution("first", "failed"));
 
   expect(host.calls).toEqual(["started first opencode", "failed first"]);
   expect(host.work.at(-1)).toBe("first plans shell:failed");
 });
 
-test("an interrupted turn is done, and the next busy status starts a new turn", async () => {
+test("an interrupted execution is done, and the next one starts a new turn", async () => {
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   await tracker.observe(toolStarted("first", "call", "shell"));
-  await tracker.observe(
-    eventOf(envelope("session.execution.interrupted", { sessionID: "first", reason: "user" })),
-  );
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "interrupted"));
+  await tracker.observe(execution("first", "started"));
 
   expect(host.calls).toEqual(["started first opencode", "completed first", "working first"]);
   expect(host.work.at(-1)).toBe("first plans");
@@ -86,7 +78,7 @@ test("tools are steps by their identifier, and the newest running one is the act
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   await tracker.observe(toolStarted("first", "one", "read"));
   await tracker.observe(toolStarted("first", "two", "shell"));
   await tracker.observe(toolEnded("first", "two", false));
@@ -105,17 +97,17 @@ test("tools are steps by their identifier, and the newest running one is the act
   ]);
 });
 
-test("a subagent is never a session: its busy status counts in the session that started it", async () => {
+test("a subagent is never a session: its executions count in the session that started it", async () => {
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
   await tracker.observe(created("child", "first"));
   await tracker.observe(created("grandchild", "child"));
-  await tracker.observe(status("first", "busy"));
-  await tracker.observe(status("child", "busy"));
-  await tracker.observe(status("grandchild", "busy"));
+  await tracker.observe(execution("first", "started"));
+  await tracker.observe(execution("child", "started"));
+  await tracker.observe(execution("grandchild", "started"));
   await tracker.observe(toolStarted("child", "call", "shell"));
-  await tracker.observe(status("grandchild", "idle"));
+  await tracker.observe(execution("grandchild", "succeeded"));
   await tracker.observe(eventOf(envelope("session.deleted", { sessionID: "child" })));
 
   expect(host.calls).toEqual(["started first opencode"]);
@@ -152,6 +144,19 @@ test("a permission is asked in Blossom and its answer replied to opencode", asyn
   expect(service.replies).toEqual(["child per_1 once", "first per_2 reject"]);
 });
 
+test("a reply opencode refuses leaves the session needing you", async () => {
+  const { host, service, tracker } = scene();
+  service.isReplyAccepted = false;
+
+  await tracker.observe(created("first"));
+  await tracker.observe(permissionAsked("first", "per_1"));
+  host.permissions[0]?.answer({ outcome: "selected", optionId: "allow" });
+  await settled();
+
+  expect(service.replies).toEqual(["first per_1 once"]);
+  expect(host.calls.at(-1)).toBe("requires_action first");
+});
+
 test("a permission answered in opencode is withdrawn from Blossom and gets no reply", async () => {
   const { host, service, tracker } = scene();
 
@@ -176,7 +181,7 @@ test("a permission Blossom does not answer leaves the session needing you until 
   const { host, service, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   await tracker.observe(permissionAsked("first", "per_1"));
   host.permissions[0]?.answer({ outcome: "cancelled" });
   await settled();
@@ -190,13 +195,17 @@ test("a permission Blossom does not answer leaves the session needing you until 
   expect(host.calls.slice(2)).toEqual(["requires_action first", "working first"]);
 });
 
-test("a title that hides or reorders text is shown with its characters escaped", async () => {
+test("a title that hides or reorders text is escaped, and a very long one is cut", async () => {
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
   await tracker.observe(permissionAsked("first", "per_1", ["echo ‮evil\nrm -rf /"]));
+  await tracker.observe(permissionAsked("first", "per_2", [`echo ${"🌸".repeat(20_000)}`]));
 
-  expect(host.calls.at(-1)).toBe("requested first shell echo \\u202eevil\\nrm -rf /");
+  expect(host.calls[1]).toBe("requested first shell echo \\u202eevil\\nrm -rf /");
+  const longTitle = host.permissions[1]?.request.toolCall.title ?? "";
+  expect(longTitle.length).toBeLessThanOrEqual(16 * 1024);
+  expect(longTitle.endsWith("🌸…")).toBe(true);
 });
 
 test("a question of one choice is asked in Blossom and answered under its key", async () => {
@@ -222,9 +231,9 @@ test("another form makes the session need you until it is replied or cancelled",
   const { host, service, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   await tracker.observe(questionForm("first", "frm_1", [{ key: "q0", type: "boolean" }]));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   await tracker.observe(
     eventOf(envelope("form.replied", { id: "frm_1", sessionID: "first", answer: { q0: true } })),
   );
@@ -234,22 +243,27 @@ test("another form makes the session need you until it is replied or cancelled",
   expect(host.calls.slice(1)).toEqual(["requires_action first", "working first"]);
 });
 
-test("a form closed in a session the adapter does not know changes nothing", async () => {
-  const { host, tracker } = scene();
+test("a form of a session opencode does not describe, such as global, is left to opencode", async () => {
+  const { host, service, tracker } = scene();
 
-  await tracker.observe(eventOf(envelope("form.cancelled", { id: "frm_1", sessionID: "global" })));
+  await tracker.observe(questionForm("global", "frm_1"));
+  await tracker.observe(permissionAsked("global", "per_1"));
 
+  expect(service.described).toEqual(["global", "global"]);
   expect(host.calls).toEqual([]);
 });
 
-test("a deleted session closes and its requests are withdrawn", async () => {
+test("a deleted session closes and its requests are withdrawn, and so are those of a deleted subagent", async () => {
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(permissionAsked("first", "per_1"));
+  await tracker.observe(created("child", "first"));
+  await tracker.observe(permissionAsked("child", "per_1"));
+  await tracker.observe(eventOf(envelope("session.deleted", { sessionID: "child" })));
+  await tracker.observe(permissionAsked("first", "per_2"));
   await tracker.observe(eventOf(envelope("session.deleted", { sessionID: "first" })));
 
-  expect(host.permissions[0]?.withdrawal?.aborted).toBe(true);
+  expect(host.permissions.map((raised) => raised.withdrawal?.aborted)).toEqual([true, true]);
   expect(host.calls.at(-1)).toBe("closed first");
 });
 
@@ -259,7 +273,7 @@ test("forgetting everything closes every session and withdraws every request", a
   await tracker.observe(created("first"));
   await tracker.observe(created("second"));
   await tracker.observe(permissionAsked("first", "per_1"));
-  await tracker.observe(status("second", "busy"));
+  await tracker.observe(execution("second", "started"));
   tracker.forgetEverything();
 
   expect(host.permissions[0]?.withdrawal?.aborted).toBe(true);
@@ -270,7 +284,7 @@ test("past sixteen pending requests the session needs you instead, so the host n
   const { host, tracker } = scene();
 
   await tracker.observe(created("first"));
-  await tracker.observe(status("first", "busy"));
+  await tracker.observe(execution("first", "started"));
   for (let index = 0; index < 17; index += 1) {
     await tracker.observe(permissionAsked("first", `per_${index}`));
   }
@@ -284,7 +298,7 @@ test("past sixty-four sessions the one heard from least recently closes", async 
 
   for (let index = 0; index < 65; index += 1) {
     await tracker.observe(created(`session-${index}`));
-    await tracker.observe(status(`session-${index}`, "busy"));
+    await tracker.observe(execution(`session-${index}`, "started"));
   }
 
   expect(host.calls.filter((call) => call.startsWith("closed"))).toEqual(["closed session-0"]);

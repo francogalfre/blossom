@@ -5,6 +5,7 @@ export class RecordingService implements OpencodeService {
   readonly lineages = new Map<string, SessionLineage>();
   readonly described: string[] = [];
   readonly replies: string[] = [];
+  isReplyAccepted = true;
 
   describe(sessionIdentifier: string): Promise<SessionLineage | undefined> {
     this.described.push(sessionIdentifier);
@@ -15,17 +16,17 @@ export class RecordingService implements OpencodeService {
     sessionIdentifier: string,
     requestIdentifier: string,
     decision: "once" | "reject",
-  ): Promise<void> {
+  ): Promise<boolean> {
     this.replies.push(`${sessionIdentifier} ${requestIdentifier} ${decision}`);
-    return Promise.resolve();
+    return Promise.resolve(this.isReplyAccepted);
   }
 
   replyToForm(
     sessionIdentifier: string,
     formIdentifier: string,
     answer: Record<string, string>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     this.replies.push(`${sessionIdentifier} ${formIdentifier} ${JSON.stringify(answer)}`);
-    return Promise.resolve();
+    return Promise.resolve(this.isReplyAccepted);
   }
 }

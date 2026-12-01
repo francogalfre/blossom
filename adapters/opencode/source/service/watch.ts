@@ -23,14 +23,24 @@ export async function watchService(watching: Watching, stopped: AbortSignal): Pr
     if (endpoint !== undefined) {
       const client = new ServiceClient(endpoint);
       const tracker = watching.track(client);
-      try {
-        for await (const value of await client.subscribe(typesOfTheEventsRead, stopped)) {
-          const event = readServiceEvent(value);
-          if (event !== undefined) {
-            await tracker.observe(event).catch((error: unknown) => {
+      const observe = (value: unknown): Promise<void> => {
+        const event = readServiceEvent(value);
+        return event === undefined
+          ? Promise.resolve()
+          : tracker.observe(event).catch((error: unknown) => {
               report(`an event could not be handled. ${String(error)}`);
             });
-          }
+      };
+      try {
+        const events = await client.subscribe(typesOfTheEventsRead, stopped);
+        for (const sessionIdentifier of await client.activeSessions()) {
+          await observe({
+            type: "session.execution.started",
+            data: { sessionID: sessionIdentifier },
+          });
+        }
+        for await (const value of events) {
+          await observe(value);
         }
       } catch (error) {
         if (!stopped.aborted) {

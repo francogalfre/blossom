@@ -3,10 +3,17 @@ import type { QuestionOfAForm, ServiceEvent } from "./event.ts";
 
 const mostOptionsOfAQuestion = 4;
 const longestOptionValue = 128;
+const longestLabel = 1024;
+const longestQuestion = 4096;
+const longestToolName = 256;
+const longestDirectory = 4096;
+const identifierOfTheService = /^[0-9A-Za-z_-][0-9A-Za-z._-]{0,127}$/;
+const constraintsAnOptionMayNotMeet = ["format", "minLength", "maxLength", "pattern"];
 
 export const typesOfTheEventsRead = [
   "session.created",
-  "session.status",
+  "session.execution.started",
+  "session.execution.succeeded",
   "session.execution.failed",
   "session.execution.interrupted",
   "session.deleted",
@@ -30,16 +37,15 @@ export function readServiceEvent(value: unknown): ServiceEvent | undefined {
       return withSession(data, (sessionIdentifier) => ({
         kind: "created",
         sessionIdentifier,
-        parentIdentifier: textOrNothing(data.parentID),
-        directory: isRecord(data.location) ? textOrNothing(data.location.directory) : undefined,
+        parentIdentifier: identifierOrNothing(data.parentID),
+        directory: isRecord(data.location)
+          ? textOrNothing(data.location.directory, longestDirectory)
+          : undefined,
       }));
-    case "session.status":
-      return withSession(data, (sessionIdentifier) => {
-        const status = isRecord(data.status) ? data.status.type : undefined;
-        return status === "busy" || status === "idle" || status === "retry"
-          ? { kind: "status", sessionIdentifier, status }
-          : undefined;
-      });
+    case "session.execution.started":
+      return withSession(data, (sessionIdentifier) => ({ kind: "started", sessionIdentifier }));
+    case "session.execution.succeeded":
+      return withSession(data, (sessionIdentifier) => ({ kind: "succeeded", sessionIdentifier }));
     case "session.execution.failed":
       return withSession(data, (sessionIdentifier) => ({ kind: "failed", sessionIdentifier }));
     case "session.execution.interrupted":
@@ -47,52 +53,58 @@ export function readServiceEvent(value: unknown): ServiceEvent | undefined {
     case "session.deleted":
       return withSession(data, (sessionIdentifier) => ({ kind: "deleted", sessionIdentifier }));
     case "session.tool.input.started":
-      return withSession(data, (sessionIdentifier) =>
-        typeof data.id === "string" && typeof data.name === "string"
-          ? { kind: "toolStarted", sessionIdentifier, toolIdentifier: data.id, toolName: data.name }
-          : undefined,
-      );
+      return withSession(data, (sessionIdentifier) => {
+        const toolIdentifier = identifierOrNothing(data.id);
+        const toolName = textOrNothing(data.name, longestToolName);
+        return toolIdentifier === undefined || toolName === undefined
+          ? undefined
+          : { kind: "toolStarted", sessionIdentifier, toolIdentifier, toolName };
+      });
     case "session.tool.success":
     case "session.tool.failed":
-      return withSession(data, (sessionIdentifier) =>
-        typeof data.id === "string"
-          ? {
+      return withSession(data, (sessionIdentifier) => {
+        const toolIdentifier = identifierOrNothing(data.id);
+        return toolIdentifier === undefined
+          ? undefined
+          : {
               kind: "toolEnded",
               sessionIdentifier,
-              toolIdentifier: data.id,
+              toolIdentifier,
               hasSucceeded: value.type === "session.tool.success",
-            }
-          : undefined,
-      );
+            };
+      });
     case "permission.asked":
-      return withSession(data, (sessionIdentifier) =>
-        typeof data.id === "string" && typeof data.action === "string"
-          ? {
+      return withSession(data, (sessionIdentifier) => {
+        const requestIdentifier = identifierOrNothing(data.id);
+        return requestIdentifier === undefined || typeof data.action !== "string"
+          ? undefined
+          : {
               kind: "permissionAsked",
               sessionIdentifier,
-              requestIdentifier: data.id,
+              requestIdentifier,
               action: data.action,
               resources: Array.isArray(data.resources)
                 ? data.resources.filter((resource) => typeof resource === "string")
                 : [],
-            }
-          : undefined,
-      );
+            };
+      });
     case "permission.replied":
-      return withSession(data, (sessionIdentifier) =>
-        typeof data.requestID === "string"
-          ? { kind: "permissionReplied", sessionIdentifier, requestIdentifier: data.requestID }
-          : undefined,
-      );
+      return withSession(data, (sessionIdentifier) => {
+        const requestIdentifier = identifierOrNothing(data.requestID);
+        return requestIdentifier === undefined
+          ? undefined
+          : { kind: "permissionReplied", sessionIdentifier, requestIdentifier };
+      });
     case "form.created":
-      return formCreated(data.form);
+      return isRecord(data.form) ? formCreated(data.form) : undefined;
     case "form.replied":
     case "form.cancelled":
-      return withSession(data, (sessionIdentifier) =>
-        typeof data.id === "string"
-          ? { kind: "formClosed", sessionIdentifier, formIdentifier: data.id }
-          : undefined,
-      );
+      return withSession(data, (sessionIdentifier) => {
+        const formIdentifier = identifierOrNothing(data.id);
+        return formIdentifier === undefined
+          ? undefined
+          : { kind: "formClosed", sessionIdentifier, formIdentifier };
+      });
     default:
       return undefined;
   }
@@ -102,21 +114,17 @@ function withSession(
   data: Record<string, unknown>,
   read: (sessionIdentifier: string) => ServiceEvent | undefined,
 ): ServiceEvent | undefined {
-  return typeof data.sessionID === "string" && data.sessionID !== ""
-    ? read(data.sessionID)
-    : undefined;
+  const sessionIdentifier = identifierOrNothing(data.sessionID);
+  return sessionIdentifier === undefined ? undefined : read(sessionIdentifier);
 }
 
-function formCreated(form: unknown): ServiceEvent | undefined {
-  if (!isRecord(form) || typeof form.id !== "string" || typeof form.sessionID !== "string") {
-    return undefined;
-  }
-  return {
-    kind: "formCreated",
-    sessionIdentifier: form.sessionID,
-    formIdentifier: form.id,
-    question: questionOf(form),
-  };
+function formCreated(form: Record<string, unknown>): ServiceEvent | undefined {
+  return withSession(form, (sessionIdentifier) => {
+    const formIdentifier = identifierOrNothing(form.id);
+    return formIdentifier === undefined
+      ? undefined
+      : { kind: "formCreated", sessionIdentifier, formIdentifier, question: questionOf(form) };
+  });
 }
 
 function questionOf(form: Record<string, unknown>): QuestionOfAForm | undefined {
@@ -124,7 +132,13 @@ function questionOf(form: Record<string, unknown>): QuestionOfAForm | undefined 
     return undefined;
   }
   const [field] = form.fields;
-  if (!isRecord(field) || field.type !== "string" || typeof field.key !== "string") {
+  if (
+    !isRecord(field) ||
+    field.type !== "string" ||
+    typeof field.key !== "string" ||
+    field.key.length > longestOptionValue ||
+    constraintsAnOptionMayNotMeet.some((constraint) => field[constraint] !== undefined)
+  ) {
     return undefined;
   }
   const options = Array.isArray(field.options) ? field.options.map(optionOf) : [];
@@ -139,28 +153,28 @@ function questionOf(form: Record<string, unknown>): QuestionOfAForm | undefined 
     return undefined;
   }
   const text =
-    textOrNothing(field.description) ?? textOrNothing(field.title) ?? textOrNothing(form.title);
-  if (text === undefined) {
-    return undefined;
-  }
-  return {
-    key: field.key,
-    text,
-    options: kept,
-  };
+    textOrNothing(field.description, longestQuestion) ??
+    textOrNothing(field.title, longestQuestion) ??
+    textOrNothing(form.title, longestQuestion);
+  return text === undefined ? undefined : { key: field.key, text, options: kept };
 }
 
 function optionOf(option: unknown): { value: string; label: string } | undefined {
-  if (!isRecord(option) || typeof option.value !== "string" || typeof option.label !== "string") {
+  if (!isRecord(option) || typeof option.value !== "string") {
     return undefined;
   }
-  return option.value.length > 0 &&
-    option.value.length <= longestOptionValue &&
-    option.label.trim() !== ""
-    ? { value: option.value, label: option.label }
+  const label = textOrNothing(option.label, longestLabel);
+  return option.value.length > 0 && option.value.length <= longestOptionValue && label !== undefined
+    ? { value: option.value, label }
     : undefined;
 }
 
-function textOrNothing(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() !== "" ? value : undefined;
+function identifierOrNothing(value: unknown): string | undefined {
+  return typeof value === "string" && identifierOfTheService.test(value) ? value : undefined;
+}
+
+function textOrNothing(value: unknown, longest: number): string | undefined {
+  return typeof value === "string" && value.trim() !== "" && value.length <= longest
+    ? value
+    : undefined;
 }

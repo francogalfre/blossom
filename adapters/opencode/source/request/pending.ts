@@ -11,8 +11,12 @@ type Ending = "answered" | "withdrawn" | "left";
 
 interface PendingRequest {
   rootIdentifier: string;
+  sessionIdentifier: string;
   withdrawal: AbortController;
 }
+
+const longestTitle = 16 * 1024;
+const ellipsis = "…";
 
 const allowOnce: PermissionOption = { optionId: "allow", name: "Allow", kind: "allow_once" };
 const rejectOnce: PermissionOption = { optionId: "reject", name: "Reject", kind: "reject_once" };
@@ -37,12 +41,16 @@ export class PendingRequests {
     requestIdentifier: string,
     title: string,
   ): Promise<Ending> {
-    return this.#raise(`permission ${requestIdentifier}`, rootIdentifier, (withdrawal) =>
+    const request = { rootIdentifier, sessionIdentifier };
+    return this.#raise(`permission ${requestIdentifier}`, request, (withdrawal) =>
       this.#host
         .requestPermission(
           {
             sessionId: rootIdentifier,
-            toolCall: { toolCallId: requestIdentifier, title: withEveryCharacterVisible(title) },
+            toolCall: {
+              toolCallId: requestIdentifier,
+              title: shortened(withEveryCharacterVisible(title)),
+            },
             options: [allowOnce, rejectOnce],
           },
           withdrawal,
@@ -52,8 +60,11 @@ export class PendingRequests {
           if (decision === undefined) {
             return false;
           }
-          await this.#service.replyToPermission(sessionIdentifier, requestIdentifier, decision);
-          return true;
+          return await this.#service.replyToPermission(
+            sessionIdentifier,
+            requestIdentifier,
+            decision,
+          );
         }),
     );
   }
@@ -64,7 +75,8 @@ export class PendingRequests {
     formIdentifier: string,
     question: QuestionOfAForm,
   ): Promise<Ending> {
-    return this.#raise(`form ${formIdentifier}`, rootIdentifier, (withdrawal) =>
+    const request = { rootIdentifier, sessionIdentifier };
+    return this.#raise(`form ${formIdentifier}`, request, (withdrawal) =>
       this.#host
         .askQuestion(
           {
@@ -81,10 +93,9 @@ export class PendingRequests {
           if (outcome.outcome !== "selected") {
             return false;
           }
-          await this.#service.replyToForm(sessionIdentifier, formIdentifier, {
+          return await this.#service.replyToForm(sessionIdentifier, formIdentifier, {
             [question.key]: outcome.optionId,
           });
-          return true;
         }),
     );
   }
@@ -97,9 +108,12 @@ export class PendingRequests {
     this.#withdraw(`form ${formIdentifier}`);
   }
 
-  settleEverythingOf(rootIdentifier: string): void {
+  settleEverythingOf(sessionIdentifier: string): void {
     for (const [key, request] of this.#requests) {
-      if (request.rootIdentifier === rootIdentifier) {
+      if (
+        request.rootIdentifier === sessionIdentifier ||
+        request.sessionIdentifier === sessionIdentifier
+      ) {
         this.#withdraw(key);
       }
     }
@@ -107,11 +121,11 @@ export class PendingRequests {
 
   async #raise(
     key: string,
-    rootIdentifier: string,
+    owners: { rootIdentifier: string; sessionIdentifier: string },
     ask: (withdrawal: AbortSignal) => Promise<boolean>,
   ): Promise<Ending> {
     this.#withdraw(key);
-    const request: PendingRequest = { rootIdentifier, withdrawal: new AbortController() };
+    const request: PendingRequest = { ...owners, withdrawal: new AbortController() };
     this.#requests.set(key, request);
     const isAnswered = await ask(request.withdrawal.signal);
     if (this.#requests.get(key) === request) {
@@ -144,4 +158,14 @@ function decisionOf(outcome: PermissionOutcome): "once" | "reject" | undefined {
     default:
       return undefined;
   }
+}
+
+function shortened(title: string): string {
+  if (title.length <= longestTitle) {
+    return title;
+  }
+  const end = longestTitle - 1;
+  const lastKept = title.charCodeAt(end - 1);
+  const isHalfOfAPair = lastKept >= 0xd8_00 && lastKept <= 0xdb_ff;
+  return `${title.slice(0, isHalfOfAPair ? end - 1 : end)}${ellipsis}`;
 }

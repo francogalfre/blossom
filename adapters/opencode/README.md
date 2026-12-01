@@ -7,7 +7,7 @@ You need:
 
 - A built Blossom, from a clone of this repository.
 - [Bun](https://bun.sh), which runs the adapter.
-- OpenCode 2, which runs the background service. Read from the source of `v2.4.3` and never run here. OpenCode 1 has no such service unless it is started with `--port`, and the adapter does not connect to it.
+- OpenCode 2, which runs the background service. Read from the source of `v2.4.3`, and not yet run against a real OpenCode. OpenCode 1 has no such service unless it is started with `--port`, and the adapter does not connect to it.
 
 How it is built, what was read and what is not verified is in [../../documentation/roadmap/opencode.md](../../documentation/roadmap/opencode.md).
 
@@ -53,11 +53,13 @@ Turn the adapter off or remove it in the Agents pane of settings. There is nothi
 - **Questions of one choice are answered from Blossom.** When OpenCode asks one question with one to four options to pick one from, Blossom asks it, and your pick is OpenCode's answer. Several questions, a choice of several options, more than four options and any other form stay in OpenCode, and the session needs you until you answer there. A custom answer can only be typed in OpenCode.
 - **Subagents are part of their session.** A subagent of OpenCode is a session of its own whose parent is the session that started it. The adapter never shows it as a session: it counts the subagents that work in the session you started, and raises their requests in it.
 - **The title is the folder.** OpenCode titles a session from your first prompt; Blossom shows the name of the folder instead, as for Claude Code, so nothing you typed is drawn in the notch.
-- **A session shows up when it works.** A session that was already working when Blossom started shows from its next event.
+- **A session shows up when it works.** A session that was already working when the adapter connected shows at once, from the list of active sessions of the service.
+- **A reply OpenCode refuses leaves the session needing you.** If the service refuses or does not answer the reply to a permission or a question, the session turns amber and you answer in OpenCode.
+- **A service that goes silent is left.** The service sends a heartbeat every fifteen seconds; after forty-five seconds without a byte the adapter connects again.
 - **Sessions leave when the service stops.** When the stream of the service ends, because OpenCode stopped its service or restarted it, every session leaves the notch and pending requests are withdrawn: the events in between are lost. They come back with their next event. A session you delete in OpenCode leaves at once; a session you only stop using stays, done, until you dismiss it.
-- **The service is reached on the loopback only.** The adapter reads `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json`, which OpenCode writes with the mode `0600`. It reads the file only when it is a regular file of yours, not a link, and 64 KiB at most, and connects only to an `http:` address on `127.0.0.1`, `localhost` or `[::1]` with nothing but a port after the host. It never follows a redirect. So the password of the service, which the file holds, is sent nowhere else. If you configured the service to listen on another host, the adapter does not connect.
+- **The service is reached on the loopback only.** The adapter reads `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json`, which OpenCode writes with the mode `0600`. It reads the file only when it is a regular file of yours that nobody else can read or write, not a link or a pipe, of 64 KiB at most. It connects only to an `http:` address on `127.0.0.1`, `localhost` or `[::1]` with nothing but a port after the host, only while the process the file names exists and is yours, and it never follows a redirect. So a file left behind by a service that crashed is not used, and the password it holds is not sent to whatever took the port since. A program of yours that took both the port and the identifier of the process would still get it. If you configured the service to listen on another host, the adapter does not connect.
 - **The adapter holds the password of the service.** That password lets a client do anything OpenCode can: prompt a session, run a command. The adapter subscribes to events, reads a session, and replies to permissions and forms, and nothing else; it never writes the password anywhere, and never logs it. Any program running as you can read the same file.
-- **Nothing is stored and nothing leaves the Mac.** The adapter keeps in memory which session is the parent of which, the folder of each, the identifiers of pending requests and the names of running tools. It reads no prompt, no answer of the model and no output of a tool, and it writes nothing to disk.
+- **Nothing is stored and nothing leaves the Mac.** The adapter keeps in memory which session is the parent of which, the folder of each, the identifiers of pending requests and the names of running tools. The output of a tool and the metadata of a permission arrive inside the events it subscribes to and are dropped unread; it reads no prompt and no answer of the model, and it writes nothing to disk.
 - **Sixty-four sessions and sixteen requests at most.** Blossom stops an adapter that lists more than 128 sessions or holds more than 32 requests. So when a sixty-fifth session works, the adapter closes the one it heard from least recently, and past sixteen pending requests a new one makes its session need you, and you answer in OpenCode.
 - **A Blossom that is not running costs OpenCode nothing.** The adapter is a client; OpenCode does not wait for it. With no service running, the adapter looks for the file every two seconds.
 
@@ -68,7 +70,7 @@ The adapter was tested against a server that speaks what the source of OpenCode 
 Prepare once: run Blossom with the adapter, then, in another terminal, `cd "$(mktemp -d)"` and `opencode`.
 
 1. **The registration.** `ls -l "${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json"`. *Is it there, of mode `-rw-------`, while OpenCode runs?*
-2. **A turn.** Ask `hi`. *Does the tile appear, named after the folder, with no badge, and turn green when the answer ends?*
+2. **A turn.** Ask `hi`. *Does the tile appear, named after the folder, with no badge, and turn green when the answer ends?* That is `session.execution.started` and `session.execution.succeeded`.
 3. **A tool.** Ask `list the files of this folder`. *Does live show the tool, and detail list it as a step?*
 4. **A permission answered in Blossom.** Ask `run the shell command touch probe.txt` with a configuration that asks before running commands. *Does the request panel show `shell touch probe.txt`?* Allow it in Blossom. *Does OpenCode withdraw its own prompt and run the command?*
 5. **A permission answered in OpenCode.** Ask again and answer in OpenCode. *Does the panel leave the notch?*

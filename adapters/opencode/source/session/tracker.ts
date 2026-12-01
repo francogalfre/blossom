@@ -25,6 +25,7 @@ const mostSessionsKept = 64;
 const mostRequestsPending = 16;
 const deepestLineage = 8;
 const mostLineagesKept = 4096;
+const longestDirectory = 4096;
 
 export class SessionTracker {
   readonly #host: Host;
@@ -64,6 +65,9 @@ export class SessionTracker {
         break;
     }
     const rootIdentifier = await this.#rootOf(event.sessionIdentifier);
+    if (rootIdentifier === undefined) {
+      return;
+    }
     if (rootIdentifier === event.sessionIdentifier) {
       this.#observeOwn(event, rootIdentifier);
     } else {
@@ -80,14 +84,11 @@ export class SessionTracker {
 
   #observeOwn(event: ServiceEvent, sessionIdentifier: string): void {
     switch (event.kind) {
-      case "status":
-        if (event.status === "idle") {
-          this.#change(sessionIdentifier, (session) =>
-            session.status === "working" ? finished(session, "completed") : session,
-          );
-        } else {
-          this.#change(sessionIdentifier, (session) => working(session), true);
-        }
+      case "started":
+        this.#change(sessionIdentifier, (session) => working(session), true);
+        return;
+      case "succeeded":
+        this.#change(sessionIdentifier, (session) => finished(session, "completed"));
         return;
       case "failed":
         this.#change(sessionIdentifier, (session) => finished(session, "failed"));
@@ -114,10 +115,11 @@ export class SessionTracker {
 
   #observeSubagent(event: ServiceEvent, rootIdentifier: string): void {
     switch (event.kind) {
-      case "status":
+      case "started":
+      case "succeeded":
       case "failed":
       case "interrupted": {
-        const isRunning = event.kind === "status" && event.status !== "idle";
+        const isRunning = event.kind === "started";
         this.#change(rootIdentifier, (session) => ({
           ...session,
           runningSubagents: withMember(
@@ -253,10 +255,13 @@ export class SessionTracker {
     return session;
   }
 
-  async #rootOf(sessionIdentifier: string): Promise<string> {
+  async #rootOf(sessionIdentifier: string): Promise<string | undefined> {
     let identifier = sessionIdentifier;
     for (let depth = 0; depth < deepestLineage; depth += 1) {
       const lineage = await this.#lineageOf(identifier);
+      if (lineage === undefined) {
+        return undefined;
+      }
       if (lineage.parentIdentifier === undefined || lineage.parentIdentifier === identifier) {
         return identifier;
       }
@@ -265,16 +270,15 @@ export class SessionTracker {
     return identifier;
   }
 
-  async #lineageOf(sessionIdentifier: string): Promise<SessionLineage> {
+  async #lineageOf(sessionIdentifier: string): Promise<SessionLineage | undefined> {
     const known = this.#lineages.get(sessionIdentifier);
-    if (known !== undefined) {
-      return known;
+    if (known !== undefined || this.#sessions.has(sessionIdentifier)) {
+      return known ?? { parentIdentifier: undefined, directory: undefined };
     }
-    const described = (await this.#service.describe(sessionIdentifier)) ?? {
-      parentIdentifier: undefined,
-      directory: undefined,
-    };
-    this.#remember(sessionIdentifier, described);
+    const described = await this.#service.describe(sessionIdentifier);
+    if (described !== undefined) {
+      this.#remember(sessionIdentifier, described);
+    }
     return described;
   }
 
@@ -285,12 +289,19 @@ export class SessionTracker {
         this.#lineages.delete(oldest);
       }
     }
-    this.#lineages.set(sessionIdentifier, lineage);
+    this.#lineages.set(sessionIdentifier, {
+      parentIdentifier: lineage.parentIdentifier,
+      directory:
+        lineage.directory !== undefined && lineage.directory.length <= longestDirectory
+          ? lineage.directory
+          : undefined,
+    });
   }
 
   #forget(sessionIdentifier: string): void {
     const parentIdentifier = this.#lineages.get(sessionIdentifier)?.parentIdentifier;
     this.#lineages.delete(sessionIdentifier);
+    this.#requests.settleEverythingOf(sessionIdentifier);
     if (this.#sessions.has(sessionIdentifier)) {
       this.#close(sessionIdentifier);
       return;

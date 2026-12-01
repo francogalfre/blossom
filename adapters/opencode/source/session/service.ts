@@ -6,10 +6,10 @@ export interface OpencodeService {
     sessionIdentifier: string,
     requestIdentifier: string,
     decision: "once" | "reject",
-  ): Promise<void>;
+  ): Promise<boolean>;
   replyToForm(
     sessionIdentifier: string,
     formIdentifier: string,
     answer: Record<string, string>,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }

@@ -10,11 +10,11 @@ It takes "bring your own agent" beyond Claude Code, Codex and Gemini CLI. Its de
 
 OpenCode is open source under the MIT license, at [github.com/anomalyco/opencode](https://github.com/anomalyco/opencode); `github.com/sst/opencode` redirects there. Two release lines were current on 1 December 2026: 2.x, whose latest release is `v2.4.3` of 29 November, and 1.x, whose latest is `v1.19.6` of 17 November ([releases](https://github.com/anomalyco/opencode/releases)). The documentation at [opencode.ai/docs](https://opencode.ai/docs) describes 2.x.
 
-OpenCode was not run: running it needs home and state folders of its own, so that nothing is written to the user's, and a provider to answer. No account was used, and nothing was installed.
+OpenCode was not run for this research: running it needs home and state folders of its own, so that nothing is written to the user's, and a provider to answer.
 
 Every statement below comes from reading:
 
-- the source at the tag `v2.4.3`, cloned into a scratch folder. A statement marked *source* names the file from the root of the repository, and links it where it helps;
+- the source at the tag `v2.4.3`. A statement marked *source* names the file from the root of the repository, and links it where it helps;
 - the source at the tag `v1.3.13`, for what differs in 1.x, marked *source 1.3.13*;
 - the documentation, marked *documented* with the page.
 
@@ -48,22 +48,26 @@ OpenCode speaks ACP as an agent, `opencode acp`, for an editor that starts it. T
 
 - `GET /api/event` is a stream of server-sent events, each a `data:` line of JSON, across every folder the service serves, with an optional `types` filter; "a slow consumer overflows and fails the stream, and events during disconnection are missed" (*source*: `packages/protocol/src/groups/event.ts`; `packages/client/src/promise/generated/client.ts`, `sse`, which refuses an event above 16 MiB). The first event is `server.connected`.
 - Every event is `{ id, created, type, data, location? }`, and `location` names the folder (*source*: `packages/schema/src/event.ts`, `ephemeral` and `durable`; `packages/schema/src/location.ts`).
-- The events the adapter reads (*source*: `packages/schema/src/session-event.ts`, `session-status-event.ts`, `permission.ts`, `form.ts`):
+- The events the adapter reads (*source*: `packages/schema/src/session-event.ts`, `permission.ts`, `form.ts`):
 
 | Event | Data | The adapter reports |
 |---|---|---|
 | `session.created` | `sessionID`, `parentID` for a subagent, `location.directory`, `title` | Nothing; it remembers the parent and the folder |
-| `session.status` | `sessionID`, `status.type`: `busy`, `idle` or `retry` | `busy` and `retry`: working, and the session started if it was unknown; `idle`: done, unless the turn failed |
-| `session.execution.failed` | `sessionID`, `error` | Failed |
+| `session.execution.started` | `sessionID` | Working, and the session started if it was unknown |
+| `session.execution.succeeded` | `sessionID` | Done |
+| `session.execution.failed` | `sessionID`, `error` | Failed; the error is not read |
 | `session.execution.interrupted` | `sessionID`, `reason`: `user`, `shutdown`, `superseded`, `inactivity` | Done: it is the user's turn |
 | `session.tool.input.started` | `sessionID`, `id`, `name` | The tool in use, and a step |
-| `session.tool.success`, `session.tool.failed` | `sessionID`, `id`, and what the tool returned | The step completed or failed. What it returned is not read |
+| `session.tool.success`, `session.tool.failed` | `sessionID`, `id`, and what the tool returned | The step completed or failed. What it returned reaches the adapter with the event and is dropped unread |
 | `session.deleted` | `sessionID` | The session closed |
 | `permission.asked` | `id`, `sessionID`, `action` such as `shell`, `edit` or `webfetch`, `resources`, the commands or paths it is about | A permission request, Allow or Reject |
 | `permission.replied` | `sessionID`, `requestID`, `reply` | The request withdrawn: it was answered elsewhere |
 | `form.created` | `form`: `id`, `sessionID`, `title`, `fields` | A question when it is one question of one choice; otherwise the session needs you |
 | `form.replied`, `form.cancelled` | `id`, `sessionID` | The question withdrawn |
 
+- A turn is an execution: `session.execution.started`, then exactly one of `session.execution.succeeded`, `failed` or `interrupted` (*source*: `packages/core/src/session/execution.ts`, the publication of `Started` and `publishTerminal`). OpenCode's own client follows a session the same way (*source*: `packages/client/src/solid/data.ts`). The schema also defines `session.status` and `session.idle`, which nothing in 2.4.3 publishes (*source*: a search of `packages` for them finds only their definition and the fixtures of tests); the adapter does not subscribe to them, since the `types` filter refuses a type the manifest no longer lists (*source*: `packages/protocol/src/groups/event.ts`, `query`).
+- The stream sends a comment, `: heartbeat`, every fifteen seconds (*source*: `packages/server/src/handlers/event.ts`).
+- `GET /api/session/active` lists the sessions whose agent runs now (*source*: `packages/protocol/src/groups/session.ts`, `session.active`); OpenCode's own client reads it when it connects.
 - `GET /api/session/:sessionID` answers the session with its `parentID` and `location` (*source*: `packages/protocol/src/groups/session.ts`, `session.get`; `packages/schema/src/session.ts`, `Info`). The adapter asks it once for a session it did not see created.
 
 ### Subagents
@@ -80,14 +84,15 @@ A subagent is a session of its own whose `parentID` is the session that started 
 
 - The question tool of OpenCode asks through a form: one field per question, keyed `q0`, `q1`, ..., of type `string` with its options for a single choice and `multiselect` for several; every field allows a custom answer (*source*: `packages/core/src/tool/plugin/question.ts`, `toField`). The answer is `{ answer: { q0: "<label>" } }` (*source*: `packages/schema/src/form.ts`, `Reply`).
 - Blossom asks one question of one to four options: a form of exactly one field of type `string` with one to four options becomes `elicitation/create`, the description of the field as the question, else its title, else the title of the form. Any other form, several questions, a multiple choice, no option, more than four, another type, makes the session need you, and the user answers in OpenCode.
-- An MCP server's request for input is a form too, owned by the session `global` when it has none (*source*: `form.ts`, the comment on `sessionID`). A form of a session the adapter does not know is left to OpenCode.
+- An MCP server's request for input is a form too, owned by the session `global` when it has none (*source*: `form.ts`, the comment on `sessionID`). The service describes no such session, so the adapter leaves its forms, and any request of a session the service cannot describe, to OpenCode.
+- A field with a `format`, a `pattern` or a length is not asked in Blossom: an option could fail it, and the reply would be refused.
 
 ## Shape of the adapter
 
-1. The adapter is a process Blossom launches. It reads the registration file every two seconds until it finds a service, and again whenever the stream ends.
-2. It connects only to `http:` on `127.0.0.1`, `localhost` or `[::1]`, with no user or password in the address, and never follows a redirect, so the password of the service goes nowhere else. A registration file that is a symbolic link, belongs to another user or is larger than 64 KiB is not read.
-3. It subscribes to the events above with the `types` filter, so the service sends nothing else, and reads them one at a time, in order. An event larger than 16 MiB ends the stream, as it does for the client of OpenCode, and the adapter connects again.
-4. It sends Blossom only what the table says. The title of a session is the name of its folder, as for Claude Code, not the title OpenCode generates from the first prompt. The content of a tool, its input and its output, is never read. The title of a permission request is its action and its resources, which are what the user approves.
+1. The adapter is a process Blossom launches. It reads the registration file every two seconds until it finds a service, and again whenever the stream ends. It reads the file without following a link and without waiting on a pipe, and only when it is a regular file of the user that no one else can read or write, of 64 KiB at most.
+2. It connects only to `http:` on `127.0.0.1`, `localhost` or `[::1]`, with nothing but a port after the host, only while the process the file names exists and is the user's, and never follows a redirect. A file left by a service that crashed names a process that is gone, so the password is not sent to whatever took its port since, another user's process included. A process of the same user that takes the port and the identifier is not told apart.
+3. It subscribes to the events above with the `types` filter, so the service sends nothing else, then starts the sessions `GET /api/session/active` lists, then reads the events one at a time, in order. Five seconds without an answer to the subscription, forty-five seconds without a byte on the stream, or an event larger than 16 MiB of text end the stream, and the adapter connects again.
+4. It sends Blossom only what the table says. The title of a session is the name of its folder, as for Claude Code, not the title OpenCode generates from the first prompt. The input and output of a tool, and the metadata of a permission, reach the adapter inside their events and are dropped unread. The title of a permission request is its action and its resources, which are what the user approves, cut to 16 KiB. A reply that the service refuses or does not answer makes the session need you.
 5. When the stream ends, every session closes and every pending request is withdrawn: the service stopped or restarted, and the events in between are lost. Sessions come back with their next event.
 6. Nothing is written to disk and nothing leaves the machine: the service is on the loopback interface.
 
@@ -113,5 +118,5 @@ Each of these needs OpenCode 2.x running with a provider. The checks are under "
 
 1. That a terminal session of 2.4.3 registers the service where the source says, and that the stream carries the events of every client.
 2. That a permission answered in Blossom withdraws the prompt of the terminal, and one answered in the terminal reaches the adapter as `permission.replied`.
-3. The order of `session.execution.failed` and `session.status` `idle` at the end of a failed turn.
+3. That a failed turn ends with `session.execution.failed` and nothing after it.
 4. What `resources` hold for the commands of a pipeline.

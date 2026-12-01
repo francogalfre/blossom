@@ -31,16 +31,17 @@ export function created(sessionIdentifier: string, parentIdentifier?: string): S
   );
 }
 
-export function status(sessionIdentifier: string, type: "busy" | "idle" | "retry"): ServiceEvent {
-  return eventOf(
-    envelope("session.status", {
-      sessionID: sessionIdentifier,
-      status:
-        type === "retry"
-          ? { type, attempt: 1, message: "the provider is busy", next: 1000 }
-          : { type },
-    }),
-  );
+export function execution(
+  sessionIdentifier: string,
+  stage: "started" | "succeeded" | "failed" | "interrupted",
+): ServiceEvent {
+  const data =
+    stage === "failed"
+      ? { sessionID: sessionIdentifier, error: { type: "unknown", message: "it broke" } }
+      : stage === "interrupted"
+        ? { sessionID: sessionIdentifier, reason: "user" }
+        : { sessionID: sessionIdentifier };
+  return eventOf(envelope(`session.execution.${stage}`, data));
 }
 
 export function toolStarted(

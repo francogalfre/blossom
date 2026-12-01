@@ -24,9 +24,14 @@ test("each event the adapter reads gives its kind and the identifiers it needs",
     parentIdentifier: "parent",
     directory: "/Users/someone/blossom",
   });
-  expect(
-    read("session.status", { sessionID: "first", status: { type: "retry", attempt: 1 } }),
-  ).toEqual({ kind: "status", sessionIdentifier: "first", status: "retry" });
+  expect(read("session.execution.started", { sessionID: "first" })).toEqual({
+    kind: "started",
+    sessionIdentifier: "first",
+  });
+  expect(read("session.execution.succeeded", { sessionID: "first" })).toEqual({
+    kind: "succeeded",
+    sessionIdentifier: "first",
+  });
   expect(read("session.execution.failed", { sessionID: "first", error: {} })).toEqual({
     kind: "failed",
     sessionIdentifier: "first",
@@ -136,6 +141,9 @@ test("any other form is left to opencode", () => {
     [field({ options: [option("a"), { value: "x".repeat(129), label: "b" }] })],
     [field({ options: [option("a"), { value: 3, label: "b" }] })],
     [field({ description: " ", title: undefined })],
+    [field({ pattern: "^[0-9]+$" })],
+    [field({ minLength: 3 })],
+    [field({ key: "k".repeat(129) })],
     [],
   ];
 
@@ -161,6 +169,16 @@ test("what is not an event the adapter reads is nothing", () => {
     envelope("permission.asked", { id: "per_1", sessionID: "first" }),
     envelope("form.created", { form: { id: "frm_1" } }),
     envelope("server.connected", {}),
+    envelope("session.status", { sessionID: "first", status: { type: "busy" } }),
+    envelope("session.execution.started", { sessionID: ".." }),
+    envelope("session.execution.started", { sessionID: "a/b" }),
+    envelope("session.execution.started", { sessionID: "x".repeat(129) }),
+    envelope("session.tool.input.started", {
+      sessionID: "first",
+      id: "call",
+      name: "x".repeat(257),
+    }),
+    envelope("permission.asked", { id: "../per", sessionID: "first", action: "shell" }),
   ];
 
   for (const value of values) {

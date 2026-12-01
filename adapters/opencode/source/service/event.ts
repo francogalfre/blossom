@@ -11,7 +11,8 @@ export type ServiceEvent =
       parentIdentifier: string | undefined;
       directory: string | undefined;
     }
-  | { kind: "status"; sessionIdentifier: string; status: "busy" | "idle" | "retry" }
+  | { kind: "started"; sessionIdentifier: string }
+  | { kind: "succeeded"; sessionIdentifier: string }
   | { kind: "failed"; sessionIdentifier: string }
   | { kind: "interrupted"; sessionIdentifier: string }
   | { kind: "deleted"; sessionIdentifier: string }

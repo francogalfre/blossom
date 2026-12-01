@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { readRegistration, registrationPathOf } from "../source/service/registration.ts";
@@ -22,7 +22,7 @@ function registration(changes: object): string {
   return registered(
     JSON.stringify({
       url: "http://127.0.0.1:4096",
-      pid: 4821,
+      pid: process.pid,
       version: "2.4.3",
       password: "secret",
       ...changes,
@@ -93,4 +93,22 @@ test("a file that is missing, not json, too large, a link or of the wrong shape 
   for (const path of paths) {
     expect(readRegistration(path)).toBeUndefined();
   }
+});
+
+test("a registration whose process is gone, or is not a process of the user, is refused", () => {
+  const exited = Bun.spawnSync(["/usr/bin/true"]).pid;
+
+  for (const pid of [exited, 1, 0, -4, 4.5, "4821", undefined]) {
+    expect(readRegistration(registration({ pid }))).toBeUndefined();
+  }
+});
+
+test("a file others can read or write, or a named pipe, is no registration and does not block", () => {
+  const shared = registration({});
+  chmodSync(shared, 0o644);
+  const pipe = join(root, "pipe.json");
+  Bun.spawnSync(["/usr/bin/mkfifo", pipe]);
+
+  expect(readRegistration(shared)).toBeUndefined();
+  expect(readRegistration(pipe)).toBeUndefined();
 });

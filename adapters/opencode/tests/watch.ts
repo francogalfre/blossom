@@ -28,7 +28,7 @@ afterAll(() => {
   rmSync(root, { recursive: true });
 });
 
-function fakeService(): FakeService {
+function fakeService(active: Record<string, object> = {}): FakeService {
   const encoder = new TextEncoder();
   const streams: ReadableStreamDefaultController<Uint8Array>[] = [];
   const requests: string[] = [];
@@ -52,6 +52,10 @@ function fakeService(): FakeService {
           }),
           { headers: { "content-type": "text/event-stream" } },
         );
+      }
+      if (url.pathname === "/api/session/active") {
+        requests.push("listed the active sessions");
+        return Response.json({ data: active });
       }
       if (request.method === "GET" && url.pathname.startsWith("/api/session/")) {
         requests.push(`described ${url.pathname}`);
@@ -88,7 +92,7 @@ function registrationFor(port: number, secret = password): string {
   const path = join(root, `service-${port}-${secret.length}.json`);
   writeFileSync(
     path,
-    JSON.stringify({ url: `http://127.0.0.1:${port}`, pid: 1, password: secret }),
+    JSON.stringify({ url: `http://127.0.0.1:${port}`, pid: process.pid, password: secret }),
     {
       mode: 0o600,
     },
@@ -127,9 +131,9 @@ test("events of the service reach Blossom, and an answer reaches the service", a
   const service = fakeService();
   cleanups.push(service.stop);
   const { host } = watching(registrationFor(service.port));
-  await until(() => service.requests.includes("subscribed 13"));
+  await until(() => service.requests.includes("subscribed 14"));
 
-  service.send(envelope("session.status", { sessionID: "first", status: { type: "busy" } }));
+  service.send(envelope("session.execution.started", { sessionID: "first" }));
   service.send(
     envelope("permission.asked", {
       id: "per_1",
@@ -145,7 +149,8 @@ test("events of the service reach Blossom, and an answer reaches the service", a
   expect(host.calls).toEqual(["started first opencode", "requested first edit a.ts"]);
   expect(host.work).toEqual(["first titled notch", "first in notch"]);
   expect(service.requests).toEqual([
-    "subscribed 13",
+    "subscribed 14",
+    "listed the active sessions",
     "described /api/session/first",
     'POST /api/session/first/permission/per_1/reply {"decision":"once"}',
   ]);
@@ -155,12 +160,12 @@ test("broken, unknown and split events change nothing and the stream goes on", a
   const service = fakeService();
   cleanups.push(service.stop);
   const { host } = watching(registrationFor(service.port));
-  await until(() => service.requests.includes("subscribed 13"));
+  await until(() => service.requests.includes("subscribed 14"));
 
   service.send("data: {not json\n\n");
   service.send(envelope("session.text.delta", { sessionID: "first", delta: "secret" }));
-  service.send('data: {"type":"session.status",');
-  service.send('"data":{"sessionID":"first","status":{"type":"busy"}}}\n\n');
+  service.send('data: {"type":"session.execution.started",');
+  service.send('"data":{"sessionID":"first"}}\n\n');
   await until(() => host.calls.length === 1);
 
   expect(host.calls).toEqual(["started first opencode"]);
@@ -170,14 +175,14 @@ test("when the stream ends every session closes, and the adapter connects again"
   const service = fakeService();
   cleanups.push(service.stop);
   const { host } = watching(registrationFor(service.port));
-  await until(() => service.requests.includes("subscribed 13"));
+  await until(() => service.requests.includes("subscribed 14"));
 
-  service.send(envelope("session.status", { sessionID: "first", status: { type: "busy" } }));
+  service.send(envelope("session.execution.started", { sessionID: "first" }));
   await until(() => host.calls.length === 1);
   service.end();
   await until(() => host.calls.includes("closed first"));
-  await until(() => service.requests.filter((request) => request === "subscribed 13").length === 2);
-  service.send(envelope("session.status", { sessionID: "first", status: { type: "busy" } }));
+  await until(() => service.requests.filter((request) => request === "subscribed 14").length === 2);
+  service.send(envelope("session.execution.started", { sessionID: "first" }));
   await until(() => host.calls.length === 3);
 
   expect(host.calls).toEqual(["started first opencode", "closed first", "started first opencode"]);
@@ -209,4 +214,29 @@ test("with no registration, or one whose service is gone, nothing happens and no
   expect(missing.problems).toEqual([]);
   expect(stale.host.calls).toEqual([]);
   expect(stale.problems).toHaveLength(1);
+});
+
+test("sessions that already work when the adapter connects show at once", async () => {
+  const service = fakeService({ first: { status: "running" }, "../evil": {} });
+  cleanups.push(service.stop);
+  const { host } = watching(registrationFor(service.port));
+
+  await until(() => host.calls.length === 1);
+
+  expect(host.calls).toEqual(["started first opencode"]);
+});
+
+test("a service that never answers is given up on and tried again", async () => {
+  const listener = Bun.listen({
+    hostname: "127.0.0.1",
+    port: 0,
+    socket: { data() {} },
+  });
+  cleanups.push(() => listener.stop(true));
+  const { host, problems } = watching(registrationFor(listener.port));
+
+  await until(() => problems.length === 1);
+
+  expect(host.calls).toEqual([]);
+  expect(problems[0]).not.toContain(password);
 });
