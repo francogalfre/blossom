@@ -3,6 +3,8 @@ use std::path::Path;
 use blossom_domain::logo::Logo;
 use thiserror::Error;
 
+use crate::plugin::Contributions;
+
 pub trait PluginHost {
     fn load(&self, module: &Path) -> Result<PluginDescription, PluginError>;
 }
@@ -11,6 +13,7 @@ pub trait PluginHost {
 pub struct PluginDescription {
     pub display_name: String,
     pub logo: Option<Logo>,
+    pub contributions: Contributions,
 }
 
 #[derive(Debug, Error)]

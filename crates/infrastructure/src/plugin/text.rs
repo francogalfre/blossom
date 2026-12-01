@@ -1,0 +1,239 @@
+const MAXIMUM_STACKED_MARKS: usize = 4;
+const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
+const JOINERS: [char; 3] = ['\u{200c}', '\u{200d}', '\u{fe0f}'];
+const HIDDEN_RANGES: [(char, char); 22] = [
+    ('\u{00ad}', '\u{00ad}'),
+    ('\u{034f}', '\u{034f}'),
+    ('\u{061c}', '\u{061c}'),
+    ('\u{115f}', '\u{1160}'),
+    ('\u{17b4}', '\u{17b5}'),
+    ('\u{180b}', '\u{180f}'),
+    ('\u{200b}', '\u{200b}'),
+    ('\u{200e}', '\u{200f}'),
+    ('\u{2028}', '\u{202e}'),
+    ('\u{2060}', '\u{206f}'),
+    ('\u{2800}', '\u{2800}'),
+    ('\u{3164}', '\u{3164}'),
+    ('\u{e000}', '\u{f8ff}'),
+    ('\u{fe00}', '\u{fe0e}'),
+    ('\u{feff}', '\u{feff}'),
+    ('\u{ffa0}', '\u{ffa0}'),
+    ('\u{fff0}', '\u{fffc}'),
+    ('\u{1bca0}', '\u{1bca3}'),
+    ('\u{1d173}', '\u{1d17a}'),
+    ('\u{e0000}', '\u{e0fff}'),
+    ('\u{f0000}', '\u{ffffd}'),
+    ('\u{100000}', '\u{10fffd}'),
+];
+const MARK_RANGES: [(char, char); 5] = [
+    ('\u{0300}', '\u{036f}'),
+    ('\u{1ab0}', '\u{1aff}'),
+    ('\u{1dc0}', '\u{1dff}'),
+    ('\u{20d0}', '\u{20ff}'),
+    ('\u{fe20}', '\u{fe2f}'),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Hidden,
+    Joiner,
+    Space,
+    Mark,
+    Visible,
+}
+
+pub(super) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
+    let mut has_something_to_read = false;
+    let mut follows_a_visible_character = false;
+    let mut stacked_marks = 0;
+    for character in text.chars() {
+        match kind(character) {
+            Kind::Hidden => return false,
+            Kind::Joiner if !follows_a_visible_character => return false,
+            Kind::Joiner => {}
+            Kind::Space => {
+                follows_a_visible_character = false;
+                stacked_marks = 0;
+            }
+            Kind::Mark => {
+                stacked_marks += 1;
+                if !follows_a_visible_character || stacked_marks > MAXIMUM_STACKED_MARKS {
+                    return false;
+                }
+            }
+            Kind::Visible => {
+                has_something_to_read = true;
+                follows_a_visible_character = true;
+                stacked_marks = 0;
+            }
+        }
+    }
+    has_something_to_read && text.chars().count() <= maximum_length
+}
+
+pub(super) fn is_command_identifier(text: &str) -> bool {
+    let is_a_letter_or_digit = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
+    let starts_with_one = text.bytes().next().is_some_and(is_a_letter_or_digit);
+    let has_only_its_characters = text
+        .bytes()
+        .all(|byte| is_a_letter_or_digit(byte) || matches!(byte, b'.' | b'_' | b'-'));
+    starts_with_one && has_only_its_characters && text.len() <= MAXIMUM_COMMAND_IDENTIFIER_LENGTH
+}
+
+pub(super) fn flattened(text: &str, maximum_length: usize) -> String {
+    let visible: String = text
+        .chars()
+        .map(|character| match kind(character) {
+            Kind::Visible => character,
+            _ => ' ',
+        })
+        .collect();
+    let line = visible.split_whitespace().collect::<Vec<_>>().join(" ");
+    line.chars().take(maximum_length).collect()
+}
+
+fn kind(character: char) -> Kind {
+    let is_within = |ranges: &[(char, char)]| {
+        ranges
+            .iter()
+            .any(|(first, last)| (*first..=*last).contains(&character))
+    };
+    if character.is_control() || is_within(&HIDDEN_RANGES) {
+        Kind::Hidden
+    } else if JOINERS.contains(&character) {
+        Kind::Joiner
+    } else if character.is_whitespace() {
+        Kind::Space
+    } else if is_within(&MARK_RANGES) {
+        Kind::Mark
+    } else {
+        Kind::Visible
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_line_of_text_is_plain() {
+        for text in [
+            "Tally",
+            "3 of 4",
+            "Añadir uno",
+            "Tie\u{0302}\u{0301}ng Vie\u{0323}\u{0302}t",
+            "日本語",
+            "می\u{200c}خواهم",
+            "👩\u{200d}💻 at work",
+            "I ❤\u{fe0f}\u{200d}🔥 it",
+        ] {
+            assert!(is_plain_line(text, 16), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn text_with_nothing_to_read_is_not_a_line() {
+        for text in [
+            "",
+            " ",
+            "\u{a0}",
+            "\u{200b}",
+            "\u{2060}",
+            "\u{feff}",
+            "\u{ad}",
+            "\u{3164}",
+            "\u{2800}",
+            "\u{180e}",
+            "\u{34f}",
+            "\u{200d}",
+            "\u{fe0f}",
+            " \u{200d} ",
+            "\u{0301}",
+        ] {
+            assert!(!is_plain_line(text, 16), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn text_past_the_longest_allowed_is_not_a_line() {
+        assert!(is_plain_line(&"é".repeat(16), 16));
+        assert!(!is_plain_line(&"é".repeat(17), 16));
+    }
+
+    #[test]
+    fn text_that_breaks_or_reorders_the_line_is_not_plain() {
+        for text in [
+            "two\nlines",
+            "a\ttab",
+            "bell\u{7}",
+            "escape\u{1b}[31m",
+            "exe.\u{202e}fdp",
+            "isolate\u{2066}d",
+            "mark\u{200f}",
+            "separator\u{2028}",
+            "paragraph\u{2029}",
+        ] {
+            assert!(!is_plain_line(text, 64), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn text_that_hides_something_is_not_plain() {
+        for text in [
+            "Tally\u{e0049}\u{e0067}\u{e006e}",
+            "Tally\u{206a}",
+            "Tally\u{fff9}note\u{fffb}",
+            "Tally\u{fffc}",
+            "Tally\u{e000}",
+            "Tally\u{f0000}",
+            "Ta\u{200b}lly",
+            "Ta\u{ad}lly",
+            "Tally \u{200d}",
+            "Tally\u{fe00}",
+        ] {
+            assert!(!is_plain_line(text, 64), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn marks_stacked_past_what_a_language_writes_are_not_plain() {
+        let stacked = |count: usize| format!("Z{}", "\u{0301}".repeat(count));
+
+        assert!(is_plain_line(&stacked(MAXIMUM_STACKED_MARKS), 64));
+        assert!(!is_plain_line(&stacked(MAXIMUM_STACKED_MARKS + 1), 64));
+        assert!(!is_plain_line(&"\u{20dd}".repeat(2), 64));
+    }
+
+    #[test]
+    fn a_command_identifier_is_lowercase_and_has_no_space() {
+        for identifier in ["add", "reset-all", "tally.add_one", "2x", &"a".repeat(64)] {
+            assert!(is_command_identifier(identifier), "{identifier:?}");
+        }
+        for identifier in [
+            "",
+            "Add",
+            "add one",
+            "-add",
+            ".add",
+            "añadir",
+            "add\n",
+            &"a".repeat(65),
+        ] {
+            assert!(!is_command_identifier(identifier), "{identifier:?}");
+        }
+    }
+
+    #[test]
+    fn flattened_text_is_one_plain_line_within_its_length() {
+        assert_eq!(
+            flattened(
+                "error:\n  0: \u{1b}[31mtrap\u{202e}\u{200b} at  describe\t",
+                64
+            ),
+            "error: 0: [31mtrap at describe"
+        );
+        assert_eq!(flattened("too long to keep", 8), "too long");
+        assert_eq!(flattened("\n\u{200b}", 8), "");
+        assert!(is_plain_line(&flattened("a\u{0301}\nb", 8), 8));
+    }
+}

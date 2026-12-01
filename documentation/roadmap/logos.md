@@ -44,7 +44,7 @@ Done. What the specification left open and was decided while building, each of t
 - The plugin manifest gains the same optional `logo`, with the same validation.
 - Done when: the plugin host returns the logo with the description, and [../architecture/plugins.md](../architecture/plugins.md) describes it. No interface work: plugins have no surface yet.
 
-Done. The check and the translation are the ones of an agent, shared in infrastructure, and a logo the host cannot use is dropped while the plugin stays. Tests cover the description built from a manifest; no test loads a WASM module, as before, so the path through Extism is read and not run.
+Done. The check and the translation are the ones of an agent, shared in infrastructure, and a logo the host cannot use is dropped while the plugin stays. Tests cover the description built from a manifest, and since the contract of phase 9 the sample plugin, which carries a logo, is loaded as a WASM module through Extism.
 
 ### The catalog
 

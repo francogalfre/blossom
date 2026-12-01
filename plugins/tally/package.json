@@ -1,0 +1,12 @@
+{
+  "name": "@blossom/tally",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-tally --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-tally --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-tally"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  }
+}

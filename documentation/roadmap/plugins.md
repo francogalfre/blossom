@@ -27,6 +27,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, plugin SDK, infrastructure.
 - The plugin manifest says which contributions the plugin makes. Each one is an export the host calls: the indicator returns a label and a value; a command runs and may return a panel; a panel returns blocks. Blocks are the parts Blossom already has: a header, rows, chips, code and buttons. A plugin never returns markup, images or styles.
 - Done when: the SDK lets an author write the three contributions, and a sample plugin with all three loads through the host.
+- Built. The shapes, their version and their limits are in [../architecture/plugins.md](../architecture/plugins.md) and the choices in [../decisions/contract.md](../decisions/contract.md). The sample is `plugins/tally`. The host reads and checks the manifest; it calls the other exports with the next task.
 
 ### When the host calls a plugin
 
@@ -56,5 +57,5 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 
 | Question | Why it matters |
 |---|---|
-| Which plugin does Blossom ship as the example? A token usage indicator is the obvious one. | The sample proves the contract. |
-| May a plugin's indicator carry a state color? | Today only sessions do. |
+| Which plugin does Blossom ship as the example? A token usage indicator is the obvious one. | The sample proves the contract. Built as a count, `plugins/tally`, while the owner was away: usage is read from the files of the user's agents. |
+| May a plugin's indicator carry a state color? | Today only sessions do. Built without one while the owner was away. |
