@@ -14,7 +14,7 @@ Opens when the pointer rests on the ear. Caption: the number of sessions.
 
 Sessions grouped by agent. Each group has a header and its rows. A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill. A session running subagents shows their number as a neutral chip before its trailing value, such as `3 subagents`.
 
-Footer: "Opened by hovering the ear", then `↑↓` move and `↩` open.
+Footer: "Opened by hovering the ear", then `↑↓` move, `↩` open and `esc` close.
 
 ### Pipelines in peek
 
@@ -72,7 +72,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 3. **Steps:** rows 28 tall, each with a status icon, what happened, and its time. Finished steps are secondary; the current one is primary.
 4. **Output:** the latest lines in a code block, the newest in primary.
 
-Footer: "Opened from a row in peek", then `←` back and `⌫` dismiss.
+Footer: "Opened from a row in peek", then `←` `esc` back and `⌫` dismiss.
 
 The steps of a run are built from its stages, without their time. The steps of an agent are the plan of its turn: a step that has not started has no icon and no time, one in progress counts from when it began while the session works, and a finished one shows how long it took. The list shows four steps and the output four lines before they scroll, so that a detail with a long reason still fits the canvas; the output opens scrolled to its newest line. A context label that does not fit is cut in its middle.
 

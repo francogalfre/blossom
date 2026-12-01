@@ -84,6 +84,29 @@ struct CommandBarModelTests {
     )
   }
 
+  @Test func theLeftArrowMovesInTheQueryAndAsksForBackEverywhereElse() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+
+    model.show(snapshot(in: .command(bar: bar)))
+    #expect(!model.goBack())
+    #expect(sent.isEmpty)
+
+    model.show(snapshot(in: .idle))
+    #expect(model.goBack())
+    #expect(sent == [.showSessions])
+  }
+
+  @Test func escAsksTheCoreToStepBackInTheBarAsAnywhere() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+
+    model.show(snapshot(in: .command(bar: bar)))
+    model.stepBack()
+
+    #expect(sent == [.stepBack])
+  }
+
   @Test func returnRunsTheSelectedResultAndNothingWithoutOne() {
     var sent: [Intent] = []
     var quits = 0

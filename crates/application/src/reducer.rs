@@ -402,9 +402,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::ShowSessions) => {
             if let Some(PanelForm::Detail(session_identifier)) = state.panel.clone() {
-                state.selected_session = Some(session_identifier);
-                state.panel = Some(PanelForm::Peek);
-                state.has_panel_opened_by_itself = false;
+                show_sessions(&mut state, session_identifier);
             }
         }
         Event::IntentReceived(Intent::DismissSession(session_identifier)) => {
@@ -445,6 +443,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 close_to_the_waiting_request(&mut state);
             }
         }
+        Event::IntentReceived(Intent::StepBack) => step_back(&mut state),
         Event::IntentReceived(Intent::SearchCommands(query)) => {
             if let Some(PanelForm::Command(search)) = &mut state.panel {
                 *search = CommandSearch {
@@ -510,6 +509,28 @@ fn close_to_the_waiting_request(state: &mut NotchState) {
         PanelForm::Request
     });
     state.has_panel_opened_by_itself = true;
+}
+
+fn show_sessions(state: &mut NotchState, session_identifier: SessionIdentifier) {
+    state.selected_session = Some(session_identifier);
+    state.panel = Some(PanelForm::Peek);
+    state.has_panel_opened_by_itself = false;
+}
+
+fn step_back(state: &mut NotchState) {
+    match state.panel.clone() {
+        Some(PanelForm::Detail(session_identifier)) => show_sessions(state, session_identifier),
+        Some(PanelForm::Request) => state.panel = None,
+        Some(PanelForm::Plugin(_)) => {
+            state.plugins.manage(PluginIntent::ClosePanel);
+            follow_the_plugin_panel(state, false);
+        }
+        Some(PanelForm::Peek | PanelForm::Menu | PanelForm::Command(_)) => {
+            close_to_the_waiting_request(state);
+        }
+        None if is_introducing(state) => state.introduction = None,
+        None => {}
+    }
 }
 
 fn can_open_a_plugin_panel(state: &NotchState, is_asked_by_the_user: bool) -> bool {

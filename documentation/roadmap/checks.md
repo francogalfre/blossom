@@ -158,6 +158,16 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 4. Right click, wait, press `↓` and `↩`: settings opens. The same on "Quit Blossom" quits.
 5. Right click, then `esc` or move away: the menu closes.
 
+**`esc` in every panel goes back or closes, and never beeps.** With dev, with the alert sound audible in the Sound pane of System Settings. Nothing below may beep:
+
+1. Click inside peek and press `←`: nothing happens. Press `esc`: peek closes.
+2. Click a row: detail opens. `esc` and `←` at once, before it settles: peek is back with that row selected.
+3. Click the last row of a long peek, whose detail is shorter, and press `←` without moving: the keys went back to the app in front, as "Where a panel was" in [../decisions/keys.md](../decisions/keys.md) says, and any sound is that app's. Move into detail, wait, and press `←`: peek is back.
+4. Right click, wait, and press `←`, then `esc`: the menu closes.
+5. Hover a request and press `esc` at once, within the pause: it is put off and the badge stays amber, also with a second request pending. `←` on a request does nothing.
+6. `⌥ Space`, type `aur` and press `←`: the caret moves. `esc`: the bar closes. `⌥ Space`, open a session with `↓` and `↩`, and press `←` and `esc`: peek, then nothing open.
+7. In first launch and in the panel of a plugin, from peek and from the bar: `←` does nothing and `esc` closes.
+
 **Dismissing never cancels a request.** With five agents, let the first session complete and dismiss it from the context menu. In the log of the mock, in the terminal, the session whose request comes later is not answered `cancelled`.
 
 ### 5. Command bar and global shortcut

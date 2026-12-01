@@ -27,6 +27,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
 | **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request taps too, but that tap is counted apart and is not a cue: no hold applies to it. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
+| **Step back** | What `esc` does wherever the notch has the keyboard: detail returns to peek, a request is put off with later, and any other panel closes. It never answers anything. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
 | **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, the column of the context menu, or the rectangle of a panel as it is drawn. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |

@@ -40,6 +40,7 @@ pub enum Intent {
     CloseIntroduction,
     ToggleCommandBar,
     CloseCommandBar,
+    StepBack,
     SearchCommands(String),
     SelectNextCommand,
     SelectPreviousCommand,

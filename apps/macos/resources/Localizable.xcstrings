@@ -411,9 +411,6 @@
     "close" : {
       "extractionState" : "manual"
     },
-    "Close the menu" : {
-      "extractionState" : "manual"
-    },
     "Close Window" : {
       "extractionState" : "manual"
     },

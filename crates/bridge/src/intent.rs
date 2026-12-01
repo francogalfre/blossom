@@ -53,6 +53,7 @@ pub enum Intent {
     CloseIntroduction,
     ToggleCommandBar,
     CloseCommandBar,
+    StepBack,
     SearchCommands {
         query: String,
     },
@@ -115,6 +116,7 @@ impl From<Intent> for intent::Intent {
             Intent::CloseIntroduction => Self::CloseIntroduction,
             Intent::ToggleCommandBar => Self::ToggleCommandBar,
             Intent::CloseCommandBar => Self::CloseCommandBar,
+            Intent::StepBack => Self::StepBack,
             Intent::SearchCommands { query } => Self::SearchCommands(query),
             Intent::SelectNextCommand => Self::SelectNextCommand,
             Intent::SelectPreviousCommand => Self::SelectPreviousCommand,

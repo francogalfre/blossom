@@ -79,6 +79,12 @@ final class Composition {
         )
       )
     }
+    panel.onEscapePressed = {
+      model.stepBack()
+    }
+    panel.onLeftArrowPressed = {
+      model.goBack()
+    }
     panel.show(
       ShellView(model: model) { [weak panel] region in
         panel?.interact(
