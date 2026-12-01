@@ -13,7 +13,7 @@ Blossom is built from source and has no release yet. Much of what is below has n
 - **Command bar.** A global shortcut, `⌥ Space` by default, opens a search over requests, sessions, the commands of plugins and Blossom's own actions.
 - **Settings.** General, Shortcuts, Agents, Plugins and About panes. Adapters and plugins are added, turned on and off and removed there.
 - **First launch.** Three steps in the notch: welcome, agents and opening at login.
-- **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; the Cursor CLI, whose approvals stay in Cursor; and GitHub Actions, through your own `gh`. The Codex, Gemini CLI and Cursor CLI adapters were built from source, bundles and documentation and have not been run against the real tools.
+- **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; the Cursor CLI, whose approvals stay in Cursor; OpenCode 2, through its own background service, with its permission requests and its questions of one choice answered from Blossom; and GitHub Actions, through your own `gh`. The Codex, Gemini CLI, Cursor CLI and OpenCode adapters were built from source, bundles and documentation and have not been run against the real tools.
 - **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project, the tokens Claude Code used on its latest day, the kind and version of a project, the latest releases of the tools of the agents, the headlines of Hacker News and the dependencies of a project a major version behind on npm.
 
 ## Requirements
@@ -41,6 +41,7 @@ Each adapter has its own guide: how to run Blossom with it, how to install and r
 | Codex | [adapters/codex/README.md](adapters/codex/README.md) |
 | Gemini CLI | [adapters/gemini/README.md](adapters/gemini/README.md) |
 | Cursor CLI | [adapters/cursor/README.md](adapters/cursor/README.md) |
+| OpenCode | [adapters/opencode/README.md](adapters/opencode/README.md) |
 | GitHub Actions | [adapters/actions/README.md](adapters/actions/README.md) |
 
 Any other agent needs an adapter. [documentation/architecture/protocol.md](documentation/architecture/protocol.md) is the contract, `sdks/adapter` the TypeScript SDK, and `adapters/mock` a complete example.
@@ -77,6 +78,7 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `adapters/codex` | Adapter for Codex |
 | `adapters/gemini` | Adapter for Gemini CLI |
 | `adapters/cursor` | Adapter for the Cursor CLI |
+| `adapters/opencode` | Adapter for OpenCode |
 | `adapters/actions` | Adapter for GitHub Actions |
 | `plugins/tally` | Sample plugin: a count |
 | `plugins/status` | Plugin: the status of GitHub, Claude and OpenAI |

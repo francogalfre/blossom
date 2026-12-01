@@ -106,6 +106,8 @@ Codex is in the catalog although its terms, quoted above, are no more open: the 
 
 The page of Cursor was read on 1 December 2026, for the adapter that names its logo. [cursor.com/brand](https://cursor.com/brand) offers the logos of Cursor and states no terms for their use; its only rule is "Refer to us as Cursor. Not Cursor AI or Cursor Code.", and it says "Cursor is now Grok Build". It neither forbids a tile that identifies Cursor next to its own sessions nor grants it in so many words.
 
+The page of OpenCode was read on 1 December 2026, for the adapter that names its logo. [opencode.ai/brand](https://opencode.ai/brand) says: "OpenCode and the OpenCode logo are trademarks of Anomaly. Do not use them to suggest that Anomaly endorses or sponsors you, in your product or company name, or on merchandise without permission." Its rules for the logo forbid recoloring it, adding effects and putting other words next to it. It neither forbids a tile that identifies OpenCode next to its own sessions nor grants it in so many words.
+
 ## What was not checked
 
 The terms behind the other logos were not read with the same care: a few pages were fetched and searched, some gave nothing to read, and most were not opened. They ship as the list the maintainer approved in [design/logos.md](design/logos.md) has them. No trademark holder has been asked for permission. When the terms of a holder turn out not to allow it, the logo is held back too.

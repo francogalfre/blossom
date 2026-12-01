@@ -17,7 +17,7 @@ The times of the mock count from its start: the first session completes at 4 sec
 
 Only one Blossom can hold the socket of each adapter: quit any other running Blossom, from another clone or worktree too, before you start.
 
-Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI or `cursor-agent`; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
+Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI or `cursor-agent`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
 
 ## By surface
 
@@ -42,6 +42,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 15 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 16 | Live | low | The motion between live and the ear, a long activity |
 | 17 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
+| 18 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 
 ### 1. Requests and the keyboard
 
@@ -283,6 +284,10 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 ### 17. Cursor CLI
 
 "Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
+
+### 18. OpenCode
+
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says.
 
 ## Afterwards
 
