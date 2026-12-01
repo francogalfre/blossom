@@ -1,0 +1,21 @@
+[package]
+name = "blossom-catalog"
+description = "Builds, signs and checks the catalog of plugins that Blossom downloads."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "catalog"
+path = "src/main.rs"
+
+[dependencies]
+blossom-application.workspace = true
+blossom-domain.workspace = true
+blossom-harness.workspace = true
+blossom-infrastructure.workspace = true
+blossom-protocol.workspace = true
+ring.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,250 @@
+use std::fs;
+use std::io::Cursor;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+
+use blossom_harness::TemporaryFolder;
+use blossom_infrastructure::catalog::KEYS;
+
+use crate::assembly::assemble;
+use crate::building::{Built, write};
+use crate::fixture::entry;
+use crate::layout::Layout;
+use crate::secrecy::generate;
+use crate::signing::sign;
+use crate::verifying::verify;
+
+const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
+
+struct Repository {
+    folder: TemporaryFolder,
+    keys: TemporaryFolder,
+}
+
+impl Repository {
+    fn new(name: &str) -> Self {
+        let folder = TemporaryFolder::new(name);
+        let root = folder.path().join("apps/catalog");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("vercel.json"), "{}\n").unwrap();
+        fs::write(root.join("revoked.json"), "[]\n").unwrap();
+        Self {
+            folder,
+            keys: TemporaryFolder::new(&format!("{name}-keys")),
+        }
+    }
+
+    fn layout(&self) -> Layout {
+        Layout::at(&self.folder.path().join("apps/catalog"))
+    }
+
+    fn key(&self, name: &str) -> (PathBuf, String) {
+        let path = self.keys.path().join(name);
+        let public = generate(&path, self.folder.path()).unwrap();
+        (path, public)
+    }
+
+    fn build(&self, keys: &[&str], modules: &[(&str, &str, &[u8])]) {
+        let layout = self.layout();
+        let previous = crate::record::previous(&layout, keys).unwrap();
+        let entries = modules
+            .iter()
+            .map(|(identifier, version, module)| entry(identifier, version, module))
+            .collect();
+        let index = assemble(entries, previous.as_ref(), Vec::new(), COMMIT.to_owned()).unwrap();
+        let built: Vec<Built> = modules
+            .iter()
+            .map(|(identifier, version, module)| Built {
+                identifier: (*identifier).to_owned(),
+                version: (*version).to_owned(),
+                module: module.to_vec(),
+            })
+            .collect();
+        write(&layout, &index, &built).unwrap();
+    }
+}
+
+fn signed(repository: &Repository, key: &Path, public: &str) -> Result<u64, Vec<String>> {
+    let mut typed = Cursor::new(b"1\n".to_vec());
+    let mut shown = Vec::new();
+    sign(&repository.layout(), key, &[public], &mut typed, &mut shown)
+}
+
+#[test]
+fn a_folder_signed_with_a_trusted_key_is_verified_and_recorded() {
+    let repository = Repository::new("catalog-signed");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    let mut shown = Vec::new();
+
+    let sequence = sign(
+        &repository.layout(),
+        &key,
+        &[&public],
+        &mut Cursor::new(b"1\n".to_vec()),
+        &mut shown,
+    )
+    .unwrap();
+
+    assert_eq!(sequence, 1);
+    let shown = String::from_utf8(shown).unwrap();
+    assert!(shown.contains("Adds status 0.1.0."), "{shown}");
+    assert_eq!(verify(&repository.layout(), &[&public]), Ok(1));
+    let layout = repository.layout();
+    assert_eq!(
+        fs::read(layout.published_index()).unwrap(),
+        fs::read(layout.index()).unwrap()
+    );
+    assert_eq!(
+        fs::read(layout.published_signature()).unwrap(),
+        fs::read(layout.signature()).unwrap()
+    );
+}
+
+#[test]
+fn publishing_is_refused_while_blossom_ships_the_marker() {
+    let repository = Repository::new("catalog-marker");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    signed(&repository, &key, &public).unwrap();
+
+    let problems = verify(&repository.layout(), &KEYS).unwrap_err();
+
+    assert!(problems[0].contains("marker"), "{problems:?}");
+    let mut shown = Vec::new();
+    let refused = sign(
+        &repository.layout(),
+        &key,
+        &KEYS,
+        &mut Cursor::new(b"1\n".to_vec()),
+        &mut shown,
+    )
+    .unwrap_err();
+    assert!(refused[0].contains("not one Blossom trusts"), "{refused:?}");
+}
+
+#[test]
+fn a_module_changed_after_signing_is_refused() {
+    let repository = Repository::new("catalog-changed");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    signed(&repository, &key, &public).unwrap();
+
+    fs::write(repository.layout().module("status", "0.1.0"), b"another").unwrap();
+
+    let problems = verify(&repository.layout(), &[&public]).unwrap_err();
+    assert!(
+        problems[0].contains("not the module the index names"),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn a_file_the_index_does_not_name_is_refused() {
+    let repository = Repository::new("catalog-extra");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    signed(&repository, &key, &public).unwrap();
+    let layout = repository.layout();
+
+    fs::write(layout.module("status", "0.0.1"), b"older").unwrap();
+    fs::write(layout.public().join("index.html"), b"<p>").unwrap();
+
+    let problems = verify(&layout, &[&public]).unwrap_err();
+    assert_eq!(problems.len(), 2, "{problems:?}");
+}
+
+#[test]
+fn an_index_signed_by_another_key_is_refused() {
+    let repository = Repository::new("catalog-stranger");
+    let (key, public) = repository.key("blossom.key");
+    let (_, other) = repository.key("other.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    signed(&repository, &key, &public).unwrap();
+
+    let problems = verify(&repository.layout(), &[&other]).unwrap_err();
+
+    assert!(problems[0].contains("signature"), "{problems:?}");
+}
+
+#[test]
+fn an_index_older_than_the_last_published_is_refused() {
+    let repository = Repository::new("catalog-older");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    signed(&repository, &key, &public).unwrap();
+    let layout = repository.layout();
+    let first_index = fs::read(layout.index()).unwrap();
+    let first_signature = fs::read(layout.signature()).unwrap();
+    repository.build(&[&public], &[("status", "0.2.0", b"status two")]);
+    let mut shown = Vec::new();
+    sign(
+        &layout,
+        &key,
+        &[&public],
+        &mut Cursor::new(b"2\n".to_vec()),
+        &mut shown,
+    )
+    .unwrap();
+
+    fs::write(layout.index(), first_index).unwrap();
+    fs::write(layout.signature(), first_signature).unwrap();
+    fs::write(layout.module("status", "0.1.0"), b"status").unwrap();
+    fs::remove_file(layout.module("status", "0.2.0")).unwrap();
+
+    let problems = verify(&layout, &[&public]).unwrap_err();
+    assert!(problems[0].contains("already published"), "{problems:?}");
+}
+
+#[test]
+fn nothing_is_signed_unless_the_maintainer_types_the_sequence() {
+    let repository = Repository::new("catalog-typed");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    let mut shown = Vec::new();
+
+    for typed in ["", "yes\n", "2\n"] {
+        let refused = sign(
+            &repository.layout(),
+            &key,
+            &[&public],
+            &mut Cursor::new(typed.as_bytes().to_vec()),
+            &mut shown,
+        );
+        assert!(refused.is_err(), "{typed:?}");
+    }
+    assert!(!repository.layout().signature().exists());
+}
+
+#[test]
+fn a_private_key_is_made_only_outside_the_repository_and_for_its_owner() {
+    let repository = Repository::new("catalog-key");
+
+    let inside = repository.folder.path().join("apps/catalog/blossom.key");
+    assert!(generate(&inside, repository.folder.path()).is_err());
+    assert!(!inside.exists());
+
+    let (key, public) = repository.key("blossom.key");
+    assert_eq!(public.len(), 64);
+    let mode = fs::metadata(&key).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    assert!(generate(&key, repository.folder.path()).is_err());
+}
+
+#[test]
+fn a_key_others_can_read_or_kept_in_the_repository_signs_nothing() {
+    let repository = Repository::new("catalog-exposed");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+
+    fs::set_permissions(&key, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(signed(&repository, &key, &public).unwrap_err()[0].contains("chmod 600"));
+
+    fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
+    let inside = repository.folder.path().join("blossom.key");
+    fs::copy(&key, &inside).unwrap();
+    fs::set_permissions(&inside, fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(
+        signed(&repository, &inside, &public).unwrap_err()[0].contains("inside the repository")
+    );
+}
