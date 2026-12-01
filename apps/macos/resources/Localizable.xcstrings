@@ -167,10 +167,16 @@
     "Choose the selected item" : {
       "extractionState" : "manual"
     },
+    "close" : {
+      "extractionState" : "manual"
+    },
     "Close the menu" : {
       "extractionState" : "manual"
     },
     "Close Window" : {
+      "extractionState" : "manual"
+    },
+    "Command" : {
       "extractionState" : "manual"
     },
     "D" : {
@@ -266,6 +272,9 @@
     "Notch" : {
       "extractionState" : "manual"
     },
+    "Nothing matches" : {
+      "extractionState" : "manual"
+    },
     "open" : {
       "extractionState" : "manual"
     },
@@ -288,6 +297,9 @@
       "extractionState" : "manual"
     },
     "Open the command bar" : {
+      "extractionState" : "manual"
+    },
+    "Opened with the global shortcut" : {
       "extractionState" : "manual"
     },
     "Play a sound when an agent" : {
@@ -320,6 +332,12 @@
     "Requests" : {
       "extractionState" : "manual"
     },
+    "Search" : {
+      "extractionState" : "manual"
+    },
+    "Search commands" : {
+      "extractionState" : "manual"
+    },
     "Select the next item" : {
       "extractionState" : "manual"
     },
@@ -330,6 +348,9 @@
       "extractionState" : "manual"
     },
     "Select the previous session" : {
+      "extractionState" : "manual"
+    },
+    "Sessions" : {
       "extractionState" : "manual"
     },
     "Settings" : {
@@ -378,6 +399,9 @@
       "extractionState" : "manual"
     },
     "Violet" : {
+      "extractionState" : "manual"
+    },
+    "Waiting for you" : {
       "extractionState" : "manual"
     },
     "Working" : {
