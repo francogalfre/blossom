@@ -26,7 +26,15 @@ struct SettingsWindowTests {
     let window = SettingsWindow(title: "Blossom Settings", size: ThemeSizes.settingsWindow)
 
     window.show(
-      SettingsView(model: SettingsModel(version: "0.1.0", send: { _ in }, record: { _ in })))
+      SettingsView(
+        model: SettingsModel(
+          version: "0.1.0",
+          send: { _ in },
+          record: { _ in },
+          revealConfiguration: {}
+        )
+      )
+    )
     window.layoutIfNeeded()
 
     #expect(window.frame.size == size)

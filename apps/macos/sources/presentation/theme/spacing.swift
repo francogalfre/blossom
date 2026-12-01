@@ -44,6 +44,11 @@ enum ThemeSpacing {
   static let groupCaption: CGFloat = 6
   static let rowEdge: CGFloat = 12
   static let rowControlItem: CGFloat = 6
+  static let paneSentence: CGFloat = 4
+  static let paneAccessory: CGFloat = 12
+  static let adapterRowItem: CGFloat = 12
+  static let adapterLine: CGFloat = 2
+  static let stoppedVertical: CGFloat = 8
   static let segmentedTrack: CGFloat = 2
   static let segmentedItemEdge: CGFloat = 10
   static let swatchItem: CGFloat = 8
@@ -51,5 +56,5 @@ enum ThemeSpacing {
   static let keycapItem: CGFloat = 4
   static let aboutIdentityItem: CGFloat = 12
   static let aboutLine: CGFloat = 4
-  static let aboutLink: CGFloat = 16
+  static let link: CGFloat = 16
 }

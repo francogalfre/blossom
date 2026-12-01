@@ -242,3 +242,26 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | About, "Check for Updates…" | at the trailing edge of the name, drawn as a toggle button that is not pressed, disabled at half strength | It does nothing until distribution. Half strength is how the design draws an agent that is off |
 | About, links | body size, secondary, underlined | Nothing but state, accent and identity is colored |
 | Keyboard focus in the settings window | a 2 point ring in the accent, 2 points away from the control, drawn over its neighbors | The design says the accent marks focus and draws it only for a row |
+| Tile initials, settings row | 11 | The design gives a size only for the 20 point tile. Eleven is the floor of the design |
+| Settings sidebar, icon of Agents | the `terminal` symbol | The design gives a 14 point icon, not which |
+| Settings pane, title to its sentence | 4 | The design gives the title and the sentence, not what is between them |
+| Primary button in the settings window | the text color of the window as its fill and the window color as its text: light on dark, dark on light | The design gives the primary fill for the notch, which is always dark. That fill would not show on the light window |
+| Settings pane, a control at the trailing edge of its header | centered on the title and its sentence, at least 12 from them | The design says the trailing edge of the header. Centered, the 28 points of "Add agent" start at 28, below the title bar, which takes the clicks above it |
+| Secondary button in the settings window | the fill and the border of a toggle button that is not pressed | The design gives the raised fill for the notch |
+| Agent row, tile to text and between its trailing items | 12 | The design gives the height of the row |
+| Agent row, what is at half strength while the agent is off | the tile only | The design says the tile. The name, the command and the switch stay as they are |
+| Agent row, the switch of an agent that stopped | on | It is off only for an agent the user turned off |
+| Agent row, name to command | 2 | |
+| Agent row, status | caption size | The design gives its color |
+| Agent row, an agent that is starting | "Starting" in secondary | The design gives no status between off and running |
+| Agent row, an agent without a tile | an empty square of the tile size with the border of the window, at full strength also while it is off | An adapter that is off and was not seen running has no manifest, so no colors and no initials. At half strength the border would not show |
+| Agent row, a command that does not fit | truncated in the middle | The program and the file it runs are at the two ends |
+| Agent row, "Remove" | a secondary button before the switch, only while the agent is off | The design draws no way to remove an agent |
+| Stopped block | the fill of a toggle button that is not pressed, radius 6, 8 by 12 padding, right under the 50 points of the row and 12 from its sides and its end; the sentence at body size in secondary; a secondary button "Start again" | The design says an inset block with a faint fill, one sentence and one action |
+| "Stopped" chip on the light window | the failed color of the notch, as on dark | The design gives the state colors for the notch, which is always dark. On white the red reads at about three to one, which is low for 11 points; a darker red for the light window is the owner's to give |
+| Adding an agent | a container of its own under the list, one row of 50: a field in Geist Mono at code size with the fill and border of a secondary button and the focus ring inside it, 6 from the secondary buttons "Cancel" and "Add"; "Add agent" at half strength meanwhile. Its prompt is asked for in tertiary; the system draws it lighter than that on dark | The design draws the button, not what it opens. Settings stays the only window. Outside the list it stays in sight when the list scrolls |
+| Agents, an empty list | one row, 50 tall, with a tertiary sentence at body size | |
+| Agents footer | the sentence at caption size in tertiary, the links as the ones of About, 16 apart, at the bottom of the pane | The design lists what the footer holds |
+| Agents, more rows than fit | the list scrolls between the header and the footer, and goes to its last row when one is added | |
+| Agents, the number in the sidebar | the number of rows, which are adapters, whatever each is doing | The design says the number of agents |
+| Agents, what the pane says | "Blossom runs the adapter of each agent and shows what it is doing."; "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol."; "No agents yet. Add one by the command of its adapter."; "N sessions", "Idle", "Starting"; the prompt "Command, such as bun run adapter.ts"; and one sentence per reason an agent stopped: "Blossom could not find its command in the folders it searches.", "Its command was found and could not be started.", "It speaks a version of the protocol that this Blossom does not.", "It introduced itself in a way Blossom could not read.", "It stopped running." | The design gives the title, "Add agent", "Off", "Stopped" and the two links, and asks for the sentences without writing them |

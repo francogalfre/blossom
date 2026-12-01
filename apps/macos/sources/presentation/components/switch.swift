@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SwitchView: View {
-  let label: LocalizedStringKey
+  let label: Text
   @Binding var isOn: Bool
 
   var body: some View {
@@ -26,8 +26,10 @@ struct SwitchView: View {
     .buttonStyle(.plain)
     .focusEffectDisabled()
     .accessibilityRepresentation {
-      Toggle(label, isOn: $isOn)
-        .toggleStyle(.switch)
+      Toggle(isOn: $isOn) {
+        label
+      }
+      .toggleStyle(.switch)
     }
   }
 }

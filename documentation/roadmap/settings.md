@@ -26,7 +26,7 @@ Done. The preferences of the General pane came first; the command shortcut and c
 
 ### The window
 
-Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. The same menu holds "Quit Blossom", see [../decisions/quit.md](../decisions/quit.md). Left: the Agents item of the sidebar, which arrives with its pane, and the entry in the context menu of phase 6.
+Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. The same menu holds "Quit Blossom", see [../decisions/quit.md](../decisions/quit.md). The sidebar has the Agents item too, with the number of adapters. Left: the entry in the context menu of phase 6.
 
 - Layers: platform, presentation, theme.
 - A standard window with the sidebar and the four panes, in the light and dark window colors, following the system or the Theme preference. Opened from the context menu and with `⌘,`. Unlike the notch, this window takes focus: the user asked for it.
@@ -45,7 +45,9 @@ Built. Every row of the table sends `ChangePreference` and shows what the core a
 
 ### Agents
 
-Built in the core: the adapters are in the notch state with their status and the reason one stopped, the intents turn one on and off, add one, remove one and start one again, the list is saved, and the snapshot carries one record per adapter. How it works is in [../decisions/lifecycle.md](../decisions/lifecycle.md). Left: the pane.
+Built in the core: the adapters are in the notch state with their status and the reason one stopped, the intents turn one on and off, add one, remove one and start one again, the list is saved, and the snapshot carries one record per adapter. How it works is in [../decisions/lifecycle.md](../decisions/lifecycle.md). The pane is built: one row per adapter with its tile, its name, its command and what it is doing, a switch, "Remove" while it is off, the reason and "Start again" when it stopped, "Add agent" with a row to type the command, and the footer with its two links. What the design does not give is in "Built choices" of [../design/tokens.md](../design/tokens.md), and what was decided for the owner in [README.md](README.md).
+
+The pane was rendered off screen in both themes and compared with the design, its model has tests, and a test drives the real core through the bridge: list, add, remove, turn off, and the same file after a restart. Nobody has used it with a pointer or a keyboard. Left to try by hand: that the field takes the keyboard when the row opens and `esc` closes it; where the keyboard focus goes after "Add" or "Cancel"; that every point of "Add agent" answers a click so close to the title bar; the scrolling of a long list; "Edit the configuration file"; and VoiceOver.
 
 - Layers: application, infrastructure, bridge, presentation.
 - The pane lists the configured adapters with their status, turns each on and off, adds one by its command and removes one. An adapter that stops says why: the core must report a failed launch, an incompatible protocol version or an invalid manifest instead of dropping the adapter silently, which closes three of the known gaps in [README.md](README.md).

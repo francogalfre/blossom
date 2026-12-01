@@ -50,6 +50,8 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
             command_line: "bun run mock.ts".to_owned(),
             agent: Some(agent("aurora")),
             activity: AdapterActivity::Idle,
+            is_on: true,
+            can_be_removed: false,
         }
     );
     assert!(launches(&starting.adapters, &running.adapters).is_empty());

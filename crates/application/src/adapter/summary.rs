@@ -12,6 +12,8 @@ pub struct AdapterSummary {
     pub command_line: String,
     pub agent: Option<AgentIdentity>,
     pub activity: AdapterActivity,
+    pub is_on: bool,
+    pub can_be_removed: bool,
 }
 
 impl AdapterSummary {
@@ -39,6 +41,8 @@ impl AdapterSummary {
             command_line: adapter.command.line(),
             agent: agent.cloned(),
             activity: activity(state, adapter),
+            is_on: adapter.status != AdapterStatus::Off,
+            can_be_removed: adapter.status == AdapterStatus::Off,
         }
     }
 }

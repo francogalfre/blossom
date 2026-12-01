@@ -94,10 +94,105 @@ struct SettingsModelTests {
     #expect(!model.isRecordingShortcut)
   }
 
+  @Test func theAdaptersAreTheOnesTheCoreSaidLast() {
+    let model = model()
+
+    model.show([adapter("1", .idle)])
+    model.show([adapter("1", .off), adapter("2", .starting)])
+
+    #expect(model.adapters == [adapter("1", .off), adapter("2", .starting)])
+  }
+
+  @Test func aSwitchARestartAndARemovalAreSentAndChangeNothingByThemselves() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let stopped = adapter("7", .stopped(reason: .exited))
+    model.show([stopped])
+
+    model.switchAdapter(stopped, isOn: false)
+    model.restartAdapter(stopped)
+    model.removeAdapter(stopped)
+
+    #expect(
+      sent == [
+        .switchAdapter(adapterIdentifier: "7", isOn: false),
+        .restartAdapter(adapterIdentifier: "7"),
+        .removeAdapter(adapterIdentifier: "7"),
+      ]
+    )
+    #expect(model.adapters == [stopped])
+  }
+
+  @Test func addingSendsTheLineAsItWasTypedAndClosesTheRow() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+
+    model.beginAddingAdapter()
+    #expect(model.isAddingAdapter)
+    model.adapterCommandLine = "bun run 'my adapter.ts'"
+    model.addAdapter()
+
+    #expect(sent == [.addAdapter(commandLine: "bun run 'my adapter.ts'")])
+    #expect(!model.isAddingAdapter)
+    #expect(model.adapterCommandLine.isEmpty)
+    #expect(model.adapters.isEmpty)
+  }
+
+  @Test func theListThatChangesWhileALineIsTypedLeavesTheLineAlone() {
+    let model = model()
+    model.beginAddingAdapter()
+    model.adapterCommandLine = "bun run"
+
+    model.show([adapter("1", .idle)])
+
+    #expect(model.isAddingAdapter)
+    #expect(model.adapterCommandLine == "bun run")
+  }
+
+  @Test func cancellingAddsNothingAndForgetsTheLine() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    model.beginAddingAdapter()
+    model.adapterCommandLine = "bun"
+
+    model.cancelAddingAdapter()
+
+    #expect(sent.isEmpty)
+    #expect(!model.isAddingAdapter)
+    #expect(model.adapterCommandLine.isEmpty)
+  }
+
+  @Test func editingTheConfigurationAsksForItsFile() {
+    var reveals = 0
+    let model = model(revealConfiguration: { reveals += 1 })
+
+    model.editConfiguration()
+
+    #expect(reveals == 1)
+  }
+
+  private func adapter(_ identifier: String, _ activity: AdapterActivity) -> Adapter {
+    Adapter(
+      identifier: identifier,
+      name: "Mock",
+      commandLine: "bun run mock.ts",
+      tile: nil,
+      activity: activity,
+      isOn: activity != .off,
+      canBeRemoved: activity == .off
+    )
+  }
+
   private func model(
     send: @escaping (Intent) -> Void = { _ in },
-    record: @escaping (Bool) -> Void = { _ in }
+    record: @escaping (Bool) -> Void = { _ in },
+    revealConfiguration: @escaping () -> Void = {}
   ) -> SettingsModel {
-    SettingsModel(version: "0.1.0", send: send, record: record)
+    SettingsModel(
+      version: "0.1.0",
+      send: send,
+      record: record,
+      revealConfiguration: revealConfiguration
+    )
   }
 }
