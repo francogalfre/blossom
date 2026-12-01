@@ -444,6 +444,9 @@
     "It stopped on an error" : {
       "extractionState" : "manual"
     },
+    "It stopped reading what Blossom sends it." : {
+      "extractionState" : "manual"
+    },
     "It stopped running." : {
       "extractionState" : "manual"
     },

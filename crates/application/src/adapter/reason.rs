@@ -8,6 +8,7 @@ pub enum StopReason {
     Exited,
     TooManySessions,
     TooManyRequests,
+    StoppedReading,
 }
 
 impl StopReason {
