@@ -76,4 +76,6 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
+**Codex sessions do not show up.** Check, in order: Blossom runs with the Codex adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/codex/socket` and a second one logs `cannot listen for the hooks of codex`; the hooks are in the `hooks.json` of the folder of Codex, `$CODEX_HOME` or `~/.codex`; they are trusted, which `/hooks` in Codex shows, because Codex skips a hook nobody reviewed; Codex runs with the same `HOME` as Blossom; and no managed policy sets `allow_managed_hooks_only`. A startup file of your shell that prints text, `~/.zshenv` for `zsh`, makes Codex fail the hook of the end of a turn and ask approvals in the terminal: keep it quiet. See [`../adapters/codex/README.md`](../adapters/codex/README.md).
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

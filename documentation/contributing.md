@@ -27,6 +27,8 @@ BLOSSOM_CONFIGURATION=adapters/claude/configuration.json apps/macos/build/Build/
 
 A session started with the hooks of the adapter shows up with its first prompt: `claude --settings <absolute path to adapters/claude/settings.json>`. A headless run, such as `claude -p`, does not show. Installing the hooks for every session, and removing them, is in [`../adapters/claude/README.md`](../adapters/claude/README.md).
 
+The Codex adapter runs the same way with `adapters/codex/configuration.json`. Its hooks are installed in the folder of Codex and trusted in `/hooks`, as [`../adapters/codex/README.md`](../adapters/codex/README.md) says.
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).

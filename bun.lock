@@ -23,6 +23,12 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/codex": {
+      "name": "@blossom/codex",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/mock": {
       "name": "@blossom/mock",
       "dependencies": {
@@ -92,6 +98,8 @@
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
 
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
+
+    "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
 

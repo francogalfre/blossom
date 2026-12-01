@@ -126,7 +126,7 @@ This file. Done when every question of the goal has an answer with its source, o
 
 ### The adapter
 
-In `adapters/codex`, with the commit scope `codex`.
+Built in `adapters/codex`, with the commit scope `codex`. Its tests pass; nothing was run against a real Codex.
 
 - Its manifest names one agent, `codex`, display name Codex, with the logo `codex` of the catalog and the suggested colors of [../design/logos.md](../design/logos.md): background `#f2f2f0`, foreground `#000000`. Until the catalog ships the shape, the tile shows initials, as for every agent.
 - It reports sessions and their status as the table above says, closes a session on `SessionEnd` and when its process is gone, and raises a permission request with Allow and Reject.
@@ -134,7 +134,7 @@ In `adapters/codex`, with the commit scope `codex`.
 
 ### Installing the hooks
 
-Documented in `adapters/codex/README.md`: a command that writes the merged `hooks.json` to a new file, a review with `diff`, a backup that is never overwritten, and putting the content in place; the same for removing them; trusting them in `/hooks`.
+Documented in `adapters/codex/README.md`, and the commands were run on copies in a scratch folder, never on the user's files: install and then remove gave back the original, compared with `jq -S`, for no file, which comes back as `{}`, an empty object, a file with no hooks, and a file with the user's own hooks, one of them a `curl` to another socket; installing twice and removing once gave back the original; a file of mode `600` kept its mode; a symbolic link stayed a link while its target changed; and a file that is not valid JSON was left untouched, with an empty merged file. Trusting the hooks in `/hooks` was not tried. The steps: a command that writes the merged `hooks.json` to a new file, a review with `diff`, a backup that is never overwritten, and putting the content in place; the same for removing them; trusting them in `/hooks`.
 
 ## Not verified
 
