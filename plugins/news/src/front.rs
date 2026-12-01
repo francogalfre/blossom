@@ -1,15 +1,10 @@
 use blossom_plugin::{Refusal, network};
 
 use crate::item::{FOUND, HOST, Item, accepted};
+use crate::unread::Unread;
 
 const SHOWN_STORIES: usize = 5;
 const STORIES_IN_ONE_LOOK: usize = 2;
-
-pub(crate) enum Unread {
-    NotGranted,
-    Unreachable,
-    Unreadable,
-}
 
 #[derive(Default)]
 pub(crate) struct Front {

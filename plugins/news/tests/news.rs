@@ -19,6 +19,7 @@ const HOSTILE_TOP: &str = "[1, 2, 3, 4, 5, 6]";
 const NOT_READ: &str = "A story not read yet";
 const UNREADABLE: &str = "A story that could not be read";
 const LARGE_BODY_SIZE: usize = 2 * 1024 * 1024;
+const NEARLY_LARGE_BODY_SIZE: usize = 1000 * 1000;
 const HANGING: Duration = Duration::from_secs(5);
 
 #[test]
@@ -221,6 +222,26 @@ fn a_front_page_or_a_story_that_is_broken_huge_missing_or_down_leaves_it_answeri
             item(1),
         ]
     );
+}
+
+#[test]
+fn titles_near_the_size_of_an_answer_are_read_within_the_memory_of_a_call() {
+    let spaced = format!(
+        r#"{{"title":"{}","score":1}}"#,
+        "a ".repeat(NEARLY_LARGE_BODY_SIZE / 2)
+    );
+    let (_home, news, _network) = loaded(&[
+        (TOP, 200, HOSTILE_TOP),
+        (&item(1), 200, &spaced),
+        (&item(2), 200, &spaced),
+    ]);
+
+    for _ in 0..3 {
+        assert_eq!(
+            news.ask(Question::Indicator, &granted()),
+            Ok(Answer::Indicator(Some(said(&vec!["a"; 16].join(" ")))))
+        );
+    }
 }
 
 #[test]

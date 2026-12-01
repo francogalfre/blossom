@@ -4,6 +4,7 @@
 mod front;
 mod item;
 mod story;
+mod unread;
 
 use blossom_plugin::{
     Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, Indicator,
@@ -11,8 +12,9 @@ use blossom_plugin::{
     PluginManifest, Row, text,
 };
 
-use front::{Front, Unread};
+use front::Front;
 use item::{HOST, Item};
+use unread::Unread;
 
 const NAME: &str = "News";
 const REFRESH: &str = "refresh";
