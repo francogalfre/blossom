@@ -7,6 +7,7 @@ enum ThemeRadii {
   static let tile: CGFloat = 6
   static let headerTile: CGFloat = 8
   static let control: CGFloat = 6
+  static let row: CGFloat = 6
   static let chip: CGFloat = 5
   static let keycap: CGFloat = 5
   static let code: CGFloat = 10

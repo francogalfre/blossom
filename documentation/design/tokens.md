@@ -182,6 +182,12 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Toast, its four seconds | count from the moment it starts to grow | The design gives the time, not where it starts. Its text is whole a little over half a second in |
 | Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
 | Trackpad tap | the generic one, for every kind of cue | |
+| Peek, list at its tallest | 320 | Past it the list scrolls. The design draws a short list |
+| Peek, rows of one group apart, and the lines of a two-line row | 2 | The design gives 8 between groups |
+| Peek, group header | aligned with its rows, 8 from the edge of the list; tile to name and name to count 8 | |
+| Status icon, stroke of the working ring | 2, like the check and the cross | The design gives the track and the arc, not their thickness |
+| Peek, time of a working session | minutes and seconds, counting up, caption size in secondary | The design says "its time" |
+| Peek, a session without a title | "Untitled session" | |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

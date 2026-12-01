@@ -5,9 +5,9 @@ struct PointerEngagement {
   private(set) var hasPointerMovedInside = false
   private(set) var isEngaged = false
   private(set) var isArmed = false
+  private(set) var isPointerInside = false
   private let armingDwell: TimeInterval
   private let answerPause: TimeInterval
-  private var isPointerInside = false
   private var region: CGRect?
   private var canTakeKeys = false
   private var subject: String?

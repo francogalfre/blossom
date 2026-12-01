@@ -11,8 +11,9 @@ public final class NotchPanel: NSPanel {
     .leftMouseUp, .rightMouseUp, .otherMouseUp,
   ]
 
-  private let onEngage: () -> Void
+  private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
+  private var rest: PointerRest
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
   private var hasOpenedByItself = false
@@ -23,10 +24,13 @@ public final class NotchPanel: NSPanel {
   public init(
     armingDwell: TimeInterval,
     answerPause: TimeInterval,
-    onEngage: @escaping () -> Void
+    restDelay: TimeInterval,
+    leaveDelay: TimeInterval,
+    onPointerChange: @escaping (PointerChange) -> Void
   ) {
-    self.onEngage = onEngage
+    self.onPointerChange = onPointerChange
     engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    rest = PointerRest(restDelay: restDelay, leaveDelay: leaveDelay)
     super.init(
       contentRect: .zero,
       styleMask: [.borderless, .nonactivatingPanel],
@@ -159,7 +163,7 @@ public final class NotchPanel: NSPanel {
     let wasEngaged = engagement.isEngaged
     follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
-      onEngage()
+      onPointerChange(.engaged)
     }
   }
 
@@ -176,17 +180,29 @@ public final class NotchPanel: NSPanel {
     } else if !engagement.isArmed, isKeyWindow {
       resignKey()
     }
+    let wasResting = rest.isResting
+    rest.follow(
+      isEngaged: engagement.isEngaged,
+      isInside: engagement.isPointerInside,
+      at: instant
+    )
     if engagement.isEngaged, !wasEngaged {
-      onEngage()
+      onPointerChange(.engaged)
+    }
+    if rest.isResting != wasResting {
+      onPointerChange(rest.isResting ? .rested : .left)
     }
     waitForTheDwell(from: instant)
   }
 
   private func waitForTheDwell(from instant: TimeInterval) {
+    let wakingInstant = [engagement.pendingArmingInstant, rest.pendingInstant]
+      .compactMap { $0 }
+      .min()
     pendingDwell?.cancel()
-    pendingDwell = engagement.pendingArmingInstant.map { armingInstant in
+    pendingDwell = wakingInstant.map { wakingInstant in
       Task { [weak self] in
-        try? await Task.sleep(for: .seconds(armingInstant - instant))
+        try? await Task.sleep(for: .seconds(wakingInstant - instant))
         guard !Task.isCancelled else { return }
         self?.follow { $0.timePassed(until: $1, pointerAt: NSEvent.mouseLocation) }
       }

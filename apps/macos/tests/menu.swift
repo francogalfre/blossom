@@ -28,7 +28,12 @@ struct ApplicationMenuTests {
   @Test func closingIsOfferedToAWindowThatCanClose() throws {
     let close = try #require(menu {}.items.last?.submenu?.items.first)
     let settingsWindow = SettingsWindow(title: "Blossom Settings", size: .zero)
-    let notchPanel = NotchPanel(armingDwell: 0, answerPause: 0) {}
+    let notchPanel = NotchPanel(
+      armingDwell: 0,
+      answerPause: 0,
+      restDelay: 0,
+      leaveDelay: 0
+    ) { _ in }
 
     #expect(close.keyEquivalent == "w")
     #expect(settingsWindow.validateMenuItem(close))

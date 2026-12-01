@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail decided by the core, not drawn |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. | request and peek built, see Requests and Peek; detail decided by the core, not drawn |
 | `command` | A command bar. | specified, not built |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -110,6 +110,16 @@ None of this was seen with a real full screen app: it would have taken over the 
 ## Peek
 
 Opens when the pointer rests on the ear, after a short delay so it does not trigger on the way to the menu bar. It lists every session grouped by agent. It closes shortly after the pointer leaves.
+
+Built. Its look is in [../design/panels.md](../design/panels.md), and when it opens and closes is under Changing mode.
+
+- **Resting.** The pointer entered the ear from outside and stayed for 150 ms. A pointer that crosses the ear does not open it, and neither does an ear that appears under a pointer that was already there. Peek closes 300 ms after the pointer left the panel; coming back sooner keeps it open.
+- **Rows.** Agents in the order they were announced, and under each its sessions in the order they started. A row shows the title of the session, or "Untitled session" until its adapter names it.
+- **Trailing value.** *Built choice:* a working session shows how long it has been working, counting up; one that needs you, failed or is done shows the chip of its state.
+- **Second line.** A session that needs you or failed has one when there is something to say: what its pending request asks, or the reason its adapter gave. *Built choice:* without either it stays a row of one line.
+- **Keys.** They reach peek once the pointer has stayed inside for the dwell, as Focus says. `↓` and `↑` move a selection through the rows and stop at the ends; `↩` opens the selected row, and a click opens the row under the pointer. *Built choice:* nothing is selected until an arrow is pressed.
+- **Long lists.** *Built choice:* past 320 points the list scrolls inside the panel and follows the selection.
+- **Not built.** The number of subagents of a session and its progress: the protocol carries neither.
 
 ## Detail
 

@@ -13,12 +13,12 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, an optional logo in the manifest of an agent and of a plugin, JSON Schema | Questions, error responses |
 | Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading that returns the name and the logo of a plugin | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send, report a signal; a snapshot of the mode, the ear, the latest cue and the preferences, with the logo of each tile; bindings and xcframework | More FFI records as the state grows |
-| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, the toast with its sound and trackpad tap, hiding until something needs you and behind a full screen app, all with the values and the motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General, Shortcuts and About panes, whose controls change their preference through the core | Logos, live, peek, detail, the context menu, the Agents pane of settings, first launch |
+| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, the toast with its sound and trackpad tap, hiding until something needs you and behind a full screen app, peek with its sessions grouped by agent, all with the values and the motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General, Shortcuts and About panes, whose controls change their preference through the core | Logos, live, detail, the context menu, the Agents pane of settings, first launch |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
 | Adapters | Mock with two agents, or five with `overflow.json`, the first with a logo from the catalog, the second with its own and the rest with none, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code, from its hooks, under the `claude` logo of the catalog: its sessions and their status, and its permission requests, answered from Blossom. Installing the hooks is documented in `adapters/claude/README.md` | Any other agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
-The core handles the intents `DismissFinishedSessions`, `ResolveRequest` and `ChangePreference`, and the ones that move the notch between modes: the pointer that engaged, rested or moved away, the next request, later, and opening a session. The app sends `ResolveRequest`, the next request and later from the request panel, the engaged pointer from the notch window, and `ChangePreference` from the settings window. The app reports two signals: a toast that was held for its time, and a full screen app that comes to the front or leaves it. Nothing sends `DismissFinishedSessions` or the resting pointer yet.
+The core handles the intents `DismissFinishedSessions`, `ResolveRequest` and `ChangePreference`, and the ones that move the notch between modes: the pointer that engaged, rested or moved away, the next request, later, and opening a session. The app sends `ResolveRequest`, the next request and later from the request panel, the engaged pointer from the notch window, and `ChangePreference` from the settings window. The app reports two signals: a toast that was held for its time, and a full screen app that comes to the front or leaves it. It sends the resting and the leaving pointer, the row that is opened and the selection from peek. Nothing sends `DismissFinishedSessions` yet.
 
 ## Phases
 
@@ -31,7 +31,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 3. First real adapter | Connect Claude Code | built; the checks that need an interactive session are left to the owner | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the approved design through the theme | built; the checks left for the owner, by hand, are in the specification | [design.md](design.md) |
 | 5. Settings and first launch | Configure adapters without editing JSON | in progress: the preferences are in the core, the window opens and the General pane works; Shortcuts and About are built too; Agents and first launch are left | [settings.md](settings.md) |
-| 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | in progress: the core decides the mode, and the toast and hidden are built; peek is being built, then the context menu, live and detail | [modes.md](modes.md) |
+| 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | in progress: the core decides the mode, and the toast, hidden and peek are built; the context menu, live and detail are next | [modes.md](modes.md) |
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
 | 8. Pipelines | Show CI/CD runs and stages | ready, after phases 6 and 12 | [pipelines.md](pipelines.md) |
 | 9. Plugins | Indicators, commands and panels from WASM plugins | ready, after phases 5, 6 and 7 | [plugins.md](plugins.md) |
@@ -104,11 +104,15 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | A full screen app in front means the active app presents itself in native full screen. An app that only hides the menu bar does not count. | Counting every app that hides the menu bar. | `Frontmost` in the platform layer. |
 | Hiding in full screen follows the active app, not the display of the notch: with two displays it can hide for a full screen app on the other one, and stay for one on its own display while another app is active. | Looking at the Space of the notch's own display, which the system does not publish. | `Frontmost` in the platform layer. |
 | The menu bar that the pointer brings down in full screen does not bring the notch back. | Showing the notch with the menu bar. | `Frontmost` in the platform layer. |
+| A row of peek shows, at its trailing edge, how long a working session has been working, and the chip of its state otherwise. Its second line is what its request asks or the reason its adapter gave, and without either the row has one line. | A time for every state; a second line that is always there. | `SessionRowView`, and `SessionRow` in the bridge. |
+| Nothing is selected in peek until an arrow is pressed; the selection stops at the ends. | Selecting the first row when peek opens; wrapping around. | `select_session` in the reducer. |
+| The Claude Code adapter names a session after the folder it runs in. | The first prompt, which can hold anything the user typed. | `#start` in the tracker of the adapter. |
 
 ## Known gaps
 
 Not phases, but things a task nearby should fix or at least not make worse.
 
+- A session does not say how many subagents it runs or how far along it is, so peek shows neither.
 - The app reads the newest snapshot only, and a snapshot carries the latest cue. Two cues raised before the app reads one play as the later one, so a failure followed at once by a completion can play no sound.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap goes with a request that arrives and also with a toast, and the tap on approving a request is not built.
 

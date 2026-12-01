@@ -21,6 +21,12 @@ public enum ThemeSizes {
   static let aboutMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
   static let toastWidth: CGFloat = 360
+  static let row: CGFloat = 32
+  static let tallRow: CGFloat = 42
+  static let statusIcon: CGFloat = 14
+  static let statusDot: CGFloat = 8
+  static let statusStroke: CGFloat = 2
+  static let peekListLimit: CGFloat = 320
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28
   static let tileBorder: CGFloat = 1.5

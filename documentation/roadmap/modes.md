@@ -53,6 +53,8 @@ Done. The rule is in the core since the first task; this one adds the platform h
 - Sessions need a title to list: the protocol carries none today. Add it following the recipe for a new message, in the same change.
 - Done when: the mock's sessions appear grouped under their agents with the right status icon; moving through the menu bar does not open it by accident.
 
+Done. The protocol gained two additions, the title of a session, as the update ACP calls `session_info_update`, and an optional reason on a status; the host also stamps the moment of each status, so a row can say how long its session has been working. The Claude Code adapter names a session after the folder it runs in. What the specification does not give is in [../product/notch.md](../product/notch.md) under Peek and in the built choices of [../design/tokens.md](../design/tokens.md). Checked with reducer tests, tests of the resting pointer and off-screen renders against the design. Not checked: anything with a real pointer or key. Hovering, the highlight of the row under the pointer, clicking a row and the arrows are left for the owner, with the script in the pull request.
+
 ### Context menu
 
 - Layers: platform, presentation.

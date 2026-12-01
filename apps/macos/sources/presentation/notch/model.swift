@@ -8,6 +8,7 @@ public final class NotchModel {
   public var notchSize = CGSize.zero
   private var mode = Mode.idle
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
+  private(set) var accent = Accent.bloom
   private var playedCueNumber: UInt64?
   private let canAnswer: () -> Bool
   private let send: (Intent) -> Void
@@ -44,17 +45,23 @@ public final class NotchModel {
     return toast
   }
 
+  var shownPeek: Peek? {
+    guard case .panel(.peek(let peek)) = mode else { return nil }
+    return peek
+  }
+
   var form: ShellForm {
     switch mode {
-    case .hidden, .idle, .live, .panel(.peek), .panel(.detail): .ear
+    case .hidden, .idle, .live, .panel(.detail): .ear
     case .toast: .toast
-    case .panel(.request): .panel
+    case .panel(.request), .panel(.peek): .panel
     }
   }
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
     ear = snapshot.ear
+    accent = snapshot.preferences.accent
     if let cue = snapshot.cue, cue.number != playedCueNumber {
       playedCueNumber = cue.number
       play(cue)
@@ -63,6 +70,33 @@ public final class NotchModel {
 
   public func pointerEngaged() {
     send(.engagePointer)
+  }
+
+  public func pointerRested() {
+    send(.restPointer)
+  }
+
+  public func pointerLeft() {
+    send(.movePointerAway)
+  }
+
+  func open(_ row: SessionRow) {
+    send(.openSession(sessionIdentifier: row.identifier))
+  }
+
+  func openSelectedSession() {
+    let rows = shownPeek?.groups.flatMap(\.rows) ?? []
+    if let selected = rows.first(where: \.isSelected) {
+      open(selected)
+    }
+  }
+
+  func selectNextSession() {
+    send(.selectNextSession)
+  }
+
+  func selectPreviousSession() {
+    send(.selectPreviousSession)
   }
 
   func answer(_ request: PendingRequest, with option: PermissionOption) {
