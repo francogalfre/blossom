@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Indicator, PluginFailure, PluginReport, PluginTask,
@@ -51,6 +51,33 @@ fn a_plugin_that_was_granted_nothing_reaches_nothing() {
     for (tried, outcome) in read.iter().chain(&listed).chain(&fetched) {
         assert_eq!(outcome, "refused: NotGranted", "{tried}");
     }
+    assert_eq!(server.requests(), Vec::<String>::new());
+}
+
+#[test]
+fn a_plugin_reads_the_clock_of_the_mac_in_seconds_without_a_grant() {
+    let server = Server::start();
+    let probing = Probing::start("clock", &server);
+    let seconds_now = || {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    };
+
+    let before = seconds_now();
+    let told = probing.run("now", &Access::default());
+    let after = seconds_now();
+
+    let told = told["now"].strip_prefix("ok: ").unwrap().to_owned();
+    let [seconds, offset] = told.split(' ').collect::<Vec<_>>()[..] else {
+        panic!("the probe did not tell the time: {told}");
+    };
+    let seconds: u64 = seconds.parse().unwrap();
+    let offset: i32 = offset.parse().unwrap();
+    assert!((before..=after).contains(&seconds), "{told}");
+    assert_eq!(offset % (15 * 60), 0, "{told}");
+    assert!(offset.abs() <= 14 * 60 * 60, "{told}");
     assert_eq!(server.requests(), Vec::<String>::new());
 }
 

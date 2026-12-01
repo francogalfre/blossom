@@ -1,11 +1,11 @@
 # Usage
 
-A Blossom plugin that adds up the tokens Claude Code used on its latest day, from the logs Claude Code writes on the Mac, by project.
+A Blossom plugin that adds up the tokens Claude Code used today, from the logs Claude Code writes on the Mac, by project.
 
 | Contribution | What it shows |
 |---|---|
-| Indicator | `Usage` and the total with its day, such as `1.2M on Dec 1`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
-| Panel | The day, one row per project with its tokens, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
+| Indicator | `Usage` and the total of today, such as `1.2M today`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
+| Panel | Today's date, one row per project with its tokens, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
 
 It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
 
@@ -27,9 +27,9 @@ Each line of a log is one JSON object. The plugin keeps only the lines that carr
 
 It never keeps or shows what was said: no prompt, no answer, no tool, no path but the last folder of a project. A name is shown in printable ASCII only, every other character a space: `café` shows as `caf`, and a name with no ASCII at all as "A project with no readable name".
 
-**Which day.** A plugin has no clock. The day is the day, in UTC, of the log written last, so it is today while you use Claude Code today; on a day you have not used it, it is the last day you did, and the indicator says which day it is. A line counts for that day when its `timestamp` starts with it.
+**Which day.** Today, in the local time of the Mac, which the plugin reads from the host with `clock::now`, see [the decision](../../documentation/decisions/clock.md). A line counts when its `timestamp`, which Claude Code writes in UTC, falls between the local midnight that began today and the next one. On a day you have not used Claude Code the total is `0 today`.
 
-**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written on that day, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line of an earlier day; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
+**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written since that midnight, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line from before that midnight; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
 
 ## Not verified with real logs
 
@@ -48,4 +48,4 @@ To install it, open the Plugins pane of settings, choose "Add plugin" and pick `
 
 ## Checking it by hand
 
-With Claude Code used today and the plugin on and granted, hover the notch: the chip says `Usage` and a total on today. Then compare with the row of that day in `bunx ccusage daily --timezone UTC`, which counts the same tokens in the same days. The totals should be close, and the projects in the panel should be the ones you worked in.
+With Claude Code used today and the plugin on and granted, hover the notch: the chip says `Usage` and a total on today. Then compare with the row of today in `bunx ccusage daily`, which counts the same tokens in the days of the local time. The totals should be close, and the projects in the panel should be the ones you worked in.

@@ -1,5 +1,7 @@
 #![deny(unused, dead_code)]
 
+#[cfg(target_family = "wasm")]
+pub mod clock;
 #[doc(hidden)]
 pub mod export;
 #[cfg(target_family = "wasm")]
@@ -15,8 +17,8 @@ mod reply;
 pub use blossom_protocol::logo::Logo;
 pub use blossom_protocol::plugin::{
     Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, EntryKind, FilesPermission,
-    FolderEntry, Indicator, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_TEXT_LENGTH, NetworkPermission,
-    NetworkResponse, Panel, Permissions, PluginManifest, Refusal, Row,
+    FolderEntry, Indicator, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_TEXT_LENGTH, Moment,
+    NetworkPermission, NetworkResponse, Panel, Permissions, PluginManifest, Refusal, Row,
 };
 pub use plugin::Plugin;
 

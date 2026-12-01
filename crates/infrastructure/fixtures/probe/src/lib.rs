@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry, Indicator,
     MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Refusal,
-    Row, files, network, text,
+    Row, clock, files, network, text,
 };
 
 const READ: &str = "read";
@@ -14,6 +14,7 @@ const LIST: &str = "list";
 const FETCH: &str = "fetch";
 const PANIC: &str = "panic";
 const REREAD: &str = "reread";
+const NOW: &str = "now";
 const BULKY: &str = "~/granted/bulky.txt";
 const REREAD_COUNT: usize = 20;
 const ENDPOINT: &str = "~/granted/endpoint.txt";
@@ -52,7 +53,7 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, LIST, FETCH, PANIC, REREAD]
+                commands: [READ, LIST, FETCH, PANIC, REREAD, NOW]
                     .into_iter()
                     .map(|identifier| Command {
                         command_identifier: identifier.to_owned(),
@@ -93,6 +94,10 @@ impl Plugin for Probe {
             FETCH => fetched(),
             PANIC => panic!("the probe was asked to panic"),
             REREAD => vec![row(BULKY, reread())],
+            NOW => vec![row(
+                NOW,
+                clock::now().map(|moment| format!("{} {}", moment.seconds, moment.offset_seconds)),
+            )],
             _ => Vec::new(),
         };
         Some(Panel {

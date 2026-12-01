@@ -28,7 +28,7 @@ pub use contributions::Contributions;
 pub use files::FilesPermission;
 pub use host::{
     EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, HostReply,
-    NetworkRequest, NetworkResponse, Refusal,
+    Moment, NetworkRequest, NetworkResponse, Refusal,
 };
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;

@@ -7,9 +7,11 @@ use std::thread;
 use blossom_application::plugin::{Access, PluginFailure, PluginIdentifier, PluginTask, Question};
 use blossom_application::ports::{EventSink, PluginHost};
 
+use super::clock::Clock;
 use super::folder::PluginFolder;
 use super::internet::Internet;
 use super::loader;
+use super::local::LocalClock;
 use super::network::Network;
 use super::surroundings::Surroundings;
 use super::worker::{Worker, answered};
@@ -24,13 +26,22 @@ pub struct ExtismPluginHost {
 
 impl ExtismPluginHost {
     pub fn new(folder: PathBuf, home: Option<PathBuf>) -> Self {
-        Self::reaching(folder, home, Arc::new(Internet))
+        Self::reaching(folder, home, Arc::new(Internet), Arc::new(LocalClock))
     }
 
-    pub fn reaching(folder: PathBuf, home: Option<PathBuf>, network: Arc<dyn Network>) -> Self {
+    pub fn reaching(
+        folder: PathBuf,
+        home: Option<PathBuf>,
+        network: Arc<dyn Network>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
         Self {
             folder: PluginFolder::new(folder),
-            surroundings: Surroundings { home, network },
+            surroundings: Surroundings {
+                home,
+                network,
+                clock,
+            },
             sink: Mutex::new(None),
             installs: Mutex::new(None),
             workers: Mutex::new(BTreeMap::new()),

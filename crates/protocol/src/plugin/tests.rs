@@ -241,6 +241,25 @@ fn a_folder_is_listed_as_entries_with_their_kind_size_and_time() {
 }
 
 #[test]
+fn the_time_is_seconds_since_1970_and_the_offset_of_the_local_time() {
+    let now: HostReply<Moment> = serde_json::from_value(json!({
+        "answered": { "seconds": 1_796_126_400u64, "offsetSeconds": -10_800 }
+    }))
+    .unwrap();
+
+    assert_eq!(
+        now,
+        HostReply::Answered(Moment {
+            seconds: 1_796_126_400,
+            offset_seconds: -10_800,
+        })
+    );
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    assert!(schema["hostFunctions"]["now"]["output"].is_object());
+    assert!(schema["hostFunctions"]["now"].get("input").is_none());
+}
+
+#[test]
 fn the_version_of_a_manifest_is_read_without_the_rest() {
     let later = json!({ "contractVersion": 2, "name": "Later", "contributions": 7 });
 

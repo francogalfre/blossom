@@ -7,10 +7,11 @@ use blossom_protocol::plugin::{
     FileContent, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
 };
 use extism::convert::Json;
-use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val};
+use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val, ValType};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use super::clock::Clock;
 use super::network::Network;
 use super::surroundings::Surroundings;
 use super::{files, network};
@@ -18,6 +19,7 @@ use super::{files, network};
 const FETCH_FUNCTION: &str = "fetch";
 const READ_FUNCTION: &str = "read";
 const LIST_FUNCTION: &str = "list";
+const NOW_FUNCTION: &str = "now";
 
 struct Fetching {
     hosts: BTreeSet<String>,
@@ -32,7 +34,7 @@ struct Reach {
 type Visit<Request, Answer> =
     fn(&Request, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
 
-pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 3] {
+pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 4] {
     let fetch = if access.hosts.is_empty() {
         refusing::<NetworkResponse>(FETCH_FUNCTION)
     } else {
@@ -56,7 +58,7 @@ pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Functi
             visiting(LIST_FUNCTION, reach(), files::list),
         )
     };
-    [fetch, read, list]
+    [fetch, read, list, telling(Arc::clone(&surroundings.clock))]
 }
 
 fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
@@ -90,6 +92,21 @@ fn fetching(fetching: Fetching) -> Function {
             let time_left = plugin.time_remaining();
             let fetched = network::get(&request, &fetching.hosts, time_left, &*fetching.network);
             reply(plugin, outputs, &settled(fetched))
+        },
+    )
+}
+
+fn telling(clock: Arc<dyn Clock>) -> Function {
+    let no_inputs: [ValType; 0] = [];
+    Function::new(
+        NOW_FUNCTION,
+        no_inputs,
+        [PTR],
+        UserData::new(clock),
+        |plugin, _, outputs, clock| {
+            let clock = clock.get()?;
+            let clock = clock.lock().map_err(|_| Error::msg("the clock is gone"))?;
+            reply(plugin, outputs, &settled(clock.now()))
         },
     )
 }

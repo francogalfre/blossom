@@ -24,6 +24,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [permissions.md](permissions.md) | A plugin reaches only the hosts and the paths its manifest asks for and the user granted. |
 | [listing.md](listing.md) | A plugin granted a folder can list it, one level, without following links. |
 | [windows.md](windows.md) | A plugin reads a file of any size one window of 1 MiB at a time. |
+| [clock.md](clock.md) | A plugin reads the time, in seconds and with the offset of the local time, without a permission. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
 | [services.md](services.md) | A CI/CD service is announced in the list of agents. |
 | [actions.md](actions.md) | GitHub Actions is read through the user's own `gh`, and nothing is written to GitHub. |

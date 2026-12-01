@@ -229,7 +229,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 1. **Status**, #112. Before turning on its network, open peek: the chip says "Needs the network". Turn on its network, pick Refresh from the command bar and open peek again: the chip says "All operational" or what is wrong, and "Open its panel" shows the three rows.
 2. **Branch**, #113. `mkdir -p ~/.config/blossom && ln -s <a repository> ~/.config/blossom/branch`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command and a grant does not ask again, and open peek: the branch. `git switch` to another branch and look again a minute later.
 3. **Todos**, #114. `ln -s <a project> ~/.config/blossom/todos`, turn on its files, wait a minute and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
-4. **Usage**, #115, not checked against real logs. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: "Usage" and a total on its latest day in UTC. Open its panel: your projects. Compare with the row of that day in `bunx ccusage daily --timezone UTC`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
+4. **Usage**, #115, not checked against real logs. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: "Usage" and the total of today. Open its panel: your projects and today's date. Compare with the row of today in `bunx ccusage daily`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
 
 Remove the links under `~/.config/blossom` afterwards.
 

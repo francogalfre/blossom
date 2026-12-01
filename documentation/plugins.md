@@ -202,6 +202,8 @@ What each function reaches, and the four refusals it answers with, are in "Permi
 
 A plugin cannot choose a folder. One that should look at a folder the user picks asks for a fixed path, and the user puts a link there, as `plugins/branch` and `plugins/todos` do with `~/.config/blossom/branch` and `~/.config/blossom/todos`; the host follows the link and keeps the plugin inside where it leads.
 
+**The time** needs no permission: `blossom_plugin::clock::now()` answers with the seconds since 1970 in UTC and `offset_seconds`, the offset of the local time of the Mac, so a plugin can say "today" or "2 days ago" in the user's time; `plugins/usage` counts the tokens of the local day this way. It is whole seconds and nothing finer, see [decisions/clock.md](decisions/clock.md).
+
 A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise.
 
 ## Limits
@@ -251,6 +253,7 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
 - `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
 - `Access` is the scope the test grants: `Access::default()` grants nothing.
+- The clock of the harness stands still, at 0 seconds and offset 0, until the test sets it with `set_time(Moment { seconds, offset_seconds })`; `plugins/usage` tests a day that starts at a local midnight that way.
 
 Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, leaves it answering and inside its scope.
 
@@ -277,4 +280,4 @@ A module that cannot be added stays under the list with why, one of the failures
 | [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work |
 | [`plugins/branch`](../plugins/branch/README.md) | Files, one linked repository | Its branch, from `.git/HEAD` |
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one linked folder | Its `TODO` and `FIXME` marks |
-| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of its latest day, by project |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project |

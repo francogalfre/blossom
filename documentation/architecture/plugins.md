@@ -12,7 +12,7 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | JSON Schema | `crates/protocol/generated/plugin.json` | written by `bun run generate` |
 | SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them |
 | Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
-| Plugins | `plugins/status`, `plugins/branch`, `plugins/todos`, `plugins/usage` | the first real plugins, each with its README and tests through the host: the state of public status pages, the branch of a repository the user chose, the marks left in a folder, the tokens Claude Code used on its latest day |
+| Plugins | `plugins/status`, `plugins/branch`, `plugins/todos`, `plugins/usage` | the first real plugins, each with its README and tests through the host: the state of public status pages, the branch of a repository the user chose, the marks left in a folder, the tokens Claude Code used today |
 | Fixture | `crates/infrastructure/fixtures/probe` | a plugin that tries everything a permission should stop; only tests load it |
 | Harness | `sdks/harness` | loads a plugin through the real host, with a home folder of the test and recorded answers for the network, for the tests of a plugin |
 | Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, when the host is told to ask a plugin |
@@ -251,7 +251,7 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }
 ```
 
-**Linking.** The host links a module with three functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits. Its indicator is stale after either, see Fresh and stale.
+**Linking.** The host links a module with four functions, always under the same names: the three below that a permission covers, and `now`, which tells the time and needs none. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits. Its indicator is stale after either, see Fresh and stale.
 
 **The functions.** Each takes and returns JSON, and each answers instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
 
@@ -260,6 +260,7 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 | `fetch` | `{ "url": "https://api.example.com/usage", "headers": { "accept": "application/json" } }` | `{ "status": 200, "body": "…" }` |
 | `read` | `{ "path": "~/.config/weather/place.json" }` | `{ "text": "…" }` |
 | `list` | `{ "path": "~/.config/weather" }` | `{ "entries": [{ "name": "place.json", "kind": "file", "size": 120, "modifiedSeconds": 1764583200 }] }` |
+| `now` | nothing | `{ "seconds": 1796126400, "offsetSeconds": -10800 }` |
 
 | Refusal | Means |
 |---|---|
@@ -272,9 +273,11 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 
 **What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed, also a link at the granted path or above it, and the file they lead to must still be inside what that path leads to. A file outside it and a file that does not exist get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most. With `from`, `{ "path": "~/…", "from": 4096 }`, it reads a window of a file of any size instead: at most 1 MiB from that byte, without the bytes, three at most, that end a character begun before it, and without a character the window cuts at its end when it is a full 1 MiB, so the text is whole characters; a window past the end is empty, and any other byte that is not UTF-8, also an unfinished character at the end of the file, is `failed`. The decision is in [../decisions/windows.md](../decisions/windows.md).
 
+**What `now` tells.** The seconds since 1970 in UTC, whole, and the offset of the local time of the Mac from UTC at that moment, summer time counted, read from the time zone of the system when it is called. It needs no permission, is linked to every module, and answers `failed` only when the clock is before 1970 or the local time cannot be read. The decision is in [../decisions/clock.md](../decisions/clock.md).
+
 **What `list` reaches.** The same paths as `read`, checked the same way, when they lead to a folder: a path that is not a folder is `failed`. It answers with one level of the folder, sorted by name: each entry has its `name`, its `kind`, `file`, `folder` or `other`, the `size` of a file in bytes, and `modifiedSeconds`, when it last changed, in seconds since 1970. A link is `other` and is not followed. A name that is not UTF-8 is left out, and a folder of more than 4 096 entries is `too_large`. The decision is in [../decisions/listing.md](../decisions/listing.md).
 
-In Rust the SDK wraps them: `blossom_plugin::network::get(url, headers)`, `blossom_plugin::files::read_text(path)`, `blossom_plugin::files::read_window(path, from)` and `blossom_plugin::files::entries(path)` return the answer or the refusal. `blossom_plugin::text::line(text, length)` turns text a plugin read into one line the host accepts, or nothing: it keeps the printable ASCII characters, makes everything else a space, joins the spaces and cuts it to the length; a line it makes is plain to the host, which is never refused for it. A name in another script becomes spaces.
+In Rust the SDK wraps them: `blossom_plugin::network::get(url, headers)`, `blossom_plugin::files::read_text(path)`, `blossom_plugin::files::read_window(path, from)` and `blossom_plugin::files::entries(path)` and `blossom_plugin::clock::now()` return the answer or the refusal. `blossom_plugin::text::line(text, length)` turns text a plugin read into one line the host accepts, or nothing: it keeps the printable ASCII characters, makes everything else a space, joins the spaces and cuts it to the length; a line it makes is plain to the host, which is never refused for it. A name in another script becomes spaces.
 
 ## Writing a plugin
 
@@ -320,11 +323,11 @@ blossom_plugin::plugin!(Tally);
 
 A plugin in another language exports the same four functions through the Extism kit of that language and follows the JSON Schema.
 
-Every answer of a host function lands in the memory of the call, which has its limit. The SDK frees each answer as soon as it has read it, so a plugin can read many files in one call; the `host_fn` macro of the Rust kit of Extism does not, and a plugin that uses it runs out of memory after a few large reads. The functions that call the host, `files` and `network`, only exist when the SDK is built for WebAssembly.
+Every answer of a host function lands in the memory of the call, which has its limit. The SDK frees each answer as soon as it has read it, so a plugin can read many files in one call; the `host_fn` macro of the Rust kit of Extism does not, and a plugin that uses it runs out of memory after a few large reads. The functions that call the host, `clock`, `files` and `network`, only exist when the SDK is built for WebAssembly.
 
 ## Sandbox
 
-The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the three functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
+The host creates each plugin without WASI. A plugin can compute and read the time through `now`; it cannot start processes or draw a random number, and it reaches the network and files only through the three functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
 
 Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
@@ -368,4 +371,4 @@ Two tests in `crates/infrastructure/src/plugin/journey.rs` take a plugin through
 
 The tests of the permissions load `crates/infrastructure/fixtures/probe` the same way, with a home folder they make under the temporary folder and a server of their own on `127.0.0.1`. No test reaches the network or the real home folder.
 
-A plugin of its own is tested the same way with `sdks/harness`, from the tests of its crate: `LoadedPlugin::start` builds the package optimized for `wasm32-unknown-unknown`, puts it in a folder of plugins under the temporary folder and starts the real host with a home folder the test made and a `Recorded` network; `ask` puts a question to it with the scope the test grants and returns the answer as the core reads it. The host takes the network as a value, `ExtismPluginHost::reaching`: Blossom passes the internet, through the vetting above, and the harness passes recorded answers, which the host reaches only after the same check of the address against the grant and the same limit of 1 MiB. So the checks of the host run in the test of a plugin, and no test reaches the network.
+A plugin of its own is tested the same way with `sdks/harness`, from the tests of its crate: `LoadedPlugin::start` builds the package optimized for `wasm32-unknown-unknown`, puts it in a folder of plugins under the temporary folder and starts the real host with a home folder the test made, a `Recorded` network and a clock that stands still until `set_time` moves it; `ask` puts a question to it with the scope the test grants and returns the answer as the core reads it. The host takes the network and the clock as values, `ExtismPluginHost::reaching`: Blossom passes the internet and the clock of the Mac, through the vetting above, and the harness passes recorded answers, which the host reaches only after the same check of the address against the grant and the same limit of 1 MiB. So the checks of the host run in the test of a plugin, and no test reaches the network.
