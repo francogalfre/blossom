@@ -1,4 +1,4 @@
-# Gemini CLI adapter
+# Phase 14: Gemini CLI adapter
 
 ## Goal
 
