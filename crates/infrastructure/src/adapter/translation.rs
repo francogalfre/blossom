@@ -577,9 +577,9 @@ mod tests {
 
     #[test]
     fn the_stages_of_a_run_reach_its_session_in_order() {
-        let events = notified(
-            r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"stages_update","stages":[{"name":"build","status":"completed"},{"name":"test","status":"in_progress"},{"name":"lint","status":"failed"},{"name":"package","status":"pending"},{"name":"deploy","status":"skipped"}]}}}"#,
-        );
+        let events = notified(&stages_update(
+            r#"{"name":"build","status":"completed"},{"name":"test","status":"in_progress"},{"name":"lint","status":"failed"},{"name":"package","status":"pending"},{"name":"deploy","status":"skipped"}"#,
+        ));
 
         assert_eq!(
             events,
@@ -624,10 +624,49 @@ mod tests {
     }
 
     #[test]
-    fn stages_with_a_status_the_host_does_not_know_are_skipped_like_an_unknown_message() {
-        let line = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"stages_update","stages":[{"name":"build","status":"cancelled"}]}}}"#;
+    fn a_stage_with_a_status_the_host_does_not_know_waits() {
+        let events = notified(&stages_update(
+            r#"{"name":"build","status":"completed"},{"name":"deploy","status":"cancelled"}"#,
+        ));
 
-        assert!(serde_json::from_str::<AdapterMessage>(line).is_err());
+        assert_eq!(
+            events,
+            [Event::StagesUpdated {
+                session_identifier: SessionIdentifier("run".to_owned()),
+                stages: vec![
+                    Stage {
+                        name: "build".to_owned(),
+                        status: StageStatus::Completed,
+                    },
+                    Stage {
+                        name: "deploy".to_owned(),
+                        status: StageStatus::Pending,
+                    },
+                ],
+            }]
+        );
+    }
+
+    #[test]
+    fn stages_with_a_status_that_is_not_a_string_or_none_are_skipped_like_an_unknown_message() {
+        for stage in [
+            r#"{"name":"build","status":7}"#,
+            r#"{"name":"build","status":null}"#,
+            r#"{"name":"build","status":{"name":"pending"}}"#,
+            r#"{"name":"build"}"#,
+        ] {
+            let line = stages_update(stage);
+            assert!(
+                serde_json::from_str::<AdapterMessage>(&line).is_err(),
+                "{line}"
+            );
+        }
+    }
+
+    fn stages_update(stages: &str) -> String {
+        format!(
+            r#"{{"jsonrpc":"2.0","method":"session/update","params":{{"sessionId":"run","update":{{"sessionUpdate":"stages_update","stages":[{stages}]}}}}}}"#
+        )
     }
 
     #[test]
