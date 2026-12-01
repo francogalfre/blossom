@@ -13,7 +13,7 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, JSON Schema | Questions, agent logos, error responses |
 | Infrastructure | Adapter host over stdio, configuration file, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send; a snapshot of the ear and the pending requests; bindings and xcframework | More FFI records as the state grows |
-| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click | Logos, every other mode, settings |
+| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the ear motion of the approved design | Logos, every other mode, settings |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
 | Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code: its sessions and their status, from its hooks | Permission requests of Claude Code, installing its hooks, any other agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
@@ -29,7 +29,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
 | 3. First real adapter | Connect Claude Code | in progress: the adapter reports sessions; permissions and installing next | [adapter.md](adapter.md) |
-| 4. Visual design | Apply the approved design through the theme | in progress: tokens and the ear done, motion next | [design.md](design.md) |
+| 4. Visual design | Apply the approved design through the theme | built; one check is left for the owner, toggling Reduce Motion by hand | [design.md](design.md) |
 | 5. Settings and first launch | Configure adapters without editing JSON | ready, after phase 4 | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
@@ -70,6 +70,8 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | What are the plugin extension points and host functions? | Phase 9 |
+| Should the content of the request panel wait for its spring to settle before it fades in, as the design says for every shape? It would be complete 550 ms after the request changes, after the 500 ms pause of the answers. | Nothing; today it fades in with the spring |
+| With Reduce Motion, should a shape cross-fade to its new size? Today it takes the size at once and only what is inside the new shape fades, so an ear or a panel that leaves is gone at once. | Nothing; the ear and the request panel |
 
 ## Known gaps
 

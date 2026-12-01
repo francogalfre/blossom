@@ -3,6 +3,7 @@ import SwiftUI
 
 struct StackView: View {
   let tiles: [Tile]
+  let transition: AnyTransition
 
   var body: some View {
     HStack(spacing: -ThemeSpacing.tileOverlap) {
@@ -16,6 +17,7 @@ struct StackView: View {
             .fill(ThemeColors.notch)
             .padding(-ThemeSizes.tileBorder)
           }
+          .transition(transition)
       }
     }
   }

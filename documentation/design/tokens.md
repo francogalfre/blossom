@@ -166,4 +166,9 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Button, label to keycap | 6 | |
 | Buttons of one row, apart | 6 | The design gives 6 between rows. One token holds both |
 | Keycap to its meaning | 4 | The footer keeps at least twice this between its hint and its keycaps, from the same token |
+| A shape has settled | a fixed time after it starts to move, the response of its spring: 350 ms for the ear | The design reads the 400 ms of the request spring the same way. A second change within that time does not restart the wait of the first |
+| Content fade, curve | ease in and out | The design gives its duration |
+| Content that leaves the ear | fades out over 150 ms, at once, while the shape shrinks over it | The design says how content appears, not how it leaves. The edge of the shape hides the part left outside it before the fade ends |
+| Reduce Motion, the size of a shape | changes at once. What appears inside fades in over 100 ms; what leaves fades out over 100 ms where the new shape still covers it, so an ear that leaves whole is gone at once. The badge changes color at once | The design says cross-fade, not what the size does meanwhile |
+| The ear in the first strip of a panel | fades with the request spring, like the rest of the panel | It is content of the panel while a request is shown |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |

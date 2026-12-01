@@ -19,12 +19,12 @@ The rules that always hold. The values, components and layouts the owner approve
 - Trackpad haptics (`NSHapticFeedbackManager`) on open and approve.
 - Light and dark themes with a configurable accent.
 
-None of the craft items is built yet.
+Built so far: motion, for the ear and the request panel. Sounds, haptics, the light theme and the accent are not built.
 
 ## The theme and the design
 
 Colors, type, spacing, sizes and radii of everything built use the values of the design: the ear, the request panel and the state colors. No placeholder value of the walking skeleton is left. A token the code does not use yet is not in the theme: it arrives with the view that needs it. The few values the design does not give are listed as built choices in [../design/tokens.md](../design/tokens.md).
 
-Motion is still behind. The springs have the values of the design, but content fades in together with its shape instead of 150 ms after the shape settles, and with Reduce Motion the ear changes at once, without a cross-fade. The motion task of [phase 4](../roadmap/design.md) brings the ear to the design.
+The ear moves as the design says: it grows and shrinks with its spring, what appears in it fades in over 150 ms once the shape has settled, and with Reduce Motion the spring is gone: the shape takes its size at once and what appears in it fades in over 100 ms. The request panel is behind in one thing: its content fades in together with its spring, not after it. Whether to change that is an open question in [../roadmap/README.md](../roadmap/README.md).
 
 When code and [../design/tokens.md](../design/tokens.md) disagree, the document is right and the code is to be brought to it.
