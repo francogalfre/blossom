@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
 
+use crate::adapter::limits::within_limits;
 use crate::adapter::{
     Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
 };
@@ -220,6 +221,7 @@ impl Shared {
             let is_a_withdrawal = matches!(event, Event::RequestWithdrawn(_));
             let is_heard = is_a_withdrawal || self.is_current(adapter_identifier, launch_number);
             if let Some(event) = owned_by(adapter_identifier, event).filter(|_| is_heard) {
+                let event = within_limits(&self.state, adapter_identifier, event);
                 effects.merge(self.apply(event));
             }
         }
@@ -391,6 +393,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::adapter::limits::{MOST_PENDING_REQUESTS, MOST_SESSIONS};
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use crate::configuration::Configuration;
     use crate::ports::NotSaved;
@@ -1040,6 +1043,64 @@ mod tests {
             .map(|agent| agent.display_name.as_str())
             .collect();
         assert_eq!(agents, ["Owner", "Intruder"]);
+    }
+
+    #[test]
+    fn an_adapter_that_starts_too_many_sessions_is_stopped_and_ended_and_keeps_the_rest() {
+        let (notch, host, sink) = notch_with_a_session();
+        for index in 1..MOST_SESSIONS {
+            sink(started(&index.to_string()));
+            sink(claimed(&index.to_string()));
+        }
+        sink(started("session"));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active {
+                session_count: MOST_SESSIONS
+            }]
+        );
+
+        sink(started("one too many"));
+        sink(claimed("one too many"));
+        sink(started("later"));
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+        assert_eq!(session_count(&notch), MOST_SESSIONS);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
+
+        sink(stopped(StopReason::Exited));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManySessions)]
+        );
+    }
+
+    #[test]
+    fn an_adapter_that_asks_too_much_at_once_is_stopped_and_ended() {
+        let (notch, host, sink) = notch_with_a_session();
+        for index in 0..MOST_PENDING_REQUESTS {
+            sink(Event::RequestRaised(request(&index.to_string())));
+        }
+        assert_eq!(
+            lock(&notch.running).state.requests.len(),
+            MOST_PENDING_REQUESTS
+        );
+
+        sink(Event::RequestRaised(request("one too many")));
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::TooManyRequests)]
+        );
+        assert!(
+            !lock(&notch.running)
+                .state
+                .is_pending(&RequestIdentifier("one too many".to_owned()))
+        );
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "end launch 1"]);
     }
 
     #[test]

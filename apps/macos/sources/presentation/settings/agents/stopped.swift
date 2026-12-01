@@ -38,6 +38,10 @@ struct StoppedAdapterView: View {
       "It did not introduce itself in time."
     case .exited:
       "It stopped running."
+    case .tooManySessions:
+      "It started more sessions than Blossom keeps for one agent."
+    case .tooManyRequests:
+      "It asked more at once than Blossom keeps for one agent."
     }
   }
 }

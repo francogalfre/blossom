@@ -6,4 +6,12 @@ pub enum StopReason {
     InvalidManifest,
     ManifestOverdue,
     Exited,
+    TooManySessions,
+    TooManyRequests,
+}
+
+impl StopReason {
+    pub fn leaves_a_process(self) -> bool {
+        matches!(self, Self::TooManySessions | Self::TooManyRequests)
+    }
 }
