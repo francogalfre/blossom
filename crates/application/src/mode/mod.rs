@@ -5,6 +5,7 @@ mod menu;
 mod panel;
 mod peek;
 mod request;
+mod stage;
 #[cfg(test)]
 mod tests;
 mod toast;
@@ -16,6 +17,7 @@ pub use menu::Menu;
 pub use panel::Panel;
 pub use peek::{Peek, PeekGroup, SessionRow};
 pub use request::ShownRequest;
+pub use stage::CurrentStage;
 pub use toast::ShownToast;
 
 use crate::state::{NotchState, PanelForm};

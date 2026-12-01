@@ -129,6 +129,18 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 session.title = Some(title);
             }
         }
+        Event::StagesUpdated {
+            session_identifier,
+            stages,
+        } => {
+            if let Some(session) = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier)
+            {
+                session.stages = stages;
+            }
+        }
         Event::SessionClosed(session_identifier) => {
             state
                 .dismissed_sessions
@@ -1068,6 +1080,8 @@ mod tests {
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,
+            stages: Vec::new(),
+            web_address: None,
         }
     }
 

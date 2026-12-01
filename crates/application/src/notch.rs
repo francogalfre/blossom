@@ -879,6 +879,8 @@ mod tests {
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,
+            stages: Vec::new(),
+            web_address: None,
         })
     }
 

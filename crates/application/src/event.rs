@@ -1,6 +1,6 @@
 use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::{Activity, Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Activity, Session, SessionIdentifier, SessionStatus, Stage};
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::adapter::{AdapterIdentifier, StopReason};
@@ -25,6 +25,10 @@ pub enum Event {
     SessionTitled {
         session_identifier: SessionIdentifier,
         title: String,
+    },
+    StagesUpdated {
+        session_identifier: SessionIdentifier,
+        stages: Vec<Stage>,
     },
     SessionClosed(SessionIdentifier),
     RequestRaised(Request),

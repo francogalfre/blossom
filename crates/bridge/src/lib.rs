@@ -14,6 +14,7 @@ mod preferences;
 mod request;
 mod signal;
 mod snapshot;
+mod stage;
 mod tile;
 
 uniffi::setup_scaffolding!();

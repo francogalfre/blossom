@@ -7,4 +7,6 @@ pub struct SessionStarted {
     pub session_identifier: String,
     #[serde(rename = "agentId")]
     pub agent_identifier: String,
+    #[serde(rename = "url", default, skip_serializing_if = "Option::is_none")]
+    pub web_address: Option<String>,
 }

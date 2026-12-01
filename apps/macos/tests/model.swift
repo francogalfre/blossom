@@ -26,7 +26,8 @@ struct NotchModelTests {
     identifier: 7,
     agent: NotchModelTests.tile,
     badge: .done,
-    line: nil
+    line: nil,
+    stage: nil
   )
   private let peek = Peek(
     groups: [
