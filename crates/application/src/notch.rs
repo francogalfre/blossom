@@ -378,8 +378,8 @@ fn lock(running: &Running) -> MutexGuard<'_, Shared> {
 mod tests {
     use blossom_domain::agent::AgentIdentifier;
     use blossom_domain::request::{
-        PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
-        Request, RequestKind,
+        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
+        RequestKind,
     };
     use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
@@ -1205,7 +1205,7 @@ mod tests {
             kind: RequestKind::Permission(PermissionRequest {
                 description: "run the tests".to_owned(),
                 options: vec![PermissionOption {
-                    identifier: PermissionOptionIdentifier("allow".to_owned()),
+                    identifier: OptionIdentifier("allow".to_owned()),
                     name: "Allow".to_owned(),
                     kind: PermissionOptionKind::AllowOnce,
                 }],
@@ -1216,14 +1216,14 @@ mod tests {
     fn resolve(request_identifier: &str, option_identifier: &str) -> Intent {
         Intent::ResolveRequest {
             request_identifier: RequestIdentifier(request_identifier.to_owned()),
-            option_identifier: PermissionOptionIdentifier(option_identifier.to_owned()),
+            option_identifier: OptionIdentifier(option_identifier.to_owned()),
         }
     }
 
     fn selected(request_identifier: &str) -> Answer {
         (
             RequestIdentifier(request_identifier.to_owned()),
-            Outcome::Selected(PermissionOptionIdentifier("allow".to_owned())),
+            Outcome::Selected(OptionIdentifier("allow".to_owned())),
         )
     }
 

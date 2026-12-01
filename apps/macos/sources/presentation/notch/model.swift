@@ -218,12 +218,12 @@ public final class NotchModel {
     send(.selectPreviousSession)
   }
 
-  func answer(_ request: PendingRequest, with option: PermissionOption) {
+  func answer(_ request: PendingRequest, with optionIdentifier: String) {
     guard canAnswer(request.identifier) else { return }
     send(
       .resolveRequest(
         requestIdentifier: request.identifier,
-        optionIdentifier: option.identifier
+        optionIdentifier: optionIdentifier
       )
     )
   }

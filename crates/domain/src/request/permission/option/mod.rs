@@ -1,12 +1,12 @@
-mod identifier;
 mod kind;
 
-pub use identifier::PermissionOptionIdentifier;
 pub use kind::PermissionOptionKind;
+
+use crate::request::OptionIdentifier;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PermissionOption {
-    pub identifier: PermissionOptionIdentifier,
+    pub identifier: OptionIdentifier,
     pub name: String,
     pub kind: PermissionOptionKind,
 }

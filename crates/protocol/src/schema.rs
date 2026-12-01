@@ -1,5 +1,6 @@
 use schemars::{Schema, SchemaGenerator, json_schema};
 
+use crate::elicitation::ElicitationResult;
 use crate::envelope::{Request, Response};
 use crate::message::{AdapterMessage, HostRequest};
 use crate::permission::PermissionResult;
@@ -13,6 +14,7 @@ pub fn schema() -> Schema {
     let messages = [
         generator.subschema_for::<Request<HostRequest>>(),
         generator.subschema_for::<Response<PermissionResult>>(),
+        generator.subschema_for::<Response<ElicitationResult>>(),
         generator.subschema_for::<AdapterMessage>(),
     ];
 

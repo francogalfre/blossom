@@ -1,7 +1,9 @@
+mod kind;
 mod option;
+mod question;
 
 use blossom_application::state;
-use option::PermissionOption;
+use kind::RequestKind;
 
 use crate::tile::Tile;
 
@@ -10,7 +12,7 @@ pub struct PendingRequest {
     pub identifier: String,
     pub agent: Tile,
     pub description: String,
-    pub options: Vec<PermissionOption>,
+    pub kind: RequestKind,
 }
 
 impl From<state::PendingRequest> for PendingRequest {
@@ -18,12 +20,8 @@ impl From<state::PendingRequest> for PendingRequest {
         Self {
             identifier: request.identifier.0,
             agent: request.agent.into(),
-            description: request.description,
-            options: request
-                .options
-                .into_iter()
-                .map(PermissionOption::from)
-                .collect(),
+            description: request.kind.description().to_owned(),
+            kind: request.kind.into(),
         }
     }
 }

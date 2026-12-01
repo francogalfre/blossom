@@ -21,6 +21,7 @@ enum ThemeSpacing {
   static let controlEdge: CGFloat = 8
   static let controlItem: CGFloat = 6
   static let answer: CGFloat = 6
+  static let optionVertical: CGFloat = 6
   static let waitingItem: CGFloat = 8
   static let footerTop: CGFloat = 8
   static let footerBottom: CGFloat = 10
