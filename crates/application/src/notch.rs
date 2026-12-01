@@ -390,6 +390,9 @@ mod tests {
     use super::*;
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use crate::configuration::Configuration;
+    use crate::plugin::{
+        Access, Capability, Contributions, PluginDescription, PluginIntent, PluginReport,
+    };
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Scheme};
 
@@ -476,6 +479,19 @@ mod tests {
             self.saved_plugins.lock().unwrap().push(settings.clone());
             Ok(())
         }
+    }
+
+    #[derive(Default)]
+    struct RecordingPlugins {
+        sink: Mutex<Option<EventSink>>,
+    }
+
+    impl PluginHost for RecordingPlugins {
+        fn start(&self, sink: EventSink) {
+            *self.sink.lock().unwrap() = Some(sink);
+        }
+
+        fn perform(&self, _task: PluginTask) {}
     }
 
     struct NoPlugins;
@@ -966,6 +982,52 @@ mod tests {
 
         assert_eq!(session_count(&notch), 0);
         assert_eq!(host.calls(), ["launch 1 of 1: fake", "launch 2 of 1: fake"]);
+    }
+
+    #[test]
+    fn a_grant_cut_to_what_the_manifest_asks_is_saved() {
+        let store = RecordingStore::with(&[]);
+        let plugins = Arc::new(RecordingPlugins::default());
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            plugins.clone(),
+        )
+        .unwrap();
+        let sink = plugins.sink.lock().unwrap().clone().unwrap();
+        let weather = PluginIdentifier("weather".to_owned());
+        let describe = |hosts: &[&str]| {
+            sink(vec![
+                Event::PluginReported(PluginReport::Found(vec![weather.clone()])),
+                Event::PluginReported(PluginReport::Described {
+                    identifier: weather.clone(),
+                    outcome: Ok(PluginDescription {
+                        display_name: "Weather".to_owned(),
+                        logo: None,
+                        contributions: Contributions::default(),
+                        asks: Access {
+                            hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
+                            paths: Default::default(),
+                        },
+                    }),
+                }),
+            ]);
+        };
+        describe(&["api.example.com", "internal.example.com"]);
+        notch.send(Intent::ManagePlugin(PluginIntent::Grant {
+            plugin: weather.clone(),
+            capability: Capability::Network,
+        }));
+
+        describe(&["api.example.com"]);
+
+        let saved = store.saved_plugins.lock().unwrap();
+        assert_eq!(
+            saved
+                .last()
+                .map(|settings| &settings[&weather].granted.hosts),
+            Some(&["api.example.com".to_owned()].into_iter().collect())
+        );
     }
 
     #[test]
