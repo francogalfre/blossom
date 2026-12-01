@@ -3,14 +3,13 @@ use std::collections::BTreeMap;
 use blossom_plugin::{Refusal, network};
 use serde::Deserialize;
 
-use crate::dependency::major;
+use crate::dependency::{LONGEST_VERSION, major};
 use crate::stop::Stop;
 
 pub(crate) const HOST: &str = "registry.npmjs.org";
 const FOUND: u16 = 200;
 const NOT_FOUND: u16 = 404;
 const LIMITED: u16 = 429;
-const LONGEST_VERSION: usize = 32;
 
 pub(crate) enum Lookup {
     Found { version: String, major: u64 },

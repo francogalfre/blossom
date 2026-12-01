@@ -6,6 +6,7 @@ use serde::Deserialize;
 use crate::listed::Listed;
 
 const LONGEST_NAME: usize = 214;
+pub(crate) const LONGEST_VERSION: usize = 32;
 const RANGE_PREFIXES: [char; 3] = ['^', '~', '='];
 const ARCHIVES: [&str; 2] = [".tgz", ".tar"];
 
@@ -54,6 +55,9 @@ impl Dependency {
 
 pub(crate) fn major(version: &str) -> Option<u64> {
     let version = version.trim();
+    if version.len() > LONGEST_VERSION {
+        return None;
+    }
     let version = version.strip_prefix(RANGE_PREFIXES).unwrap_or(version);
     let version = version.strip_prefix('v').unwrap_or(version);
     let is_plain = version.chars().all(|character| {

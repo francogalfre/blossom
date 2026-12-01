@@ -225,9 +225,11 @@ fn a_name_or_a_range_that_is_not_plain_never_reaches_an_address() {
                 "aliased": "npm:react@^18.0.0",
                 "remote": "github:someone/something",
                 "hidden-spec": "^1.0.0\u202e\u0007",
-                "evil-spec": "^1.0.0"
+                "evil-spec": "^1.0.0",
+                "long-spec": "^1.0.0-{}"
             }} }}"#,
-            "x".repeat(215)
+            "x".repeat(215),
+            "a".repeat(40)
         )
         .as_bytes(),
     );
@@ -247,7 +249,7 @@ fn a_name_or_a_range_that_is_not_plain_never_reaches_an_address() {
         rows(&panel),
         [("evil-spec", "Wants ^1.0.0", "Latest 3.0.0")]
     );
-    assert_eq!(chips(&panel), ["21 not sent to npm"]);
+    assert_eq!(chips(&panel), ["22 not sent to npm"]);
 }
 
 #[test]
