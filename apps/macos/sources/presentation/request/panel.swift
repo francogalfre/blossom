@@ -35,5 +35,8 @@ struct RequestPanelView: View {
       }
       .crossFading(at: nextAgent != nil, with: transition, reduceMotion: reduceMotion)
     }
+    .onAppear {
+      SpokenAnnouncement.post(RequestHeaderView.title(of: request.agent), request.description)
+    }
   }
 }

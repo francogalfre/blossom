@@ -24,5 +24,6 @@ struct IdleView: View {
     }
     .padding(.leading, ThemeSpacing.earLeading)
     .padding(.trailing, ThemeSpacing.earTrailing)
+    .accessibilityElement(children: .combine)
   }
 }

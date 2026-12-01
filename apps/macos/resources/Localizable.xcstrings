@@ -61,6 +61,9 @@
     "%@ needs you" : {
       "extractionState" : "manual"
     },
+    "%@. %@" : {
+      "extractionState" : "manual"
+    },
     "%lld" : {
       "extractionState" : "manual"
     },
@@ -132,6 +135,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld stages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld subagents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subagent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subagents"
                 }
               }
             }
@@ -286,6 +312,9 @@
     "Command, such as bun run adapter.ts" : {
       "extractionState" : "manual"
     },
+    "Context" : {
+      "extractionState" : "manual"
+    },
     "Continue" : {
       "extractionState" : "manual"
     },
@@ -353,6 +382,9 @@
       "extractionState" : "manual"
     },
     "is done" : {
+      "extractionState" : "manual"
+    },
+    "It did not introduce itself in time." : {
       "extractionState" : "manual"
     },
     "It described itself or answered in a way Blossom could not accept." : {
@@ -509,6 +541,12 @@
       "extractionState" : "manual"
     },
     "Opens the panel of its plugin" : {
+      "extractionState" : "manual"
+    },
+    "Output" : {
+      "extractionState" : "manual"
+    },
+    "Pending" : {
       "extractionState" : "manual"
     },
     "Play a sound when an agent" : {

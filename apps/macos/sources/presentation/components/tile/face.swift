@@ -34,10 +34,6 @@ struct TileFaceView: View {
   }
 
   private var outline: LogoOutline? {
-    switch logo {
-    case .path(let data): LogoOutline(pathData: data)
-    case .catalog(let name): catalog.pathData(named: name).flatMap(LogoOutline.init)
-    case nil: nil
-    }
+    logo.flatMap(catalog.outline(of:))
   }
 }

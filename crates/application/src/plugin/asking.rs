@@ -3,7 +3,7 @@ use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::*;
@@ -83,6 +83,10 @@ fn peek_that_opens_without_the_user_asks_nothing() {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        context: Vec::new(),
+        running_subagents: 0,
+        steps: Vec::new(),
+        output: Output::default(),
     });
     let (state, _) = step(with_plugins(), second);
     let (state, _) = step(state, rest_pointer());
@@ -115,6 +119,10 @@ fn peek_the_user_goes_back_to_from_detail_asks_stale_indicators() {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        context: Vec::new(),
+        running_subagents: 0,
+        steps: Vec::new(),
+        output: Output::default(),
     });
     let (state, _) = step(with_plugins(), second);
     let (state, _) = step(state, rest_pointer());
@@ -903,6 +911,10 @@ fn with_plugins() -> NotchState {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
         }),
         Event::PluginReported(PluginReport::Found(
             ["tally", "silent", "off", "broken"]
