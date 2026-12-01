@@ -44,7 +44,7 @@ Notarization, the Mac App Store, and the official Homebrew cask repository. Wind
 
 - Layers: platform, presentation, the repository workflows.
 - Sparkle verifies each update with its own EdDSA signature, which needs no Apple account. The release workflow signs the build and publishes the feed. The app checks it from the About pane, and automatically when the user turns that on. The updater code arrives here, with its first use.
-- The private key is the owner's. It lives in the repository secrets and nowhere else; never in the repository, a log or a build artifact.
+- The private key is the maintainer's. It lives in the repository secrets and nowhere else; never in the repository, a log or a build artifact.
 - Done when: a build of one version finds, verifies and installs the next from the feed; a build with a wrong signature is refused; with automatic checks off, nothing contacts the network.
 
 ### A Homebrew tap
@@ -59,10 +59,10 @@ Notarization, the Mac App Store, and the official Homebrew cask repository. Wind
 - The README gains an installation section with the three ways in: the tap, the download, and building from source. The approval step comes first, with the exact place in System Settings, and says why it is needed.
 - Done when: someone who never used Blossom gets from the README to a tile in the notch without help.
 
-## Questions for the owner
+## Open questions
 
 | Question | Why it matters |
 |---|---|
 | Where is the update feed hosted: a file in the repository, or GitHub Pages? | The feed address is compiled into every build and is hard to change later. |
-| Who creates the Sparkle key and adds it to the repository secrets? | Only the owner should ever hold it. |
+| Who creates the Sparkle key and adds it to the repository secrets? | Only the maintainer should ever hold it. |
 | Which version numbers: `0.1.0` and up, or dates? | The first tag fixes the scheme. |

@@ -1,6 +1,6 @@
 # GitHub Actions is read through the user's own `gh`
 
-**Status:** accepted. Decided while the owner was away; his to confirm.
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Context
 

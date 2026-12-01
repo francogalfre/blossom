@@ -4,7 +4,7 @@
 
 ## Context
 
-Scaffolding invites speculative code: abstractions for a second use that never comes, options nobody sets, placeholders for later.
+Scaffolding invites speculative code: abstractions for a second use that never comes, options that are never set, placeholders for later.
 
 ## Decision
 

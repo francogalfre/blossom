@@ -4,7 +4,7 @@ Shows the sessions of Codex in the notch and lets you answer its approval reques
 Codex reports through hooks: each hook posts its event with `curl` to a Unix socket in your own folder, `~/Library/Application Support/Blossom/codex/socket`, where this adapter listens. Blossom launches the adapter.
 The hooks are a `hooks.json` file that Codex reads from its folder, `~/.codex`, and that Codex runs only after you review and trust them.
 
-**Not run against a real Codex.** The adapter was built from the source of Codex at `rust-v0.172.0` and from its documentation, because the Codex of the Mac it was written on could not start. Its tests use payloads written from the schemas Codex publishes, not captured from a run. Everything under "Checks by hand" is still to be seen. How it was researched is in [../../documentation/roadmap/codex.md](../../documentation/roadmap/codex.md).
+**Not run against a real Codex.** The adapter was built from the source of Codex at `rust-v0.172.0` and from its documentation. Its tests use payloads written from the schemas Codex publishes, not captured from a run. Everything under "Checks by hand" is still to be seen. How it was researched is in [../../documentation/roadmap/codex.md](../../documentation/roadmap/codex.md).
 
 You need:
 
@@ -122,7 +122,7 @@ If the file the copy made holds only the hooks of the adapter, what is left is `
 
 ## Checks by hand
 
-Nothing here has been run. Each check needs a Codex that works and is signed in, Blossom running with this adapter, and the hooks installed and trusted. Work in a temporary folder:
+Not run against a real Codex. Each check needs a Codex that works and is signed in, Blossom running with this adapter, and the hooks installed and trusted. Work in a temporary folder:
 
 ```sh
 cd "$(mktemp -d)" && git init -q && codex --ask-for-approval on-request

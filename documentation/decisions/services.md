@@ -1,6 +1,6 @@
 # A service is announced in the list of agents
 
-**Status:** accepted. Decided while the owner was away; his to confirm.
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Context
 
