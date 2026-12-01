@@ -35,6 +35,12 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/gemini": {
+      "name": "@blossom/gemini",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/mock": {
       "name": "@blossom/mock",
       "dependencies": {
@@ -122,6 +128,8 @@
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
+
+    "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 

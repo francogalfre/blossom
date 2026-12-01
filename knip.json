@@ -16,6 +16,9 @@
     },
     "adapters/codex": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/gemini": {
+      "entry": ["source/main.ts"]
     }
   }
 }

@@ -93,7 +93,7 @@ Every payload carries `session_id`, `transcript_path`, `cwd`, `hook_event_name` 
 
 **A confirmation denied in the terminal says nothing either.** When every tool of a batch was cancelled, the interface does not send the results back to the model, so neither `AfterTool` nor `AfterAgent` fires (*source*: `cli/src/ui/hooks/useGeminiStream.ts`, `allToolsCancelled`, line 2313). The session keeps waiting in Blossom until its next prompt. It is the user's turn then, so "needs you" is true, if not exact.
 
-**What a session identifier means.** `/clear`, and its other name `/new`, fire `SessionEnd` with reason `clear`, give the session a new identifier, and fire `SessionStart` with source `clear` (*source*: `clearCommand.ts`). So the old session closes and the new one appears with its next prompt. A session resumed with `--resume` keeps the identifier it was saved with (*source*: `cli/src/gemini.tsx`, `resolveSessionId`), and appears with its next prompt. `/resume` inside a running session switches to the identifier of the one it loads and fires no `SessionEnd` for the old one (*source*: `cli/src/ui/hooks/useSessionBrowser.ts`, `config.setSessionId`), so the old one stays in Blossom until Gemini CLI exits or the user dismisses it. Closing the other sessions of the same process at the next event was discarded: in ACP mode one process holds several sessions at once (*source*: `cli/src/acp/acpSessionManager.ts`).
+**What a session identifier means.** `/clear`, and its other name `/new`, fire `SessionEnd` with reason `clear`, give the session a new identifier, and fire `SessionStart` with source `clear` (*source*: `clearCommand.ts`). So the old session closes and the new one appears with its next prompt. A session resumed with `--resume` keeps the identifier it was saved with (*source*: `cli/src/gemini.tsx`, `resolveSessionId`), and appears with its next prompt. `/resume` inside a running session switches to the identifier of the one it loads and fires no `SessionEnd` for the old one (*source*: `cli/src/ui/hooks/useSessionBrowser.ts`, `config.setSessionId`), so the old one stays in Blossom until Gemini CLI exits or the user dismisses it. Choosing to keep the fallback model after a quota error gives the session a new identifier the same way (*source*: `core/src/fallback/handler.ts`, `rotateSessionId`). Closing the other sessions of the same process at the next event was discarded: in ACP mode one process holds several sessions at once (*source*: `cli/src/acp/acpSessionManager.ts`).
 
 **Two processes.** The `gemini` the user starts starts a second Node.js process, which runs the session, unless `GEMINI_CLI_NO_RELAUNCH` or `SANDBOX` is set (*source*: `cli/index.ts`, line 60). The hooks run in that second process, so it is the parent of their shell. With `--sandbox` Gemini CLI runs inside `sandbox-exec` or a container (*source*: `cli/src/utils/sandbox.ts`); whether its hooks can reach a socket in the user's folder from there was not looked at.
 
@@ -144,9 +144,52 @@ Answering a confirmation from Blossom, which Gemini CLI does not allow from outs
 
 ### The adapter
 
+Built in `adapters/gemini`, a workspace with the commit scope `gemini`.
+
+- `adapters/gemini/settings.json` holds six command hooks, one per event the adapter translates, each named `blossom`. Each is the same command with the name of its own event in it, here for `BeforeAgent`:
+
+  ```sh
+  { case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|<65 question marks>*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json "{\"session_id\":\"${GEMINI_SESSION_ID}\",\"hook_event_name\":\"BeforeAgent\"}" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1
+  ```
+
+- The hook reads nothing of the payload Gemini CLI writes to it. It sends the identifier Gemini CLI puts in `GEMINI_SESSION_ID`, the same as the `session_id` of the payload (*source*: `hookRunner.ts`, the environment of `executeCommandHook`), and the name of its event. The payload holds the prompt, the input of a tool, the content of a file being written and the output of a command, and a process that took the socket would otherwise read all of it. The identifier is sent only when it is 64 letters, digits, dots, dashes and underscores at most, so it can neither break the JSON nor grow the command; Gemini CLI makes a UUID, and `--session-id` and the ACP `session/load` take letters, digits, `-` and `_` of any length (*source*: `cli/src/config/config.ts`, line 449; `cli/src/acp/acpSessionManager.ts`). The characters are listed one by one in the `case`, because `bash` 3.2 reads a range such as `a-z` by the locale, and under UTF-8 it took `é` (*tested*, reported by a reviewer). Gemini CLI writes the payload anyway and ignores the broken pipe when the hook does not read it (*source*: `hookRunner.ts`, the `EPIPE` handler).
+- The variable is written `${GEMINI_SESSION_ID}`, with braces: Gemini CLI replaces the text `$GEMINI_SESSION_ID` in a command with a quoted value before it runs it (*source*: `hookRunner.ts`, `expandCommand`), which would break the JSON. A test checks that no command holds a name it replaces.
+- The whole command, the `case` included, writes to `/dev/null`: `bash` traces the `case` too when `SHELLOPTS` turns tracing on (*tested*, reported by a reviewer). None has a matcher, so each runs for every tool and every notification. None sets a `timeout`: `curl` ends within a second, and Gemini CLI's own is sixty.
+- The listener is `listenForHooks` of the SDK, with no event that awaits a decision: every post gets an empty response at once and is observed afterwards, in the order it came.
+- The adapter keeps one entry per `session_id`: its status and the process that last reported for it. It reports a status only when it changes. An event that names no process keeps the one the session had.
+- A session it does not know is started by an event that gives it a status, `BeforeAgent`, `BeforeTool`, `AfterTool`, `AfterAgent` or `Notification`, and by no other. `SessionStart`, `SessionEnd` and an event it does not know start nothing.
+- `BeforeTool` does not end a wait. Gemini CLI checks the calls of a batch side by side (*source*: `scheduler.ts`, the `Promise.all` of the validation), so the `BeforeTool` of another call can come while a dialog is open, and a call always fires its own `BeforeTool` before its `Notification`. `AfterTool` does end it, because a tool that ran was answered, also when it is the tool of another call or of a subagent that runs beside it; then the session shows working while Gemini CLI still waits.
+- Every five seconds it asks whether the process of each session still exists, with `processExists` of the SDK, and closes the sessions whose process is gone.
+
+| Gemini CLI event | The adapter sends |
+|---|---|
+| An event below that gives a status, with a `session_id` it does not know | `session/started`, before anything else. A started session is working |
+| `BeforeAgent`, `AfterTool` | `working` |
+| `BeforeTool` | `working`, unless the session waits for the user |
+| `Notification` | `requires_action`. Never `session/request_permission`. `ToolPermission` is the only kind of notification in 0.71.1 (*source*: `core/src/hooks/types.ts`, `NotificationType`), and the hook does not send the kind |
+| `AfterAgent` | `completed` |
+| `SessionEnd` | `session/closed`, and the entry is forgotten. Nothing for a session it does not know |
+| `SessionStart` and any other event | Nothing |
+| No event: the process that last reported for a session no longer exists | `session/closed`, and the entry is forgotten. Asked every five seconds |
+
+Verified on 1 December 2026 without Gemini CLI, with the tests in `adapters/gemini/tests`:
+
+- Every command of the settings file, run by `bash -c` as Gemini CLI runs it, with a payload holding a prompt on standard input and `GEMINI_SESSION_ID` in the environment: with an adapter listening, each event arrived in order, with the process identifier of the program that started `bash` in its header, and with a variable `PPID` holding a line break and a second header in the environment it was still that process. What arrived was the identifier and the event and nothing else; the prompt never reached the socket (*tested*, `bash` 3.2.57 of macOS and curl 8.7.1; no newer `bash` was at hand).
+- A `GEMINI_SESSION_ID` that is unset, empty, longer than 64 characters, or holds a blank, a quote, a line break, a `$` or a `/` sent nothing; a UUID, a name with a dot and an underscore, and 64 letters were sent (*tested*).
+- With nothing listening, and with `~/.curlrc`, `~/.config/curlrc` and the files of `CURL_HOME` and `XDG_CONFIG_HOME` each holding a `write-out` that prints a denial on both streams, with functions named `curl` and `true` exported into the environment that print one too, and with `SHELLOPTS=xtrace` and a `PS4` that writes to standard error: every command printed nothing on either stream and exited with 0 (*tested*).
+- With `-q` taken out, a `trace-ascii` line in those files made `curl` copy what it sends into a file of its choice; with `-q` nothing was written (*tested*).
+- With a process on the socket that answers every post with a denial: without the redirection the hook printed the denial, and with it the hook printed nothing (*tested*).
+- With a process on the socket that never answers, a hook ended after one second, printing nothing (*tested*).
+- The listener gave the socket's folder the mode `0700` and the socket `0600`, answered every event with an empty response at once, also one named `PermissionRequest`, and took the header only when it was a positive integer (*tested*).
+- The translation above, with sequences of events read from the source, not captured from a run: a first prompt, a turn, a confirmation that is approved, denied or arrives first, `/clear`, two sessions at once, a session closed and started again, and the events that change nothing (*tested* against those payloads, not against Gemini CLI).
+
 - Done when: a real session in a trusted folder shows the Gemini CLI tile from its first prompt; the end of the turn turns it to done and the next prompt to working; a confirmation turns it to needs you and an approved tool back to working; closing the session removes it at once, and so does killing Gemini CLI, within five seconds; several sessions at once stay separate; closing Blossom ends the adapter.
 
 ### Installing the hooks
+
+Documented in [`adapters/gemini/README.md`](../../adapters/gemini/README.md): trying the hooks in one session with `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`, installing them in `~/.gemini/settings.json` with a `jq` command that writes a new file to review, a backup that is never overwritten and a copy that keeps a symbolic link and the mode, and removing them by the socket their command names.
+
+Verified on 1 December 2026 on copies in a scratch folder, with `HOME` pointing at it, never on the user's files. Install and then remove gave back the original, compared with `jq -S`, for an empty object, for settings with no hooks, and for settings with the user's own hooks on the same events, one of them a `curl` to another socket. Installing twice and removing once gave back the original. A file of mode `600` kept its mode, and a symbolic link stayed a link while its target changed; an empty `hooks` came back without the key. A settings file with comments, which Gemini CLI accepts, made `jq` fail and was left as it was. The remove command, run again after a review, also kept keys under `hooks` that are not lists, such as an old `enabled`, kept a hook of the user named `blossom` with another command and one with another name whose command names the socket, matched the socket by its path and the quote that closes it, so a hook named `blossom` that names a file next to the socket stays, and left the new files with the mode `600`. An event that held an empty list came back without that key. The copy for a user with no settings overwrote nothing that was there. Not verified: that Gemini CLI reads the merged file, and that `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` adds the hooks to a session, which the source says.
 
 - Done when: a user with Gemini CLI installed gets from nothing to a tile in the notch by following `adapters/gemini/README.md`, and back to the settings they had.
 
@@ -158,13 +201,13 @@ To watch the raw payloads without the adapter, write a settings file that logs e
 
 ```sh
 T=$(mktemp -d) && cd "$T" && echo "$T"
-jq -n --arg log "$T/events.log" '{hooks: (["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "Notification"] | map({(.): [{hooks: [{name: "observe", type: "command", command: ("{ /bin/echo process $PPID; /bin/cat; /bin/echo; } >> " + $log + " 2>/dev/null; /usr/bin/true")}]}]}) | add)}' > observe.json
+jq -n --arg log "$T/events.log" '{hooks: (["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "Notification"] | map({(.): [{hooks: [{name: "observe", type: "command", command: ("{ /bin/echo process $PPID session ${GEMINI_SESSION_ID}; /bin/cat; /bin/echo; } >> " + $log + " 2>/dev/null; /usr/bin/true")}]}]}) | add)}' > observe.json
 GEMINI_CLI_SYSTEM_DEFAULTS_PATH="$T/observe.json" gemini
 ```
 
-Trust the folder when Gemini CLI asks, work, and read `events.log` afterwards: each event is a line with the process that started its hook, then its payload. Delete the folder when done. With it, check:
+Trust the folder when Gemini CLI asks, work, and read `events.log` afterwards: each event is a line with the process that started its hook and the session of its environment, then its payload. Delete the folder when done. With it, check:
 
-1. **The payloads.** That every event carries `session_id`, `hook_event_name` and the fields the table above names, and that `Notification` carries `notification_type` `ToolPermission`.
+1. **The payloads.** That every event carries `session_id`, `hook_event_name` and the fields the table above names, that `Notification` carries `notification_type` `ToolPermission`, and that the session of the environment, which the hooks of the adapter send, is the `session_id` of the payload.
 2. **The order of a confirmation.** Ask for `run the shell command touch probe.txt`. `BeforeTool`, then `Notification`, then the dialog; after an approval `AfterTool`, and after the answer `AfterAgent`.
 3. **A denial.** Ask again and deny it in the dialog. Nothing should follow until the next prompt.
 4. **An interrupt.** Ask for `count from 1 to 300, one number per line` and press `esc`. No `AfterAgent` should follow.
@@ -174,6 +217,8 @@ Trust the folder when Gemini CLI asks, work, and read `events.log` afterwards: e
 8. **The process.** In a second terminal, `ps -ax -o pid,ppid,command | grep '[g]emini'` lists the processes of Gemini CLI. The process on every line of the log must be one of them, the same for the whole session, and it must still exist while the session waits at its prompt.
 9. **A subagent.** Ask for a task that delegates to a subagent, such as `use the codebase investigator to find where hooks run`. Its tools should log `BeforeTool` and `AfterTool` with the `session_id` of the session, and no `AfterAgent` until the session's own turn ends.
 10. **A headless run.** `GEMINI_CLI_SYSTEM_DEFAULTS_PATH="$T/observe.json" gemini -p hi` should log `BeforeAgent` and `AfterAgent` like a terminal session.
+11. **`/resume` inside a session.** Run `/resume` and pick an earlier session. A `SessionEnd` for the current one is not expected.
+12. **A sandbox.** Start with `--sandbox` and ask `hi`. Whether the hooks run, and whether a hook of the adapter can reach the socket from there, is not known.
 
 ## Not built
 

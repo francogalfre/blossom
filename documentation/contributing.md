@@ -37,6 +37,8 @@ A session started with the hooks of the adapter shows up with its first prompt: 
 
 The Codex adapter runs the same way with `adapters/codex/configuration.json`. Its hooks are installed in the folder of Codex and trusted in `/hooks`, as [`../adapters/codex/README.md`](../adapters/codex/README.md) says.
 
+The Gemini CLI adapter runs the same way with `adapters/gemini/configuration.json`. A session started with `GEMINI_CLI_SYSTEM_DEFAULTS_PATH=<absolute path to adapters/gemini/settings.json> gemini`, in a folder Gemini CLI trusts, shows up with its first prompt; see [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).

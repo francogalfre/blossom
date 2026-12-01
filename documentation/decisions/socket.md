@@ -21,6 +21,8 @@ How it is built and what was tested is in [../roadmap/adapter.md](../roadmap/ada
 
 The Codex adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/codex/socket`, through the same code in the TypeScript SDK. What differs for its hooks is in [../roadmap/codex.md](../roadmap/codex.md).
 
+The Gemini CLI adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/gemini/socket`, through the same code in the TypeScript SDK. It answers nothing, so its hooks go further: every command sends all it writes, on both streams, to `/dev/null`, so nothing on the socket can make a hook print, and it posts only the identifier of the session and the name of the event, so nothing on the socket reads a prompt. See [../roadmap/gemini.md](../roadmap/gemini.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

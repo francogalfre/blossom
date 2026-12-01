@@ -29,6 +29,7 @@ const scopes = [
   "claude",
   "actions",
   "codex",
+  "gemini",
   "theme",
   "documentation",
   "repo",
