@@ -265,6 +265,8 @@ mod tests {
                 reason: None,
                 since: EpochMilliseconds(7),
                 activity: None,
+                stages: Vec::new(),
+                web_address: None,
             }))
         );
     }
@@ -412,6 +414,8 @@ mod tests {
                     reason: None,
                     since: EpochMilliseconds(7),
                     activity: None,
+                    stages: Vec::new(),
+                    web_address: None,
                 }),
                 Event::SessionClaimed {
                     adapter_identifier: AdapterIdentifier("7".to_owned()),
@@ -454,7 +458,7 @@ mod tests {
                 r#"{{"jsonrpc":"2.0","method":"session/started","params":{{"sessionId":"run","agentId":"service"{url}}}}}"#
             );
             let events = notified(&line);
-            let [Event::SessionStarted(session)] = events.as_slice() else {
+            let Some(Event::SessionStarted(session)) = events.first() else {
                 panic!("no session started from {line}");
             };
             session.web_address.clone()
