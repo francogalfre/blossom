@@ -507,6 +507,8 @@ fn session(identifier: &str, agent_identifier: &str) -> Session {
         reason: None,
         since: EpochMilliseconds(0),
         activity: None,
+        stages: Vec::new(),
+        web_address: None,
     }
 }
 

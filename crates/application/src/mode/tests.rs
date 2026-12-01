@@ -1249,6 +1249,8 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         }),
         row: row(&session_identifier.0, None, Priority::Routine),
         can_be_dismissed: false,
+        stages: Vec::new(),
+        web_address: None,
     })))
 }
 
