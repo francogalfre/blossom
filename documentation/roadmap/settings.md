@@ -45,7 +45,7 @@ Built. Every row of the table sends `ChangePreference` and shows what the core a
 
 ### Agents
 
-Built in the core: the adapters are in the notch state with their status and the reason one stopped, the intents turn one on and off, add one, remove one and start one again, the list is saved, and the snapshot carries one record per adapter. How it works is in [../decisions/lifecycle.md](../decisions/lifecycle.md). Left: the pane.
+Built in the core: the adapters are in the notch state with their status and the reason one stopped, the intents turn one on and off, add one, remove one and start one again, the list is saved, and the snapshot carries one record per adapter. How it works is in [../decisions/lifecycle.md](../decisions/lifecycle.md). The pane is being built in its own pull request.
 
 - Layers: application, infrastructure, bridge, presentation.
 - The pane lists the configured adapters with their status, turns each on and off, adds one by its command and removes one. An adapter that stops says why: the core must report a failed launch, an incompatible protocol version or an invalid manifest instead of dropping the adapter silently, which closes three of the known gaps in [README.md](README.md).
