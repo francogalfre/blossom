@@ -24,7 +24,10 @@ struct PluginPanelModelTests {
     model.show(snapshot(in: .panel(panel: .plugin(panel: Self.panel))))
 
     #expect(model.shownPluginPanel == Self.panel)
-    #expect(model.pluginPanelSubject == "plugin tally")
+    #expect(model.pluginPanelSubject == model.subject(of: Self.panel))
+    var reloaded = Self.panel
+    reloaded.content = .loading
+    #expect(model.subject(of: reloaded) != model.subject(of: Self.panel))
     #expect(model.form == .panel)
 
     model.show(snapshot(in: .idle))
@@ -51,7 +54,7 @@ struct PluginPanelModelTests {
     mayAnswer = true
     model.press(button, in: Self.panel)
 
-    #expect(asked == ["plugin tally", "plugin tally"])
+    #expect(asked == [model.subject(of: Self.panel), model.subject(of: Self.panel)])
     #expect(
       sent == [
         .managePlugin(

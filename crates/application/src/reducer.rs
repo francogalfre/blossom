@@ -467,8 +467,7 @@ fn close_to_the_waiting_request(state: &mut NotchState) {
 fn can_open_a_plugin_panel(state: &NotchState, is_asked_by_the_user: bool) -> bool {
     match state.panel {
         None => !is_introducing(state),
-        Some(PanelForm::Plugin(_)) => true,
-        Some(PanelForm::Peek) => is_asked_by_the_user,
+        Some(PanelForm::Plugin(_) | PanelForm::Peek) => is_asked_by_the_user,
         Some(_) => false,
     }
 }
@@ -480,7 +479,9 @@ fn follow_the_plugin_panel(state: &mut NotchState, is_asked_by_the_user: bool) {
         _ => None,
     };
     match open {
-        Some(plugin) if shown.as_ref() == Some(&plugin) => {}
+        Some(plugin) if shown.as_ref() == Some(&plugin) => {
+            state.has_panel_opened_by_itself &= !is_asked_by_the_user;
+        }
         Some(plugin) if can_open_a_plugin_panel(state, is_asked_by_the_user) => {
             state.panel = Some(PanelForm::Plugin(plugin));
             state.has_panel_opened_by_itself = !is_asked_by_the_user;
