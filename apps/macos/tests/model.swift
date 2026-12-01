@@ -284,7 +284,9 @@ struct NotchModelTests {
     model.showNextRequest(after: request)
     model.putOff()
 
-    #expect(sent == [.engagePointer, .showNextRequest, .putOffRequest])
+    #expect(
+      sent == [.engagePointer, .showNextRequest(requestIdentifier: "first"), .putOffRequest]
+    )
   }
 
   @Test func theNextRequestIsShownOnlyWhileTheKeysAreArmedForTheShownOne() {
