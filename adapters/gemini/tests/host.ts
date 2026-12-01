@@ -2,6 +2,7 @@ import type {
   Host,
   PermissionOutcome,
   PermissionRequest,
+  QuestionOutcome,
   SessionStarted,
   SessionStatus,
 } from "@blossom/adapter";
@@ -37,6 +38,10 @@ export class RecordingHost implements Host {
 
   requestPermission(request: PermissionRequest): Promise<PermissionOutcome> {
     this.calls.push(`requested ${request.sessionId}`);
+    return Promise.resolve({ outcome: "cancelled" });
+  }
+
+  askQuestion(): Promise<QuestionOutcome> {
     return Promise.resolve({ outcome: "cancelled" });
   }
 }

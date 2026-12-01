@@ -1,7 +1,7 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{
-    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
@@ -1234,7 +1234,7 @@ fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
         withdrawn,
         [intent(Intent::ResolveRequest {
             request_identifier: RequestIdentifier("tests".to_owned()),
-            option_identifier: PermissionOptionIdentifier("allow".to_owned()),
+            option_identifier: OptionIdentifier("allow".to_owned()),
         })],
     );
     assert_eq!(answered.panel, Some(PanelForm::Request));
@@ -1854,8 +1854,10 @@ fn pending(identifier: &str, session_identifier: &str, agent_identifier: &str) -
         identifier: RequestIdentifier(identifier.to_owned()),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         agent: agent(agent_identifier),
-        description: "run the tests".to_owned(),
-        options: vec![allow_option()],
+        kind: RequestKind::Permission(PermissionRequest {
+            description: "run the tests".to_owned(),
+            options: vec![allow_option()],
+        }),
     }
 }
 
@@ -1889,7 +1891,7 @@ fn request(identifier: &str, session_identifier: &str) -> Request {
 
 fn allow_option() -> PermissionOption {
     PermissionOption {
-        identifier: PermissionOptionIdentifier("allow".to_owned()),
+        identifier: OptionIdentifier("allow".to_owned()),
         name: "Allow".to_owned(),
         kind: PermissionOptionKind::AllowOnce,
     }

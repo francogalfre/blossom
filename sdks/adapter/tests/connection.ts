@@ -191,3 +191,91 @@ describe("context", () => {
     ]);
   });
 });
+
+class MessageTransport implements Pick<StdioTransport, "send" | "listen"> {
+  readonly messages: Message[] = [];
+
+  send(message: Message): void {
+    this.messages.push(message);
+  }
+
+  listen(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+describe("a question", () => {
+  const question = {
+    sessionId: "first",
+    question: "Which database should I use?",
+    options: [
+      { optionId: "postgres", name: "Postgres" },
+      { optionId: "sqlite", name: "SQLite" },
+    ],
+  };
+
+  test("is asked as a form with one choice, after the agent client protocol", () => {
+    const transport = new MessageTransport();
+    const connection = new Connection(transport);
+
+    void connection.askQuestion(question);
+
+    expect(transport.messages).toEqual([
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "elicitation/create",
+        params: {
+          sessionId: "first",
+          mode: "form",
+          message: "Which database should I use?",
+          requestedSchema: {
+            type: "object",
+            properties: {
+              answer: {
+                type: "string",
+                oneOf: [
+                  { const: "postgres", title: "Postgres" },
+                  { const: "sqlite", title: "SQLite" },
+                ],
+              },
+            },
+            required: ["answer"],
+          },
+        },
+      },
+    ]);
+  });
+
+  test("resolves with the option chosen, and with cancelled for anything else", async () => {
+    const connection = new Connection(new MessageTransport());
+
+    const answered = connection.askQuestion(question);
+    const cancelled = connection.askQuestion(question);
+    const unreadable = connection.askQuestion(question);
+    connection.resolve(1, { action: "accept", content: { answer: "sqlite" } });
+    connection.resolve(2, { action: "cancel" });
+    connection.resolve(3, { action: "accept", content: { other: "sqlite" } });
+
+    expect(await answered).toEqual({ outcome: "selected", optionId: "sqlite" });
+    expect(await cancelled).toEqual({ outcome: "cancelled" });
+    expect(await unreadable).toEqual({ outcome: "cancelled" });
+  });
+
+  test("is withdrawn like a permission when its signal aborts", async () => {
+    const transport = new MessageTransport();
+    const connection = new Connection(transport);
+    const withdrawal = new AbortController();
+
+    const outcome = connection.askQuestion(question, withdrawal.signal);
+    withdrawal.abort();
+    connection.resolve(1, { action: "cancel" });
+
+    expect(transport.messages[1]).toEqual({
+      jsonrpc: "2.0",
+      method: "$/cancel_request",
+      params: { requestId: 1 },
+    });
+    expect(await outcome).toEqual({ outcome: "cancelled" });
+  });
+});

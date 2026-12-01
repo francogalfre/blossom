@@ -40,6 +40,9 @@
     "%@ · %lld of %lld" : {
       "extractionState" : "manual"
     },
+    "%@ asks" : {
+      "extractionState" : "manual"
+    },
     "%@ could not be added" : {
       "extractionState" : "manual"
     },
@@ -166,6 +169,18 @@
       }
     },
     "+%lld" : {
+      "extractionState" : "manual"
+    },
+    "1" : {
+      "extractionState" : "manual"
+    },
+    "2" : {
+      "extractionState" : "manual"
+    },
+    "3" : {
+      "extractionState" : "manual"
+    },
+    "4" : {
       "extractionState" : "manual"
     },
     "A" : {
