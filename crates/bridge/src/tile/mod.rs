@@ -1,7 +1,9 @@
 mod color;
+mod logo;
 
 use blossom_domain::agent::AgentIdentity;
 use color::TileColor;
+use logo::Logo;
 
 #[derive(uniffi::Record)]
 pub struct Tile {
@@ -10,6 +12,7 @@ pub struct Tile {
     pub initials: String,
     pub background: TileColor,
     pub foreground: TileColor,
+    pub logo: Option<Logo>,
 }
 
 impl From<AgentIdentity> for Tile {
@@ -20,6 +23,7 @@ impl From<AgentIdentity> for Tile {
             display_name: agent.display_name,
             background: agent.appearance.background.into(),
             foreground: agent.appearance.foreground.into(),
+            logo: agent.logo.map(Logo::from),
         }
     }
 }

@@ -12,6 +12,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Tile** | The square in the ear that stands for one agent. |
 | **Badge** | The small mark in the ear that shows the most urgent state. |
 | **Logo** | The one-color mark of an agent, a pipeline or a plugin, drawn inside its tile. |
+| **Path data** | The shape of a logo: the commands and numbers SVG writes in the `d` attribute of a path, for a 24 by 24 box. |
 | **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
 | **Panel** | The surface below the notch. It has three forms: peek, request and detail. |
@@ -31,7 +32,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | Term | Meaning |
 |---|---|
 | **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
-| **Identity** | Who an agent is: its identifier, display name and appearance. |
+| **Identity** | Who an agent is: its identifier, display name, appearance and logo. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
 | **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
 | **Status** | Where a session stands: working, waiting, completed or failed. |

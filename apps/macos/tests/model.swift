@@ -164,7 +164,8 @@ struct NotchModelTests {
         displayName: identifier,
         initials: identifier,
         background: color,
-        foreground: color
+        foreground: color,
+        logo: nil
       ),
       description: identifier,
       options: []

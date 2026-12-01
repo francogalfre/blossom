@@ -12,10 +12,10 @@ Dependencies point inward only. Each layer is its own Rust crate or Swift target
 
 | Layer | Where | Role |
 |---|---|---|
-| domain | `crates/domain` | Agents, sessions, requests, priority. Pure types and rules. Depends on nothing. |
+| domain | `crates/domain` | Agents, sessions, requests, priority, logos. Pure types and rules. Depends on nothing. |
 | application | `crates/application` | The notch state, the reducer, the use cases and the ports. |
 | infrastructure | `crates/infrastructure` | Implements the ports: adapter processes, Extism plugins, the configuration file. |
-| protocol | `crates/protocol` | Wire contracts shared with adapters and plugins. Types only, no behavior. |
+| protocol | `crates/protocol` | Wire contracts shared with adapters and plugins. Types only, and no behavior beyond how they are read: a logo it cannot read is read as no logo. |
 | bridge | `crates/bridge` | UniFFI facade: start the core, subscribe to state, send an intent. |
 | presentation | `apps/macos/sources/presentation` | SwiftUI views and the theme. Renders, never decides. |
 | platform | `apps/macos/sources/platform` | AppKit and system APIs. Knows nothing about agents. |

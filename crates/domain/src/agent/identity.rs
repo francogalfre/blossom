@@ -1,4 +1,5 @@
 use super::{AgentAppearance, AgentIdentifier};
+use crate::logo::Logo;
 
 const MAXIMUM_INITIAL_COUNT: usize = 2;
 
@@ -7,6 +8,7 @@ pub struct AgentIdentity {
     pub identifier: AgentIdentifier,
     pub display_name: String,
     pub appearance: AgentAppearance,
+    pub logo: Option<Logo>,
 }
 
 impl AgentIdentity {

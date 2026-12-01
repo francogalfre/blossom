@@ -11,6 +11,7 @@ const manifest: AdapterManifest = {
       agentId: agentIdentifier,
       displayName: "Claude Code",
       colors: { background: "#d97757", foreground: "#ffffff" },
+      logo: { catalog: "claude" },
     },
   ],
 };

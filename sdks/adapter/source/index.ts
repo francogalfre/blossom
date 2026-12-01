@@ -1,5 +1,5 @@
 export type { Host } from "./host.ts";
-export type { AdapterManifest, AgentManifest } from "./protocol/manifest.ts";
+export type { AdapterManifest, AgentManifest, Logo } from "./protocol/manifest.ts";
 export type {
   PermissionOption,
   PermissionOutcome,

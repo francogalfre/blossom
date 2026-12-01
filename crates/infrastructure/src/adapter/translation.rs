@@ -1,5 +1,6 @@
 use blossom_application::event::Event;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
+use blossom_domain::logo::Logo;
 use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
@@ -7,6 +8,7 @@ use blossom_domain::request::{
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
+use blossom_protocol::logo;
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
@@ -82,7 +84,15 @@ fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
             background: Color::from_hexadecimal(&agent.colors.background)?,
             foreground: Color::from_hexadecimal(&agent.colors.foreground)?,
         },
+        logo: agent.logo.and_then(drawable),
     })
+}
+
+fn drawable(logo: logo::Logo) -> Option<Logo> {
+    match logo {
+        logo::Logo::Catalog(name) => Logo::from_catalog(&name),
+        logo::Logo::Path(data) => Logo::from_path(&data),
+    }
 }
 
 fn session_status(status: session::SessionStatus) -> SessionStatus {
@@ -104,5 +114,88 @@ fn permission_option(option: permission::PermissionOption) -> PermissionOption {
             permission::PermissionOptionKind::RejectOnce => PermissionOptionKind::RejectOnce,
             permission::PermissionOptionKind::RejectAlways => PermissionOptionKind::RejectAlways,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_logo_from_the_catalog_reaches_the_identity() {
+        assert_eq!(
+            announced_logo(r#"{"catalog":"claude"}"#),
+            Some(Logo::Catalog("claude".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_logo_the_adapter_sends_reaches_the_identity() {
+        assert_eq!(
+            announced_logo(r#"{"path":"M2 2h20v20H2z"}"#),
+            Some(Logo::Path("M2 2h20v20H2z".to_owned()))
+        );
+    }
+
+    #[test]
+    fn an_agent_without_a_logo_is_announced_without_one() {
+        let events = announce_agent("");
+
+        assert_eq!(logo_of(&events), None);
+    }
+
+    #[test]
+    fn a_logo_that_is_not_path_data_is_dropped_and_the_agent_stays() {
+        assert_eq!(
+            announced_logo(r#"{"path":"<svg onload=\"alert(1)\"/>"}"#),
+            None
+        );
+    }
+
+    #[test]
+    fn a_logo_with_a_name_that_is_not_one_word_is_dropped_and_the_agent_stays() {
+        assert_eq!(announced_logo(r#"{"catalog":"../claude"}"#), None);
+    }
+
+    #[test]
+    fn a_logo_in_a_form_the_host_does_not_know_is_dropped_and_the_agent_stays() {
+        assert_eq!(
+            announced_logo(r#"{"url":"https://example.com/logo.svg"}"#),
+            None
+        );
+        assert_eq!(announced_logo("7"), None);
+    }
+
+    #[test]
+    fn a_logo_in_both_forms_at_once_is_dropped_and_the_agent_stays() {
+        assert_eq!(
+            announced_logo(r#"{"catalog":"claude","path":"M2 2h20v20H2z"}"#),
+            None
+        );
+    }
+
+    fn announced_logo(logo: &str) -> Option<Logo> {
+        logo_of(&announce_agent(&format!(r#","logo":{logo}"#)))
+    }
+
+    fn logo_of(events: &[Event]) -> Option<Logo> {
+        let [Event::AgentAnnounced(identity)] = events else {
+            panic!("the manifest announced {events:?}");
+        };
+        assert_eq!(identity.identifier, AgentIdentifier("aurora".to_owned()));
+        identity.logo.clone()
+    }
+
+    fn announce_agent(logo_member: &str) -> Vec<Event> {
+        let response = format!(
+            r##"{{"jsonrpc":"2.0","id":0,"result":{{"protocolVersion":1,"manifest":{{"displayName":"Fake","agents":[{{"agentId":"aurora","displayName":"Aurora Code","colors":{{"background":"#d97757","foreground":"#ffffff"}}{logo_member}}}]}}}}}}"##
+        );
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(&response) else {
+            panic!("the host could not read {response}");
+        };
+        let Ok(events) = translate(message, |_| RequestIdentifier(String::new()), |_| None) else {
+            panic!("the host dropped the adapter");
+        };
+        events
     }
 }

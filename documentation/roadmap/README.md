@@ -8,14 +8,14 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 
 | Area | Works | Missing |
 |---|---|---|
-| Domain | Agent identity, session (working, waiting, completed or failed), request (permission with the options offered, and question), priority | Pipelines |
+| Domain | Agent identity with its logo, a name from the catalog or path data that passed the check, session (working, waiting, completed or failed), request (permission with the options offered, and question), priority | Pipelines |
 | Application | Notch state, reducer, ear and pending request projections, ports, the running notch, answering a permission request with the selected option or with `cancelled`, removing a closed session at once, the preferences of settings with their defaults, changed through an intent and saved | Modes beyond idle |
-| Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, JSON Schema | Questions, agent logos, error responses |
+| Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, an optional logo in the manifest of an agent, JSON Schema | Questions, the logo of a plugin, error responses |
 | Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
-| Bridge | Start, subscribe, send; a snapshot of the ear, the pending requests and the preferences; bindings and xcframework | More FFI records as the state grows |
+| Bridge | Start, subscribe, send; a snapshot of the ear, the pending requests and the preferences, with the logo of each tile; bindings and xcframework | More FFI records as the state grows |
 | macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General, Shortcuts and About panes, whose controls change their preference through the core | Logos, every other mode, the Agents pane of settings, first launch |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
-| Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code: its sessions and their status, from its hooks | Permission requests of Claude Code, installing its hooks, any other agent |
+| Adapters | Mock with two agents, or five with `overflow.json`, the first with a logo from the catalog, the second with its own and the rest with none, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code: its sessions and their status, from its hooks, under the `claude` logo of the catalog | Permission requests of Claude Code, installing its hooks, any other agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
 The core handles three intents, `DismissFinishedSessions`, `ResolveRequest` and `ChangePreference`. The app sends `ResolveRequest` from the request panel and `ChangePreference` from the settings window. Nothing sends `DismissFinishedSessions` yet.
@@ -37,7 +37,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 9. Plugins | Indicators, commands and panels from WASM plugins | ready, after phases 5, 6 and 7 | [plugins.md](plugins.md) |
 | 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | ready; updates after phase 5 | [distribution.md](distribution.md) |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
-| 12. Logos | Agents and plugins show their own logo | ready, after phase 3 | [logos.md](logos.md) |
+| 12. Logos | Agents and plugins show their own logo | in progress: the manifest of an agent carries a logo and it reaches the tile record; plugins, the catalog and drawing it are next | [logos.md](logos.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -84,7 +84,8 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - An adapter that exits is not restarted, and its sessions stay in the notch. Its pending requests do not: the host withdraws them.
 - Writes to an adapter block. An adapter that stops reading its standard input can hang the thread that answers it, including the one that sends intents.
 - Agent and session identifiers are not namespaced by adapter. Two adapters can collide. Request identifiers cannot: the host mints them.
-- The translation from wire messages to events has no tests of its own. Only the smoke tests of the adapter host pass through it.
+- The translation from wire messages to events has tests of its own only for the logo of an agent. For the rest, only the smoke tests of the adapter host pass through it.
+- The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
 - While the settings window has the keyboard, a pointer that armed a request panel and left does not give the keyboard back to the settings window: it takes a click. [../decisions/keys.md](../decisions/keys.md) only covers an app that is not active.

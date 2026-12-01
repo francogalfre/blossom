@@ -3,6 +3,7 @@
 pub mod cancellation;
 pub mod envelope;
 pub mod initialize;
+pub mod logo;
 pub mod message;
 pub mod permission;
 pub mod plugin;

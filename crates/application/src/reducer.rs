@@ -444,6 +444,7 @@ mod tests {
                 background: color,
                 foreground: color,
             },
+            logo: None,
         }
     }
 
