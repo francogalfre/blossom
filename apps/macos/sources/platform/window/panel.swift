@@ -60,8 +60,12 @@ public final class NotchPanel: NSPanel {
 
   public override var canBecomeMain: Bool { false }
 
-  public var canAnswer: Bool {
-    engagement.canAnswer(at: ProcessInfo.processInfo.systemUptime)
+  public func isArmed(for subject: String) -> Bool {
+    engagement.isArmed(for: subject)
+  }
+
+  public func canAnswer(_ subject: String) -> Bool {
+    engagement.canAnswer(subject, at: ProcessInfo.processInfo.systemUptime)
   }
 
   public override func becomeKey() {
@@ -156,7 +160,8 @@ public final class NotchPanel: NSPanel {
       } else {
         self?.pointerMoved()
       }
-      return event
+      let isTakenFromTheView = self?.engagement.isPointerInside == true
+      return isSecondary && event.type == .leftMouseDown && isTakenFromTheView ? nil : event
     }
     pointerMonitors = [global, local].compactMap { $0 }
   }
@@ -206,23 +211,21 @@ public final class NotchPanel: NSPanel {
 
   private func pointerPressed() {
     let wasEngaged = engagement.isEngaged
-    follow(isPress: true) { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+    follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
       onPointerChange(.engaged)
     }
   }
 
   private func secondaryPressed() {
-    follow(isPress: true, reportsEngagement: false) {
-      $0.pointerPressed(on: NSEvent.mouseLocation, at: $1)
-    }
+    follow(reportsEngagement: false) { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if engagement.isPointerInside {
+      rest.restAtOnce()
       onPointerChange(.secondaryPressed)
     }
   }
 
   private func follow(
-    isPress: Bool = false,
     reportsEngagement: Bool = true,
     _ change: (inout PointerEngagement, TimeInterval) -> Void
   ) {
@@ -246,8 +249,7 @@ public final class NotchPanel: NSPanel {
     let wasResting = rest.isResting
     rest.follow(
       isEngaged: engagement.isEngaged,
-      isInside: engagement.isPointerInside,
-      isPressed: isPress,
+      isStaying: engagement.isPointerStaying,
       at: instant
     )
     if reportsEngagement, engagement.isEngaged, !wasEngaged {

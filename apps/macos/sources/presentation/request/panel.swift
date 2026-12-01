@@ -22,7 +22,7 @@ struct RequestPanelView: View {
       .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
       if let nextAgent {
         RequestWaitingView(agent: nextAgent) {
-          model.showNextRequest()
+          model.showNextRequest(after: request)
         }
         .transition(transition)
       }

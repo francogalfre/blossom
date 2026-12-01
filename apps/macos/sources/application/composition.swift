@@ -22,8 +22,11 @@ final class Composition {
     weak var openedSettingsWindow: SettingsWindow?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
-      canAnswer: {
-        answeringPanel?.canAnswer ?? false
+      isArmed: { subject in
+        answeringPanel?.isArmed(for: subject) ?? false
+      },
+      canAnswer: { subject in
+        answeringPanel?.canAnswer(subject) ?? false
       },
       send: { intent in
         core.send(intent: intent)
