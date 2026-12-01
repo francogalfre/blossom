@@ -82,7 +82,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 
 | Decided | Discarded | To revert |
 |---|---|---|
-| While GitHub Actions does not start, a pull request is merged on the same pipeline run locally: main merged in, `bun run generate`, then format, lint, build and test with the turbo cache off, a fresh reviewer, and a "Verified locally" section in the pull request. Main is checked whole in a clean worktree from time to time. | Waiting for Actions, which stopped starting jobs on 1 December because of the billing of the account. | Fix the billing or the spending limit, then run the workflow on main once; from then on wait for it again. |
+| While GitHub Actions does not start, nothing is merged into main. A pull request is left ready once main is merged in, `bun run generate` and then format, lint, build and test pass locally with the turbo cache off, a fresh reviewer has no blocking finding, and it carries a "Verified locally" section. Later work may branch from earlier unmerged work; each pull request names what it depends on and the order to merge. | Merging on the local run alone: the permission system of the owner refused a merge with CI failing, and that is his to lift. Waiting idle, which would have lost the night. | Fix the billing or the spending limit, run the workflow on each ready pull request, and merge them in the order they name. |
 | The toast for "needs you" is raised by a session that waits without a request, and it leaves after its time like the others. A request never raises one: its panel opens by itself. | A toast for a request that arrives while another panel is open. | In the reducer, queue a toast in the `RequestRaised` arm when the panel does not open. |
 | A toast says "<agent> is done", "<agent> failed" or "<agent> needs you", and then "It is your turn", "It stopped on an error" or "It is waiting for you". | Only a title, until sessions have one of their own. | The strings of `ToastMessageView` and the String Catalog. |
 | The sounds are the system's Tink, Basso and Pop, for needs you, failed and done. | Sound files of Blossom's own, which do not exist. | `ThemeSounds`. |
@@ -113,7 +113,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 
 Not phases, but things a task nearby should fix or at least not make worse.
 
-- GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
+- GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. The one change merged after that, a note in this file, has not run in CI. Everything else waits in pull requests.
 - The app reads the newest snapshot only, and a snapshot carries the latest cue. Two cues raised before the app reads one play as the later one, so a failure followed at once by a completion can play no sound.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap goes with a request that arrives and also with a toast, and the tap on approving a request is not built.
 
