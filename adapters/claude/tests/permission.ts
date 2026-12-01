@@ -424,6 +424,29 @@ test("the run a request expects is that of its own thread", async () => {
   expect(scene.host.withdrawn()).toEqual([false, true, true]);
 });
 
+test("a tool that ran in one session withdraws no request of another", () => {
+  const scene = new Scene();
+  void scene.ask("first", bash("touch same.txt"));
+  scene.observe("second", "PostToolUse", bash("touch same.txt"));
+  scene.observe("second", "PostToolUseFailure", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false]);
+});
+
+test("a tool that ran in one session uses up no run that another expects", async () => {
+  const scene = new Scene();
+  const allowed = scene.ask("first", bash("touch same.txt"));
+  scene.host.answer(0, { outcome: "selected", optionId: "allow" });
+
+  expect(await allowed).toBeDefined();
+
+  scene.observe("second", "PostToolUse", bash("touch same.txt"));
+  void scene.ask("first", bash("touch same.txt"));
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false, false]);
+});
+
 test("a run that never reports is no longer expected once its thread moves on", async () => {
   const ofTheSession = {};
   const endsOfAThread: [object, string, object][] = [
