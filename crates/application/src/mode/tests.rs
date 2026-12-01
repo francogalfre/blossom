@@ -1154,6 +1154,14 @@ fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
     assert_eq!(withdrawn.panel, Some(PanelForm::Request));
     assert!(withdrawn.has_panel_opened_by_itself);
 
+    let closed = after(
+        opened.clone(),
+        [Event::SessionClosed(SessionIdentifier("second".to_owned()))],
+    );
+    assert_ne!(closed.shown_request, opened.shown_request);
+    assert_eq!(closed.panel, Some(PanelForm::Request));
+    assert!(closed.has_panel_opened_by_itself);
+
     let answered = after(
         withdrawn,
         [intent(Intent::ResolveRequest {

@@ -51,6 +51,10 @@ public final class NotchPanel: NSPanel {
 
   public override var canBecomeMain: Bool { false }
 
+  public func isArmed(for subject: String) -> Bool {
+    engagement.isArmed(for: subject)
+  }
+
   public func canAnswer(_ subject: String) -> Bool {
     engagement.canAnswer(subject, at: ProcessInfo.processInfo.systemUptime)
   }
