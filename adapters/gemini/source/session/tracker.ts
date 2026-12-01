@@ -73,13 +73,14 @@ function statusAfter(
 ): SessionStatus | undefined {
   switch (event.name) {
     case "BeforeAgent":
-    case "BeforeTool":
     case "AfterTool":
       return "working";
+    case "BeforeTool":
+      return status === "requires_action" ? status : "working";
     case "AfterAgent":
       return "completed";
     case "Notification":
-      return event.notificationType === "ToolPermission" ? "requires_action" : status;
+      return "requires_action";
     default:
       return status;
   }

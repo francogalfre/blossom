@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { RecordingHost } from "./host.ts";
-import { eventOf, uncapturedPayload } from "./uncaptured.ts";
+import { eventOf, hookBody } from "./body.ts";
 
 class Processes {
   readonly #living = new Set<number>();
@@ -30,7 +30,7 @@ function scene(): { host: RecordingHost; processes: Processes; tracker: SessionT
 test("a session whose process is gone closes", () => {
   const { host, processes, tracker } = scene();
   processes.start(4821);
-  tracker.observe(eventOf(uncapturedPayload("first", "BeforeAgent"), 4821));
+  tracker.observe(eventOf(hookBody("first", "BeforeAgent"), 4821));
 
   tracker.closeSessionsWhoseProcessIsGone();
   processes.end(4821);
@@ -42,7 +42,7 @@ test("a session whose process is gone closes", () => {
 
 test("a session with no known process is left alone", () => {
   const { host, processes, tracker } = scene();
-  tracker.observe(eventOf(uncapturedPayload("first", "BeforeAgent")));
+  tracker.observe(eventOf(hookBody("first", "BeforeAgent")));
 
   tracker.closeSessionsWhoseProcessIsGone();
 
@@ -53,8 +53,8 @@ test("a session with no known process is left alone", () => {
 test("an event that names no process keeps the process the session had", () => {
   const { host, processes, tracker } = scene();
   processes.start(4821);
-  tracker.observe(eventOf(uncapturedPayload("first", "BeforeAgent"), 4821));
-  tracker.observe(eventOf(uncapturedPayload("first", "AfterAgent")));
+  tracker.observe(eventOf(hookBody("first", "BeforeAgent"), 4821));
+  tracker.observe(eventOf(hookBody("first", "AfterAgent")));
   processes.end(4821);
 
   tracker.closeSessionsWhoseProcessIsGone();
@@ -66,8 +66,8 @@ test("the last process that reported for a session is the one watched", () => {
   const { host, processes, tracker } = scene();
   processes.start(4821);
   processes.start(4822);
-  tracker.observe(eventOf(uncapturedPayload("first", "BeforeAgent"), 4821));
-  tracker.observe(eventOf(uncapturedPayload("first", "AfterAgent"), 4822));
+  tracker.observe(eventOf(hookBody("first", "BeforeAgent"), 4821));
+  tracker.observe(eventOf(hookBody("first", "AfterAgent"), 4822));
   processes.end(4821);
 
   tracker.closeSessionsWhoseProcessIsGone();
@@ -80,7 +80,7 @@ test("the last process that reported for a session is the one watched", () => {
 
 test("an event that starts nothing gives no process to watch", () => {
   const { processes, tracker } = scene();
-  tracker.observe(eventOf(uncapturedPayload("first", "SessionStart"), 4821));
+  tracker.observe(eventOf(hookBody("first", "SessionStart"), 4821));
 
   tracker.closeSessionsWhoseProcessIsGone();
 

@@ -4,7 +4,6 @@ import type { HookEvent } from "./event.ts";
 interface HookPayload {
   session_id: string;
   hook_event_name: string;
-  notification_type?: unknown;
 }
 
 export function readHookEvent(
@@ -17,8 +16,6 @@ export function readHookEvent(
   return {
     sessionIdentifier: body.session_id,
     name: body.hook_event_name,
-    notificationType:
-      typeof body.notification_type === "string" ? body.notification_type : undefined,
     processIdentifier,
   };
 }

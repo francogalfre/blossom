@@ -1,29 +1,23 @@
 import { expect, test } from "bun:test";
 import { readHookEvent } from "../source/hook/payload.ts";
-import { confirmation, uncapturedPayload } from "./uncaptured.ts";
+import { hookBody } from "./body.ts";
 
-test("a payload gives its session, its event, its notification and the process", () => {
-  expect(readHookEvent(uncapturedPayload("first", "Notification", confirmation), 4821)).toEqual({
+test("a body gives its session, its event and the process", () => {
+  expect(readHookEvent(hookBody("first", "Notification"), 4821)).toEqual({
     sessionIdentifier: "first",
     name: "Notification",
-    notificationType: "ToolPermission",
     processIdentifier: 4821,
   });
 });
 
-test("a payload without a notification type has none", () => {
-  expect(readHookEvent(uncapturedPayload("first", "AfterAgent"), undefined)).toEqual({
+test("a body with more fields gives the same event", () => {
+  const body = { ...hookBody("first", "AfterAgent"), prompt: "hi", tool_input: {} };
+
+  expect(readHookEvent(body, undefined)).toEqual({
     sessionIdentifier: "first",
     name: "AfterAgent",
-    notificationType: undefined,
     processIdentifier: undefined,
   });
-});
-
-test("a notification type that is not text is no notification type", () => {
-  const payload = uncapturedPayload("first", "Notification", { notification_type: 7 });
-
-  expect(readHookEvent(payload, undefined)?.notificationType).toBeUndefined();
 });
 
 test("a body without a session or an event name is no event", () => {

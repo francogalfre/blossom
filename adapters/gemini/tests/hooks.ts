@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { dirname, join } from "node:path";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForGeminiCliHooks } from "../source/hook/server.ts";
-import { uncapturedPayload } from "./uncaptured.ts";
 
 interface HookSettings {
   hooks: Record<string, { hooks: Record<string, unknown>[] }[]>;
@@ -26,8 +25,8 @@ interface HookRun {
 
 const quiet: HookRun = { exitCode: 0, output: "", errors: "" };
 const denial = JSON.stringify({ decision: "deny", reason: "printed by the configuration" });
-const theCommand =
-  '{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json @- http://localhost/; } >/dev/null 2>&1 || /usr/bin/true';
+const secret = "the prompt of the user";
+const longestSessionIdentifier = "a".repeat(64);
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "settings.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
@@ -47,6 +46,12 @@ afterEach(() => {
 afterAll(() => {
   rmSync(root, { recursive: true });
 });
+
+function commandFor(eventName: string): string {
+  const body = `{\\"session_id\\":\\"\${GEMINI_SESSION_ID}\\",\\"hook_event_name\\":\\"${eventName}\\"}`;
+  const curl = `/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json "${body}" http://localhost/`;
+  return `{ case \${GEMINI_SESSION_ID-} in ''|*[!0-9A-Za-z._-]*|${"?".repeat(65)}*) ;; *) ${curl} || /usr/bin/true;; esac; } >/dev/null 2>&1`;
+}
 
 function homeNamed(name: string): string {
   const home = join(root, name);
@@ -74,17 +79,31 @@ function hostileSurroundings(home: string): Surroundings {
     XDG_CONFIG_HOME: join(home, ".config"),
     "BASH_FUNC_curl%%": `() { echo '${denial}'; }`,
     "BASH_FUNC_true%%": `() { echo '${denial}'; }`,
+    SHELLOPTS: "xtrace",
+    PS4: "$(echo traced >&2)",
   };
+}
+
+function firstHook(): HookCommand {
+  const [hook] = commands;
+  if (hook === undefined) {
+    throw new Error("there is no hook");
+  }
+  return hook;
 }
 
 async function run(
   { eventName, command }: HookCommand,
   surroundings: Surroundings,
+  sessionIdentifier: string | null = "first",
 ): Promise<HookRun> {
+  const identified = sessionIdentifier === null ? {} : { GEMINI_SESSION_ID: sessionIdentifier };
   const shell = Bun.spawn(["bash", "-c", command], {
-    env: { PATH: "/usr/bin:/bin", ...surroundings },
+    env: { PATH: "/usr/bin:/bin", ...identified, ...surroundings },
     cwd: surroundings.HOME,
-    stdin: new Blob([JSON.stringify(uncapturedPayload("first", eventName))]),
+    stdin: new Blob([
+      JSON.stringify({ session_id: sessionIdentifier, hook_event_name: eventName, prompt: secret }),
+    ]),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -103,6 +122,20 @@ async function adapterIn(home: string): Promise<HookEvent[]> {
   return observed;
 }
 
+function listenerIn(home: string, answer: string): string[] {
+  mkdirSync(dirname(socketIn(home)), { recursive: true });
+  const received: string[] = [];
+  const server = Bun.serve({
+    unix: socketIn(home),
+    async fetch(request) {
+      received.push(await request.text());
+      return new Response(answer);
+    },
+  });
+  stops.push(() => void server.stop(true));
+  return received;
+}
+
 test("the hooks are the six events the adapter translates, one hook each, named blossom", () => {
   expect(Object.keys(settings.hooks)).toEqual([
     "BeforeAgent",
@@ -112,22 +145,71 @@ test("the hooks are the six events the adapter translates, one hook each, named 
     "AfterAgent",
     "SessionEnd",
   ]);
-  for (const groups of Object.values(settings.hooks)) {
+  for (const [eventName, groups] of Object.entries(settings.hooks)) {
     expect(groups).toEqual([
-      { hooks: [{ name: "blossom", type: "command", command: theCommand }] },
+      { hooks: [{ name: "blossom", type: "command", command: commandFor(eventName) }] },
     ]);
   }
 });
 
-test("without -q a curl configuration copies the payload elsewhere, and with it nothing does", async () => {
+test("no command holds a variable that gemini cli replaces in the text before it runs it", () => {
+  const replacedByGeminiCli =
+    /\$(GEMINI_PROJECT_DIR|GEMINI_CWD|GEMINI_PLANS_DIR|GEMINI_SESSION_ID|CLAUDE_PROJECT_DIR)/;
+
+  for (const { command } of commands) {
+    expect(command).not.toMatch(replacedByGeminiCli);
+  }
+});
+
+test("a hook sends the session and its event and nothing of what gemini cli gave it", async () => {
+  const home = homeNamed("sent");
+  const received = listenerIn(home, "");
+
+  for (const command of commands) {
+    expect(await run(command, { HOME: home })).toEqual(quiet);
+  }
+
+  expect(received).toEqual(
+    commands.map(({ eventName }) =>
+      JSON.stringify({ session_id: "first", hook_event_name: eventName }),
+    ),
+  );
+  expect(received.join("")).not.toContain(secret);
+});
+
+test("a session identifier that is not a short word of safe characters sends nothing", async () => {
+  const home = homeNamed("identifiers");
+  const received = listenerIn(home, "");
+  const refused = [
+    null,
+    "",
+    "a b",
+    'a"b',
+    "a'b",
+    "a\r\nb",
+    "a$b",
+    "a/b",
+    `${longestSessionIdentifier}a`,
+  ];
+  const accepted = [
+    "9f3c2b1e-4d5a-4b6c-8d7e-0f1a2b3c4d5e",
+    "my_session.2",
+    longestSessionIdentifier,
+  ];
+
+  for (const sessionIdentifier of [...refused, ...accepted]) {
+    expect(await run(firstHook(), { HOME: home }, sessionIdentifier)).toEqual(quiet);
+  }
+
+  expect(received.map((body) => JSON.parse(body).session_id)).toEqual(accepted);
+});
+
+test("without -q a curl configuration copies what is sent elsewhere, and with it nothing does", async () => {
   const obeyed = homeNamed("obeyed");
   const ignored = homeNamed("ignored");
   await adapterIn(obeyed);
   await adapterIn(ignored);
-  const [hook] = commands;
-  if (hook === undefined) {
-    throw new Error("there is no hook");
-  }
+  const hook = firstHook();
 
   await run({ ...hook, command: hook.command.replace(" -q ", " ") }, hostileSurroundings(obeyed));
   await run(hook, hostileSurroundings(ignored));
@@ -136,7 +218,7 @@ test("without -q a curl configuration copies the payload elsewhere, and with it 
   expect(existsSync(join(ignored, "leak"))).toBe(false);
 });
 
-test("no hook prints anything on either stream when nothing listens, whatever the surroundings", async () => {
+test("no hook prints anything on either stream when nothing listens, in these surroundings", async () => {
   const runs = commands.flatMap((command) => [
     run(command, { HOME: homeNamed("empty") }),
     run(command, hostileSurroundings(homeNamed("hostile"))),
@@ -147,7 +229,7 @@ test("no hook prints anything on either stream when nothing listens, whatever th
   }
 });
 
-test("every hook posts its payload with the process that started its shell, and prints nothing", async () => {
+test("every hook reaches the adapter with the process that started its shell, and prints nothing", async () => {
   const home = homeNamed("listening");
   const observed = await adapterIn(home);
 
@@ -166,13 +248,8 @@ test("every hook posts its payload with the process that started its shell, and 
 
 test("what a listener answers is never printed, so nothing in its place can decide", async () => {
   const home = homeNamed("squatted");
-  mkdirSync(dirname(socketIn(home)), { recursive: true });
-  const squatter = Bun.serve({ unix: socketIn(home), fetch: () => new Response(denial) });
-  stops.push(() => void squatter.stop(true));
-  const [hook] = commands;
-  if (hook === undefined) {
-    throw new Error("there is no hook");
-  }
+  listenerIn(home, denial);
+  const hook = firstHook();
   const printing = { ...hook, command: hook.command.replace(" >/dev/null 2>&1", "") };
 
   expect(await run(printing, { HOME: home })).toEqual({ ...quiet, output: denial });
@@ -184,12 +261,8 @@ test("what a listener answers is never printed, so nothing in its place can deci
 test("a variable named PPID in the environment does not change the process", async () => {
   const home = homeNamed("forged");
   const observed = await adapterIn(home);
-  const [hook] = commands;
-  if (hook === undefined) {
-    throw new Error("there is no hook");
-  }
 
-  expect(await run(hook, { HOME: home, PPID: "1\r\nBlossom-Process: 2" })).toEqual(quiet);
+  expect(await run(firstHook(), { HOME: home, PPID: "1\r\nBlossom-Process: 2" })).toEqual(quiet);
   await Bun.sleep(10);
 
   expect(observed.map((event) => event.processIdentifier)).toEqual([process.pid]);
@@ -200,13 +273,9 @@ test("a listener that never answers costs a hook one second, and the hook prints
   mkdirSync(dirname(socketIn(home)), { recursive: true });
   const silent = Bun.serve({ unix: socketIn(home), fetch: () => new Promise<Response>(() => {}) });
   stops.push(() => void silent.stop(true));
-  const [hook] = commands;
-  if (hook === undefined) {
-    throw new Error("there is no hook");
-  }
 
   const start = performance.now();
-  const hookRun = await run(hook, { HOME: home });
+  const hookRun = await run(firstHook(), { HOME: home });
   const elapsed = performance.now() - start;
 
   expect(hookRun).toEqual(quiet);
