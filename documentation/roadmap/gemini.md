@@ -201,13 +201,13 @@ To watch the raw payloads without the adapter, write a settings file that logs e
 
 ```sh
 T=$(mktemp -d) && cd "$T" && echo "$T"
-jq -n --arg log "$T/events.log" '{hooks: (["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "Notification"] | map({(.): [{hooks: [{name: "observe", type: "command", command: ("{ /bin/echo process $PPID; /bin/cat; /bin/echo; } >> " + $log + " 2>/dev/null; /usr/bin/true")}]}]}) | add)}' > observe.json
+jq -n --arg log "$T/events.log" '{hooks: (["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "Notification"] | map({(.): [{hooks: [{name: "observe", type: "command", command: ("{ /bin/echo process $PPID session ${GEMINI_SESSION_ID}; /bin/cat; /bin/echo; } >> " + $log + " 2>/dev/null; /usr/bin/true")}]}]}) | add)}' > observe.json
 GEMINI_CLI_SYSTEM_DEFAULTS_PATH="$T/observe.json" gemini
 ```
 
-Trust the folder when Gemini CLI asks, work, and read `events.log` afterwards: each event is a line with the process that started its hook, then its payload. Delete the folder when done. With it, check:
+Trust the folder when Gemini CLI asks, work, and read `events.log` afterwards: each event is a line with the process that started its hook and the session of its environment, then its payload. Delete the folder when done. With it, check:
 
-1. **The payloads.** That every event carries `session_id`, `hook_event_name` and the fields the table above names, and that `Notification` carries `notification_type` `ToolPermission`.
+1. **The payloads.** That every event carries `session_id`, `hook_event_name` and the fields the table above names, that `Notification` carries `notification_type` `ToolPermission`, and that the session of the environment, which the hooks of the adapter send, is the `session_id` of the payload.
 2. **The order of a confirmation.** Ask for `run the shell command touch probe.txt`. `BeforeTool`, then `Notification`, then the dialog; after an approval `AfterTool`, and after the answer `AfterAgent`.
 3. **A denial.** Ask again and deny it in the dialog. Nothing should follow until the next prompt.
 4. **An interrupt.** Ask for `count from 1 to 300, one number per line` and press `esc`. No `AfterAgent` should follow.
@@ -217,6 +217,8 @@ Trust the folder when Gemini CLI asks, work, and read `events.log` afterwards: e
 8. **The process.** In a second terminal, `ps -ax -o pid,ppid,command | grep '[g]emini'` lists the processes of Gemini CLI. The process on every line of the log must be one of them, the same for the whole session, and it must still exist while the session waits at its prompt.
 9. **A subagent.** Ask for a task that delegates to a subagent, such as `use the codebase investigator to find where hooks run`. Its tools should log `BeforeTool` and `AfterTool` with the `session_id` of the session, and no `AfterAgent` until the session's own turn ends.
 10. **A headless run.** `GEMINI_CLI_SYSTEM_DEFAULTS_PATH="$T/observe.json" gemini -p hi` should log `BeforeAgent` and `AfterAgent` like a terminal session.
+11. **`/resume` inside a session.** Run `/resume` and pick an earlier session. A `SessionEnd` for the current one is not expected.
+12. **A sandbox.** Start with `--sandbox` and ask `hi`. Whether the hooks run, and whether a hook of the adapter can reach the socket from there, is not known.
 
 ## Not built
 
