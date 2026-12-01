@@ -1,4 +1,4 @@
-# Keys reach the notch only while the pointer armed it
+# Keys reach the notch only while the pointer armed it or the user asked for it
 
 **Status:** accepted
 
@@ -8,7 +8,7 @@
 
 ## Decision
 
-The notch panel may become key only while it is armed, and it arms only after an explicit interaction.
+The notch panel may become key only while it is armed, and it arms only after an explicit interaction; or while it holds the keyboard for the command bar, which the user opened with the global shortcut.
 
 - **Region.** Presentation reports a rectangle while the shape shows more than the bare notch: the ear alone, without the notch beside it, while only the ear is drawn, and the bounding rectangle of the whole shape for a panel. With it it reports whether a panel that takes keys is open, and its subject: an opaque name for what the panel asks. With only the notch, while the notch is hidden, or while a toast is shown, there is no region: the window ignores the mouse everywhere and watches nothing. Until phase 6 the region existed only while a request was pending; the ear needs it always, because the core, not the app, knows what the pointer opens there.
 - **Mouse.** The window takes the mouse only while the pointer is inside the region and has moved there. A region that appears or grows under a resting pointer keeps ignoring the mouse until the pointer moves, so a click on its way to the app below still reaches it. A region that changes under an engaged pointer keeps the mouse. The region of a panel is the largest rectangle the panel has covered since it opened, so a panel that gets shorter, detail after a long peek, does not leave the pointer that clicked outside it.
@@ -35,10 +35,10 @@ The notch panel may become key only while it is armed, and it arms only after an
 - The two durations come from the theme, as motion tokens, through the composition root. Why 400 and 500 is in [../design/tokens.md](../design/tokens.md).
 - The region is a rectangle. The corners the shape rounds off belong to it, and while the window takes the mouse it takes it on its whole canvas; a click lands where the pointer is, which is inside the region.
 - The pointer is watched with monitors for movement, drags and button releases, one global and one local, only while there is a region to watch, which is as long as the ear or a panel is drawn. They need no permission.
-- Being key is not trusted alone. The panel drops any key event that arrives while it is not armed, and hands key status back at once if the system gives it unasked. A key event posted straight to the process reaches the last key window even after it resigned.
+- Being key is not trusted alone. The panel drops any key event that arrives while it is neither armed nor holding the keyboard, and hands key status back at once if the system gives it unasked. A key event posted straight to the process reaches the last key window even after it resigned.
 - `resignKey()` is called directly to give the keyboard back. AppKit's documentation says not to call it. It is called anyway because, for a non-activating panel in an app that is not active, nothing else returns the keyboard without hiding the window, and it does return it: a second window that logs its key status lost it when the pointer entered the panel, got it back when the pointer left, lost it on the next entry and got it back when the request was answered.
 - Rejected: a global key monitor, which needs the Accessibility permission and sees every keystroke the user types anywhere.
 - Rejected: activating the app on hover, which takes the menu bar and the active window away from the app in front.
-- Rejected: taking the keyboard when the panel opens, which is exactly what [focus.md](focus.md) forbids.
+- Rejected: taking the keyboard when the panel opens, which is exactly what [focus.md](focus.md) forbids. The command bar is not a panel that opens by itself: the global shortcut is the explicit interaction.
 - Rejected: arming as soon as the pointer enters, which this decision first did. Crossing the panel armed keys that can approve.
 - Rejected: disarming during the pause. The keyboard would go back to the app in front for half a second, the second press of a doubled key would be typed there, and `Tab` and `esc` would stop for no reason.

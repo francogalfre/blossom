@@ -42,7 +42,7 @@ struct CommandResultView: View {
   @ViewBuilder private var leading: some View {
     if let agent = result.agent {
       TileView(tile: agent, size: .regular)
-    } else {
+    } else if let symbol {
       Image(systemName: symbol)
         .font(ThemeTypography.body)
         .foregroundStyle(ThemeColors.textSecondary)
@@ -62,9 +62,10 @@ struct CommandResultView: View {
     }
   }
 
-  private var symbol: String {
+  private var symbol: String? {
     switch result.command {
-    case .showRequest, .openSession, .openSettings: ThemeSymbols.general
+    case .showRequest, .openSession: nil
+    case .openSettings: ThemeSymbols.general
     case .dismissFinishedSessions: ThemeSymbols.dismissal
     case .hideUntilNeeded: ThemeSymbols.hiding
     case .quit: ThemeSymbols.quitting

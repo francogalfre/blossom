@@ -18,11 +18,6 @@ struct QueryFieldView: NSViewRepresentable {
       self.field = field
     }
 
-    func controlTextDidBeginEditing(_ notification: Notification) {
-      let editor = (notification.object as? NSTextField)?.currentEditor() as? NSTextView
-      editor?.insertionPointColor = NSColor(ThemeColors.text)
-    }
-
     func controlTextDidChange(_ notification: Notification) {
       guard let textField = notification.object as? NSTextField else { return }
       field.search(textField.stringValue)
@@ -38,6 +33,11 @@ struct QueryFieldView: NSViewRepresentable {
       case #selector(NSResponder.moveUp(_:)): field.selectPrevious()
       case #selector(NSResponder.insertNewline(_:)): field.runSelected()
       case #selector(NSResponder.cancelOperation(_:)): field.close()
+      case #selector(NSResponder.insertTab(_:)),
+        #selector(NSResponder.insertBacktab(_:)),
+        #selector(NSResponder.insertTabIgnoringFieldEditor(_:)),
+        #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
+        break
       default: return false
       }
       return true

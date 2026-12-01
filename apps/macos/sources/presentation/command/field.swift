@@ -11,10 +11,11 @@ final class QueryTextField: NSTextField {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     window?.makeFirstResponder(self)
+    (currentEditor() as? NSTextView)?.insertionPointColor = NSColor(ThemeColors.text)
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
     guard
       modifiers == .command,
       let key = event.charactersIgnoringModifiers?.lowercased(),

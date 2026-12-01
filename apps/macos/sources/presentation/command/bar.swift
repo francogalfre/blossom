@@ -69,7 +69,7 @@ struct CommandBarView: View {
       }
       .scrollBounceBehavior(.basedOnSize)
       .frame(height: min(resultsHeight, ThemeSizes.commandListLimit))
-      .onChange(of: selectedCommand) { _, command in
+      .onChange(of: selectedCommand, initial: true) { _, command in
         if let command {
           list.scrollTo(command)
         }
