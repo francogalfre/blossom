@@ -406,7 +406,7 @@ A plugin joins this repository through a pull request that adds its folder under
 
 This pull request is also the only way into the catalog that Blossom adds plugins from. There are no accounts and no upload of a module: what users download is always built from the code merged in `main`.
 
-1. **Whoever contributes** opens the pull request with the source, the README with every section, the tests and the battery, and the description below. A new version of a plugin already published raises `version` in its `Cargo.toml`.
+1. **Whoever contributes** opens the pull request with the source, the README with every section, the tests and the battery, and the description below. A new version of a plugin already published raises `version` in its `Cargo.toml`, or in its `package.json` for a plugin in AssemblyScript or JavaScript.
 2. **Continuous integration** builds, lints and tests it with the battery, and, once merged, builds the catalog with it as an artifact, unsigned.
 3. **The maintainer** reviews it with the list below, and merges it.
 4. **Publishing** is a separate step of the maintainer: he builds the catalog from `main`, reads what changes, signs it with his key on his own Mac and deploys it. Until he does, a merged plugin is in the repository and not in the catalog. See [roadmap/catalog.md](roadmap/catalog.md).
@@ -434,7 +434,7 @@ The battery checks the rules a machine can see, listed in [decisions/conformance
 6. **Its tests.** They cover its own behavior on fixtures read once from the real service, with the date and how they were read, and the hostile input particular to it, beyond the battery.
 7. **Its name, description and logo.** True, plain, and within [trademarks.md](trademarks.md) and the rules above.
 8. **What only a person can try.** The steps of "Trying it by hand" in its README, followed once on a Mac, with what was seen written in the pull request.
-9. **Its dependencies.** Each crate beyond the SDK, `serde` and `serde_json` justified in the commit that adds it; nothing that reaches the network, a clock or the file system on its own.
+9. **Its dependencies.** Each crate beyond the SDK, `serde` and `serde_json`, or each package of npm, justified in the commit that adds it; nothing that reaches the network, a clock or the file system on its own. A package of npm is bundled into the file the catalog publishes, so it is read like the code of the plugin.
 
 ### The description of the pull request
 
@@ -482,11 +482,12 @@ A plugin can be written in [AssemblyScript](https://www.assemblyscript.org), a l
 ```sh
 bun run plugin weather assemblyscript
 bun install
+cd plugins/weather && bun run build && cd ../..
 bun run index
 cd plugins/weather && bun run test
 ```
 
-`bun run plugin <name> assemblyscript` copies `sdks/assemblyscript/template` into `plugins/<name>`, with the same rules for the name as the crate. The folder holds three files:
+`bun run plugin <name> assemblyscript` copies `sdks/assemblyscript/template` into `plugins/<name>`, with the same rules for the name as the crate, and adds the folder to `exclude` of the workspace in `Cargo.toml`, since it is not a crate. The index reads the built module, so build it before `bun run index`. The folder holds three files:
 
 | File | Holds |
 |---|---|
@@ -551,7 +552,7 @@ if (response === null) {
 
 ### Testing it
 
-`bun run test` builds the module and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `package.json` names `blossom.module` from that file, already built, so a test in Rust can load it the same way, `LoadedPlugin::start("@blossom/<name>", home, network)`, with everything in [Testing it through the host](#testing-it-through-the-host). The tests of what a plugin shows are written that way, in Rust; `sdks/parity` is the example. The catalog of the repository does not publish a plugin in AssemblyScript yet: its build runs the tests of a crate, see [roadmap/typescript.md](roadmap/typescript.md).
+`bun run test` builds the module and runs the battery every plugin passes on it through the real host, `cargo run --quiet --package blossom-harness --bin conform -- @blossom/<name>`. The harness loads a Bun package whose `package.json` names `blossom.module` from that file, already built, so a test in Rust can load it the same way, `LoadedPlugin::start("@blossom/<name>", home, network)`, with everything in [Testing it through the host](#testing-it-through-the-host). The tests of what a plugin shows are written that way, in Rust; `sdks/parity` is the example. The catalog publishes it as it publishes a crate, built and tested by the `build` and `test` scripts of its `package.json`; it starts at `version` 0.1.0 there.
 
 ### What it costs
 
@@ -584,11 +585,12 @@ A plugin can be written in JavaScript, or in TypeScript compiled to it, with `sd
 ```sh
 bun run plugin weather javascript
 bun install
+cd plugins/weather && bun run build && cd ../..
 bun run index
 cd plugins/weather && bun run test
 ```
 
-`bun run plugin <name> javascript` copies `sdks/javascript/template` into `plugins/<name>`, with the same rules for the name as the crate. The folder holds:
+`bun run plugin <name> javascript` copies `sdks/javascript/template` into `plugins/<name>`, with the same rules for the name as the crate, and adds the folder to `exclude` of the workspace in `Cargo.toml`. The folder holds:
 
 | File | Holds |
 |---|---|
@@ -665,7 +667,7 @@ Measured on the two examples in the three languages, built as they ship, through
 
 Blossom compiles the engine once, the first time it describes a plugin in JavaScript: 573 ms in this run, against 4.9 s on a laptop under heavy load in [roadmap/typescript.md](roadmap/typescript.md); after that a plugin starts in about a millisecond, since only its file is read. An instance of the engine holds 21 pages of memory, 1.3 MiB, once started, and 22 once either example answered, of the 256 it may hold. An indicator of `status` costs about 300 000 units of fuel, of the 2 000 000 000 a call has.
 
-**Choosing.** Rust gives the fastest calls and the strictest types, and the largest module. AssemblyScript gives a small module that loads quickly and the syntax of TypeScript, without its JavaScript. JavaScript gives the whole language and its packages, the smallest file and the quickest start once the engine is compiled, and the slowest calls: several times Rust on small answers, more on large text, so keep the bounds of Limits and measure on the worst input. All three answer to the same contract, the same permissions and the same battery.
+**Choosing.** Rust gives the fastest calls and the strictest types, and the largest module. AssemblyScript gives a small module that loads quickly and the syntax of TypeScript, without its JavaScript. JavaScript gives the whole language and its packages, the smallest file and the quickest start once the engine is compiled, and the slowest calls: several times Rust on small answers, more on large text, so keep the bounds of Limits and measure on the worst input. All three answer to the same contract, the same permissions and the same battery, and the catalog publishes all three: a plugin in JavaScript as `modules/<name>/<version>.js`, built and tested by the scripts of its `package.json`.
 
 ## The plugins
 
