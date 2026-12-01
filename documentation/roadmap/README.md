@@ -43,7 +43,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
-The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong.
+The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong. What the detail panel and peek still need from the protocol is specified, and not built, in [detail.md](detail.md).
 
 ## Picking a task
 
@@ -68,6 +68,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
 | Which two colors does the tile of a plugin take? The logo of a plugin goes in a tile, the colors of a tile come from the manifest, and the manifest of a plugin has a name, a logo and its contributions, and no colors. | Nothing yet; the first surface that names a plugin, in phase 9 |
 | Should the request panel show the rule that Always adds, and the content of a file a tool writes? Today it shows the command or the path, and Always is offered only for a rule with content. | Nothing; what the user sees before answering a Claude Code request |
+| What may the notch show of what an agent does and prints, what does the Claude Code adapter send for it, are the limits right, may a step fail, and when does the chip of subagents show? The six questions are at the end of [detail.md](detail.md). | The steps and the output of detail, and the context of a Claude Code session. The number of subagents and the context need none of them on the side of the host |
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | May Blossom use a private call of the window server, `CGSSetGlobalHotKeyOperatingMode`, to turn the system's shortcuts off while a shortcut is recorded? The public call needs the Accessibility permission; the private one may not, and can break with any release of macOS. See [../decisions/recording.md](../decisions/recording.md). | Nothing; refusing a system shortcut with a reason, in the Shortcuts pane |
@@ -133,7 +134,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | The mock gives its fictional first agent the `jenkins` logo, because the specification asks for a mock agent with a catalog logo. Every entry is the mark of a real product; Jenkins is the one whose license on record lets anyone use and adapt the artwork, with the credit the notice gives, and the notice says the mock does this. | A made-up entry in the catalog only for the mock; the `claude` logo it named first, which is held back. | The manifest in `adapters/mock/source/main.ts` and the sentence about the mock in [../trademarks.md](../trademarks.md). |
 | The app does not start when the catalog of its bundle cannot be read, which only a broken build causes; it stops before any adapter is launched. | Starting with an empty catalog, which would show initials for every named logo and hide the broken build. | In `apps/macos/sources/application/composition.swift`, fall back to a catalog without entries when reading fails. |
 | A row of peek shows, at its trailing edge, how long a working session has been working, or its progress when it reported one, and the chip of its state otherwise. Its second line is what its request asks or the reason its adapter gave, and without either the row has one line. | A time for every state; a second line that is always there. | `SessionRowView`, and `SessionRow` in the bridge. |
-| Nothing is selected in peek until an arrow is pressed; the selection stops at the ends. | Selecting the first row when peek opens; wrapping around. | `select_session` in the reducer. |
+| Nothing is selected in peek until an arrow is pressed, except on the way back from detail, where the row of that session is the selected one; the selection stops at the ends. | Selecting the first row when peek opens; wrapping around. | `select_session` and the `ShowSessions` arm of the reducer. |
 | The Claude Code adapter names a session after the folder it runs in. | The first prompt, which can hold anything the user typed. | `#startedBy` in the tracker of the adapter. |
 | Peek opens under a resting pointer and takes no key until a click lands in it or the pointer leaves, comes back and stays. While only the ear is drawn, the region the pointer can rest on is the ear without the notch. | Arming the keys of peek 400 ms after it opens, which lets a parked pointer take the keyboard. | `interactiveRegion` in `ShellView`. |
 | A list of peek longer than 320 points scrolls inside the panel and follows the selection. | A panel as tall as its list. | `ThemeSizes.peekListLimit`. |
@@ -231,7 +232,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 Not phases, but things a task nearby should fix or at least not make worse.
 
 - GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. The one change merged after that, a note in this file, has not run in CI. Everything else waits in pull requests.
-- A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports the tool in use as its activity and no progress. It does not say its folder, its branch, its steps or its output either, so detail shows its header only.
+- A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports the tool in use as its activity and no progress. It does not say its branch, its steps or its output either, so detail shows its header only; [detail.md](detail.md) specifies the messages for them.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap also goes with a toast, which the label does not say, and a panel the pointer opens, peek, detail, the context menu or a request that was put off, does not tap.
 
 - An adapter that stops is not started again by itself, and nothing in the notch says that it stopped: its sessions stay as they were until the user starts it again, turns it off or removes it. The Agents pane of settings says why it stopped.
