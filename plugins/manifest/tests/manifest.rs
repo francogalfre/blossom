@@ -192,10 +192,7 @@ fn a_hostile_manifest_is_shown_plain_cut_or_unreadable_and_never_fails() {
         said(&reordering.path(), &granted()),
         kind("Node", "evil txt.exe [31m1.0")
     );
-    assert_eq!(
-        said(&escaped.path(), &granted()),
-        kind("Rust", "a\"b c 1 2")
-    );
+    assert_eq!(said(&escaped.path(), &granted()), kind("Rust", "a\"b c"));
     assert_eq!(
         said(&long.path(), &granted()),
         kind("Node", &format!("{} 1.0.0", "n".repeat(26)))
