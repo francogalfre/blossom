@@ -49,7 +49,7 @@ test("a session is named after the folder it runs in, once", () => {
 
 function journalAfter(payloads: unknown[]): string[] {
   const host = new RecordingHost();
-  const tracker = new SessionTracker(host, "claude");
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
   for (const payload of payloads) {
     const event = readHookEvent(payload);
     if (event !== undefined) {

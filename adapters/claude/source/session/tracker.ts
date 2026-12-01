@@ -64,14 +64,13 @@ export class SessionTracker {
     }
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
-    if (nextSession.status === session.status) {
-      return;
-    }
-    this.#stopWaitingToComplete(event.sessionIdentifier);
-    if (waitsForATurnTheSessionStarts(event, nextSession)) {
-      this.#completeAfterTheWait(event.sessionIdentifier);
-    } else {
-      this.#report(event.sessionIdentifier);
+    if (nextSession.status !== session.status) {
+      this.#stopWaitingToComplete(event.sessionIdentifier);
+      if (waitsForATurnTheSessionStarts(event, nextSession)) {
+        this.#completeAfterTheWait(event.sessionIdentifier);
+      } else {
+        this.#report(event.sessionIdentifier);
+      }
     }
     const activity = nextSession.status === "working" ? toolInUseAfter(event) : undefined;
     if (activity !== undefined) {
