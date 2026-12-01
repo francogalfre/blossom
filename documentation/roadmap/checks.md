@@ -33,16 +33,16 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 6 | Starting from Finder | high | An adapter found outside the path of the shell |
 | 7 | Codex | high | The thirteen checks of its guide |
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
-| 9 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
-| 10 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 11 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use |
-| 12 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
-| 13 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
-| 14 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
-| 15 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 16 | Live | low | The motion between live and the ear, a long activity |
-| 17 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
-| 18 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
+| 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
+| 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
+| 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
+| 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
+| 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use |
+| 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
+| 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
+| 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
+| 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
+| 18 | Live | low | The motion between live and the ear, a long activity |
 
 ### 1. Requests and the keyboard
 
@@ -188,13 +188,21 @@ Write `~/Library/Application Support/Blossom/configuration.json` as "From Finder
 
 "Checks by hand" in [`../../adapters/gemini/README.md`](../../adapters/gemini/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real Gemini CLI. The twelve checks of raw hooks in "Not verified" of [gemini.md](gemini.md#not-verified) are another script, with a logger in place of the adapter.
 
-### 9. VoiceOver
+### 9. Cursor CLI
+
+"Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
+
+### 10. OpenCode
+
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says.
+
+### 11. VoiceOver
 
 The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nine steps: the toast and the request said without focus, the request panel through the window chooser, peek, the ear as one element, the command bar, every pane of settings, Reduce Motion and Increase Contrast. Not tried with VoiceOver. Steps 5 and 7 check the announcement of the selection.
 
 Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the ear read by the name of its agent like a tile of initials, check 2 of "Manual checks" in [logos.md](logos.md#manual-checks).
 
-### 10. Settings
+### 12. Settings
 
 **Agents.** See "Agents" in [settings.md](settings.md#agents). With dev, rest on the request panel until armed, press `⌘,` and open Agents:
 
@@ -218,7 +226,7 @@ Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the e
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
-### 11. Plugins in the notch
+### 13. Plugins in the notch
 
 Add the sample and turn it on as under Settings above. The scripts are in "Drawing the contributions" of [plugins.md](plugins.md#drawing-the-contributions); in short:
 
@@ -242,7 +250,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 Remove the links under `~/.config/blossom` afterwards.
 
-### 12. Login item and opening again
+### 14. Login item and opening again
 
 **A release build reconciles.** See "Release builds" in [distribution.md](distribution.md#release-builds). Build Release and start it with `opensAtLogin` set to `true`: Blossom shows in the login items of System Settings. Take it out there and start it again: it is back. Turn the switch off in settings: it leaves and stays out after the next start. Note which status the system reports for an app signed ad hoc.
 
@@ -253,14 +261,14 @@ Remove the links under `~/.config/blossom` afterwards.
 3. With settings open, switch app, open Blossom again and `⌘W`: the other app gets the keyboard.
 4. Log in with "Open Blossom at login" on: settings does not open by itself.
 
-### 13. Toast, sound and tap
+### 15. Toast, sound and tap
 
 1. **The cues.** With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
 4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
 
-### 14. GitHub Actions and the mock pipeline
+### 16. GitHub Actions and the mock pipeline
 
 **GitHub Actions.** "Checks by hand" in [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand), six steps, with a workflow of two jobs started by `workflow_dispatch` and an environment that requires a review. Not tried by hand.
 
@@ -271,23 +279,15 @@ Remove the links under `~/.config/blossom` afterwards.
 3. When the second run fails: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
 4. VoiceOver reads "Stage 2 of 4". With Reduce Motion on, nothing new moves.
 
-### 15. Full screen and displays
+### 17. Full screen and displays
 
 1. **Full screen.** With dev and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is. A request still opens its panel. Swiping between two full screen spaces does not flash the ear.
 2. **A display without a notch.** The ear and live end where the menu bar ends, with the menu bar shown and set to hide.
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
 
-### 16. Live
+### 18. Live
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
-
-### 17. Cursor CLI
-
-"Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
-
-### 18. OpenCode
-
-"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says.
 
 ## Afterwards
 

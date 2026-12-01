@@ -1,6 +1,6 @@
 # Releases
 
-A Blossom plugin that shows the latest release, on GitHub, of the command line tools of the agents Blossom shows: Claude Code, Codex and Gemini CLI. It sends no credential and reads nothing on the Mac.
+A Blossom plugin that shows the latest release, on GitHub, of the command line tools of three of the agents Blossom shows: Claude Code, Codex and Gemini CLI. It sends no credential and reads nothing on the Mac.
 
 | Contribution | What it shows |
 |---|---|
