@@ -93,7 +93,7 @@ Eleven points is the floor.
 | Tile, panel header | 28 |
 | Tile, settings row | 24 |
 | Tile overlap in a stack | 6 |
-| Tile border in a stack | 1.5, notch color |
+| Tile border in a stack | 1.5, notch color, outside the tile |
 | Badge | 7 |
 | Row | 32 |
 | Row, two lines | 42 |
@@ -140,12 +140,15 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | Command bar | spring 0.30 and 0.90 |
 | Reduce Motion | every spring becomes a 100 ms cross-fade |
 
-Shapes animate their size. They do not fade in.
+Shapes animate their size. They do not fade in, except with Reduce Motion.
+
+- **Content waits for its shape.** What appears in the ear fades in once the ear has settled, 350 ms after it starts to move. The content of a request does the same in the request panel: it starts to fade in 400 ms after the shown request changes and is complete at 550 ms. A request that appears, the next one after an answer and the one `Tab` shows behave the same: what belonged to the earlier request fades out at once, and the new one fades in after those 400 ms.
+- **With Reduce Motion a shape cross-fades to its new size.** Nothing moves. Over 100 ms the part only the new shape covers fades in, the part only the old shape covered fades out with what was in it, and the part both cover stays solid. What stays and has to move does the same: it fades out where it was and fades in where it goes. So a badge, a count, a tile, the whole ear or a panel that leaves is seen fading, never gone in one frame, also when another tile takes its place.
 
 The two request durations are not animations and do not change with Reduce Motion.
 
 - **400 ms to arm.** It is the response of the request spring, so a panel that opens under the pointer has settled before its keys answer. A pointer crossing 380 points on its way elsewhere is gone well before that, and a user who stops to read never notices the wait. Peek waits 150 ms because opening a list costs nothing; arming a key that can approve does.
-- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the request spring, so the pause ends after the new request is in place. Nobody reads a request in less.
+- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the response of the request spring, so the pause ends after the panel has settled. The new request is then two thirds into its fade and complete 50 ms later. Nobody reads a request in less.
 
 ## Built choices
 
@@ -154,7 +157,6 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Token | Value | Why it exists |
 |---|---|---|
 | Tile initials, panel header | 12 | The design gives a size only for the 20 point tile. The weight is the design's |
-| Tile border in a stack, side | outside the tile | The design gives its thickness, not its side. Outside, a tile in a stack still measures 20 and the border only shows over the tile before it |
 | Hairline and every border, thickness | 1 | The design gives borders a color, not a thickness. The tile border in a stack is the exception |
 | Code of a request, ligatures | off | No two characters the agent sent are merged into one, as [../product/notch.md](../product/notch.md) says |
 | Code block of a request, tallest | 160 | Past it the description scrolls inside its block, as [../product/notch.md](../product/notch.md) says |
@@ -166,11 +168,12 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Button, label to keycap | 6 | |
 | Buttons of one row, apart | 6 | The design gives 6 between rows. One token holds both |
 | Keycap to its meaning | 4 | The footer keeps at least twice this between its hint and its keycaps, from the same token |
-| A shape has settled | a fixed time after it starts to move, the response of its spring: 350 ms for the ear | The design reads the 400 ms of the request spring the same way. A second change within that time does not restart the wait of the first |
+| A shape has settled | a fixed time after it starts to move, the response of its spring: 350 ms for the ear, 400 ms for the request panel | The design reads the 400 ms of arming the same way. A second change within that time does not restart the wait of the first |
 | Content fade, curve | ease in and out | The design gives its duration |
-| Content that leaves the ear | fades out over 150 ms, at once, while the shape shrinks over it | The design says how content appears, not how it leaves. The edge of the shape hides the part left outside it before the fade ends |
-| Reduce Motion, the size of a shape | changes at once. What appears inside fades in over 100 ms; what leaves fades out over 100 ms where the new shape still covers it, so an ear that leaves whole is gone at once. The badge changes color at once | The design says cross-fade, not what the size does meanwhile |
-| The ear in the first strip of a panel | fades with the request spring, like the rest of the panel | It is content of the panel while a request is shown |
+| Content that leaves a shape | fades out over 150 ms, at once, while the shape shrinks over it | The design says how content appears, not how it leaves. The edge of the shape hides the part left outside it before the fade ends |
+| First strip caption, when the shown request changes | changes in place, with the request spring, and at once with Reduce Motion | It is there before and after. Only content that appears waits for the shape |
+| Reduce Motion, content that moves | a tile that takes the place of another, the badge and the footer of a request cross-fade from the old place to the new one. Two things may overlap for those 100 ms. The badge also cross-fades, in place, when only the number of the count changes. A badge that only changes color changes at once | The design says cross-fade, not what happens to content that neither appears nor leaves |
+| The ear in the first strip of a panel | what appears in it waits the 400 ms of the request panel and fades in with the content of the request, also when the panel does not move | It is content of the panel while a request is shown |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

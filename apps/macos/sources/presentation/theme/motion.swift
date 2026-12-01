@@ -9,23 +9,45 @@ public enum ThemeMotion {
   }
 
   static func earContent(reduceMotion: Bool) -> AnyTransition {
-    guard !reduceMotion else { return .opacity.animation(crossFade) }
-    return .asymmetric(
-      insertion: .opacity.animation(contentFade.delay(earResponse)),
-      removal: .opacity.animation(contentFade)
-    )
+    content(settlingAfter: earResponse, reduceMotion: reduceMotion)
   }
 
   static func request(reduceMotion: Bool) -> Animation? {
-    reduceMotion ? nil : requestSpring
+    reduceMotion ? nil : .spring(response: requestResponse, dampingFraction: 0.8)
   }
 
   static func requestContent(reduceMotion: Bool) -> AnyTransition {
-    .opacity.animation(reduceMotion ? crossFade : requestSpring)
+    content(settlingAfter: requestResponse, reduceMotion: reduceMotion)
+  }
+
+  static var crossFadeFill: AnyTransition {
+    .asymmetric(insertion: .identity, removal: .opacity.animation(crossFade))
+  }
+
+  static var crossFadeMask: AnyTransition {
+    .asymmetric(
+      insertion: .opacity.animation(crossFade),
+      removal: .modifier(
+        active: HoldModifier(animatableData: 1),
+        identity: HoldModifier(animatableData: 0)
+      )
+      .animation(crossFade)
+    )
   }
 
   private static let earResponse: TimeInterval = 0.35
-  private static let requestSpring = Animation.spring(response: 0.4, dampingFraction: 0.8)
+  private static let requestResponse: TimeInterval = 0.4
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
+
+  private static func content(
+    settlingAfter response: TimeInterval,
+    reduceMotion: Bool
+  ) -> AnyTransition {
+    guard !reduceMotion else { return .opacity.animation(crossFade) }
+    return .asymmetric(
+      insertion: .opacity.animation(contentFade.delay(response)),
+      removal: .opacity.animation(contentFade)
+    )
+  }
 }

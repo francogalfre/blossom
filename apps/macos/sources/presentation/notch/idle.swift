@@ -4,6 +4,7 @@ import SwiftUI
 struct IdleView: View {
   let ear: Ear
   let transition: AnyTransition
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: ThemeSpacing.earItem) {
@@ -14,7 +15,11 @@ struct IdleView: View {
       }
       if let badge = ear.badge {
         BadgeView(badge: badge)
-          .transition(transition)
+          .crossFading(
+            at: [ear.tiles.count, Int(ear.overflowCount)],
+            with: transition,
+            reduceMotion: reduceMotion
+          )
       }
     }
     .padding(.leading, ThemeSpacing.earLeading)

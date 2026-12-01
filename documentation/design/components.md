@@ -16,7 +16,7 @@ A rounded square that stands for one agent.
 
 Tiles in the ear, in the order their agents were announced.
 
-- Three at most. Each overlaps the previous by 6 and carries a 1.5 border in the notch color, so the overlap reads as a gap.
+- Three at most. Each overlaps the previous by 6 and carries a 1.5 border in the notch color, so the overlap reads as a gap. The border is outside the tile: a tile in a stack still measures 20, and its border only shows over the tile before it.
 - More than three: the count follows as `+N`, label size, secondary color, tabular figures.
 - Order in the ear: tiles, count, badge.
 

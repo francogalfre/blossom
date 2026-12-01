@@ -18,7 +18,6 @@ public struct ShellView: View {
     let request = model.shownRequest
     let notchCenter = model.notchSize.width / 2
     let radius = request == nil ? ThemeRadii.notch : ThemeRadii.panel
-    let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius)
 
     VStack(spacing: 0) {
       StripView(model: model)
@@ -29,8 +28,8 @@ public struct ShellView: View {
       }
     }
     .frame(width: request == nil ? nil : ThemeSizes.panelWidth)
-    .background(ThemeColors.notch, in: shape)
-    .clipShape(shape)
+    .background(SurfaceView(radius: radius, crossFade: ThemeMotion.crossFadeFill))
+    .mask(SurfaceView(radius: radius, crossFade: ThemeMotion.crossFadeMask))
     .onGeometryChange(for: CGRect.self) { geometry in
       geometry.frame(in: .global)
     } action: { frame in

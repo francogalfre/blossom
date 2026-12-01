@@ -7,6 +7,8 @@ struct RequestPanelView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
+    let transition = ThemeMotion.requestContent(reduceMotion: reduceMotion)
+
     VStack(spacing: 0) {
       VStack(spacing: ThemeSpacing.panelBlock) {
         RequestHeaderView(agent: request.agent)
@@ -21,11 +23,12 @@ struct RequestPanelView: View {
         RequestWaitingView(agent: nextRequest.agent) {
           model.showNextRequest()
         }
-        .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
+        .transition(transition)
       }
       RequestFooterView {
         model.putOff()
       }
+      .crossFading(at: model.nextRequest != nil, with: transition, reduceMotion: reduceMotion)
     }
   }
 }

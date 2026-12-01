@@ -38,6 +38,16 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **`git status` shows `adapters/mock/configuration.json` modified after `bun run dev`.** A setting was changed in that run. The core writes the preferences into the configuration it was started with, and `bun run dev` starts it with that tracked file. Restore it with `git restore adapters/mock/configuration.json` before committing. The switch "Open Blossom at login" is real in a dev run too: turning it on adds the Debug build to the login items of the Mac, and turning it off takes it out.
 
+**With Reduce Motion a shape or its content jumps, or blinks, instead of cross-fading.** The cross-fade keeps two copies of a view alive for 100 ms, the one that leaves and the one that arrives, by changing the identity of the view with `.id`. Three things break it, and none of them fails to compile.
+
+1. The `.id` sits inside a `ViewModifier`, on its `content`. The copy that leaves then keeps following the live view: it takes the new size and is centered where the old one was. Put `.id` on the view itself; `crossFading(at:with:reduceMotion:)` is an extension for that reason.
+2. The copy of the mask that leaves is not held. In the mask the old copy must stay whole until the new one has faded in, which `HoldModifier` does with a value that animates and draws nothing. A transition that changes nothing, such as a scale of one, ends at once and the whole shape blinks.
+3. One stack is used for both the fill and the mask. In the fill the new copy is solid at once and the old one fades out; in the mask it is the other way round. Their product is what keeps the part both shapes cover solid.
+
+This was measured on macOS 26 only.
+
+**`bun run lint` reports unused Swift declarations in files of another checkout.** periphery keeps one derived data folder per project name, in `~/Library/Caches/com.github.peripheryapp`, so two worktrees of this repository share it and each sees the index of the other. When nothing else is building, delete that folder and run the lint again.
+
 **The app runs and nothing shows.** Check, in order:
 
 1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.

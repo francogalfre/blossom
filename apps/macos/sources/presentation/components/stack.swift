@@ -4,10 +4,11 @@ import SwiftUI
 struct StackView: View {
   let tiles: [Tile]
   let transition: AnyTransition
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: -ThemeSpacing.tileOverlap) {
-      ForEach(tiles, id: \.identifier) { tile in
+      ForEach(Array(tiles.enumerated()), id: \.element.identifier) { position, tile in
         TileView(tile: tile, size: .regular)
           .background {
             RoundedRectangle(
@@ -17,7 +18,7 @@ struct StackView: View {
             .fill(ThemeColors.notch)
             .padding(-ThemeSizes.tileBorder)
           }
-          .transition(transition)
+          .crossFading(at: position, with: transition, reduceMotion: reduceMotion)
       }
     }
   }
