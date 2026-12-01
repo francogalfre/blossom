@@ -100,7 +100,7 @@ Two jobs need a Mac. `macos` builds the app. `typescript` tests adapters that on
 
 Two caches keep repeated work out:
 
-- **Cargo.** `Swatinem/rust-cache` keeps the compiled dependencies and `~/.cargo`, one cache per job, keyed by the toolchain and the lockfiles. It is saved only when no cache with that key exists, so `main` seeds it and pull requests read it; a pull request that changes `Cargo.lock` saves one of its own. The crates of the workspace are always compiled.
+- **Cargo.** `Swatinem/rust-cache` keeps the compiled dependencies and `~/.cargo`, one cache per job, keyed by the toolchain and the lockfiles. It is saved only by a job that passed, and only when no cache with that key exists, so `main` seeds it and pull requests read it; a pull request that changes `Cargo.lock` saves one of its own. A cancelled or failed job saves nothing, because a cache with an exact key is never saved again and a half-built one would stay until the lockfile changes. The crates of the workspace are always compiled.
 - **Turbo.** `.turbo/cache` is kept with `actions/cache` in the Rust, plugin and macOS jobs, so a task whose inputs did not change replays its log instead of running. That is what spares a pull request that does not touch the bridge the release build of the xcframework. Entries older than seven days are evicted. The app's own build, tests and lint are never cached, as on a laptop; Xcode's derived data is not cached either, since building the app takes well under a minute.
 
 `plugins` is the job a workflow of its own for the plugins replaces: once that workflow checks `plugins/*` and the Rust SDKs, the job and its entry in the `needs` of `verify` go, and `changes` keeps counting those workspaces as checked.
