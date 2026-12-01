@@ -8,10 +8,10 @@ The core reads lines from a few child processes. An async runtime would add a de
 
 ## Decision
 
-No async runtime in the core. The adapter host uses one operating system thread per adapter. Shared state sits behind one lock.
+No async runtime in the core. The adapter host uses operating system threads for each adapter: one reads it and one waits for its process to exit. Shared state sits behind one lock.
 
 ## Consequences
 
 - Simple code and a small dependency tree.
-- One thread per adapter is fine for tens of adapters, not thousands.
+- A few threads per adapter are fine for tens of adapters, not thousands.
 - Revisit when the core needs timers, many connections or cancellation. That would replace this decision.

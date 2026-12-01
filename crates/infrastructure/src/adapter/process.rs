@@ -1,24 +1,104 @@
+use std::io::{self, ErrorKind};
 use std::process::Child;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Instant;
 
 use super::connection::Connection;
 
 pub(super) struct AdapterProcess {
     pub connection: Arc<Connection>,
-    child: Mutex<Child>,
+    identifier: libc::pid_t,
+    is_ending: AtomicBool,
+    has_exited: Mutex<bool>,
+    exit: Condvar,
 }
 
 impl AdapterProcess {
-    pub(super) fn new(connection: Arc<Connection>, child: Child) -> Self {
-        Self {
+    pub(super) fn start(connection: Arc<Connection>, mut child: Child) -> Option<Arc<Self>> {
+        let Ok(identifier) = libc::pid_t::try_from(child.id()) else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        };
+        let process = Arc::new(Self {
             connection,
-            child: Mutex::new(child),
-        }
+            identifier,
+            is_ending: AtomicBool::new(false),
+            has_exited: Mutex::new(false),
+            exit: Condvar::new(),
+        });
+        let watched = Arc::clone(&process);
+        thread::spawn(move || watched.watch(child));
+        Some(process)
+    }
+
+    pub(super) fn begins_to_end(&self) -> bool {
+        !self.is_ending.swap(true, Ordering::Relaxed)
     }
 
     pub(super) fn end(&self) {
-        let mut child = self.child.lock().unwrap_or_else(PoisonError::into_inner);
-        let _ = child.kill();
-        let _ = child.wait();
+        let has_exited = lock(&self.has_exited);
+        if !*has_exited {
+            self.kill_with_its_group();
+        }
     }
+
+    pub(super) fn end_by(&self, deadline: Instant) {
+        let has_exited = lock(&self.has_exited);
+        let patience = deadline.saturating_duration_since(Instant::now());
+        let (has_exited, _) = self
+            .exit
+            .wait_timeout_while(has_exited, patience, |has_exited| !*has_exited)
+            .unwrap_or_else(PoisonError::into_inner);
+        if !*has_exited {
+            self.kill_with_its_group();
+        }
+    }
+
+    fn watch(&self, mut child: Child) {
+        let has_left_its_group = self.has_exited_without_being_reaped();
+        let mut has_exited = lock(&self.has_exited);
+        if has_left_its_group {
+            self.kill_with_its_group();
+        }
+        let _ = child.wait();
+        *has_exited = true;
+        self.exit.notify_all();
+    }
+
+    fn has_exited_without_being_reaped(&self) -> bool {
+        let Ok(identifier) = libc::id_t::try_from(self.identifier) else {
+            return false;
+        };
+        loop {
+            let mut information = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
+            let result = unsafe {
+                libc::waitid(
+                    libc::P_PID,
+                    identifier,
+                    information.as_mut_ptr(),
+                    libc::WEXITED | libc::WNOWAIT,
+                )
+            };
+            if result == 0 {
+                return true;
+            }
+            if io::Error::last_os_error().kind() != ErrorKind::Interrupted {
+                return false;
+            }
+        }
+    }
+
+    fn kill_with_its_group(&self) {
+        unsafe {
+            libc::kill(self.identifier, libc::SIGKILL);
+            libc::killpg(self.identifier, libc::SIGKILL);
+        }
+    }
+}
+
+fn lock(has_exited: &Mutex<bool>) -> MutexGuard<'_, bool> {
+    has_exited.lock().unwrap_or_else(PoisonError::into_inner)
 }

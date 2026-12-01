@@ -132,6 +132,11 @@ impl Notch {
             Event::SignalReceived(signal),
         );
     }
+
+    pub fn shut_down(&self) {
+        lock(&self.running).launch_numbers.clear();
+        self.adapter_host.shut_down();
+    }
 }
 
 impl Shared {
@@ -529,6 +534,10 @@ mod tests {
 
         fn end(&self, launch_number: LaunchNumber) {
             self.record(format!("end launch {}", launch_number.0));
+        }
+
+        fn shut_down(&self) {
+            self.record("shut down".to_owned());
         }
 
         fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
@@ -1009,6 +1018,8 @@ mod tests {
                     .push(format!("end launch {}", launch_number.0));
             }
 
+            fn shut_down(&self) {}
+
             fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
         }
 
@@ -1044,6 +1055,22 @@ mod tests {
         assert_eq!(
             host.calls(),
             ["launch 1 of 1: fake", "launch 2 of 1: fake", "end launch 2"]
+        );
+    }
+
+    #[test]
+    fn shutting_down_ends_every_adapter_and_drops_what_they_say_after() {
+        let (notch, host, sink) = notch_with_a_session();
+
+        notch.shut_down();
+        sink(started("late"));
+        sink(stopped(StopReason::Exited));
+
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "shut down"]);
+        assert_eq!(session_count(&notch), 1);
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active { session_count: 1 }]
         );
     }
 

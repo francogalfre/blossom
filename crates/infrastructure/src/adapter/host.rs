@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, ErrorKind};
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterCommand;
@@ -81,6 +82,7 @@ impl AdapterHost for StdioAdapterHost {
             .env("PATH", self.search_path.as_os_str())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
+            .process_group(0)
             .spawn()
             .map_err(|error| match error.kind() {
                 ErrorKind::NotFound => StopReason::CommandNotFound,
@@ -88,7 +90,8 @@ impl AdapterHost for StdioAdapterHost {
             })?;
         let connection = Arc::new(Connection::new(child.stdin.take().expect("stdin is piped")));
         let output = child.stdout.take().expect("stdout is piped");
-        let process = Arc::new(AdapterProcess::new(Arc::clone(&connection), child));
+        let process = AdapterProcess::start(Arc::clone(&connection), child)
+            .ok_or(StopReason::LaunchFailed)?;
 
         if send_initialize(&connection).is_err() {
             process.end();
@@ -121,16 +124,26 @@ impl AdapterHost for StdioAdapterHost {
     }
 
     fn end(&self, launch_number: LaunchNumber) {
-        let Some(process) = lock(&self.processes).remove(&launch_number) else {
+        let Some(process) = lock(&self.processes).get(&launch_number).cloned() else {
             return;
         };
-        let grace = self.grace;
-        let ending = Arc::clone(&process);
-        thread::spawn(move || {
-            thread::sleep(grace);
-            ending.end();
-        });
+        if !process.begins_to_end() {
+            return;
+        }
         process.connection.close();
+        let deadline = Instant::now() + self.grace;
+        thread::spawn(move || process.end_by(deadline));
+    }
+
+    fn shut_down(&self) {
+        let processes: Vec<Arc<AdapterProcess>> = lock(&self.processes).values().cloned().collect();
+        for process in &processes {
+            process.connection.close();
+        }
+        let deadline = Instant::now() + self.grace;
+        for process in &processes {
+            process.end_by(deadline);
+        }
     }
 
     fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
@@ -256,6 +269,15 @@ printf '%s\n' "$2"
 read -r initialize
 printf '%s\n' "$1"
 exec sleep 600
+"#;
+
+    const PARENT_ADAPTER: &str = r#"
+read -r initialize
+sleep 600 &
+printf '%s' "$!" > "$2"
+printf '%s\n' "$1"
+[ -z "$3" ] || exit 0
+while read -r line; do :; done
 "#;
 
     const TWO_LINE_ADAPTER: &str = r#"
@@ -405,6 +427,45 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     }
 
     #[test]
+    fn an_adapter_that_exits_by_itself_takes_what_it_started_with_it() {
+        let folder = TemporaryFolder::new("orphan");
+        let child = folder.0.join("child");
+        let events = start(&host(), FIRST, &parent(&child, true));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
+        assert!(has_ended(&child));
+    }
+
+    #[test]
+    fn shutting_down_ends_every_adapter_and_what_it_started() {
+        let folder = TemporaryFolder::new("shutdown");
+        let child = folder.0.join("child");
+        let host = StdioAdapterHost {
+            grace: Duration::from_millis(300),
+            ..host()
+        };
+        let patient = start(&host, FIRST, &parent(&child, false));
+        let deaf = start(&host, SECOND, &script(DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(patient.recv_timeout(PATIENCE), Ok(connected()));
+        assert_eq!(deaf.recv_timeout(PATIENCE), Ok(connected()));
+
+        let began = Instant::now();
+        host.shut_down();
+
+        assert!(began.elapsed() < PATIENCE);
+        assert_eq!(
+            patient.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
+        assert_eq!(deaf.recv_timeout(PATIENCE), Ok(stopped(StopReason::Exited)));
+        assert!(has_ended(&child));
+    }
+
+    #[test]
     fn an_adapter_that_speaks_another_version_is_stopped_and_says_so() {
         let another_version = MANIFEST.replace(r#""protocolVersion":1"#, r#""protocolVersion":2"#);
 
@@ -502,6 +563,29 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
         assert_eq!(launch("./absent"), Err(StopReason::CommandNotFound));
         assert_eq!(launch("./adapter"), Err(StopReason::LaunchFailed));
+    }
+
+    fn parent(child: &std::path::Path, exits_at_once: bool) -> AdapterCommand {
+        let child = child.to_string_lossy();
+        let exits_at_once = if exits_at_once { "yes" } else { "" };
+        script(PARENT_ADAPTER, &[MANIFEST, &child, exits_at_once])
+    }
+
+    fn has_ended(child: &std::path::Path) -> bool {
+        let began = Instant::now();
+        let Some(identifier) = std::fs::read_to_string(child)
+            .ok()
+            .and_then(|text| text.parse::<libc::pid_t>().ok())
+        else {
+            return false;
+        };
+        while began.elapsed() < PATIENCE {
+            if unsafe { libc::kill(identifier, 0) } != 0 {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        false
     }
 
     fn host() -> StdioAdapterHost {

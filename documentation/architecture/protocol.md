@@ -11,7 +11,8 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 - Object keys are `camelCase`; discriminator values are `snake_case`.
 - Request identifiers are unsigned integers.
 - The host skips messages it does not know, so adapters that use later additions keep working.
-- When the host closes standard input, the adapter exits. That is how the host ends an adapter the user turned off or removed; it kills one that is still there two seconds later.
+- When the host closes standard input, the adapter exits. That is how the host ends an adapter the user turned off or removed, and every adapter when Blossom quits; it kills one that is still there two seconds later.
+- Each adapter runs in a process group of its own. When its own process exits, or is killed, the host kills what is left of that group: the processes the adapter started and that stayed in it. A process that must outlive the adapter leaves the group, for example with `setsid`.
 
 ## Version
 
