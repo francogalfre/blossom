@@ -1,5 +1,5 @@
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::request::{PermissionOption, Request, RequestIdentifier, RequestKind};
+use blossom_domain::request::{Request, RequestIdentifier, RequestKind};
 use blossom_domain::session::SessionIdentifier;
 
 use super::NotchState;
@@ -9,8 +9,7 @@ pub struct PendingRequest {
     pub identifier: RequestIdentifier,
     pub session_identifier: SessionIdentifier,
     pub agent: AgentIdentity,
-    pub description: String,
-    pub options: Vec<PermissionOption>,
+    pub kind: RequestKind,
 }
 
 impl PendingRequest {
@@ -23,17 +22,17 @@ impl PendingRequest {
     }
 
     pub fn project(state: &NotchState, request: &Request) -> Option<Self> {
-        let RequestKind::Permission(permission) = &request.kind else {
-            return None;
-        };
         let session = state.session(&request.session_identifier)?;
 
         Some(Self {
             identifier: request.identifier.clone(),
             session_identifier: session.identifier.clone(),
             agent: state.agent_of(session)?.clone(),
-            description: permission.description.clone(),
-            options: permission.options.clone(),
+            kind: request.kind.clone(),
         })
+    }
+
+    pub fn description(&self) -> &str {
+        self.kind.description()
     }
 }

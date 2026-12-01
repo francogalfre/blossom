@@ -108,11 +108,11 @@ From the core, measured with throwaway programs at the three sizes above. A whol
 
 - **Every event clones the requests, the preferences, the adapters and the plugins**, with their logos, to compare before and after, and builds the list of configured adapters twice: 4 to 10 µs each at the middle size, 17 to 32 µs at the largest. Comparing only what changed needs no redesign but touches the running notch, so it was left.
 - **Forgetting the sessions that left scans adapters, claims and sessions** on every event: 14.8 µs at the middle size and 133 µs at the largest, of which a set of the claimed sessions would remove most.
-- **The dismissed sessions are only forgotten when their adapter closes them, or is turned off, removed or started again.** An adapter that never closes a session makes every event a little dearer for as long as Blossom runs. How long to remember them is a product question.
-- **Observers run while the state is locked**, so the snapshot is built and lowered across the boundary under the lock: about half of each whole event above. It keeps them in order; moving it out needs a version number or a thread of its own.
+- **The dismissed sessions were only forgotten when their adapter closed them, or was turned off, removed or started again.** Closed since by #96: the core remembers the hundred dismissed last.
+- **Observers ran while the state was locked**, so the snapshot was built and lowered across the boundary under the lock: about half of each whole event above. Closed since by #99: they run after the state is released, in order, on the one thread that notifies.
 - **A configuration write holds the state lock**: about 5 ms each, with a sync to disk, only when the user changes something. Decided and documented.
-- **Writes to an adapter block the thread that writes**, which can be the one that sends an intent. Already a known gap.
-- **Nothing ends the adapters when the core is dropped**, and the core is never dropped: the app quits by ending its process. An adapter learns it from the end of its standard input when the process dies, which the SDK honours. One that ignores it, or a process an adapter started that keeps its output, outlives Blossom. A shutdown call from the app's terminate and a process group per adapter would close it; the second needs a dependency.
+- **Writes to an adapter blocked the thread that writes**, which could be the one that sends an intent. Closed since by #103: a thread of each launch writes from a queue.
+- **Nothing ended the adapters when Blossom quit.** Closed since by #101: the app asks the core to shut down when it terminates, and each adapter runs in a process group of its own that the host ends. A Blossom that is killed still ends nothing, a known gap.
 
 ## For the owner
 

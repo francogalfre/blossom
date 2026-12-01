@@ -3,7 +3,8 @@ import { basename, resolve } from "node:path";
 import { type Host, type SessionStatus, withEveryCharacterVisible } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
-import { PendingPermissions } from "../permission/pending.ts";
+import { type AskedQuestion, questionOf } from "../question/answer.ts";
+import { PendingRequests } from "../request/pending.ts";
 import { toolInUseAfter } from "./activity.ts";
 import { planOf, type ToolStep, stepsAfter } from "./steps.ts";
 import { subagentsAfter } from "./subagents.ts";
@@ -34,7 +35,7 @@ export class SessionTracker {
   readonly #host: Host;
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
-  readonly #permissions: PendingPermissions;
+  readonly #requests: PendingRequests;
   readonly #processExists: (processIdentifier: number) => boolean;
   readonly #completionsThatWait = new Map<string, () => void>();
   readonly #millisecondsACompletionWaits: number;
@@ -49,14 +50,14 @@ export class SessionTracker {
   ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
-    this.#permissions = new PendingPermissions(host);
+    this.#requests = new PendingRequests(host);
     this.#processExists = processExists;
     this.#millisecondsACompletionWaits = millisecondsACompletionWaits;
     this.#runAfter = runAfter;
   }
 
   observe(event: HookEvent): void {
-    this.#permissions.settleBy(event);
+    this.#requests.settleBy(event);
     if (event.name === "SessionEnd") {
       this.#close(event.sessionIdentifier);
       return;
@@ -85,8 +86,12 @@ export class SessionTracker {
 
   decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
     this.observe(event);
-    return raisesARequest(event)
-      ? this.#permissions.request(event, abandoned)
+    const question = questionAskedIn(event);
+    if (question !== undefined) {
+      return this.#requests.askQuestion(event, question, abandoned);
+    }
+    return raisesAPermission(event)
+      ? this.#requests.requestPermission(event, abandoned)
       : Promise.resolve(undefined);
   }
 
@@ -96,7 +101,7 @@ export class SessionTracker {
         session.processIdentifier !== undefined &&
         !this.#processExists(session.processIdentifier)
       ) {
-        this.#permissions.settleEverythingOf(sessionIdentifier);
+        this.#requests.settleEverythingOf(sessionIdentifier);
         this.#close(sessionIdentifier);
       }
     }
@@ -178,11 +183,21 @@ function startsASession(event: HookEvent): boolean {
 }
 
 function raisesARequest(event: HookEvent): boolean {
+  return raisesAPermission(event) || questionAskedIn(event) !== undefined;
+}
+
+function raisesAPermission(event: HookEvent): boolean {
   return (
     event.name === "PermissionRequest" &&
     event.toolName !== undefined &&
     !isQuestionTool(event.toolName)
   );
+}
+
+function questionAskedIn(event: HookEvent): AskedQuestion | undefined {
+  return event.name === "PermissionRequest" && event.toolName === "AskUserQuestion"
+    ? questionOf(event.toolInput)
+    : undefined;
 }
 
 function waitsForATurnTheSessionStarts(event: HookEvent, session: TrackedSession): boolean {
