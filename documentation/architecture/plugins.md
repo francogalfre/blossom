@@ -320,7 +320,16 @@ Extism is built without its own HTTP, so the function it offers a module for it 
 
 ## What is missing
 
-The interface, a later task of [../roadmap/plugins.md](../roadmap/plugins.md): the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel. It also has to report `pluginIndicatorsAged`, and to make the plugin panel a form of the panel of the notch.
+The interface, a later task of [../roadmap/plugins.md](../roadmap/plugins.md). It starts from what the bridge delivers, above, and adds no rule: which plugin is asked, when, and with what it may reach is decided in the core.
+
+| Surface | Reads | Sends | Left to the interface |
+|---|---|---|---|
+| The Plugins pane of settings | `plugins`: each with its `identifier`, `isEnabled`, `status` (loading, loaded with its name, logo and contributions, or failed with its failure), `unavailability` and `permissions`, what each capability asked for and what was granted; `pluginRejection` | `enable`, `disable`, `install` with the path of the file the user picked, `remove`, `grant` and `revoke` with a capability | The words for each kind of failure, with its detail shown as what the plugin or the file said. The hosts and the paths next to each switch, and that a plugin granted both can send what it reads to its hosts. The two colors of the tile of a plugin, which its manifest does not carry. |
+| The strip of indicators in peek | `indicator` of each plugin, `unavailability`, `pluginIndicatorRound` | the signal `pluginIndicatorsAged` with the round, once the interval of its theme passed | The token of that interval in the theme of timings. How an unavailable plugin looks. |
+| The group of a plugin in the command bar | the `commands` of each plugin that is loaded and on | `runCommand` | An entry that opens the panel of a plugin that has one, since a plugin without an indicator has no other way to open it. |
+| The plugin panel | `pluginPanel`: loading, unavailable, or shown with its blocks | `openPanel`, `closePanel`, and `runCommand` for a button | Making it a form of the panel of the notch, and what closes it. |
+
+Every text of a plugin is one plain line within its limit, and whatever draws it should still clip it to its line. Nothing is missing from the bridge for these surfaces. The clipboard is not a capability, see [../decisions/permissions.md](../decisions/permissions.md).
 
 ## Build note
 
