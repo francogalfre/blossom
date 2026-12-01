@@ -72,7 +72,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 
 - Layers: infrastructure, plugin SDK.
 - An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
-- Built: `sdks/harness`, and the host takes its network as a value. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+- Built: `sdks/harness`, and the host takes its network as a value. `Recorded::waiting` answers after a wait, to test a slow server. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
 
 ### The first plugins
 
@@ -83,11 +83,21 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
 - `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not tried against real logs; see its README.
 
+### The second plugins
+
+- Layers: plugins.
+- More plugins worth installing, with the same rules as the first: they describe and Blossom draws, ask for only what they need, say what they miss, show text read from a file or a server only through `text::line`, and use no credential.
+- `plugins/manifest`: the kind, the name and the version of the project the user links at `~/.config/blossom/manifest`, read from its `package.json`, `Cargo.toml` or `pyproject.toml`, with files granted for those three files only. Built; tested with manifests written by hand.
+- `plugins/releases`: the latest release on GitHub of Claude Code, Codex and Gemini CLI, with the network granted for `api.github.com` only, read at most every 30 looks at its indicator and on Refresh, and stopped at once by a rate limit. Built; its fixtures were read once from the real API.
+- `plugins/news`: the headlines of the front page of Hacker News with their points, with the network granted for `hacker-news.firebaseio.com` only; three requests a look, two stories at a time; every headline passes through `text::line`. Built; its fixtures were read once from the real API, and hostile headlines are tested.
+- `plugins/outdated`: how many direct dependencies of the project the user links at `~/.config/blossom/outdated` are a major version behind on npm, the first plugin that asks for both capabilities: files for that `package.json` only, the network for `registry.npmjs.org` only. It sends only plain names with no scope whose range is one plain version, three at most in a call. Built; the answers of npm in its fixtures were read once from the real registry, the project is written by hand.
+
 ### The guide
 
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
+- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
 ### Folders the user picks
 
@@ -97,6 +107,14 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - The Plugins pane shows a button per folder, "Choose…", which opens the panel of the system for one folder under the home folder. The core stores the folder picked under `grants.folders` of the plugin, by its name, as `~/…`, and revoking forgets it.
 - The plugin reads and lists inside it by its name: `{ "path": "@repository/.git/HEAD" }`. The host replaces the name with the folder stored, and applies the rules of `read` and `list` to the result, so the plugin never learns where the folder is.
 - Done when: a plugin that asks for a folder by name reads nothing until the user picks one, reads inside it once picked, and nothing once revoked; the pane shows the folder picked; the tests of the host cover a name that was not picked, `..` after the name, and a link out of the folder.
+
+### The headers of an answer
+
+- Layers: protocol, plugin SDK, infrastructure.
+- Specified, not built. An answer of `fetch` is a status and a body, so a plugin cannot read what a service says in its headers, such as how many requests it has left: `plugins/releases` stops at the first 403 or 429 of GitHub instead of reading `x-ratelimit-remaining`.
+- The request gains an optional `answerHeaders`: the names, lowercase, of the headers the plugin wants back, 16 at most, `{ "url": "…", "answerHeaders": ["x-ratelimit-remaining"] }`. The answer gains `headers`, those of them the server sent, each value one line of 256 characters at most, and never `set-cookie`, which a plugin has no use for and which can carry what identifies the user. An older Blossom ignores the key and answers without `headers`, so the version stays; `NetworkResponse` of the SDK gains the field, empty when it is missing.
+- A request that asks for `set-cookie`, for more than 16 names or for a name that is not lowercase letters, digits and hyphens is refused as `not_allowed`, so a plugin learns its mistake. A value past 256 characters, or with a character that is not visible ASCII or a space, is left out of `headers`, never cut. A header the server sends several times keeps its first value. The SDK gains `network::get_answering(url, headers, names)`; `network::get` stays as it is.
+- Done when: `plugins/releases` reads how many requests it has left and stops before GitHub limits it; the tests of the host cover a header not asked for, `set-cookie` asked for, a value too long, and more than 16 names.
 
 ## Open questions
 

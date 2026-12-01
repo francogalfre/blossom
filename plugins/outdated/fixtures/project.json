@@ -1,0 +1,17 @@
+{
+  "name": "notes-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "tsc", "test": "bun test" },
+  "dependencies": {
+    "@company/internal": "^1.0.0",
+    "local": "file:../local",
+    "react": "^18.3.1",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "eslint": "latest",
+    "typescript": "~5.4.0"
+  }
+}

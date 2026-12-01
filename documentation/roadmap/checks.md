@@ -35,7 +35,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex or G
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
 | 9 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 10 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 11 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the four plugins of use |
+| 11 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use |
 | 12 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 13 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 14 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
@@ -216,6 +216,13 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 3. **Todos**. `ln -s <a project> ~/.config/blossom/todos`, turn on its files, wait a minute and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
 4. **Usage**, not checked against real logs. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: "Usage" and a total on its latest day in UTC. Open its panel: your projects. Compare with the row of that day in `bunx ccusage daily --timezone UTC`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
 
+**The plugins after them.** Each has "Trying it by hand" in its README under `plugins/`, and builds and installs like the four above.
+
+- **Manifest.** `ln -s <a project> ~/.config/blossom/manifest`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: the kind as the label, and the name and version of the project.
+- **Releases.** Open peek: "Needs the network". Turn on its network and pick Refresh: three rows with a version and a date that match the releases pages on GitHub; the chip names the newest.
+- **News.** Turn on its network and pick Refresh three times: the five headlines of `news.ycombinator.com` with their points; the chip shows the top one, cut.
+- **Outdated.** `ln -s <a project with a package.json> ~/.config/blossom/outdated`. Turn on its files: "7 direct, needs the network" or its own count. Turn on its network and pick Check again, three names a look: the dependencies a major version behind, which `bun outdated` in the project should agree with. Settings names one file and one host and says it could send what it reads.
+
 Remove the links under `~/.config/blossom` afterwards.
 
 ### 12. Login item and opening again
@@ -259,4 +266,4 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch` and `~/.config/blossom/todos`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
+Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos`, `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.

@@ -1,0 +1,11 @@
+[package]
+name = "ledger"
+version = "0.9.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[[bin]]
+name = "ledger-cli"
+path = "src/main.rs"
