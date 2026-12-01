@@ -245,6 +245,7 @@
     },
     "sdks/assemblyscript/template": {
       "name": "@blossom/template-assemblyscript",
+      "version": "0.1.0",
       "dependencies": {
         "@blossom/assemblyscript": "workspace:*",
       },
@@ -348,6 +349,7 @@
     },
     "sdks/javascript/template": {
       "name": "@blossom/template-javascript",
+      "version": "0.1.0",
       "dependencies": {
         "@blossom/javascript": "workspace:*",
       },
