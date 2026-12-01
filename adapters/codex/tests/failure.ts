@@ -43,6 +43,42 @@ test("a retry within the wait keeps the session working and reports nothing", ()
   expect(host.calls).toEqual(["started first codex"]);
 });
 
+test("any other event of the session within the wait keeps it working, and a later failure waits again", () => {
+  for (const other of [
+    modelRequest("first", "PreModelRequest", { agent_id: "helper", agent_type: "explorer" }),
+    modelRequest("first", "PostModelRequest", { status: "cancelled", error: null }),
+    hook("first", "PermissionRequest", { agent_id: "helper", tool_name: "Bash", tool_input: {} }),
+  ]) {
+    const { host, tracker, clock } = openScene();
+    tracker.observe(eventOf(modelRequest("first", "PostModelRequest", failedAttempt)));
+    clock.advance(30_000);
+    tracker.observe(eventOf(other));
+    clock.advance(millisecondsAFailureWaits);
+
+    expect(host.calls).toEqual(["started first codex"]);
+
+    tracker.observe(eventOf(modelRequest("first", "PostModelRequest", failedAttempt)));
+    clock.advance(millisecondsAFailureWaits);
+
+    expect(host.calls).toEqual(["started first codex", "failed first"]);
+  }
+});
+
+test("a failure of another session does not wait on this one", () => {
+  const { host, tracker, clock } = openScene();
+  tracker.observe(eventOf(hook("second", "UserPromptSubmit")));
+  tracker.observe(eventOf(modelRequest("first", "PostModelRequest", failedAttempt)));
+  tracker.observe(eventOf(hook("second", "Stop")));
+  clock.advance(millisecondsAFailureWaits);
+
+  expect(host.calls).toEqual([
+    "started first codex",
+    "started second codex",
+    "completed second",
+    "failed first",
+  ]);
+});
+
 test("a turn that stops, is interrupted or ends within the wait reports that instead", () => {
   for (const [ending, report] of [
     [hook("first", "Stop"), "completed first"],

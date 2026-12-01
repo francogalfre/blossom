@@ -1,6 +1,7 @@
 import { isRecord, withEveryCharacterVisible } from "@blossom/adapter";
 
 const fieldsAShellCommandLeavesOut = new Set(["command", "description"]);
+const prefixOfANetworkAccess = "network-access ";
 
 export function titleOfToolCall(
   toolName: string,
@@ -18,9 +19,14 @@ function shellCommandOf(toolName: string, toolInput: unknown): string | undefine
   const otherFields = Object.entries(toolInput).filter(
     ([field]) => !fieldsAShellCommandLeavesOut.has(field),
   );
-  return otherFields.length === 0
-    ? toolInput.command
-    : `${JSON.stringify(Object.fromEntries(otherFields))} ${toolInput.command}`;
+  const command =
+    otherFields.length === 0
+      ? toolInput.command
+      : `${JSON.stringify(Object.fromEntries(otherFields))} ${toolInput.command}`;
+  const description = toolInput.description;
+  return typeof description === "string" && description.startsWith(prefixOfANetworkAccess)
+    ? `${description}: ${command}`
+    : command;
 }
 
 function withItsInput(toolName: string, toolInput: unknown): string {
@@ -29,12 +35,10 @@ function withItsInput(toolName: string, toolInput: unknown): string {
 }
 
 function patchOf(toolName: string, toolInput: unknown): string | undefined {
-  const isOnlyAPatch =
-    toolName === "apply_patch" &&
-    isRecord(toolInput) &&
-    Object.keys(toolInput).length === 1 &&
-    typeof toolInput.command === "string";
-  return isOnlyAPatch ? String(toolInput.command) : undefined;
+  if (toolName !== "apply_patch" || !isRecord(toolInput) || Object.keys(toolInput).length !== 1) {
+    return undefined;
+  }
+  return typeof toolInput.command === "string" ? toolInput.command : undefined;
 }
 
 function compactJsonOf(toolInput: unknown): string | undefined {

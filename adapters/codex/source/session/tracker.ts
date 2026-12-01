@@ -46,7 +46,11 @@ export class SessionTracker {
       this.#close(event.sessionIdentifier);
       return;
     }
-    const session = this.#sessions.get(event.sessionIdentifier) ?? this.#startedBy(event);
+    const knownSession = this.#sessions.get(event.sessionIdentifier);
+    const session =
+      knownSession === undefined
+        ? this.#startedBy(event)
+        : this.#withoutAFailureThatWaits(event.sessionIdentifier, knownSession);
     if (session === undefined) {
       return;
     }
@@ -106,6 +110,14 @@ export class SessionTracker {
     } else {
       this.#report(sessionIdentifier);
     }
+  }
+
+  #withoutAFailureThatWaits(sessionIdentifier: string, session: TrackedSession): TrackedSession {
+    if (!this.#failuresThatWait.has(sessionIdentifier)) {
+      return session;
+    }
+    this.#stopWaitingToFail(sessionIdentifier);
+    return { ...session, status: session.reportedStatus };
   }
 
   #report(sessionIdentifier: string): void {

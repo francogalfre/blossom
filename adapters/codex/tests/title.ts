@@ -10,6 +10,16 @@ test("a shell command is the command, without the justification of the model", (
   );
 });
 
+test("a request for network access names the host before the command that asked for it", () => {
+  expect(
+    titleOfToolCall(
+      "Bash",
+      { command: "npm install", description: "network-access registry.npmjs.org" },
+      undefined,
+    ),
+  ).toBe("network-access registry.npmjs.org: npm install");
+});
+
 test("the other fields of a shell command come before it", () => {
   expect(
     titleOfToolCall("Bash", { command: "ls", description: "List", sandbox: "none" }, undefined),

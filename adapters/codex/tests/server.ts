@@ -1,4 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import type { Host } from "@blossom/adapter";
 import { lstatSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { listenForCodexHooks } from "../source/hook/server.ts";
@@ -18,9 +19,9 @@ class Scene {
   readonly socketPath = join(this.root, "codex", "socket");
   #stopListening: (() => void) | undefined;
 
-  async listen(millisecondsAHookIsHeld = 75_000): Promise<void> {
+  async listen(millisecondsAHookIsHeld = 75_000, host: Host = this.host): Promise<void> {
     this.#stopListening = await listenForCodexHooks(
-      new SessionTracker(this.host, "codex", () => true, 65_000, new Clock().runAfter),
+      new SessionTracker(host, "codex", () => true, 65_000, new Clock().runAfter),
       this.socketPath,
       millisecondsAHookIsHeld,
     );
@@ -102,6 +103,26 @@ test("a hook that gives up withdraws its request, and the session waits for the 
   await until(() => scene.host.withdrawn()[0] === true);
   await until(() => scene.host.calls.length === 2);
   expect(scene.host.calls).toEqual(["started first codex", "requires_action first"]);
+});
+
+test("a request whose answer fails gets nothing, never an allow", async () => {
+  const scene = new Scene();
+  scenes.push(scene);
+  const reported = spyOn(console, "error").mockImplementation(() => {});
+  await scene.listen(75_000, {
+    startSession: () => {},
+    updateSession: () => {},
+    closeSession: () => {},
+    requestPermission: () => Promise.reject(new Error("the host is gone")),
+  });
+  const response = await scene.post(permission);
+
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe("");
+  expect(reported.mock.calls.map(([line]) => String(line))).toEqual([
+    "codex adapter: a hook could not be handled. Error: the host is gone",
+  ]);
+  reported.mockRestore();
 });
 
 test("a request nobody answers gets nothing once the adapter stops holding it", async () => {

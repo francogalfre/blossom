@@ -4,7 +4,7 @@ import type { HookDecision } from "../source/hook/decision.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
-import { eventOf, hook } from "./payload.ts";
+import { eventOf, hook, modelRequest } from "./payload.ts";
 
 const shellCommand = hook("first", "PermissionRequest", {
   tool_name: "Bash",
@@ -89,6 +89,18 @@ test("a request whose hook gives up is withdrawn and the session waits for codex
   tracker.observe(eventOf(hook("first", "PostToolUse", { tool_name: "Bash", tool_input: {} })));
 
   expect(host.calls.at(-1)).toBe("working first");
+});
+
+test("a session that waits for codex's own approval works again when the model is asked again", async () => {
+  const { host, tracker } = openScene();
+  const hookConnection = new AbortController();
+  const decision = decide(tracker, shellCommand, hookConnection.signal);
+  await Bun.sleep(0);
+  hookConnection.abort();
+  await decision;
+  tracker.observe(eventOf(modelRequest("first", "PreModelRequest")));
+
+  expect(host.calls).toEqual(["started first codex", "requires_action first", "working first"]);
 });
 
 test("a request that blossom cancels gets no decision and leaves the status alone", async () => {
