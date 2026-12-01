@@ -13,6 +13,9 @@ const READ: &str = "read";
 const LIST: &str = "list";
 const FETCH: &str = "fetch";
 const PANIC: &str = "panic";
+const REREAD: &str = "reread";
+const BULKY: &str = "~/granted/bulky.txt";
+const REREAD_COUNT: usize = 40;
 const ENDPOINT: &str = "~/granted/endpoint.txt";
 const UNREACHABLE_ENDPOINT: &str = "http://127.0.0.1:9/";
 const GRANTED_HOST: &str = "127.0.0.1";
@@ -49,7 +52,7 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, LIST, FETCH, PANIC]
+                commands: [READ, LIST, FETCH, PANIC, REREAD]
                     .into_iter()
                     .map(|identifier| Command {
                         command_identifier: identifier.to_owned(),
@@ -89,6 +92,7 @@ impl Plugin for Probe {
                 .collect(),
             FETCH => fetched(),
             PANIC => panic!("the probe was asked to panic"),
+            REREAD => vec![row(BULKY, reread())],
             _ => Vec::new(),
         };
         Some(Panel {
@@ -97,6 +101,13 @@ impl Plugin for Probe {
             blocks: vec![Block::Rows { rows }],
         })
     }
+}
+
+fn reread() -> Result<String, Refusal> {
+    for _ in 0..REREAD_COUNT {
+        files::read_text(BULKY)?;
+    }
+    Ok(format!("read {REREAD_COUNT} times"))
 }
 
 fn fetched() -> Vec<Row> {
