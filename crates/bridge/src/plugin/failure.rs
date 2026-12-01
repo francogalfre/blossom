@@ -9,6 +9,7 @@ pub enum PluginFailure {
     Incompatible { contract_version: u32 },
     Invalid { detail: String },
     NotStored { detail: String },
+    Mismatched { detail: String },
 }
 
 impl From<plugin::PluginFailure> for PluginFailure {
@@ -23,6 +24,7 @@ impl From<plugin::PluginFailure> for PluginFailure {
             }
             plugin::PluginFailure::Invalid(detail) => Self::Invalid { detail },
             plugin::PluginFailure::NotStored(detail) => Self::NotStored { detail },
+            plugin::PluginFailure::Mismatched(detail) => Self::Mismatched { detail },
         }
     }
 }

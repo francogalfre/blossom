@@ -68,11 +68,19 @@ public struct ShellView: View {
     .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : form.width)
     .background(
       SurfaceView(
-        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeFill)
+        radius: form.radius,
+        notch: model.notchSize,
+        carvedDepth: form.carvedDepth,
+        crossFade: ThemeMotion.crossFadeFill
+      )
     )
     .mask(
       SurfaceView(
-        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeMask)
+        radius: form.radius,
+        notch: model.notchSize,
+        carvedDepth: form.carvedDepth,
+        crossFade: ThemeMotion.crossFadeMask
+      )
     )
     .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
     .onGeometryChange(for: ShapeMeasure.self) { geometry in
@@ -126,10 +134,6 @@ public struct ShellView: View {
         onInteractiveRegionChange(report.region)
       }
     }
-  }
-
-  private var notchInTheOutline: CGSize? {
-    model.form == .menu || model.form == .ear ? model.notchSize : nil
   }
 
   private var isOpen: Bool {

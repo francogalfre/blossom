@@ -38,6 +38,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
 | 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
+| 13b | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
@@ -140,6 +141,7 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 3. Hover a row: it takes the raised fill. A click opens its detail, or its request when it has one.
 4. Wait a moment, then press `↓` and `↑`: the accent border moves and stops at the ends. `↩` opens the row.
 5. Move away: peek closes after a moment. Coming straight back keeps it open.
+6. Rest on the ear: as peek opens, the stack of agents and its badge slide to the right end of the first strip, 12 from its edge. Move away: while peek closes, no gap shows between the ear and the panel; they shrink as one shape. The same with the command bar, and with right clicking peek into the menu and closing it.
 
 **Detail.** With dev, after the first session completed. From 6 seconds that session asks a question, which keeps it from being dismissed and opens in place of its detail and of peek; answer it first, then it works two more seconds and completes:
 
@@ -274,6 +276,20 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
+
+### 13b. The catalog
+
+Until the maintainer publishes, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
+
+1. In a scratch checkout: `bun run catalog key --private <a folder outside it>/test.key`, paste the public half in `KEYS`, commit it there, and `bun run catalog build` then `bun run catalog sign --key <that file>`.
+2. Serve the folder: `cd apps/catalog/public && python3 -m http.server 8137 --bind 127.0.0.1`, and start that build of Blossom with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own and `BLOSSOM_CATALOG=http://127.0.0.1:8137/`.
+3. **Browsing.** Open the Plugins pane: nothing is read until "Browse the catalog" is pressed; the server prints no request before. Press it: the plugins of the repository, each with what it asks for, "Passed the checks every plugin passes", its size and "README".
+4. **Adding.** "Add" on Status: "Adding…", then Status in the list above, off, with its network switch off. "Added" in the catalog.
+5. **A failure.** Stop the server and press "Refresh": "Blossom could not reach the catalog." with the detail, and nothing changed. Serve an `index.json` edited by hand: "The catalog is not signed by a key this Blossom trusts".
+6. **A revocation.** Revoke Status in `revoked.json` of the scratch checkout, build, sign and serve again, then "Refresh": Status shows "Withdrawn", no switch, and the reason; restart Blossom, and it is still withdrawn.
+7. **Keyboard and VoiceOver.** Reach "Browse the catalog", "Add", "Replace" and "README" with `Tab`; VoiceOver reads "Catalog" as a heading, "Add Status", "Replace Outdated with this version" and "Read the README of Status".
+
+Delete the scratch checkout, its key and the folder of the configuration afterwards.
 
 ### 14. Login item and opening again
 

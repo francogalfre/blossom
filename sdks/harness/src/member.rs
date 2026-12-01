@@ -9,6 +9,7 @@ use crate::module::{cargo, workspace};
 #[derive(Deserialize)]
 pub(crate) struct Member {
     pub(crate) name: String,
+    pub(crate) version: String,
     pub(crate) description: Option<String>,
     pub(crate) manifest_path: PathBuf,
     metadata: Option<Metadata>,

@@ -10,6 +10,7 @@ use super::{
 pub struct PluginDescription {
     pub display_name: String,
     pub logo: Option<Logo>,
+    pub digest: String,
     pub contributions: Contributions,
     pub asks: Access,
     pub folders: Vec<Folder>,

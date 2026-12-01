@@ -14,6 +14,7 @@ use super::linking::{self, CallTime};
 use super::surroundings::Surroundings;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::translation;
+use crate::catalog::digest;
 
 const DESCRIBE_EXPORT: &str = "describe";
 const INDICATOR_EXPORT: &str = "indicator";
@@ -109,7 +110,13 @@ impl Sandbox {
 }
 
 pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
-    Sandbox::open(module, &Access::default(), &Surroundings::default())?.describe()
+    let digest = digest(&module);
+    Sandbox::open(module, &Access::default(), &Surroundings::default())?
+        .describe()
+        .map(|description| PluginDescription {
+            digest,
+            ..description
+        })
 }
 
 fn compiling_one_function_at_a_time() -> Config {

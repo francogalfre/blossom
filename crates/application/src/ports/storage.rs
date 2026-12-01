@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use thiserror::Error;
 
+use crate::catalog::CatalogRecord;
 use crate::configuration::{Configuration, ConfiguredAdapter};
 use crate::plugin::{PluginIdentifier, PluginSettings};
 use crate::preferences::Preferences;
@@ -17,6 +18,8 @@ pub trait ConfigurationStore: Send + Sync {
         &self,
         settings: &BTreeMap<PluginIdentifier, PluginSettings>,
     ) -> Result<(), NotSaved>;
+
+    fn save_catalog(&self, record: &CatalogRecord) -> Result<(), NotSaved>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

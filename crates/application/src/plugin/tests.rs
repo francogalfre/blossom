@@ -6,13 +6,14 @@ use blossom_domain::request::RequestIdentifier;
 
 use super::*;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
+use crate::catalog::{CatalogRecord, CatalogTask};
 use crate::configuration::{AdapterCommand, Configuration, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::notch::Notch;
 use crate::outcome::Outcome;
 use crate::ports::{
-    AdapterHost, ConfigurationStore, EventSink, NotSaved, PluginHost, StorageError,
+    AdapterHost, CatalogSource, ConfigurationStore, EventSink, NotSaved, PluginHost, StorageError,
 };
 use crate::preferences::{PreferenceChange, Preferences};
 use crate::reducer::reduce;
@@ -196,7 +197,13 @@ fn the_host_installs_and_removes_only_when_the_user_asks() {
 fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
     let store = Arc::new(Store::holding(settings([("tally", true)])));
     let host = Arc::new(RecordingHost::default());
-    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+    let notch = Notch::start(
+        store.clone(),
+        Arc::new(NoAdapters),
+        host.clone(),
+        Arc::new(NoCatalog),
+    )
+    .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observations = observed.clone();
     notch.subscribe(Box::new(move |state| {
@@ -238,7 +245,13 @@ fn a_credential_is_kept_through_the_host_only_for_a_host_the_plugin_declares_and
  {
     let store = Arc::new(Store::holding(settings([("linear", true)])));
     let host = Arc::new(RecordingHost::default());
-    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+    let notch = Notch::start(
+        store.clone(),
+        Arc::new(NoAdapters),
+        host.clone(),
+        Arc::new(NoCatalog),
+    )
+    .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observations = observed.clone();
     notch.subscribe(Box::new(move |state| {
@@ -305,7 +318,13 @@ fn a_credential_is_kept_through_the_host_only_for_a_host_the_plugin_declares_and
 fn settings_that_cannot_be_saved_are_said_and_saved_with_the_next_change() {
     let store = Arc::new(Store::holding(settings([("tally", true)])));
     let host = Arc::new(RecordingHost::default());
-    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+    let notch = Notch::start(
+        store.clone(),
+        Arc::new(NoAdapters),
+        host.clone(),
+        Arc::new(NoCatalog),
+    )
+    .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observations = observed.clone();
     notch.subscribe(Box::new(move |state| {
@@ -336,7 +355,13 @@ fn settings_that_cannot_be_saved_are_said_and_saved_with_the_next_change() {
 fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
     let store = Arc::new(Store::holding(settings([("gone", true)])));
     let host = Arc::new(RecordingHost::default());
-    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+    let notch = Notch::start(
+        store.clone(),
+        Arc::new(NoAdapters),
+        host.clone(),
+        Arc::new(NoCatalog),
+    )
+    .unwrap();
 
     drop(notch);
     host.report(found(["tally"]));
@@ -387,6 +412,18 @@ impl ConfigurationStore for Store {
         self.saved.lock().unwrap().push(settings.clone());
         Ok(())
     }
+
+    fn save_catalog(&self, _record: &CatalogRecord) -> Result<(), NotSaved> {
+        Ok(())
+    }
+}
+
+struct NoCatalog;
+
+impl CatalogSource for NoCatalog {
+    fn start(&self, _sink: EventSink) {}
+
+    fn perform(&self, _task: CatalogTask) {}
 }
 
 struct NoAdapters;
@@ -486,6 +523,7 @@ fn description(display_name: &str) -> PluginDescription {
     PluginDescription {
         display_name: display_name.to_owned(),
         logo: None,
+        digest: String::new(),
         contributions: Contributions::default(),
         asks: Access::default(),
         folders: Vec::new(),

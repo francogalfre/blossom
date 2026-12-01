@@ -6,6 +6,7 @@ use blossom_domain::session::{
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::adapter::{AdapterIdentifier, StopReason};
+use crate::catalog::CatalogReport;
 use crate::intent::Intent;
 use crate::plugin::PluginReport;
 use crate::signal::Signal;
@@ -76,6 +77,7 @@ pub enum Event {
         has_unsaved_plugins: bool,
     },
     PluginReported(PluginReport),
+    CatalogReported(CatalogReport),
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

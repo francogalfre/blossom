@@ -3,7 +3,7 @@ use blossom_application::plugin::PluginIdentifier;
 const MAXIMUM_IDENTIFIER_LENGTH: usize = 64;
 const SEPARATOR: char = '-';
 
-pub(super) fn is_identifier(name: &str) -> bool {
+pub(crate) fn is_identifier(name: &str) -> bool {
     let has_only_words = name.split(SEPARATOR).all(|word| {
         !word.is_empty()
             && word

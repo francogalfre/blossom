@@ -1,9 +1,11 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use super::{
     Access, Answer, FolderName, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry,
     PluginReport, Question,
 };
+use crate::catalog::{CatalogEntry, CatalogReport};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::CommandBar;
@@ -12,6 +14,10 @@ use crate::state::NotchState;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginTask {
     Install(PathBuf),
+    Admit {
+        entry: Box<CatalogEntry>,
+        module: Arc<[u8]>,
+    },
     Remove(PluginIdentifier),
     Unload {
         identifier: PluginIdentifier,
@@ -52,6 +58,21 @@ pub fn tasks(
                 .map_or_else(Vec::new, |intent| asked_by(&intent, previous, current))
         }
         Event::PluginReported(report) => caused_by(report, previous, current),
+        Event::CatalogReported(CatalogReport::Downloaded {
+            entry,
+            outcome: Ok(module),
+        }) if current_state.catalog.is_awaiting(entry) => vec![PluginTask::Admit {
+            entry: entry.clone(),
+            module: Arc::clone(module),
+        }],
+        Event::CatalogReported(CatalogReport::Read(_)) => previous
+            .installed
+            .iter()
+            .filter(|plugin| {
+                previous.is_enabled(&plugin.identifier) && !current.is_enabled(&plugin.identifier)
+            })
+            .map(|plugin| unload(current, &plugin.identifier))
+            .collect(),
         _ => Vec::new(),
     };
     tasks.extend(forgotten_credentials(previous, current));
@@ -121,7 +142,9 @@ fn caused_by(
     current: &PluginRegistry,
 ) -> Vec<PluginTask> {
     match report {
-        PluginReport::Installed { identifier, .. } if previous.is_installed(identifier) => {
+        PluginReport::Installed { identifier, .. } | PluginReport::Admitted { identifier, .. }
+            if previous.is_installed(identifier) =>
+        {
             vec![unload(current, identifier)]
         }
         PluginReport::Chosen {

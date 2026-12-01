@@ -32,7 +32,7 @@ struct PluginRowView: View {
           }
           .accessibilityLabel("Remove \(name)")
         }
-        if !isFailed {
+        if !isFailed, plugin.revocation == nil {
           SwitchView(
             label: Text(verbatim: name),
             isOn: Binding(
@@ -44,10 +44,26 @@ struct PluginRowView: View {
       }
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.pluginRow)
-      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty
-        || !plugin.credentials.isEmpty
+      if plugin.revocation == nil,
+        !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty
+          || !plugin.credentials.isEmpty
       {
         permissions
+      }
+      if let revocation = plugin.revocation {
+        VStack(alignment: .leading, spacing: ThemeSpacing.adapterLine) {
+          Text("Withdrawn from the catalog. It stays off until you remove it.")
+            .font(ThemeTypography.body)
+            .foregroundStyle(ThemeWindowColors.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(verbatim: revocation)
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeWindowColors.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(Text("The catalog said: \(revocation)"))
+        }
+        .padding(.horizontal, ThemeSpacing.rowEdge)
+        .padding(.bottom, ThemeSpacing.rowEdge)
       }
       if let failure {
         PluginFailureView(failure: failure)
@@ -124,7 +140,7 @@ struct PluginRowView: View {
   }
 
   private var canBeRemoved: Bool {
-    isFailed || !plugin.isEnabled
+    isFailed || !plugin.isEnabled || plugin.revocation != nil
   }
 
   private var failure: PluginFailure? {
