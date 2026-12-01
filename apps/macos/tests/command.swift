@@ -153,7 +153,8 @@ struct CommandBarModelTests {
     terminate: @escaping () -> Void = {}
   ) -> NotchModel {
     NotchModel(
-      canAnswer: { true },
+      isArmed: { _ in true },
+      canAnswer: { _ in true },
       send: send,
       report: { _ in },
       play: { _ in },
@@ -178,6 +179,7 @@ struct CommandBarModelTests {
       mode: mode,
       ear: Ear(tiles: [], overflowCount: 0, badge: nil),
       cue: nil,
+      approval: nil,
       preferences: Preferences(
         opensAtLogin: false,
         screen: .builtIn,
