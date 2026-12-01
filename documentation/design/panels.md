@@ -93,7 +93,15 @@ Footer: "Opened with the global shortcut", then `↑↓` move and `esc` close.
 
 Opened from a plugin's command or indicator. The standard frame, with the plugin's name as the caption.
 
-A header with the plugin's tile at 28, a title and one secondary line. Then blocks, and only these: rows, chips, a code block, buttons. The plugin describes them and Blossom draws them, so a plugin panel looks like every other panel.
+A header with the plugin's tile at 28, a title and one secondary line. Then blocks, and only these: rows, chips, a code block, buttons, meters and links. The plugin describes them and Blossom draws them, so a plugin panel looks like every other panel.
+
+The last two, and the state of a row, are built from parts the design already has; [../roadmap/blocks.md](../roadmap/blocks.md) says why these and no others, and the measures are built choices in [tokens.md](tokens.md).
+
+- **A row with a state** starts with the status icon of a step of a run in detail: the working ring, the green check, the red cross, or the small tertiary dot for one waiting or skipped. A plugin never shows "needs you".
+- **A meter** is a row with its label and its value, and under it a bar as long as the block, in the colors of the stage bar: the part done in the text color over white 16%. An amount that is not known is the whole bar at half strength, still.
+- **A link** is a raised line, like a secondary button as wide as the block: its label, and under it the whole address in Geist Mono, never cut. It opens the address in the browser.
+
+None of them takes a state color but the status icon, none is light like the primary button, and none carries a keycap: a plugin panel never looks like a request.
 
 ## First launch
 

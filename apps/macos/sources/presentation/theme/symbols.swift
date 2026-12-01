@@ -5,6 +5,7 @@ enum ThemeSymbols {
   static let shortcuts = "keyboard"
   static let about = "info.circle"
   static let back = "chevron.left"
+  static let opening = "arrow.up.right"
   static let check = "checkmark"
   static let search = "magnifyingglass"
   static let dismissal = "xmark.circle"

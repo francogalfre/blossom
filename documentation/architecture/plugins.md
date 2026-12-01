@@ -85,24 +85,30 @@ The host passes the identifier of the command the user picked. The plugin runs i
   "title": "Tally",
   "subtitle": "Counted since Blossom started",
   "blocks": [
-    { "block": "rows", "rows": [{ "title": "Count", "subtitle": "Since the last reset", "value": "3" }] },
+    { "block": "rows", "rows": [{ "title": "Count", "subtitle": "Since the last reset", "value": "3", "status": "completed" }] },
     { "block": "chips", "chips": [{ "label": "Kept in memory" }] },
     { "block": "code", "text": "|||" },
-    { "block": "buttons", "buttons": [{ "label": "Add one", "commandId": "add" }] }
+    { "block": "buttons", "buttons": [{ "label": "Add one", "commandId": "add" }] },
+    { "block": "meters", "meters": [{ "label": "Today", "value": "3 of 10", "progress": { "completed": 3, "total": 10 } }] },
+    { "block": "links", "links": [{ "label": "The page of the count", "url": "https://api.example.com/count" }] }
   ]
 }
 ```
 
-A panel is a header and blocks. The header is the `title` and the optional `subtitle`; Blossom adds the tile of the plugin. The blocks are the parts Blossom already draws, in the order the plugin gives them, and only these four:
+A panel is a header and blocks. The header is the `title` and the optional `subtitle`; Blossom adds the tile of the plugin. The blocks are the parts Blossom already draws, in the order the plugin gives them, and only these six:
 
 | Block | Holds |
 |---|---|
-| `rows` | Rows: a `title`, an optional second line `subtitle` and an optional trailing `value`. |
+| `rows` | Rows: a `title`, an optional second line `subtitle`, an optional trailing `value` and an optional `status`, one of the five states of a stage: `pending`, `in_progress`, `completed`, `failed` or `skipped`. |
 | `chips` | Neutral chips, each with a `label`. |
 | `code` | One `text`, drawn as a code block. |
 | `buttons` | Buttons: a `label` and the `commandId` of the command of this plugin that the button runs. |
+| `meters` | Meters: a `label`, an optional `value` in words and an optional `progress`, `{ "completed": 3, "total": 10 }`, two whole numbers with `completed` at most `total` and `total` above zero. A meter without `progress` is one whose amount is not known. |
+| `links` | Links: a `label` and the `url` of a page it opens in the browser of the user. |
 
-A plugin describes and Blossom draws: there is no markup, no image, no color, no font and no size to send. A block of a kind Blossom does not have makes the whole answer unreadable, so a plugin that uses a block newer than the Blossom that runs it has no panel there. A key Blossom does not know, such as a color on a row, is ignored. A button can only run a command of its own plugin: it cannot open a link or run anything else.
+A plugin describes and Blossom draws: there is no markup, no image, no color, no font and no size to send. A state is a name Blossom draws with its own icon and colors, and there is none for "needs you". A block of a kind Blossom does not have makes the whole answer unreadable, so a plugin that uses a block newer than the Blossom that runs it has no panel there; a Blossom from before `meters` and `links` refuses a panel that has one, and draws a row with a `status` without it. A key Blossom does not know, such as a color on a row, is ignored. A button can only run a command of its own plugin. The decision is in [../decisions/blocks.md](../decisions/blocks.md), and why these blocks and no others is in [../roadmap/blocks.md](../roadmap/blocks.md).
+
+**A link** opens a page, and only a page of a host the plugin may already reach: its `url` is `https://`, a host name with no user, password or port, and a path, a query or a fragment, all printable ASCII with no space, 256 characters at most; and its host is one of the hosts of the network the plugin has for that call, asked for and granted, never `localhost`, a name under `.localhost` or a host whose last label is a number, such as `127.1`, `2130706433` or `0x7f.1`, which a browser reads as an address. A plugin granted a host could already send it anything in an address, unseen, so a link adds nothing; one without the network has no link. Any other link makes the answer invalid, also one to a host its manifest asks for and the user has not granted yet. Blossom shows the whole address under the label and opens it only when the user clicks it, or selects it and presses `↩`, after the pause of an answer, as a button runs its command.
 
 ### Limits
 
@@ -116,7 +122,9 @@ The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema c
 | A command identifier | 64 characters |
 | The label and the value of an indicator | 32 characters each |
 | The text of a code block | 8192 characters |
-| Commands, blocks, and the rows, chips or buttons of one block | 32 |
+| The address of a link | 256 characters |
+| Commands, blocks, and the rows, chips, buttons, meters or links of one block | 32 |
+| The progress of a meter | two whole numbers of 64 bits at most, from 0, `completed` at most `total` and `total` above zero |
 
 The host checks the manifest and every answer against them. A manifest that breaks one is refused whole, and so is an answer: nothing is cut to fit. A button also has to name a command its manifest declares.
 
@@ -228,7 +236,7 @@ Every snapshot carries `plugins`, in the order of their identifiers, `pluginReje
 | `settings` | One entry per setting the manifest declares: its `key`, `title`, `help`, `defaultValue` and the `value` the user kept, or nothing. |
 | `credentials` | One entry per credential the manifest declares: its `host`, its `kind` and whether a token `isKept`. Never the token. |
 
-The panel `plugin` of the mode is the open plugin panel: the identifier of its plugin, its `tile`, whether it `hasOpenedByItself`, and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle` and a `value`), `chips` (labels), `code` (a text) or `buttons` (each a `label` and the `commandIdentifier` it runs).
+The panel `plugin` of the mode is the open plugin panel: the identifier of its plugin, its `tile`, whether it `hasOpenedByItself`, and its content, `loading`, `unavailable`, or `shown` with a `title`, a `subtitle` and `blocks`. A block is `rows` (each a `title`, a `subtitle`, a `value` and a `status`, the status of a stage), `chips` (labels), `code` (a text), `buttons` (each a `label` and the `commandIdentifier` it runs), `meters` (each a `label`, a `value` and a `fraction` from 0 to 1 the core computes from the progress, or nothing when the amount is not known) or `links` (each a `label` and the `address` it opens).
 
 The app sends `managePlugin` with one of thirteen intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, `remove` with an identifier, `runCommand` with the identifiers of a plugin and of a command, `openPanel` with the identifier of a plugin, `closePanel`, `grant` and `revoke` with the identifier of a plugin and a capability, `chooseFolder` with the identifier of a plugin, the name of a folder and the path the panel of the system picked, `forgetFolder` with the identifier and the name, `changeSetting` with the identifier, the key of a setting and the value typed, and `forgetCredential` with the identifier and a host. A token goes to the core through `keepCredential` of `Core`, never as an intent, and `keepCredentialsIn` hands the core the keeper of the app. An intent that names a plugin that is not installed, or a command it does not declare, changes nothing. The app reports the signal `pluginIndicatorsAged` with a round.
 
@@ -360,7 +368,7 @@ The panel of a plugin is a form of the panel of the notch, `PanelForm::Plugin` w
 
 - **Opening.** `openPanel` opens it over nothing or over peek, which is where its indicator is; over a request, detail, the context menu, the command bar or first launch it changes nothing and asks nothing. The command bar opens it through its own entry, "Open its panel", see below. A command that answers with a panel shows it only over nothing or over its own panel; anywhere else the answer is dropped and the registry closes it. A panel shown by an answer has opened by itself, so it takes no key until the pointer arms it, as [../decisions/keys.md](../decisions/keys.md) says; one opened by `openPanel` has not.
 - **Closing.** `closePanel`, `esc`, the pointer leaving it as it leaves peek, the command bar, the notch hiding, and the plugin being turned off or removed. Whatever closes the form closes the panel in the registry too, so a late answer opens nothing.
-- **What it draws.** The first strip has the name of the plugin as its caption. The header is the tile of the plugin at 28, the title and the subtitle of the panel; while it loads, the name of the plugin and "Loading", and when the plugin did not answer, "Unavailable" and one sentence. Below it, only the four blocks: rows, chips, a code block and buttons. A button runs its command after the pause of an answer, so a double click that opened the panel does not also press a button. `↑` and `↓` select a button and `↩` runs it. The footer says "Described by a plugin".
+- **What it draws.** The first strip has the name of the plugin as its caption. The header is the tile of the plugin at 28, the title and the subtitle of the panel; while it loads, the name of the plugin and "Loading", and when the plugin did not answer, "Unavailable" and one sentence. Below it, only the six blocks: rows, with the status icon of a stage before a row that has a state, chips, a code block, buttons, meters with a bar in the colors of the stage bar, and links with their whole address. A button runs its command and a link opens its page after the pause of an answer, so a double click that opened the panel does not also press a button. `↑` and `↓` select a button or a link, in their order, and `↩` runs or opens it. The footer says "Described by a plugin".
 
 The measures and the words are in "Built choices" of [../design/tokens.md](../design/tokens.md).
 
