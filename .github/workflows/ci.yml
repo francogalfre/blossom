@@ -37,10 +37,14 @@ jobs:
       - name: scope
         id: scope
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -q '^\.github/'; then
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only "$TURBO_SCM_BASE" HEAD | grep -q '^\.github/'; then
             scope=--affected
-            changed=$(git diff --name-only HEAD^1 HEAD)
-            packages=$(bunx turbo ls --affected --output=json)
+            changed=$(git diff --name-only "$TURBO_SCM_BASE" HEAD | grep -v '\.md$' || true)
+            if [ -n "$changed" ]; then
+              packages=$(bunx turbo ls --affected --output=json)
+            else
+              packages='{"packages":{"items":[]}}'
+            fi
           else
             scope=--force
             changed=$(git ls-files)
