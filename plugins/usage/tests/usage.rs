@@ -1,0 +1,282 @@
+use std::collections::BTreeSet;
+use std::fs::{self, File};
+use std::os::unix::fs::symlink;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
+
+use blossom_harness::{
+    Access, Answer, Block, LoadedPlugin, Panel, Question, Recorded, TemporaryFolder,
+};
+
+const PACKAGE: &str = "blossom-usage";
+const ROOTS: [&str; 2] = ["~/.claude/projects", "~/.config/claude/projects"];
+const NOON_OF_THE_FIRST_OF_DECEMBER: u64 = 1_796_126_400;
+const SECONDS_IN_A_DAY: u64 = 86_400;
+const BLOSSOM: &str = "-Users-someone-code-blossom";
+const NOTCH: &str = "-Users-someone-code-notch";
+
+struct Home {
+    folder: TemporaryFolder,
+}
+
+impl Home {
+    fn new(name: &str) -> Self {
+        let folder = TemporaryFolder::new(name);
+        fs::create_dir_all(folder.path().join("home")).unwrap();
+        fs::create_dir_all(folder.path().join("elsewhere")).unwrap();
+        Self { folder }
+    }
+
+    fn path(&self) -> PathBuf {
+        self.folder.path().join("home")
+    }
+
+    fn log(self, path: &str, content: &[u8], days_before: u64) -> Self {
+        let file = self.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, content).unwrap();
+        let modified = NOON_OF_THE_FIRST_OF_DECEMBER - days_before * SECONDS_IN_A_DAY;
+        File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(modified))
+            .unwrap();
+        self
+    }
+
+    fn furnished(self) -> Self {
+        self.log(
+            &format!(".claude/projects/{BLOSSOM}/0a1b2c3d.jsonl"),
+            include_bytes!("../fixtures/blossom.jsonl"),
+            0,
+        )
+        .log(
+            &format!(".claude/projects/{NOTCH}/0a1b2c3d/subagents/agent-1.jsonl"),
+            include_bytes!("../fixtures/notch.jsonl"),
+            0,
+        )
+        .log(
+            &format!(".claude/projects/{BLOSSOM}/older.jsonl"),
+            &line(
+                "2026-11-29T10:00:00.000Z",
+                "msg_old",
+                "/Users/someone/code/blossom",
+                999_999,
+            ),
+            2,
+        )
+    }
+}
+
+#[test]
+fn it_asks_to_read_only_the_folders_of_the_logs_of_claude_code() {
+    let home = Home::new("usage-describe");
+    let usage = loaded(&home.path());
+    let description = usage.description();
+
+    assert_eq!(description.display_name, "Usage");
+    assert_eq!(description.asks, granted());
+    assert!(description.contributions.has_indicator);
+    assert!(description.contributions.has_panel);
+    assert!(description.contributions.commands.is_empty());
+}
+
+#[test]
+fn without_its_folders_it_reads_nothing_and_says_what_it_needs() {
+    let refused = Home::new("usage-refused").furnished();
+    let missing = Home::new("usage-missing");
+
+    assert_eq!(value(&refused.path(), &Access::default()), "Not granted");
+    let panel = panel(&refused.path(), &Access::default());
+    assert_eq!(
+        panel.subtitle.as_deref(),
+        Some("Turn on its files in Settings to read the logs of Claude Code")
+    );
+    assert_eq!(value(&missing.path(), &granted()), "No logs");
+}
+
+#[test]
+fn it_adds_the_tokens_of_the_latest_day_once_each_by_project() {
+    let home = Home::new("usage-counted").furnished();
+
+    assert_eq!(value(&home.path(), &granted()), "1.0M on Dec 1");
+    let panel = panel(&home.path(), &granted());
+    assert_eq!(
+        panel.subtitle.as_deref(),
+        Some("Claude Code on 1 December 2026, in UTC")
+    );
+    let [Block::Rows(rows), Block::Chips(chips)] = panel.blocks.as_slice() else {
+        panic!("the panel is not rows and chips: {panel:?}");
+    };
+    assert_eq!(
+        rows.iter()
+            .map(|row| (row.title.as_str(), row.value.as_deref().unwrap_or_default()))
+            .collect::<Vec<_>>(),
+        [("notch", "1.0M"), ("blossom", "4.5k")]
+    );
+    assert_eq!(
+        chips,
+        &[
+            "Input 160",
+            "Output 55",
+            "Cache written 300",
+            "Cache read 1.0M"
+        ]
+    );
+}
+
+#[test]
+fn the_logs_may_also_live_under_the_configuration_folder() {
+    let home = Home::new("usage-configuration").log(
+        &format!(".config/claude/projects/{NOTCH}/0a1b2c3d.jsonl"),
+        include_bytes!("../fixtures/notch.jsonl"),
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "1.0M on Dec 1");
+}
+
+#[test]
+fn a_long_log_is_read_back_from_its_end_through_a_line_longer_than_a_window() {
+    let mut content = Vec::new();
+    content.extend(line("2026-11-30T08:00:00.000Z", "msg_early", "/a/early", 7));
+    let filler = format!(
+        "{{\"type\":\"user\",\"timestamp\":\"2026-12-01T08:00:00.000Z\",\"message\":{{\"content\":\"{}\"}}}}\n",
+        "x".repeat(2000)
+    );
+    content.extend(line("2026-12-01T08:00:00.000Z", "msg_first", "/a/long", 1));
+    for _ in 0..2500 {
+        content.extend(filler.as_bytes());
+    }
+    content.extend(format!("{}\n", "y".repeat(3 * 1024 * 1024)).as_bytes());
+    content.extend(line("2026-12-01T09:00:00.000Z", "msg_last", "/a/long", 2));
+    let home = Home::new("usage-long").log(
+        &format!(".claude/projects/{BLOSSOM}/long.jsonl"),
+        &content,
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "3 on Dec 1");
+}
+
+#[test]
+fn hostile_logs_are_shown_plain_skipped_or_counted_as_read_in_part() {
+    let home = Home::new("usage-hostile")
+        .log(
+            &format!(".claude/projects/{BLOSSOM}/hidden.jsonl"),
+            &line(
+                "2026-12-01T09:00:00.000Z",
+                "msg_hidden",
+                "/a/ev\u{202e}il\u{7}",
+                5,
+            ),
+            0,
+        )
+        .log(
+            &format!(".claude/projects/{BLOSSOM}/binary.jsonl"),
+            &[0xff, 0xfe, 0x00, b'\n'],
+            0,
+        );
+    symlink(
+        home.folder.path().join("elsewhere"),
+        home.path().join(".claude/projects/linked"),
+    )
+    .unwrap();
+    fs::write(
+        home.folder.path().join("elsewhere/secret.jsonl"),
+        line(
+            "2026-12-01T09:00:00.000Z",
+            "msg_secret",
+            "/secret",
+            1_000_000,
+        ),
+    )
+    .unwrap();
+
+    assert_eq!(value(&home.path(), &granted()), "5+ on Dec 1");
+    let panel = panel(&home.path(), &granted());
+    let Block::Rows(rows) = &panel.blocks[0] else {
+        panic!("the panel has no rows: {panel:?}");
+    };
+    assert_eq!(rows[0].title, "ev il");
+}
+
+#[test]
+fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
+    let mut home = Home::new("usage-heavy");
+    let mut log = Vec::new();
+    log.extend(line("2026-12-01T00:00:01.000Z", "msg_start", "/a/heavy", 1));
+    while log.len() < 1024 * 1024 {
+        log.extend(format!("{{\"type\":\"user\",\"timestamp\":\"2026-12-01T09:00:00.000Z\",\"message\":{{\"content\":\"{}\"}}}}\n", "z".repeat(1000)).as_bytes());
+    }
+    for index in 0..30 {
+        let mut unique = log.clone();
+        unique.extend(line(
+            "2026-12-01T09:00:00.000Z",
+            &format!("msg_{index}"),
+            "/a/heavy",
+            1,
+        ));
+        home = home.log(
+            &format!(".claude/projects/{BLOSSOM}/{index}.jsonl"),
+            &unique,
+            0,
+        );
+    }
+
+    let value = value(&home.path(), &granted());
+    assert!(value.ends_with("+ on Dec 1"), "{value}");
+}
+
+fn line(timestamp: &str, message: &str, cwd: &str, input: u64) -> Vec<u8> {
+    format!(
+        "{{\"cwd\":{},\"message\":{{\"id\":\"{message}\",\"role\":\"assistant\",\"usage\":{{\"input_tokens\":{input},\"output_tokens\":0}}}},\"requestId\":\"req_{message}\",\"type\":\"assistant\",\"timestamp\":\"{timestamp}\"}}\n",
+        quoted(cwd)
+    )
+    .into_bytes()
+}
+
+fn quoted(text: &str) -> String {
+    let escaped: String = text
+        .chars()
+        .map(|character| match character {
+            '"' => "\\\"".to_owned(),
+            '\\' => "\\\\".to_owned(),
+            character if (character as u32) < 0x20 || !character.is_ascii() => {
+                format!("\\u{:04x}", character as u32)
+            }
+            character => character.to_string(),
+        })
+        .collect();
+    format!("\"{escaped}\"")
+}
+
+fn loaded(home: &Path) -> LoadedPlugin {
+    LoadedPlugin::start(PACKAGE, home, Arc::new(Recorded::new([])))
+}
+
+fn value(home: &Path, access: &Access) -> String {
+    match loaded(home).ask(Question::Indicator, access) {
+        Ok(Answer::Indicator(Some(indicator))) => {
+            assert_eq!(indicator.label, "Usage");
+            indicator.value
+        }
+        other => panic!("the indicator was not answered: {other:?}"),
+    }
+}
+
+fn panel(home: &Path, access: &Access) -> Panel {
+    match loaded(home).ask(Question::Panel, access) {
+        Ok(Answer::Panel(panel)) => panel,
+        other => panic!("the panel was not answered: {other:?}"),
+    }
+}
+
+fn granted() -> Access {
+    Access {
+        hosts: BTreeSet::new(),
+        paths: ROOTS.into_iter().map(str::to_owned).collect(),
+    }
+}

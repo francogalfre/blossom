@@ -81,6 +81,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
 - `plugins/branch`: the branch of the repository the user links at `~/.config/blossom/branch`, read from `.git/HEAD` with files granted for that path only. Built; tested with fixtures, and tried once by hand on a real checkout, which showed its branch, and on a real linked worktree.
 - `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
+- `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not checked against real logs, which is left to the owner, see its README.
 
 ### Folders the user picks
 
