@@ -8,7 +8,7 @@ struct RequestHeaderView: View {
     HStack(spacing: ThemeSpacing.headerItem) {
       TileView(tile: agent, size: .header)
         .accessibilityHidden(true)
-      Text("\(agent.displayName) needs permission")
+      Text(verbatim: Self.title(of: agent))
         .font(ThemeTypography.title)
         .foregroundStyle(ThemeColors.text)
         .lineLimit(1)
@@ -21,5 +21,9 @@ struct RequestHeaderView: View {
     }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
+  }
+
+  static func title(of agent: Tile) -> String {
+    String(localized: "\(agent.displayName) needs permission")
   }
 }
