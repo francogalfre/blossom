@@ -24,4 +24,8 @@ enum ShellForm {
     case .panel, .command: ThemeRadii.panel
     }
   }
+
+  var carvedDepth: CGFloat {
+    self == .menu ? ThemeSizes.canvas.height : 0
+  }
 }

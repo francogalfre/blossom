@@ -152,6 +152,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 Shapes animate their size. They do not fade in, except with Reduce Motion.
 
 - **Content waits for its shape.** What appears in the ear fades in once the ear has settled, 350 ms after it starts to move. The content of a request does the same in the request panel: it starts to fade in 400 ms after the shown request changes and is complete at 550 ms. A request that appears, the next one after an answer and the one `Tab` shows behave the same: what belonged to the earlier request fades out at once, and the new one fades in after those 400 ms.
+- **One shape.** The notch, the ear and a panel move as one shape, with one spring. Under the context menu the shape is cut away below the notch; the cut grows and shrinks with the shape, so a panel that closes into the ear keeps its body whole until it is gone, and nothing behind the notch shows between the ear and the panel.
 - **With Reduce Motion a shape cross-fades to its new size.** Nothing moves. Over 100 ms the part only the new shape covers fades in, the part only the old shape covered fades out with what was in it, and the part both cover stays solid. What stays and has to move does the same: it fades out where it was and fades in where it goes. So a badge, a count, a tile, the whole ear or a panel that leaves is seen fading, never gone in one frame, also when another tile takes its place.
 
 The two request durations are not animations and do not change with Reduce Motion.
@@ -187,6 +188,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | The ear in the first strip of a panel | what appears in it waits the 400 ms of the request panel and fades in with the content of the request, also when the panel does not move | It is content of the panel while a request is shown |
 | Toast, below the first strip | 4 above the title, 4 between the two lines, 12 below, 12 at the sides | The design gives what the toast holds, not its padding. The sides and the bottom are the panel's |
 | Toast, tile and badge to the right edge | 12, and 6 between them | The design says the right edge. 12 is the inner margin of a panel and 6 is the gap of the ear |
+| The ear in the first strip of a panel, place | its badge 12 from the right edge; it slides there and back with the spring of the panel, and with Reduce Motion cross-fades from one place to the other | The design says on the right, as in the ear. 12 is the inner margin of a panel, as for the toast |
 | Toast, leaving | ease out | The design gives 200 ms, not the curve |
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
 | Toast, a title that does not fit | truncated at the end | |

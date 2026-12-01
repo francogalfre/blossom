@@ -4,7 +4,7 @@ A panel grows from the notch, centered on it, black, 380 wide with an 18 radius 
 
 ## Frame
 
-- **First strip:** as tall as the notch. A caption on the left in secondary; on the right the stack and the badge, as in the ear. The hardware hides the middle. When not everything fits, because the notch is wide or the ear is full, the caption on the left gives way first; after it the stack shows fewer tiles and a larger count. This is decided and not built.
+- **First strip:** as tall as the notch. A caption on the left in secondary; on the right the stack and the badge, as in the ear, at the right end of the strip with the side margin of the panel. They are the ear's: they slide there as the panel opens and back beside the notch as it closes. The hardware hides the middle. When not everything fits, because the notch is wide or the ear is full, the caption on the left gives way first; after it the stack shows fewer tiles and a larger count. This is decided and not built.
 - **Content:** 10 top, 12 sides, 12 bottom, 12 between blocks. Lists use 6 by 8 padding and 8 between groups.
 - **Footer:** see [components.md](components.md).
 

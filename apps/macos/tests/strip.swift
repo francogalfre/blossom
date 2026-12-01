@@ -1,0 +1,95 @@
+import AppKit
+import Bridge
+import SwiftUI
+import Testing
+
+@testable import Presentation
+
+@MainActor
+struct StripTests {
+  private static let tile = Tile(
+    identifier: "aurora",
+    displayName: "Aurora Code",
+    initials: "AC",
+    background: TileColor(red: 200, green: 60, blue: 60),
+    foreground: TileColor(red: 255, green: 255, blue: 255),
+    logo: nil
+  )
+  private let notch = CGSize(width: 185, height: 32)
+  private let scale: CGFloat = 2
+
+  @Test func theStackEndsAtTheMarginOfTheCommandBar() {
+    let bar = CommandBar(query: "", groups: [])
+
+    #expect(trailingMargin(in: .command(bar: bar)) == ThemeSpacing.panelEdge)
+  }
+
+  @Test func theStackEndsAtTheMarginOfAPanel() {
+    let peek = Peek(groups: [], hasOpenedByItself: false)
+
+    #expect(trailingMargin(in: .panel(panel: .peek(peek: peek))) == ThemeSpacing.panelEdge)
+  }
+
+  @Test func theStackStaysBesideTheNotchInTheEar() {
+    #expect(trailingMargin(in: .idle) == ThemeSpacing.earTrailing)
+  }
+
+  private func trailingMargin(in mode: Mode) -> CGFloat? {
+    let model = NotchModel(
+      isArmed: { _ in false },
+      canAnswer: { _ in false },
+      send: { _ in },
+      report: { _ in },
+      play: { _ in },
+      showSettings: {},
+      terminate: {}
+    )
+    model.notchSize = notch
+    model.show(snapshot(in: mode))
+    let renderer = ImageRenderer(content: ShellView(model: model) { _ in })
+    renderer.proposedSize = ProposedViewSize(ThemeSizes.canvas)
+    renderer.scale = scale
+    guard let image = renderer.cgImage else { return nil }
+    let bitmap = NSBitmapImageRep(cgImage: image)
+    let row = Int(notch.height / 2 * scale)
+    let columns = (bitmap.pixelsWide / 2)..<bitmap.pixelsWide
+    let covered = columns.filter { (bitmap.colorAt(x: $0, y: row)?.alphaComponent ?? 0) > 0.5 }
+    let drawn = covered.filter { column in
+      guard let color = bitmap.colorAt(x: column, y: row) else { return false }
+      return max(color.redComponent, color.greenComponent, color.blueComponent) > 0.5
+    }
+    guard let edge = covered.max(), let stack = drawn.max() else { return nil }
+    return (CGFloat(edge - stack) / scale).rounded()
+  }
+
+  private func snapshot(in mode: Mode) -> Snapshot {
+    Snapshot(
+      mode: mode,
+      ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: .needsYou),
+      cue: nil,
+      approval: nil,
+      preferences: Preferences(
+        opensAtLogin: false,
+        screen: .builtIn,
+        hidesInFullScreen: false,
+        hidesUntilNeeded: false,
+        scheme: .system,
+        accent: .bloom,
+        playsNeedsYouSound: false,
+        playsFailedSound: false,
+        playsDoneSound: false,
+        playsHaptics: false,
+        commandShortcut: Shortcut(
+          key: "Space",
+          holdsCommand: false,
+          holdsControl: false,
+          holdsOption: true,
+          holdsShift: false
+        ),
+        checksForUpdates: false
+      ),
+      adapters: [],
+      hasUnsavedConfiguration: false
+    )
+  }
+}
