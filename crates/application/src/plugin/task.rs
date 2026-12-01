@@ -6,6 +6,8 @@ use super::{
 };
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::mode::CommandBar;
+use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginTask {
@@ -24,12 +26,21 @@ pub enum PluginTask {
 }
 
 pub fn tasks(
-    previous: &PluginRegistry,
+    previous_state: &NotchState,
     event: &Event,
-    current: &PluginRegistry,
+    current_state: &NotchState,
 ) -> Vec<PluginTask> {
+    let previous = &previous_state.plugins;
+    let current = &current_state.plugins;
     let mut tasks = match event {
         Event::IntentReceived(Intent::ManagePlugin(intent)) => asked_by(intent, previous, current),
+        Event::IntentReceived(Intent::RunCommand(command))
+            if CommandBar::offers(previous_state, command) =>
+        {
+            command
+                .plugin_intent()
+                .map_or_else(Vec::new, |intent| asked_by(&intent, previous, current))
+        }
         Event::PluginReported(report) => caused_by(report, previous, current),
         _ => Vec::new(),
     };

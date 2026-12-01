@@ -321,7 +321,7 @@ fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
 
 fn tasks_after(state: &NotchState, event: Event) -> Vec<PluginTask> {
     let next = reduce(state.clone(), event.clone());
-    tasks(&state.plugins, &event, &next.plugins)
+    tasks(state, &event, &next)
 }
 
 fn found<const COUNT: usize>(identifiers: [&str; COUNT]) -> Event {

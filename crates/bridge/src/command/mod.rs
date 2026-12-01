@@ -1,11 +1,23 @@
 use blossom_application::command;
+use blossom_application::plugin::{CommandIdentifier, PluginIdentifier};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
 #[derive(uniffi::Enum)]
 pub enum Command {
-    ShowRequest { request_identifier: String },
-    OpenSession { session_identifier: String },
+    ShowRequest {
+        request_identifier: String,
+    },
+    OpenSession {
+        session_identifier: String,
+    },
+    AskPlugin {
+        plugin_identifier: String,
+        command_identifier: String,
+    },
+    OpenPluginPanel {
+        plugin_identifier: String,
+    },
     DismissFinishedSessions,
     OpenSettings,
     HideUntilNeeded,
@@ -20,6 +32,13 @@ impl From<command::Command> for Command {
             },
             command::Command::OpenSession(session_identifier) => Self::OpenSession {
                 session_identifier: session_identifier.0,
+            },
+            command::Command::AskPlugin { plugin, command } => Self::AskPlugin {
+                plugin_identifier: plugin.0,
+                command_identifier: command.0,
+            },
+            command::Command::OpenPluginPanel(plugin) => Self::OpenPluginPanel {
+                plugin_identifier: plugin.0,
             },
             command::Command::DismissFinishedSessions => Self::DismissFinishedSessions,
             command::Command::OpenSettings => Self::OpenSettings,
@@ -37,6 +56,16 @@ impl From<Command> for command::Command {
             }
             Command::OpenSession { session_identifier } => {
                 Self::OpenSession(SessionIdentifier(session_identifier))
+            }
+            Command::AskPlugin {
+                plugin_identifier,
+                command_identifier,
+            } => Self::AskPlugin {
+                plugin: PluginIdentifier(plugin_identifier),
+                command: CommandIdentifier(command_identifier),
+            },
+            Command::OpenPluginPanel { plugin_identifier } => {
+                Self::OpenPluginPanel(PluginIdentifier(plugin_identifier))
             }
             Command::DismissFinishedSessions => Self::DismissFinishedSessions,
             Command::OpenSettings => Self::OpenSettings,

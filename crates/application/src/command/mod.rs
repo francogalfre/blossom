@@ -5,12 +5,37 @@ pub use search::CommandSearch;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
+use crate::plugin::{CommandIdentifier, PluginIdentifier, PluginIntent};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     ShowRequest(RequestIdentifier),
     OpenSession(SessionIdentifier),
+    AskPlugin {
+        plugin: PluginIdentifier,
+        command: CommandIdentifier,
+    },
+    OpenPluginPanel(PluginIdentifier),
     DismissFinishedSessions,
     OpenSettings,
     HideUntilNeeded,
     Quit,
+}
+
+impl Command {
+    pub fn plugin_intent(&self) -> Option<PluginIntent> {
+        match self {
+            Self::AskPlugin { plugin, command } => Some(PluginIntent::RunCommand {
+                plugin: plugin.clone(),
+                command: command.clone(),
+            }),
+            Self::OpenPluginPanel(plugin) => Some(PluginIntent::OpenPanel(plugin.clone())),
+            Self::ShowRequest(_)
+            | Self::OpenSession(_)
+            | Self::DismissFinishedSessions
+            | Self::OpenSettings
+            | Self::HideUntilNeeded
+            | Self::Quit => None,
+        }
+    }
 }

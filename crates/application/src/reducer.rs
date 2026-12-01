@@ -556,13 +556,7 @@ fn select_command(state: &mut NotchState, step: isize) {
 }
 
 fn run_command(state: &mut NotchState, command: Command) {
-    let Some(PanelForm::Command(search)) = &state.panel else {
-        return;
-    };
-    if !CommandBar::project(state, search)
-        .commands()
-        .any(|offered| offered == &command)
-    {
+    if !CommandBar::offers(state, &command) {
         return;
     }
     match command {
@@ -575,6 +569,22 @@ fn run_command(state: &mut NotchState, command: Command) {
         Command::OpenSession(session_identifier) => {
             open_session(state, session_identifier);
             state.has_panel_opened_from_the_command_bar = true;
+        }
+        Command::AskPlugin { plugin, command } => {
+            state
+                .plugins
+                .manage(PluginIntent::RunCommand { plugin, command });
+            close_to_the_waiting_request(state);
+        }
+        Command::OpenPluginPanel(plugin) => {
+            state.panel = None;
+            state.plugins.manage(PluginIntent::OpenPanel(plugin));
+            follow_the_plugin_panel(state, true);
+            if state.panel.is_some() {
+                state.has_panel_opened_from_the_command_bar = true;
+            } else {
+                close_to_the_waiting_request(state);
+            }
         }
         Command::DismissFinishedSessions => {
             dismiss_finished_sessions(state);

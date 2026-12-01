@@ -126,10 +126,10 @@ impl Shared {
         let previously_pending = self.state.requests.clone();
         let previous_preferences = self.state.preferences.clone();
         let previous_adapters = self.state.adapters.clone();
-        let previous_plugins = self.state.plugins.clone();
+        let previous_state = self.state.clone();
         self.state = reduce(std::mem::take(&mut self.state), event.clone());
         self.save_what_changed(&previous_preferences, &previous_adapters);
-        if self.state.plugins.settings != previous_plugins.settings {
+        if self.state.plugins.settings != previous_state.plugins.settings {
             self.configuration_store
                 .save_plugins(&self.state.plugins.settings);
         }
@@ -138,7 +138,7 @@ impl Shared {
         }
         Effects {
             outcomes: outcomes(&previously_pending, &event, &self.state),
-            tasks: tasks(&previous_plugins, &event, &self.state.plugins),
+            tasks: tasks(&previous_state, &event, &self.state),
             ..self.launch_what_changed(&previous_adapters)
         }
     }
