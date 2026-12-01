@@ -1,3 +1,4 @@
+mod command;
 mod detail;
 mod introduction;
 mod live;
@@ -9,6 +10,7 @@ mod request;
 mod toast;
 
 use blossom_application::mode;
+use command::CommandBar;
 use live::LiveSession;
 use panel::Panel;
 use toast::Toast;
@@ -20,6 +22,7 @@ pub enum Mode {
     Live { session: LiveSession },
     Toast { toast: Toast },
     Panel { panel: Panel },
+    Command { bar: CommandBar },
 }
 
 impl From<mode::Mode> for Mode {
@@ -36,6 +39,7 @@ impl From<mode::Mode> for Mode {
             mode::Mode::Panel(panel) => Self::Panel {
                 panel: panel.into(),
             },
+            mode::Mode::Command(bar) => Self::Command { bar: bar.into() },
         }
     }
 }

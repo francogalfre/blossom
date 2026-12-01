@@ -2,59 +2,252 @@
 
 A plugin is a WASM module that runs inside Blossom. Plugins are meant for small additions: an indicator, a command, a panel. Anything that drives an agent is an adapter, not a plugin; see [protocol.md](protocol.md).
 
-Only the host interface exists. No plugin is loaded by the running app yet.
+The contract exists, and the core finds, describes, installs and removes plugins and keeps which ones are on. Nothing calls a contribution yet, and nothing draws one.
 
 ## What exists
 
 | Piece | Where | State |
 |---|---|---|
-| Port | `PluginHost` in `crates/application/src/ports` | declared |
-| Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | loads a module and reads its manifest |
-| Contract | `PluginManifest` in `crates/protocol` | display name and an optional logo |
-| SDK | `sdks/plugin` | re-exports the contract, with the logo, and the Extism entry points |
+| Contract | `crates/protocol/src/plugin` | the manifest, the indicator, the command and the panel with its blocks, version `1` |
+| JSON Schema | `crates/protocol/generated/plugin.json` | written by `bun run generate` |
+| SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them |
+| Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
+| Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, what the host is told to do |
+| Port | `PluginHost` in `crates/application/src/ports` | start, and perform a task |
+| Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes |
+| Bridge | `crates/bridge/src/plugin` | the plugins in every snapshot, and the intents that manage them |
 
-The host is not wired into the composition root. Nothing calls it.
+The composition root gives the host its folder. The host calls no export but `describe` yet.
 
 ## Contract
 
-A plugin is a `cdylib` built for `wasm32-unknown-unknown`. It exports one function, `describe`, which takes nothing and returns its manifest as JSON. The host calls it right after loading the module.
+A plugin is a `cdylib` built for `wasm32-unknown-unknown`. It exports up to four functions with fixed names. Each takes and returns JSON with `camelCase` keys; a discriminator value is `snake_case`. The decision is in [../decisions/contract.md](../decisions/contract.md).
 
-```rust
-use blossom_plugin::{FnResult, Json, Logo, PluginManifest, plugin_fn};
+| Export | Takes | Returns | The host calls it |
+|---|---|---|---|
+| `describe` | nothing | the manifest | right after loading the module |
+| `indicator` | nothing | an indicator, or `null` | only if the manifest declares an indicator |
+| `command` | `{ "commandId": "add" }` | `{}`, or `{ "panel": … }` | only for a command the manifest declares |
+| `panel` | nothing | a panel | only if the manifest declares a panel |
 
-#[plugin_fn]
-pub fn describe() -> FnResult<Json<PluginManifest>> {
-    Ok(Json(PluginManifest {
-        display_name: "Weather".to_owned(),
-        logo: Some(Logo::Path("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z".to_owned())),
-    }))
+A plugin never does anything by itself: it has no way to call the host, and the host decides when to ask. A plugin ignores the keys it does not know in what it is given, and anything given to `describe`, `indicator` and `panel`, so that the host can pass more later.
+
+A manifest carries no identifier. The host names a plugin after its file, so a plugin cannot choose who it is.
+
+### The manifest
+
+```json
+{
+  "contractVersion": 1,
+  "displayName": "Tally",
+  "logo": { "path": "M4 4h2v16H4zM9 4h2v16H9zM14 4h2v16h-2zM19 4h2v16h-2z" },
+  "contributions": {
+    "indicator": true,
+    "commands": [
+      { "commandId": "add", "title": "Add one" },
+      { "commandId": "reset", "title": "Start again" }
+    ],
+    "panel": true
+  }
 }
 ```
 
-The manifest is JSON with `camelCase` keys: `displayName`, and `logo`.
+- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever fields the rest of the JSON has.
+- `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
+- `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
+- `contributions` is optional, and so is each of its members. What the manifest does not declare, the host never asks for. A `commandId` is lowercase letters, digits, dots, underscores and hyphens, starting with a letter or a digit, 64 characters at most: `add`, `reset-all`. It only has to mean something to the plugin, and no two commands share one.
 
-### The logo
-
-`logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`.
-
-```json
-{ "displayName": "Netlify", "logo": { "catalog": "netlify" } }
-```
+### The indicator
 
 ```json
-{ "displayName": "Weather", "logo": { "path": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" } }
+{ "label": "Tally", "value": "3" }
 ```
 
-A logo the host cannot use is dropped and the plugin is still loaded: path data that is not path data, a name that is not one lowercase word, both forms at once, or a form the host does not know. The manifest itself must still be JSON the host can read. The host returns the logo with the description of the plugin. Nothing draws it: plugins have no surface yet, and when they get one the logo goes in a tile like the logo of an agent, as [../design/logos.md](../design/logos.md) says. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
+A label and a value, drawn as one neutral chip. `null` means the plugin has nothing to say and shows no chip. An indicator carries no color and no state.
+
+### A command
+
+The host passes the identifier of the command the user picked. The plugin runs it and answers with nothing to show, `{}`, or with a panel, `{ "panel": … }`.
+
+### The panel
+
+```json
+{
+  "title": "Tally",
+  "subtitle": "Counted since Blossom started",
+  "blocks": [
+    { "block": "rows", "rows": [{ "title": "Count", "subtitle": "Since the last reset", "value": "3" }] },
+    { "block": "chips", "chips": [{ "label": "Kept in memory" }] },
+    { "block": "code", "text": "|||" },
+    { "block": "buttons", "buttons": [{ "label": "Add one", "commandId": "add" }] }
+  ]
+}
+```
+
+A panel is a header and blocks. The header is the `title` and the optional `subtitle`; Blossom adds the tile of the plugin. The blocks are the parts Blossom already draws, in the order the plugin gives them, and only these four:
+
+| Block | Holds |
+|---|---|
+| `rows` | Rows: a `title`, an optional second line `subtitle` and an optional trailing `value`. |
+| `chips` | Neutral chips, each with a `label`. |
+| `code` | One `text`, drawn as a code block. |
+| `buttons` | Buttons: a `label` and the `commandId` of the command of this plugin that the button runs. |
+
+A plugin describes and Blossom draws: there is no markup, no image, no color, no font and no size to send. A block of a kind Blossom does not have makes the whole answer unreadable, so a plugin that uses a block newer than the Blossom that runs it has no panel there. A key Blossom does not know, such as a color on a row, is ignored. A button can only run a command of its own plugin: it cannot open a link or run anything else.
+
+### Limits
+
+Every text a plugin sends is plain: one line with something to read in it. The host reads the Unicode general category of each character. The text holds no control or format character, no private use, surrogate or unassigned code point, no separator of lines or paragraphs, and none of the few letters and symbols that are drawn as nothing, such as fillers and variation selectors; so no character reorders a line, breaks it, or hides something: zero-width spaces, soft hyphens and tag characters are refused. A joiner is only kept after a visible character, two in a row at most, as emoji and some scripts need, and no more than four combining marks of any script stack on one character. The text of a code block is the exception to one line: it may hold line feeds and tabs.
+
+The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema carries the lengths, the counts and the pattern of a command identifier; the rule about plain text is only in the host. To check a manifest against the schema, use the definition `PluginManifest` under `$defs`, and the other definitions for the other answers: the root of the document only lists the exports.
+
+| What | At most |
+|---|---|
+| A name, a title, a subtitle, a label, a value | 128 characters |
+| A command identifier | 64 characters |
+| The label and the value of an indicator | 32 characters each |
+| The text of a code block | 8192 characters |
+| Commands, blocks, and the rows, chips or buttons of one block | 32 |
+
+The host checks the manifest against them today. A manifest that breaks one is refused whole, with the reason, and nothing is cut to fit. The host does not call the other exports yet, so it does not check their answers yet.
+
+## Where plugins live
+
+One folder, `plugins`, next to the configuration file: `~/Library/Application Support/Blossom/plugins`, or beside the file `BLOSSOM_CONFIGURATION` names. A plugin is one file in it, `<identifier>.wasm`. The identifier is lowercase words of letters and digits joined by hyphens, 64 characters at most: `tally`, `weather-2`. The host lists only regular files with such a name. A link, a folder, a hidden file and a name with a capital or a space are not plugins, and nothing is said about them.
+
+The host reads the folder once, when the core starts. A file put there by hand shows up at the next start. The decisions are in [../decisions/installation.md](../decisions/installation.md).
+
+## Loading
+
+When the core starts the host lists the folder and reports the identifiers it found, 64 at most in the order of their names; each plugin is then *loading*. One thread describes the modules one after another, and adds the files the user picks, so the number of modules being read never grows with the folder. It reports each as *loaded*, with its description, or *failed*, with the reason. A plugin that is off is described too: its name and what it contributes are what the user reads before turning it on.
+
+Describing a module has three steps, and each has its limits. They hold for every module, on or off.
+
+**Inspecting.** Before the runtime sees a module the host reads it with the parser the runtime uses, `crates/infrastructure/src/plugin/inspection.rs`, and refuses what would cost time or memory before any limit of the runtime applies.
+
+| A module must | Otherwise |
+|---|---|
+| be 32 MiB at most, and a regular file | `too large`, or `unreadable` |
+| be in the binary form, valid for the second version of WebAssembly: no garbage collection, threads, exceptions, tail calls, 64 bit or several memories | `unreadable` |
+| have no start function and no export named `_start`, `_initialize`, `__wasm_call_ctors` or `hs_init`, so nothing of it runs before a call | `unsupported` |
+| import only functions | `unsupported` |
+| start with 256 pages of memory at most | `unsupported` |
+| declare a maximum of 65 536 entries at most for each of its tables, four at most | `unsupported` |
+| return one value at most from a function and from a block, so no block takes or returns several values | `unsupported` |
+| have 1 024 types, globals, exports, data segments and element segments at most, 65 536 entries at most in its element segments, and no function type past 32 parameters | `too large` |
+| have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB, 512 locals or 256 blocks nested | `too large` |
+| cost 64 MiB at most to compile, counting for each function its size times its locals, its parameters and the most values it leaves on its stack, plus one, plus the cube of how deep its blocks nest | `too large` |
+
+The last line is what bounds compiling: a compiler takes time with the size of a function times the values it tracks, locals and parameters and those waiting on its stack, and with how deep its loops nest. The host validates each function as it reads it and measures its stack on the way. The sample plugin, unoptimized, costs about 7 MiB; the costliest modules that pass, one with many locals, one deep and one with a high stack, compile in seconds in an unoptimized build of the core and a fraction of that in a release build.
+
+**Compiling.** In process, with no cache. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
+
+**Calling `describe`.** In the sandbox, like every call:
+
+| Limit | Value | Past it |
+|---|---|---|
+| Time for one call | 2 seconds, `TIME_LIMIT` in `crates/application/src/plugin/limit.rs` | cut off: `exhausted` |
+| Work for one call | 2 000 000 000 units of fuel, about one per instruction | cut off: `exhausted` |
+| Memory | 256 pages, 16 MiB, counted again after the module is set up, so about twice that at most | the call ends: `exhausted` |
+| Size of the manifest | 64 KiB | not read: `invalid` |
+
+A failure is one of seven kinds, and the app words it; four carry a detail for the author of the plugin. A detail is flattened to one plain line of 256 characters at most before it is kept, whatever the module or the runtime said, and so is the name of a file that could not be added.
+
+| Failure | Means |
+|---|---|
+| `unreadable` | The file cannot be read, is not a module, or has no `describe`. Carries the detail. |
+| `too large` | The file, a function of it, or what it costs to compile is past a limit. |
+| `unsupported` | It has something a plugin may not have: code that runs when it starts, an import that is not a function, too much memory, a table without a small maximum, a function or a block that returns several values; or the file has no name to call it by. Carries the detail. |
+| `exhausted` | It ran out of time, fuel or memory. |
+| `incompatible` | It speaks another version of the contract. Carries that version. |
+| `invalid` | Its manifest cannot be read or breaks a limit of the contract. Carries the detail. |
+| `not stored` | It could not be copied into the folder. Carries the detail. |
+
+## On and off
+
+A plugin the host finds in the folder is off until the user turns it on. Which plugins are on is stored in the configuration file, by identifier:
+
+```json
+{ "plugins": { "tally": { "enabled": true } } }
+```
+
+A plugin the file does not name is off. The core writes `plugins` when it changes, the way it writes the preferences: it keeps the keys it does not know inside each entry, and takes out the entry of a plugin that is gone. When the host lists the folder, the settings of a plugin that is not there any more are forgotten.
+
+Nothing is called on a plugin yet, so turning one on changes only what is stored and shown.
+
+## Adding and removing
+
+Both happen at once, without a restart.
+
+- **Adding.** The user picks a file. The host reads it, describes it inside the limits, and only then copies it into the folder, under an identifier made from the letters and digits of the name of the file: `Weather Plugin.wasm` becomes `weather-plugin`, and a name with none of them is refused. The copy is written next to its destination and renamed over it, and a file of the same name in other capitals is removed first. The plugin is loaded and on. If a plugin with that identifier was there, the new one takes its place and its settings start again. Files are added one at a time, after the folder was read.
+- **A file that cannot be added.** It never reaches the folder. The registry keeps a *rejection*: the name of the file and the failure. It stays until the user adds another file.
+- **Removing.** The plugin and its settings leave the state at once and the host deletes the module. A module that cannot be deleted comes back at the next start, off.
+
+## What the bridge delivers
+
+Every snapshot carries `plugins`, in the order of their identifiers, and `pluginRejection`.
+
+| Field of a plugin | Holds |
+|---|---|
+| `identifier` | The name of its file. |
+| `isEnabled` | Whether the user turned it on. |
+| `status` | `loading`; `loaded` with the description: `displayName`, `logo`, and `contributions` with `hasIndicator`, `commands` (each an `identifier` and a `title`) and `hasPanel`; or `failed` with the failure. |
+
+The app sends `managePlugin` with one of four intents: `enable` and `disable` with the identifier of a plugin, `install` with the path of a file, and `remove` with an identifier. An intent that names a plugin that is not installed changes nothing.
+
+## Writing a plugin
+
+A crate that depends on `blossom-plugin` and nothing else, with `crate-type = ["cdylib"]`. It implements `Plugin` for a type that has a default value, and hands the type to the `plugin!` macro, which exports the four functions. The type must also be `Send`, because the macro keeps its value in a static. The value lives as long as the module stays loaded, so a plugin can remember things between calls; it starts again from its default when the module is loaded again. A host may load a module again at any time, and has to after a call that panicked or was cut off: the value was left in the middle of that call, and the SDK refuses every later call on it.
+
+```rust
+use blossom_plugin::{CONTRACT_VERSION, Contributions, Indicator, Plugin, PluginManifest};
+
+#[derive(Default)]
+struct Tally {
+    count: u32,
+}
+
+impl Plugin for Tally {
+    fn describe(&self) -> PluginManifest {
+        PluginManifest {
+            contract_version: CONTRACT_VERSION,
+            display_name: "Tally".to_owned(),
+            logo: None,
+            contributions: Contributions {
+                has_indicator: true,
+                commands: Vec::new(),
+                has_panel: false,
+            },
+        }
+    }
+
+    fn indicator(&mut self) -> Option<Indicator> {
+        Some(Indicator {
+            label: "Tally".to_owned(),
+            value: self.count.to_string(),
+        })
+    }
+}
+
+blossom_plugin::plugin!(Tally);
+```
+
+`describe` is the only method a plugin must write. Until the plugin writes them, `indicator` and `command` answer with nothing and `panel` fails, which a plugin that declares no panel never sees. `plugins/tally` is a complete example with the three contributions; build it with `cargo build --package blossom-tally --target wasm32-unknown-unknown`.
+
+A plugin in another language exports the same four functions through the Extism kit of that language and follows the JSON Schema.
 
 ## Sandbox
 
-The host creates each plugin without WASI and without host functions. A plugin can compute; it cannot read files, open sockets or start processes. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
+The host creates each plugin without WASI and without host functions. A plugin can compute; it cannot read files, open sockets, start processes, read the clock or draw a random number. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
+
+Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
 ## What is missing
 
-Everything beyond loading: where plugins are installed and discovered, which extension points exist (indicators, commands, panels), which host functions a plugin may call, how a plugin's output reaches the notch state, and versioning of the contract. These need a specification from the owner before work starts. See the roadmap.
+When the host calls `indicator`, `command` and `panel` and how their answers reach the notch state, and which host functions a plugin may ask for. They are the next tasks of [../roadmap/plugins.md](../roadmap/plugins.md). The interface is a later task: the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel.
 
 ## Build note
 
-The SDK cannot link a native test binary, because the Extism imports only exist inside a WASM host. Its crate disables unit tests and doc tests. Test a plugin by loading it through the host.
+The SDK cannot link a native test binary, because the Extism imports only exist inside a WASM host. Its crate disables unit tests and doc tests, and so does the sample. The sample compiles to nothing outside WASM, so a native build of the whole workspace still links.
+
+A plugin is tested by loading it through the host. The tests of `crates/infrastructure` and of `crates/bridge` build the sample for `wasm32-unknown-unknown` themselves, with the cargo that runs them, and load the module that comes out. They work in folders of their own under the temporary folder of the system, never in Application Support. Modules that misbehave on purpose are written in the WebAssembly text format inside the tests. `rust-toolchain.toml` lists the target, so `bun run bootstrap` installs it.

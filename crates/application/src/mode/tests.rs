@@ -1353,6 +1353,8 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         reason: None,
         since: EpochMilliseconds(0),
         activity: None,
+        stages: Vec::new(),
+        web_address: None,
     })
 }
 
@@ -1392,6 +1394,7 @@ fn live(agent_identifier: &str) -> Mode {
         activity: None,
         progress: None,
         since: EpochMilliseconds(0),
+        stage: None,
     })
 }
 
@@ -1401,6 +1404,7 @@ fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
         agent: agent(agent_identifier),
         kind,
         line: None,
+        stage: None,
     })
 }
 
@@ -1447,6 +1451,8 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         }),
         row: row(&session_identifier.0, None, Priority::Routine),
         can_be_dismissed: false,
+        stages: Vec::new(),
+        web_address: None,
     })))
 }
 

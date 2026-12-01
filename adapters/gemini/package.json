@@ -1,0 +1,12 @@
+{
+  "name": "@blossom/gemini",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test ./tests/payload.ts ./tests/tracker.ts ./tests/liveness.ts ./tests/server.ts ./tests/hooks.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  }
+}

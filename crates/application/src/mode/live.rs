@@ -2,6 +2,7 @@ use blossom_domain::agent::AgentIdentity;
 use blossom_domain::session::{Progress, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
+use super::CurrentStage;
 use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,6 +11,7 @@ pub struct LiveSession {
     pub activity: Option<String>,
     pub progress: Option<Progress>,
     pub since: EpochMilliseconds,
+    pub stage: Option<CurrentStage>,
 }
 
 impl LiveSession {
@@ -31,6 +33,7 @@ impl LiveSession {
                 .or_else(|| session.title.clone()),
             progress: activity.and_then(|activity| activity.progress),
             since: session.since,
+            stage: CurrentStage::of(session),
         })
     }
 }

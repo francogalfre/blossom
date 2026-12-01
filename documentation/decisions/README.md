@@ -18,7 +18,11 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [socket.md](socket.md) | Claude Code hooks reach the adapter over a socket in the user's folder. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
+| [contract.md](contract.md) | A plugin exports four functions and builds a panel from four kinds of block. |
+| [installation.md](installation.md) | Plugins are files in one folder, off until the user turns them on. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
+| [services.md](services.md) | A CI/CD service is announced in the list of agents. |
+| [actions.md](actions.md) | GitHub Actions is read through the user's own `gh`, and nothing is written to GitHub. |
 | [centered.md](centered.md) | Every shape that grows from the notch is centered on it. |
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
@@ -27,9 +31,10 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
 | [login.md](login.md) | Blossom opens at login only after the user says so, and only a release build reconciles. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
-| [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
+| [keys.md](keys.md) | Keys reach the notch only while the pointer armed it or the user asked for it. |
 | [quit.md](quit.md) | `⌘Q` does not quit Blossom while the notch has the keyboard. |
 | [recording.md](recording.md) | The system's shortcuts are turned off while a shortcut is recorded only if that needs no permission. |
+| [registration.md](registration.md) | The command shortcut is a Carbon hot key, found by the name of its key on the current layout. |
 | [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |

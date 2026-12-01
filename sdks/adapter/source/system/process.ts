@@ -1,4 +1,4 @@
-import { isRecord } from "../hook/record.ts";
+import { isRecord } from "../value/record.ts";
 
 const signalThatIsNeverSent = 0;
 const errorOfAProcessThatIsGone = "ESRCH";

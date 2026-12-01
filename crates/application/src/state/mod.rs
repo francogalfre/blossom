@@ -18,6 +18,7 @@ use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
 
 use crate::adapter::Adapter;
+use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -36,11 +37,13 @@ pub struct NotchState {
     pub cue: Option<Cue>,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
+    pub has_panel_opened_from_the_command_bar: bool,
     pub is_request_waiting: bool,
     pub shown_request: Option<RequestIdentifier>,
     pub selected_session: Option<SessionIdentifier>,
     pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
+    pub plugins: PluginRegistry,
 }
 
 impl NotchState {

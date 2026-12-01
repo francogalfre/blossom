@@ -1,0 +1,26 @@
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use super::limits::{MAXIMUM_CODE_LENGTH, MAXIMUM_ITEM_COUNT};
+use super::{Button, Chip, Row};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "block", rename_all = "snake_case")]
+pub enum Block {
+    Rows {
+        #[schemars(length(min = 1, max = MAXIMUM_ITEM_COUNT))]
+        rows: Vec<Row>,
+    },
+    Chips {
+        #[schemars(length(min = 1, max = MAXIMUM_ITEM_COUNT))]
+        chips: Vec<Chip>,
+    },
+    Code {
+        #[schemars(length(min = 1, max = MAXIMUM_CODE_LENGTH))]
+        text: String,
+    },
+    Buttons {
+        #[schemars(length(min = 1, max = MAXIMUM_ITEM_COUNT))]
+        buttons: Vec<Button>,
+    },
+}

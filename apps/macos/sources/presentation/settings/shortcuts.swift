@@ -18,8 +18,7 @@ struct ShortcutsPaneView: View {
     SettingsPaneView(title: "Shortcuts") {
       SettingsGroupView(
         caption: "Global",
-        note: model.wasShortcutRefused
-          ? "macOS already uses that shortcut. Record another one." : nil
+        note: globalNote
       ) {
         SettingsRowView(label: "Open the command bar") {
           recorder
@@ -46,6 +45,16 @@ struct ShortcutsPaneView: View {
         model.toggleRecording()
       }
     }
+  }
+
+  private var globalNote: LocalizedStringResource? {
+    if model.wasShortcutTaken {
+      return "Another app uses that shortcut. Record another one."
+    }
+    if model.wasShortcutRefused {
+      return "macOS already uses that shortcut. Record another one."
+    }
+    return nil
   }
 
   private var recorder: some View {

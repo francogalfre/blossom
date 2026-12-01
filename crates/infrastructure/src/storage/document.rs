@@ -1,6 +1,9 @@
+use std::collections::BTreeMap;
+
 use blossom_application::configuration::{AdapterCommand, ConfiguredAdapter};
 use serde::{Deserialize, Serialize};
 
+use super::plugins::PluginDocument;
 use super::preferences::PreferencesDocument;
 
 #[derive(Deserialize)]
@@ -9,6 +12,8 @@ pub(super) struct ConfigurationDocument {
     pub adapters: Vec<AdapterDocument>,
     #[serde(default)]
     pub preferences: PreferencesDocument,
+    #[serde(default)]
+    pub plugins: BTreeMap<String, PluginDocument>,
 }
 
 #[derive(Serialize, Deserialize)]

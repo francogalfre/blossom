@@ -60,6 +60,8 @@ This was measured on macOS 26 only.
 
 **An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Blossom adds a few folders to it, listed in [decisions/commands.md](decisions/commands.md). A command installed anywhere else, for example by a version manager that only the shell sets up, needs its absolute path in the configuration. So does a variable the adapter reads and only the shell exports: an adapter started from Finder does not get it.
 
+**GitHub Actions runs do not show up.** Read what the adapter logged in the terminal that started Blossom. `gh was not found` means `gh` is in none of the `PATH`, `/opt/homebrew/bin` and `/usr/local/bin`. `gh is not signed in to github` means `gh auth login` is missing. `HTTP 404` means the repository is written wrong or the account cannot see it. Without a log line, remember that runs which finished before Blossom started are never shown, that a poll comes every sixty seconds, and that only the ten newest runs of a repository are read: a run that waits for a review behind ten newer ones is missed.
+
 **The host ignores an adapter's messages.** Anything on standard output that is not a protocol message breaks the stream. Log with standard error: `console.error`, never `console.log`.
 
 **An adapter keeps running after Blossom quits.** It must exit when its standard input closes. The TypeScript SDK does this; an adapter in another language has to.
@@ -74,8 +76,20 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
+**A plugin in the folder is not listed.** The host lists `plugins`, next to the configuration file, once, when the core starts. It takes only regular files named `<identifier>.wasm`, where the identifier is lowercase words of letters and digits joined by hyphens: `tally.wasm` and `weather-2.wasm`, not `Tally.wasm`, `my plugin.wasm` or a link. A listed plugin is off until `plugins` in the configuration file turns it on: `{ "plugins": { "tally": { "enabled": true } } }`.
+
+**A plugin is listed as unsupported or too large.** The host inspects a module before compiling it, see Loading in [architecture/plugins.md](architecture/plugins.md). A plugin built with the SDK for `wasm32-unknown-unknown` passes. One built for WASI does not: it exports `_start` or `_initialize`. One with a very large function passes once built with optimization.
+
+**A plugin test fails with "the sample plugin did not build".** The tests build `plugins/tally` for `wasm32-unknown-unknown`. `rust-toolchain.toml` lists the target; install it with `bun run bootstrap` or `rustup target add wasm32-unknown-unknown`.
+
 **A tile shows initials although the manifest has a logo.** One of two things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name the catalog does not have; the names are in [design/logos.md](design/logos.md). Nothing is logged in either case.
 
 **A tile is empty, or shows a blob, although its path data is right.** The path data was drawn to be stroked, as the icons of outline sets are. A logo is filled, with the nonzero rule, and a line has nothing to fill. Use the filled version of the mark, or turn its strokes into outlines before sending it. A shape is also cut at the edge of its 24 by 24 box.
+
+**Codex sessions do not show up.** Check, in order: Blossom runs with the Codex adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/codex/socket` and a second one logs `cannot listen for the hooks of codex`; the hooks are in the `hooks.json` of the folder of Codex, `$CODEX_HOME` or `~/.codex`; they are trusted, which `/hooks` in Codex shows, because Codex skips a hook nobody reviewed; Codex runs with the same `HOME` as Blossom; and no managed policy sets `allow_managed_hooks_only`. A startup file of your shell that prints text, `~/.zshenv` for `zsh`, makes Codex fail the hook of the end of a turn and ask approvals in the terminal: keep it quiet. See [`../adapters/codex/README.md`](../adapters/codex/README.md).
+
+**Gemini CLI sessions do not show up.** Check, in order: Blossom runs with the Gemini CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/gemini/socket` and a second one logs `cannot listen for the hooks of gemini cli`; the session has the hooks, from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` or installed in `~/.gemini/settings.json`; Gemini CLI trusts the folder, because it runs no hook in a folder it does not trust; `hooksConfig.enabled` is not `false` and `/hooks` does not list `blossom` as disabled; and Gemini CLI runs with the same `HOME` as Blossom. See [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
+
+**Gemini CLI asks and Blossom shows no request.** That is expected. No hook of Gemini CLI can answer a confirmation, so the session shows amber and you answer in Gemini CLI.
 
 **An adapter connects and no agent appears.** The host kills an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. The Agents pane of settings says why, and offers to start it again.

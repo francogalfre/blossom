@@ -12,5 +12,5 @@ pub mod session;
 mod schema;
 mod version;
 
-pub use schema::schema;
+pub use schema::{plugin_schema, schema};
 pub use version::PROTOCOL_VERSION;

@@ -21,6 +21,7 @@ impl Panel {
                 ShownRequest::project(state).map(|request| Self::Request(Box::new(request)))
             }
             PanelForm::Menu => Some(Self::Menu(Menu::project(state))),
+            PanelForm::Command(_) => None,
             PanelForm::Detail(session_identifier) => {
                 SessionDetail::project(state, session_identifier)
                     .map(|detail| Self::Detail(Box::new(detail)))

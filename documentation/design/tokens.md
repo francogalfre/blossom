@@ -213,6 +213,12 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Context menu, an item that cannot be chosen | half strength | As an agent that is off |
 | Context menu, motion | the spring and the content fade of peek | |
 | Context menu, selected item | the raised fill and a 2 point border in the accent, as the selected row | The design draws only the item under the pointer |
+| Command bar, results at their tallest | 320 | Past it the results scroll, as in peek |
+| Command bar, the input | the `magnifyingglass` symbol at title size in secondary, 8 before the text, 12 from the edges; the placeholder "Search" in tertiary | The design gives the height, the icon and the size of the text |
+| Command bar, groups and rows | the paddings of a list; the caption of a group at caption size, 8 from the edge; a row of the list, 32 tall, a tile at 20 or a symbol in secondary at body size in a box of 20 | The design gives the captions, the row and their order |
+| Command bar, icons of Blossom's actions | `xmark.circle` to dismiss, `gearshape` for settings, `eye.slash` to hide, `power` to quit | The design says a tile or an icon |
+| Command bar, nothing matches | "Nothing matches", body size, tertiary, one row tall | The design draws a bar with results |
+| Command bar, motion | its spring for the shape and the content fade after 300 ms | The design gives the spring |
 | Canvas | 720 × 480 | The transparent window everything is drawn in. It is never seen. It was 480 wide until live needed both sides, and 720 lets the context menu fit beside a notch of 240 |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

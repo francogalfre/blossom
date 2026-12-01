@@ -1,3 +1,4 @@
+mod command;
 mod detail;
 mod introduction;
 mod live;
@@ -5,10 +6,12 @@ mod menu;
 mod panel;
 mod peek;
 mod request;
+mod stage;
 #[cfg(test)]
 mod tests;
 mod toast;
 
+pub use command::{CommandBar, CommandGroup, CommandGroupKind, CommandResult};
 pub use detail::SessionDetail;
 pub use introduction::Introduction;
 pub use live::LiveSession;
@@ -16,9 +19,10 @@ pub use menu::Menu;
 pub use panel::Panel;
 pub use peek::{Peek, PeekGroup, SessionRow};
 pub use request::ShownRequest;
+pub use stage::CurrentStage;
 pub use toast::ShownToast;
 
-use crate::state::NotchState;
+use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mode {
@@ -27,10 +31,14 @@ pub enum Mode {
     Live(LiveSession),
     Toast(ShownToast),
     Panel(Panel),
+    Command(CommandBar),
 }
 
 impl From<&NotchState> for Mode {
     fn from(state: &NotchState) -> Self {
+        if let Some(PanelForm::Command(search)) = &state.panel {
+            return Self::Command(CommandBar::project(state, search));
+        }
         if let Some(panel) = Panel::open(state) {
             return Self::Panel(panel);
         }

@@ -1,0 +1,11 @@
+[
+  {
+    "attempt": 1,
+    "conclusion": "success",
+    "databaseId": 46573322168,
+    "headBranch": "main",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46573322168",
+    "workflowName": "ci"
+  }
+]

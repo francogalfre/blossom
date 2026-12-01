@@ -3,6 +3,8 @@ use blossom_application::intent;
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::command::Command;
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
 #[derive(uniffi::Enum)]
@@ -47,6 +49,19 @@ pub enum Intent {
     },
     ContinueIntroduction,
     CloseIntroduction,
+    ToggleCommandBar,
+    CloseCommandBar,
+    SearchCommands {
+        query: String,
+    },
+    SelectNextCommand,
+    SelectPreviousCommand,
+    RunCommand {
+        command: Command,
+    },
+    ManagePlugin {
+        intent: PluginIntent,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -94,6 +109,13 @@ impl From<Intent> for intent::Intent {
             }
             Intent::ContinueIntroduction => Self::ContinueIntroduction,
             Intent::CloseIntroduction => Self::CloseIntroduction,
+            Intent::ToggleCommandBar => Self::ToggleCommandBar,
+            Intent::CloseCommandBar => Self::CloseCommandBar,
+            Intent::SearchCommands { query } => Self::SearchCommands(query),
+            Intent::SelectNextCommand => Self::SelectNextCommand,
+            Intent::SelectPreviousCommand => Self::SelectPreviousCommand,
+            Intent::RunCommand { command } => Self::RunCommand(command.into()),
+            Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
         }
     }
 }

@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod adapter;
+mod command;
 mod core;
 mod cue;
 mod ear;
@@ -8,10 +9,12 @@ mod error;
 mod intent;
 mod mode;
 mod observer;
+mod plugin;
 mod preferences;
 mod request;
 mod signal;
 mod snapshot;
+mod stage;
 mod tile;
 
 uniffi::setup_scaffolding!();

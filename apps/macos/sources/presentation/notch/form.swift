@@ -6,12 +6,14 @@ enum ShellForm {
   case menu
   case toast
   case panel
+  case command
 
   var width: CGFloat? {
     switch self {
     case .ear, .live, .menu: nil
     case .toast: ThemeSizes.toastWidth
     case .panel: ThemeSizes.panelWidth
+    case .command: ThemeSizes.commandBarWidth
     }
   }
 
@@ -19,7 +21,7 @@ enum ShellForm {
     switch self {
     case .ear, .live, .menu: ThemeRadii.notch
     case .toast: ThemeRadii.toast
-    case .panel: ThemeRadii.panel
+    case .panel, .command: ThemeRadii.panel
     }
   }
 }

@@ -11,5 +11,8 @@
     "@blossom/application": "workspace:*",
     "@blossom/domain": "workspace:*",
     "@blossom/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/tally": "workspace:*"
   }
 }

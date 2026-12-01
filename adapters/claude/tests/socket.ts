@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { listenForHooks } from "../source/hook/server.ts";
+import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
@@ -27,7 +27,7 @@ class Scene {
   readonly #listeners: (() => void)[] = [];
 
   async listen(socketPath = this.socketPath): Promise<() => void> {
-    const stopListening = await listenForHooks(
+    const stopListening = await listenForClaudeCodeHooks(
       new SessionTracker(this.host, "claude", () => true, 1_000, new Clock().runAfter),
       socketPath,
       millisecondsAHookIsHeld,

@@ -1,0 +1,187 @@
+use serde_json::{Value, json};
+
+use super::*;
+use crate::logo::Logo;
+
+#[test]
+fn a_manifest_names_its_contributions_in_camel_case() {
+    let wire = json!({
+        "contractVersion": 1,
+        "displayName": "Tally",
+        "logo": { "catalog": "tally" },
+        "contributions": {
+            "indicator": true,
+            "commands": [{ "commandId": "add", "title": "Add one" }],
+            "panel": true
+        }
+    });
+
+    let manifest: PluginManifest = serde_json::from_value(wire.clone()).unwrap();
+
+    assert_eq!(
+        manifest,
+        PluginManifest {
+            contract_version: CONTRACT_VERSION,
+            display_name: "Tally".to_owned(),
+            logo: Some(Logo::Catalog("tally".to_owned())),
+            contributions: Contributions {
+                has_indicator: true,
+                commands: vec![Command {
+                    command_identifier: "add".to_owned(),
+                    title: "Add one".to_owned(),
+                }],
+                has_panel: true,
+            },
+        }
+    );
+    assert_eq!(serde_json::to_value(manifest).unwrap(), wire);
+}
+
+#[test]
+fn an_indicator_is_a_label_and_a_value_or_nothing() {
+    let indicator: Option<Indicator> =
+        serde_json::from_value(json!({ "label": "Tally", "value": "3" })).unwrap();
+    let nothing: Option<Indicator> = serde_json::from_value(Value::Null).unwrap();
+
+    assert_eq!(
+        indicator,
+        Some(Indicator {
+            label: "Tally".to_owned(),
+            value: "3".to_owned(),
+        })
+    );
+    assert_eq!(nothing, None);
+}
+
+#[test]
+fn a_command_is_invoked_by_its_identifier_and_may_answer_with_a_panel() {
+    let invocation = CommandInvocation {
+        command_identifier: "reset".to_owned(),
+    };
+    let silent: CommandResult = serde_json::from_value(json!({})).unwrap();
+    let shown: CommandResult =
+        serde_json::from_value(json!({ "panel": { "title": "Tally" } })).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(invocation).unwrap(),
+        json!({ "commandId": "reset" })
+    );
+    assert_eq!(silent, CommandResult::default());
+    assert_eq!(
+        shown.panel,
+        Some(Panel {
+            title: "Tally".to_owned(),
+            subtitle: None,
+            blocks: Vec::new(),
+        })
+    );
+}
+
+#[test]
+fn a_panel_is_a_header_and_blocks_of_four_kinds() {
+    let wire = json!({
+        "title": "Tally",
+        "subtitle": "Counted since Blossom started",
+        "blocks": [
+            { "block": "rows", "rows": [{ "title": "Count", "value": "3" }] },
+            { "block": "chips", "chips": [{ "label": "Kept in memory" }] },
+            { "block": "code", "text": "|||" },
+            { "block": "buttons", "buttons": [{ "label": "Add one", "commandId": "add" }] }
+        ]
+    });
+
+    let panel: Panel = serde_json::from_value(wire.clone()).unwrap();
+
+    assert_eq!(
+        panel.blocks,
+        [
+            Block::Rows {
+                rows: vec![Row {
+                    title: "Count".to_owned(),
+                    subtitle: None,
+                    value: Some("3".to_owned()),
+                }],
+            },
+            Block::Chips {
+                chips: vec![Chip {
+                    label: "Kept in memory".to_owned(),
+                }],
+            },
+            Block::Code {
+                text: "|||".to_owned(),
+            },
+            Block::Buttons {
+                buttons: vec![Button {
+                    label: "Add one".to_owned(),
+                    command_identifier: "add".to_owned(),
+                }],
+            },
+        ]
+    );
+    assert_eq!(serde_json::to_value(panel).unwrap(), wire);
+}
+
+#[test]
+fn a_block_of_a_kind_blossom_does_not_have_cannot_be_read() {
+    for block in [
+        json!({ "block": "image", "url": "https://example.com/chart.png" }),
+        json!({ "block": "markup", "html": "<b>3</b>" }),
+        json!({ "html": "<b>3</b>" }),
+    ] {
+        assert!(
+            serde_json::from_value::<Block>(block.clone()).is_err(),
+            "{block}"
+        );
+    }
+}
+
+#[test]
+fn a_style_on_a_part_is_not_kept() {
+    let styled = json!({ "title": "Count", "color": "#ff0000", "font": "Comic Sans" });
+
+    let row: Row = serde_json::from_value(styled).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(row).unwrap(),
+        json!({ "title": "Count" })
+    );
+}
+
+#[test]
+fn the_version_of_a_manifest_is_read_without_the_rest() {
+    let later = json!({ "contractVersion": 2, "name": "Later", "contributions": 7 });
+
+    let versioned: Versioned = serde_json::from_value(later).unwrap();
+
+    assert_eq!(versioned.contract_version, 2);
+    assert!(serde_json::from_value::<Versioned>(json!({ "displayName": "Old" })).is_err());
+}
+
+#[test]
+fn the_schema_carries_the_version_and_the_shape_of_a_command_identifier() {
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    let version = &schema["$defs"]["PluginManifest"]["properties"]["contractVersion"];
+
+    assert_eq!(version["minimum"], CONTRACT_VERSION);
+    assert_eq!(version["maximum"], CONTRACT_VERSION);
+    for definition in ["Command", "Button", "CommandInvocation"] {
+        assert_eq!(
+            schema["$defs"][definition]["properties"]["commandId"]["pattern"],
+            "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "{definition}"
+        );
+    }
+}
+
+#[test]
+fn the_schema_describes_every_export() {
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+
+    for export in ["describe", "indicator", "command", "panel"] {
+        assert!(schema["properties"][export]["properties"]["output"].is_object());
+    }
+    assert!(schema["properties"]["command"]["properties"]["input"].is_object());
+    for definition in ["PluginManifest", "Indicator", "Panel", "Block", "Logo"] {
+        assert!(schema["$defs"][definition].is_object(), "{definition}");
+    }
+}

@@ -1,0 +1,70 @@
+{
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|?????????????????????????????????????????????????????????????????*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json \"{\\\"session_id\\\":\\\"${GEMINI_SESSION_ID}\\\",\\\"hook_event_name\\\":\\\"BeforeAgent\\\"}\" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|?????????????????????????????????????????????????????????????????*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json \"{\\\"session_id\\\":\\\"${GEMINI_SESSION_ID}\\\",\\\"hook_event_name\\\":\\\"BeforeTool\\\"}\" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|?????????????????????????????????????????????????????????????????*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json \"{\\\"session_id\\\":\\\"${GEMINI_SESSION_ID}\\\",\\\"hook_event_name\\\":\\\"Notification\\\"}\" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|?????????????????????????????????????????????????????????????????*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json \"{\\\"session_id\\\":\\\"${GEMINI_SESSION_ID}\\\",\\\"hook_event_name\\\":\\\"AfterTool\\\"}\" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|?????????????????????????????????????????????????????????????????*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json \"{\\\"session_id\\\":\\\"${GEMINI_SESSION_ID}\\\",\\\"hook_event_name\\\":\\\"AfterAgent\\\"}\" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "name": "blossom",
+            "type": "command",
+            "command": "{ case ${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|?????????????????????????????????????????????????????????????????*) ;; *) /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/gemini/socket\" --header \"Blossom-Process: $PPID\" --json \"{\\\"session_id\\\":\\\"${GEMINI_SESSION_ID}\\\",\\\"hook_event_name\\\":\\\"SessionEnd\\\"}\" http://localhost/ || /usr/bin/true;; esac; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ]
+  }
+}

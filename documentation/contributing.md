@@ -27,6 +27,14 @@ BLOSSOM_CONFIGURATION="$(mktemp -d)/configuration.json" apps/macos/build/Build/P
 
 Its last step offers "Open Blossom at login". Taking it is real in a Debug build too, see [troubleshooting.md](troubleshooting.md).
 
+The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
+
+```sh
+BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+To watch the runs of a real repository with the GitHub Actions adapter, sign `gh` in, name the repository in `adapters/actions/configuration.json`, and start the app with that configuration; see [`../adapters/actions/README.md`](../adapters/actions/README.md).
+
 To run the app with the Claude Code adapter instead of the mock, build and then, from the repository root:
 
 ```sh
@@ -34,6 +42,10 @@ BLOSSOM_CONFIGURATION=adapters/claude/configuration.json apps/macos/build/Build/
 ```
 
 A session started with the hooks of the adapter shows up with its first prompt: `claude --settings <absolute path to adapters/claude/settings.json>`. A headless run, such as `claude -p`, does not show. Installing the hooks for every session, and removing them, is in [`../adapters/claude/README.md`](../adapters/claude/README.md).
+
+The Codex adapter runs the same way with `adapters/codex/configuration.json`. Its hooks are installed in the folder of Codex and trusted in `/hooks`, as [`../adapters/codex/README.md`](../adapters/codex/README.md) says.
+
+The Gemini CLI adapter runs the same way with `adapters/gemini/configuration.json`. A session started with `GEMINI_CLI_SYSTEM_DEFAULTS_PATH=<absolute path to adapters/gemini/settings.json> gemini`, in a folder Gemini CLI trusts, shows up with its first prompt; see [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
 
 ## The loop
 

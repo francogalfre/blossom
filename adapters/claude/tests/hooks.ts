@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { HookEvent } from "../source/hook/event.ts";
-import { listenForHooks } from "../source/hook/server.ts";
+import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
 import { hook } from "./payload.ts";
 
 interface HookSettings {
@@ -290,7 +290,7 @@ test("the adapter keeps the process a hook names only when it is a process ident
   const keep = (event: HookEvent): void => {
     kept.push(event.processIdentifier);
   };
-  const stopListening = await listenForHooks(
+  const stopListening = await listenForClaudeCodeHooks(
     {
       observe: keep,
       decide: (event) => {

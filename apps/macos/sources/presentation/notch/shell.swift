@@ -51,6 +51,10 @@ public struct ShellView: View {
           .padding(.leading, model.notchSize.width)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let bar = model.shownCommandBar {
+        CommandBarView(model: model, bar: bar)
+          .transition(ThemeMotion.commandContent(reduceMotion: reduceMotion))
+      }
       if let toast {
         ToastMessageView(model: model, toast: toast)
           .id(toast.identifier)
@@ -81,6 +85,7 @@ public struct ShellView: View {
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownMenu != nil)
+    .animation(ThemeMotion.command(reduceMotion: reduceMotion), value: model.shownCommandBar)
     .animation(
       ThemeMotion.request(reduceMotion: reduceMotion),
       value: model.shownIntroduction?.position
@@ -105,17 +110,19 @@ public struct ShellView: View {
   }
 
   private var isOpen: Bool {
-    model.form == .panel || model.form == .menu
+    model.form == .panel || model.form == .menu || model.form == .command
   }
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
     let introduction = model.shownIntroduction
-    guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
+    let isAPanel = model.form == .panel || model.form == .command
+    guard model.form != .toast, model.visibleEar != nil || isAPanel else { return nil }
     let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
       frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
       canTakeKeys: isOpen,
+      takesTheKeyboard: model.form == .command,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? (introduction != nil),
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier

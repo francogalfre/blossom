@@ -1,21 +1,8 @@
-use std::path::Path;
+use super::EventSink;
+use crate::plugin::PluginTask;
 
-use blossom_domain::logo::Logo;
-use thiserror::Error;
+pub trait PluginHost: Send + Sync {
+    fn start(&self, sink: EventSink);
 
-pub trait PluginHost {
-    fn load(&self, module: &Path) -> Result<PluginDescription, PluginError>;
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PluginDescription {
-    pub display_name: String,
-    pub logo: Option<Logo>,
-}
-
-#[derive(Debug, Error)]
-#[error("could not load plugin `{module}`: {reason}")]
-pub struct PluginError {
-    pub module: String,
-    pub reason: String,
+    fn perform(&self, task: PluginTask);
 }

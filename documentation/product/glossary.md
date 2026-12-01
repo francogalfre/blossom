@@ -30,6 +30,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
 | **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |
+| **Command bar** | The surface the command shortcut opens: a query and the results that answer it. Its mode is `command`. |
+| **Command** | What one result of the command bar does when it runs: show a request, open a session, or one of Blossom's own actions. |
+| **Query** | What the user typed in the command bar. Every word of it must appear in a result for the result to be listed. |
 
 ## Domain
 
@@ -48,9 +51,11 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
 | **Option** | One of the answers an agent offers with a permission request. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
-| **Pipeline** | A CI/CD run, shown as a session with stages. Planned; no code yet. |
-| **Stage** | One step of a pipeline, in order, with its own status. |
-| **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent. |
+| **Pipeline** | A CI/CD run, shown as a session with stages. |
+| **Stage** | One step of a pipeline, in order, with its own status: pending, working, completed, failed or skipped. |
+| **Current stage** | The stage a run is at: the first that works, or else the first that has not started. |
+| **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent, and is announced like one. |
+| **Web address** | The page of a session in its own service, such as the page of a pipeline. Blossom opens it in the browser and never loads it. Only an `https:` address is kept. |
 
 ## Application
 
@@ -88,6 +93,11 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Plugin** | A WASM module that runs inside Blossom, in a sandbox. |
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
+| **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
+| **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
+| **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
+| **Plugin command** | An entry a plugin adds to the command bar. The user picks it and the plugin runs it. |
+| **Plugin panel** | The panel a plugin describes with a title and blocks. Blossom draws it in the frame of every panel. |
 | **Core** | Everything written in Rust. Shared by every platform. |
 | **Bridge** | The UniFFI facade that exposes the core to a native app. |
 | **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state and its preferences, together. |
@@ -103,4 +113,4 @@ The words below mean one thing each, in conversation, in documentation and in co
 | prompt, approval | request | Permission and question are the two kinds of request. |
 | integration, connector, provider | adapter | A plugin is something else. |
 | extension, add-on | plugin | An adapter is something else. |
-| action, command (for user input) | intent | A command is the future command bar. |
+| action, command (for user input) | intent | A command is what a result of the command bar runs, and running it sends an intent. A plugin can add one to the bar. |

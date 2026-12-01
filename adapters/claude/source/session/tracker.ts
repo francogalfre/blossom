@@ -1,9 +1,8 @@
 import { homedir } from "node:os";
 import { basename, resolve } from "node:path";
-import type { Host, SessionStatus } from "@blossom/adapter";
+import { type Host, type SessionStatus, withEveryCharacterVisible } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
-import { withEveryCharacterVisible } from "../hook/visible.ts";
 import { PendingPermissions } from "../permission/pending.ts";
 
 interface TrackedSession {

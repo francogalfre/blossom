@@ -26,7 +26,8 @@ struct NotchModelTests {
     identifier: 7,
     agent: NotchModelTests.tile,
     badge: .done,
-    line: nil
+    line: nil,
+    stage: nil
   )
   private let peek = Peek(
     groups: [
@@ -87,7 +88,8 @@ struct NotchModelTests {
       agent: Self.tile,
       activity: "Running the tests",
       progress: SessionProgress(completed: 118, total: 240, fraction: 0.5),
-      sinceEpochMilliseconds: 0
+      sinceEpochMilliseconds: 0,
+      stage: nil
     )
 
     model.show(snapshot(in: .live(session: session)))
@@ -124,7 +126,9 @@ struct NotchModelTests {
     let detail = SessionDetail(
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
-      canBeDismissed: true
+      canBeDismissed: true,
+      stages: [],
+      webAddress: nil
     )
 
     model.show(snapshot(in: .panel(panel: .detail(detail: detail))))
@@ -140,7 +144,9 @@ struct NotchModelTests {
     let detail = SessionDetail(
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
-      canBeDismissed: true
+      canBeDismissed: true,
+      stages: [],
+      webAddress: nil
     )
 
     model.showSessions()
@@ -155,7 +161,9 @@ struct NotchModelTests {
     let detail = SessionDetail(
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
-      canBeDismissed: true
+      canBeDismissed: true,
+      stages: [],
+      webAddress: nil
     )
 
     model.dismiss(detail)
