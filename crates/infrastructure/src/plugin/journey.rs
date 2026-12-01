@@ -10,8 +10,8 @@ use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
 use blossom_application::plugin::{
-    Block, CommandIdentifier, Indicator, InstalledPlugin, PanelContent, PluginIdentifier,
-    PluginIntent, PluginStatus,
+    Block, Capability, CommandIdentifier, Indicator, InstalledPlugin, PanelContent,
+    PluginIdentifier, PluginIntent, PluginStatus,
 };
 use blossom_application::ports::{AdapterError, AdapterHost, EventSink};
 use blossom_application::signal::Signal;
@@ -25,6 +25,7 @@ use super::fixture::{self, TemporaryFolder, named};
 use crate::storage::FileConfigurationStore;
 
 const PATIENCE: Duration = Duration::from_secs(60);
+const NOT_GRANTED: &str = "refused: NotGranted";
 
 #[test]
 fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_core() {
@@ -106,6 +107,64 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
     }
 }
 
+#[test]
+fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core() {
+    let temporary = TemporaryFolder::new("journey-grant");
+    let configuration = temporary.path().join("configuration.json");
+    let plugins = temporary.path().join("plugins");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
+    fs::write(
+        &configuration,
+        r#"{ "plugins": { "probe": { "enabled": true } } }"#,
+    )
+    .unwrap();
+    let notch = Notch::start(
+        Arc::new(FileConfigurationStore::new(configuration.clone())),
+        Arc::new(Adapters::default()),
+        Arc::new(ExtismPluginHost::new(plugins, None)),
+    )
+    .unwrap();
+    let states = States::of(&notch);
+    states.until(|state| {
+        state.plugins.is_enabled(&named("probe"))
+            && state
+                .plugins
+                .installed
+                .iter()
+                .any(|plugin| matches!(plugin.status, PluginStatus::Loaded(_)))
+    });
+
+    notch.send(fetch());
+    let refused = states.until(|state| fetched(state).is_some());
+    assert_eq!(fetched(&refused).as_deref(), Some(NOT_GRANTED));
+
+    notch.send(manage(PluginIntent::Grant {
+        plugin: named("probe"),
+        capability: Capability::Network,
+    }));
+    notch.send(fetch());
+    let reached = states.until(|state| fetched(state).is_some_and(|value| value != NOT_GRANTED));
+    assert!(fetched(&reached).unwrap().starts_with("refused: Failed"));
+    assert!(
+        fs::read_to_string(&configuration)
+            .unwrap()
+            .contains("127.0.0.1")
+    );
+
+    notch.send(manage(PluginIntent::Revoke {
+        plugin: named("probe"),
+        capability: Capability::Network,
+    }));
+    notch.send(fetch());
+    states.until(|state| fetched(state).as_deref() == Some(NOT_GRANTED));
+    assert!(
+        !fs::read_to_string(&configuration)
+            .unwrap()
+            .contains("127.0.0.1")
+    );
+}
+
 #[derive(Default)]
 struct Adapters {
     sink: Mutex<Option<EventSink>>,
@@ -167,6 +226,27 @@ fn count_in_the_panel(state: &NotchState) -> Option<String> {
     panel.blocks.iter().find_map(|block| match block {
         Block::Rows(rows) => rows.first()?.value.clone(),
         _ => None,
+    })
+}
+
+fn fetched(state: &NotchState) -> Option<String> {
+    let PanelContent::Shown(panel) = &state.plugins.panel.as_ref()?.content else {
+        return None;
+    };
+    panel.blocks.iter().find_map(|block| match block {
+        Block::Rows(rows) => rows
+            .iter()
+            .find(|row| row.title == "granted")?
+            .value
+            .clone(),
+        _ => None,
+    })
+}
+
+fn fetch() -> Intent {
+    manage(PluginIntent::RunCommand {
+        plugin: named("probe"),
+        command: CommandIdentifier("fetch".to_owned()),
     })
 }
 
