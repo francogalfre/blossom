@@ -283,7 +283,7 @@ test("a request that is cancelled or answered with an option not offered gets no
   ).toBeUndefined();
 });
 
-test("a question claude code asks raises no request and starts no session", async () => {
+test("a question without options, a plan and a call without a tool raise no request", async () => {
   const scene = new Scene();
   const questions = { questions: [{ question: "Which color?", header: "Color" }] };
 

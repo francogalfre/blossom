@@ -15,7 +15,12 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Path data** | The shape of a logo: the commands and numbers SVG writes in the `d` attribute of a path, for a 24 by 24 box. |
 | **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
-| **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered, and the introduction a fifth. |
+| **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered; the panel of a plugin and the introduction are two more. |
+| **Peek** | The panel that lists the sessions, grouped by agent, when the pointer rests on the ear. |
+| **Detail** | The panel of one session: its header, its context, the steps of its turn and its output, or the stages of a run. |
+| **Live** | The mode that shows the one working session on both sides of the notch: what it is doing and for how long. |
+| **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself and takes neither the mouse nor the keys. |
+| **Context menu** | The menu of the ear: Settings, Dismiss finished sessions, Hide until something needs you and Quit Blossom. |
 | **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and opening at login. "First launch" names the occasion, the introduction what is shown. |
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
@@ -42,6 +47,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Identity** | Who an agent is: its identifier, display name, appearance and logo. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
 | **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
+| **Dismissed** | Said of a finished session the user took out of the notch. The core remembers the hundred dismissed last and brings one back when it works, waits or asks again. Dismissing never cancels a request. |
 | **Status** | Where a session stands: working, waiting, completed or failed. |
 | **Waiting** | Said of a session whose agent stopped for the user without raising a request. It needs you and it is not finished. |
 | **Closed** | Said of a session the user ended in the agent's own interface. It leaves the notch state at once. |
@@ -53,7 +59,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Context** | Short labels a session gives about where it works, such as its folder and its branch. |
 | **Output** | The latest lines a session printed in its turn. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
-| **Option** | One of the answers an agent offers with a permission request. |
+| **Question** | A request in which the agent asks something only the user knows and offers answers of its own, none of them an allow. The user picks one. |
+| **Option** | One of the answers an agent offers with a request: allow or reject in a permission, the agent's own choices in a question. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run, shown as a session with stages. |
 | **Stage** | One step of a pipeline, in order, with its own status: pending, working, completed, failed or skipped. |
@@ -66,7 +73,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 
 | Term | Meaning |
 |---|---|
-| **Notch state** | The single source of truth: agents, sessions, requests and preferences, and what the mode follows from: the toasts that wait, the panel that is open and the request it shows. |
+| **Notch state** | The single source of truth: agents, sessions, requests, preferences, adapters and plugins, and what the mode follows from: the toasts that wait, the panel that is open, the request it shows and the step of the introduction. |
 | **Event** | Anything that can change the notch state. |
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
 | **Signal** | Something the app observed and the user did not ask for: a toast was held for its duration, a full screen app came to the front. A signal enters the reducer as an event. |
@@ -88,6 +95,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | Term | Meaning |
 |---|---|
 | **Adapter** | A separate process that translates one or more agents into the Blossom protocol. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex and Gemini CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
@@ -104,13 +112,15 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
+| **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, or one of its commands ran. The opposite is fresh. |
+| **Generation** | A number of a plugin that the registry raises each time the plugin is found, described, added, turned on or off, or granted or revoked a capability. An answer of another generation is dropped. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
 | **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
 | **Plugin command** | An entry a plugin adds to the command bar. The user picks it and the plugin runs it. |
 | **Plugin panel** | The panel a plugin describes with a title and blocks. Blossom draws it in the frame of every panel. |
 | **Core** | Everything written in Rust. Shared by every platform. |
 | **Bridge** | The UniFFI facade that exposes the core to a native app. |
-| **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state and its preferences, together. |
+| **Snapshot** | What the bridge delivers to a native app on every change: the projections of one notch state, its preferences, its adapters and its plugins, together. |
 | **Theme** | The only place visual values live. |
 
 ## Words to avoid

@@ -1,4 +1,4 @@
-use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
+use blossom_domain::request::{OptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
 use crate::adapter::AdapterIdentifier;
@@ -11,7 +11,7 @@ pub enum Intent {
     DismissFinishedSessions,
     ResolveRequest {
         request_identifier: RequestIdentifier,
-        option_identifier: PermissionOptionIdentifier,
+        option_identifier: OptionIdentifier,
     },
     ChangePreference(PreferenceChange),
     EngagePointer,

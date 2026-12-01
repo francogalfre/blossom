@@ -2,7 +2,8 @@ import type { Host } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { titleOfToolCall } from "../hook/title.ts";
-import { decisionAfter, optionsFor } from "./answer.ts";
+import { decisionAfter, optionsFor } from "../permission/answer.ts";
+import { type AskedQuestion, decisionAfterAnswer, optionsOf } from "../question/answer.ts";
 
 interface ToolCall {
   sessionIdentifier: string;
@@ -11,55 +12,54 @@ interface ToolCall {
   toolInput: unknown;
 }
 
-interface PendingPermission extends ToolCall {
+interface PendingRequest extends ToolCall {
   withdrawal: AbortController;
 }
 
-export class PendingPermissions {
+export class PendingRequests {
   readonly #host: Host;
-  readonly #permissions = new Set<PendingPermission>();
+  readonly #requests = new Set<PendingRequest>();
   readonly #expectedRuns = new Set<ToolCall>();
 
   constructor(host: Host) {
     this.#host = host;
   }
 
-  request(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
-    if (event.toolName === undefined) {
-      return Promise.resolve(undefined);
-    }
-    const permission: PendingPermission = {
-      sessionIdentifier: event.sessionIdentifier,
-      subagentIdentifier: event.subagentIdentifier,
-      toolName: event.toolName,
-      toolInput: event.toolInput,
-      withdrawal: new AbortController(),
-    };
-    const withdrawn = AbortSignal.any([abandoned, permission.withdrawal.signal]);
-    const answered = this.#host
-      .requestPermission(
-        {
-          sessionId: event.sessionIdentifier,
-          toolCall: {
-            toolCallId: crypto.randomUUID(),
-            title: titleOfToolCall(event.toolName, event.toolInput, event.agentType),
+  requestPermission(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
+    return this.#hold(event, abandoned, (toolName, withdrawn) =>
+      this.#host
+        .requestPermission(
+          {
+            sessionId: event.sessionIdentifier,
+            toolCall: {
+              toolCallId: crypto.randomUUID(),
+              title: titleOfToolCall(toolName, event.toolInput, event.agentType),
+            },
+            options: optionsFor(event.suggestedRule),
           },
-          options: optionsFor(event.suggestedRule),
-        },
-        withdrawn,
-      )
-      .then((outcome) => decisionAfter(outcome, event.suggestedRule));
-    this.#permissions.add(permission);
-    return Promise.race([answered, noDecisionOnce(withdrawn)])
-      .then((decision) => {
-        if (allows(decision)) {
-          this.#expectedRuns.add(permission);
-        }
-        return decision;
-      })
-      .finally(() => {
-        this.#permissions.delete(permission);
-      });
+          withdrawn,
+        )
+        .then((outcome) => decisionAfter(outcome, event.suggestedRule)),
+    );
+  }
+
+  askQuestion(
+    event: HookEvent,
+    question: AskedQuestion,
+    abandoned: AbortSignal,
+  ): Promise<HookDecision | undefined> {
+    return this.#hold(event, abandoned, (_, withdrawn) =>
+      this.#host
+        .askQuestion(
+          {
+            sessionId: event.sessionIdentifier,
+            question: question.question,
+            options: optionsOf(question),
+          },
+          withdrawn,
+        )
+        .then((outcome) => decisionAfterAnswer(outcome, question)),
+    );
   }
 
   settleBy(event: HookEvent): void {
@@ -74,15 +74,45 @@ export class PendingPermissions {
     this.#settleEvery((call) => call.sessionIdentifier === sessionIdentifier);
   }
 
+  #hold(
+    event: HookEvent,
+    abandoned: AbortSignal,
+    ask: (toolName: string, withdrawn: AbortSignal) => Promise<HookDecision | undefined>,
+  ): Promise<HookDecision | undefined> {
+    if (event.toolName === undefined) {
+      return Promise.resolve(undefined);
+    }
+    const request: PendingRequest = {
+      sessionIdentifier: event.sessionIdentifier,
+      subagentIdentifier: event.subagentIdentifier,
+      toolName: event.toolName,
+      toolInput: event.toolInput,
+      withdrawal: new AbortController(),
+    };
+    const withdrawn = AbortSignal.any([abandoned, request.withdrawal.signal]);
+    const answered = ask(request.toolName, withdrawn);
+    this.#requests.add(request);
+    return Promise.race([answered, noDecisionOnce(withdrawn)])
+      .then((decision) => {
+        if (allows(decision)) {
+          this.#expectedRuns.add({ ...request, toolInput: inputRunBy(decision, request) });
+        }
+        return decision;
+      })
+      .finally(() => {
+        this.#requests.delete(request);
+      });
+  }
+
   #settleTheCallThatRan(toolRun: HookEvent): void {
     const expectedRun = oldestOf(this.#expectedRuns, toolRun);
     if (expectedRun !== undefined) {
       this.#expectedRuns.delete(expectedRun);
       return;
     }
-    const permission = oldestOf(this.#permissions, toolRun);
-    if (permission !== undefined) {
-      this.#withdraw(permission);
+    const request = oldestOf(this.#requests, toolRun);
+    if (request !== undefined) {
+      this.#withdraw(request);
     }
   }
 
@@ -92,16 +122,16 @@ export class PendingPermissions {
         this.#expectedRuns.delete(expectedRun);
       }
     }
-    for (const permission of this.#permissions) {
-      if (isSettled(permission)) {
-        this.#withdraw(permission);
+    for (const request of this.#requests) {
+      if (isSettled(request)) {
+        this.#withdraw(request);
       }
     }
   }
 
-  #withdraw(permission: PendingPermission): void {
-    this.#permissions.delete(permission);
-    permission.withdrawal.abort();
+  #withdraw(request: PendingRequest): void {
+    this.#requests.delete(request);
+    request.withdrawal.abort();
   }
 }
 
@@ -112,6 +142,13 @@ function noDecisionOnce(withdrawn: AbortSignal): Promise<undefined> {
     }
     withdrawn.addEventListener("abort", () => resolve(undefined), { once: true });
   });
+}
+
+function inputRunBy(decision: HookDecision | undefined, call: ToolCall): unknown {
+  const allowance = decision?.hookSpecificOutput.decision;
+  return allowance?.behavior === "allow" && allowance.updatedInput !== undefined
+    ? allowance.updatedInput
+    : call.toolInput;
 }
 
 function allows(decision: HookDecision | undefined): boolean {

@@ -2,6 +2,7 @@ import type {
   Host,
   PermissionOutcome,
   PermissionRequest,
+  QuestionOutcome,
   SessionStarted,
   SessionStatus,
   Stage,
@@ -56,5 +57,9 @@ export class RecordingHost implements Host {
     return new Promise((answer) => {
       this.raised.push({ request, withdrawal, answer });
     });
+  }
+
+  askQuestion(): Promise<QuestionOutcome> {
+    return Promise.resolve({ outcome: "cancelled" });
   }
 }

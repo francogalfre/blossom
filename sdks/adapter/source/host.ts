@@ -1,4 +1,5 @@
 import type { PermissionOutcome, PermissionRequest } from "./protocol/permission.ts";
+import type { QuestionOutcome, QuestionRequest } from "./protocol/question.ts";
 import type {
   PlanEntry,
   SessionProgress,
@@ -22,4 +23,5 @@ export interface Host {
     request: PermissionRequest,
     withdrawal?: AbortSignal,
   ): Promise<PermissionOutcome>;
+  askQuestion(request: QuestionRequest, withdrawal?: AbortSignal): Promise<QuestionOutcome>;
 }

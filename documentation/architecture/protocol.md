@@ -20,7 +20,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` of `session_info_update`, and the `url` of a session were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` of `session_info_update`, the `url` of a session, and `elicitation/create` were added within version `1`.
 
 ## Messages
 
@@ -31,6 +31,7 @@ An addition does not change the version. The status `requires_action`, `session/
 | `session/update` | adapter → host | notification | ACP |
 | `session/closed` | adapter → host | notification | Blossom |
 | `session/request_permission` | adapter → host | request | ACP |
+| `elicitation/create` | adapter → host | request | ACP |
 | `$/cancel_request` | adapter → host | notification | ACP |
 
 ### initialize
@@ -283,15 +284,62 @@ The host sends it in three cases:
 
 So a request the host could read gets exactly one response for as long as its adapter is there to read it. A request the host cannot read is skipped like any other message it does not know. When the standard output of the adapter ends, or when the host drops the adapter, the host drops the requests of that adapter that were still pending and sends nothing.
 
+### elicitation/create
+
+The ACP request that asks the user for something, which Blossom shows as a question: one question and the options the agent offers, of which the user picks one. Blossom reads form mode, scoped to a session, with exactly one property, a single choice of one to four options, titled with `oneOf` or untitled with `enum`. Why this shape is in [../decisions/questions.md](../decisions/questions.md).
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "elicitation/create",
+  "params": {
+    "sessionId": "aurora-session",
+    "mode": "form",
+    "message": "Which database should I use?",
+    "requestedSchema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string",
+          "oneOf": [
+            { "const": "postgres", "title": "Postgres" },
+            { "const": "sqlite", "title": "SQLite" },
+            { "const": "files", "title": "Keep the JSON files" }
+          ]
+        }
+      },
+      "required": ["answer"]
+    }
+  }
+}
+```
+
+`message` is the question. The host reads it as a line, like a title, and cuts it to 240; the `title` of each option, or its value when it is untitled, is read the same way and cut to 40. The `const` is sent back as it is, so it means something only to the adapter; it is 128 characters at most. `toolCallId`, `required`, the `title` and `description` of the property and the `description` of an option are not read.
+
+The host keeps the question pending until the user picks one of its options, and answers with the value of that option under the name of the property:
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "result": { "action": "accept", "content": { "answer": "sqlite" } } }
+```
+
+In every case where a permission is answered `cancelled`, a question is answered `cancel`, the response ACP gives for a request dismissed without a choice:
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "result": { "action": "cancel" } }
+```
+
+The host never answers `decline`. It also answers `cancel` at once, and shows nothing, when it can read the request and cannot ask it: another mode, such as `url`; a request scoped with `requestId` and no session; no property or several; a property that is not a string with `oneOf` or `enum`, or that has both; no option or more than four; a property name longer than 128; two options with the same value, or with names that draw the same once read and once what draws nothing is left out, such as a joiner or a blank braille cell; a blank question or name; or a value longer than 128. A request it cannot read at all is skipped like any other message it does not know. The host does not advertise `clientCapabilities.elicitation` in `initialize`.
+
 ### $/cancel_request
 
-The ACP notification that cancels a request, sent by the side that sent the request. An adapter sends it to withdraw a permission request the user answered somewhere else, such as the agent's own terminal. `requestId` is the `id` of that `session/request_permission`.
+The ACP notification that cancels a request, sent by the side that sent the request. An adapter sends it to withdraw a permission request or a question the user answered somewhere else, such as the agent's own terminal. `requestId` is the `id` of that `session/request_permission` or `elicitation/create`.
 
 ```json
 { "jsonrpc": "2.0", "method": "$/cancel_request", "params": { "requestId": 1 } }
 ```
 
-The request stops being pending and, as ACP requires, still gets its response, with the `cancelled` outcome:
+The request stops being pending and, as ACP requires, still gets its response, with the `cancelled` outcome, or `cancel` for a question:
 
 ```json
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
@@ -327,12 +375,11 @@ await serve(manifest, (host) => {
 | `reportOutput(sessionId, text)` | `session/update` with `output_update`, at most four times a second for a session: what is printed in between is joined and sent at the next quarter of a second, or before the next status of the session, and dropped when it closes |
 | `closeSession(sessionId)` | `session/closed` |
 | `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
+| `askQuestion(question, withdrawal)` | `elicitation/create` in form mode, with the question as `message` and its options as one titled single choice named `answer`. The promise resolves with the option chosen, `{ outcome: "selected", optionId }`, or with `{ outcome: "cancelled" }` for any other answer. |
 
-`withdrawal` is an optional `AbortSignal`. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
+`withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
-
-An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude` and `adapters/codex`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks both adapters make.
 
 An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex` and `adapters/gemini`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini` has no such event and holds nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make.
 

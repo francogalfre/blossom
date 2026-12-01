@@ -10,7 +10,7 @@ The round trip for permission requests: adapter to core to app and back. Both ha
 
 ## Out of scope
 
-Question requests, which have no protocol message yet. Remembering answers. Any panel form other than request.
+Question requests, which are a phase of their own: [questions.md](questions.md). Remembering answers. Any panel form other than request.
 
 ## Tasks
 
