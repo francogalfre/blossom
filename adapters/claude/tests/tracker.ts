@@ -47,6 +47,87 @@ test("a session is named after the folder it runs in, once", () => {
   expect(host.titles).toEqual(["first blossom", "fourth left\\u202eright"]);
 });
 
+function journalAfter(payloads: unknown[]): string[] {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
+  for (const payload of payloads) {
+    const event = readHookEvent(payload);
+    if (event !== undefined) {
+      tracker.observe(event);
+    }
+  }
+  return host.journal;
+}
+
+test("the tool in use is the activity of the session, said after its status", () => {
+  const journal = journalAfter([
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PreToolUse", { tool_name: "Read", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PostToolUse", { tool_name: "Read", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+    hook("first", "PreToolUse", { tool_name: "Edit" }),
+    hook("first", "PostToolUseFailure", { tool_name: "Edit" }),
+    hook("first", "Stop", { background_tasks: [] }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+  ]);
+
+  expect(journal).toEqual([
+    'first does "Bash"',
+    'first does ""',
+    'first does "Edit"',
+    'first does ""',
+    "completed first",
+    "working first",
+    'first does "Bash"',
+  ]);
+});
+
+test("a tool that never ran is withdrawn by the end of its batch or the next prompt", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "delete the build" }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolBatch"),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "UserPromptSubmit", { prompt: "never mind" }),
+  ]);
+
+  expect(journal).toEqual([
+    'first does ""',
+    'first does "Bash"',
+    'first does ""',
+    'first does "Bash"',
+    'first does ""',
+  ]);
+});
+
+test("a session that asks says no tool, and a tool without a name withdraws the one before", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "plan it" }),
+    hook("first", "PreToolUse", { tool_name: "AskUserQuestion" }),
+    hook("first", "PreToolUse", { tool_name: "Read" }),
+    hook("first", "PreToolUse", { tool_name: 7 }),
+  ]);
+
+  expect(journal).toEqual([
+    'first does ""',
+    "requires_action first",
+    "working first",
+    'first does "Read"',
+    'first does ""',
+  ]);
+});
+
+test("a session that is not working says no tool of its own thread", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "plan it" }),
+    hook("first", "PreToolUse", { tool_name: "AskUserQuestion", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+  ]);
+
+  expect(journal).toEqual(['first does ""', "requires_action first"]);
+});
+
 test("a turn ends completed and the next prompt makes the session work again", () => {
   const calls = callsAfter([
     hook("first", "SessionStart", { source: "startup" }),

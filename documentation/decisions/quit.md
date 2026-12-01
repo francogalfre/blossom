@@ -4,7 +4,7 @@
 
 ## Context
 
-Blossom has no Dock icon and no menu bar item, so its main menu shows only while the settings window is open. Its key equivalents still reach it whenever one of its windows has the keyboard, and the notch panel has it while the pointer armed it or the command bar holds it, see [keys.md](keys.md). The user is then in another app, with the pointer resting on a request. A `⌘Q` meant for that app would quit Blossom, and with it every adapter and every pending request.
+Blossom has no Dock icon and no menu bar item, so its main menu shows only while Blossom is the active app, which it is while the user is in the settings window and, for a moment, after it closes. That window opens from the context menu of the ear, and also when Blossom is opened again while it runs. Its key equivalents still reach it whenever one of its windows has the keyboard, and the notch panel has it while the pointer armed it or the command bar holds it, see [keys.md](keys.md). The user is then in another app, with the pointer resting on a request. A `⌘Q` meant for that app would quit Blossom, and with it every adapter and every pending request.
 
 ## Decision
 
@@ -13,7 +13,7 @@ The owner decided two things: quitting is an explicit action, and `⌘Q` does no
 How that is built:
 
 - The main menu has "Quit Blossom". Its key is `⌘Q`; the owner did not say whether it has one, see the consequences.
-- The item is on only while Blossom is the active app and the notch panel is not the key window. Blossom is active only while the settings window is open. So the item is off in every other state, also the ones nobody thought of.
+- The item is on only while Blossom is the active app and the notch panel is not the key window. It also checks that the settings window is open: closing that window gives activation to the last app other than Blossom that became active, but Blossom can stay active for a moment, or longer if that app is gone. So the item is off in every other state, also the ones nobody thought of.
 - The platform layer does not know which window is the notch. The composition root tells the menu whether it may quit.
 
 | State | `⌘Q` |

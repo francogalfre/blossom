@@ -22,8 +22,11 @@ final class Composition {
     weak var openedSettingsWindow: SettingsWindow?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
-      canAnswer: {
-        answeringPanel?.canAnswer ?? false
+      isArmed: { subject in
+        answeringPanel?.isArmed(for: subject) ?? false
+      },
+      canAnswer: { subject in
+        answeringPanel?.canAnswer(subject) ?? false
       },
       send: { intent in
         core.send(intent: intent)
@@ -32,8 +35,8 @@ final class Composition {
         core.report(signal: signal)
       },
       play: { cue in
-        if cue.playsSound {
-          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: cue.badge))
+        if let sound = cue.sound {
+          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: sound))
         }
         if cue.playsHaptic {
           feedbackPlayer.tap()
@@ -114,7 +117,7 @@ final class Composition {
         settingsWindow.open()
       },
       canQuit: {
-        NSApplication.shared.isActive && !panel.isKeyWindow
+        NSApplication.shared.isActive && settingsWindow.isVisible && !panel.isKeyWindow
       },
       quit: {
         NSApplication.shared.terminate(nil)
@@ -153,6 +156,10 @@ final class Composition {
         self?.placeOverTheNotch()
       }
     }
+  }
+
+  func openSettings() {
+    settingsWindow.open()
   }
 
   private func follow(_ preferences: Preferences) {
@@ -218,7 +225,7 @@ final class Composition {
   private func placeOverTheNotch() {
     guard let preferences else { return }
     let geometry = NotchGeometry(
-      virtualSize: ThemeSizes.virtualNotch,
+      virtualWidth: ThemeSizes.virtualNotchWidth,
       isOnMainDisplay: preferences.screen == .main
     )
     model.notchSize = geometry.frame.size

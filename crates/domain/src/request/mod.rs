@@ -20,10 +20,17 @@ pub struct Request {
 }
 
 impl Request {
-    pub fn offers(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
+    pub fn option(
+        &self,
+        option_identifier: &PermissionOptionIdentifier,
+    ) -> Option<&PermissionOption> {
         match &self.kind {
-            RequestKind::Permission(permission) => permission.offers(option_identifier),
-            RequestKind::Question(_) => false,
+            RequestKind::Permission(permission) => permission.option(option_identifier),
+            RequestKind::Question(_) => None,
         }
+    }
+
+    pub fn offers(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
+        self.option(option_identifier).is_some()
     }
 }

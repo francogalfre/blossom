@@ -16,6 +16,7 @@ use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequ
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
+use super::line::{one_line, with_what_hides_shown};
 use crate::logo::drawable;
 
 pub(super) fn translate(
@@ -55,25 +56,24 @@ pub(super) fn translate(
                         vec![Event::SessionUpdated {
                             session_identifier,
                             status: session_status(status),
-                            reason: reason.filter(|reason| !reason.trim().is_empty()),
+                            reason: reason.as_deref().and_then(one_line),
                             at: now,
                         }]
                     }
                     SessionChange::ActivityUpdate { activity, progress } => {
                         vec![Event::SessionActed {
                             session_identifier,
-                            activity: Some(activity)
-                                .filter(|activity| !activity.trim().is_empty())
-                                .map(|description| Activity {
-                                    description,
-                                    progress: progress.and_then(|progress| {
-                                        Progress::new(progress.completed, progress.total)
-                                    }),
+                            activity: one_line(&activity).map(|description| Activity {
+                                description,
+                                progress: progress.and_then(|progress| {
+                                    Progress::new(progress.completed, progress.total)
                                 }),
+                            }),
                         }]
                     }
                     SessionChange::SessionInfoUpdate { title } => title
-                        .filter(|title| !title.trim().is_empty())
+                        .as_deref()
+                        .and_then(one_line)
                         .map(|title| Event::SessionTitled {
                             session_identifier,
                             title,
@@ -102,7 +102,7 @@ pub(super) fn translate(
                 identifier: remember(request.id),
                 session_identifier: SessionIdentifier(permission.session_identifier),
                 kind: RequestKind::Permission(PermissionRequest {
-                    description: permission.tool_call.title,
+                    description: with_what_hides_shown(&permission.tool_call.title),
                     options: permission
                         .options
                         .into_iter()
@@ -274,7 +274,10 @@ mod tests {
     #[test]
     fn a_status_carries_its_reason_and_its_moment() {
         let events = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"the build broke"}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"\nthe build\u202e broke "}}"#,
+        );
+        let without_a_reason = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"\u3164"}}"#,
         );
 
         assert_eq!(
@@ -286,18 +289,27 @@ mod tests {
                 at: EpochMilliseconds(7),
             }]
         );
+        assert_eq!(
+            without_a_reason,
+            [Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Failed,
+                reason: None,
+                at: EpochMilliseconds(7),
+            }]
+        );
     }
 
     #[test]
     fn a_session_is_titled_only_when_the_update_carries_a_title() {
         let titled = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"Refactor the reducer"}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"Refactor\tthe reducer\n"}}"#,
         );
         let untitled = notify(
             r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update"}}"#,
         );
         let blank = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"  "}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":" \u200b\u2800 "}}"#,
         );
 
         assert_eq!(
@@ -317,7 +329,10 @@ mod tests {
             r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"Running the tests","progress":{"completed":118,"total":240}}}"#,
         );
         let blank = notify(
-            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":" "}}"#,
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":" \u200b\n"}}"#,
+        );
+        let padded = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"\nCounting ","progress":{"completed":0,"total":0}}}"#,
         );
 
         let impossible = notify(
@@ -340,6 +355,16 @@ mod tests {
             [Event::SessionActed {
                 session_identifier: first.clone(),
                 activity: None,
+            }]
+        );
+        assert_eq!(
+            padded,
+            [Event::SessionActed {
+                session_identifier: first.clone(),
+                activity: Some(Activity {
+                    description: "Counting".to_owned(),
+                    progress: None,
+                }),
             }]
         );
         assert_eq!(

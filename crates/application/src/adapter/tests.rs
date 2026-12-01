@@ -360,6 +360,7 @@ fn an_agent_with_a_dismissed_session_stays_when_the_adapter_that_announced_it_is
         working(),
         [
             updated("third", SessionStatus::Completed),
+            Event::RequestWithdrawn(RequestIdentifier("deploy".to_owned())),
             intent(Intent::DismissFinishedSessions),
             intent(Intent::RemoveAdapter(identifier("1"))),
         ],

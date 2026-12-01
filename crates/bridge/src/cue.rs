@@ -5,8 +5,7 @@ use crate::ear::Badge;
 #[derive(uniffi::Record)]
 pub struct Cue {
     pub number: u64,
-    pub badge: Badge,
-    pub plays_sound: bool,
+    pub sound: Option<Badge>,
     pub plays_haptic: bool,
 }
 
@@ -15,8 +14,15 @@ impl Cue {
         let cue = notch_state.cue?;
         Some(Self {
             number: cue.number,
-            badge: cue.kind.into(),
-            plays_sound: notch_state.preferences.plays_sound_of(cue.kind),
+            sound: cue.sound(&notch_state.preferences).map(Badge::from),
+            plays_haptic: notch_state.preferences.plays_haptics,
+        })
+    }
+
+    pub fn of_the_latest_approval(notch_state: &NotchState) -> Option<Self> {
+        (notch_state.approval_count > 0).then_some(Self {
+            number: notch_state.approval_count,
+            sound: None,
             plays_haptic: notch_state.preferences.plays_haptics,
         })
     }

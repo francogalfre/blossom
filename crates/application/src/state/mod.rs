@@ -35,10 +35,12 @@ pub struct NotchState {
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,
+    pub is_cue_held: bool,
+    pub approval_count: u64,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub has_panel_opened_from_the_command_bar: bool,
-    pub is_request_waiting: bool,
+    pub waiting_requests: Vec<RequestIdentifier>,
     pub shown_request: Option<RequestIdentifier>,
     pub selected_session: Option<SessionIdentifier>,
     pub introduction: Option<IntroductionStep>,
@@ -63,6 +65,16 @@ impl NotchState {
             .find(|session| &session.identifier == session_identifier)
     }
 
+    pub fn known_session_mut(
+        &mut self,
+        session_identifier: &SessionIdentifier,
+    ) -> Option<&mut Session> {
+        self.sessions
+            .iter_mut()
+            .chain(&mut self.dismissed_sessions)
+            .find(|session| &session.identifier == session_identifier)
+    }
+
     pub fn agent_of(&self, session: &Session) -> Option<&AgentIdentity> {
         self.agents
             .iter()
@@ -73,6 +85,10 @@ impl NotchState {
         self.requests
             .iter()
             .any(|request| &request.session_identifier == session_identifier)
+    }
+
+    pub fn can_be_dismissed(&self, session: &Session) -> bool {
+        session.status.is_finished() && !self.asks(&session.identifier)
     }
 
     pub fn priority(&self) -> Priority {

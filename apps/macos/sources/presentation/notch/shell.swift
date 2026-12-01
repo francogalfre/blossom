@@ -4,8 +4,7 @@ public struct ShellView: View {
   private let model: NotchModel
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var shapeFrame = CGRect.zero
-  @State private var panelFrame = CGRect.null
+  @State private var measure = ShapeMeasure(form: .ear, frame: .zero)
 
   public init(
     model: NotchModel,
@@ -63,20 +62,29 @@ public struct ShellView: View {
     }
     .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : form.width)
     .background(
-      SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeFill)
+      SurfaceView(
+        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeFill)
     )
-    .mask(SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeMask))
+    .mask(
+      SurfaceView(
+        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeMask)
+    )
     .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
-    .onGeometryChange(for: CGRect.self) { geometry in
-      geometry.frame(in: .global)
-    } action: { frame in
-      shapeFrame = frame
-      panelFrame = isOpen ? panelFrame.union(frame) : frame
+    .onGeometryChange(for: ShapeMeasure.self) { geometry in
+      ShapeMeasure(form: form, frame: geometry.frame(in: .global))
+    } action: { measure in
+      self.measure = measure
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .task(id: model.playedCueNumber) {
+      guard let number = model.playedCueNumber else { return }
+      try? await Task.sleep(for: .seconds(ThemeMotion.cueHold))
+      guard !Task.isCancelled else { return }
+      model.cueHeld(number)
+    }
     .animation(ThemeMotion.request(reduceMotion: reduceMotion), value: request)
     .animation(
       ThemeMotion.request(reduceMotion: reduceMotion),
@@ -100,12 +108,14 @@ public struct ShellView: View {
       model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
       value: model.isHidden
     )
-    .onChange(of: interactiveRegion, initial: true) { _, region in
-      onInteractiveRegionChange(region)
+    .onChange(of: regionReport, initial: true) { _, report in
+      if report.isOfTheShapeThatIsDrawn {
+        onInteractiveRegionChange(report.region)
+      }
     }
   }
 
-  private var menuNotch: CGSize? {
+  private var notchInTheOutline: CGSize? {
     model.form == .menu || model.form == .ear ? model.notchSize : nil
   }
 
@@ -113,14 +123,19 @@ public struct ShellView: View {
     model.form == .panel || model.form == .menu || model.form == .command
   }
 
+  private var regionReport: RegionReport {
+    RegionReport(region: interactiveRegion, isOfTheShapeThatIsDrawn: measure.form == model.form)
+  }
+
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
     let introduction = model.shownIntroduction
     let isAPanel = model.form == .panel || model.form == .command
     guard model.form != .toast, model.visibleEar != nil || isAPanel else { return nil }
-    let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
+    let earFrame = measure.frame.divided(atDistance: model.notchSize.width, from: .minXEdge)
+      .remainder
     return InteractiveRegion(
-      frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
+      frame: model.form == .ear || model.form == .menu ? earFrame : measure.frame,
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
