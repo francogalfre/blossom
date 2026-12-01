@@ -98,7 +98,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: verify
-        run: bunx turbo run lint build test --continue --filter='./adapters/*' --filter=./sdks/adapter ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./adapters/*' --filter=./sdks/adapter ${{ needs.changes.outputs.scope }}
 
   rust:
     needs: changes
@@ -125,11 +125,11 @@ jobs:
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
       - name: crates
-        run: bunx turbo run lint build test --continue --filter='./crates/*' --filter='!@blossom/bridge' ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='!@blossom/bridge' ${{ needs.changes.outputs.scope }}
 
       - name: bridge
         if: success() || failure()
-        run: bunx turbo run lint test --continue --filter=@blossom/bridge ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint test --continue --concurrency=100% --filter=@blossom/bridge ${{ needs.changes.outputs.scope }}
 
   plugins:
     needs: changes
@@ -156,7 +156,7 @@ jobs:
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
       - name: verify
-        run: bunx turbo run lint build test --continue --filter='./plugins/*' --filter='./sdks/*' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./plugins/*' --filter='./sdks/*' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
 
   macos:
     needs: changes
