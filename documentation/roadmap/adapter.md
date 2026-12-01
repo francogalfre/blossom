@@ -22,7 +22,7 @@ The meanings below are tested unless a row says otherwise. The last column is th
 
 | Claude Code event | Meaning | The adapter reports |
 |---|---|---|
-| `SessionStart` | A session began, resumed, was cleared or was compacted; `source` says which | A session started, once per `session_id` |
+| `SessionStart` | A session began, resumed, was cleared or was compacted; `source` says which | Nothing by itself: the session is announced with its next event, see the table of what the adapter sends |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch` | The agent is working. `PreToolUse` names the tool and its input | The session is working |
 | `PreToolUse` for `AskUserQuestion`, or for `ExitPlanMode` (*documented*) | The agent asks something that is not a permission | The session waits for the user |
 | `PermissionRequest` | The agent asks before using a tool | A permission request, except for `AskUserQuestion` and `ExitPlanMode` |
@@ -62,7 +62,7 @@ A `PermissionRequest` hook decides by returning a decision: allow, or deny with 
 
 - The Agent SDK and headless mode only see sessions they start themselves (*documented*).
 - Transcript files are an internal format (*documented*).
-- Nothing replays `SessionStart`. A hook that fails does not stop the session (*tested*), so a session that started while Blossom was closed is expected to send its later events, and the adapter starts a session from whichever event it sees first. The documentation says a running session also picks up hooks added to a settings file later, while a plugin needs a restart or `/reload-plugins` (*documented*, not verified, see below).
+- Nothing replays `SessionStart`. A hook that fails does not stop the session (*tested*), so a session that started while Blossom was closed is expected to send its later events, and the adapter starts a session from whichever event it sees first that is not `SessionStart`. The documentation says a running session also picks up hooks added to a settings file later, while a plugin needs a restart or `/reload-plugins` (*documented*, not verified, see below).
 - A managed policy can keep the hooks from running: `allowManagedHooksOnly` (*documented*). An `allowedHttpHookUrls` list limits HTTP hooks only, which the adapter does not use.
 
 ### Confirmed

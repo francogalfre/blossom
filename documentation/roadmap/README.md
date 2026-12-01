@@ -140,6 +140,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 Not phases, but things a task nearby should fix or at least not make worse.
 
 - GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
+- The Claude Code adapter announces a session with any event but its opening, also one that says nothing about work, such as the end of a compaction before the first prompt: the session is then working, and live, until its next stop. The branches that rework the tracker of that adapter decide which events start a session.
 - A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports no activity and no progress. It does not say its folder, its branch, its steps or its output either, so detail shows its header only.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap also goes with a toast, which the label does not say, and a panel the pointer opens, peek, detail, the context menu or a request that was put off, does not tap.
 
