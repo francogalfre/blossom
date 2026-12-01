@@ -1,5 +1,4 @@
-import { isRecord } from "./record.ts";
-import { withEveryCharacterVisible } from "./visible.ts";
+import { isRecord, withEveryCharacterVisible } from "@blossom/adapter";
 
 const fieldsThatNameTheSubject = ["file_path", "notebook_path", "path", "url", "query", "pattern"];
 const fieldsAShellCommandLeavesOut = new Set(["command", "description"]);
