@@ -10,6 +10,24 @@
     "%@, sends data to it" : {
       "extractionState" : "manual"
     },
+    "Add %@" : {
+      "extractionState" : "manual"
+    },
+    "Added" : {
+      "extractionState" : "manual"
+    },
+    "Adding…" : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not reach the catalog." : {
+      "extractionState" : "manual"
+    },
+    "Browse the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Catalog" : {
+      "extractionState" : "manual"
+    },
     "Choose" : {
       "extractionState" : "manual"
     },
@@ -28,6 +46,12 @@
     "Choosing a folder lets %@ read everything in it." : {
       "extractionState" : "manual"
     },
+    "Did not pass the checks every plugin passes" : {
+      "extractionState" : "manual"
+    },
+    "Folders you choose" : {
+      "extractionState" : "manual"
+    },
     "Forget" : {
       "extractionState" : "manual"
     },
@@ -37,19 +61,100 @@
     "Grants %@ reading everything in the folder you choose" : {
       "extractionState" : "manual"
     },
+    "Hidden paths it reads in them" : {
+      "extractionState" : "manual"
+    },
     "It is not the plugin the catalog described, so it was not added." : {
       "extractionState" : "manual"
     },
     "No folder chosen" : {
       "extractionState" : "manual"
     },
+    "No plugins yet. Add one from the catalog or from its .wasm file." : {
+      "extractionState" : "manual"
+    },
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
+      "extractionState" : "manual"
+    },
+    "Passed the checks every plugin passes" : {
+      "extractionState" : "manual"
+    },
+    "Plugins of Blossom's repository, reviewed and signed by its maintainer. Blossom asks for the list only when you press the button, and sends nothing about you." : {
+      "extractionState" : "manual"
+    },
+    "README" : {
+      "extractionState" : "manual"
+    },
+    "Read the README of %@" : {
+      "extractionState" : "manual"
+    },
+    "Reading the catalog…" : {
+      "extractionState" : "manual"
+    },
+    "Reading…" : {
+      "extractionState" : "manual"
+    },
+    "Refresh" : {
+      "extractionState" : "manual"
+    },
+    "Refresh the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Replace" : {
+      "extractionState" : "manual"
+    },
+    "Replace %@ with this version" : {
+      "extractionState" : "manual"
+    },
+    "Replacing it turns it off and takes back what you granted." : {
       "extractionState" : "manual"
     },
     "Sends data to %@" : {
       "extractionState" : "manual"
     },
+    "Settings you fill in" : {
+      "extractionState" : "manual"
+    },
     "That is not a folder Blossom can read." : {
+      "extractionState" : "manual"
+    },
+    "The catalog answered with the status %lld, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog is not signed by a key this Blossom trusts, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog is signed but breaks a rule, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog lists no plugins yet." : {
+      "extractionState" : "manual"
+    },
+    "The catalog said: %@" : {
+      "extractionState" : "manual"
+    },
+    "The catalog sent more than Blossom reads, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog served list %lld, older than list %lld that Blossom already accepted, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The file downloaded is not the one the catalog names, so it was not added." : {
+      "extractionState" : "manual"
+    },
+    "This build of Blossom has no catalog set up, so it reads nothing." : {
+      "extractionState" : "manual"
+    },
+    "This version also asks for" : {
+      "extractionState" : "manual"
+    },
+    "This version also sends data to %@" : {
+      "extractionState" : "manual"
+    },
+    "Withdrawn" : {
+      "extractionState" : "manual"
+    },
+    "Withdrawn from the catalog. It stays off until you remove it." : {
       "extractionState" : "manual"
     },
     "⇧" : {
@@ -577,9 +682,6 @@
       "extractionState" : "manual"
     },
     "No agents yet. Add one by the command of its adapter." : {
-      "extractionState" : "manual"
-    },
-    "No plugins yet. Add one from its .wasm file." : {
       "extractionState" : "manual"
     },
     "not granted yet" : {
