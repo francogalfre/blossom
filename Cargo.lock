@@ -165,6 +165,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-branch"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-bridge"
 version = "0.1.0"
 dependencies = [

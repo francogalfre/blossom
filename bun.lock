@@ -90,6 +90,15 @@
     "crates/protocol": {
       "name": "@blossom/protocol",
     },
+    "plugins/branch": {
+      "name": "@blossom/branch",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/status": {
       "name": "@blossom/status",
       "dependencies": {
@@ -140,6 +149,8 @@
     "@blossom/adapter": ["@blossom/adapter@workspace:sdks/adapter"],
 
     "@blossom/application": ["@blossom/application@workspace:crates/application"],
+
+    "@blossom/branch": ["@blossom/branch@workspace:plugins/branch"],
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
 
