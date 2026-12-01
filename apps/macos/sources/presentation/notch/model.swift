@@ -12,6 +12,7 @@ public final class NotchModel {
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
   private var playedApprovalNumber: UInt64?
+  private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
@@ -20,6 +21,7 @@ public final class NotchModel {
   private let terminate: () -> Void
 
   public init(
+    isArmed: @escaping (String) -> Bool,
     canAnswer: @escaping (String) -> Bool,
     send: @escaping (Intent) -> Void,
     report: @escaping (Signal) -> Void,
@@ -27,6 +29,7 @@ public final class NotchModel {
     showSettings: @escaping () -> Void,
     terminate: @escaping () -> Void
   ) {
+    self.isArmed = isArmed
     self.canAnswer = canAnswer
     self.send = send
     self.report = report
@@ -179,7 +182,8 @@ public final class NotchModel {
     )
   }
 
-  func showNextRequest() {
+  func showNextRequest(after request: PendingRequest) {
+    guard isArmed(request.identifier) else { return }
     send(.showNextRequest)
   }
 

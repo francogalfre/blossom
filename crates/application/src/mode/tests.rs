@@ -950,7 +950,7 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
 }
 
 #[test]
-fn a_dismissed_session_comes_back_when_it_waits_and_keeps_the_title_it_was_given() {
+fn a_dismissed_session_comes_back_when_it_waits_or_starts_again_and_keeps_its_title() {
     let first = SessionIdentifier("first".to_owned());
     let dismissed = apply([
         started("first", "aurora"),
@@ -1159,6 +1159,14 @@ fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
     assert_ne!(withdrawn.shown_request, opened.shown_request);
     assert_eq!(withdrawn.panel, Some(PanelForm::Request));
     assert!(withdrawn.has_panel_opened_by_itself);
+
+    let closed = after(
+        opened.clone(),
+        [Event::SessionClosed(SessionIdentifier("second".to_owned()))],
+    );
+    assert_ne!(closed.shown_request, opened.shown_request);
+    assert_eq!(closed.panel, Some(PanelForm::Request));
+    assert!(closed.has_panel_opened_by_itself);
 
     let answered = after(
         withdrawn,
