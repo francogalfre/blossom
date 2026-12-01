@@ -39,6 +39,22 @@ fn a_grant_covers_one_capability_and_a_revocation_takes_it_back() {
 }
 
 #[test]
+fn a_grant_or_a_revocation_throws_away_the_thread_of_the_old_scope() {
+    let state = with_weather(["api.example.com"], []);
+
+    for event in [grant(Capability::Network), revoke(Capability::Network)] {
+        let next = reduce(state.clone(), event.clone());
+        assert_eq!(
+            tasks(&state.plugins, &event, &next.plugins),
+            [PluginTask::Unload {
+                identifier: weather(),
+                generation: next.plugins.generation_of(&weather()),
+            }]
+        );
+    }
+}
+
+#[test]
 fn an_answer_asked_before_a_grant_or_a_revocation_counts_for_nothing() {
     let state = with_weather(["api.example.com"], []);
     let before = state.plugins.generation_of(&weather());
