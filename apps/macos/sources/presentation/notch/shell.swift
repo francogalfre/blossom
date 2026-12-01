@@ -40,6 +40,11 @@ public struct ShellView: View {
           .id(detail.row.identifier)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let plugin = model.shownPluginPanel {
+        PluginPanelView(model: model, panel: plugin)
+          .id(plugin.pluginIdentifier)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
       if let introduction = model.shownIntroduction {
         IntroductionView(model: model, introduction: introduction)
           .id(introduction.position)
@@ -92,6 +97,7 @@ public struct ShellView: View {
     )
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPluginPanel)
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownMenu != nil)
     .animation(ThemeMotion.command(reduceMotion: reduceMotion), value: model.shownCommandBar)
     .animation(
@@ -139,9 +145,10 @@ public struct ShellView: View {
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
-        ?? model.shownPeek?.hasOpenedByItself ?? (introduction != nil),
+        ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
+        ?? (introduction != nil),
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
-        ?? model.introductionSubject
+        ?? model.pluginPanelSubject ?? model.introductionSubject
     )
   }
 }

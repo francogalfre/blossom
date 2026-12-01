@@ -98,6 +98,15 @@ public final class NotchModel {
     return introduction
   }
 
+  var shownPluginPanel: PluginPanel? {
+    guard case .panel(.plugin(let panel)) = mode else { return nil }
+    return panel
+  }
+
+  var pluginPanelSubject: String? {
+    shownPluginPanel.map { "plugin \($0.pluginIdentifier)" }
+  }
+
   var introductionSubject: String? {
     shownIntroduction.map { "introduction \($0.position)" }
   }
@@ -228,6 +237,22 @@ public final class NotchModel {
   func openAtLogin(_ opensAtLogin: Bool) {
     guard let subject = introductionSubject, canAnswer(subject) else { return }
     send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
+  }
+
+  func press(_ button: PluginButton, in panel: PluginPanel) {
+    guard let subject = pluginPanelSubject, canAnswer(subject) else { return }
+    send(
+      .managePlugin(
+        intent: .runCommand(
+          pluginIdentifier: panel.pluginIdentifier,
+          commandIdentifier: button.commandIdentifier
+        )
+      )
+    )
+  }
+
+  func closePluginPanel() {
+    send(.managePlugin(intent: .closePanel))
   }
 
   public func toggleCommandBar() {

@@ -41,6 +41,8 @@ public enum ThemeSizes {
   static let stepRow: CGFloat = 28
   static let stepDot: CGFloat = 6
   static let peekListLimit: CGFloat = 320
+  static let pluginBlocksLimit: CGFloat = 320
+  static let pluginCodeLimit: CGFloat = 160
   static let detailStepsLimit: CGFloat = 224
   static let introductionListLimit: CGFloat = 160
   static let detailReasonLineLimit = 6
