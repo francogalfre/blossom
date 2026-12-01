@@ -158,6 +158,7 @@ public struct ShellView: View {
       hasOpenedWithoutAClick: request?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
         ?? (introduction != nil),
+      keepsTheKeysWhereItWas: model.keepsTheKeysWhereThePanelWas,
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
         ?? model.pluginPanelSubject ?? model.introductionSubject
     )

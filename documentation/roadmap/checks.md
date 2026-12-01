@@ -164,11 +164,13 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 
 1. Click inside peek and press `←`: nothing happens. Press `esc`: peek closes.
 2. Click a row: detail opens. `esc` and `←` at once, before it settles: peek is back with that row selected.
-3. Click the last row of a long peek, whose detail is shorter, and press `←` without moving: the keys went back to the app in front, as "Where a panel was" in [../decisions/keys.md](../decisions/keys.md) says, and any sound is that app's. Move into detail, wait, and press `←`: peek is back.
+3. Click the last row of a long peek, whose detail is shorter, and press `←` without moving: peek is back. Click the row again and press `⌫` or `↩` without moving: nothing happens and nothing beeps; move into detail and they answer. Click the row again, move the pointer out of where peek was and press `←`: it goes to the app in front.
 4. Right click, wait, and press `←`, then `esc`: the menu closes.
 5. Hover a request and press `esc` at once, within the pause: it is put off and the badge stays amber, also with a second request pending. `←` on a request does nothing.
 6. `⌥ Space`, type `aur` and press `←`: the caret moves. `esc`: the bar closes. `⌥ Space`, open a session with `↓` and `↩`, and press `←` and `esc`: peek, then nothing open.
 7. In first launch and in the panel of a plugin, from peek and from the bar: `←` does nothing and `esc` closes.
+
+**A key that does nothing makes no sound.** With dev and the alert sound audible. Arm each panel and press `X`, `→` and `Tab` where nothing waits: peek, detail, a request with nothing else pending, the context menu, a plugin panel without buttons, first launch. Nothing beeps and nothing happens. In the command bar `⌘A`, `⌘C`, `⌘V`, `←` and `→` still edit the query, and an input method composes as usual. On a request whose description scrolls, press `A` before scrolling to the end: no sound, the line "More below" turns primary for a moment, and with VoiceOver on it is said.
 
 **Dismissing never cancels a request.** With five agents, let the first session complete and dismiss it from the context menu. In the log of the mock, in the terminal, the session whose request comes later is not answered `cancelled`.
 
