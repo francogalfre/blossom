@@ -72,7 +72,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 
 - Layers: infrastructure, plugin SDK.
 - An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
-- Built: `sdks/harness`, and the host takes its network as a value. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+- Built: `sdks/harness`, and the host takes its network as a value. `Recorded::waiting` answers after a wait, to test a slow server. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
 
 ### The first plugins
 
