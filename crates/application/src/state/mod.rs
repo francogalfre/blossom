@@ -32,6 +32,7 @@ pub struct NotchState {
     pub minted_adapter_count: u64,
     pub has_unsaved_preferences: bool,
     pub has_unsaved_adapters: bool,
+    pub has_unsaved_plugins: bool,
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,
@@ -50,7 +51,7 @@ pub struct NotchState {
 
 impl NotchState {
     pub fn has_unsaved_configuration(&self) -> bool {
-        self.has_unsaved_preferences || self.has_unsaved_adapters
+        self.has_unsaved_preferences || self.has_unsaved_adapters || self.has_unsaved_plugins
     }
 
     pub fn is_pending(&self, request_identifier: &RequestIdentifier) -> bool {

@@ -1,10 +1,11 @@
 use std::collections::HashMap;
-use std::io::{self, BufRead, BufReader, ErrorKind};
+use std::io::{BufRead, BufReader, ErrorKind};
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterCommand;
@@ -23,17 +24,20 @@ use serde::de::IgnoredAny;
 
 use super::connection::Connection;
 use super::origins::Origins;
+use super::output::{AdapterOutput, OutputLine};
 use super::process::AdapterProcess;
 use super::search::SearchPath;
 use super::translation::translate;
 
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
+const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
 
 pub struct StdioAdapterHost {
     working_directory: PathBuf,
     search_path: SearchPath,
     grace: Duration,
+    patience_for_a_manifest: Duration,
     origins: Arc<Mutex<Origins>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
 }
@@ -61,6 +65,7 @@ impl StdioAdapterHost {
             working_directory,
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
+            patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
             origins: Arc::default(),
             processes: Arc::default(),
         }
@@ -81,20 +86,23 @@ impl AdapterHost for StdioAdapterHost {
             .env("PATH", self.search_path.as_os_str())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
+            .process_group(0)
             .spawn()
             .map_err(|error| match error.kind() {
                 ErrorKind::NotFound => StopReason::CommandNotFound,
                 _ => StopReason::LaunchFailed,
             })?;
-        let connection = Arc::new(Connection::new(child.stdin.take().expect("stdin is piped")));
+        let connection = Arc::new(Connection::open(
+            child.stdin.take().expect("stdin is piped"),
+        ));
         let output = child.stdout.take().expect("stdout is piped");
-        let process = Arc::new(AdapterProcess::new(Arc::clone(&connection), child));
-
-        if send_initialize(&connection).is_err() {
-            process.end();
-            return Err(StopReason::LaunchFailed);
-        }
+        let process = AdapterProcess::start(Arc::clone(&connection), child)
+            .ok_or(StopReason::LaunchFailed)?;
+        send_initialize(&connection);
         lock(&self.processes).insert(launch_number, Arc::clone(&process));
+        let awaited = Arc::clone(&process);
+        let deadline = Instant::now() + self.patience_for_a_manifest;
+        thread::spawn(move || awaited.end_unless_introduced_by(deadline));
 
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
@@ -103,11 +111,16 @@ impl AdapterHost for StdioAdapterHost {
             let reason = forward_events(
                 BufReader::new(output),
                 &adapter_identifier,
-                &connection,
+                &process,
                 &origins,
                 &sink,
             );
             process.end();
+            let reason = if reason == StopReason::Exited && process.is_introduction_overdue() {
+                StopReason::ManifestOverdue
+            } else {
+                reason
+            };
             lock(&processes).remove(&launch_number);
             let withdrawn = lock(&origins).forget(&connection);
             let withdrawals = withdrawn.into_iter().map(Event::RequestWithdrawn);
@@ -121,23 +134,33 @@ impl AdapterHost for StdioAdapterHost {
     }
 
     fn end(&self, launch_number: LaunchNumber) {
-        let Some(process) = lock(&self.processes).remove(&launch_number) else {
+        let Some(process) = lock(&self.processes).get(&launch_number).cloned() else {
             return;
         };
-        let grace = self.grace;
-        let ending = Arc::clone(&process);
-        thread::spawn(move || {
-            thread::sleep(grace);
-            ending.end();
-        });
+        if !process.begins_to_end() {
+            return;
+        }
         process.connection.close();
+        let deadline = Instant::now() + self.grace;
+        thread::spawn(move || process.end_by(deadline));
+    }
+
+    fn shut_down(&self) {
+        let processes: Vec<Arc<AdapterProcess>> = lock(&self.processes).values().cloned().collect();
+        for process in &processes {
+            process.connection.close();
+        }
+        let deadline = Instant::now() + self.grace;
+        for process in &processes {
+            process.end_by(deadline);
+        }
     }
 
     fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
         let Some(origin) = lock(&self.origins).take(request_identifier) else {
             return;
         };
-        let _ = origin.connection.send(&Response {
+        origin.connection.send(&Response {
             jsonrpc: JsonRpcVersion::Two,
             id: origin.wire_identifier,
             result: PermissionResult {
@@ -152,7 +175,7 @@ impl AdapterHost for StdioAdapterHost {
     }
 }
 
-fn send_initialize(connection: &Connection) -> io::Result<()> {
+fn send_initialize(connection: &Connection) {
     connection.send(&Request {
         jsonrpc: JsonRpcVersion::Two,
         id: INITIALIZE_REQUEST_IDENTIFIER,
@@ -165,20 +188,27 @@ fn send_initialize(connection: &Connection) -> io::Result<()> {
 fn forward_events(
     output: impl BufRead,
     adapter_identifier: &AdapterIdentifier,
-    connection: &Arc<Connection>,
+    process: &AdapterProcess,
     origins: &Mutex<Origins>,
     sink: &EventSink,
 ) -> StopReason {
-    for line in output.lines() {
-        let Ok(line) = line else {
-            return StopReason::Exited;
+    let connection = &process.connection;
+    let mut output = AdapterOutput::new(output);
+    loop {
+        let line = match output.next_line() {
+            OutputLine::Readable(line) => line,
+            OutputLine::Unreadable => continue,
+            OutputLine::Ended => return StopReason::Exited,
         };
-        let Ok(message) = serde_json::from_str::<AdapterMessage>(&line) else {
-            match reason_to_stop_at(&line) {
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            match reason_to_stop_at(line) {
                 Some(reason) => return reason,
                 None => continue,
             }
         };
+        if matches!(message, AdapterMessage::Response(_)) {
+            process.receive_introduction();
+        }
         let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
         match translate(adapter_identifier, message, remember, find, now()) {
@@ -186,7 +216,6 @@ fn forward_events(
             Err(reason) => return reason,
         }
     }
-    StopReason::Exited
 }
 
 fn now() -> EpochMilliseconds {
@@ -255,6 +284,26 @@ printf '%s\n' "$2"
     const DEAF_ADAPTER: &str = r#"
 read -r initialize
 printf '%s\n' "$1"
+exec sleep 600
+"#;
+
+    const PARENT_ADAPTER: &str = r#"
+read -r initialize
+sleep 600 &
+printf '%s' "$!" > "$2"
+printf '%s\n' "$1"
+[ -z "$3" ] || exit 0
+while read -r line; do :; done
+"#;
+
+    const UNREADABLE_ADAPTER: &str = r#"
+read -r initialize
+printf '\377\376\n'
+printf '%s\n' "$1"
+"#;
+
+    const SILENT_ADAPTER: &str = r#"
+read -r initialize
 exec sleep 600
 "#;
 
@@ -405,6 +454,80 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     }
 
     #[test]
+    fn an_adapter_that_exits_by_itself_takes_what_it_started_with_it() {
+        let folder = TemporaryFolder::new("orphan");
+        let child = folder.0.join("child");
+        let events = start(&host(), FIRST, &parent(&child, true));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
+        assert!(has_ended(&child));
+    }
+
+    #[test]
+    fn shutting_down_ends_every_adapter_and_what_it_started() {
+        let folder = TemporaryFolder::new("shutdown");
+        let child = folder.0.join("child");
+        let host = StdioAdapterHost {
+            grace: Duration::from_millis(300),
+            ..host()
+        };
+        let patient = start(&host, FIRST, &parent(&child, false));
+        let deaf = start(&host, SECOND, &script(DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(patient.recv_timeout(PATIENCE), Ok(connected()));
+        assert_eq!(deaf.recv_timeout(PATIENCE), Ok(connected()));
+
+        let began = Instant::now();
+        host.shut_down();
+
+        assert!(began.elapsed() < PATIENCE);
+        assert_eq!(
+            patient.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
+        assert_eq!(deaf.recv_timeout(PATIENCE), Ok(stopped(StopReason::Exited)));
+        assert!(has_ended(&child));
+    }
+
+    #[test]
+    fn an_adapter_that_does_not_introduce_itself_in_time_is_stopped_and_says_so() {
+        let host = StdioAdapterHost {
+            patience_for_a_manifest: Duration::from_millis(100),
+            ..host()
+        };
+
+        let events = start(&host, FIRST, &script(SILENT_ADAPTER, &[]));
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::ManifestOverdue))
+        );
+    }
+
+    #[test]
+    fn an_adapter_that_introduced_itself_in_time_is_left_running() {
+        let host = StdioAdapterHost {
+            grace: Duration::from_millis(50),
+            patience_for_a_manifest: Duration::from_secs(3),
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        let after_the_patience = events.recv_timeout(Duration::from_millis(3500));
+        host.shut_down();
+
+        assert_eq!(after_the_patience, Err(RecvTimeoutError::Timeout));
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(stopped(StopReason::Exited))
+        );
+    }
+
+    #[test]
     fn an_adapter_that_speaks_another_version_is_stopped_and_says_so() {
         let another_version = MANIFEST.replace(r#""protocolVersion":1"#, r#""protocolVersion":2"#);
 
@@ -442,6 +565,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         ] {
             assert!(is_confirmed(&events_after(line)));
         }
+    }
+
+    #[test]
+    fn a_line_that_is_not_utf8_is_skipped_and_the_next_one_is_read() {
+        let events = start(&host(), FIRST, &script(UNREADABLE_ADAPTER, &[COMPLETED]));
+
+        assert!(is_confirmed(&events));
     }
 
     #[cfg(unix)]
@@ -502,6 +632,29 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
         assert_eq!(launch("./absent"), Err(StopReason::CommandNotFound));
         assert_eq!(launch("./adapter"), Err(StopReason::LaunchFailed));
+    }
+
+    fn parent(child: &std::path::Path, exits_at_once: bool) -> AdapterCommand {
+        let child = child.to_string_lossy();
+        let exits_at_once = if exits_at_once { "yes" } else { "" };
+        script(PARENT_ADAPTER, &[MANIFEST, &child, exits_at_once])
+    }
+
+    fn has_ended(child: &std::path::Path) -> bool {
+        let began = Instant::now();
+        let Some(identifier) = std::fs::read_to_string(child)
+            .ok()
+            .and_then(|text| text.parse::<libc::pid_t>().ok())
+        else {
+            return false;
+        };
+        while began.elapsed() < PATIENCE {
+            if unsafe { libc::kill(identifier, 0) } != 0 {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        false
     }
 
     fn host() -> StdioAdapterHost {

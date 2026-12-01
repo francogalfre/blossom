@@ -2,6 +2,7 @@ import type {
   Host,
   PermissionOutcome,
   PermissionRequest,
+  PlanEntry,
   SessionStarted,
   SessionStatus,
   Stage,
@@ -18,6 +19,7 @@ export class RecordingHost implements Host {
   readonly calls: string[] = [];
   readonly titles: string[] = [];
   readonly journal: string[] = [];
+  readonly work: string[] = [];
   readonly raised: RaisedRequest[] = [];
 
   startSession(session: SessionStarted): void {
@@ -40,6 +42,21 @@ export class RecordingHost implements Host {
   updateStages(sessionIdentifier: string, stages: Stage[]): void {
     this.calls.push(`stages ${sessionIdentifier} ${stages.map((stage) => stage.status).join(" ")}`);
   }
+
+  reportSubagents(sessionIdentifier: string, running: number): void {
+    this.work.push(`${sessionIdentifier} runs ${running}`);
+  }
+
+  reportContext(sessionIdentifier: string, context: string[]): void {
+    this.work.push(`${sessionIdentifier} in ${context.join(" ")}`);
+  }
+
+  reportPlan(sessionIdentifier: string, entries: PlanEntry[]): void {
+    const steps = entries.map((entry) => `${entry.content}:${entry.status}`);
+    this.work.push(`${sessionIdentifier} plans ${steps.join(" ")}`);
+  }
+
+  reportOutput(): void {}
 
   closeSession(sessionIdentifier: string): void {
     this.calls.push(`closed ${sessionIdentifier}`);

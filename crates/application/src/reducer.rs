@@ -1,5 +1,5 @@
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::SessionIdentifier;
+use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
 use crate::adapter::changes;
 use crate::command::{Command, CommandSearch};
@@ -13,6 +13,8 @@ use crate::state::{
     Cue, Ear, IntroductionStep, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier,
     ToastKind,
 };
+
+const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let issued_toast_count = state.issued_toast_count;
@@ -139,6 +141,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             let session = state.known_session_mut(&session_identifier);
             let has_changed = session.is_some_and(|session| {
                 let has_changed = session.status != status;
+                if status == SessionStatus::Working && session.status.is_finished() {
+                    session.steps.clear();
+                    session.output = Output::default();
+                }
                 session.status = status;
                 session.reason = reason;
                 if has_changed {
@@ -189,6 +195,40 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .find(|session| session.identifier == session_identifier)
             {
                 session.stages = stages;
+            }
+        }
+        Event::SubagentsCounted {
+            session_identifier,
+            running,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.running_subagents = running;
+            }
+        }
+        Event::SessionContextChanged {
+            session_identifier,
+            context,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.context = context;
+            }
+        }
+        Event::SessionPlanned {
+            session_identifier,
+            entries,
+            at,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.steps = Step::planned(&session.steps, entries, at);
+            }
+        }
+        Event::SessionPrinted {
+            session_identifier,
+            text,
+            is_cut,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.output.print(&text, is_cut);
             }
         }
         Event::SessionClosed(session_identifier) => {
@@ -242,9 +282,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
+            has_unsaved_plugins,
         } => {
             state.has_unsaved_preferences = has_unsaved_preferences;
             state.has_unsaved_adapters = has_unsaved_adapters;
+            state.has_unsaved_plugins = has_unsaved_plugins;
         }
         Event::IntentReceived(Intent::SwitchAdapter {
             adapter_identifier,
@@ -372,7 +414,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 && let Some(position) = position
             {
                 let dismissed = state.sessions.remove(position);
-                state.dismissed_sessions.push(dismissed);
+                remember_dismissed(&mut state, [dismissed]);
             }
         }
         Event::IntentReceived(Intent::OpenSelectedSession) => {
@@ -497,7 +539,16 @@ fn dismiss_finished_sessions(state: &mut NotchState) {
         .into_iter()
         .partition(|session| state.can_be_dismissed(session));
     state.sessions = kept;
+    remember_dismissed(state, dismissed);
+}
+
+fn remember_dismissed(state: &mut NotchState, dismissed: impl IntoIterator<Item = Session>) {
     state.dismissed_sessions.extend(dismissed);
+    let forgotten_count = state
+        .dismissed_sessions
+        .len()
+        .saturating_sub(REMEMBERED_DISMISSED_SESSIONS);
+    state.dismissed_sessions.drain(..forgotten_count);
 }
 
 fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
@@ -706,7 +757,7 @@ mod tests {
         PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
         Request, RequestIdentifier, RequestKind,
     };
-    use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
@@ -967,7 +1018,7 @@ mod tests {
         ]);
         assert!(!working.has_unsaved_configuration());
 
-        let behind = reduce(working.clone(), save_ended(true, false));
+        let behind = reduce(working.clone(), save_ended(true, false, false));
 
         assert_eq!(
             behind,
@@ -977,8 +1028,9 @@ mod tests {
             }
         );
         assert!(behind.has_unsaved_configuration());
-        assert!(reduce(behind.clone(), save_ended(false, true)).has_unsaved_configuration());
-        assert_eq!(reduce(behind, save_ended(false, false)), working);
+        assert!(reduce(behind.clone(), save_ended(false, true, false)).has_unsaved_configuration());
+        assert!(reduce(behind.clone(), save_ended(false, false, true)).has_unsaved_configuration());
+        assert_eq!(reduce(behind, save_ended(false, false, false)), working);
     }
 
     #[test]
@@ -1388,10 +1440,15 @@ mod tests {
         }
     }
 
-    fn save_ended(has_unsaved_preferences: bool, has_unsaved_adapters: bool) -> Event {
+    fn save_ended(
+        has_unsaved_preferences: bool,
+        has_unsaved_adapters: bool,
+        has_unsaved_plugins: bool,
+    ) -> Event {
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
+            has_unsaved_plugins,
         }
     }
 
@@ -1459,6 +1516,10 @@ mod tests {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
         }
     }
 

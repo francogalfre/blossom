@@ -1,6 +1,8 @@
 use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::{Activity, Session, SessionIdentifier, SessionStatus, Stage};
+use blossom_domain::session::{
+    Activity, PlanEntry, Session, SessionIdentifier, SessionStatus, Stage,
+};
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::adapter::{AdapterIdentifier, StopReason};
@@ -34,6 +36,24 @@ pub enum Event {
         session_identifier: SessionIdentifier,
         stages: Vec<Stage>,
     },
+    SubagentsCounted {
+        session_identifier: SessionIdentifier,
+        running: u32,
+    },
+    SessionContextChanged {
+        session_identifier: SessionIdentifier,
+        context: Vec<String>,
+    },
+    SessionPlanned {
+        session_identifier: SessionIdentifier,
+        entries: Vec<PlanEntry>,
+        at: EpochMilliseconds,
+    },
+    SessionPrinted {
+        session_identifier: SessionIdentifier,
+        text: String,
+        is_cut: bool,
+    },
     SessionClosed(SessionIdentifier),
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),
@@ -53,6 +73,7 @@ pub enum Event {
     ConfigurationSaveEnded {
         has_unsaved_preferences: bool,
         has_unsaved_adapters: bool,
+        has_unsaved_plugins: bool,
     },
     PluginReported(PluginReport),
     IntentReceived(Intent),

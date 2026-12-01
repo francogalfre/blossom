@@ -7,6 +7,8 @@ export type {
   PermissionRequest,
 } from "./protocol/permission.ts";
 export type {
+  PlanEntry,
+  PlanEntryStatus,
   SessionProgress,
   SessionStarted,
   SessionStatus,

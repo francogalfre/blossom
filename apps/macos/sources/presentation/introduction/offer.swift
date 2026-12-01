@@ -7,7 +7,7 @@ struct IntroductionOfferView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.panelBlock) {
       VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-        Text("Open Blossom at login?")
+        Text(verbatim: IntroductionView.heading(of: .login))
           .font(ThemeTypography.title)
           .foregroundStyle(ThemeColors.text)
           .accessibilityAddTraits(.isHeader)
