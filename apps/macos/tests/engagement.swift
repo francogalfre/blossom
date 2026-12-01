@@ -358,7 +358,7 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
-  @Test func aPanelThatOpensByItselfUnderAnEngagedPointerNeitherArmsNorTakesTheMouse() {
+  @Test func aPanelThatOpensByItselfUnderAnEngagedPointerKeepsTheMouseAndArmsNothing() {
     var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
     engagement.regionChanged(
       to: region,
@@ -379,11 +379,10 @@ struct PointerEngagementTests {
       at: start
     )
 
-    #expect(!engagement.hasPointerMovedInside)
+    #expect(engagement.hasPointerMovedInside)
     #expect(!engagement.isEngaged)
     #expect(engagement.pendingArmingInstant == nil)
 
-    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
     engagement.pointerMoved(to: alsoInside, at: afterTheDwell)
 
     #expect(engagement.hasPointerMovedInside)
@@ -420,13 +419,50 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
-  @Test func aPanelThatReplacesAnotherKeepsThePointerThatArmedIt() {
+  @Test func aPanelThatOpensByItselfInPlaceOfOneThePointerOpenedDisarms() {
     var engagement = armedEngagement()
 
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
       hasOpenedWithoutAClick: true,
+      showing: "second",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.isArmed)
+    #expect(engagement.hasPointerMovedInside)
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "third",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+    engagement.pointerPressed(on: inside, at: afterTheDwell)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "fourth",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(engagement.isArmed)
+  }
+
+  @Test func aPanelThatReplacesAnotherKeepsThePointerThatArmedIt() {
+    var engagement = armedEngagement()
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
       showing: "second",
       pointerAt: inside,
       at: afterTheDwell

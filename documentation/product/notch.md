@@ -22,7 +22,8 @@ Every mode is specified below. Build what is written; where something is missing
 | idle | live | Exactly one session is working. With several, the ear keeps the stack. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
 | toast | idle or live | After four seconds. |
-| any | request | A request arrives. At once and by itself: no toast comes first. Under peek or detail it waits until that one closes. |
+| any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail or the context menu it waits until that one closes. |
+| idle, live or peek | context menu | The user right-clicks the ear. |
 | idle or live | peek | The pointer rests on the ear. |
 | peek | detail | The user opens a session row. |
 | detail | peek | The user goes back, or the session of the detail leaves. |
@@ -62,7 +63,7 @@ Built. Its look is in [../design/notch.md](../design/notch.md), and when it appe
 - **Time and progress.** The time counts from the moment the status became working. A reported progress replaces it, as two numbers and a ring, until the next activity or status. *Built choice:* an activity is forgotten when the status changes or the adapter withdraws it with a blank one, and a progress that cannot be, a total of zero or more done than the total, is not shown.
 - **A session nobody prompted.** *Built choice:* the Claude Code adapter announces a session with its first event that is not its opening, so a `claude` that was just opened and waits for its first prompt is not in the notch, and is never promoted. This answers the open question about a session before its first prompt.
 - **The badge.** *Built choice:* live keeps the badge of the ear after the time, so a session that failed or is done next to the working one is not hidden.
-- **Width.** Both sides are as wide as the wider one needs, and no wider than a third of the space beside the notch. *Built choice:* nor wider than the window Blossom draws in allows, 245 points a side beside a notch of 190.
+- **Width.** Both sides are as wide as the wider one needs, and no wider than a third of the space beside the notch. *Built choice:* nor wider than the window Blossom draws in allows, 265 points a side beside a notch of 190.
 - **The pointer.** Resting on live opens peek, as on the ear. *Built choice:* the whole shape counts, the notch included, because the tile sits on its other side. Peek is narrower than a wide live, and the pointer that opened it from the far end of live still counts as inside it.
 - **Peek.** A working row shows the progress of its session in place of its time when there is one, and the arc of its status icon shows how far it is.
 - **Not built.** The Claude Code adapter reports no activity yet, so its live shows the folder of the session and the time.
@@ -83,7 +84,7 @@ Built. The app holds a toast for the four seconds and reports it; the core takes
 - **Needs you.** The agent stopped to ask: a permission, a question, or anything it cannot continue without.
 - **Failed.** The agent stopped on an error.
 
-A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built so far: from the detail panel, one session at a time. Until its adapter reports it working again, the status and the requests of a dismissed session are ignored. A dismissed session comes back if it starts working again.
+A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built: from the detail panel, one session at a time, and from the context menu, all at once. Until its adapter reports it working again, the status and the requests of a dismissed session are ignored. A dismissed session comes back if it starts working again.
 
 A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.
 
@@ -158,14 +159,16 @@ Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until so
 
 Built. Its look is in [../design/notch.md](../design/notch.md).
 
-- **Opening.** A right click on the ear, or on live, opens it. It is one more form of panel for the core, which decides when it may open: while the mode is idle or live, or from peek. *Built choice:* not over a toast, a request or detail.
+- **Opening.** A right click, or a click with `⌃` held, on the ear, on live or on peek opens it. Peek opens 150 ms after the pointer stops on the ear, so the right click usually lands on peek, and the menu takes its place. It is one more form of panel for the core, which decides when it may open: while the mode is idle or live, or from peek. *Built choice:* not over a toast, a request panel or detail. *Built choice:* with a request that was put off the right click opens the menu and not that request, so settings and quit stay within reach while an agent asks; closing the menu leaves the request put off.
 - **Closing.** Choosing an item closes it, and so do `esc` and the pointer once it is away. *Built choice:* a request that arrives while it is open waits, as under peek, and its panel opens when the menu closes.
 - **Settings.** Opens the settings window, as `⌘,` does.
 - **Dismiss finished sessions.** Sends the intent that removes every session that is done or failed, and shows how many there are. With none it is drawn at half strength and does nothing. They come back when they work again, as Sessions says.
 - **Hide until something needs you.** Changes the preference, the same one as the switch in settings. *Built choice:* a check at its trailing edge while it is on.
 - **Quit Blossom.** Quits. *Built choice:* by a click or with `↩` on the selected item only. The design draws `⌘Q` next to it, and the owner decided that `⌘Q` does not quit while the notch has the keyboard, so the key is neither drawn nor answered here.
-- **Keys.** The right click is an explicit interaction, so the keys arm after the dwell: `↓` and `↑` move a selection through the items that can be chosen and stop at the ends, `↩` chooses, `esc` closes.
-- **Width.** *Built choice:* 240, the least that shows "Hide until something needs you" whole with its check; the design says at least 220.
+- **Keys.** The right click is a click, so the keys of the menu answer at once when it lands on peek, and after the dwell when it lands on the bare ear. `↓` and `↑` move a selection through the items that can be chosen and stop at the ends, `↩` chooses, `esc` closes. *Built choice:* nothing is selected until an arrow is pressed, and the first arrow, whichever it is, selects the first item: return never quits unless the selection was moved down to "Quit Blossom". *Built choice:* the selected item takes the raised fill and the accent border, like the selected row of peek; the item under the pointer takes the fill alone. *Built choice:* which item is selected is state of the view, unlike the selection of peek: the items are fixed and two of them act on the app, not on the notch.
+- **Width.** *Built choice:* 240, the least that shows "Hide until something needs you" whole with its check; the design says at least 220. Beside a notch so wide that 240 would not fit in the window Blossom draws in, it is as wide as fits.
+- **Hiding from the menu.** Once "Hide until something needs you" is on, the ear is gone and with it the menu, until a session needs you or fails; before that, only `⌘,` in the settings window turns it off. The owner may want a way back.
+- **A request under the menu.** One that arrives while the menu is open waits, and its panel opens by itself when the menu closes, without the keys the menu had: the pointer has to click, or leave and come back.
 
 The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
 

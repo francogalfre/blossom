@@ -119,7 +119,10 @@ public final class NotchPanel: NSPanel {
     let local = NSEvent.addLocalMonitorForEvents(
       matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown])
     ) { [weak self] event in
-      if event.type == .rightMouseDown {
+      let isSecondary =
+        event.type == .rightMouseDown
+        || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+      if isSecondary {
         self?.secondaryPressed()
       } else if event.type == .leftMouseDown {
         self?.pointerPressed()
@@ -163,20 +166,26 @@ public final class NotchPanel: NSPanel {
 
   private func pointerPressed() {
     let wasEngaged = engagement.isEngaged
-    follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+    follow(isPress: true) { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
       onPointerChange(.engaged)
     }
   }
 
   private func secondaryPressed() {
-    pointerPressed()
+    follow(isPress: true, reportsEngagement: false) {
+      $0.pointerPressed(on: NSEvent.mouseLocation, at: $1)
+    }
     if engagement.isPointerInside {
       onPointerChange(.secondaryPressed)
     }
   }
 
-  private func follow(_ change: (inout PointerEngagement, TimeInterval) -> Void) {
+  private func follow(
+    isPress: Bool = false,
+    reportsEngagement: Bool = true,
+    _ change: (inout PointerEngagement, TimeInterval) -> Void
+  ) {
     let wasEngaged = engagement.isEngaged
     let wasArmed = engagement.isArmed
     let instant = ProcessInfo.processInfo.systemUptime
@@ -193,9 +202,10 @@ public final class NotchPanel: NSPanel {
     rest.follow(
       isEngaged: engagement.isEngaged,
       isInside: engagement.isPointerInside,
+      isPressed: isPress,
       at: instant
     )
-    if engagement.isEngaged, !wasEngaged {
+    if reportsEngagement, engagement.isEngaged, !wasEngaged {
       onPointerChange(.engaged)
     }
     if rest.isResting != wasResting {

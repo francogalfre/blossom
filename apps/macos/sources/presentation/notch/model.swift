@@ -74,6 +74,10 @@ public final class NotchModel {
     return menu
   }
 
+  var menuWidth: CGFloat {
+    min(ThemeSizes.menuWidth, (ThemeSizes.canvas.width - notchSize.width) / 2)
+  }
+
   var shownDetail: SessionDetail? {
     guard case .panel(.detail(let detail)) = mode else { return nil }
     return detail

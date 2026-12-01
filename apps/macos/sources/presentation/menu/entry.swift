@@ -1,8 +1,9 @@
+import Bridge
 import SwiftUI
 
 struct MenuEntryView<Trailing: View>: View {
   let label: LocalizedStringKey
-  let isSelected: Bool
+  let accent: Accent?
   let choose: () -> Void
   @ViewBuilder let trailing: Trailing
   @State private var isUnderThePointer = false
@@ -22,13 +23,18 @@ struct MenuEntryView<Trailing: View>: View {
       .padding(.horizontal, ThemeSpacing.listRowEdge)
       .frame(height: ThemeSizes.control)
       .background(
-        isUnderThePointer || isSelected ? ThemeColors.raised : ThemeColors.notch,
+        isUnderThePointer || accent != nil ? ThemeColors.raised : ThemeColors.notch,
         in: shape
       )
+      .overlay {
+        if let accent {
+          shape.strokeBorder(ThemeAccents.color(of: accent), lineWidth: ThemeSizes.focusRing)
+        }
+      }
       .contentShape(shape)
     }
     .buttonStyle(.plain)
     .onHover { isUnderThePointer = $0 }
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .accessibilityAddTraits(accent == nil ? [] : .isSelected)
   }
 }

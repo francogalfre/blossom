@@ -52,7 +52,7 @@ public struct ShellView: View {
           .transition(ThemeMotion.toastContent(reduceMotion: reduceMotion))
       }
     }
-    .frame(width: form == .menu ? model.notchSize.width + ThemeSizes.menuWidth : form.width)
+    .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : form.width)
     .background(
       SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeFill)
     )
@@ -62,7 +62,7 @@ public struct ShellView: View {
       geometry.frame(in: .global)
     } action: { frame in
       shapeFrame = frame
-      panelFrame = model.form == .panel ? panelFrame.union(frame) : frame
+      panelFrame = isOpen ? panelFrame.union(frame) : frame
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
@@ -92,18 +92,22 @@ public struct ShellView: View {
   }
 
   private var menuNotch: CGSize? {
-    model.form == .menu ? model.notchSize : nil
+    model.form == .menu || model.form == .ear ? model.notchSize : nil
+  }
+
+  private var isOpen: Bool {
+    model.form == .panel || model.form == .menu
   }
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
-    let takesKeys = model.form == .panel || model.form == .menu
     let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
-      frame: model.form == .ear || model.form == .menu ? earFrame : shapeFrame.union(panelFrame),
-      canTakeKeys: takesKeys,
-      hasOpenedWithoutAClick: request?.hasOpenedByItself ?? (model.shownPeek != nil),
+      frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
+      canTakeKeys: isOpen,
+      hasOpenedWithoutAClick: request?.hasOpenedByItself
+        ?? model.shownPeek?.hasOpenedByItself ?? false,
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
     )
   }

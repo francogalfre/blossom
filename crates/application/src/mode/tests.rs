@@ -944,6 +944,69 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
 }
 
 #[test]
+fn the_menu_opens_over_a_request_that_was_put_off_and_leaves_it_put_off() {
+    let put_off = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        intent(Intent::OpenMenu),
+    ]);
+    assert!(matches!(Mode::from(&put_off), Mode::Panel(Panel::Menu(_))));
+
+    let closed = after(put_off, [intent(Intent::CloseMenu)]);
+    assert_eq!(Mode::from(&closed), Mode::Idle);
+    assert_eq!(closed.requests.len(), 1);
+}
+
+#[test]
+fn the_menu_does_not_open_over_a_request_or_a_detail() {
+    let answering = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert_eq!(
+        after(answering.clone(), [intent(Intent::OpenMenu)]),
+        answering
+    );
+
+    let detailed = apply([
+        started("first", "aurora"),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+    ]);
+    assert_eq!(
+        after(detailed.clone(), [intent(Intent::OpenMenu)]),
+        detailed
+    );
+}
+
+#[test]
+fn only_a_panel_nobody_asked_for_says_it_opened_by_itself() {
+    let rested = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
+    let Mode::Panel(Panel::Peek(by_rest)) = Mode::from(&rested) else {
+        panic!("peek is not open");
+    };
+    assert!(by_rest.has_opened_by_itself);
+
+    let back = after(
+        rested.clone(),
+        [
+            intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+            intent(Intent::ShowSessions),
+        ],
+    );
+    let Mode::Panel(Panel::Peek(by_back)) = Mode::from(&back) else {
+        panic!("peek is not open");
+    };
+    assert!(!by_back.has_opened_by_itself);
+
+    let menu = after(rested, [intent(Intent::OpenMenu)]);
+    assert!(!menu.has_panel_opened_by_itself);
+}
+
+#[test]
 fn the_menu_keeps_a_request_waiting_and_closes_when_the_notch_hides() {
     let asked = apply([
         started("first", "aurora"),

@@ -8,12 +8,15 @@ struct MenuView: View {
 
   var body: some View {
     VStack(spacing: ThemeSpacing.listRow) {
-      MenuEntryView(label: "Settings", isSelected: selection == .settings) {
+      MenuEntryView(label: "Settings", accent: selection == .settings ? model.accent : nil) {
         choose(.settings)
       } trailing: {
         KeycapView(key: "⌘,", isOnPrimary: false)
       }
-      MenuEntryView(label: "Dismiss finished sessions", isSelected: selection == .dismissal) {
+      MenuEntryView(
+        label: "Dismiss finished sessions",
+        accent: selection == .dismissal ? model.accent : nil
+      ) {
         choose(.dismissal)
       } trailing: {
         Text("\(Int(menu.finishedCount))")
@@ -22,7 +25,10 @@ struct MenuView: View {
       }
       .disabled(menu.finishedCount == 0)
       .opacity(menu.finishedCount == 0 ? ThemeOpacity.disabled : ThemeOpacity.shown)
-      MenuEntryView(label: "Hide until something needs you", isSelected: selection == .hiding) {
+      MenuEntryView(
+        label: "Hide until something needs you",
+        accent: selection == .hiding ? model.accent : nil
+      ) {
         choose(.hiding)
       } trailing: {
         if menu.hidesUntilNeeded {
@@ -34,7 +40,7 @@ struct MenuView: View {
       }
       HairlineView()
         .padding(.vertical, ThemeSpacing.listRow)
-      MenuEntryView(label: "Quit Blossom", isSelected: selection == .quitting) {
+      MenuEntryView(label: "Quit Blossom", accent: selection == .quitting ? model.accent : nil) {
         choose(.quitting)
       } trailing: {
         EmptyView()
@@ -78,12 +84,12 @@ struct MenuView: View {
   }
 
   private func select(by step: Int) {
-    let position = selection.flatMap(choices.firstIndex)
-    let next = position.map { $0 + step } ?? (step > 0 ? choices.startIndex : choices.endIndex - 1)
+    let next = selection.flatMap(choices.firstIndex).map { $0 + step } ?? choices.startIndex
     selection = choices[min(max(next, choices.startIndex), choices.endIndex - 1)]
   }
 
   private func choose(_ choice: MenuChoice) {
+    guard choices.contains(choice) else { return }
     switch choice {
     case .settings: model.openSettings()
     case .dismissal: model.dismissFinishedSessions()

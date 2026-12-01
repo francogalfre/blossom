@@ -139,12 +139,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::RequestRaised(request) => {
             if state.session(&request.session_identifier).is_some() {
-                let opens_the_panel =
-                    state.panel.is_none() && PendingRequest::project(&state, &request).is_some();
-                if opens_the_panel {
+                let can_be_shown = PendingRequest::project(&state, &request).is_some();
+                if can_be_shown && state.panel.is_none() {
                     state.shown_request = Some(request.identifier.clone());
                     state.panel = Some(PanelForm::Request);
                     state.has_panel_opened_by_itself = true;
+                } else if can_be_shown && state.panel != Some(PanelForm::Request) {
+                    state.is_request_waiting = true;
                 }
                 state.requests.push(request);
             }
@@ -188,6 +189,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 && !Ear::from(&state).tiles.is_empty();
             if is_on_the_ear && state.shown_request.is_none() {
                 state.panel = Some(PanelForm::Peek);
+                state.has_panel_opened_by_itself = true;
             }
         }
         Event::IntentReceived(Intent::MovePointerAway) => {
@@ -195,8 +197,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 state.panel,
                 Some(PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Menu)
             ) {
-                state.panel = state.shown_request.is_some().then_some(PanelForm::Request);
-                state.has_panel_opened_by_itself = true;
+                close_to_the_waiting_request(&mut state);
             }
         }
         Event::IntentReceived(Intent::ShowNextRequest) => {
@@ -219,18 +220,19 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 || state.panel == Some(PanelForm::Peek);
             if is_on_the_ear && !Ear::from(&state).tiles.is_empty() {
                 state.panel = Some(PanelForm::Menu);
+                state.has_panel_opened_by_itself = false;
             }
         }
         Event::IntentReceived(Intent::CloseMenu) => {
             if state.panel == Some(PanelForm::Menu) {
-                state.panel = state.shown_request.is_some().then_some(PanelForm::Request);
-                state.has_panel_opened_by_itself = true;
+                close_to_the_waiting_request(&mut state);
             }
         }
         Event::IntentReceived(Intent::ShowSessions) => {
             if let Some(PanelForm::Detail(session_identifier)) = state.panel.clone() {
                 state.selected_session = Some(session_identifier);
                 state.panel = Some(PanelForm::Peek);
+                state.has_panel_opened_by_itself = false;
             }
         }
         Event::IntentReceived(Intent::DismissSession(session_identifier)) => {
@@ -283,6 +285,11 @@ fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {
     }
 }
 
+fn close_to_the_waiting_request(state: &mut NotchState) {
+    state.panel = state.is_request_waiting.then_some(PanelForm::Request);
+    state.has_panel_opened_by_itself = true;
+}
+
 fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
     if state.panel != Some(PanelForm::Peek) || state.session(&session_identifier).is_none() {
         return;
@@ -294,10 +301,10 @@ fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
         Some(request) => {
             state.shown_request = Some(request.identifier);
             state.panel = Some(PanelForm::Request);
-            state.has_panel_opened_by_itself = false;
         }
         None => state.panel = Some(PanelForm::Detail(session_identifier)),
     }
+    state.has_panel_opened_by_itself = false;
 }
 
 fn select_session(state: &mut NotchState, step: isize) {
@@ -358,8 +365,10 @@ fn settle(mut state: NotchState) -> NotchState {
         PanelForm::Menu => has_an_ear.then_some(form),
         PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
     });
-    state.has_panel_opened_by_itself =
-        state.has_panel_opened_by_itself && state.panel == Some(PanelForm::Request);
+    state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
+    state.is_request_waiting = state.is_request_waiting
+        && state.shown_request.is_some()
+        && state.panel != Some(PanelForm::Request);
     let is_selection_listed = state.panel == Some(PanelForm::Peek)
         && state
             .selected_session

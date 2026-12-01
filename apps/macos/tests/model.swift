@@ -37,7 +37,8 @@ struct NotchModelTests {
           NotchModelTests.row("second", isSelected: true),
         ]
       )
-    ]
+    ],
+    hasOpenedByItself: true
   )
 
   @Test func theRequestOfTheModeIsTheOneShown() {
