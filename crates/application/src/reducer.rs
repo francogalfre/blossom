@@ -220,7 +220,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state.preferences.apply(change);
         }
         Event::IntentReceived(Intent::EngagePointer) => {
-            if state.panel.is_none() && state.shown_request.is_some() {
+            if state.panel.is_none() && state.shown_request.is_some() && !is_introducing(&state) {
                 state.panel = Some(PanelForm::Request);
             }
         }

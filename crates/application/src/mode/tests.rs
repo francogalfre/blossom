@@ -1240,6 +1240,44 @@ fn a_request_is_shown_over_the_introduction_which_waits_at_its_step() {
 }
 
 #[test]
+fn a_request_put_off_over_the_introduction_waits_on_the_ear_until_it_ends() {
+    let put_off = after(
+        introducing(),
+        [
+            intent(Intent::ContinueIntroduction),
+            started("first", "aurora"),
+            Event::RequestRaised(request("tests", "first")),
+            intent(Intent::PutOffRequest),
+        ],
+    );
+    assert_eq!(
+        Mode::from(&put_off),
+        introduction(IntroductionStep::Agents, 2)
+    );
+
+    let engaged = reduce(put_off, intent(Intent::EngagePointer));
+    assert_eq!(
+        Mode::from(&engaged),
+        introduction(IntroductionStep::Agents, 2)
+    );
+
+    let continued = reduce(engaged, intent(Intent::ContinueIntroduction));
+    assert_eq!(continued.introduction, Some(IntroductionStep::Login));
+
+    let reopened = after(
+        continued,
+        [
+            intent(Intent::CloseIntroduction),
+            intent(Intent::EngagePointer),
+        ],
+    );
+    assert!(matches!(
+        Mode::from(&reopened),
+        Mode::Panel(Panel::Request(shown)) if !shown.has_opened_by_itself
+    ));
+}
+
+#[test]
 fn the_introduction_waits_while_the_notch_hides_and_opens_no_peek_or_menu() {
     let hidden = reduce(introducing(), hiding_until_needed());
     assert_eq!(Mode::from(&hidden), Mode::Hidden);
