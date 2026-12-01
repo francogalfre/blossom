@@ -219,6 +219,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **The plugins after them.** Each has "Trying it by hand" in its README under `plugins/`, and builds and installs like the four above.
 
 - **Manifest.** `ln -s <a project> ~/.config/blossom/manifest`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: the kind as the label, and the name and version of the project.
+- **Releases.** Open peek: "Needs the network". Turn on its network and pick Refresh: three rows with a version and a date that match the releases pages on GitHub; the chip names the newest.
 
 Remove the links under `~/.config/blossom` afterwards.
 

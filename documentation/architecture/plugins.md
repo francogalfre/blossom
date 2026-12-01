@@ -12,7 +12,7 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | JSON Schema | `crates/protocol/generated/plugin.json` | written by `bun run generate` |
 | SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them |
 | Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
-| Plugins | `plugins/status`, `plugins/branch`, `plugins/todos`, `plugins/usage`, `plugins/manifest` | the real plugins, each with its README and tests through the host: the state of public status pages, the branch of a repository the user chose, the marks left in a folder, the tokens Claude Code used on its latest day, the kind, name and version of a project the user chose |
+| Plugins | `plugins/status`, `plugins/branch`, `plugins/todos`, `plugins/usage`, `plugins/manifest`, `plugins/releases` | the real plugins, each with its README and tests through the host: the state of public status pages, the branch of a repository the user chose, the marks left in a folder, the tokens Claude Code used on its latest day, the kind, name and version of a project the user chose, the latest releases of the command line tools of the agents |
 | Fixture | `crates/infrastructure/fixtures/probe` | a plugin that tries everything a permission should stop; only tests load it |
 | Harness | `sdks/harness` | loads a plugin through the real host, with a home folder of the test and recorded answers for the network, for the tests of a plugin |
 | Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, when the host is told to ask a plugin |

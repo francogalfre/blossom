@@ -108,6 +108,15 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/releases": {
+      "name": "@blossom/releases",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/status": {
       "name": "@blossom/status",
       "dependencies": {
@@ -202,6 +211,8 @@
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
+
+    "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
 
     "@blossom/scripts": ["@blossom/scripts@workspace:scripts"],
 

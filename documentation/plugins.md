@@ -279,3 +279,4 @@ A module that cannot be added stays under the list with why, one of the failures
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one linked folder | Its `TODO` and `FIXME` marks |
 | [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of its latest day, by project |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
+| [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of Claude Code, Codex and Gemini CLI |
