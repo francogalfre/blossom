@@ -1,0 +1,105 @@
+use blossom_plugin::{EntryKind, Refusal, files};
+
+use crate::mark::{Mark, is_marked};
+
+const IGNORED_FOLDERS: [&str; 11] = [
+    "node_modules",
+    "target",
+    "build",
+    "dist",
+    "out",
+    "vendor",
+    "Pods",
+    "DerivedData",
+    "coverage",
+    "venv",
+    "__pycache__",
+];
+const MAXIMUM_FOLDERS: usize = 1000;
+const MAXIMUM_FILES: usize = 2000;
+const MAXIMUM_BYTES: u64 = 8 * 1024 * 1024;
+const MAXIMUM_FILE_SIZE: u64 = 256 * 1024;
+const MAXIMUM_DEPTH: usize = 12;
+const KEPT_MARKS: usize = 20;
+
+#[derive(Default)]
+pub(crate) struct Scan {
+    pub(crate) marks: Vec<Mark>,
+    pub(crate) count: usize,
+    pub(crate) files_read: usize,
+    pub(crate) is_partial: bool,
+    folders_listed: usize,
+    bytes_read: u64,
+}
+
+impl Scan {
+    pub(crate) fn of(root: &str) -> Result<Self, Refusal> {
+        let mut scan = Self::default();
+        let mut waiting = vec![(String::new(), 0)];
+        let mut is_root = true;
+        while let Some((folder, depth)) = waiting.pop() {
+            if scan.folders_listed == MAXIMUM_FOLDERS {
+                scan.is_partial = true;
+                break;
+            }
+            scan.folders_listed += 1;
+            let entries = match files::entries(&joined(root, &folder)) {
+                Ok(entries) => entries,
+                Err(refusal) if is_root => return Err(refusal),
+                Err(_) => {
+                    scan.is_partial = true;
+                    continue;
+                }
+            };
+            is_root = false;
+            let mut folders = Vec::new();
+            for entry in entries {
+                let path = joined(&folder, &entry.name);
+                match entry.kind {
+                    EntryKind::Folder if is_ignored(&entry.name) => {}
+                    EntryKind::Folder if depth == MAXIMUM_DEPTH => scan.is_partial = true,
+                    EntryKind::Folder => folders.push((path, depth + 1)),
+                    EntryKind::File => scan.read(root, &path, entry.size),
+                    EntryKind::Other => {}
+                }
+            }
+            waiting.extend(folders.into_iter().rev());
+        }
+        Ok(scan)
+    }
+
+    fn read(&mut self, root: &str, path: &str, size: u64) {
+        let is_past_a_limit = size > MAXIMUM_FILE_SIZE
+            || self.files_read == MAXIMUM_FILES
+            || self.bytes_read + size > MAXIMUM_BYTES;
+        if is_past_a_limit {
+            self.is_partial = true;
+            return;
+        }
+        self.files_read += 1;
+        let Ok(text) = files::read_text(&joined(root, path)) else {
+            return;
+        };
+        self.bytes_read += text.len() as u64;
+        for (index, line) in text.lines().enumerate() {
+            if is_marked(line) {
+                self.count += 1;
+                if self.marks.len() < KEPT_MARKS {
+                    self.marks.push(Mark::found(path, index, line));
+                }
+            }
+        }
+    }
+}
+
+fn is_ignored(name: &str) -> bool {
+    name.starts_with('.') || IGNORED_FOLDERS.contains(&name)
+}
+
+fn joined(first: &str, second: &str) -> String {
+    match (first.is_empty(), second.is_empty()) {
+        (true, _) => second.to_owned(),
+        (_, true) => first.to_owned(),
+        _ => format!("{first}/{second}"),
+    }
+}
