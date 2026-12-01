@@ -4,6 +4,7 @@ import SwiftUI
 struct RequestAnswerButton: View {
   let option: PermissionOption
   let hasKey: Bool
+  let canBeClicked: Bool
   let answer: () -> Void
 
   var body: some View {
@@ -33,6 +34,8 @@ struct RequestAnswerButton: View {
     }
     .buttonStyle(.plain)
     .keyboardShortcut(hasKey ? shortcut : nil)
+    .disabled(!canBeClicked)
+    .opacity(canBeClicked ? ThemeOpacity.shown : ThemeOpacity.disabled)
   }
 
   private var isPrimary: Bool {

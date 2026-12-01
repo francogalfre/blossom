@@ -8,14 +8,16 @@ pub struct PermissionOption {
     pub identifier: String,
     pub name: String,
     pub kind: PermissionOptionKind,
+    pub can_be_chosen: bool,
 }
 
-impl From<request::PermissionOption> for PermissionOption {
-    fn from(option: request::PermissionOption) -> Self {
+impl PermissionOption {
+    pub fn of(option: &request::PermissionOption, can_be_chosen: bool) -> Self {
         Self {
-            identifier: option.identifier.0,
-            name: option.name,
+            identifier: option.identifier.0.clone(),
+            name: option.name.clone(),
             kind: option.kind.into(),
+            can_be_chosen,
         }
     }
 }

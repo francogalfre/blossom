@@ -169,6 +169,8 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Hairline and every border, thickness | 1 | The design gives borders a color, not a thickness. The tile border in a stack is the exception |
 | Code of a request, ligatures | off | No two characters the agent sent are merged into one, as [../product/notch.md](../product/notch.md) says |
 | Code block of a request, tallest | 160 | Past it the description scrolls inside its block, as [../product/notch.md](../product/notch.md) says |
+| Code of a request, fill under a character shown by its code | white at 16% | Brighter than the raised fill of the block, so the code reads as Blossom's and not as text the agent typed |
+| Code block of a request, how far from its end counts as read | 1 | A block scrolled to its end stops within a point of it |
 | First strip caption, waiting strip text | caption | The design gives their color, not their size |
 | Keycap, side padding | 5 | The design gives 5 to 6 |
 | Request header, tile to title | 8 | |

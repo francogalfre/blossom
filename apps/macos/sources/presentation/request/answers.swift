@@ -3,7 +3,9 @@ import SwiftUI
 
 struct RequestAnswersView: View {
   let options: [PermissionOption]
+  let hasBeenRead: Bool
   let answer: (PermissionOption) -> Void
+  @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
   var body: some View {
     RequestAnswersLayout(arrangements: arrangements) {
@@ -11,7 +13,8 @@ struct RequestAnswersView: View {
         let option = options[index]
         RequestAnswerButton(
           option: option,
-          hasKey: options.firstIndex { $0.kind == option.kind } == index
+          hasKey: hasKey(at: index),
+          canBeClicked: canBeClicked(at: index)
         ) {
           answer(option)
         }
@@ -29,6 +32,20 @@ struct RequestAnswersView: View {
     guard rowsByAnswer.count > 1 else { return [oneRow] }
     guard options.count <= ThemeSizes.requestAnswerRowLimit else { return [rowsByAnswer] }
     return [oneRow, rowsByAnswer]
+  }
+
+  func hasKey(at index: Int) -> Bool {
+    let option = options[index]
+    let isFirstOfItsKind = options.firstIndex { $0.kind == option.kind } == index
+    return isFirstOfItsKind && canBeAnsweredWithoutReading(options[index])
+  }
+
+  func canBeClicked(at index: Int) -> Bool {
+    canBeAnsweredWithoutReading(options[index]) || (isVoiceOverOn && options[index].canBeChosen)
+  }
+
+  private func canBeAnsweredWithoutReading(_ option: PermissionOption) -> Bool {
+    option.canBeChosen && (!allows(option.kind) || hasBeenRead)
   }
 
   private func allows(_ kind: PermissionOptionKind) -> Bool {

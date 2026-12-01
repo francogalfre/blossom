@@ -88,6 +88,14 @@ With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion`
 2. Quit. Write `adapters/mock/twice.json` with the two adapters `{ "command": "bun", "arguments": ["run", "source/main.ts"] }` and `{ "command": "bun", "arguments": ["source/main.ts"] }`, and start the app with `BLOSSOM_CONFIGURATION=adapters/mock/twice.json`. Both mocks announce the same agents: every request carries the "Look-alike" chip and says "adapter 1" or "adapter 2", the order of the rows in the Agents pane of settings.
 3. Delete `adapters/mock/twice.json` afterwards.
 
+**What is approved is seen.** With Claude Code, as in check 2 below, ask for one `echo` of about 1500 characters followed by `&& ls`:
+
+1. The request opens with a block that scrolls and "More below. Allow waits until you scroll to the end." under it; Allow is at half strength, has no keycap and is not drawn as the primary button.
+2. Arm the panel and press `A`: nothing is answered, and the letter does not reach the app in front. `D` would reject.
+3. Scroll the block to its end, with the trackpad or the wheel: the line goes, the keycap comes back, and `A` allows after the pause.
+4. Ask again and click Allow without scrolling: nothing is answered. Turn VoiceOver on and click it again: it allows.
+5. Ask for `printf 'a‮b'` written with the real character and for `cat /etc/pаsswd` with a Cyrillic `а`: the override shows shaded as a code, the `а` underlined, and the line about shading and underlines shows under the block. Claude Code escapes the override itself before it sends it, so expect plain text there, a known gap.
+
 ### 2. Claude Code
 
 **The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), fifteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, and a question answered from the notch. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.

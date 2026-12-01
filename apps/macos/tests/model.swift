@@ -28,7 +28,8 @@ struct NotchModelTests {
     agent: NotchModelTests.tile,
     source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
     description: "bun run test",
-    kind: .permission(options: [])
+    kind: .permission(
+      description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [])
   )
   private let toast = Toast(
     identifier: 7,

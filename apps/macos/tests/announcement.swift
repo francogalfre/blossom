@@ -74,7 +74,8 @@ struct SpokenAnnouncementTests {
       agent: Self.tile,
       source: RequestSource(adapterName: "Aurora", position: 1, isLookalike: false),
       description: "bun run test",
-      kind: .permission(options: [])
+      kind: .permission(
+        description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [])
     )
     let question = PendingRequest(
       identifier: "second",

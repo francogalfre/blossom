@@ -17,13 +17,25 @@ struct RequestPanelView: View {
           RequestSourceView(source: request.source)
         }
         switch request.kind {
-        case .permission(let options):
-          CodeView(
-            code: request.description,
-            font: ThemeTypography.requestCode,
-            tallest: ThemeSizes.requestCodeLimit
-          )
-          RequestAnswersView(options: options) { option in
+        case .permission(let description, let options):
+          VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
+            RequestDescriptionView(description: description) { content, visible, bottom in
+              model.measureDescription(
+                of: request,
+                contentHeight: content,
+                visibleHeight: visible,
+                contentBottom: bottom
+              )
+            }
+            RequestNotesView(
+              description: description,
+              asksToScroll: model.asksToScroll(request)
+            )
+          }
+          RequestAnswersView(
+            options: options,
+            hasBeenRead: model.letsKeysApprove(request)
+          ) { option in
             model.answer(request, with: option.identifier)
           }
         case .question(let options):

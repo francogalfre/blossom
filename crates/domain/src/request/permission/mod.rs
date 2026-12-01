@@ -2,17 +2,17 @@ mod option;
 
 pub use option::{PermissionOption, PermissionOptionKind};
 
-use super::OptionIdentifier;
 use super::option::can_be_offered;
+use super::{Description, OptionIdentifier};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PermissionRequest {
-    pub description: String,
+    pub description: Description,
     pub options: Vec<PermissionOption>,
 }
 
 impl PermissionRequest {
-    pub fn new(description: String, options: Vec<PermissionOption>) -> Option<Self> {
+    pub fn new(description: Description, options: Vec<PermissionOption>) -> Option<Self> {
         let named: Vec<_> = options
             .iter()
             .map(|option| (&option.identifier, option.name.as_str()))
@@ -32,6 +32,10 @@ impl PermissionRequest {
         self.options
             .iter()
             .find(|option| &option.identifier == option_identifier)
+    }
+
+    pub fn can_be_chosen(&self, option: &PermissionOption) -> bool {
+        !(self.description.is_cut() && option.kind.is_approval())
     }
 }
 
@@ -77,6 +81,29 @@ mod tests {
     }
 
     #[test]
+    fn a_cut_description_can_be_rejected_and_never_allowed() {
+        let options = vec![
+            option_of("allow", PermissionOptionKind::AllowOnce),
+            option_of("always", PermissionOptionKind::AllowAlways),
+            option_of("reject", PermissionOptionKind::RejectOnce),
+        ];
+        let whole = PermissionRequest::new(Description::read("rm -rf build"), options.clone());
+        let cut = PermissionRequest::new(Description::read(&"x".repeat(8193)), options.clone());
+        let (Some(whole), Some(cut)) = (whole, cut) else {
+            panic!("three options of their own can be told apart");
+        };
+
+        assert!(options.iter().all(|option| whole.can_be_chosen(option)));
+        assert_eq!(
+            options
+                .iter()
+                .map(|option| cut.can_be_chosen(option))
+                .collect::<Vec<_>>(),
+            [false, false, true]
+        );
+    }
+
+    #[test]
     fn two_options_of_the_same_kind_are_refused() {
         assert_eq!(
             permission_with(vec![option("allow", "Allow"), option("again", "Reject")]),
@@ -85,7 +112,14 @@ mod tests {
     }
 
     fn permission_with(options: Vec<PermissionOption>) -> Option<PermissionRequest> {
-        PermissionRequest::new("rm -rf build".to_owned(), options)
+        PermissionRequest::new(Description::read("rm -rf build"), options)
+    }
+
+    fn option_of(identifier: &str, kind: PermissionOptionKind) -> PermissionOption {
+        PermissionOption {
+            kind,
+            ..option(identifier, identifier)
+        }
     }
 
     fn numbered(count: usize) -> Vec<PermissionOption> {

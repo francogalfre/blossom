@@ -3,8 +3,8 @@ use blossom_application::event::Event;
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
-    MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
-    QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
+    Description, MOST_OPTIONS, OptionIdentifier, PermissionOption, PermissionOptionKind,
+    PermissionRequest, QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
     Activity, Output, PlanEntry, Progress, Session, SessionIdentifier, SessionStatus, Stage,
@@ -18,7 +18,7 @@ use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequ
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
-use super::line::{LONGEST_LINE, one_line, with_what_hides_shown};
+use super::line::{LONGEST_LINE, one_line};
 use super::reply::Reply;
 use super::terminal::printed;
 use crate::logo::drawable;
@@ -152,7 +152,7 @@ pub(super) fn translate(
                     })
                     .and_then(|options| {
                         PermissionRequest::new(
-                            with_what_hides_shown(&permission.tool_call.title),
+                            Description::read(&permission.tool_call.title),
                             options,
                         )
                     });

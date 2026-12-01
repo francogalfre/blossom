@@ -1,7 +1,7 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
-    OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
-    RequestIdentifier, RequestKind,
+    Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+    Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
@@ -688,7 +688,7 @@ fn request() -> Request {
         identifier: RequestIdentifier("request".to_owned()),
         session_identifier: SessionIdentifier("session".to_owned()),
         kind: RequestKind::Permission(PermissionRequest {
-            description: "run the tests".to_owned(),
+            description: Description::read("run the tests"),
             options: vec![PermissionOption {
                 identifier: OptionIdentifier("allow".to_owned()),
                 name: "Allow".to_owned(),

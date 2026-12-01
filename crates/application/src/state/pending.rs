@@ -35,7 +35,7 @@ impl PendingRequest {
         })
     }
 
-    pub fn description(&self) -> &str {
+    pub fn description(&self) -> String {
         self.kind.description()
     }
 }
