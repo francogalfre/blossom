@@ -41,7 +41,7 @@ Views do not receive the whole state. The application projects it into a shape m
 
 ### The running notch
 
-`Notch` owns the state behind a lock. `Notch::start` loads the configuration, puts its preferences in the state and launches every adapter; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
+`Notch` owns the state behind a lock. `Notch::start` loads the configuration, puts its preferences and its adapters in the state and launches every adapter that is on; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
 
@@ -49,9 +49,11 @@ The preferences are part of the state and change only through the `ChangePrefere
 
 A request that entered the notch state, or that an event raised, is never dropped silently. After every event, wherever it came from, a pure function next to the reducer, `outcomes`, compares the requests that were pending before, the event, and the state after it. Each request that was pending or that the event raised, and is not pending any more, gets one outcome: the selected option when an intent resolved it, cancelled in every other case, such as a dismissed or closed session, or a request for a session the notch does not know. The notch derives the outcomes while the state is locked and tells the adapter host to answer each one after releasing the lock, so nothing is written to an adapter while the state is held.
 
-When an adapter goes away, because its output ended or because the host dropped it, the adapter host forgets where its requests came from and then raises an event that withdraws each one that was still pending, so the notch drops them. A withdrawn request gets the cancelled outcome like any other, and the adapter host ignores it because it already forgot that request: nothing is written. The sessions of that adapter stay.
+When an adapter goes away, because its output ended or because the host dropped it, the adapter host forgets where its requests came from and then raises an event that withdraws each one that was still pending, so the notch drops them. A withdrawn request gets the cancelled outcome like any other, and the adapter host ignores it because it already forgot that request: nothing is written. The adapter host then reports that the adapter stopped, and why; the reducer takes the sessions of its agents out of the state.
 
 An adapter also withdraws a request itself, with `$/cancel_request`, when the user answered it somewhere else. The adapter host looks up the pending request that this adapter sent with that identifier and raises the same event. This time it still remembers where the request came from, so the cancelled outcome is written back. A cancellation that names no pending request of that adapter raises nothing, so an adapter cannot withdraw the request of another.
+
+The adapters are part of the state too: each with its command and whether it is off, starting, running or stopped with a reason. The adapter host reports a manifest and a stop as events; turning one on or off, adding, removing and starting one again are intents. After every event another pure function, `launches`, compares the adapters before and after and says which to start and which to stop, and the notch tells the adapter host once the state is released. A launch that fails becomes a stopped adapter, so the core starts with whatever does start. Each launch has a number, and an event of a launch that is no longer the current one of its adapter is dropped before the reducer sees it, so nothing a process says after it was told to stop reaches the state. When the list of adapters or a switch changed, the notch tells the configuration store to save the list, like the preferences. `AdapterSummary` is the projection for a list of adapters: a name, the command as one line, the identity of its first agent, and what it is doing. See [../decisions/lifecycle.md](../decisions/lifecycle.md).
 
 ### Ports
 
@@ -92,8 +94,8 @@ Four targets, declared in `apps/macos/project.yml`:
 ## Data flow
 
 1. The app starts the core with the path of the configuration file.
-2. The core launches every adapter listed there and sends `initialize`.
-3. Each adapter answers with its manifest and then reports sessions.
+2. The core launches every adapter listed there that is on and sends `initialize`.
+3. Each adapter answers with its manifest, which makes it running, and then reports sessions.
 4. Infrastructure translates wire messages into application events.
 5. The reducer produces the next state; observers are called with it.
 6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
@@ -117,7 +119,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 
 ```json
 {
-  "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"] }],
+  "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"], "enabled": true }],
   "preferences": {
     "opensAtLogin": false,
     "screen": "builtIn",
@@ -135,11 +137,11 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 }
 ```
 
-Adapters start in the folder that contains the file, so commands may be relative to it.
+Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on.
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it.
 
-The core writes the file when a preference changes, and only then. It sets the preferences it knows and keeps every other key, also the ones it does not know. It creates the file and its folder when they are missing. The app never writes it.
+The core writes the file when a preference changes, and when the list of adapters or one of their switches changes, and only then. For a preference it sets the preferences it knows and keeps every other key, also the ones it does not know, and it leaves `adapters` as the file has it. For the adapters it writes the list of the state over the one of the file: an adapter whose command and arguments stay the same keeps its other keys, and one added to the file by hand while Blossom runs is lost. It creates the file and its folder when they are missing. The app never writes it.
 
 An app launched from Finder does not inherit the shell `PATH`. So the adapter host starts every adapter with the inherited `PATH` followed by a fixed list of folders where developer tools are installed, such as `~/.bun/bin`, and the system finds the command there. A command with a slash is a path: absolute as it is, relative to the folder of the file. The list and why it is a list are in [../decisions/commands.md](../decisions/commands.md).
 

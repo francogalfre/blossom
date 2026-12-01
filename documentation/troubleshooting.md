@@ -56,7 +56,7 @@ This was measured on macOS 26 only.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`, and its command may be in a folder Blossom does not search; see below.
 
-**The app quits at launch with an error.** An adapter in the configuration could not be started, the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent.
+**The app quits at launch with an error.** The configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent. An adapter that cannot be started no longer does this: it is marked stopped and the rest starts.
 
 ## Adapters
 
@@ -76,4 +76,4 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
-**An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.
+**An adapter connects and no agent appears.** The host ends an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. Nothing shows the reason until the Agents pane of settings is built.

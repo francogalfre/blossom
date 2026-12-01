@@ -1,7 +1,8 @@
-use blossom_domain::agent::AgentIdentity;
+use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 
+use crate::adapter::{AdapterIdentifier, StopReason};
 use crate::intent::Intent;
 use crate::signal::Signal;
 
@@ -16,6 +17,15 @@ pub enum Event {
     SessionClosed(SessionIdentifier),
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),
+    AdapterConnected {
+        adapter_identifier: AdapterIdentifier,
+        display_name: String,
+        agent_identifiers: Vec<AgentIdentifier>,
+    },
+    AdapterStopped {
+        adapter_identifier: AdapterIdentifier,
+        reason: StopReason,
+    },
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

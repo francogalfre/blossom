@@ -15,6 +15,7 @@ use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
 
+use crate::adapter::Adapter;
 use crate::preferences::Preferences;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -23,6 +24,8 @@ pub struct NotchState {
     pub sessions: Vec<Session>,
     pub requests: Vec<Request>,
     pub preferences: Preferences,
+    pub adapters: Vec<Adapter>,
+    pub minted_adapter_count: u64,
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,

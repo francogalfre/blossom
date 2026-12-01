@@ -1,12 +1,14 @@
 use thiserror::Error;
 
-use crate::configuration::Configuration;
+use crate::configuration::{Configuration, ConfiguredAdapter};
 use crate::preferences::Preferences;
 
 pub trait ConfigurationStore: Send + Sync {
     fn load(&self) -> Result<Configuration, StorageError>;
 
-    fn save(&self, preferences: &Preferences);
+    fn save_preferences(&self, preferences: &Preferences);
+
+    fn save_adapters(&self, adapters: &[ConfiguredAdapter]);
 }
 
 #[derive(Debug, Error)]

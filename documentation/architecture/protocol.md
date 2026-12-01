@@ -11,13 +11,13 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 - Object keys are `camelCase`; discriminator values are `snake_case`.
 - Request identifiers are unsigned integers.
 - The host skips messages it does not know, so adapters that use later additions keep working.
-- When the host closes standard input, the adapter exits.
+- When the host closes standard input, the adapter exits. That is how the host stops an adapter the user turned off or removed; it kills one that is still there two seconds later.
 
 ## Version
 
 `protocolVersion` is a single integer that only changes on breaking changes. The current version is `1`.
 
-The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
+The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host ends the adapter and marks it stopped, with that reason.
 
 An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request` and the `logo` of an agent were added within version `1`.
 
@@ -70,7 +70,7 @@ One adapter may bring several agents. Colors are `#rrggbb` and identify the agen
 
 Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.
 
-A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read.
+A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read: an answer to `initialize` that the host cannot read as one, an error among them, and a manifest with a color that is not `#rrggbb`, end the adapter and mark it stopped for its manifest.
 
 The Agent Client Protocol has no logo for an agent. Its second version gives an `Icon` to resource links: a URI to an image, `https:` or `data:`, with a media type and sizes. Blossom does not reuse that shape, because it draws only a shape it was handed and never loads or decodes a file; see [../decisions/logos.md](../decisions/logos.md).
 

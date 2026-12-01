@@ -1,3 +1,4 @@
+use blossom_application::adapter::AdapterIdentifier;
 use blossom_application::intent;
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 
@@ -16,6 +17,19 @@ pub enum Intent {
     EngagePointer,
     ShowNextRequest,
     PutOffRequest,
+    SwitchAdapter {
+        adapter_identifier: String,
+        is_on: bool,
+    },
+    AddAdapter {
+        command_line: String,
+    },
+    RemoveAdapter {
+        adapter_identifier: String,
+    },
+    RestartAdapter {
+        adapter_identifier: String,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -33,6 +47,20 @@ impl From<Intent> for intent::Intent {
             Intent::EngagePointer => Self::EngagePointer,
             Intent::ShowNextRequest => Self::ShowNextRequest,
             Intent::PutOffRequest => Self::PutOffRequest,
+            Intent::SwitchAdapter {
+                adapter_identifier,
+                is_on,
+            } => Self::SwitchAdapter {
+                adapter_identifier: AdapterIdentifier(adapter_identifier),
+                is_on,
+            },
+            Intent::AddAdapter { command_line } => Self::AddAdapter { command_line },
+            Intent::RemoveAdapter { adapter_identifier } => {
+                Self::RemoveAdapter(AdapterIdentifier(adapter_identifier))
+            }
+            Intent::RestartAdapter { adapter_identifier } => {
+                Self::RestartAdapter(AdapterIdentifier(adapter_identifier))
+            }
         }
     }
 }

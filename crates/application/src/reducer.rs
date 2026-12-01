@@ -1,6 +1,7 @@
 use blossom_domain::request::Request;
 use blossom_domain::session::SessionIdentifier;
 
+use crate::adapter::changes;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
@@ -113,6 +114,33 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state
                 .requests
                 .retain(|request| request.identifier != request_identifier);
+        }
+        Event::AdapterConnected {
+            adapter_identifier,
+            display_name,
+            agent_identifiers,
+        } => changes::connect(
+            &mut state,
+            &adapter_identifier,
+            display_name,
+            agent_identifiers,
+        ),
+        Event::AdapterStopped {
+            adapter_identifier,
+            reason,
+        } => changes::stop(&mut state, &adapter_identifier, reason),
+        Event::IntentReceived(Intent::SwitchAdapter {
+            adapter_identifier,
+            is_on,
+        }) => changes::switch(&mut state, &adapter_identifier, is_on),
+        Event::IntentReceived(Intent::AddAdapter { command_line }) => {
+            changes::add(&mut state, &command_line);
+        }
+        Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
+            changes::remove(&mut state, &adapter_identifier);
+        }
+        Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
+            changes::restart(&mut state, &adapter_identifier);
         }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             state

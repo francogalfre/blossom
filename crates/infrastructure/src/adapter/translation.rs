@@ -1,3 +1,4 @@
+use blossom_application::adapter::{AdapterIdentifier, StopReason};
 use blossom_application::event::Event;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
 use blossom_domain::request::{
@@ -13,15 +14,14 @@ use blossom_protocol::session::{self, SessionChange};
 
 use crate::logo::drawable;
 
-pub(super) struct Incompatible;
-
 pub(super) fn translate(
+    adapter_identifier: &AdapterIdentifier,
     message: AdapterMessage,
     remember: impl FnOnce(u64) -> RequestIdentifier,
     find: impl FnOnce(u64) -> Option<RequestIdentifier>,
-) -> Result<Vec<Event>, Incompatible> {
+) -> Result<Vec<Event>, StopReason> {
     match message {
-        AdapterMessage::Response(response) => announce(response.result),
+        AdapterMessage::Response(response) => announce(adapter_identifier, response.result),
         AdapterMessage::Notification(notification) => Ok(match notification.call {
             AdapterNotification::SessionStarted(started) => vec![Event::SessionStarted(Session {
                 identifier: SessionIdentifier(started.session_identifier),
@@ -63,17 +63,33 @@ pub(super) fn translate(
     }
 }
 
-fn announce(result: InitializeResult) -> Result<Vec<Event>, Incompatible> {
+fn announce(
+    adapter_identifier: &AdapterIdentifier,
+    result: InitializeResult,
+) -> Result<Vec<Event>, StopReason> {
     if result.protocol_version != PROTOCOL_VERSION {
-        return Err(Incompatible);
+        return Err(StopReason::IncompatibleVersion);
     }
-    result
+    let agents = result
         .manifest
         .agents
         .into_iter()
-        .map(|agent| agent_identity(agent).map(Event::AgentAnnounced))
-        .collect::<Result<_, _>>()
-        .map_err(|_| Incompatible)
+        .map(agent_identity)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| StopReason::InvalidManifest)?;
+    let connected = Event::AdapterConnected {
+        adapter_identifier: adapter_identifier.clone(),
+        display_name: result.manifest.display_name,
+        agent_identifiers: agents
+            .iter()
+            .map(|agent| agent.identifier.clone())
+            .collect(),
+    };
+    Ok(agents
+        .into_iter()
+        .map(Event::AgentAnnounced)
+        .chain([connected])
+        .collect())
 }
 
 fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
@@ -169,12 +185,46 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_manifest_connects_its_adapter_under_its_name_with_its_agents() {
+        let events = announce_agent("");
+
+        assert_eq!(
+            events.last(),
+            Some(&Event::AdapterConnected {
+                adapter_identifier: AdapterIdentifier("7".to_owned()),
+                display_name: "Fake".to_owned(),
+                agent_identifiers: vec![AgentIdentifier("aurora".to_owned())],
+            })
+        );
+    }
+
+    #[test]
+    fn another_version_of_the_protocol_stops_the_adapter_and_says_so() {
+        assert_eq!(
+            answer_to_initialize(2, "#d97757", ""),
+            Err(StopReason::IncompatibleVersion)
+        );
+    }
+
+    #[test]
+    fn a_manifest_with_a_color_that_is_not_one_stops_the_adapter_and_says_so() {
+        assert_eq!(
+            answer_to_initialize(1, "orange", ""),
+            Err(StopReason::InvalidManifest)
+        );
+    }
+
     fn announced_logo(logo: &str) -> Option<Logo> {
         logo_of(&announce_agent(&format!(r#","logo":{logo}"#)))
     }
 
     fn logo_of(events: &[Event]) -> Option<Logo> {
-        let [Event::AgentAnnounced(identity)] = events else {
+        let [
+            Event::AgentAnnounced(identity),
+            Event::AdapterConnected { .. },
+        ] = events
+        else {
             panic!("the manifest announced {events:?}");
         };
         assert_eq!(identity.identifier, AgentIdentifier("aurora".to_owned()));
@@ -182,15 +232,28 @@ mod tests {
     }
 
     fn announce_agent(logo_member: &str) -> Vec<Event> {
+        let Ok(events) = answer_to_initialize(1, "#d97757", logo_member) else {
+            panic!("the host dropped the adapter");
+        };
+        events
+    }
+
+    fn answer_to_initialize(
+        protocol_version: u32,
+        background: &str,
+        logo_member: &str,
+    ) -> Result<Vec<Event>, StopReason> {
         let response = format!(
-            r##"{{"jsonrpc":"2.0","id":0,"result":{{"protocolVersion":1,"manifest":{{"displayName":"Fake","agents":[{{"agentId":"aurora","displayName":"Aurora Code","colors":{{"background":"#d97757","foreground":"#ffffff"}}{logo_member}}}]}}}}}}"##
+            r##"{{"jsonrpc":"2.0","id":0,"result":{{"protocolVersion":{protocol_version},"manifest":{{"displayName":"Fake","agents":[{{"agentId":"aurora","displayName":"Aurora Code","colors":{{"background":"{background}","foreground":"#ffffff"}}{logo_member}}}]}}}}}}"##
         );
         let Ok(message) = serde_json::from_str::<AdapterMessage>(&response) else {
             panic!("the host could not read {response}");
         };
-        let Ok(events) = translate(message, |_| RequestIdentifier(String::new()), |_| None) else {
-            panic!("the host dropped the adapter");
-        };
-        events
+        translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_| RequestIdentifier(String::new()),
+            |_| None,
+        )
     }
 }
