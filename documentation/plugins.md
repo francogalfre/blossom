@@ -343,7 +343,7 @@ In the same change: a short `README.md` in the folder of the plugin that says wh
 cargo build --package blossom-status --target wasm32-unknown-unknown --release
 ```
 
-In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `target/wasm32-unknown-unknown/release/blossom_status.wasm`. Blossom checks the module, copies it into its folder of plugins as `blossom-status` and turns it on. Turn on its network next to the hosts it lists. Rest the pointer on the ear to open peek and see its chip, and find "Refresh" and "Open its panel" in the command bar. A grant takes effect on the next call, but a chip peek already showed keeps its answer until it ages, a minute later, or until one of the commands of the plugin runs: pick "Refresh" to see the network at work at once.
+In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `target/wasm32-unknown-unknown/release/blossom_status.wasm`. Blossom checks the module, copies it into its folder of plugins as `blossom-status` and turns it on. Turn on its network next to the hosts it lists. Rest the pointer on the ear to open peek and see its chip, and find "Refresh" and "Open its panel" in the command bar. A grant takes effect on the next call and makes the chip stale, so peek asks again the next time it opens.
 
 A module that cannot be added stays under the list with why, one of the failures of "Loading" in [architecture/plugins.md](architecture/plugins.md); [troubleshooting.md](troubleshooting.md) covers the most common ones.
 

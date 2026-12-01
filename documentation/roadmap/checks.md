@@ -37,7 +37,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use |
+| 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
 | 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |

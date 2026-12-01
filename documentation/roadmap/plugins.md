@@ -88,7 +88,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: plugins.
 - More plugins worth installing, with the same rules as the first: they describe and Blossom draws, ask for only what they need, say what they miss, show text read from a file or a server only through `text::line`, and use no credential.
 - `plugins/manifest`: the kind, the name and the version of the project the user links at `~/.config/blossom/manifest`, read from its `package.json`, `Cargo.toml` or `pyproject.toml`, with files granted for those three files only. Built; tested with manifests written by hand.
-- `plugins/releases`: the latest release on GitHub of Claude Code, Codex and Gemini CLI, with the network granted for `api.github.com` only, read at most every 30 looks at its indicator and on Refresh, and stopped at once by a rate limit. Built; its fixtures were read once from the real API.
+- `plugins/releases`: the latest release on GitHub of up to three repositories named in its setting, Claude Code, Codex and Gemini CLI by default, with the network granted for `api.github.com` only, read at most every 30 looks at its indicator and on Refresh, stopped at once by a rate limit, and before it once GitHub says none is left. Built; its fixtures were read once from the real API.
 - `plugins/news`: the headlines of the front page of Hacker News with their points, with the network granted for `hacker-news.firebaseio.com` only; three requests a look, two stories at a time; every headline passes through `text::line`. Built; its fixtures were read once from the real API, and hostile headlines are tested.
 - `plugins/outdated`: how many direct dependencies of the project the user links at `~/.config/blossom/outdated` are a major version behind on npm, the first plugin that asks for both capabilities: files for that `package.json` only, the network for `registry.npmjs.org` only. It sends only plain names with no scope whose range is one plain version, three at most in a call. Built; the answers of npm in its fixtures were read once from the real registry, the project is written by hand.
 
@@ -103,7 +103,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
-- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, how to ask for the headers of an answer, how to budget requests, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
+- It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, how to ask for the headers of an answer, how to budget requests, that a grant makes a chip stale, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
 ### Folders the user picks
 
@@ -134,11 +134,11 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 
 - Layers: protocol, application, infrastructure, bridge, presentation, plugin SDK, harness.
 - Built: `sends` in the manifest, granted with the network, `post` in a request of `fetch` with `application/json` and 64 KiB at most, `network::post` in the SDK, "Sends data to <host>" in the Plugins pane, and `Recorded::sent` in the harness. The probe sends a GraphQL query through the real host to a server of the tests, which receives it only once the host it sends to is granted; a type other than JSON, a `content-type` set by the plugin and a body past the limit are refused. See [../decisions/sending.md](../decisions/sending.md).
+
 ### Credentials a plugin never sees
 
 - Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
 - Specified, not built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads. The decisions, the tasks, the threats and the open questions are in [credentials.md](credentials.md).
-||||||| d350d27
 
 ## Open questions
 

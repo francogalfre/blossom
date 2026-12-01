@@ -14,7 +14,7 @@ Blossom is built from source and has no release yet. Much of what is below has n
 - **Settings.** General, Shortcuts, Agents, Plugins and About panes. Adapters and plugins are added, turned on and off and removed there.
 - **First launch.** Three steps in the notch: welcome, agents and opening at login.
 - **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; the Cursor CLI, whose approvals stay in Cursor; OpenCode 2, through its own background service, with its permission requests and its questions of one choice answered from Blossom; and GitHub Actions, through your own `gh`. The Codex, Gemini CLI, Cursor CLI and OpenCode adapters were built from source, bundles and documentation and have not been run against the real tools.
-- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project, the tokens Claude Code used on its latest day, the kind and version of a project, the latest releases of the tools of the agents, the headlines of Hacker News and the dependencies of a project a major version behind on npm.
+- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project, the tokens Claude Code used today, the kind and version of a project, the latest releases of the tools of the agents, the headlines of Hacker News and the dependencies of a project a major version behind on npm.
 
 ## Requirements
 
@@ -82,11 +82,11 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `adapters/actions` | Adapter for GitHub Actions |
 | `plugins/tally` | Sample plugin: a count |
 | `plugins/status` | Plugin: the status of GitHub, Claude and OpenAI |
-| `plugins/branch` | Plugin: the branch of a repository the user links |
-| `plugins/todos` | Plugin: the todos of a project the user links |
-| `plugins/usage` | Plugin: the tokens Claude Code used on its latest day |
+| `plugins/branch` | Plugin: the branch of a repository the user chooses |
+| `plugins/todos` | Plugin: the todos of a project the user chooses |
+| `plugins/usage` | Plugin: the tokens Claude Code used today, by project |
 | `plugins/manifest` | Plugin: the kind, name and version of a project the user links |
-| `plugins/releases` | Plugin: the latest release of Claude Code, Codex and Gemini CLI |
+| `plugins/releases` | Plugin: the latest release of up to three GitHub repositories, Claude Code, Codex and Gemini CLI by default |
 | `plugins/news` | Plugin: the headlines of the front page of Hacker News |
 | `plugins/outdated` | Plugin: the dependencies of a project a major version behind on npm |
 
