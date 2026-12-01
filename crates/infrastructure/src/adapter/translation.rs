@@ -37,6 +37,7 @@ pub(super) fn translate(
                         agent_identifier: AgentIdentifier(started.agent_identifier),
                         status: SessionStatus::Working,
                         title: None,
+                        branch: None,
                         reason: None,
                         since: now,
                         activity: None,
@@ -71,15 +72,9 @@ pub(super) fn translate(
                             }),
                         }]
                     }
-                    SessionChange::SessionInfoUpdate { title } => title
-                        .as_deref()
-                        .and_then(one_line)
-                        .map(|title| Event::SessionTitled {
-                            session_identifier,
-                            title,
-                        })
-                        .into_iter()
-                        .collect(),
+                    SessionChange::SessionInfoUpdate { title, branch } => {
+                        described(&session_identifier, title, branch)
+                    }
                     SessionChange::StagesUpdate { stages } => vec![Event::StagesUpdated {
                         session_identifier,
                         stages: stages.into_iter().map(stage).collect(),
@@ -153,6 +148,28 @@ fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
         },
         logo: agent.logo.and_then(drawable),
     })
+}
+
+fn described(
+    session_identifier: &SessionIdentifier,
+    title: Option<String>,
+    branch: Option<String>,
+) -> Vec<Event> {
+    let titled = title
+        .as_deref()
+        .and_then(one_line)
+        .map(|title| Event::SessionTitled {
+            session_identifier: session_identifier.clone(),
+            title,
+        });
+    let branched = branch
+        .as_deref()
+        .and_then(one_line)
+        .map(|branch| Event::SessionBranched {
+            session_identifier: session_identifier.clone(),
+            branch,
+        });
+    titled.into_iter().chain(branched).collect()
 }
 
 fn session_status(status: session::SessionStatus) -> SessionStatus {
@@ -262,6 +279,7 @@ mod tests {
                 agent_identifier: AgentIdentifier("aurora".to_owned()),
                 status: SessionStatus::Working,
                 title: None,
+                branch: None,
                 reason: None,
                 since: EpochMilliseconds(7),
                 activity: None,
@@ -321,6 +339,32 @@ mod tests {
         );
         assert!(untitled.is_empty());
         assert!(blank.is_empty());
+    }
+
+    #[test]
+    fn a_session_takes_the_branch_of_its_update_next_to_its_title() {
+        let both = notify(
+            r#""method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"session_info_update","title":"CI","branch":"main"}}"#,
+        );
+        let blank = notify(
+            r#""method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"session_info_update","title":"CI","branch":" "}}"#,
+        );
+        let titled = Event::SessionTitled {
+            session_identifier: SessionIdentifier("run".to_owned()),
+            title: "CI".to_owned(),
+        };
+
+        assert_eq!(
+            both,
+            [
+                titled.clone(),
+                Event::SessionBranched {
+                    session_identifier: SessionIdentifier("run".to_owned()),
+                    branch: "main".to_owned(),
+                },
+            ]
+        );
+        assert_eq!(blank, [titled]);
     }
 
     #[test]
@@ -436,6 +480,7 @@ mod tests {
                     agent_identifier: AgentIdentifier("aurora".to_owned()),
                     status: SessionStatus::Working,
                     title: None,
+                    branch: None,
                     reason: None,
                     since: EpochMilliseconds(7),
                     activity: None,

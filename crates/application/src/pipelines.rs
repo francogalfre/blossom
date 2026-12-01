@@ -10,7 +10,7 @@ use blossom_domain::time::EpochMilliseconds;
 
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{CurrentStage, LiveSession, Mode, Panel, ShownToast};
+use crate::mode::{CurrentStage, LiveSession, Mode, Panel, Peek, SessionRow, ShownToast};
 use crate::reducer::reduce;
 use crate::state::{Ear, NotchState, ToastIdentifier, ToastKind};
 
@@ -126,8 +126,129 @@ fn the_detail_of_a_run_lists_its_stages_and_its_page() {
         panic!("detail did not open");
     };
     assert_eq!(detail.row.identifier, identifier("run"));
-    assert_eq!(detail.stages, named(listed));
+    assert_eq!(detail.row.stages, named(listed));
     assert_eq!(detail.web_address, page);
+}
+
+#[test]
+fn a_row_of_peek_carries_the_run_its_branch_and_where_it_is() {
+    let listed = [
+        StageStatus::Completed,
+        StageStatus::Working,
+        StageStatus::Pending,
+        StageStatus::Pending,
+    ];
+    let running = apply([
+        started("run", "pipeline"),
+        Event::SessionTitled {
+            session_identifier: identifier("run"),
+            title: "CI".to_owned(),
+        },
+        Event::SessionBranched {
+            session_identifier: identifier("run"),
+            branch: "main".to_owned(),
+        },
+        stages("run", listed),
+    ]);
+
+    let row = row_of(running, "run");
+
+    assert_eq!(row.title.as_deref(), Some("CI"));
+    assert_eq!(row.branch.as_deref(), Some("main"));
+    assert_eq!(row.stages, named(listed));
+    assert_eq!(row.stage, Some(current("test", 2)));
+}
+
+#[test]
+fn a_row_of_a_failed_run_says_where_it_stopped() {
+    let failed = apply([
+        started("run", "pipeline"),
+        stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Failed,
+                StageStatus::Skipped,
+            ],
+        ),
+        updated("run", SessionStatus::Failed),
+    ]);
+
+    let row = row_of(failed, "run");
+
+    assert_eq!(row.priority, Priority::Failed);
+    assert_eq!(row.stage, Some(current("package", 3)));
+}
+
+#[test]
+fn a_row_of_a_run_that_is_done_is_at_no_stage() {
+    let done = apply([
+        started("run", "pipeline"),
+        stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Pending,
+            ],
+        ),
+        updated("run", SessionStatus::Completed),
+    ]);
+
+    assert_eq!(row_of(done, "run").stage, None);
+}
+
+#[test]
+fn a_row_of_a_run_that_waits_for_an_approval_is_at_its_stage() {
+    let waiting = apply([
+        started("run", "pipeline"),
+        stages(
+            "run",
+            [
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Completed,
+                StageStatus::Pending,
+            ],
+        ),
+        Event::RequestRaised(approval("run")),
+    ]);
+
+    let row = row_of(waiting, "run");
+
+    assert_eq!(row.priority, Priority::NeedsYou);
+    assert_eq!(row.stage, Some(current("deploy", 4)));
+}
+
+#[test]
+fn a_toast_says_whether_it_is_about_a_run() {
+    let finished = apply([
+        Event::AgentAnnounced(identity("aurora")),
+        started("session", "aurora"),
+        updated("session", SessionStatus::Completed),
+    ]);
+    let Mode::Toast(toast) = Mode::from(&finished) else {
+        panic!("no toast was shown");
+    };
+
+    assert!(!toast.is_run);
+}
+
+#[test]
+fn a_branch_names_only_a_session_the_notch_knows() {
+    let running = apply([started("run", "pipeline")]);
+
+    let branched = after(
+        running.clone(),
+        [Event::SessionBranched {
+            session_identifier: identifier("unknown"),
+            branch: "main".to_owned(),
+        }],
+    );
+
+    assert_eq!(branched, running);
 }
 
 #[test]
@@ -192,6 +313,15 @@ fn after(state: NotchState, events: impl IntoIterator<Item = Event>) -> NotchSta
     events.into_iter().fold(state, reduce)
 }
 
+fn row_of(state: NotchState, session_identifier: &str) -> SessionRow {
+    Peek::project(&state)
+        .groups
+        .into_iter()
+        .flat_map(|group| group.rows)
+        .find(|row| row.identifier == identifier(session_identifier))
+        .expect("the session has a row")
+}
+
 fn service() -> AgentIdentity {
     identity("pipeline")
 }
@@ -227,6 +357,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
         title: None,
+        branch: None,
         reason: None,
         since: EpochMilliseconds(0),
         activity: None,
@@ -287,6 +418,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
         kind,
         line: None,
         stage: stage.map(str::to_owned),
+        is_run: true,
     })
 }
 

@@ -1,5 +1,6 @@
 import Bridge
 import CoreGraphics
+import Foundation
 import Testing
 
 @testable import Presentation
@@ -27,7 +28,8 @@ struct NotchModelTests {
     agent: NotchModelTests.tile,
     badge: .done,
     line: nil,
-    stage: nil
+    stage: nil,
+    isRun: false
   )
   private let peek = Peek(
     groups: [
@@ -139,7 +141,6 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      stages: [],
       webAddress: nil
     )
 
@@ -157,7 +158,6 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
-      stages: [],
       webAddress: nil
     )
 
@@ -181,7 +181,6 @@ struct NotchModelTests {
       agent: Self.tile,
       row: Self.row("second", isSelected: false),
       canBeDismissed: true,
-      stages: [],
       webAddress: nil
     )
 
@@ -189,6 +188,29 @@ struct NotchModelTests {
 
     #expect(sent.isEmpty)
     #expect(asked == ["second"])
+  }
+
+  @Test func theWebAddressOpensOnlyAfterThePause() {
+    var asked: [String] = []
+    var isPaused = true
+    var opened: [URL] = []
+    let model = model(answers: { subject in
+      asked.append(subject)
+      return !isPaused
+    })
+    let detail = SessionDetail(
+      agent: Self.tile,
+      row: Self.row("run", isSelected: false),
+      canBeDismissed: false,
+      webAddress: "https://example.com/nimbus/run"
+    )
+
+    model.openInBrowser(detail) { opened.append($0) }
+    isPaused = false
+    model.openInBrowser(detail) { opened.append($0) }
+
+    #expect(asked == ["run", "run"])
+    #expect(opened == [URL(string: "https://example.com/nimbus/run")])
   }
 
   @Test func theRestingPointerTheRowsAndTheSelectionAreSentAsIntents() {
@@ -423,10 +445,13 @@ struct NotchModelTests {
     SessionRow(
       identifier: identifier,
       title: nil,
+      branch: nil,
       badge: nil,
       reason: nil,
       sinceEpochMilliseconds: 0,
       progress: nil,
+      stages: [],
+      stage: nil,
       isSelected: isSelected
     )
   }

@@ -15,21 +15,17 @@ struct SessionRowView: View {
         StatusIconView(badge: row.badge, fraction: row.progress?.fraction)
           .accessibilityHidden(row.badge != nil)
         VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-          row.displayTitle
-            .font(ThemeTypography.body)
-            .foregroundStyle(ThemeColors.text)
-          if let reason = row.reason {
-            Text(verbatim: reason)
-              .font(ThemeTypography.caption)
-              .foregroundStyle(ThemeColors.textSecondary)
-          }
+          heading
+          secondLine
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeColors.textSecondary)
         }
         .lineLimit(1)
         Spacer(minLength: ThemeSpacing.rowItem)
         trailing
       }
       .padding(.horizontal, ThemeSpacing.listRowEdge)
-      .frame(height: row.reason == nil ? ThemeSizes.row : ThemeSizes.tallRow)
+      .frame(height: isTall ? ThemeSizes.tallRow : ThemeSizes.row)
       .background(isRaised ? ThemeColors.raised : ThemeColors.notch, in: shape)
       .overlay {
         if row.isSelected {
@@ -44,15 +40,59 @@ struct SessionRowView: View {
     .accessibilityAddTraits(row.isSelected ? .isSelected : [])
   }
 
+  private var isRun: Bool {
+    !row.stages.isEmpty
+  }
+
+  private var isTall: Bool {
+    isRun || row.reason != nil
+  }
+
   private var isRaised: Bool {
     isUnderThePointer || row.isSelected || row.badge == .needsYou
+  }
+
+  private var heading: some View {
+    HStack(spacing: ThemeSpacing.rowBranch) {
+      row.displayTitle
+        .foregroundStyle(ThemeColors.text)
+        .layoutPriority(1)
+      if let branch = row.branch {
+        Text(verbatim: branch)
+          .foregroundStyle(ThemeColors.textSecondary)
+      }
+    }
+    .font(ThemeTypography.body)
+  }
+
+  @ViewBuilder private var secondLine: some View {
+    if isRun {
+      HStack(spacing: ThemeSpacing.rowItem) {
+        StageBarView(stages: row.stages, stage: row.stage)
+          .layoutPriority(1)
+        (whereTheRunIs ?? Text(verbatim: ""))
+          .accessibilityHidden(whereTheRunIs == nil)
+      }
+    } else if let reason = row.reason {
+      Text(verbatim: reason)
+    }
+  }
+
+  private var whereTheRunIs: Text? {
+    if row.badge == .failed, let stage = row.stage {
+      return Text("Stopped at \(stage.name)")
+    }
+    return row.reason.map { Text(verbatim: $0) }
   }
 
   @ViewBuilder private var trailing: some View {
     switch row.badge {
     case nil:
       Group {
-        if let progress = row.progress {
+        if let stage = row.stage {
+          Text("\(stage.name) · \(Int(stage.position)) of \(Int(stage.count))")
+            .accessibilityLabel(Text(verbatim: stage.name))
+        } else if let progress = row.progress {
           ProgressCountView(progress: progress)
         } else {
           Text(row.statusBeginning, style: .timer)

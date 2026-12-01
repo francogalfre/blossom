@@ -1,4 +1,4 @@
-use blossom_domain::session::Session;
+use blossom_domain::session::{Session, Stage};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CurrentStage {
@@ -9,12 +9,22 @@ pub struct CurrentStage {
 
 impl CurrentStage {
     pub fn of(session: &Session) -> Option<Self> {
-        let (index, stage) = session.current_stage()?;
+        session
+            .current_stage()
+            .map(|(index, stage)| Self::at(session, index, stage))
+    }
 
-        Some(Self {
+    pub fn stopped(session: &Session) -> Option<Self> {
+        session
+            .failed_stage()
+            .map(|(index, stage)| Self::at(session, index, stage))
+    }
+
+    fn at(session: &Session, index: usize, stage: &Stage) -> Self {
+        Self {
             name: stage.name.clone(),
             position: index + 1,
             count: session.stages.len(),
-        })
+        }
     }
 }

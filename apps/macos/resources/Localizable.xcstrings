@@ -37,6 +37,9 @@
     "·" : {
       "extractionState" : "manual"
     },
+    "%@ · %lld of %lld" : {
+      "extractionState" : "manual"
+    },
     "%@ failed" : {
       "extractionState" : "manual"
     },
@@ -100,6 +103,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld sessions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stage"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stages"
                 }
               }
             }
@@ -350,6 +376,9 @@
     "Open Blossom at login" : {
       "extractionState" : "manual"
     },
+    "Open in the browser" : {
+      "extractionState" : "manual"
+    },
     "Open the selected session" : {
       "extractionState" : "manual"
     },
@@ -440,7 +469,13 @@
     "Show the request of %@" : {
       "extractionState" : "manual"
     },
+    "skipped" : {
+      "extractionState" : "manual"
+    },
     "Sky" : {
+      "extractionState" : "manual"
+    },
+    "Stage %lld of %lld" : {
       "extractionState" : "manual"
     },
     "Start %@ again" : {
@@ -455,10 +490,16 @@
     "Stopped" : {
       "extractionState" : "manual"
     },
+    "Stopped at %@" : {
+      "extractionState" : "manual"
+    },
     "System" : {
       "extractionState" : "manual"
     },
     "Tab" : {
+      "extractionState" : "manual"
+    },
+    "The run finished" : {
       "extractionState" : "manual"
     },
     "Theme" : {
@@ -483,6 +524,9 @@
       "extractionState" : "manual"
     },
     "Violet" : {
+      "extractionState" : "manual"
+    },
+    "waiting" : {
       "extractionState" : "manual"
     },
     "Waiting for you" : {

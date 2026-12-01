@@ -28,11 +28,11 @@ export class Connection implements Host {
     });
   }
 
-  nameSession(sessionId: string, title: string): void {
+  nameSession(sessionId: string, title: string, branch?: string): void {
     this.#transport.send({
       jsonrpc: "2.0",
       method: "session/update",
-      params: { sessionId, update: { sessionUpdate: "session_info_update", title } },
+      params: { sessionId, update: { sessionUpdate: "session_info_update", title, branch } },
     });
   }
 

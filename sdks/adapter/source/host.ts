@@ -4,7 +4,7 @@ import type { SessionProgress, SessionStarted, SessionStatus, Stage } from "./pr
 export interface Host {
   startSession(session: SessionStarted): void;
   updateSession(sessionId: string, status: SessionStatus, reason?: string): void;
-  nameSession(sessionId: string, title: string): void;
+  nameSession(sessionId: string, title: string, branch?: string): void;
   reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void;
   updateStages(sessionId: string, stages: Stage[]): void;
   closeSession(sessionId: string): void;
