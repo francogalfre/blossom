@@ -41,7 +41,7 @@ Built so far: the ear, its tiles, `+N`, the badge, and following the screen when
 
 ## Live
 
-One session is promoted into the ear: what the agent is doing and for how long. When the agent reports a measurable step, its progress replaces the clock.
+One session is promoted: the notch grows to both sides, inside the menu bar, with the agent on one side and what it is doing and for how long on the other. When the agent reports a measurable step, its progress replaces the clock.
 
 ## Toast
 

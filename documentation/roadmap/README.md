@@ -41,6 +41,8 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
+The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong.
+
 ## Picking a task
 
 1. Take the first unclaimed task of the earliest ready phase.
