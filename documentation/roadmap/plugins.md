@@ -83,6 +83,12 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
 - `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not checked against real logs, which is left to the owner, see its README.
 
+### The guide
+
+- Layers: documentation.
+- How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
+- Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
+
 ### Folders the user picks
 
 - Layers: protocol, application, infrastructure, bridge, presentation.
