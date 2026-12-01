@@ -16,6 +16,9 @@ pub struct Output {
 
 impl Output {
     pub fn print(&mut self, text: &str, is_cut: bool) {
+        if text.is_empty() && !is_cut {
+            return;
+        }
         let mut characters = text.chars().peekable();
         if std::mem::take(&mut self.has_held_carriage_return)
             && (is_cut || characters.peek() != Some(&'\n'))
@@ -147,6 +150,11 @@ mod tests {
         output.print("lf of a line\nwhole\npart", true);
 
         assert_eq!(output.lines(), ["before", "whole", "part"]);
+    }
+
+    #[test]
+    fn an_empty_text_keeps_the_carriage_return_it_follows() {
+        assert_eq!(printed(&["done\r", "", "\n"]).lines(), ["done"]);
     }
 
     #[test]

@@ -27,7 +27,7 @@ export function textWithinLimit(text: string): string {
     return text;
   }
   const end = text.slice(-(longestText + 1));
-  return isLowSurrogate(end.charCodeAt(0)) ? end.slice(1) : end;
+  return isLowSurrogate(end.charCodeAt(0)) ? text.slice(-(longestText + 2)) : end;
 }
 
 function shortened(text: string, limit: number): string {
