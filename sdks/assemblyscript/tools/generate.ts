@@ -103,6 +103,9 @@ function shapeOf(definition: Definition): Shape {
   }
   const declared = types(definition);
   const isNullable = declared.includes("null");
+  if (isNullable && !declared.includes("string") && !declared.includes("integer")) {
+    throw new Error(`no nullable shape for ${JSON.stringify(definition)}`);
+  }
   if (declared.includes("string")) {
     const fallback = typeof definition.default === "string" ? definition.default : "";
     return { kind: "text", isNullable, fallback };
@@ -325,9 +328,11 @@ function reading(shape: Shape, source: string, target: string): string[] {
       return [
         `if (${source}.kind != JsonKind.Items) return null;`,
         `const ${target} = new ${typeOf(shape)}();`,
-        `for (let index = 0; index < ${source}.items.length; index++) {`,
-        ...reading(shape.item, `${source}.items[index]`, "item").map((line) => `  ${line}`),
-        `  ${target}.push(item);`,
+        `for (let ${target}Index = 0; ${target}Index < ${source}.items.length; ${target}Index++) {`,
+        ...reading(shape.item, `${source}.items[${target}Index]`, `${target}Item`).map(
+          (line) => `  ${line}`,
+        ),
+        `  ${target}.push(${target}Item);`,
         "}",
       ];
   }
@@ -520,7 +525,8 @@ function generated(name: string, definition: Definition): string[] {
 }
 
 const source = [
-  'import { JsonKind, JsonValue } from "../assembly/json/value";',
+  'import { JsonKind } from "../assembly/json/kind";',
+  'import { JsonValue } from "../assembly/json/value";',
   'import { JsonWriter } from "../assembly/json/writer";',
   "",
   ...Object.entries(contract.$defs)

@@ -1,7 +1,7 @@
 {
   "name": "@blossom/assemblyscript-memory",
   "private": true,
-  "description": "Plugin that reads a large file forty times in one call. Only the parity tests load it.",
+  "description": "Plugin that reads a file of 1 MiB twelve times in one call. Only the parity tests load it.",
   "scripts": {
     "build": "blossom-assemblyscript"
   },

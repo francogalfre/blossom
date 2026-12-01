@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
 use serde::Deserialize;
@@ -9,7 +9,7 @@ use crate::module::{cargo, workspace};
 
 const PACKAGE_FILE: &str = "package.json";
 const EVERY_FOLDER: &str = "/*";
-const BATTERY_COMMAND: &str = "--bin conform";
+const BATTERY_COMMAND: &str = "cargo run --quiet --package blossom-harness --bin conform --";
 
 #[derive(Deserialize)]
 pub(crate) struct Member {
@@ -87,6 +87,14 @@ impl Member {
 
     pub(crate) fn module(&self) -> Option<PathBuf> {
         let module = self.declared()?.module.as_ref()?;
+        let is_inside = module
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)));
+        assert!(
+            is_inside,
+            "blossom.module of {} must name a file inside its package",
+            self.name
+        );
         Some(self.folder().join(module))
     }
 
@@ -95,7 +103,7 @@ impl Member {
             package
                 .scripts
                 .test
-                .is_some_and(|test| test.contains(BATTERY_COMMAND))
+                .is_some_and(|test| test.ends_with(&format!("{BATTERY_COMMAND} {}", self.name)))
         })
     }
 

@@ -1,11 +1,4 @@
-export enum JsonKind {
-  Null,
-  Boolean,
-  Number,
-  Text,
-  Items,
-  Fields,
-}
+import { JsonKind } from "./kind";
 
 const MINUS: i32 = 0x2d;
 const ZERO: i32 = 0x30;

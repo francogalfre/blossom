@@ -2,7 +2,7 @@
 import asc from "assemblyscript/asc";
 import binaryen from "binaryen";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 interface PluginPackage {
   blossom?: { module?: string };
@@ -21,8 +21,11 @@ const pluginFolder = process.cwd();
 const entry = join("assembly", "index.ts");
 const compiledName = "plugin.wasm";
 const startedGlobal = "blossom~started";
+const notStartedState = 0;
+const startingState = 1;
+const startedState = 2;
 const hostModules: Record<string, string> = {
-  env: "extism:host/env",
+  kernel: "extism:host/env",
   user: "extism:host/user",
 };
 const features =
@@ -48,7 +51,11 @@ function destination(): string {
   if (module === undefined) {
     throw new Error("package.json names no blossom.module to write");
   }
-  return join(pluginFolder, module);
+  const written = resolve(pluginFolder, module);
+  if (!written.startsWith(pluginFolder + sep)) {
+    throw new Error("blossom.module of package.json must name a file inside the plugin");
+  }
+  return written;
 }
 
 async function compiled(): Promise<Uint8Array> {
@@ -91,7 +98,7 @@ function importsOf(module: binaryen.Module): Imported[] {
 
 function refusedImports(module: binaryen.Module): string[] {
   const offered: Record<string, Set<string>> = {
-    env: declaredIn("env.ts"),
+    kernel: declaredIn("kernel.ts"),
     user: declaredIn("user.ts"),
   };
   return importsOf(module)
@@ -119,20 +126,28 @@ function startOnFirstCall(module: binaryen.Module): void {
   }
   const started = binaryen.getFunctionInfo(start).name;
   module.setStart(0 as unknown as binaryen.FunctionRef);
-  module.addGlobal(startedGlobal, binaryen.i32, true, module.i32.const(0));
+  module.addGlobal(startedGlobal, binaryen.i32, true, module.i32.const(notStartedState));
   const exported = [];
   for (let index = 0; index < module.getNumExports(); index++) {
-    const exportInfo = binaryen.getExportInfo(module.getExportByIndex(index));
-    if (exportInfo.kind === binaryen.ExternalFunction) {
-      exported.push(binaryen.getFunctionInfo(module.getFunction(exportInfo.value)));
+    const exportDescription = binaryen.getExportInfo(module.getExportByIndex(index));
+    if (exportDescription.kind === binaryen.ExternalFunction) {
+      exported.push(binaryen.getFunctionInfo(module.getFunction(exportDescription.value)));
     }
   }
   for (const exportedFunction of exported) {
     const starting = module.if(
-      module.i32.eqz(module.global.get(startedGlobal, binaryen.i32)),
+      module.i32.ne(module.global.get(startedGlobal, binaryen.i32), module.i32.const(startedState)),
       module.block(null, [
-        module.global.set(startedGlobal, module.i32.const(1)),
+        module.if(
+          module.i32.eq(
+            module.global.get(startedGlobal, binaryen.i32),
+            module.i32.const(startingState),
+          ),
+          module.unreachable(),
+        ),
+        module.global.set(startedGlobal, module.i32.const(startingState)),
         module.call(started, [], binaryen.none),
+        module.global.set(startedGlobal, module.i32.const(startedState)),
       ]),
     );
     module.removeFunction(exportedFunction.name);

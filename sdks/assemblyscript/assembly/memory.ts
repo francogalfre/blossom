@@ -11,7 +11,7 @@ import {
   output_set,
   store_u64,
   store_u8,
-} from "./host/env";
+} from "./host/kernel";
 import { parsedBytes } from "./json/parser";
 import { JsonValue } from "./json/value";
 
@@ -44,6 +44,9 @@ export function allocated(text: string): u64 {
   const size = <usize>buffer.byteLength;
   const start = changetype<usize>(buffer);
   const offset = alloc(<u64>size);
+  if (offset == 0 && size > 0) {
+    unreachable();
+  }
   let index: usize = 0;
   for (; index + WORD <= size; index += WORD) {
     store_u64(offset + <u64>index, load<u64>(start + index));
@@ -70,10 +73,6 @@ export function released(offset: u64): JsonValue | null {
   }
   free(offset);
   return parsedAndFreed(bytes, size);
-}
-
-export function discard(offset: u64): void {
-  free(offset);
 }
 
 function parsedAndFreed(bytes: usize, size: usize): JsonValue | null {

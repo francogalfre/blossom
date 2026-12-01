@@ -1,4 +1,5 @@
-import { JsonKind, JsonValue } from "./value";
+import { JsonKind } from "./kind";
+import { JsonValue } from "./value";
 
 const DEEPEST_NESTING: i32 = 127;
 const QUOTE: i32 = 0x22;

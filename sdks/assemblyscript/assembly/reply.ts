@@ -1,7 +1,8 @@
 import { Refusal } from "../generated/contract";
 import { JsonValue } from "./json/value";
 import { JsonWriter } from "./json/writer";
-import { allocated, discard, released } from "./memory";
+import { free } from "./host/kernel";
+import { allocated, released } from "./memory";
 
 export class Reply<Answer> {
   answer: Answer | null;
@@ -29,6 +30,6 @@ export function stored<Request>(request: Request): u64 {
 
 export function exchanged(request: u64, offset: u64): JsonValue | null {
   const reply = released(offset);
-  discard(request);
+  free(request);
   return reply;
 }
