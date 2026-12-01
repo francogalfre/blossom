@@ -25,7 +25,7 @@ fn the_plugins_the_host_finds_are_listed_while_they_load() {
     let state = apply([found(["weather", "tally"])]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [
             installed("tally", PluginStatus::Loading),
             installed("weather", PluginStatus::Loading),
@@ -44,7 +44,7 @@ fn a_described_plugin_is_loaded_and_one_that_could_not_be_says_why() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [
             installed(
                 "broken",
@@ -102,7 +102,7 @@ fn a_plugin_the_user_adds_is_on_and_takes_the_place_of_the_one_it_replaces() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [
             installed("tally", PluginStatus::Loaded(description("Tally"))),
             installed("weather", PluginStatus::Loading),
@@ -125,7 +125,7 @@ fn a_description_that_arrives_late_does_not_replace_a_newer_one() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [installed(
             "tally",
             PluginStatus::Loaded(description("Newer"))
@@ -155,7 +155,7 @@ fn removing_a_plugin_forgets_it_and_its_settings() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [installed("weather", PluginStatus::Loading)]
     );
     assert!(state.plugins.settings.is_empty());
@@ -163,18 +163,15 @@ fn removing_a_plugin_forgets_it_and_its_settings() {
 
 #[test]
 fn the_host_installs_and_removes_only_when_the_user_asks() {
-    let registry = apply([found(["tally"])]).plugins;
+    let state = apply([found(["tally"])]);
     let module = PathBuf::from("/downloads/weather.wasm");
 
     assert_eq!(
-        tasks(&registry, &manage(PluginIntent::Install(module.clone()))),
+        tasks_after(&state, manage(PluginIntent::Install(module.clone()))),
         [PluginTask::Install(module)]
     );
     assert_eq!(
-        tasks(
-            &registry,
-            &manage(PluginIntent::Remove(identifier("tally")))
-        ),
+        tasks_after(&state, manage(PluginIntent::Remove(identifier("tally")))),
         [PluginTask::Remove(identifier("tally"))]
     );
     for event in [
@@ -185,7 +182,7 @@ fn the_host_installs_and_removes_only_when_the_user_asks() {
         described("tally", Ok(description("Tally"))),
         Event::IntentReceived(Intent::DismissFinishedSessions),
     ] {
-        assert_eq!(tasks(&registry, &event), [], "{event:?}");
+        assert_eq!(tasks_after(&state, event.clone()), [], "{event:?}");
     }
 }
 
@@ -224,7 +221,7 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
     );
     let last = observed.lock().unwrap().last().cloned().unwrap();
     assert_eq!(
-        last.installed,
+        listed(&last.installed),
         [installed("weather", PluginStatus::Loading)]
     );
     assert!(last.is_enabled(&identifier("weather")));
@@ -322,6 +319,11 @@ fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
     events.into_iter().fold(NotchState::default(), reduce)
 }
 
+fn tasks_after(state: &NotchState, event: Event) -> Vec<PluginTask> {
+    let next = reduce(state.clone(), event.clone());
+    tasks(&state.plugins, &event, &next.plugins)
+}
+
 fn found<const COUNT: usize>(identifiers: [&str; COUNT]) -> Event {
     Event::PluginReported(PluginReport::Found(
         identifiers.into_iter().map(identifier).collect(),
@@ -343,11 +345,15 @@ fn identifier(name: &str) -> PluginIdentifier {
     PluginIdentifier(name.to_owned())
 }
 
-fn installed(name: &str, status: PluginStatus) -> InstalledPlugin {
-    InstalledPlugin {
-        identifier: identifier(name),
-        status,
-    }
+fn installed(name: &str, status: PluginStatus) -> (PluginIdentifier, PluginStatus) {
+    (identifier(name), status)
+}
+
+fn listed(plugins: &[InstalledPlugin]) -> Vec<(PluginIdentifier, PluginStatus)> {
+    plugins
+        .iter()
+        .map(|plugin| (plugin.identifier.clone(), plugin.status.clone()))
+        .collect()
 }
 
 fn description(display_name: &str) -> PluginDescription {
@@ -355,6 +361,7 @@ fn description(display_name: &str) -> PluginDescription {
         display_name: display_name.to_owned(),
         logo: None,
         contributions: Contributions::default(),
+        asks: Access::default(),
     }
 }
 
@@ -368,6 +375,12 @@ fn rejection() -> Rejection {
 fn settings<const COUNT: usize>(entries: [(&str, bool); COUNT]) -> Settings {
     entries
         .into_iter()
-        .map(|(name, is_enabled)| (identifier(name), PluginSettings { is_enabled }))
+        .map(|(name, is_enabled)| {
+            let settings = PluginSettings {
+                is_enabled,
+                granted: Access::default(),
+            };
+            (identifier(name), settings)
+        })
         .collect()
 }

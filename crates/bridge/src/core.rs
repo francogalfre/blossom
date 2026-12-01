@@ -25,7 +25,10 @@ impl Core {
     pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
         let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
         let adapter_host = StdioAdapterHost::new(configuration_store.folder());
-        let plugin_host = ExtismPluginHost::new(configuration_store.folder().join(PLUGIN_FOLDER));
+        let plugin_host = ExtismPluginHost::new(
+            configuration_store.folder().join(PLUGIN_FOLDER),
+            std::env::home_dir(),
+        );
         let notch = Notch::start(
             Arc::new(configuration_store),
             Arc::new(adapter_host),

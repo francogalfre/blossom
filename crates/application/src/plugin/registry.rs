@@ -1,28 +1,75 @@
 use std::collections::BTreeMap;
 
 use super::{
-    InstalledPlugin, PluginIdentifier, PluginIntent, PluginReport, PluginSettings, PluginStatus,
-    Rejection,
+    Access, Answer, CommandIdentifier, Contributions, InstalledPlugin, OpenPanel, Panel,
+    PanelContent, PluginFailure, PluginIdentifier, PluginIntent, PluginReport, PluginSettings,
+    PluginStatus, Question, Rejection,
 };
+
+const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PluginRegistry {
     pub installed: Vec<InstalledPlugin>,
     pub settings: BTreeMap<PluginIdentifier, PluginSettings>,
     pub rejection: Option<Rejection>,
+    pub panel: Option<OpenPanel>,
+    pub command_panel: Option<PluginIdentifier>,
+    pub indicator_round: u64,
+    pub last_generation: u64,
 }
 
 impl PluginRegistry {
     pub fn is_installed(&self, identifier: &PluginIdentifier) -> bool {
-        self.installed
-            .iter()
-            .any(|plugin| &plugin.identifier == identifier)
+        self.plugin(identifier).is_some()
     }
 
     pub fn is_enabled(&self, identifier: &PluginIdentifier) -> bool {
         self.settings
             .get(identifier)
             .is_some_and(|settings| settings.is_enabled)
+    }
+
+    pub fn is_indicator_fresh(&self, identifier: &PluginIdentifier) -> bool {
+        self.plugin(identifier)
+            .is_some_and(|plugin| plugin.is_indicator_fresh)
+    }
+
+    pub fn generation_of(&self, identifier: &PluginIdentifier) -> u64 {
+        self.plugin(identifier)
+            .map_or(0, |plugin| plugin.generation)
+    }
+
+    pub fn offers(&self, identifier: &PluginIdentifier, command: &CommandIdentifier) -> bool {
+        self.contributions(identifier).is_some_and(|contributions| {
+            contributions
+                .commands
+                .iter()
+                .any(|offered| &offered.identifier == command)
+        })
+    }
+
+    pub fn access(&self, identifier: &PluginIdentifier) -> Access {
+        let asks = self.plugin(identifier).and_then(InstalledPlugin::asks);
+        let granted = self
+            .settings
+            .get(identifier)
+            .map(|settings| &settings.granted);
+        match (asks, granted) {
+            (Some(asks), Some(granted)) => asks.shared_with(granted),
+            _ => Access::default(),
+        }
+    }
+
+    pub fn has_a_panel(&self, identifier: &PluginIdentifier) -> bool {
+        self.contributions(identifier)
+            .is_some_and(|contributions| contributions.has_panel)
+    }
+
+    pub fn shows_the_panel_of(&self, identifier: &PluginIdentifier) -> bool {
+        self.panel
+            .as_ref()
+            .is_some_and(|open| &open.plugin == identifier)
     }
 
     pub fn record(&mut self, report: PluginReport) {
@@ -32,64 +79,269 @@ impl PluginRegistry {
                     .retain(|identifier, _| identifiers.contains(identifier));
                 self.installed = identifiers
                     .into_iter()
-                    .map(|identifier| InstalledPlugin {
-                        identifier,
-                        status: PluginStatus::Loading,
-                    })
+                    .map(|identifier| InstalledPlugin::new(identifier, PluginStatus::Loading))
                     .collect();
                 self.installed
                     .sort_by(|one, other| one.identifier.cmp(&other.identifier));
+                for plugin in &mut self.installed {
+                    self.last_generation += 1;
+                    plugin.generation = self.last_generation;
+                }
+                self.panel = None;
+                self.command_panel = None;
             }
             PluginReport::Described {
                 identifier,
                 outcome,
             } => {
-                let plugin = self.installed.iter_mut().find(|plugin| {
-                    plugin.identifier == identifier && plugin.status == PluginStatus::Loading
-                });
-                if let Some(plugin) = plugin {
-                    plugin.status = match outcome {
+                let is_loading = self
+                    .plugin(&identifier)
+                    .is_some_and(|plugin| plugin.status == PluginStatus::Loading);
+                if is_loading {
+                    let status = match outcome {
                         Ok(description) => PluginStatus::Loaded(description),
                         Err(failure) => PluginStatus::Failed(failure),
                     };
+                    self.place(InstalledPlugin::new(identifier, status));
                 }
             }
             PluginReport::Installed {
                 identifier,
                 description,
             } => {
-                self.installed
-                    .retain(|plugin| plugin.identifier != identifier);
-                self.installed.push(InstalledPlugin {
-                    identifier: identifier.clone(),
-                    status: PluginStatus::Loaded(description),
-                });
-                self.installed
-                    .sort_by(|one, other| one.identifier.cmp(&other.identifier));
-                self.settings
-                    .insert(identifier, PluginSettings { is_enabled: true });
+                let settings = PluginSettings {
+                    is_enabled: true,
+                    granted: Access::default(),
+                };
+                self.settings.insert(identifier.clone(), settings);
+                self.place(InstalledPlugin::new(
+                    identifier,
+                    PluginStatus::Loaded(description),
+                ));
                 self.rejection = None;
             }
             PluginReport::Rejected(rejection) => self.rejection = Some(rejection),
+            PluginReport::Answered {
+                identifier,
+                generation,
+                question,
+                outcome,
+            } => {
+                let is_current = generation == self.generation_of(&identifier);
+                if is_current && self.contributions(&identifier).is_some() {
+                    match outcome.and_then(|answer| self.checked(&identifier, answer)) {
+                        Ok(answer) => self.keep(&identifier, answer),
+                        Err(failure) => self.fail(&identifier, &question, failure),
+                    }
+                }
+            }
         }
     }
 
     pub fn manage(&mut self, intent: PluginIntent) {
         match intent {
             PluginIntent::Enable(identifier) => self.turn(identifier, true),
-            PluginIntent::Disable(identifier) => self.turn(identifier, false),
+            PluginIntent::Disable(identifier) => {
+                self.forget_the_answers_of(&identifier);
+                self.turn(identifier, false);
+            }
             PluginIntent::Install(_) => self.rejection = None,
             PluginIntent::Remove(identifier) => {
+                self.forget_the_answers_of(&identifier);
                 self.installed
                     .retain(|plugin| plugin.identifier != identifier);
                 self.settings.remove(&identifier);
             }
+            PluginIntent::RunCommand { plugin, command } => {
+                if self.offers(&plugin, &command)
+                    && let Some(offering) = self.plugin_mut(&plugin)
+                {
+                    offering.is_indicator_fresh = false;
+                    self.command_panel = Some(plugin);
+                }
+            }
+            PluginIntent::OpenPanel(identifier) => {
+                self.command_panel = None;
+                if self.has_a_panel(&identifier) {
+                    self.panel = Some(OpenPanel {
+                        plugin: identifier,
+                        content: PanelContent::Loading,
+                    });
+                }
+            }
+            PluginIntent::ClosePanel => {
+                self.panel = None;
+                self.command_panel = None;
+            }
+            PluginIntent::Grant { plugin, capability } => {
+                let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
+                if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
+                    self.renew(&plugin);
+                    self.settings
+                        .entry(plugin)
+                        .or_default()
+                        .granted
+                        .set(capability, scope);
+                }
+            }
+            PluginIntent::Revoke { plugin, capability } => {
+                self.renew(&plugin);
+                if let Some(settings) = self.settings.get_mut(&plugin) {
+                    settings.granted.set(capability, Default::default());
+                }
+            }
         }
     }
 
+    pub fn ask_for_stale_indicators(&mut self) {
+        let settings = &self.settings;
+        let mut has_asked = false;
+        for plugin in &mut self.installed {
+            let is_enabled = settings
+                .get(&plugin.identifier)
+                .is_some_and(|settings| settings.is_enabled);
+            let has_indicator = plugin
+                .contributions()
+                .is_some_and(|contributions| contributions.has_indicator);
+            if is_enabled && has_indicator && !plugin.is_indicator_fresh {
+                plugin.is_indicator_fresh = true;
+                has_asked = true;
+            }
+        }
+        if has_asked {
+            self.indicator_round += 1;
+        }
+    }
+
+    pub fn age_indicators(&mut self, round: u64) {
+        if round == self.indicator_round {
+            for plugin in &mut self.installed {
+                plugin.is_indicator_fresh = false;
+            }
+        }
+    }
+
+    fn plugin(&self, identifier: &PluginIdentifier) -> Option<&InstalledPlugin> {
+        self.installed
+            .iter()
+            .find(|plugin| &plugin.identifier == identifier)
+    }
+
+    fn plugin_mut(&mut self, identifier: &PluginIdentifier) -> Option<&mut InstalledPlugin> {
+        self.installed
+            .iter_mut()
+            .find(|plugin| &plugin.identifier == identifier)
+    }
+
+    fn contributions(&self, identifier: &PluginIdentifier) -> Option<&Contributions> {
+        self.plugin(identifier)
+            .filter(|_| self.is_enabled(identifier))
+            .and_then(InstalledPlugin::contributions)
+    }
+
+    fn place(&mut self, plugin: InstalledPlugin) {
+        let identifier = plugin.identifier.clone();
+        self.forget_the_answers_of(&identifier);
+        self.installed
+            .retain(|known| known.identifier != plugin.identifier);
+        self.installed.push(plugin);
+        self.installed
+            .sort_by(|one, other| one.identifier.cmp(&other.identifier));
+        self.renew(&identifier);
+    }
+
     fn turn(&mut self, identifier: PluginIdentifier, is_enabled: bool) {
-        if self.is_installed(&identifier) {
+        if self.is_installed(&identifier) && self.is_enabled(&identifier) != is_enabled {
+            self.renew(&identifier);
             self.settings.entry(identifier).or_default().is_enabled = is_enabled;
         }
+    }
+
+    fn renew(&mut self, identifier: &PluginIdentifier) {
+        self.last_generation += 1;
+        let generation = self.last_generation;
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.generation = generation;
+        }
+    }
+
+    fn forget_the_answers_of(&mut self, identifier: &PluginIdentifier) {
+        if self.shows_the_panel_of(identifier) {
+            self.panel = None;
+        }
+        if self.command_panel.as_ref() == Some(identifier) {
+            self.command_panel = None;
+        }
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.indicator = None;
+            plugin.is_indicator_fresh = false;
+            plugin.unavailability = None;
+        }
+    }
+
+    fn checked(
+        &self,
+        identifier: &PluginIdentifier,
+        answer: Answer,
+    ) -> Result<Answer, PluginFailure> {
+        let panel = match &answer {
+            Answer::Command(Some(panel)) | Answer::Panel(panel) => Some(panel),
+            Answer::Indicator(_) | Answer::Command(None) => None,
+        };
+        let names_only_its_commands = panel
+            .into_iter()
+            .flat_map(Panel::commands)
+            .all(|command| self.offers(identifier, command));
+        if names_only_its_commands {
+            Ok(answer)
+        } else {
+            Err(PluginFailure::Invalid(UNDECLARED_BUTTON.to_owned()))
+        }
+    }
+
+    fn keep(&mut self, identifier: &PluginIdentifier, answer: Answer) {
+        let shows_its_panel = self.shows_the_panel_of(identifier);
+        match answer {
+            Answer::Indicator(indicator) => {
+                if let Some(plugin) = self.plugin_mut(identifier) {
+                    plugin.indicator = indicator;
+                }
+            }
+            Answer::Command(panel) => {
+                let was_awaited = self.command_panel.as_ref() == Some(identifier);
+                if let Some(panel) = panel.filter(|_| shows_its_panel || was_awaited) {
+                    self.command_panel = None;
+                    self.show(identifier, PanelContent::Shown(panel));
+                }
+            }
+            Answer::Panel(panel) => {
+                if shows_its_panel {
+                    self.show(identifier, PanelContent::Shown(panel));
+                }
+            }
+        }
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.unavailability = None;
+        }
+    }
+
+    fn fail(&mut self, identifier: &PluginIdentifier, question: &Question, failure: PluginFailure) {
+        let leaves_its_panel_without_content =
+            *question != Question::Indicator && self.shows_the_panel_of(identifier);
+        if leaves_its_panel_without_content {
+            self.show(identifier, PanelContent::Unavailable);
+        }
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.indicator = None;
+            plugin.is_indicator_fresh = false;
+            plugin.unavailability = Some(failure);
+        }
+    }
+
+    fn show(&mut self, identifier: &PluginIdentifier, content: PanelContent) {
+        self.panel = Some(OpenPanel {
+            plugin: identifier.clone(),
+            content,
+        });
     }
 }

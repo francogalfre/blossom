@@ -45,7 +45,7 @@ Views do not receive the whole state. The application projects it into a shape m
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
 
-Plugins follow the same shape. The plugin host reports what it found in its folder and how each module described itself, and each report is an event. After every event a pure function, `tasks`, says what the host must do because of it, such as installing a file the user picked or removing a plugin; the notch hands those tasks to the host after releasing the lock. The host never reports on the thread that gave it a task. The settings of the plugins are saved like the preferences, when an event left them different. See [plugins.md](plugins.md).
+Plugins follow the same shape. The plugin host reports what it found in its folder and how each module described itself, and each report is an event. After every event a pure function, `tasks`, says what the host must do because of it, such as installing a file the user picked, removing a plugin, or asking one for its indicator because peek opened; the notch hands those tasks to the host after releasing the lock. The host never reports on the thread that gave it a task. The settings of the plugins are saved like the preferences, when an event left them different. See [plugins.md](plugins.md).
 
 The preferences are part of the state and change only through the `ChangePreference` intent. After an event that left them different, and before the observers are called, the notch tells the configuration store to save them. The write happens while the state is locked, so two changes are stored in the order they were made. See [../decisions/preferences.md](../decisions/preferences.md).
 
@@ -142,11 +142,11 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
     "commandShortcut": { "key": "Space", "command": false, "control": false, "option": true, "shift": false },
     "checksForUpdates": false
   },
-  "plugins": { "tally": { "enabled": true } }
+  "plugins": { "tally": { "enabled": true, "grants": { "network": [], "files": [] } } }
 }
 ```
 
-Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on; a plugin it does not name is off. See [plugins.md](plugins.md).
+Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it. The core only says whether a shortcut can be global, which takes `⌘`, `⌃` or `⌥`.
 

@@ -1,0 +1,9 @@
+use super::{Button, Row};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Block {
+    Rows(Vec<Row>),
+    Chips(Vec<String>),
+    Code(String),
+    Buttons(Vec<Button>),
+}

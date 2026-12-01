@@ -283,6 +283,7 @@ fn shape_of(function: &FunctionBody) -> Result<Shape, PluginFailure> {
             | Operator::MemoryCopy { .. }
             | Operator::MemoryInit { .. } => branches += 1,
             Operator::Call { .. }
+            | Operator::RefFunc { .. }
             | Operator::I32TruncF32S
             | Operator::I32TruncF32U
             | Operator::I32TruncF64S
@@ -329,12 +330,12 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
-    use crate::plugin::fixture::{assembled, tally};
+    use crate::plugin::fixture::{assembled, unoptimized_tally};
     use crate::plugin::sandbox;
 
     #[test]
     fn the_sample_plugin_is_within_every_limit_several_times_over() {
-        let inspection = inspected(&tally()).unwrap();
+        let inspection = inspected(&unoptimized_tally()).unwrap();
 
         assert!(inspection.compilation_cost < MAXIMUM_COMPILATION_COST / 4);
     }
@@ -520,7 +521,13 @@ mod tests {
         };
 
         assert_eq!(checking(calling_indirectly(20, 1_000)), Ok(()));
+        let referring = format!(
+            "(module (func $referred) (elem declare func $referred) {} {})",
+            format!("(func {})", "(call $referred)".repeat(20_000)).repeat(64),
+            format!("(func {})", "(drop (ref.func $referred))".repeat(20_000)).repeat(27)
+        );
         for module in [
+            referring,
             calling_indirectly(45, 16_000),
             calling_indirectly(20, 16_000),
             calling_indirectly(100, 5_000),

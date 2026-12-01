@@ -5,20 +5,25 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use blossom_application::intent;
-use blossom_application::plugin::{self, PluginIdentifier};
+use blossom_application::plugin::{self, Capability, CommandIdentifier, PluginIdentifier};
+use blossom_application::{intent, signal};
 
+use super::capability::PluginCapability;
 use super::failure::PluginFailure;
+use super::panel::block::PluginBlock;
+use super::panel::content::PluginPanelContent;
 use super::status::PluginStatus;
 use super::{Plugin, PluginIntent};
 use crate::core::Core;
 use crate::intent::Intent;
 use crate::observer::StateObserver;
+use crate::signal::Signal;
 use crate::snapshot::Snapshot;
 
 const PATIENCE: Duration = Duration::from_secs(60);
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
+const PROBE_PACKAGE: &str = "blossom-probe";
 
 #[test]
 fn an_intent_about_a_plugin_names_it_for_the_core() {
@@ -48,6 +53,43 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
             },
             plugin::PluginIntent::Remove(named("tally")),
         ),
+        (
+            PluginIntent::RunCommand {
+                plugin_identifier: "tally".to_owned(),
+                command_identifier: "add".to_owned(),
+            },
+            plugin::PluginIntent::RunCommand {
+                plugin: named("tally"),
+                command: CommandIdentifier("add".to_owned()),
+            },
+        ),
+        (
+            PluginIntent::OpenPanel {
+                plugin_identifier: "tally".to_owned(),
+            },
+            plugin::PluginIntent::OpenPanel(named("tally")),
+        ),
+        (PluginIntent::ClosePanel, plugin::PluginIntent::ClosePanel),
+        (
+            PluginIntent::Grant {
+                plugin_identifier: "tally".to_owned(),
+                capability: PluginCapability::Network,
+            },
+            plugin::PluginIntent::Grant {
+                plugin: named("tally"),
+                capability: Capability::Network,
+            },
+        ),
+        (
+            PluginIntent::Revoke {
+                plugin_identifier: "tally".to_owned(),
+                capability: PluginCapability::Files,
+            },
+            plugin::PluginIntent::Revoke {
+                plugin: named("tally"),
+                capability: Capability::Files,
+            },
+        ),
     ];
 
     for (intent, expected) in intents {
@@ -59,8 +101,136 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
 }
 
 #[test]
+fn the_app_reports_that_the_indicators_aged_with_the_round_it_timed() {
+    assert_eq!(
+        signal::Signal::from(Signal::PluginIndicatorsAged { round: 7 }),
+        signal::Signal::IndicatorsAged { round: 7 }
+    );
+}
+
+#[test]
+fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() {
+    let temporary = TemporaryFolder::new("calls");
+    let plugins = temporary.0.join("plugins");
+    let configuration = temporary.0.join("configuration.json");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(plugins.join("tally.wasm"), tally()).unwrap();
+    fs::write(
+        &configuration,
+        r#"{ "plugins": { "tally": { "enabled": true } } }"#,
+    )
+    .unwrap();
+    let core = Core::start(configuration.display().to_string()).unwrap();
+    let snapshots = Snapshots::of(&core);
+    snapshots.until(|snapshot| {
+        named(snapshot, "tally").is_some_and(|plugin| {
+            plugin.is_enabled && matches!(plugin.status, PluginStatus::Loaded { .. })
+        })
+    });
+
+    for _ in 0..2 {
+        core.send(run("add"));
+    }
+    core.send(manage(PluginIntent::OpenPanel {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    let opened = snapshots.until(|snapshot| counted(snapshot).is_some());
+    assert_eq!(counted(&opened).as_deref(), Some("2"));
+    assert_eq!(
+        opened.plugin_panel.map(|panel| panel.plugin_identifier),
+        Some("tally".to_owned())
+    );
+
+    core.send(run("reset"));
+    snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("0"));
+
+    core.send(run("add"));
+    let refreshed = snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("1"));
+    assert!(named(&refreshed, "tally").unwrap().unavailability.is_none());
+
+    core.send(manage(PluginIntent::ClosePanel));
+    snapshots.until(|snapshot| snapshot.plugin_panel.is_none());
+
+    core.send(manage(PluginIntent::OpenPanel {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("1"));
+    core.send(manage(PluginIntent::Disable {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    snapshots.until(|snapshot| snapshot.plugin_panel.is_none());
+    core.send(run("add"));
+    core.send(manage(PluginIntent::Enable {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    core.send(manage(PluginIntent::OpenPanel {
+        plugin_identifier: "tally".to_owned(),
+    }));
+    snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("0"));
+}
+
+#[test]
+fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
+    let temporary = TemporaryFolder::new("grants");
+    let plugins = temporary.0.join("plugins");
+    let configuration = temporary.0.join("configuration.json");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(
+        plugins.join("probe.wasm"),
+        built(PROBE_PACKAGE, "blossom_probe.wasm"),
+    )
+    .unwrap();
+    fs::write(plugins.join("tally.wasm"), tally()).unwrap();
+    let core = Core::start(configuration.display().to_string()).unwrap();
+    let snapshots = Snapshots::of(&core);
+
+    let listed = snapshots.until(|snapshot| {
+        snapshot.plugins.len() == 2
+            && snapshot
+                .plugins
+                .iter()
+                .all(|plugin| matches!(plugin.status, PluginStatus::Loaded { .. }))
+    });
+    assert!(named(&listed, "tally").unwrap().permissions.is_empty());
+    assert_eq!(
+        permissions(&listed),
+        [
+            (true, vec!["127.0.0.1".to_owned()], Vec::new()),
+            (false, vec!["~/granted".to_owned()], Vec::new()),
+        ]
+    );
+
+    core.send(manage(PluginIntent::Grant {
+        plugin_identifier: "probe".to_owned(),
+        capability: PluginCapability::Network,
+    }));
+    let granted = snapshots.until(|snapshot| !permissions(snapshot)[0].2.is_empty());
+    assert_eq!(
+        permissions(&granted),
+        [
+            (
+                true,
+                vec!["127.0.0.1".to_owned()],
+                vec!["127.0.0.1".to_owned()]
+            ),
+            (false, vec!["~/granted".to_owned()], Vec::new()),
+        ]
+    );
+    assert!(stored(&configuration).contains("127.0.0.1"));
+    assert!(!stored(&configuration).contains("~/granted"));
+    assert!(!named(&granted, "probe").unwrap().is_enabled);
+
+    core.send(manage(PluginIntent::Revoke {
+        plugin_identifier: "probe".to_owned(),
+        capability: PluginCapability::Network,
+    }));
+    snapshots.until(|snapshot| permissions(snapshot)[0].2.is_empty());
+    assert!(!stored(&configuration).contains("127.0.0.1"));
+}
+
+#[test]
 fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
-    let temporary = TemporaryFolder::new();
+    let temporary = TemporaryFolder::new("managing");
     let plugins = temporary.0.join("plugins");
     let configuration = temporary.0.join("configuration.json");
     fs::create_dir(&plugins).unwrap();
@@ -149,9 +319,9 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
 struct TemporaryFolder(PathBuf);
 
 impl TemporaryFolder {
-    fn new() -> Self {
+    fn new(name: &str) -> Self {
         let folder =
-            std::env::temp_dir().join(format!("blossom-bridge-plugins-{}", std::process::id()));
+            std::env::temp_dir().join(format!("blossom-bridge-{}-{name}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         Self(folder)
     }
@@ -197,6 +367,38 @@ fn manage(intent: PluginIntent) -> Intent {
     Intent::ManagePlugin { intent }
 }
 
+fn run(command_identifier: &str) -> Intent {
+    manage(PluginIntent::RunCommand {
+        plugin_identifier: "tally".to_owned(),
+        command_identifier: command_identifier.to_owned(),
+    })
+}
+
+fn counted(snapshot: &Snapshot) -> Option<String> {
+    let PluginPanelContent::Shown { panel } = &snapshot.plugin_panel.as_ref()?.content else {
+        return None;
+    };
+    panel.blocks.iter().find_map(|block| match block {
+        PluginBlock::Rows { rows } => rows.first()?.value.clone(),
+        _ => None,
+    })
+}
+
+fn permissions(snapshot: &Snapshot) -> Vec<(bool, Vec<String>, Vec<String>)> {
+    named(snapshot, "probe")
+        .unwrap()
+        .permissions
+        .iter()
+        .map(|permission| {
+            (
+                matches!(permission.capability, PluginCapability::Network),
+                permission.asked.clone(),
+                permission.granted.clone(),
+            )
+        })
+        .collect()
+}
+
 fn named<'snapshot>(snapshot: &'snapshot Snapshot, identifier: &str) -> Option<&'snapshot Plugin> {
     snapshot
         .plugins
@@ -213,20 +415,29 @@ fn stored(configuration: &Path) -> String {
 }
 
 fn tally() -> Vec<u8> {
+    built(TALLY_PACKAGE, "blossom_tally.wasm")
+}
+
+fn built(package: &str, module: &str) -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let target = workspace.join("target");
-    let status = Command::new("cargo")
-        .args(["build", "--package", TALLY_PACKAGE, "--target", WASM_TARGET])
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| workspace.join("target"), PathBuf::from);
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let status = Command::new(cargo)
+        .args([
+            "build",
+            "--package",
+            package,
+            "--target",
+            WASM_TARGET,
+            "--release",
+        ])
         .arg("--target-dir")
         .arg(&target)
         .current_dir(&workspace)
         .status()
         .unwrap();
-    assert!(status.success(), "the sample plugin did not build");
+    assert!(status.success(), "{package} did not build");
 
-    let module = target
-        .join(WASM_TARGET)
-        .join("debug")
-        .join("blossom_tally.wasm");
-    fs::read(module).unwrap()
+    fs::read(target.join(WASM_TARGET).join("release").join(module)).unwrap()
 }

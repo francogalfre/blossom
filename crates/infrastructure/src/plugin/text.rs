@@ -5,6 +5,7 @@ pub(super) const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const MAXIMUM_STACKED_MARKS: usize = 4;
 const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
+const MAXIMUM_HOST_NAME_LENGTH: usize = 253;
 const JOINERS: [char; 3] = ['\u{200c}', '\u{200d}', '\u{fe0f}'];
 const BLANK_RANGES: [(char, char); 10] = [
     ('\u{034f}', '\u{034f}'),
@@ -66,6 +67,16 @@ pub(super) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
     has_something_to_read && text.chars().count() <= maximum_length
 }
 
+pub(super) fn is_plain_text(text: &str, maximum_length: usize) -> bool {
+    let mut lines = text
+        .split(['\n', '\t'])
+        .filter(|line| !line.trim().is_empty());
+    let has_something_to_read = lines.clone().next().is_some();
+    has_something_to_read
+        && lines.all(|line| is_plain_line(line, maximum_length))
+        && text.chars().count() <= maximum_length
+}
+
 pub(super) fn is_command_identifier(text: &str) -> bool {
     let is_a_letter_or_digit = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
     let starts_with_one = text.bytes().next().is_some_and(is_a_letter_or_digit);
@@ -73,6 +84,16 @@ pub(super) fn is_command_identifier(text: &str) -> bool {
         .bytes()
         .all(|byte| is_a_letter_or_digit(byte) || matches!(byte, b'.' | b'_' | b'-'));
     starts_with_one && has_only_its_characters && text.len() <= MAXIMUM_COMMAND_IDENTIFIER_LENGTH
+}
+
+pub(super) fn is_host_name(text: &str) -> bool {
+    let has_only_labels = text.split('.').all(|label| {
+        let has_its_characters = label
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
+        !label.is_empty() && has_its_characters && !label.starts_with('-') && !label.ends_with('-')
+    });
+    has_only_labels && text.len() <= MAXIMUM_HOST_NAME_LENGTH
 }
 
 pub(super) fn flattened(text: &str, maximum_length: usize) -> String {
@@ -219,6 +240,25 @@ mod tests {
     }
 
     #[test]
+    fn text_of_several_lines_is_plain_when_each_line_is() {
+        for text in ["|||| ||", "first\n\tsecond\n\n  third\n", "\n\ncount: 3"] {
+            assert!(is_plain_text(text, 64), "{text:?}");
+        }
+        for text in [
+            "",
+            "\n\t \n",
+            "first\r\nsecond",
+            "first\nse\u{200b}cond",
+            "first\n\u{202e}second",
+            "bell\u{7}",
+        ] {
+            assert!(!is_plain_text(text, 64), "{text:?}");
+        }
+        assert!(is_plain_text(&"line\n".repeat(12), 60));
+        assert!(!is_plain_text(&"line\n".repeat(13), 60));
+    }
+
+    #[test]
     fn a_command_identifier_is_lowercase_and_has_no_space() {
         for identifier in ["add", "reset-all", "tally.add_one", "2x", &"a".repeat(64)] {
             assert!(is_command_identifier(identifier), "{identifier:?}");
@@ -234,6 +274,36 @@ mod tests {
             &"a".repeat(65),
         ] {
             assert!(!is_command_identifier(identifier), "{identifier:?}");
+        }
+    }
+
+    #[test]
+    fn a_host_name_is_lowercase_labels_and_nothing_else() {
+        for host in [
+            "example.com",
+            "api.example.com",
+            "localhost",
+            "127.0.0.1",
+            "a-b.io",
+        ] {
+            assert!(is_host_name(host), "{host:?}");
+        }
+        for host in [
+            "",
+            "Example.com",
+            "*.example.com",
+            "example.com:8080",
+            "https://example.com",
+            "user@example.com",
+            "example.com/path",
+            "example..com",
+            ".example.com",
+            "-example.com",
+            "[::1]",
+            "exa mple.com",
+            &"a".repeat(254),
+        ] {
+            assert!(!is_host_name(host), "{host:?}");
         }
     }
 

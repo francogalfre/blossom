@@ -1,12 +1,22 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use blossom_application::plugin::{PluginIdentifier, PluginSettings};
+use blossom_application::plugin::{Access, PluginIdentifier, PluginSettings};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct PluginDocument {
     #[serde(default)]
     enabled: bool,
+    #[serde(default)]
+    grants: GrantsDocument,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct GrantsDocument {
+    #[serde(default)]
+    network: BTreeSet<String>,
+    #[serde(default)]
+    files: BTreeSet<String>,
 }
 
 pub(super) fn settings(
@@ -17,6 +27,10 @@ pub(super) fn settings(
         .map(|(identifier, plugin)| {
             let settings = PluginSettings {
                 is_enabled: plugin.enabled,
+                granted: Access {
+                    hosts: plugin.grants.network,
+                    paths: plugin.grants.files,
+                },
             };
             (PluginIdentifier(identifier), settings)
         })
@@ -31,6 +45,10 @@ pub(super) fn document(
         .map(|(identifier, settings)| {
             let plugin = PluginDocument {
                 enabled: settings.is_enabled,
+                grants: GrantsDocument {
+                    network: settings.granted.hosts.clone(),
+                    files: settings.granted.paths.clone(),
+                },
             };
             (identifier.0.as_str(), plugin)
         })

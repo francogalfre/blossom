@@ -138,7 +138,7 @@ impl Shared {
         }
         Effects {
             outcomes: outcomes(&previously_pending, &event, &self.state),
-            tasks: tasks(&previous_plugins, &event),
+            tasks: tasks(&previous_plugins, &event, &self.state.plugins),
             ..self.launch_what_changed(&previous_adapters)
         }
     }

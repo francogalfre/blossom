@@ -1,9 +1,20 @@
-use blossom_application::plugin::{
-    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure,
-};
-use blossom_protocol::plugin::{self, CONTRACT_VERSION, MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
+use std::collections::BTreeSet;
 
-use super::text::{MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_plain_line};
+use blossom_application::plugin::{
+    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Indicator, Panel,
+    PluginDescription, PluginFailure, Row,
+};
+use blossom_protocol::plugin::{
+    self, CONTRACT_VERSION, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
+    MAXIMUM_TEXT_LENGTH,
+};
+use serde::de::DeserializeOwned;
+
+use super::files::is_under_home;
+use super::text::{
+    MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_host_name, is_plain_line,
+    is_plain_text,
+};
 use crate::logo::drawable;
 
 pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> {
@@ -22,29 +33,185 @@ pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> 
     describe(manifest).map_err(PluginFailure::Invalid)
 }
 
+pub(super) fn indicator(answer: &[u8]) -> Result<Answer, PluginFailure> {
+    let indicator: Option<plugin::Indicator> = parsed(answer)?;
+    let checked = indicator.map(|indicator| {
+        Ok(Indicator {
+            label: short_line(indicator.label, "label of the indicator")?,
+            value: short_line(indicator.value, "value of the indicator")?,
+        })
+    });
+    checked
+        .transpose()
+        .map(Answer::Indicator)
+        .map_err(PluginFailure::Invalid)
+}
+
+pub(super) fn command(answer: &[u8]) -> Result<Answer, PluginFailure> {
+    let result: plugin::CommandResult = parsed(answer)?;
+    result
+        .panel
+        .map(described_panel)
+        .transpose()
+        .map(Answer::Command)
+        .map_err(PluginFailure::Invalid)
+}
+
+pub(super) fn panel(answer: &[u8]) -> Result<Answer, PluginFailure> {
+    described_panel(parsed(answer)?)
+        .map(Answer::Panel)
+        .map_err(PluginFailure::Invalid)
+}
+
+fn parsed<Shape: DeserializeOwned>(answer: &[u8]) -> Result<Shape, PluginFailure> {
+    serde_json::from_slice(answer).map_err(|error| {
+        PluginFailure::Invalid(flattened(
+            &format!("its answer cannot be read: {error}"),
+            MAXIMUM_DETAIL_LENGTH,
+        ))
+    })
+}
+
+fn described_panel(panel: plugin::Panel) -> Result<Panel, String> {
+    Ok(Panel {
+        title: line(panel.title, "title of the panel")?,
+        subtitle: panel
+            .subtitle
+            .map(|subtitle| line(subtitle, "subtitle of the panel"))
+            .transpose()?,
+        blocks: counted(panel.blocks, "blocks", 0)?
+            .into_iter()
+            .map(block)
+            .collect::<Result<_, _>>()?,
+    })
+}
+
+fn block(block: plugin::Block) -> Result<Block, String> {
+    Ok(match block {
+        plugin::Block::Rows { rows } => Block::Rows(
+            counted(rows, "rows", 1)?
+                .into_iter()
+                .map(row)
+                .collect::<Result<_, _>>()?,
+        ),
+        plugin::Block::Chips { chips } => Block::Chips(
+            counted(chips, "chips", 1)?
+                .into_iter()
+                .map(|chip| line(chip.label, "label of a chip"))
+                .collect::<Result<_, _>>()?,
+        ),
+        plugin::Block::Code { text } => {
+            if !is_plain_text(&text, MAXIMUM_CODE_LENGTH) {
+                return Err(format!(
+                    "a code block is not plain text of {MAXIMUM_CODE_LENGTH} characters at most"
+                ));
+            }
+            Block::Code(text)
+        }
+        plugin::Block::Buttons { buttons } => Block::Buttons(
+            counted(buttons, "buttons", 1)?
+                .into_iter()
+                .map(button)
+                .collect::<Result<_, _>>()?,
+        ),
+    })
+}
+
+fn row(row: plugin::Row) -> Result<Row, String> {
+    Ok(Row {
+        title: line(row.title, "title of a row")?,
+        subtitle: row
+            .subtitle
+            .map(|subtitle| line(subtitle, "subtitle of a row"))
+            .transpose()?,
+        value: row
+            .value
+            .map(|value| line(value, "value of a row"))
+            .transpose()?,
+    })
+}
+
+fn button(button: plugin::Button) -> Result<Button, String> {
+    Ok(Button {
+        label: line(button.label, "label of a button")?,
+        command: command_identifier(button.command_identifier)?,
+    })
+}
+
+fn counted<Item>(items: Vec<Item>, role: &str, minimum: usize) -> Result<Vec<Item>, String> {
+    if (minimum..=MAXIMUM_ITEM_COUNT).contains(&items.len()) {
+        Ok(items)
+    } else {
+        Err(format!(
+            "it sends {} {role} where between {minimum} and {MAXIMUM_ITEM_COUNT} fit",
+            items.len()
+        ))
+    }
+}
+
+fn command_identifier(identifier: String) -> Result<CommandIdentifier, String> {
+    if is_command_identifier(&identifier) {
+        Ok(CommandIdentifier(identifier))
+    } else {
+        Err(
+            "a command identifier is not lowercase letters, digits, dots, underscores and hyphens, 64 at most"
+                .to_owned(),
+        )
+    }
+}
+
+fn short_line(text: String, role: &str) -> Result<String, String> {
+    if is_plain_line(&text, MAXIMUM_INDICATOR_LENGTH) {
+        Ok(text)
+    } else {
+        Err(format!(
+            "the {role} is not one line of plain text of {MAXIMUM_INDICATOR_LENGTH} characters at most"
+        ))
+    }
+}
+
 fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
     Ok(PluginDescription {
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
         contributions: contributions(manifest.contributions)?,
+        asks: asks(manifest.permissions)?,
     })
 }
 
-fn contributions(contributions: plugin::Contributions) -> Result<Contributions, String> {
-    if contributions.commands.len() > MAXIMUM_ITEM_COUNT {
+fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
+    let hosts = permissions
+        .network
+        .map_or_else(Vec::new, |network| network.hosts);
+    let paths = permissions.files.map_or_else(Vec::new, |files| files.paths);
+    if let Some(host) = hosts.iter().find(|host| !is_host_name(host)) {
         return Err(format!(
-            "it declares more than {MAXIMUM_ITEM_COUNT} commands"
+            "it asks for the host `{}`, which is not the plain name of one",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
         ));
     }
+    let is_a_path =
+        |path: &&String| is_plain_line(path, MAXIMUM_TEXT_LENGTH) && is_under_home(path);
+    if let Some(path) = paths.iter().find(|path| !is_a_path(path)) {
+        return Err(format!(
+            "it asks for the path `{}`, which is not a path under the home folder written as `~/`",
+            flattened(path, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
+    Ok(Access {
+        hosts: scope(hosts, "hosts")?,
+        paths: scope(paths, "paths")?,
+    })
+}
+
+fn scope(entries: Vec<String>, role: &str) -> Result<BTreeSet<String>, String> {
+    Ok(counted(entries, role, 0)?.into_iter().collect())
+}
+
+fn contributions(contributions: plugin::Contributions) -> Result<Contributions, String> {
     let mut commands: Vec<Command> = Vec::new();
-    for command in contributions.commands {
-        if !is_command_identifier(&command.command_identifier) {
-            return Err(
-                "a command identifier is not lowercase letters, digits, dots, underscores and hyphens, 64 at most"
-                    .to_owned(),
-            );
-        }
-        let identifier = CommandIdentifier(command.command_identifier);
+    for command in counted(contributions.commands, "commands", 0)? {
+        let identifier = command_identifier(command.command_identifier)?;
         if commands.iter().any(|known| known.identifier == identifier) {
             return Err(format!("it declares the command `{}` twice", identifier.0));
         }
@@ -103,7 +270,69 @@ mod tests {
                     commands: vec![command("add", "Add one"), command("reset", "Start again")],
                     has_panel: true,
                 },
+                asks: Access::default(),
             })
+        );
+    }
+
+    #[test]
+    fn a_manifest_is_described_with_the_hosts_and_the_paths_it_asks_for() {
+        let description = described(
+            r#"{
+                "contractVersion": 1,
+                "displayName": "Weather",
+                "permissions": {
+                    "network": { "hosts": ["api.example.com", "localhost"] },
+                    "files": { "paths": ["~/.config/weather", "~/Library/Application Support/Weather/place.json"] }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            description.asks,
+            Access {
+                hosts: ["api.example.com".to_owned(), "localhost".to_owned()].into(),
+                paths: [
+                    "~/.config/weather".to_owned(),
+                    "~/Library/Application Support/Weather/place.json".to_owned()
+                ]
+                .into(),
+            }
+        );
+    }
+
+    #[test]
+    fn a_manifest_that_asks_for_more_than_a_plain_host_or_a_path_under_home_is_refused() {
+        let asking = |permissions: &str| {
+            described(&format!(
+                r#"{{"contractVersion":1,"displayName":"Weather","permissions":{permissions}}}"#
+            ))
+        };
+
+        for permissions in [
+            r#"{"network":{"hosts":["*.example.com"]}}"#,
+            r#"{"network":{"hosts":["*"]}}"#,
+            r#"{"network":{"hosts":["https://example.com"]}}"#,
+            r#"{"network":{"hosts":["example.com:8080"]}}"#,
+            r#"{"network":{"hosts":["Example.com"]}}"#,
+            r#"{"network":{"hosts":[""]}}"#,
+            r#"{"files":{"paths":["/etc/hosts"]}}"#,
+            r#"{"files":{"paths":["~"]}}"#,
+            r#"{"files":{"paths":["~/"]}}"#,
+            r#"{"files":{"paths":["~/../other"]}}"#,
+            r#"{"files":{"paths":["~/notes/../../other"]}}"#,
+            r#"{"files":{"paths":["notes.txt"]}}"#,
+            r#"{"files":{"paths":["~/two\nlines"]}}"#,
+        ] {
+            assert!(
+                matches!(asking(permissions), Err(PluginFailure::Invalid(_))),
+                "{permissions}"
+            );
+        }
+        assert_eq!(
+            asking("{}").map(|description| description.asks),
+            Ok(Access::default())
         );
     }
 
