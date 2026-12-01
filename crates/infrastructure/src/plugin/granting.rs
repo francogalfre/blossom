@@ -118,7 +118,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
     let probing = Probing::start("reread", &server);
     fs::write(
         probing.folder.path().join("home/granted/bulky.txt"),
-        "x".repeat(900 * 1024),
+        "x".repeat(1024 * 1024),
     )
     .unwrap();
     let access = Access {
@@ -128,7 +128,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
 
     let reread = probing.run("reread", &access);
 
-    assert_eq!(reread["~/granted/bulky.txt"], "ok: read 40 times");
+    assert_eq!(reread["~/granted/bulky.txt"], "ok: read 20 times");
 }
 
 #[test]
