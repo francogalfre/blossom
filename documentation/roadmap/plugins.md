@@ -112,6 +112,12 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - One file says what every plugin of the repository is and asks for, written from the plugins themselves, so a reader and a future store never trust a list kept by hand.
 - Built: `bun run index` loads each plugin under `plugins/` that has a README through the harness and writes `plugins/index.json`, with its name, its description, the hosts and paths its manifest asks for, what it declares it reads hidden and sends, its indicator, commands and panel, and whether its tests run the battery; `scripts/index.ts` writes the table of `plugins/README.md` from that file. The lint of each plugin fails when its entry is out of date, the lint of the repository when the table or the list of folders is, and `cargo run --package blossom-harness --bin index -- --check` checks every entry against the plugins, so an entry edited by hand is caught where it runs. Whether its tests run the battery means that a test of the plugin calls `blossom_harness::conforms`; that the battery passed is what the run of those tests says. `plugins/tally`, the sample of the contract, has no README and is not listed.
 
+### Contributing a plugin
+
+- Layers: documentation.
+- What the project accepts from a plugin, what a person checks that the battery cannot, and the description of its pull request.
+- Built: "Contributing a plugin" in [../plugins.md](../plugins.md), linked from `plugins/README.md` and from contributing.
+
 ### Publishing the index
 
 - Layers: scripts, CI, infrastructure, bridge, presentation.
