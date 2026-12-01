@@ -10,8 +10,8 @@ use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
 use blossom_application::plugin::{
-    Block, Capability, CommandIdentifier, Indicator, InstalledPlugin, PanelContent,
-    PluginIdentifier, PluginIntent, PluginStatus,
+    Block, Capability, CommandIdentifier, Indicator, InstalledPlugin, PanelContent, PluginIntent,
+    PluginStatus,
 };
 use blossom_application::ports::{AdapterError, AdapterHost, EventSink};
 use blossom_application::signal::Signal;
@@ -22,6 +22,7 @@ use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 
 use super::ExtismPluginHost;
 use super::fixture::{self, TemporaryFolder, named};
+use super::server::Server;
 use crate::storage::FileConfigurationStore;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -73,10 +74,15 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
 
     notch.report(Signal::IndicatorsAged { round: 1 });
     notch.send(Intent::MovePointerAway);
+    notch.send(Intent::RestPointer);
+    let aged = states.until(|state| state.plugins.indicator_round == 2);
+    assert_eq!(aged.panel, Some(PanelForm::Peek));
+
+    notch.send(Intent::MovePointerAway);
     notch.send(run("add"));
     notch.send(Intent::RestPointer);
     let refreshed = states.until(|state| tally(state).indicator == Some(counted("4")));
-    assert_eq!(refreshed.plugins.indicator_round, 2);
+    assert_eq!(refreshed.plugins.indicator_round, 3);
 
     notch.send(manage(PluginIntent::OpenPanel(named("tally"))));
     let shown = states.until(|state| count_in_the_panel(state).is_some());
@@ -109,10 +115,14 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
 
 #[test]
 fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core() {
+    let server = Server::start();
     let temporary = TemporaryFolder::new("journey-grant");
     let configuration = temporary.path().join("configuration.json");
     let plugins = temporary.path().join("plugins");
+    let home = temporary.path().join("home");
     fs::create_dir(&plugins).unwrap();
+    fs::create_dir_all(home.join("granted")).unwrap();
+    fs::write(home.join("granted/endpoint.txt"), server.url("/")).unwrap();
     fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
     fs::write(
         &configuration,
@@ -122,7 +132,7 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         Arc::new(Adapters::default()),
-        Arc::new(ExtismPluginHost::new(plugins, None)),
+        Arc::new(ExtismPluginHost::new(plugins, Some(home))),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -135,9 +145,14 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
                 .any(|plugin| matches!(plugin.status, PluginStatus::Loaded(_)))
     });
 
+    notch.send(manage(PluginIntent::Grant {
+        plugin: named("probe"),
+        capability: Capability::Files,
+    }));
     notch.send(fetch());
     let refused = states.until(|state| fetched(state).is_some());
     assert_eq!(fetched(&refused).as_deref(), Some(NOT_GRANTED));
+    assert_eq!(server.requests(), Vec::<String>::new());
 
     notch.send(manage(PluginIntent::Grant {
         plugin: named("probe"),
@@ -145,7 +160,8 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
     }));
     notch.send(fetch());
     let reached = states.until(|state| fetched(state).is_some_and(|value| value != NOT_GRANTED));
-    assert!(fetched(&reached).unwrap().starts_with("refused: Failed"));
+    assert_eq!(fetched(&reached).as_deref(), Some("ok: 200 sunny"));
+    assert_eq!(server.requests().len(), 1);
     assert!(
         fs::read_to_string(&configuration)
             .unwrap()
@@ -158,6 +174,7 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
     }));
     notch.send(fetch());
     states.until(|state| fetched(state).as_deref() == Some(NOT_GRANTED));
+    assert_eq!(server.requests().len(), 1);
     assert!(
         !fs::read_to_string(&configuration)
             .unwrap()
@@ -263,7 +280,7 @@ fn manage(intent: PluginIntent) -> Intent {
 
 fn run(command: &str) -> Intent {
     manage(PluginIntent::RunCommand {
-        plugin: PluginIdentifier("tally".to_owned()),
+        plugin: named("tally"),
         command: CommandIdentifier(command.to_owned()),
     })
 }
