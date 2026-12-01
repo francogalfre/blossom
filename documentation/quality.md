@@ -6,7 +6,7 @@ An audit of accessibility and of what Blossom costs while it sits in the notch, 
 
 Nothing here touched the pointer, the keyboard, VoiceOver or a setting of the system.
 
-- **Reading the code** of every surface on `integration`: the ear, live, the toast, the request panel, peek, detail, the context menu, the command bar and the settings window with its four panes. First launch is not on `integration`; its views were read in its own pull request, #81.
+- **Reading the code** of every surface on `integration`: the ear, live, the toast, the request panel, peek, detail, the context menu, the command bar and the settings window with its four panes. First launch was read in its own pull request, #81, before it was merged.
 - **The accessibility tree** cannot be read from inside the tests. A SwiftUI view hosted in a window, laid out, displayed and even ordered in off screen exposes one empty `AXGroup`: SwiftUI builds its tree only for an assistive client, and reading the app as a client needs the Accessibility permission, which was not asked for. So the rule "every control has a label" is held by reading, not by a test. The sentences the announcements say are computed, and those have tests.
 - **The String Catalog**, checked with one build that extracts the strings of the code, `SWIFT_EMIT_LOC_STRINGS`, into a scratch folder, compared with `Localizable.xcstrings`.
 - **Contrast** computed with the WCAG 2.1 formula from the values of `theme/colors.swift` and `theme/window.swift`, translucent fills composed over the surface they sit on.
@@ -27,7 +27,7 @@ Nothing here touched the pointer, the keyboard, VoiceOver or a setting of the sy
 | Detail | The header is one heading | Its middle dot was spoken. It is hidden | |
 | Context menu | Each item is a button with its label; the count and the check "On" are part of it; the selected item has the trait | | The on state is part of the label, not a value or a toggle trait |
 | Command bar | The field is "Search commands"; group captions are headings; each result is one button with the trait selected | | As in peek, the selection the arrows move is not spoken while the focus stays in the field |
-| First launch | Read in #81: headings, the mark hidden, each agent one element, the offer with its value On or Off | | It opens by itself like the request panel and is not announced. The same announcement fits there once #81 is in |
+| First launch | Read in #81: headings, the mark hidden, each agent one element, the offer with its value On or Off | | It opens by itself like the request panel, so each step is announced as it appears, "Step 1 of 3. Blossom lives up here" |
 | Settings | Sidebar items with the trait selected and their icon hidden; pane titles and group captions are headings; each row hides its own label, which its control carries through its accessible representation, a toggle, a segmented picker or a radio group; the recorder has a label, a value and a hint; the buttons of an agent name the agent; the field has a label; "Not saved" and a refused login item are announced | A shortcut refused or taken showed its note without a word. It is announced like the other two | The sidebar reads the number of agents as a bare number, "Agents, 3" |
 
 ### Rules across surfaces
