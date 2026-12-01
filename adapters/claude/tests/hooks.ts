@@ -1,6 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { HookEvent } from "../source/hook/event.ts";
+import { listenForHooks } from "../source/hook/server.ts";
 import { hook } from "./payload.ts";
 
 interface HookSettings {
@@ -19,6 +21,7 @@ interface Surroundings {
   CLAUDE_CODE_ENTRYPOINT?: string;
   SHELLOPTS?: string;
   PPID?: string;
+  CLAUDE_PID?: string;
 }
 
 interface HookRun {
@@ -41,8 +44,10 @@ const configurationsThatAllow = [
   `${configurationThatAllows}include\nfail-with-body\n`,
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
-const processOfClaudeCode = '--header "Blossom-Process: $PPID"';
+const processOfClaudeCode = '--header "Blossom-Process: ${CLAUDE_PID:-${PPID-}}"';
 const processThatRunsTheHooks = String(process.pid);
+const quiet: HookRun = { exitCode: 0, output: "" };
+const longerThanAnyTest = 75_000;
 const skippedInAHeadlessRun = '/bin/test "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli || ';
 const headless: Partial<Surroundings> = { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
 const entrypointsThatReport: Partial<Surroundings>[] = [{}, { CLAUDE_CODE_ENTRYPOINT: "cli" }];
@@ -111,8 +116,12 @@ function hostileSurroundings(name: string): Surroundings {
   return surroundings;
 }
 
+function socketIn(home: string): string {
+  return join(home, "Library", "Application Support", "Blossom", "claude", "socket");
+}
+
 function listenIn(home: string, answer: string): Listener {
-  const socketPath = join(home, "Library", "Application Support", "Blossom", "claude", "socket");
+  const socketPath = socketIn(home);
   mkdirSync(dirname(socketPath), { recursive: true });
   const received: string[] = [];
   const processes: (string | null)[] = [];
@@ -214,15 +223,95 @@ test("a session that is not headless posts every hook, and only that of a permis
   await listener.stop();
 });
 
-test("every hook names the parent of its shell, whatever the environment calls it", async () => {
+test("every hook names the process claude code gives, or else the parent of its shell", async () => {
   const surroundings = hostileSurroundings("named");
   const listener = listenIn(surroundings.HOME, "");
+  const namedIn: [Partial<Surroundings>, string][] = [
+    [{ CLAUDE_PID: "4821" }, "4821"],
+    [{ CLAUDE_PID: "4821", PPID: "4822" }, "4821"],
+    [{}, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "" }, processThatRunsTheHooks],
+    [{ PPID: "4822\r\nBlossom-Process: 4823" }, processThatRunsTheHooks],
+  ];
 
-  for (const command of commands) {
-    await run(command, { ...surroundings, PPID: "1\r\nBlossom-Process: 1" });
+  for (const [environment] of namedIn) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...environment })).toEqual(quiet);
+    }
   }
-  expect(listener.processes).toEqual(eventNames.map(() => processThatRunsTheHooks));
+  expect(listener.processes).toEqual(
+    namedIn.flatMap(([, process]) => eventNames.map(() => process)),
+  );
   await listener.stop();
+});
+
+test("a hook run through a wrapper names the process claude code gives, and without one the wrapper", async () => {
+  const surroundings = hostileSurroundings("wrapped");
+  const listener = listenIn(surroundings.HOME, "");
+  const wrapper = join(root, "wrapper");
+  writeFileSync(wrapper, '#!/bin/sh\n/bin/sh -c "$1"\n');
+  chmodSync(wrapper, 0o755);
+  const wrappers: number[] = [];
+
+  for (const environment of [{ CLAUDE_PID: processThatRunsTheHooks }, {}]) {
+    for (const { eventName, command } of commands) {
+      const wrapped = Bun.spawn([wrapper, command], {
+        env: { ...surroundings, ...environment },
+        stdin: new Blob([payloadOf(eventName)]),
+        stdout: "pipe",
+        stderr: "ignore",
+      });
+      wrappers.push(wrapped.pid);
+
+      expect(await new Response(wrapped.stdout).text()).toBe("");
+      expect(await wrapped.exited).toBe(0);
+    }
+  }
+  expect(wrappers).not.toContain(process.pid);
+  expect(listener.processes).toEqual([
+    ...eventNames.map(() => processThatRunsTheHooks),
+    ...wrappers.slice(eventNames.length).map(String),
+  ]);
+  await listener.stop();
+});
+
+test("the adapter keeps the process a hook names only when it is a process identifier", async () => {
+  const surroundings = hostileSurroundings("kept");
+  const kept: (number | undefined)[] = [];
+  const keep = (event: HookEvent): void => {
+    kept.push(event.processIdentifier);
+  };
+  const stopListening = await listenForHooks(
+    {
+      observe: keep,
+      decide: (event) => {
+        keep(event);
+        return Promise.resolve(undefined);
+      },
+    },
+    socketIn(surroundings.HOME),
+    longerThanAnyTest,
+  );
+  const namedAndKept: [Partial<Surroundings>, number | undefined][] = [
+    [{ CLAUDE_PID: "4821" }, 4821],
+    [{}, process.pid],
+    [{ CLAUDE_PID: "evil" }, undefined],
+    [{ CLAUDE_PID: "0" }, undefined],
+    [{ CLAUDE_PID: "-4821" }, undefined],
+    [{ CLAUDE_PID: "4821 4822" }, undefined],
+    [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, undefined],
+  ];
+
+  for (const [environment] of namedAndKept) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...environment })).toEqual(quiet);
+    }
+  }
+  while (kept.length < namedAndKept.length * commands.length) {
+    await Bun.sleep(1);
+  }
+  expect(kept).toEqual(namedAndKept.flatMap(([, process]) => commands.map(() => process)));
+  stopListening();
 });
 
 test("a headless run posts no hook and prints nothing, with a listener on the socket", async () => {

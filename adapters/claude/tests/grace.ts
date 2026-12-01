@@ -72,6 +72,53 @@ test("with no turn of its own after the subagent, the session completes once aft
   expect(scene.host.calls).toEqual([started, completed]);
 });
 
+test("a wait that was given up does not cut the next one short", () => {
+  const scene = new Scene();
+  scene.endATurnInWhichASubagentStopped();
+  scene.clock.advance(grace / 2);
+  scene.endATurnInWhichASubagentStopped();
+  scene.clock.advance(grace - 1);
+
+  expect(scene.host.calls).toEqual([started]);
+
+  scene.clock.advance(1);
+
+  expect(scene.host.calls).toEqual([started, completed]);
+});
+
+test("an idle prompt after a subagent stopped completes the session at once", () => {
+  const scene = new Scene();
+  scene.observe("UserPromptSubmit");
+  scene.observe("SubagentStop", subagent);
+  scene.observe("Notification", { notification_type: "idle_prompt" });
+
+  expect(scene.host.calls).toEqual([started, completed]);
+});
+
+test("a stop that lists a running subagent makes a session that waited work at once", () => {
+  const scene = new Scene();
+  scene.observe("UserPromptSubmit");
+  scene.observe("SubagentStop", subagent);
+  scene.observe("Notification", { notification_type: "permission_prompt" });
+  scene.observe("Stop", { background_tasks: [runningSubagent] });
+
+  expect(scene.host.calls).toEqual([started, "requires_action first", working]);
+});
+
+test("the stop of an agent of claude code itself leaves the mark of a real subagent", () => {
+  const scene = new Scene();
+  scene.observe("UserPromptSubmit");
+  scene.observe("SubagentStop", subagent);
+  scene.observe("SubagentStop", { agent_id: "ac05c06c8616e9e95", agent_type: "" });
+  scene.observe("Stop", { background_tasks: [] });
+
+  expect(scene.host.calls).toEqual([started]);
+
+  scene.clock.advance(grace);
+
+  expect(scene.host.calls).toEqual([started, completed]);
+});
+
 test("a turn with no subagent completes at once, also after one that had a subagent", () => {
   const scene = new Scene();
   scene.observe("UserPromptSubmit");

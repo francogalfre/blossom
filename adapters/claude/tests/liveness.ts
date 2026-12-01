@@ -109,6 +109,40 @@ test("a later event with another process replaces the first", () => {
   expect(scene.host.calls).toEqual(["started first claude", "completed first", "closed first"]);
 });
 
+test("an event that changes no status still replaces the process of its session", () => {
+  const scene = new Scene();
+  scene.observe("first", "UserPromptSubmit", firstProcess);
+  scene.observe("first", "PreToolUse", secondProcess);
+  scene.living.delete(firstProcess);
+  scene.check();
+
+  expect(scene.host.calls).toEqual(["started first claude"]);
+
+  scene.living.delete(secondProcess);
+  scene.check();
+
+  expect(scene.host.calls).toEqual(["started first claude", "closed first"]);
+});
+
+test("a question replaces the process of its session", () => {
+  const scene = new Scene();
+  scene.observe("first", "UserPromptSubmit", firstProcess);
+  scene.observe("first", "PreToolUse", secondProcess, { tool_name: "AskUserQuestion" });
+  scene.living.delete(firstProcess);
+  scene.check();
+
+  expect(scene.host.calls).toEqual(["started first claude", "requires_action first"]);
+
+  scene.living.delete(secondProcess);
+  scene.check();
+
+  expect(scene.host.calls).toEqual([
+    "started first claude",
+    "requires_action first",
+    "closed first",
+  ]);
+});
+
 test("an event that names no process keeps the one the session had", () => {
   const scene = new Scene();
   scene.observe("first", "UserPromptSubmit", firstProcess);
