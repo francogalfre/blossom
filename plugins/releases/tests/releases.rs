@@ -19,6 +19,11 @@ const ASKS_BEFORE_READING_AGAIN: usize = 30;
 const HANGING: Duration = Duration::from_secs(5);
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_for_exactly_the_api_of_github_and_nothing_else() {
     let (_home, releases, _network) = loaded(&[]);
     let description = releases.description();

@@ -69,6 +69,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_to_read_one_folder_and_contributes_an_indicator_and_a_panel() {
     let home = Home::new("todos-describe");
     let todos = loaded(&home.path());
