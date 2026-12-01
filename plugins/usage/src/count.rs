@@ -14,6 +14,7 @@ const MAXIMUM_READS: usize = 400;
 const USAGE_FIELD: &str = "\"usage\"";
 const TIMESTAMP_FIELD: &str = "\"timestamp\":\"";
 const DATE_LENGTH: usize = 10;
+const DATE_SEPARATORS: [usize; 2] = [4, 7];
 
 #[derive(Default)]
 pub(crate) struct Count {
@@ -107,9 +108,10 @@ impl Count {
 fn date(line: &str) -> Option<&str> {
     let start = line.rfind(TIMESTAMP_FIELD)? + TIMESTAMP_FIELD.len();
     let date = line.get(start..start + DATE_LENGTH)?;
-    let is_a_date = date
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || byte == b'-');
+    let is_a_date = date.bytes().enumerate().all(|(index, byte)| match index {
+        index if DATE_SEPARATORS.contains(&index) => byte == b'-',
+        _ => byte.is_ascii_digit(),
+    });
     is_a_date.then_some(date)
 }
 

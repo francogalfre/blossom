@@ -27,9 +27,9 @@ It leaves out:
 - files and folders whose name starts with a dot, such as `.env` and `.git`, and the folders of dependencies and builds: `node_modules`, `target`, `build`, `dist`, `out`, `vendor`, `Pods`, `DerivedData`, `coverage`, `venv` and `__pycache__`;
 - links, which it never follows inside the folder, and files that are not UTF-8 text.
 
-It stops at its limits, so one look stays well inside the two seconds a call has: 1 000 folders, 2 000 files opened, 8 MiB opened in all, text or not, 256 KiB for one file, and 12 folders deep. A file past 256 KiB is skipped and the count gets its `+`. On this repository, which it reads whole within those limits, one look took under 0.2 seconds in a test build of the host.
+It stops at its limits, so one look stays well inside the two seconds a call has: 1 000 folders, 20 000 entries listed, 2 000 files opened, 8 MiB opened in all, text or not, 256 KiB for one file, and 12 folders deep. A file past 256 KiB is skipped and the count gets its `+`. On this repository, which it reads whole within those limits, one look took under 0.2 seconds in a test build of the host.
 
-A file name and the text of a line are shown with letters, digits and ASCII punctuation only, so a file written to hide or reorder text cannot reach the notch.
+A file name and the text of a line are shown in printable ASCII only, every other character a space, so a file written to hide or reorder text cannot reach the notch.
 
 ## Build, test and install
 

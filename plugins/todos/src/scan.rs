@@ -20,6 +20,7 @@ const MAXIMUM_FILES: usize = 2000;
 const MAXIMUM_BYTES: u64 = 8 * 1024 * 1024;
 const MAXIMUM_FILE_SIZE: u64 = 256 * 1024;
 const MAXIMUM_DEPTH: usize = 12;
+const MAXIMUM_ENTRIES: usize = 20_000;
 const KEPT_MARKS: usize = 20;
 
 #[derive(Default)]
@@ -29,6 +30,7 @@ pub(crate) struct Scan {
     pub(crate) files_read: usize,
     pub(crate) is_partial: bool,
     folders_listed: usize,
+    entries_listed: usize,
     files_opened: usize,
     bytes_opened: u64,
 }
@@ -53,6 +55,11 @@ impl Scan {
                 }
             };
             is_root = false;
+            scan.entries_listed += entries.len();
+            if scan.entries_listed > MAXIMUM_ENTRIES {
+                scan.is_partial = true;
+                break;
+            }
             let mut folders = Vec::new();
             for entry in entries {
                 let path = joined(&folder, &entry.name);
