@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct OutlineShape: Shape {
+struct ContourShape: Shape {
   let radius: CGFloat
   let notch: CGSize?
 

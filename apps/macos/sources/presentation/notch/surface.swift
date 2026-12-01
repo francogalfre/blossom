@@ -8,7 +8,7 @@ struct SurfaceView: View {
 
   var body: some View {
     GeometryReader { geometry in
-      OutlineShape(radius: radius, notch: notch)
+      ContourShape(radius: radius, notch: notch)
         .fill(ThemeColors.notch)
         .frame(width: geometry.size.width, height: geometry.size.height)
         .crossFading(
