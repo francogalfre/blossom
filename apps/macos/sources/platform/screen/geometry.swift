@@ -49,21 +49,15 @@ public struct NotchGeometry: Equatable, Sendable {
       rightAreaWidth: screen?.auxiliaryTopRightArea?.width ?? 0,
       menuBarHeight: Self.menuBarHeight(
         shown: screenFrame.maxY - (screen?.visibleFrame.maxY ?? screenFrame.maxY),
-        ofTheMainMenu: NSApplication.shared.mainMenu?.menuBarHeight ?? 0,
         statusBarThickness: NSStatusBar.system.thickness
       ),
       virtualWidth: virtualWidth
     )
   }
 
-  static func menuBarHeight(
-    shown: CGFloat,
-    ofTheMainMenu reported: CGFloat,
-    statusBarThickness: CGFloat
-  ) -> CGFloat {
-    let measured = shown > 0 ? shown : reported
-    return max(measured - lineBelowTheMenuBar, statusBarThickness)
+  static func menuBarHeight(shown: CGFloat, statusBarThickness: CGFloat) -> CGFloat {
+    max(shown - excessOfTheShownHeight, statusBarThickness)
   }
 
-  private static let lineBelowTheMenuBar: CGFloat = 1
+  private static let excessOfTheShownHeight: CGFloat = 1
 }

@@ -18,4 +18,12 @@ impl Cue {
             plays_haptic: notch_state.preferences.plays_haptics,
         })
     }
+
+    pub fn of_the_latest_approval(notch_state: &NotchState) -> Option<Self> {
+        (notch_state.approval_count > 0).then_some(Self {
+            number: notch_state.approval_count,
+            sound: None,
+            plays_haptic: notch_state.preferences.plays_haptics,
+        })
+    }
 }
