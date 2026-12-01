@@ -10,8 +10,8 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 |---|---|---|
 | Domain | Agent identity with its logo, a name from the catalog or path data that passed the check, session (working, waiting, completed or failed), request (permission with the options offered, and question), priority | Pipelines |
 | Application | Notch state, reducer, ear and pending request projections, ports, the running notch, answering a permission request with the selected option or with `cancelled`, removing a closed session at once, the preferences of settings with their defaults, changed through an intent and saved | Modes beyond idle |
-| Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, an optional logo in the manifest of an agent, JSON Schema | Questions, the logo of a plugin, error responses |
-| Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
+| Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, an optional logo in the manifest of an agent and of a plugin, JSON Schema | Questions, error responses |
+| Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading that returns the name and the logo of a plugin | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send; a snapshot of the ear, the pending requests and the preferences, with the logo of each tile; bindings and xcframework | More FFI records as the state grows |
 | macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General, Shortcuts and About panes, whose controls change their preference through the core | Logos, every other mode, the Agents pane of settings, first launch |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
@@ -37,7 +37,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 9. Plugins | Indicators, commands and panels from WASM plugins | ready, after phases 5, 6 and 7 | [plugins.md](plugins.md) |
 | 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | ready; updates after phase 5 | [distribution.md](distribution.md) |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
-| 12. Logos | Agents and plugins show their own logo | in progress: the manifest of an agent carries a logo and it reaches the tile record; plugins, the catalog and drawing it are next | [logos.md](logos.md) |
+| 12. Logos | Agents and plugins show their own logo | in progress: the manifests of an agent and of a plugin carry a logo, and the logo of an agent reaches the tile record; the catalog and the tile that draws a logo each have a pull request | [logos.md](logos.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -64,6 +64,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 |---|---|
 | May Blossom ship the logos of the other products without a source? Codex is decided: yes. | Those products showing a logo instead of initials |
 | How does a question request travel in the protocol, and what can the user answer? | Questions |
+| Which two colors does the tile of a plugin take? The logo of a plugin goes in a tile, the colors of a tile come from the manifest, and the manifest of a plugin has a name and a logo only. | Nothing yet; the first surface that names a plugin, in phase 9 |
 | What does "always allow" do when Claude Code suggests no rule to add, as for a file it creates in the project? | "Always allow" for those requests, in phase 3 |
 | Should a `claude -p` run, which opens and closes within seconds, appear in the notch? | Nothing; phase 3 shows them |
 | Should the Claude Code hooks reach the adapter over a local TCP port, as built, or over a socket in the user's folder with command hooks? The port is simpler and faster; the socket keeps other users of the Mac out. | Nothing; hardening the Claude Code adapter |
@@ -85,7 +86,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - Writes to an adapter block. An adapter that stops reading its standard input can hang the thread that answers it, including the one that sends intents.
 - Agent and session identifiers are not namespaced by adapter. Two adapters can collide. Request identifiers cannot: the host mints them.
 - The translation from wire messages to events has tests of its own only for the logo of an agent. For the rest, only the smoke tests of the adapter host pass through it.
-- The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds.
+- The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds. The plugin host has the same gap for the manifest a plugin returns: nothing limits its size or the memory of the module.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
 - While the settings window has the keyboard, a pointer that armed a request panel and left does not give the keyboard back to the settings window: it takes a click. [../decisions/keys.md](../decisions/keys.md) only covers an app that is not active.

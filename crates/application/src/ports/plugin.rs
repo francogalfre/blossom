@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use blossom_domain::logo::Logo;
 use thiserror::Error;
 
 pub trait PluginHost {
@@ -9,6 +10,7 @@ pub trait PluginHost {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginDescription {
     pub display_name: String,
+    pub logo: Option<Logo>,
 }
 
 #[derive(Debug, Error)]
