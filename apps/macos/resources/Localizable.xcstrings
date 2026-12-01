@@ -42,6 +42,9 @@
     "A" : {
       "extractionState" : "manual"
     },
+    "Accent" : {
+      "extractionState" : "manual"
+    },
     "An agent failed" : {
       "extractionState" : "manual"
     },
@@ -51,10 +54,19 @@
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "Appearance" : {
+      "extractionState" : "manual"
+    },
+    "Bloom" : {
+      "extractionState" : "manual"
+    },
     "Blossom" : {
       "extractionState" : "manual"
     },
     "Blossom Settings" : {
+      "extractionState" : "manual"
+    },
+    "Built-in display" : {
       "extractionState" : "manual"
     },
     "Close Window" : {
@@ -63,10 +75,31 @@
     "D" : {
       "extractionState" : "manual"
     },
+    "Dark" : {
+      "extractionState" : "manual"
+    },
     "esc" : {
       "extractionState" : "manual"
     },
+    "fails" : {
+      "extractionState" : "manual"
+    },
+    "Feedback" : {
+      "extractionState" : "manual"
+    },
     "General" : {
+      "extractionState" : "manual"
+    },
+    "Graphite" : {
+      "extractionState" : "manual"
+    },
+    "Hide in full screen apps" : {
+      "extractionState" : "manual"
+    },
+    "Hide until something needs you" : {
+      "extractionState" : "manual"
+    },
+    "is done" : {
       "extractionState" : "manual"
     },
     "Keys answer only after you hover or click" : {
@@ -75,7 +108,34 @@
     "later" : {
       "extractionState" : "manual"
     },
+    "Light" : {
+      "extractionState" : "manual"
+    },
+    "Main display" : {
+      "extractionState" : "manual"
+    },
     "Needs you" : {
+      "extractionState" : "manual"
+    },
+    "needs you" : {
+      "extractionState" : "manual"
+    },
+    "Notch" : {
+      "extractionState" : "manual"
+    },
+    "Open Blossom at login" : {
+      "extractionState" : "manual"
+    },
+    "Play a sound when an agent" : {
+      "extractionState" : "manual"
+    },
+    "Play a sound when an agent fails" : {
+      "extractionState" : "manual"
+    },
+    "Play a sound when an agent is done" : {
+      "extractionState" : "manual"
+    },
+    "Play a sound when an agent needs you" : {
       "extractionState" : "manual"
     },
     "Preferences" : {
@@ -87,10 +147,28 @@
     "Settings…" : {
       "extractionState" : "manual"
     },
+    "Show on" : {
+      "extractionState" : "manual"
+    },
     "Show the request of %@" : {
       "extractionState" : "manual"
     },
+    "Sky" : {
+      "extractionState" : "manual"
+    },
+    "System" : {
+      "extractionState" : "manual"
+    },
     "Tab" : {
+      "extractionState" : "manual"
+    },
+    "Theme" : {
+      "extractionState" : "manual"
+    },
+    "Trackpad tap when a panel opens or you approve" : {
+      "extractionState" : "manual"
+    },
+    "Violet" : {
       "extractionState" : "manual"
     },
     "Window" : {

@@ -12,7 +12,7 @@ public struct SettingsView: View {
       if let preferences = model.preferences {
         HStack(spacing: 0) {
           SettingsSidebarView()
-          SettingsPaneView(title: "General")
+          GeneralPaneView(model: model, preferences: preferences)
         }
         .tint(ThemeAccents.color(of: preferences.accent))
       }

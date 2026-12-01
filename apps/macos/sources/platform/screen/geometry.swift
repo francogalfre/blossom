@@ -29,8 +29,12 @@ public struct NotchGeometry: Equatable, Sendable {
   }
 
   @MainActor
-  public init(virtualSize: CGSize) {
-    let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main
+  public init(virtualSize: CGSize, isOnMainDisplay: Bool) {
+    let mainDisplay = NSScreen.screens.first
+    let screen =
+      isOnMainDisplay
+      ? mainDisplay
+      : NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? mainDisplay
     self.init(
       screenFrame: screen?.frame ?? .zero,
       safeAreaTop: screen?.safeAreaInsets.top ?? 0,

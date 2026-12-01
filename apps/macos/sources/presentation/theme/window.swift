@@ -9,6 +9,10 @@ enum ThemeWindowColors {
     dark: Color(hexadecimal: 0x0C0C0E),
     light: Color(hexadecimal: 0xF1F1F0)
   )
+  static let container = AdaptiveColor(
+    dark: Color.clear,
+    light: Color.white
+  )
   static let text = AdaptiveColor(
     dark: Color(hexadecimal: 0xF5F5F7),
     light: Color(hexadecimal: 0x1B1B1D)
@@ -21,7 +25,32 @@ enum ThemeWindowColors {
     dark: Color.white.opacity(0.10),
     light: Color.black.opacity(0.10)
   )
+  static let rowSeparator = AdaptiveColor(
+    dark: Color.white.opacity(0.08),
+    light: Color.black.opacity(0.07)
+  )
   static let selectedItem = AdaptiveColor(
+    dark: Color.white.opacity(0.08),
+    light: Color.black.opacity(0.07)
+  )
+  static let switchOff = AdaptiveColor(
+    dark: Color.white.opacity(0.16),
+    light: Color.black.opacity(0.16)
+  )
+  static let switchKnobOn = Color.white
+  static let switchKnobOff = AdaptiveColor(
+    dark: Color(hexadecimal: 0xA1A1A6),
+    light: Color.white
+  )
+  static let segmentedTrack = AdaptiveColor(
+    dark: Color.white.opacity(0.08),
+    light: Color.black.opacity(0.07)
+  )
+  static let segmentedSelection = AdaptiveColor(
+    dark: Color.white.opacity(0.16),
+    light: Color.white
+  )
+  static let controlFill = AdaptiveColor(
     dark: Color.white.opacity(0.08),
     light: Color.black.opacity(0.07)
   )

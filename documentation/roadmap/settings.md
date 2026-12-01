@@ -34,6 +34,11 @@ Built: the window, its sidebar with the General item, the frame of a pane, the l
 
 ### General
 
+Built. Every row of the table sends `ChangePreference` and shows what the core answers.
+
+- **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes, and only then: see the open question in [README.md](README.md).
+- **Stored only:** hiding in full screen apps and hiding until something needs you, whose effect is the hidden mode of phase 6, and sounds and haptics, which the phase that builds each mode plays.
+
 - Layers: presentation, platform.
 - Each row changes its preference through an intent and takes effect at once: opening at login, the screen the notch lives on, hiding in full screen apps, hiding until something needs you, the theme and the accent. Sounds and haptics store their preference; playing them belongs to the phase that builds each mode.
 - Done when: every row of the General table in the specification works and persists.

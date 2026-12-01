@@ -9,6 +9,8 @@ final class Composition {
   private let panel: NotchPanel
   private let settings: SettingsModel
   private let settingsWindow: SettingsWindow
+  private let loginItem = LoginItem()
+  private var preferences: Preferences?
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
@@ -37,7 +39,9 @@ final class Composition {
         )
       }
     )
-    let settings = SettingsModel()
+    let settings = SettingsModel { intent in
+      core.send(intent: intent)
+    }
     let settingsWindow = SettingsWindow(
       title: String(localized: "Blossom Settings"),
       size: ThemeSizes.settingsWindow
@@ -54,7 +58,6 @@ final class Composition {
     self.panel = panel
     self.settings = settings
     self.settingsWindow = settingsWindow
-    placeOverTheNotch()
 
     Task { [weak self] in
       for await snapshot in core.snapshots() {
@@ -74,6 +77,8 @@ final class Composition {
   }
 
   private func follow(_ preferences: Preferences) {
+    let previousScreen = self.preferences?.screen
+    self.preferences = preferences
     settings.show(preferences)
     settingsWindow.appearance =
       switch preferences.scheme {
@@ -81,10 +86,18 @@ final class Composition {
       case .light: NSAppearance(named: .aqua)
       case .dark: NSAppearance(named: .darkAqua)
       }
+    loginItem.follow(preferences.opensAtLogin)
+    if preferences.screen != previousScreen {
+      placeOverTheNotch()
+    }
   }
 
   private func placeOverTheNotch() {
-    let geometry = NotchGeometry(virtualSize: ThemeSizes.virtualNotch)
+    guard let preferences else { return }
+    let geometry = NotchGeometry(
+      virtualSize: ThemeSizes.virtualNotch,
+      isOnMainDisplay: preferences.screen == .main
+    )
     model.notchSize = geometry.frame.size
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
   }

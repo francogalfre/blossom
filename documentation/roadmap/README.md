@@ -13,12 +13,12 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, JSON Schema | Questions, agent logos, error responses |
 | Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send; a snapshot of the ear, the pending requests and the preferences; bindings and xcframework | More FFI records as the state grows |
-| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the ear motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,` | Logos, every other mode, the panes of settings |
+| macOS app | Non-activating panel on the measured or virtual notch that follows screen changes, agent tiles, badge, `+N`, the request panel that answers a permission request with a key or a click, all with the values and the ear motion of the approved design; the settings window in its light and dark colors, following the system or the scheme of the preferences, opened with `⌘,`, with the General pane, whose rows change their preference through the core | Logos, every other mode, the Agents, Shortcuts and About panes of settings |
 | SDKs | TypeScript adapter SDK, Rust plugin SDK | Published packages |
 | Adapters | Mock with two agents, or five with `overflow.json`, that continues its script when its permission request is answered, and raises a second request from three agents on; with five, a session waits for the user, a request is withdrawn and a session is closed. Claude Code: its sessions and their status, from its hooks | Permission requests of Claude Code, installing its hooks, any other agent |
 | Tooling | Format, lint, unused-code checks, naming check, hooks, CI | Release pipeline |
 
-The core handles three intents, `DismissFinishedSessions`, `ResolveRequest` and `ChangePreference`. The app sends `ResolveRequest` from the request panel. Nothing sends `DismissFinishedSessions` or `ChangePreference` yet.
+The core handles three intents, `DismissFinishedSessions`, `ResolveRequest` and `ChangePreference`. The app sends `ResolveRequest` from the request panel and `ChangePreference` from the settings window. Nothing sends `DismissFinishedSessions` yet.
 
 ## Phases
 
@@ -30,7 +30,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
 | 3. First real adapter | Connect Claude Code | in progress: the adapter reports sessions; permissions and installing next | [adapter.md](adapter.md) |
 | 4. Visual design | Apply the approved design through the theme | built; one check is left for the owner, toggling Reduce Motion by hand | [design.md](design.md) |
-| 5. Settings and first launch | Configure adapters without editing JSON | in progress: the preferences are in the core and the window opens; its panes are next | [settings.md](settings.md) |
+| 5. Settings and first launch | Configure adapters without editing JSON | in progress: the preferences are in the core, the window opens and the General pane works; Shortcuts and About are next, then Agents and first launch | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |
 | 8. Pipelines | Show CI/CD runs and stages | ready, after phases 6 and 12 | [pipelines.md](pipelines.md) |
@@ -69,6 +69,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
+| Opening at login is on by default and never asked. Should Blossom add itself to the login items the first time it runs, and put itself back at every launch when the user took it out in System Settings? Today it tells the system only when the switch changes, so a fresh install shows the switch on without being a login item. | Nothing; the default of opening at login, with first launch in phase 5 |
 | Should `⌘Q` quit Blossom while the settings window has the keyboard? The main menu has no Quit yet: with it, `⌘Q` over an armed request panel would quit Blossom too, unless the item only works while the app is active. | Nothing; today Blossom quits from the context menu of phase 6, which is not built |
 | Should the content of the request panel wait for its spring to settle before it fades in, as the design says for every shape? It would be complete 550 ms after the request changes, after the 500 ms pause of the answers. | Nothing; today it fades in with the spring |
 | With Reduce Motion, should a shape cross-fade to its new size? Today it takes the size at once and only what is inside the new shape fades, so an ear or a panel that leaves is gone at once. | Nothing; the ear and the request panel |
@@ -86,6 +87,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
 - While the settings window has the keyboard, a pointer that armed a request panel and left does not give the keyboard back to the settings window: it takes a click. [../decisions/keys.md](../decisions/keys.md) only covers an app that is not active.
+- When the system refuses to add or remove Blossom as a login item, the switch still shows what the user chose, and the user is not told.
 - A preference that cannot be written to the configuration file holds until the app quits, and the user is not told.
 - A Claude Code that is killed or crashes sends no `SessionEnd`, so its session stays in the notch until Blossom restarts.
 - The hook port of the Claude Code adapter is not authenticated. Any process of any user of the Mac can post events to it, and whoever binds the port while Blossom is not running receives every hook payload. A socket in the user's own folder, reached by a command hook, would close that; it is an open question for the owner.

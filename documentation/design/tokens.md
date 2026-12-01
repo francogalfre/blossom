@@ -179,3 +179,15 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Settings sidebar, caption to its items | 6 | |
 | Settings sidebar item, side padding and icon to label | 8 | The design gives the height and the radius of an item |
 | Settings sidebar, icon of General | the `gearshape` symbol | The design gives a 14 point icon, not which |
+| Settings pane, title to the first group and between groups | 16 | The design gives the padding around a pane, not inside it |
+| Settings group, caption to its container | 6 | |
+| Settings group, caption | caption size | The design says a tertiary caption |
+| Settings row, side padding, and label to control at least | 12 | The design gives the height of a row |
+| Segmented control, track | white at 8% on dark, black at 7% on light | The design says the selected item is lighter than the track and gives neither color. These are the values of the selected item of the sidebar |
+| Segmented control, selected item | white at 16% on dark, white on light | |
+| Segmented control, item side padding | 10 | |
+| Toggle button, not pressed | the track fill of the segmented control with the window border, 28 tall, 8 side padding | The design only draws it pressed. The size is the button's |
+| Toggle buttons of one row, apart | 6 | As the buttons of a request |
+| Swatches, apart | 8 | |
+| Selected swatch, ring | inside its 20 points | The design gives its thickness and color |
+| Keyboard focus in the settings window | a 2 point ring in the accent, 2 points away from the control, drawn over its neighbors | The design says the accent marks focus and draws it only for a row |

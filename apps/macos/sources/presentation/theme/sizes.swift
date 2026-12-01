@@ -8,6 +8,16 @@ public enum ThemeSizes {
   static let sidebarMark: CGFloat = 18
   static let sidebarItem: CGFloat = 28
   static let sidebarIcon: CGFloat = 14
+  static let settingsRow: CGFloat = 38
+  static let control: CGFloat = 28
+  static let switchTrack = CGSize(width: 30, height: 18)
+  static let switchKnob: CGFloat = 14
+  static let segmentedItem: CGFloat = 22
+  static let swatch: CGFloat = 16
+  static let selectedSwatch: CGFloat = 20
+  static let selectedSwatchRing: CGFloat = 2
+  static let pressedToggleBorder: CGFloat = 1.5
+  static let focusRing: CGFloat = 2
   static let panelWidth: CGFloat = 380
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28

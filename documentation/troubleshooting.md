@@ -34,6 +34,8 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **`xcodebuild test` fails under turbo with "Failed to create a bundle instance".** The test runner it spawns cannot open the bundle there. Use `bun run test`, which builds for testing and runs the bundle with `xcrun xctest`.
 
+**`git status` shows `adapters/mock/configuration.json` modified after `bun run dev`.** A setting was changed in that run. The core writes the preferences into the configuration it was started with, and `bun run dev` starts it with that tracked file. Restore it with `git restore adapters/mock/configuration.json` before committing. The switch "Open Blossom at login" is real in a dev run too: turning it on adds the Debug build to the login items of the Mac, and turning it off takes it out.
+
 **The app runs and nothing shows.** Check, in order:
 
 1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.

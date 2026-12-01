@@ -9,4 +9,7 @@ enum ThemeRadii {
   static let chip: CGFloat = 5
   static let keycap: CGFloat = 5
   static let code: CGFloat = 10
+  static let container: CGFloat = 10
+  static let segmentedTrack: CGFloat = 7
+  static let segmentedItem: CGFloat = 5
 }
