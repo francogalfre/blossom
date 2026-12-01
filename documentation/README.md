@@ -1,6 +1,6 @@
 # Documentation
 
-Everything needed to continue Blossom without asking anyone. If you are an agent starting a task, read in this order.
+Everything needed to continue Blossom without asking anyone else. If you are an agent starting a task, read in this order.
 
 ## Reading order
 
