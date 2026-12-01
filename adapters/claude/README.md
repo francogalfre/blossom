@@ -29,20 +29,20 @@ The notch shows nothing until a session of Claude Code reports. Run one Blossom 
 
 ### From Finder
 
-An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`, so that file names both `bun` and the adapter by absolute path. Create it with this content:
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`. Blossom finds `bun` by name when it is where its installer or Homebrew puts it, see [`../../documentation/decisions/commands.md`](../../documentation/decisions/commands.md); anywhere else, give its absolute path. The adapter is named by absolute path, because the file is not in the clone. Create it with this content:
 
 ```json
 {
   "adapters": [
     {
-      "command": "<absolute path of bun>",
+      "command": "bun",
       "arguments": ["run", "<absolute path of the clone>/adapters/claude/source/main.ts"]
     }
   ]
 }
 ```
 
-`which bun` prints the first path and `pwd`, in the root of the clone, the second. If the file already exists, add the adapter to its `adapters` list instead. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`.
+`pwd`, in the root of the clone, prints the path of the clone, and `which bun` the path of `bun` if it has to be absolute. If the file already exists, add the adapter to its `adapters` list instead. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`.
 
 ## Try it in one session
 

@@ -47,7 +47,7 @@ Built. Every row of the table sends `ChangePreference` and shows what the core a
 
 - Layers: application, infrastructure, bridge, presentation.
 - The pane lists the configured adapters with their status, turns each on and off, adds one by its command and removes one. An adapter that stops says why: the core must report a failed launch, an incompatible protocol version or an invalid manifest instead of dropping the adapter silently, which closes three of the known gaps in [README.md](README.md).
-- Adapter commands resolve for an app launched from Finder. How is the owner's open question; do not pick a mechanism without an answer.
+- Adapter commands resolve for an app launched from Finder. Built, as [../decisions/commands.md](../decisions/commands.md) says: the question was the owner's and was decided while he was away.
 - Done when: turning an adapter off ends its process and removes its sessions; a stopped adapter shows its reason; the list survives a restart.
 
 ### Shortcuts and About

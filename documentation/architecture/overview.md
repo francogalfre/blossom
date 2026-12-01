@@ -141,7 +141,7 @@ Every preference is optional, and so is `preferences`: what the file does not sa
 
 The core writes the file when a preference changes, and only then. It sets the preferences it knows and keeps every other key, also the ones it does not know. It creates the file and its folder when they are missing. The app never writes it.
 
-An app launched from Finder does not inherit the shell `PATH`. Until the core resolves commands itself, a configuration meant for a Finder launch uses absolute paths, such as `/Users/you/.bun/bin/bun`. `bun run dev` starts the app from the terminal, so the mock configuration can say `bun`.
+An app launched from Finder does not inherit the shell `PATH`. So the adapter host searches a command by name in the folders of the inherited `PATH` and then in a fixed list of folders where developer tools are installed, such as `~/.bun/bin`, and gives the adapter that same list as its `PATH`. A command with a slash is a path: absolute as it is, relative to the folder of the file. The list and why it is a list are in [../decisions/commands.md](../decisions/commands.md).
 
 ## Recipes
 

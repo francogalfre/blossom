@@ -16,35 +16,45 @@ use blossom_protocol::permission::{PermissionOutcome, PermissionResult};
 
 use super::connection::Connection;
 use super::origins::Origins;
+use super::search::SearchPath;
 use super::translation::translate;
 
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
+const COMMAND_NOT_FOUND: &str = "the command is in no folder of the search path";
 
 #[derive(Default)]
 pub struct StdioAdapterHost {
     origins: Arc<Mutex<Origins>>,
+    search_path: SearchPath,
 }
 
 impl AdapterHost for StdioAdapterHost {
     fn launch(&self, command: &AdapterCommand, sink: EventSink) -> Result<(), AdapterError> {
-        let failure = |reason: io::Error| AdapterError {
+        let failure = |reason: String| AdapterError {
             program: command.program.clone(),
-            reason: reason.to_string(),
+            reason,
         };
 
-        let mut process = Command::new(&command.program)
+        let program = self
+            .search_path
+            .resolve(&command.program, &command.working_directory)
+            .ok_or_else(|| failure(COMMAND_NOT_FOUND.to_owned()))?;
+        let mut launch = Command::new(program);
+        launch
             .args(&command.arguments)
             .current_dir(&command.working_directory)
             .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(failure)?;
+            .stdout(Stdio::piped());
+        if let Some(path) = self.search_path.joined() {
+            launch.env("PATH", path);
+        }
+        let mut process = launch.spawn().map_err(|error| failure(error.to_string()))?;
         let connection = Arc::new(Connection::new(
             process.stdin.take().expect("stdin is piped"),
         ));
         let output = process.stdout.take().expect("stdout is piped");
 
-        send_initialize(&connection).map_err(failure)?;
+        send_initialize(&connection).map_err(|error| failure(error.to_string()))?;
 
         let origins = Arc::clone(&self.origins);
         thread::spawn(move || {
@@ -140,6 +150,12 @@ esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
 
+    const NEIGHBOURLY_ADAPTER: &str = r#"#!/bin/sh
+read -r initialize
+if command -v neighbour > /dev/null; then status=completed; else status=failed; fi
+printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
+"#;
+
     const CANCELLATION: &str =
         r#"{"jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":7}}"#;
 
@@ -200,22 +216,65 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_command_outside_the_inherited_path_is_found_and_finds_its_neighbours() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let home = std::env::temp_dir().join(format!("blossom-host-{}", std::process::id()));
+        let folder = home.join(".local/bin");
+        std::fs::create_dir_all(&folder).unwrap();
+        for (name, script) in [
+            ("neighbour", "#!/bin/sh\n"),
+            ("adapter", NEIGHBOURLY_ADAPTER),
+        ] {
+            std::fs::write(folder.join(name), script).unwrap();
+            std::fs::set_permissions(folder.join(name), std::fs::Permissions::from_mode(0o755))
+                .unwrap();
+        }
+        let host = StdioAdapterHost {
+            origins: Arc::default(),
+            search_path: SearchPath::new(Some("/usr/bin:/bin".into()), Some(home.clone())),
+        };
+        let (sender, events) = mpsc::channel();
+
+        let launched = host.launch(
+            &command("adapter", &[]),
+            Arc::new(move |event| {
+                let _ = sender.send(event);
+            }),
+        );
+        let reported = events.recv_timeout(PATIENCE);
+        let _ = std::fs::remove_dir_all(home);
+
+        assert!(launched.is_ok());
+        assert_eq!(reported, Ok(confirmation()));
+    }
+
+    #[test]
+    fn a_command_in_no_folder_is_not_launched() {
+        let host = StdioAdapterHost::default();
+
+        let launched = host.launch(&command("blossom-absent-adapter", &[]), Arc::new(|_| {}));
+
+        assert_eq!(
+            launched.map_err(|error| error.reason),
+            Err(COMMAND_NOT_FOUND.to_owned())
+        );
+    }
+
     fn launch(
         host: &StdioAdapterHost,
         script_arguments: &[&str],
     ) -> (Receiver<Event>, [RequestIdentifier; 2]) {
         let (sender, events) = mpsc::channel();
-        let command = AdapterCommand {
-            program: "sh".to_owned(),
-            arguments: ["-c", FAKE_ADAPTER, "adapter"]
-                .iter()
-                .chain(script_arguments)
-                .map(|&argument| argument.to_owned())
-                .collect(),
-            working_directory: PathBuf::from("."),
-        };
+        let arguments: Vec<&str> = ["-c", FAKE_ADAPTER, "adapter"]
+            .iter()
+            .chain(script_arguments)
+            .copied()
+            .collect();
         host.launch(
-            &command,
+            &command("sh", &arguments),
             Arc::new(move |event| {
                 let _ = sender.send(event);
             }),
@@ -223,6 +282,17 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         .unwrap();
         let raised = [raised_request(&events), raised_request(&events)];
         (events, raised)
+    }
+
+    fn command(program: &str, arguments: &[&str]) -> AdapterCommand {
+        AdapterCommand {
+            program: program.to_owned(),
+            arguments: arguments
+                .iter()
+                .map(|&argument| argument.to_owned())
+                .collect(),
+            working_directory: PathBuf::from("."),
+        }
     }
 
     fn raised_request(events: &Receiver<Event>) -> RequestIdentifier {
