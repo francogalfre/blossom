@@ -5,7 +5,6 @@ public struct ShellView: View {
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shapeFrame = CGRect.zero
-  @State private var panelFrame = CGRect.null
 
   public init(
     model: NotchModel,
@@ -54,15 +53,18 @@ public struct ShellView: View {
     }
     .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : form.width)
     .background(
-      SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeFill)
+      SurfaceView(
+        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeFill)
     )
-    .mask(SurfaceView(radius: form.radius, notch: menuNotch, crossFade: ThemeMotion.crossFadeMask))
+    .mask(
+      SurfaceView(
+        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeMask)
+    )
     .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
     .onGeometryChange(for: CGRect.self) { geometry in
       geometry.frame(in: .global)
     } action: { frame in
       shapeFrame = frame
-      panelFrame = isOpen ? panelFrame.union(frame) : frame
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
@@ -97,7 +99,7 @@ public struct ShellView: View {
     }
   }
 
-  private var menuNotch: CGSize? {
+  private var notchInTheOutline: CGSize? {
     model.form == .menu || model.form == .ear ? model.notchSize : nil
   }
 
@@ -110,7 +112,7 @@ public struct ShellView: View {
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
     let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
-      frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
+      frame: model.form == .ear || model.form == .menu ? earFrame : shapeFrame,
       canTakeKeys: isOpen,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? false,

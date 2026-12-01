@@ -134,6 +134,30 @@ struct PointerEngagementTests {
 
   @Test func aRegionThatGrowsUnderARestingPointerIgnoresTheMouseUntilItMoves() {
     var engagement = engagementRestingInsideTheRegion()
+    let justAbove = CGPoint(x: 200, y: 360)
+    engagement.pointerMoved(to: alsoInside, at: start)
+    engagement.pointerMoved(to: justAbove, at: start)
+
+    engagement.regionChanged(
+      to: region.insetBy(dx: 0, dy: -40),
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
+      showing: "first",
+      pointerAt: justAbove,
+      at: start
+    )
+
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isArmed)
+
+    engagement.pointerMoved(to: inside, at: afterTheDwell)
+
+    #expect(engagement.hasPointerMovedInside)
+    #expect(!engagement.isArmed)
+  }
+
+  @Test func aRegionThatGrowsAroundAPointerThatHadTheMouseLeavesItTheMouse() {
+    var engagement = engagementRestingInsideTheRegion()
     engagement.pointerMoved(to: alsoInside, at: start)
 
     engagement.regionChanged(
@@ -145,12 +169,8 @@ struct PointerEngagementTests {
       at: start
     )
 
-    #expect(!engagement.hasPointerMovedInside)
-    #expect(!engagement.isArmed)
-
-    engagement.pointerMoved(to: inside, at: afterTheDwell)
-
     #expect(engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
     #expect(!engagement.isArmed)
   }
 
@@ -220,19 +240,32 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
-  @Test func aRegionThatMovesAwayFromThePointerDisarms() {
-    var engagement = armedEngagement()
+  @Test func aPanelNobodyAskedForThatMovesAwayFromThePointerDisarms() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "first",
+      pointerAt: outside,
+      at: start
+    )
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+    #expect(engagement.isArmed)
 
     engagement.regionChanged(
       to: region.offsetBy(dx: 1000, dy: 0),
       canTakeKeys: true,
-      hasOpenedWithoutAClick: false,
-      showing: "first",
+      hasOpenedWithoutAClick: true,
+      showing: "second",
       pointerAt: inside,
       at: afterTheDwell
     )
 
+    #expect(engagement.isPointerStaying)
     #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
     #expect(!engagement.isArmed)
   }
 
@@ -358,23 +391,22 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
-  @Test func aPanelThatOpensByItselfUnderAnEngagedPointerKeepsTheMouseAndArmsNothing() {
-    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
-    engagement.regionChanged(
-      to: region,
-      canTakeKeys: false,
-      hasOpenedWithoutAClick: false,
-      showing: nil,
-      pointerAt: outside,
-      at: start
-    )
-    engagement.pointerMoved(to: inside, at: start)
+  @Test func peekThatOpensUnderAnEngagedPointerKeepsTheMouseAndArmsNothing() {
+    var engagement = engagementOnTheEar()
 
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
       hasOpenedWithoutAClick: true,
-      showing: "first",
+      showing: nil,
+      pointerAt: inside,
+      at: start
+    )
+    engagement.regionChanged(
+      to: region.insetBy(dx: 0, dy: -40),
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: nil,
       pointerAt: inside,
       at: start
     )
@@ -392,6 +424,164 @@ struct PointerEngagementTests {
     engagement.pointerPressed(on: alsoInside, at: afterTheDwell)
 
     #expect(engagement.isArmed)
+  }
+
+  @Test func aRequestThatOpensUnderAnEngagedPointerGivesTheMouseBackUntilItMoves() {
+    var engagement = engagementOnTheEar()
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "first",
+      pointerAt: inside,
+      at: start
+    )
+
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
+
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isArmed)
+
+    engagement.pointerMoved(to: alsoInside, at: afterTheDwell)
+
+    #expect(engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
+    #expect(engagement.pendingArmingInstant == nil)
+  }
+
+  @Test func aRequestThatTakesThePlaceOfPeekDropsThePointerThatHoveredPeek() {
+    var engagement = engagementOnTheEar()
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: nil,
+      pointerAt: outside,
+      at: start
+    )
+    engagement.pointerMoved(to: inside, at: start)
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+    #expect(engagement.isArmed)
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "first",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.isArmed)
+  }
+
+  @Test func aPanelTheUserAskedForThatShrinksKeepsTheKeysAndNotTheMouse() {
+    var engagement = armedEngagement()
+    let shorter = CGRect(x: 100, y: 240, width: 380, height: 100)
+    let below = CGPoint(x: 200, y: 150)
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+    #expect(engagement.isArmed)
+
+    engagement.regionChanged(
+      to: shorter,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
+      showing: "second",
+      pointerAt: below,
+      at: afterTheDwell
+    )
+
+    #expect(engagement.isPointerStaying)
+    #expect(!engagement.isPointerInside)
+    #expect(engagement.isArmed)
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.canAnswer(at: afterTheDwell))
+
+    engagement.pointerMoved(to: CGPoint(x: 201, y: 150), at: afterTheDwell)
+    engagement.timePassed(until: afterTheDwell + answerPause, pointerAt: CGPoint(x: 201, y: 150))
+
+    #expect(engagement.isPointerStaying)
+    #expect(engagement.isArmed)
+    #expect(!engagement.hasPointerMovedInside)
+
+    engagement.pointerMoved(to: outside, at: afterTheDwell)
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+
+    #expect(!engagement.isPointerStaying)
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.isArmed)
+  }
+
+  @Test func whereAPanelWasIsForgottenOnceThePointerIsInsideThePanelOrThePanelCloses() {
+    var engagement = armedEngagement()
+    let shorter = CGRect(x: 100, y: 240, width: 380, height: 100)
+    let below = CGPoint(x: 200, y: 150)
+    let insideTheShorter = CGPoint(x: 200, y: 300)
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+    engagement.regionChanged(
+      to: shorter,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
+      showing: "second",
+      pointerAt: below,
+      at: afterTheDwell
+    )
+
+    engagement.pointerMoved(to: insideTheShorter, at: afterTheDwell)
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+
+    #expect(!engagement.isPointerStaying)
+
+    var closing = armedEngagement()
+    closing.pointerMoved(to: below, at: afterTheDwell)
+    closing.regionChanged(
+      to: shorter,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
+      showing: "second",
+      pointerAt: below,
+      at: afterTheDwell
+    )
+    closing.regionChanged(
+      to: shorter,
+      canTakeKeys: false,
+      hasOpenedWithoutAClick: false,
+      showing: nil,
+      pointerAt: below,
+      at: afterTheDwell
+    )
+
+    #expect(!closing.isPointerStaying)
+  }
+
+  @Test func aPointerThatWasOutsideDoesNotStayWhereAPanelWas() {
+    var engagement = armedEngagement()
+    let shorter = CGRect(x: 100, y: 240, width: 380, height: 100)
+    let below = CGPoint(x: 200, y: 150)
+    engagement.pointerMoved(to: outside, at: afterTheDwell)
+
+    engagement.regionChanged(
+      to: shorter,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "second",
+      pointerAt: outside,
+      at: afterTheDwell
+    )
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+
+    #expect(!engagement.isPointerStaying)
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.hasPointerMovedInside)
+
+    engagement.timePassed(until: afterTheDwell + armingDwell, pointerAt: below)
+
+    #expect(!engagement.isArmed)
   }
 
   @Test func aPanelThatOpenedByItselfKeepsAPointerThatEnteredItLater() {
@@ -433,7 +623,7 @@ struct PointerEngagementTests {
 
     #expect(!engagement.isEngaged)
     #expect(!engagement.isArmed)
-    #expect(engagement.hasPointerMovedInside)
+    #expect(!engagement.hasPointerMovedInside)
 
     engagement.regionChanged(
       to: region,
@@ -617,6 +807,20 @@ struct PointerEngagementTests {
 
     #expect(engagement.isArmed)
     #expect(!engagement.canAnswer(at: start))
+  }
+
+  private func engagementOnTheEar() -> PointerEngagement {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: false,
+      hasOpenedWithoutAClick: false,
+      showing: nil,
+      pointerAt: outside,
+      at: start
+    )
+    engagement.pointerMoved(to: inside, at: start)
+    return engagement
   }
 
   private func engagementOutsideTheRegion() -> PointerEngagement {

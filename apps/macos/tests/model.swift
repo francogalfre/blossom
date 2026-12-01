@@ -109,6 +109,18 @@ struct NotchModelTests {
     #expect(model.liveSideLimit == (ThemeSizes.canvas.width - 180) / 2)
   }
 
+  @Test func theMenuIsNoWiderThanTheCanvasLeavesBesideTheNotch() {
+    let model = model()
+
+    model.notchSize = CGSize(width: 190, height: 32)
+
+    #expect(model.menuWidth == ThemeSizes.menuWidth)
+
+    model.notchSize = CGSize(width: 300, height: 32)
+
+    #expect(model.menuWidth == (ThemeSizes.canvas.width - 300) / 2)
+  }
+
   @Test func peekOfTheModeIsShownAsAPanel() {
     let model = model()
 

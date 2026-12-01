@@ -166,23 +166,21 @@ public final class NotchPanel: NSPanel {
 
   private func pointerPressed() {
     let wasEngaged = engagement.isEngaged
-    follow(isPress: true) { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+    follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
       onPointerChange(.engaged)
     }
   }
 
   private func secondaryPressed() {
-    follow(isPress: true, reportsEngagement: false) {
-      $0.pointerPressed(on: NSEvent.mouseLocation, at: $1)
-    }
+    follow(reportsEngagement: false) { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if engagement.isPointerInside {
+      rest.restAtOnce()
       onPointerChange(.secondaryPressed)
     }
   }
 
   private func follow(
-    isPress: Bool = false,
     reportsEngagement: Bool = true,
     _ change: (inout PointerEngagement, TimeInterval) -> Void
   ) {
@@ -201,8 +199,7 @@ public final class NotchPanel: NSPanel {
     let wasResting = rest.isResting
     rest.follow(
       isEngaged: engagement.isEngaged,
-      isInside: engagement.isPointerInside,
-      isPressed: isPress,
+      isInside: engagement.isPointerStaying,
       at: instant
     )
     if reportsEngagement, engagement.isEngaged, !wasEngaged {

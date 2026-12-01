@@ -1051,15 +1051,25 @@ fn the_menu_opens_over_a_request_that_was_put_off_and_leaves_it_put_off() {
 }
 
 #[test]
-fn the_menu_does_not_open_over_a_request_or_a_detail() {
+fn the_menu_opens_over_a_request_and_gives_it_back_and_does_not_open_over_a_detail() {
     let answering = apply([
         started("first", "aurora"),
+        started("second", "aurora"),
         Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        intent(Intent::ShowNextRequest),
     ]);
-    assert_eq!(
-        after(answering.clone(), [intent(Intent::OpenMenu)]),
-        answering
-    );
+    let over_the_request = after(answering.clone(), [intent(Intent::OpenMenu)]);
+    assert!(matches!(
+        Mode::from(&over_the_request),
+        Mode::Panel(Panel::Menu(_))
+    ));
+    assert!(!over_the_request.has_panel_opened_by_itself);
+
+    let closed = after(over_the_request, [intent(Intent::CloseMenu)]);
+    assert_eq!(Mode::from(&closed), Mode::from(&answering));
+    assert!(closed.has_panel_opened_by_itself);
+    assert_eq!(closed.waiting_request, None);
 
     let detailed = apply([
         started("first", "aurora"),
@@ -1070,6 +1080,42 @@ fn the_menu_does_not_open_over_a_request_or_a_detail() {
         after(detailed.clone(), [intent(Intent::OpenMenu)]),
         detailed
     );
+}
+
+#[test]
+fn a_request_that_waited_under_the_menu_opens_and_one_that_left_does_not() {
+    let put_off = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        intent(Intent::OpenMenu),
+        Event::RequestRaised(request("deploy", "second")),
+    ]);
+    assert_eq!(
+        put_off.waiting_request,
+        Some(RequestIdentifier("deploy".to_owned()))
+    );
+
+    let arrived = after(put_off.clone(), [intent(Intent::CloseMenu)]);
+    let Mode::Panel(Panel::Request(shown)) = Mode::from(&arrived) else {
+        panic!("the request that arrived is not shown");
+    };
+    assert_eq!(
+        shown.request.identifier,
+        RequestIdentifier("deploy".to_owned())
+    );
+
+    let withdrawn = after(
+        put_off,
+        [
+            Event::RequestWithdrawn(RequestIdentifier("deploy".to_owned())),
+            intent(Intent::CloseMenu),
+        ],
+    );
+    assert_eq!(Mode::from(&withdrawn), Mode::Idle);
+    assert_eq!(withdrawn.requests.len(), 1);
 }
 
 #[test]

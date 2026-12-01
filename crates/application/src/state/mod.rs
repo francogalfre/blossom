@@ -30,7 +30,7 @@ pub struct NotchState {
     pub is_cue_held: bool,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
-    pub is_request_waiting: bool,
+    pub waiting_request: Option<RequestIdentifier>,
     pub shown_request: Option<RequestIdentifier>,
     pub selected_session: Option<SessionIdentifier>,
     pub is_full_screen_application_in_front: bool,
