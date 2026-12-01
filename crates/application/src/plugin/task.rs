@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
 use super::{
-    Answer, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry, PluginReport, Question,
+    Access, Answer, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry, PluginReport,
+    Question,
 };
 use crate::event::Event;
 use crate::intent::Intent;
@@ -18,6 +19,7 @@ pub enum PluginTask {
         identifier: PluginIdentifier,
         generation: u64,
         question: Question,
+        access: Access,
     },
 }
 
@@ -38,11 +40,7 @@ pub fn tasks(
             .filter(|plugin| {
                 plugin.is_indicator_fresh && !previous.is_indicator_fresh(&plugin.identifier)
             })
-            .map(|plugin| PluginTask::Ask {
-                identifier: plugin.identifier.clone(),
-                generation: plugin.generation,
-                question: Question::Indicator,
-            }),
+            .map(|plugin| ask(current, &plugin.identifier, Question::Indicator)),
     );
     tasks
 }
@@ -60,15 +58,16 @@ fn asked_by(
         PluginIntent::Disable(identifier) if previous.is_enabled(identifier) => {
             vec![unload(current, identifier)]
         }
+        PluginIntent::Grant { plugin, .. } | PluginIntent::Revoke { plugin, .. }
+            if previous.is_installed(plugin) =>
+        {
+            vec![unload(current, plugin)]
+        }
         PluginIntent::RunCommand { plugin, command } if current.offers(plugin, command) => {
-            vec![PluginTask::Ask {
-                identifier: plugin.clone(),
-                generation: current.generation_of(plugin),
-                question: Question::Command(command.clone()),
-            }]
+            vec![ask(current, plugin, Question::Command(command.clone()))]
         }
         PluginIntent::OpenPanel(identifier) if is_loading_the_panel_of(current, identifier) => {
-            vec![ask_for_the_panel(current, identifier)]
+            vec![ask(current, identifier, Question::Panel)]
         }
         _ => Vec::new(),
     }
@@ -92,7 +91,7 @@ fn caused_by(
             && current.shows_the_panel_of(identifier)
             && current.has_a_panel(identifier) =>
         {
-            vec![ask_for_the_panel(current, identifier)]
+            vec![ask(current, identifier, Question::Panel)]
         }
         _ => Vec::new(),
     }
@@ -112,10 +111,11 @@ fn unload(registry: &PluginRegistry, identifier: &PluginIdentifier) -> PluginTas
     }
 }
 
-fn ask_for_the_panel(registry: &PluginRegistry, identifier: &PluginIdentifier) -> PluginTask {
+fn ask(registry: &PluginRegistry, identifier: &PluginIdentifier, question: Question) -> PluginTask {
     PluginTask::Ask {
         identifier: identifier.clone(),
         generation: registry.generation_of(identifier),
-        question: Question::Panel,
+        question,
+        access: registry.access(identifier),
     }
 }

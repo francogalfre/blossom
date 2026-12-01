@@ -1,9 +1,14 @@
-use blossom_application::plugin::{Answer, PluginDescription, PluginFailure, Question, TIME_LIMIT};
+use std::path::Path;
+
+use blossom_application::plugin::{
+    Access, Answer, PluginDescription, PluginFailure, Question, TIME_LIMIT,
+};
 use blossom_protocol::plugin::CommandInvocation;
 use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
 use wasmtime::Config;
 
 use super::inspection;
+use super::linking;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::translation;
 
@@ -26,12 +31,17 @@ pub(super) struct Sandbox {
 }
 
 impl Sandbox {
-    pub(super) fn open(module: Vec<u8>) -> Result<Self, PluginFailure> {
+    pub(super) fn open(
+        module: Vec<u8>,
+        access: &Access,
+        home: Option<&Path>,
+    ) -> Result<Self, PluginFailure> {
         inspection::inspect(&module)?;
         let manifest = Manifest::new([Wasm::data(module)])
             .with_memory_max(MAXIMUM_MEMORY_PAGES)
             .with_timeout(TIME_LIMIT);
         PluginBuilder::new(manifest)
+            .with_functions(linking::functions(access, home))
             .with_wasmtime_config(compiling_one_function_at_a_time())
             .with_cache_disabled()
             .with_fuel_limit(FUEL_LIMIT)
@@ -79,7 +89,7 @@ impl Sandbox {
 }
 
 pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailure> {
-    Sandbox::open(module)?.describe()
+    Sandbox::open(module, &Access::default(), None)?.describe()
 }
 
 fn compiling_one_function_at_a_time() -> Config {

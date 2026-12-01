@@ -21,6 +21,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [contract.md](contract.md) | A plugin exports four functions and builds a panel from four kinds of block. |
 | [installation.md](installation.md) | Plugins are files in one folder, off until the user turns them on. |
 | [asking.md](asking.md) | The host asks a plugin only when the user does something, and cuts off one that is slow. |
+| [permissions.md](permissions.md) | A plugin reaches only the hosts and the paths its manifest asks for and the user granted. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
 | [services.md](services.md) | A CI/CD service is announced in the list of agents. |
 | [actions.md](actions.md) | GitHub Actions is read through the user's own `gh`, and nothing is written to GitHub. |

@@ -142,11 +142,11 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
     "commandShortcut": { "key": "Space", "command": false, "control": false, "option": true, "shift": false },
     "checksForUpdates": false
   },
-  "plugins": { "tally": { "enabled": true } }
+  "plugins": { "tally": { "enabled": true, "grants": { "network": [], "files": [] } } }
 }
 ```
 
-Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on; a plugin it does not name is off. See [plugins.md](plugins.md).
+Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it. The core only says whether a shortcut can be global, which takes `⌘`, `⌃` or `⌥`.
 

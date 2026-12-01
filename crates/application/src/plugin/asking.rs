@@ -542,6 +542,7 @@ fn description(contributions: Contributions) -> PluginDescription {
         display_name: "Plugin".to_owned(),
         logo: None,
         contributions,
+        asks: Access::default(),
     }
 }
 
@@ -583,6 +584,7 @@ fn ask(state: &NotchState, name: &str, question: Question) -> PluginTask {
         identifier: named(name),
         generation: state.plugins.generation_of(&named(name)),
         question,
+        access: Access::default(),
     }
 }
 

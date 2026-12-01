@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
 use super::{
-    Answer, CommandIdentifier, Contributions, InstalledPlugin, OpenPanel, Panel, PanelContent,
-    PluginFailure, PluginIdentifier, PluginIntent, PluginReport, PluginSettings, PluginStatus,
-    Question, Rejection,
+    Access, Answer, CommandIdentifier, Contributions, InstalledPlugin, OpenPanel, Panel,
+    PanelContent, PluginFailure, PluginIdentifier, PluginIntent, PluginReport, PluginSettings,
+    PluginStatus, Question, Rejection,
 };
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
@@ -47,6 +47,18 @@ impl PluginRegistry {
                 .iter()
                 .any(|offered| &offered.identifier == command)
         })
+    }
+
+    pub fn access(&self, identifier: &PluginIdentifier) -> Access {
+        let asks = self.plugin(identifier).and_then(InstalledPlugin::asks);
+        let granted = self
+            .settings
+            .get(identifier)
+            .map(|settings| &settings.granted);
+        match (asks, granted) {
+            (Some(asks), Some(granted)) => asks.shared_with(granted),
+            _ => Access::default(),
+        }
     }
 
     pub fn has_a_panel(&self, identifier: &PluginIdentifier) -> bool {
@@ -97,8 +109,11 @@ impl PluginRegistry {
                 identifier,
                 description,
             } => {
-                self.settings
-                    .insert(identifier.clone(), PluginSettings { is_enabled: true });
+                let settings = PluginSettings {
+                    is_enabled: true,
+                    granted: Access::default(),
+                };
+                self.settings.insert(identifier.clone(), settings);
                 self.place(InstalledPlugin::new(
                     identifier,
                     PluginStatus::Loaded(description),
@@ -157,6 +172,23 @@ impl PluginRegistry {
             PluginIntent::ClosePanel => {
                 self.panel = None;
                 self.command_panel = None;
+            }
+            PluginIntent::Grant { plugin, capability } => {
+                let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
+                if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
+                    self.renew(&plugin);
+                    self.settings
+                        .entry(plugin)
+                        .or_default()
+                        .granted
+                        .set(capability, scope);
+                }
+            }
+            PluginIntent::Revoke { plugin, capability } => {
+                self.renew(&plugin);
+                if let Some(settings) = self.settings.get_mut(&plugin) {
+                    settings.granted.set(capability, Default::default());
+                }
             }
         }
     }

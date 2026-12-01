@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use blossom_application::plugin::{self, CommandIdentifier, PluginIdentifier};
 
+use super::capability::PluginCapability;
+
 #[derive(uniffi::Enum)]
 pub enum PluginIntent {
     Enable {
@@ -24,6 +26,14 @@ pub enum PluginIntent {
         plugin_identifier: String,
     },
     ClosePanel,
+    Grant {
+        plugin_identifier: String,
+        capability: PluginCapability,
+    },
+    Revoke {
+        plugin_identifier: String,
+        capability: PluginCapability,
+    },
 }
 
 impl From<PluginIntent> for plugin::PluginIntent {
@@ -50,6 +60,20 @@ impl From<PluginIntent> for plugin::PluginIntent {
                 Self::OpenPanel(PluginIdentifier(plugin_identifier))
             }
             PluginIntent::ClosePanel => Self::ClosePanel,
+            PluginIntent::Grant {
+                plugin_identifier,
+                capability,
+            } => Self::Grant {
+                plugin: PluginIdentifier(plugin_identifier),
+                capability: capability.into(),
+            },
+            PluginIntent::Revoke {
+                plugin_identifier,
+                capability,
+            } => Self::Revoke {
+                plugin: PluginIdentifier(plugin_identifier),
+                capability: capability.into(),
+            },
         }
     }
 }

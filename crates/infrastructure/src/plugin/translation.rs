@@ -1,5 +1,7 @@
+use std::collections::BTreeSet;
+
 use blossom_application::plugin::{
-    Answer, Block, Button, Command, CommandIdentifier, Contributions, Indicator, Panel,
+    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Indicator, Panel,
     PluginDescription, PluginFailure, Row,
 };
 use blossom_protocol::plugin::{
@@ -8,8 +10,10 @@ use blossom_protocol::plugin::{
 };
 use serde::de::DeserializeOwned;
 
+use super::files::is_under_home;
 use super::text::{
-    MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_plain_line, is_plain_text,
+    MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_host_name, is_plain_line,
+    is_plain_text,
 };
 use crate::logo::drawable;
 
@@ -171,7 +175,37 @@ fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, Strin
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
         contributions: contributions(manifest.contributions)?,
+        asks: asks(manifest.permissions)?,
     })
+}
+
+fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
+    let hosts = permissions
+        .network
+        .map_or_else(Vec::new, |network| network.hosts);
+    let paths = permissions.files.map_or_else(Vec::new, |files| files.paths);
+    if let Some(host) = hosts.iter().find(|host| !is_host_name(host)) {
+        return Err(format!(
+            "it asks for the host `{}`, which is not the plain name of one",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
+    let is_a_path =
+        |path: &&String| is_plain_line(path, MAXIMUM_TEXT_LENGTH) && is_under_home(path);
+    if let Some(path) = paths.iter().find(|path| !is_a_path(path)) {
+        return Err(format!(
+            "it asks for the path `{}`, which is not a path under the home folder written as `~/`",
+            flattened(path, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
+    Ok(Access {
+        hosts: scope(hosts, "hosts")?,
+        paths: scope(paths, "paths")?,
+    })
+}
+
+fn scope(entries: Vec<String>, role: &str) -> Result<BTreeSet<String>, String> {
+    Ok(counted(entries, role, 0)?.into_iter().collect())
 }
 
 fn contributions(contributions: plugin::Contributions) -> Result<Contributions, String> {
@@ -236,7 +270,69 @@ mod tests {
                     commands: vec![command("add", "Add one"), command("reset", "Start again")],
                     has_panel: true,
                 },
+                asks: Access::default(),
             })
+        );
+    }
+
+    #[test]
+    fn a_manifest_is_described_with_the_hosts_and_the_paths_it_asks_for() {
+        let description = described(
+            r#"{
+                "contractVersion": 1,
+                "displayName": "Weather",
+                "permissions": {
+                    "network": { "hosts": ["api.example.com", "localhost"] },
+                    "files": { "paths": ["~/.config/weather", "~/Library/Application Support/Weather/place.json"] }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            description.asks,
+            Access {
+                hosts: ["api.example.com".to_owned(), "localhost".to_owned()].into(),
+                paths: [
+                    "~/.config/weather".to_owned(),
+                    "~/Library/Application Support/Weather/place.json".to_owned()
+                ]
+                .into(),
+            }
+        );
+    }
+
+    #[test]
+    fn a_manifest_that_asks_for_more_than_a_plain_host_or_a_path_under_home_is_refused() {
+        let asking = |permissions: &str| {
+            described(&format!(
+                r#"{{"contractVersion":1,"displayName":"Weather","permissions":{permissions}}}"#
+            ))
+        };
+
+        for permissions in [
+            r#"{"network":{"hosts":["*.example.com"]}}"#,
+            r#"{"network":{"hosts":["*"]}}"#,
+            r#"{"network":{"hosts":["https://example.com"]}}"#,
+            r#"{"network":{"hosts":["example.com:8080"]}}"#,
+            r#"{"network":{"hosts":["Example.com"]}}"#,
+            r#"{"network":{"hosts":[""]}}"#,
+            r#"{"files":{"paths":["/etc/hosts"]}}"#,
+            r#"{"files":{"paths":["~"]}}"#,
+            r#"{"files":{"paths":["~/"]}}"#,
+            r#"{"files":{"paths":["~/../other"]}}"#,
+            r#"{"files":{"paths":["~/notes/../../other"]}}"#,
+            r#"{"files":{"paths":["notes.txt"]}}"#,
+            r#"{"files":{"paths":["~/two\nlines"]}}"#,
+        ] {
+            assert!(
+                matches!(asking(permissions), Err(PluginFailure::Invalid(_))),
+                "{permissions}"
+            );
+        }
+        assert_eq!(
+            asking("{}").map(|description| description.asks),
+            Ok(Access::default())
         );
     }
 

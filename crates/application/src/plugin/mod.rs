@@ -1,4 +1,6 @@
+mod access;
 mod answer;
+mod capability;
 mod command;
 mod contributions;
 mod description;
@@ -20,9 +22,13 @@ mod task;
 #[cfg(test)]
 mod asking;
 #[cfg(test)]
+mod granting;
+#[cfg(test)]
 mod tests;
 
+pub use access::Access;
 pub use answer::Answer;
+pub use capability::Capability;
 pub use command::{Command, CommandIdentifier};
 pub use contributions::Contributions;
 pub use description::PluginDescription;

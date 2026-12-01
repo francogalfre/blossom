@@ -5,6 +5,7 @@ pub(super) const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const MAXIMUM_STACKED_MARKS: usize = 4;
 const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
+const MAXIMUM_HOST_NAME_LENGTH: usize = 253;
 const JOINERS: [char; 3] = ['\u{200c}', '\u{200d}', '\u{fe0f}'];
 const BLANK_RANGES: [(char, char); 10] = [
     ('\u{034f}', '\u{034f}'),
@@ -83,6 +84,16 @@ pub(super) fn is_command_identifier(text: &str) -> bool {
         .bytes()
         .all(|byte| is_a_letter_or_digit(byte) || matches!(byte, b'.' | b'_' | b'-'));
     starts_with_one && has_only_its_characters && text.len() <= MAXIMUM_COMMAND_IDENTIFIER_LENGTH
+}
+
+pub(super) fn is_host_name(text: &str) -> bool {
+    let has_only_labels = text.split('.').all(|label| {
+        let has_its_characters = label
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
+        !label.is_empty() && has_its_characters && !label.starts_with('-') && !label.ends_with('-')
+    });
+    has_only_labels && text.len() <= MAXIMUM_HOST_NAME_LENGTH
 }
 
 pub(super) fn flattened(text: &str, maximum_length: usize) -> String {
@@ -263,6 +274,36 @@ mod tests {
             &"a".repeat(65),
         ] {
             assert!(!is_command_identifier(identifier), "{identifier:?}");
+        }
+    }
+
+    #[test]
+    fn a_host_name_is_lowercase_labels_and_nothing_else() {
+        for host in [
+            "example.com",
+            "api.example.com",
+            "localhost",
+            "127.0.0.1",
+            "a-b.io",
+        ] {
+            assert!(is_host_name(host), "{host:?}");
+        }
+        for host in [
+            "",
+            "Example.com",
+            "*.example.com",
+            "example.com:8080",
+            "https://example.com",
+            "user@example.com",
+            "example.com/path",
+            "example..com",
+            ".example.com",
+            "-example.com",
+            "[::1]",
+            "exa mple.com",
+            &"a".repeat(254),
+        ] {
+            assert!(!is_host_name(host), "{host:?}");
         }
     }
 

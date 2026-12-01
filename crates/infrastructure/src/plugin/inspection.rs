@@ -330,12 +330,12 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
-    use crate::plugin::fixture::{assembled, tally};
+    use crate::plugin::fixture::{assembled, unoptimized_tally};
     use crate::plugin::sandbox;
 
     #[test]
     fn the_sample_plugin_is_within_every_limit_several_times_over() {
-        let inspection = inspected(&tally()).unwrap();
+        let inspection = inspected(&unoptimized_tally()).unwrap();
 
         assert!(inspection.compilation_cost < MAXIMUM_COMPILATION_COST / 4);
     }

@@ -41,6 +41,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: application, infrastructure, bridge.
 - A plugin starts in the sandbox that exists today: no network, no files, no clipboard. Each capability is a host function the manifest asks for and the user grants per plugin in settings. A capability that was not granted is not linked into the plugin.
 - Done when: a plugin that asks for the network gets none until the user turns it on, and turning it off takes effect on the next call.
+- Built in the core, for the network and for files: see [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/permissions.md](../decisions/permissions.md). The clipboard is not built. The switches are left, with the Plugins pane.
 
 ### Installing and managing
 

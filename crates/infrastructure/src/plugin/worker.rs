@@ -7,7 +7,7 @@ use std::thread;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Answer, PluginFailure, PluginIdentifier, PluginReport, Question,
+    Access, Answer, PluginFailure, PluginIdentifier, PluginReport, Question,
 };
 use blossom_application::ports::EventSink;
 
@@ -25,17 +25,37 @@ pub(super) struct Worker {
 
 struct Asked {
     question: Question,
+    access: Access,
     sink: EventSink,
 }
 
+struct Linked {
+    access: Access,
+    sandbox: Sandbox,
+}
+
+struct Serving {
+    identifier: PluginIdentifier,
+    generation: u64,
+    module: PathBuf,
+    home: Option<PathBuf>,
+    is_thrown_away: Arc<AtomicBool>,
+}
+
 impl Worker {
-    pub(super) fn start(identifier: PluginIdentifier, generation: u64, module: PathBuf) -> Self {
+    pub(super) fn start(
+        identifier: PluginIdentifier,
+        generation: u64,
+        module: PathBuf,
+        home: Option<PathBuf>,
+    ) -> Self {
         let (questions, waiting) = mpsc::sync_channel(WAITING_QUESTIONS);
         let is_thrown_away = Arc::new(AtomicBool::new(false));
         let serving = Serving {
             identifier,
             generation,
             module,
+            home,
             is_thrown_away: Arc::clone(&is_thrown_away),
         };
         thread::spawn(move || serving.serve(&waiting));
@@ -50,9 +70,18 @@ impl Worker {
         self.generation
     }
 
-    pub(super) fn ask(&self, question: Question, sink: EventSink) -> Result<(), Question> {
+    pub(super) fn ask(
+        &self,
+        question: Question,
+        access: Access,
+        sink: EventSink,
+    ) -> Result<(), Question> {
         self.questions
-            .try_send(Asked { question, sink })
+            .try_send(Asked {
+                question,
+                access,
+                sink,
+            })
             .map_err(|refused| match refused {
                 TrySendError::Full(asked) | TrySendError::Disconnected(asked) => asked.question,
             })
@@ -79,27 +108,20 @@ pub(super) fn answered(
     })
 }
 
-struct Serving {
-    identifier: PluginIdentifier,
-    generation: u64,
-    module: PathBuf,
-    is_thrown_away: Arc<AtomicBool>,
-}
-
 impl Serving {
     fn serve(&self, waiting: &Receiver<Asked>) {
-        let mut sandbox = None;
+        let mut linked = None;
         for asked in waiting {
             if self.is_thrown_away.load(Ordering::Relaxed) {
                 return;
             }
             let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
-                answer(&mut sandbox, &self.module, &asked.question)
+                answer(&mut linked, &self.module, self.home.as_deref(), &asked)
             }));
             let outcome =
                 attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
             if outcome.is_err() {
-                sandbox = None;
+                linked = None;
             }
             let report = answered(
                 self.identifier.clone(),
@@ -113,13 +135,17 @@ impl Serving {
 }
 
 fn answer(
-    sandbox: &mut Option<Sandbox>,
+    linked: &mut Option<Linked>,
     module: &Path,
-    question: &Question,
+    home: Option<&Path>,
+    asked: &Asked,
 ) -> Result<Answer, PluginFailure> {
-    let sandbox = match sandbox {
-        Some(sandbox) => sandbox,
-        None => sandbox.insert(Sandbox::open(module::read(module)?)?),
+    let linked = match linked {
+        Some(linked) if linked.access == asked.access => linked,
+        _ => linked.insert(Linked {
+            sandbox: Sandbox::open(module::read(module)?, &asked.access, home)?,
+            access: asked.access.clone(),
+        }),
     };
-    sandbox.ask(question)
+    linked.sandbox.ask(&asked.question)
 }

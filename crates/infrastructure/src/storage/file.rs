@@ -177,6 +177,7 @@ fn replace(stored: &mut Value, known: Value) {
 #[cfg(test)]
 mod tests {
     use blossom_application::configuration::AdapterCommand;
+    use blossom_application::plugin::Access;
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
     use super::*;
@@ -585,16 +586,68 @@ mod tests {
         assert_eq!(document["plugins"].get("removed"), None);
     }
 
+    #[test]
+    fn what_a_plugin_was_granted_survives_a_restart_and_a_revocation_is_written() {
+        let folder = TemporaryFolder::new("plugins-grants");
+        folder.write(
+            r#"{ "plugins": { "weather": { "enabled": true, "grants": { "network": ["old.example.com"], "later": "kept" } } } }"#,
+        );
+        let store = folder.store();
+        assert_eq!(
+            store.load().unwrap().plugins[&PluginIdentifier("weather".to_owned())]
+                .granted
+                .hosts,
+            ["old.example.com".to_owned()].into()
+        );
+        let mut settings = plugin_settings([("weather", true)]);
+        let weather = settings
+            .get_mut(&PluginIdentifier("weather".to_owned()))
+            .unwrap();
+        weather.granted.hosts = ["api.example.com".to_owned()].into();
+        weather.granted.paths = ["~/.config/weather".to_owned()].into();
+
+        store.save_plugins(&settings);
+        assert_eq!(store.load().unwrap().plugins, settings);
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document["plugins"]["weather"]["grants"],
+            serde_json::json!({
+                "network": ["api.example.com"],
+                "files": ["~/.config/weather"],
+                "later": "kept"
+            })
+        );
+
+        store.save_plugins(&plugin_settings([("weather", true)]));
+        assert_eq!(
+            store.load().unwrap().plugins,
+            plugin_settings([("weather", true)])
+        );
+    }
+
+    #[test]
+    fn a_plugin_the_file_grants_nothing_has_nothing_granted() {
+        let folder = TemporaryFolder::new("plugins-ungranted");
+        folder.write(r#"{ "plugins": { "weather": { "enabled": true } } }"#);
+
+        assert_eq!(
+            folder.store().load().unwrap().plugins,
+            plugin_settings([("weather", true)])
+        );
+    }
+
     fn plugin_settings<const COUNT: usize>(
         entries: [(&str, bool); COUNT],
     ) -> BTreeMap<PluginIdentifier, PluginSettings> {
         entries
             .into_iter()
             .map(|(name, is_enabled)| {
-                (
-                    PluginIdentifier(name.to_owned()),
-                    PluginSettings { is_enabled },
-                )
+                let settings = PluginSettings {
+                    is_enabled,
+                    granted: Access::default(),
+                };
+                (PluginIdentifier(name.to_owned()), settings)
             })
             .collect()
     }

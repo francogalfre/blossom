@@ -2,8 +2,8 @@
 #![deny(unused, dead_code)]
 
 use blossom_plugin::{
-    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, Indicator, Logo, Panel, Plugin,
-    PluginManifest, Row,
+    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, Indicator, Logo, Panel,
+    Permissions, Plugin, PluginManifest, Row,
 };
 
 const ADD: &str = "add";
@@ -37,6 +37,7 @@ impl Plugin for Tally {
                 ],
                 has_panel: true,
             },
+            permissions: Permissions::default(),
         }
     }
 

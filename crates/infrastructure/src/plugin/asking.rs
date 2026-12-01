@@ -2,8 +2,8 @@ use std::fs;
 use std::time::Duration;
 
 use blossom_application::plugin::{
-    Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure, PluginReport,
-    PluginTask, Question, Row,
+    Access, Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure,
+    PluginReport, PluginTask, Question, Row,
 };
 use blossom_application::ports::PluginHost;
 
@@ -272,7 +272,7 @@ fn a_command_gets_its_identifier_and_may_answer_with_nothing_or_a_panel() {
 #[test]
 fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
     let trapping = fixture::exporting(&[("indicator", Export::Trapping)]);
-    let mut sandbox = Sandbox::open(trapping).unwrap();
+    let mut sandbox = Sandbox::open(trapping, &Access::default(), None).unwrap();
 
     for question in [Question::Indicator, Question::Panel] {
         let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
@@ -293,7 +293,7 @@ fn hosting(
         fs::write(file, module).unwrap();
     }
     let (sink, reports) = listening();
-    let host = ExtismPluginHost::new(temporary.path().to_path_buf());
+    let host = ExtismPluginHost::new(temporary.path().to_path_buf(), None);
     host.start(sink);
     assert!(matches!(reports.next(), PluginReport::Found(_)));
     reports.described(modules.len());
@@ -316,6 +316,7 @@ fn ask_in(host: &ExtismPluginHost, generation: u64, name: &str, question: Questi
         identifier: named(name),
         generation,
         question,
+        access: Access::default(),
     });
 }
 
@@ -334,7 +335,7 @@ fn asked(
 
 fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, PluginFailure> {
     let module = fixture::exporting(&[(export, Export::Answering(answer))]);
-    Sandbox::open(module)?.ask(question)
+    Sandbox::open(module, &Access::default(), None)?.ask(question)
 }
 
 fn command(identifier: &str) -> Question {

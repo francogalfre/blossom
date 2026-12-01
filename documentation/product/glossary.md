@@ -93,6 +93,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
 | **Block** | One part of the panel of a plugin: rows, chips, a code block or buttons. |
+| **Capability** | Something a plugin may reach once granted: the network or files. |
+| **Scope** | The hosts or the paths of one capability: what a manifest asks for, what the user granted, or what a plugin has, which is both. |
+| **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |

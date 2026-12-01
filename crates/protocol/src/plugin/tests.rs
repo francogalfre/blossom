@@ -32,9 +32,13 @@ fn a_manifest_names_its_contributions_in_camel_case() {
                 }],
                 has_panel: true,
             },
+            permissions: Permissions::default(),
         }
     );
-    assert_eq!(serde_json::to_value(manifest).unwrap(), wire);
+    let mut written = serde_json::to_value(manifest).unwrap();
+    assert_eq!(written["permissions"], json!({}));
+    written.as_object_mut().unwrap().remove("permissions");
+    assert_eq!(written, wire);
 }
 
 #[test]
@@ -144,6 +148,60 @@ fn a_style_on_a_part_is_not_kept() {
     assert_eq!(
         serde_json::to_value(row).unwrap(),
         json!({ "title": "Count" })
+    );
+}
+
+#[test]
+fn a_manifest_asks_for_the_hosts_and_the_paths_it_wants() {
+    let wire = json!({
+        "contractVersion": 1,
+        "displayName": "Weather",
+        "contributions": { "indicator": true, "commands": [], "panel": false },
+        "permissions": {
+            "network": { "hosts": ["api.example.com"] },
+            "files": { "paths": ["~/.config/weather/place.json"] }
+        }
+    });
+
+    let manifest: PluginManifest = serde_json::from_value(wire.clone()).unwrap();
+
+    assert_eq!(
+        manifest.permissions,
+        Permissions {
+            network: Some(NetworkPermission {
+                hosts: vec!["api.example.com".to_owned()],
+            }),
+            files: Some(FilesPermission {
+                paths: vec!["~/.config/weather/place.json".to_owned()],
+            }),
+        }
+    );
+    assert_eq!(serde_json::to_value(manifest).unwrap(), wire);
+}
+
+#[test]
+fn the_host_answers_a_function_or_refuses_it_with_a_reason() {
+    let answered: HostReply<NetworkResponse> =
+        serde_json::from_value(json!({ "answered": { "status": 200, "body": "sunny" } })).unwrap();
+    let refused = HostReply::<FileContent>::Refused(Refusal::NotGranted);
+
+    assert_eq!(
+        answered,
+        HostReply::Answered(NetworkResponse {
+            status: 200,
+            body: "sunny".to_owned(),
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(refused).unwrap(),
+        json!({ "refused": "not_granted" })
+    );
+    assert_eq!(
+        serde_json::from_value::<NetworkRequest>(json!({ "url": "https://example.com" }))
+            .unwrap()
+            .headers
+            .len(),
+        0
     );
 }
 

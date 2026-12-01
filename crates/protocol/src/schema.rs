@@ -3,7 +3,10 @@ use schemars::{Schema, SchemaGenerator, json_schema};
 use crate::envelope::{Request, Response};
 use crate::message::{AdapterMessage, HostRequest};
 use crate::permission::PermissionResult;
-use crate::plugin::{CommandInvocation, CommandResult, Indicator, Panel, PluginManifest};
+use crate::plugin::{
+    CommandInvocation, CommandResult, FileContent, FileRequest, HostReply, Indicator,
+    NetworkRequest, NetworkResponse, Panel, PluginManifest,
+};
 
 pub fn schema() -> Schema {
     let mut generator = SchemaGenerator::default();
@@ -30,11 +33,15 @@ pub fn plugin_schema() -> Schema {
     let invocation = generator.subschema_for::<CommandInvocation>();
     let result = generator.subschema_for::<CommandResult>();
     let panel = generator.subschema_for::<Panel>();
+    let fetch_request = generator.subschema_for::<NetworkRequest>();
+    let fetch_reply = generator.subschema_for::<HostReply<NetworkResponse>>();
+    let read_request = generator.subschema_for::<FileRequest>();
+    let read_reply = generator.subschema_for::<HostReply<FileContent>>();
 
     let mut schema = json_schema!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "Blossom plugin contract",
-        "description": "What each export of a plugin takes as input and returns as output, as JSON.",
+        "description": "What each export of a plugin takes as input and returns as output, and what each function of the host does, as JSON.",
         "type": "object",
         "properties": {
             "describe": { "type": "object", "properties": { "output": describe } },
@@ -44,6 +51,10 @@ pub fn plugin_schema() -> Schema {
                 "properties": { "input": invocation, "output": result },
             },
             "panel": { "type": "object", "properties": { "output": panel } },
+        },
+        "hostFunctions": {
+            "fetch": { "input": fetch_request, "output": fetch_reply },
+            "read": { "input": read_request, "output": read_reply },
         },
     });
     schema.insert("$defs".to_owned(), generator.take_definitions(true).into());
