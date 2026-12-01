@@ -6,7 +6,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 ## Transport
 
-- One message per line, UTF-8, no embedded newlines.
+- One message per line, UTF-8, no embedded newlines. A line is 1 MiB at most, without its end of line. The host skips a longer line, and one that is not UTF-8, like any message it does not know; an answer to `initialize` among them leaves the adapter starting.
 - Standard output carries protocol messages only. Adapters log to standard error.
 - Object keys are `camelCase`; discriminator values are `snake_case`.
 - Request identifiers are unsigned integers.
