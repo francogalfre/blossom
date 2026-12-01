@@ -13,6 +13,8 @@ pub(super) struct PluginDocument {
     grants: GrantsDocument,
     #[serde(default)]
     settings: Vec<SettingDocument>,
+    #[serde(default)]
+    credentials: BTreeSet<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -31,6 +33,8 @@ struct GrantsDocument {
     files: BTreeSet<String>,
     #[serde(default)]
     folders: Vec<ChosenFolderDocument>,
+    #[serde(default)]
+    credentialed: BTreeSet<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -58,7 +62,10 @@ pub(super) fn settings(
                         .map(|folder| (FolderName(folder.name), folder.path))
                         .collect(),
                     settings: Default::default(),
+                    sends_with_credential: plugin.grants.credentialed,
+                    credentials: Default::default(),
                 },
+                credentials: plugin.credentials,
                 values: plugin
                     .settings
                     .into_iter()
@@ -94,7 +101,9 @@ pub(super) fn document(
                             path: path.clone(),
                         })
                         .collect(),
+                    credentialed: settings.granted.sends_with_credential.clone(),
                 },
+                credentials: settings.credentials.clone(),
                 settings: settings
                     .values
                     .iter()

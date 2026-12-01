@@ -10,6 +10,9 @@
     "%@, sends data to it" : {
       "extractionState" : "manual"
     },
+    "A token is kept" : {
+      "extractionState" : "manual"
+    },
     "Choose" : {
       "extractionState" : "manual"
     },
@@ -28,6 +31,12 @@
     "Choosing a folder lets %@ read everything in it." : {
       "extractionState" : "manual"
     },
+    "Delete" : {
+      "extractionState" : "manual"
+    },
+    "Delete the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
     "Forget" : {
       "extractionState" : "manual"
     },
@@ -37,16 +46,49 @@
     "Grants %@ reading everything in the folder you choose" : {
       "extractionState" : "manual"
     },
+    "Keep" : {
+      "extractionState" : "manual"
+    },
+    "Keep the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
     "No folder chosen" : {
+      "extractionState" : "manual"
+    },
+    "No token kept" : {
+      "extractionState" : "manual"
+    },
+    "Not kept: a token is one word, and the Keychain must be open." : {
       "extractionState" : "manual"
     },
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
+    "Send data with its token to these hosts" : {
+      "extractionState" : "manual"
+    },
+    "Sending with its token" : {
+      "extractionState" : "manual"
+    },
     "Sends data to %@" : {
       "extractionState" : "manual"
     },
+    "Sent only to %@ as %@. %@ never reads it." : {
+      "extractionState" : "manual"
+    },
     "That is not a folder Blossom can read." : {
+      "extractionState" : "manual"
+    },
+    "Token for %@" : {
+      "extractionState" : "manual"
+    },
+    "Token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Use a token with the least access it needs." : {
+      "extractionState" : "manual"
+    },
+    "With sending with its token on, %@ can do on these hosts everything its token allows, including changing or deleting data, and it reads whatever they answer. Turn it on only if you trust this plugin, and use a read-only token." : {
       "extractionState" : "manual"
     },
     "⇧" : {

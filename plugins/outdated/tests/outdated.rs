@@ -499,6 +499,8 @@ fn both() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -509,6 +511,8 @@ fn files_only() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 
@@ -519,6 +523,8 @@ fn network_only() -> Access {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 

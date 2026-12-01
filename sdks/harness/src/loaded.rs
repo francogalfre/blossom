@@ -8,10 +8,10 @@ use std::time::Duration;
 use blossom_application::event::Event;
 use blossom_application::plugin::{
     Access, Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask,
-    Question,
+    Question, Secret,
 };
-use blossom_application::ports::{EventSink, PluginHost};
-use blossom_infrastructure::plugin::ExtismPluginHost;
+use blossom_application::ports::{CredentialStore, EventSink, PluginHost};
+use blossom_infrastructure::plugin::{CredentialMemory, ExtismPluginHost};
 use blossom_protocol::plugin::Moment;
 
 use crate::module::built;
@@ -35,6 +35,7 @@ pub struct LoadedPlugin {
     reports: Receiver<PluginReport>,
     description: PluginDescription,
     clock: Arc<StoppedClock>,
+    credentials: Arc<CredentialMemory>,
     _folder: TemporaryFolder,
 }
 
@@ -54,11 +55,13 @@ impl LoadedPlugin {
             }
         });
         let clock = Arc::new(StoppedClock::at(STOPPED_AT));
+        let credentials = Arc::new(CredentialMemory::default());
         let host = ExtismPluginHost::reaching(
             plugins,
             Some(home.to_path_buf()),
             network,
             Arc::clone(&clock) as Arc<_>,
+            Arc::clone(&credentials) as Arc<_>,
         );
         let describing = DESCRIBING.lock().unwrap_or_else(PoisonError::into_inner);
         host.start(sink);
@@ -81,12 +84,19 @@ impl LoadedPlugin {
             reports,
             description,
             clock,
+            credentials,
             _folder: folder,
         }
     }
 
     pub fn description(&self) -> &PluginDescription {
         &self.description
+    }
+
+    pub fn keep_credential(&self, host: &str, secret: &str) {
+        let secret = Secret::new(secret.to_owned()).expect("the secret is not one plain word");
+        self.credentials
+            .write(&PluginIdentifier(IDENTIFIER.to_owned()), host, &secret);
     }
 
     pub fn set_time(&self, moment: Moment) {

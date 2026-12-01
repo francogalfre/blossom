@@ -95,12 +95,14 @@ fn a_recorded_network_keeps_the_method_and_the_body_of_each_request() {
             Sent {
                 method: "GET".to_owned(),
                 url: PAGE.to_owned(),
+                headers: Default::default(),
                 content_type: None,
                 body: None,
             },
             Sent {
                 method: "POST".to_owned(),
                 url: PAGE.to_owned(),
+                headers: Default::default(),
                 content_type: Some("application/json".to_owned()),
                 body: Some(r#"{"query":"{ viewer { name } }"}"#.to_owned()),
             },

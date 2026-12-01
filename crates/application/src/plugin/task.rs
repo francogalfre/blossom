@@ -29,6 +29,10 @@ pub enum PluginTask {
         folder: FolderName,
         path: PathBuf,
     },
+    ForgetCredential {
+        identifier: PluginIdentifier,
+        host: String,
+    },
 }
 
 pub fn tasks(
@@ -50,6 +54,7 @@ pub fn tasks(
         Event::PluginReported(report) => caused_by(report, previous, current),
         _ => Vec::new(),
     };
+    tasks.extend(forgotten_credentials(previous, current));
     tasks.extend(
         current
             .installed
@@ -90,6 +95,11 @@ fn asked_by(
         {
             vec![unload(current, plugin)]
         }
+        PluginIntent::ForgetCredential { plugin, host }
+            if previous.access(plugin).credentials.contains_key(host) =>
+        {
+            vec![unload(current, plugin)]
+        }
         PluginIntent::Grant { plugin, .. } | PluginIntent::Revoke { plugin, .. }
             if previous.is_installed(plugin) =>
         {
@@ -118,6 +128,11 @@ fn caused_by(
             identifier,
             outcome: Ok(_),
             ..
+        }
+        | PluginReport::CredentialKept {
+            identifier,
+            is_kept: true,
+            ..
         } if previous.generation_of(identifier) != current.generation_of(identifier) => {
             vec![unload(current, identifier)]
         }
@@ -134,6 +149,25 @@ fn caused_by(
         }
         _ => Vec::new(),
     }
+}
+
+fn forgotten_credentials(previous: &PluginRegistry, current: &PluginRegistry) -> Vec<PluginTask> {
+    previous
+        .settings
+        .iter()
+        .flat_map(|(identifier, settings)| {
+            settings.credentials.iter().filter_map(move |host| {
+                let is_still_kept = current
+                    .settings
+                    .get(identifier)
+                    .is_some_and(|settings| settings.credentials.contains(host));
+                (!is_still_kept).then(|| PluginTask::ForgetCredential {
+                    identifier: identifier.clone(),
+                    host: host.clone(),
+                })
+            })
+        })
+        .collect()
 }
 
 fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentifier) -> bool {

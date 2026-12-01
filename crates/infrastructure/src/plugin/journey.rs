@@ -22,9 +22,9 @@ use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
-use super::ExtismPluginHost;
 use super::fixture::{self, TemporaryFolder, named};
 use super::server::Server;
+use super::{CredentialMemory, ExtismPluginHost};
 use crate::storage::FileConfigurationStore;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -46,7 +46,11 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         adapters.clone(),
-        Arc::new(ExtismPluginHost::new(plugins.clone(), None)),
+        Arc::new(ExtismPluginHost::new(
+            plugins.clone(),
+            None,
+            Arc::new(CredentialMemory::default()),
+        )),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -134,7 +138,11 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         Arc::new(Adapters::default()),
-        Arc::new(ExtismPluginHost::new(plugins, Some(home))),
+        Arc::new(ExtismPluginHost::new(
+            plugins,
+            Some(home),
+            Arc::new(CredentialMemory::default()),
+        )),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -203,7 +211,11 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
     let notch = Notch::start(
         Arc::new(FileConfigurationStore::new(configuration.clone())),
         Arc::new(Adapters::default()),
-        Arc::new(ExtismPluginHost::new(plugins, Some(home.clone()))),
+        Arc::new(ExtismPluginHost::new(
+            plugins,
+            Some(home.clone()),
+            Arc::new(CredentialMemory::default()),
+        )),
     )
     .unwrap();
     let states = States::of(&notch);

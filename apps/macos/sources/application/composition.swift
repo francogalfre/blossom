@@ -19,6 +19,7 @@ final class Composition {
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(configurationPath: Self.configurationPath)
+    core.keepCredentialsIn(keeper: KeychainCredentials())
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?
     let feedbackPlayer = FeedbackPlayer()
@@ -126,6 +127,9 @@ final class Composition {
           picked: picked
         )
       },
+      keepCredential: { plugin, host, secret in
+        core.keepCredential(pluginIdentifier: plugin, host: host, secret: secret)
+      },
       pickFolder: { [weak settingsWindow] picked in
         guard let settingsWindow else { return }
         FilePicker.pickFolder(
@@ -170,6 +174,7 @@ final class Composition {
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)
+        settings.show(unkeptCredential: snapshot.pluginUnkeptCredential)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }
