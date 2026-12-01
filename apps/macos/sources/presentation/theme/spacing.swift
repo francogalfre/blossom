@@ -1,7 +1,8 @@
 import CoreGraphics
 
 enum ThemeSpacing {
-  static let earEdge: CGFloat = 10
+  static let earLeading: CGFloat = 3
+  static let earTrailing: CGFloat = 10
   static let earItem: CGFloat = 6
   static let tileOverlap: CGFloat = 6
   static let panelTop: CGFloat = 10

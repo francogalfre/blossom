@@ -29,7 +29,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 1. Idle | Finish what idle mode shows | done | [idle.md](idle.md) |
 | 2. Requests | Answer a permission request from Blossom | done | [requests.md](requests.md) |
 | 3. First real adapter | Connect Claude Code | in progress: hooks tested, protocol extended, adapter next | [adapter.md](adapter.md) |
-| 4. Visual design | Apply the approved design through the theme | ready | [design.md](design.md) |
+| 4. Visual design | Apply the approved design through the theme | in progress: tokens done, the ear and motion next | [design.md](design.md) |
 | 5. Settings and first launch | Configure adapters without editing JSON | ready, after phase 4 | [settings.md](settings.md) |
 | 6. Remaining modes | `hidden`, `live`, `toast`, peek, detail and the context menu | ready, after phase 4; live and detail after phase 3 | [modes.md](modes.md) |
 | 7. Command bar | Act on agents from the keyboard | ready, after phase 6 | [command.md](command.md) |

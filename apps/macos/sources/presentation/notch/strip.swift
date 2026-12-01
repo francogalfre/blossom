@@ -18,7 +18,7 @@ struct StripView: View {
           .frame(width: side, alignment: .leading)
           .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
       }
-      Color.clear.frame(width: model.notchSize.width)
+      Spacer().frame(width: model.notchSize.width)
       if !model.ear.tiles.isEmpty {
         IdleView(ear: model.ear)
           .fixedSize()

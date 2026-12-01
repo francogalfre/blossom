@@ -146,3 +146,23 @@ The two request durations are not animations and do not change with Reduce Motio
 
 - **400 ms to arm.** It is the response of the request spring, so a panel that opens under the pointer has settled before its keys answer. A pointer crossing 380 points on its way elsewhere is gone well before that, and a user who stops to read never notices the wait. Peek waits 150 ms because opening a list costs nothing; arming a key that can approve does.
 - **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the request spring, so the pause ends after the new request is in place. Nobody reads a request in less.
+
+## Built choices
+
+Values the theme holds that the design does not give. Each one is the owner's to change; none of them is a decision of the design.
+
+| Token | Value | Why it exists |
+|---|---|---|
+| Tile initials, panel header | 12 | The design gives a size only for the 20 point tile. The weight is the design's |
+| Hairline and every border, thickness | 1 | The design gives borders a color, not a thickness. The tile border in a stack is the exception |
+| Code of a request, ligatures | off | No two characters the agent sent are merged into one, as [../product/notch.md](../product/notch.md) says |
+| Code block of a request, tallest | 160 | Past it the description scrolls inside its block, as [../product/notch.md](../product/notch.md) says |
+| First strip caption, waiting strip text | caption | The design gives their color, not their size |
+| Keycap, side padding | 5 | The design gives 5 to 6 |
+| Request header, tile to title | 8 | |
+| Waiting strip, between items | 8 | |
+| Button, side padding | 8 | |
+| Button, label to keycap | 6 | |
+| Buttons of one row, apart | 6 | The design gives 6 between rows. One token holds both |
+| Keycap to its meaning | 4 | The footer keeps at least twice this between its hint and its keycaps, from the same token |
+| Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |

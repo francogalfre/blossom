@@ -14,6 +14,7 @@ struct IdleView: View {
         BadgeView(badge: badge)
       }
     }
-    .padding(.horizontal, ThemeSpacing.earEdge)
+    .padding(.leading, ThemeSpacing.earLeading)
+    .padding(.trailing, ThemeSpacing.earTrailing)
   }
 }

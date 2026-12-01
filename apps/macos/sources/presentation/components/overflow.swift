@@ -5,8 +5,8 @@ struct OverflowView: View {
 
   var body: some View {
     Text("+\(count)")
-      .font(ThemeTypography.overflowCount)
-      .foregroundStyle(ThemeColors.earText)
+      .font(ThemeTypography.label)
+      .foregroundStyle(ThemeColors.textSecondary)
       .accessibilityLabel(Text("\(count) more agents"))
   }
 }

@@ -2,7 +2,6 @@ import SwiftUI
 
 enum ThemeColors {
   static let notch = Color.black
-  static let earText = Color.white
   static let text = Color(hexadecimal: 0xF5F5F7)
   static let textSecondary = Color(hexadecimal: 0xA1A1A6)
   static let textTertiary = Color(hexadecimal: 0x7D7D85)
