@@ -244,7 +244,9 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - Agent and session identifiers are not namespaced by adapter. Two adapters can collide. Request identifiers cannot: the host mints them.
 - The translation from wire messages to events has tests of its own for the manifest, the logo of an agent, the protocol version and the messages of a session. Requests and cancellations only pass through it in the smoke tests of the adapter host.
 - A message with a field of the wrong type, such as a `reason` that is a number, is skipped whole, so its status is lost with it.
+- The name of an option of a request and the display name of an agent are drawn as the adapter sent them, with no limit and with the characters that hide or reorder text. The description of a request has no limit either, and it is copied into every snapshot.
 - A session whose agent was never announced counts for the badge and is listed nowhere: neither the ear nor peek has a tile to put it under. If it is done or failed and holds a request, it cannot be dismissed either, since dismissing never cancels a request: it stays until its adapter withdraws the request or closes the session. The same will hold for a request of a kind the notch cannot show.
+- The title of a request escapes only the characters that hide or reorder text. Blank lines, fillers and joiners are shown as they are, so an adapter can push part of a command below the fold of its code block, and a literal `\u{202e}` looks like an escaped one.
 - The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds.
 - [../licenses.md](../licenses.md) does not list the licenses of Sparkle or of the Rust crates compiled into the core. That inventory belongs with the first release.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.

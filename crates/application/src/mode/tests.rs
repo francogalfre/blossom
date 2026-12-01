@@ -91,6 +91,12 @@ fn live_says_what_the_session_does_or_else_its_title() {
     );
     assert_eq!(by_title_again.progress, None);
 
+    let still_working = after(acting.clone(), [updated("first", SessionStatus::Working)]);
+    assert_eq!(
+        still_working.sessions[0].activity,
+        acting.sessions[0].activity
+    );
+
     let done = after(acting, [updated("first", SessionStatus::Completed)]);
     assert_eq!(done.sessions[0].activity, None);
 }
