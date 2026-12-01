@@ -14,7 +14,7 @@ Blossom is built from source and has no release yet. Most of what is below was b
 - **Settings.** General, Shortcuts, Agents, Plugins and About panes. Adapters and plugins are added, turned on and off and removed there.
 - **First launch.** Three steps in the notch: welcome, agents and opening at login.
 - **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; and GitHub Actions, through your own `gh`. The Codex and Gemini CLI adapters were built from source and documentation and never run against the real tools.
-- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and four plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project and the tokens Claude Code used on its latest day.
+- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project, the tokens Claude Code used on its latest day and the kind and version of a project.
 
 ## Requirements
 
@@ -81,6 +81,7 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `plugins/branch` | Plugin: the branch of a repository the user links |
 | `plugins/todos` | Plugin: the todos of a project the user links |
 | `plugins/usage` | Plugin: the tokens Claude Code used on its latest day |
+| `plugins/manifest` | Plugin: the kind, name and version of a project the user links |
 
 ## Documentation
 

@@ -10,7 +10,7 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 |---|---|---|---|
 | Rust | Domain, application, infrastructure, protocol, bridge | One core for macOS, Windows and Linux | `rust-toolchain.toml`, `Cargo.toml` |
 | UniFFI | Swift bindings for the core | Generates the bindings from the Rust facade, no hand-written FFI | `crates/bridge` |
-| serde, serde_json | Wire format of the protocol and the configuration file | The standard for JSON in Rust | `crates/protocol`, `crates/infrastructure`, `sdks/plugin`, `plugins/status`, `plugins/usage` |
+| serde, serde_json | Wire format of the protocol and the configuration file | The standard for JSON in Rust | `crates/protocol`, `crates/infrastructure`, `sdks/plugin`, `plugins/status`, `plugins/usage`, `plugins/manifest` |
 | schemars | JSON Schema of the protocol | Derived from the same types as the wire format | `crates/protocol` |
 | Extism | Host for WASM plugins | A sandbox with a stable plugin interface in many languages | `crates/infrastructure` |
 | wasmtime | The configuration Extism compiles with: one function at a time | The runtime under Extism, named directly only to set that | `crates/infrastructure` |
