@@ -13,8 +13,14 @@ const MAXIMUM_BYTES: u64 = 8 * 1024 * 1024;
 const MAXIMUM_READS: usize = 400;
 const USAGE_FIELD: &str = "\"usage\"";
 const TIMESTAMP_FIELD: &str = "\"timestamp\":\"";
-const DATE_LENGTH: usize = 10;
-const DATE_SEPARATORS: [usize; 2] = [4, 7];
+const TIMESTAMP_LENGTH: usize = 19;
+const TIMESTAMP_SEPARATORS: [(usize, u8); 5] =
+    [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':')];
+
+struct Bounds {
+    start: String,
+    end: String,
+}
 
 #[derive(Default)]
 pub(crate) struct Count {
@@ -28,20 +34,26 @@ pub(crate) struct Count {
 
 impl Count {
     pub(crate) fn of(logs: &[Log], day: Day) -> Self {
-        let prefix = day.prefix();
+        let bounds = Bounds {
+            start: day.start(),
+            end: day.end(),
+        };
         let mut written_that_day: Vec<&Log> = logs
             .iter()
-            .filter(|log| log.modified_seconds >= day.start_seconds())
+            .filter(|log| {
+                i64::try_from(log.modified_seconds)
+                    .is_ok_and(|modified| modified >= day.start_seconds())
+            })
             .collect();
         written_that_day.sort_by_key(|log| Reverse(log.modified_seconds));
         let mut count = Self::default();
         for log in written_that_day {
-            count.read(log, &prefix);
+            count.read(log, &bounds);
         }
         count
     }
 
-    fn read(&mut self, log: &Log, day: &str) {
+    fn read(&mut self, log: &Log, day: &Bounds) {
         let mut end = log.size;
         let mut carried = String::new();
         loop {
@@ -65,7 +77,8 @@ impl Count {
             };
             let mut reached_an_earlier_day = false;
             for line in text[first_whole_line..].lines() {
-                reached_an_earlier_day |= date(line).is_some_and(|date| date < day);
+                reached_an_earlier_day |=
+                    timestamp(line).is_some_and(|time| time < day.start.as_str());
                 self.add(line, day, &log.folder);
             }
             if from == 0 || reached_an_earlier_day {
@@ -79,14 +92,18 @@ impl Count {
         }
     }
 
-    fn add(&mut self, line: &str, day: &str, folder: &str) {
-        if !line.contains(USAGE_FIELD) || !line.contains(day) {
+    fn add(&mut self, line: &str, day: &Bounds, folder: &str) {
+        let is_of_the_day = timestamp(line).is_some_and(|time| day.holds(time));
+        if !line.contains(USAGE_FIELD) || !is_of_the_day {
             return;
         }
         let Ok(record) = serde_json::from_str::<Record>(line) else {
             return;
         };
-        let Some(tokens) = record.tokens().filter(|_| record.is_of(day)) else {
+        let Some(tokens) = record
+            .tokens()
+            .filter(|_| record.timestamp().is_some_and(|time| day.holds(time)))
+        else {
             return;
         };
         if let Some(key) = record.key()
@@ -105,14 +122,23 @@ impl Count {
     }
 }
 
-fn date(line: &str) -> Option<&str> {
+impl Bounds {
+    fn holds(&self, time: &str) -> bool {
+        let time = time.get(..TIMESTAMP_LENGTH).unwrap_or(time);
+        self.start.as_str() <= time && time < self.end.as_str()
+    }
+}
+
+fn timestamp(line: &str) -> Option<&str> {
     let start = line.rfind(TIMESTAMP_FIELD)? + TIMESTAMP_FIELD.len();
-    let date = line.get(start..start + DATE_LENGTH)?;
-    let is_a_date = date.bytes().enumerate().all(|(index, byte)| match index {
-        index if DATE_SEPARATORS.contains(&index) => byte == b'-',
-        _ => byte.is_ascii_digit(),
+    let time = line.get(start..start + TIMESTAMP_LENGTH)?;
+    let is_a_time = time.bytes().enumerate().all(|(index, byte)| {
+        match TIMESTAMP_SEPARATORS.iter().find(|(at, _)| *at == index) {
+            Some((_, separator)) => byte == *separator,
+            None => byte.is_ascii_digit(),
+        }
     });
-    is_a_date.then_some(date)
+    is_a_time.then_some(time)
 }
 
 fn boundary(text: &str, length: usize) -> usize {

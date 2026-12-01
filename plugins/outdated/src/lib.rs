@@ -45,11 +45,14 @@ impl Plugin for Outdated {
             permissions: Permissions {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
+                    sends: Vec::new(),
                 }),
                 files: Some(FilesPermission {
                     paths: vec![PACKAGE.to_owned()],
+                    folders: Vec::new(),
                 }),
             },
+            settings: Vec::new(),
         }
     }
 

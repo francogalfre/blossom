@@ -172,6 +172,7 @@ fn loaded(pages: &[(&str, u16, &str)]) -> (TemporaryFolder, LoadedPlugin, Arc<Re
             NetworkResponse {
                 status: *status,
                 body: (*body).to_owned(),
+                headers: Default::default(),
             },
         )
     })));
@@ -191,6 +192,9 @@ fn granted() -> Access {
     Access {
         hosts: HOSTS.into_iter().map(str::to_owned).collect(),
         paths: BTreeSet::new(),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

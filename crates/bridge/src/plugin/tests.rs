@@ -5,11 +5,14 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use blossom_application::plugin::{self, Capability, CommandIdentifier, PluginIdentifier};
+use blossom_application::plugin::{
+    self, Capability, CommandIdentifier, FolderName, PluginIdentifier, SettingKey,
+};
 use blossom_application::{intent, signal};
 
 use super::capability::PluginCapability;
 use super::failure::PluginFailure;
+use super::folder::refusal::PluginFolderRefusal;
 use super::panel::block::PluginBlock;
 use super::panel::content::PluginPanelContent;
 use super::status::PluginStatus;
@@ -53,6 +56,40 @@ fn an_intent_about_a_plugin_names_it_for_the_core() {
                 plugin_identifier: "tally".to_owned(),
             },
             plugin::PluginIntent::Remove(named("tally")),
+        ),
+        (
+            PluginIntent::ChooseFolder {
+                plugin_identifier: "branch".to_owned(),
+                folder: "repository".to_owned(),
+                path: "/Users/someone/code/blossom".to_owned(),
+            },
+            plugin::PluginIntent::ChooseFolder {
+                plugin: named("branch"),
+                folder: FolderName("repository".to_owned()),
+                path: PathBuf::from("/Users/someone/code/blossom"),
+            },
+        ),
+        (
+            PluginIntent::ForgetFolder {
+                plugin_identifier: "branch".to_owned(),
+                folder: "repository".to_owned(),
+            },
+            plugin::PluginIntent::ForgetFolder {
+                plugin: named("branch"),
+                folder: FolderName("repository".to_owned()),
+            },
+        ),
+        (
+            PluginIntent::ChangeSetting {
+                plugin_identifier: "releases".to_owned(),
+                key: "repositories".to_owned(),
+                value: "openai/codex".to_owned(),
+            },
+            plugin::PluginIntent::ChangeSetting {
+                plugin: named("releases"),
+                key: SettingKey("repositories".to_owned()),
+                value: "openai/codex".to_owned(),
+            },
         ),
         (
             PluginIntent::RunCommand {
@@ -192,11 +229,19 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
                 .iter()
                 .all(|plugin| matches!(plugin.status, PluginStatus::Loaded { .. }))
     });
+    let probe = named(&listed, "probe").unwrap();
+    assert_eq!(probe.permissions[0].sends, ["api.example.com".to_owned()]);
+    assert!(probe.permissions[0].granted_sends.is_empty());
+    assert!(probe.permissions[1].sends.is_empty());
     assert!(named(&listed, "tally").unwrap().permissions.is_empty());
     assert_eq!(
         permissions(&listed),
         [
-            (true, vec!["127.0.0.1".to_owned()], Vec::new()),
+            (
+                true,
+                vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()],
+                Vec::new()
+            ),
             (false, vec!["~/granted".to_owned()], Vec::new()),
         ]
     );
@@ -211,8 +256,8 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
         [
             (
                 true,
-                vec!["127.0.0.1".to_owned()],
-                vec!["127.0.0.1".to_owned()]
+                vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()],
+                vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()]
             ),
             (false, vec!["~/granted".to_owned()], Vec::new()),
         ]
@@ -227,6 +272,75 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     }));
     snapshots.until(|snapshot| permissions(snapshot)[0].2.is_empty());
     assert!(!stored(&configuration).contains("127.0.0.1"));
+
+    let folders = &named(&listed, "probe").unwrap().folders;
+    assert_eq!(
+        folders
+            .iter()
+            .map(|folder| (
+                folder.name.as_str(),
+                folder.title.as_str(),
+                folder.chosen.clone()
+            ))
+            .collect::<Vec<_>>(),
+        [("work", "Work", None)]
+    );
+    core.send(manage(PluginIntent::ChooseFolder {
+        plugin_identifier: "probe".to_owned(),
+        folder: "work".to_owned(),
+        path: temporary.0.display().to_string(),
+    }));
+    let refused = snapshots.until(|snapshot| snapshot.plugin_refused_folder.is_some());
+    let refused_folder = refused.plugin_refused_folder.as_ref().unwrap();
+    assert_eq!(
+        (
+            refused_folder.plugin_identifier.as_str(),
+            refused_folder.folder.as_str()
+        ),
+        ("probe", "work")
+    );
+    assert!(matches!(
+        refused_folder.refusal,
+        PluginFolderRefusal::OutsideHome | PluginFolderRefusal::NotAFolder
+    ));
+    assert_eq!(named(&refused, "probe").unwrap().folders[0].chosen, None);
+
+    let settings = &named(&refused, "probe").unwrap().settings;
+    assert_eq!(
+        settings
+            .iter()
+            .map(|setting| (
+                setting.key.as_str(),
+                setting.default_value.as_str(),
+                setting.value.clone()
+            ))
+            .collect::<Vec<_>>(),
+        [("place", "Lisbon", None)]
+    );
+    core.send(manage(PluginIntent::ChangeSetting {
+        plugin_identifier: "probe".to_owned(),
+        key: "place".to_owned(),
+        value: "Por\u{202e}to".to_owned(),
+    }));
+    let refused_setting = snapshots.until(|snapshot| snapshot.plugin_refused_setting.is_some());
+    assert_eq!(
+        refused_setting.plugin_refused_setting.as_ref().unwrap().key,
+        "place"
+    );
+    core.send(manage(PluginIntent::ChangeSetting {
+        plugin_identifier: "probe".to_owned(),
+        key: "place".to_owned(),
+        value: "Porto".to_owned(),
+    }));
+    let changed = snapshots.until(|snapshot| {
+        named(snapshot, "probe").unwrap().settings[0]
+            .value
+            .as_deref()
+            == Some("Porto")
+    });
+    assert!(changed.plugin_refused_setting.is_none());
+    assert!(stored(&configuration).contains("Porto"));
+    assert!(!stored(&configuration).contains("folders\": [{"));
 }
 
 #[test]

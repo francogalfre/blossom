@@ -5,14 +5,16 @@ mod mark;
 mod scan;
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, Indicator, MAXIMUM_TEXT_LENGTH,
-    Panel, Permissions, Plugin, PluginManifest, Refusal, Row, text,
+    Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, FolderPermission, Indicator,
+    MAXIMUM_TEXT_LENGTH, Panel, Permissions, Plugin, PluginManifest, Refusal, Row, text,
 };
 
 use scan::Scan;
 
 const NAME: &str = "Todos";
-const FOLDER: &str = "~/.config/blossom/todos";
+const FOLDER_NAME: &str = "folder";
+const FOLDER_TITLE: &str = "Folder";
+const FOLDER: &str = "@folder";
 const UNNAMED: &str = "A file with no readable name";
 
 #[derive(Default)]
@@ -32,9 +34,14 @@ impl Plugin for Todos {
             permissions: Permissions {
                 network: None,
                 files: Some(FilesPermission {
-                    paths: vec![FOLDER.to_owned()],
+                    paths: Vec::new(),
+                    folders: vec![FolderPermission {
+                        name: FOLDER_NAME.to_owned(),
+                        title: FOLDER_TITLE.to_owned(),
+                    }],
                 }),
             },
+            settings: Vec::new(),
         }
     }
 
@@ -106,7 +113,7 @@ fn chips(label: &str) -> Block {
 
 fn unable(refusal: Refusal) -> &'static str {
     match refusal {
-        Refusal::NotGranted => "Not granted",
+        Refusal::NotGranted => "Choose a folder",
         Refusal::NotAllowed => "No folder",
         Refusal::TooLarge => "Too many files",
         Refusal::Failed => "Unreadable",
@@ -115,8 +122,8 @@ fn unable(refusal: Refusal) -> &'static str {
 
 fn needed(refusal: Refusal) -> &'static str {
     match refusal {
-        Refusal::NotGranted => "Turn on its files in Settings to look",
-        Refusal::NotAllowed => "Link a folder at ~/.config/blossom/todos",
+        Refusal::NotGranted => "Choose its folder in Settings to look",
+        Refusal::NotAllowed => "The folder chosen is not there any more",
         Refusal::TooLarge => "The folder holds more than it can list",
         Refusal::Failed => "The path does not lead to a folder",
     }

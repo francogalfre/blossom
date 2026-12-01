@@ -16,7 +16,7 @@ It asks to read three files, and nothing else:
 - `~/.config/blossom/manifest/Cargo.toml`
 - `~/.config/blossom/manifest/pyproject.toml`
 
-A plugin cannot pick a folder, so you choose the project by putting a link there:
+It asks for fixed files rather than a folder you choose, which would grant every file of the project, so you choose the project by putting a link there:
 
 ```sh
 mkdir -p ~/.config/blossom
@@ -52,5 +52,5 @@ To install it, open the Plugins pane of settings, choose "Add plugin" and pick `
 
 1. Link a project: `ln -s ~/code/my-project ~/.config/blossom/manifest`.
 2. Add the plugin and hover the ear: the chip says `Manifest` and `Not granted`.
-3. Turn on its files and hover again once the chip aged, a minute later, or turn the plugin off and on: the chip says the kind, the name and the version of the project.
+3. Turn on its files and hover again: the chip says the kind, the name and the version of the project.
 4. Point the link at a folder with no manifest: `No manifest`. Remove the link: `No manifest`.

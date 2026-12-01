@@ -1,9 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::limits::MAXIMUM_TEXT_LENGTH;
+use super::limits::{MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH};
 use super::version::CONTRACT_VERSION;
-use super::{Contributions, Permissions};
+use super::{Contributions, Permissions, Setting};
 use crate::logo::{self, Logo};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -23,4 +23,7 @@ pub struct PluginManifest {
     pub contributions: Contributions,
     #[serde(default)]
     pub permissions: Permissions,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = MAXIMUM_SETTING_COUNT))]
+    pub settings: Vec<Setting>,
 }

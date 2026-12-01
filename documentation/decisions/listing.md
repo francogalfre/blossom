@@ -14,7 +14,7 @@ The files capability gains a second host function, `list`, linked exactly as `re
 - **It answers with the entries of that folder, one level**, sorted by name: the `name`, the `kind`, `file`, `folder` or `other`, the `size` in bytes of a file, and `modifiedSeconds`, when it was last changed in seconds since 1970. A link is `other` and is not followed, so listing says nothing about where it leads; reading through it still follows the rule of `read`. A name that is not UTF-8 is left out.
 - **A folder of more than 4 096 entries is `too_large`**, so one answer stays small.
 - **No new permission.** Listing is part of files: a plugin granted a folder could already learn, one `read` at a time, which names exist in it.
-- **A plugin chooses a folder by asking for a fixed path.** The manifest still names the paths; the user who wants a plugin to look at another folder puts a link at the path it asks for, which [permissions.md](permissions.md) already follows.
+- **A plugin chooses a folder by asking for a fixed path.** The manifest still names the paths; the user who wants a plugin to look at another folder puts a link at the path it asks for, which [permissions.md](permissions.md) already follows. Superseded for folders by [folders.md](folders.md): the user now chooses the folder in settings.
 
 ## Consequences
 

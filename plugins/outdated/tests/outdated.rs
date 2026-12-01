@@ -471,6 +471,7 @@ fn slowed<Url: AsRef<str>, Body: AsRef<str>>(
             NetworkResponse {
                 status: *status,
                 body: body.as_ref().to_owned(),
+                headers: Default::default(),
             },
         )
     }));
@@ -495,6 +496,9 @@ fn both() -> Access {
     Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::from([PATH.to_owned()]),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 
@@ -502,6 +506,9 @@ fn files_only() -> Access {
     Access {
         hosts: BTreeSet::new(),
         paths: BTreeSet::from([PATH.to_owned()]),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 
@@ -509,6 +516,9 @@ fn network_only() -> Access {
     Access {
         hosts: BTreeSet::from([HOST.to_owned()]),
         paths: BTreeSet::new(),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

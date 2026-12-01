@@ -1,15 +1,15 @@
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Panel, Question, Recorded, Row, TemporaryFolder,
+    Access, Answer, Block, FolderName, LoadedPlugin, Panel, Question, Recorded, Row,
+    TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-todos";
-const FOLDER: &str = "~/.config/blossom/todos";
 const LARGE_FILE_SIZE: u64 = 300 * 1024;
 
 struct Home {
@@ -19,8 +19,7 @@ struct Home {
 impl Home {
     fn new(name: &str) -> Self {
         let folder = TemporaryFolder::new(name);
-        fs::create_dir_all(folder.path().join("home/.config/blossom")).unwrap();
-        fs::create_dir_all(folder.path().join("project")).unwrap();
+        fs::create_dir_all(folder.path().join("home")).unwrap();
         fs::create_dir_all(folder.path().join("elsewhere")).unwrap();
         fs::write(
             folder.path().join("elsewhere/secret.rs"),
@@ -35,11 +34,11 @@ impl Home {
     }
 
     fn project(&self) -> PathBuf {
-        self.folder.path().join("project")
+        self.path().join("project")
     }
 
     fn chosen(self) -> Self {
-        symlink(self.project(), self.path().join(".config/blossom/todos")).unwrap();
+        fs::create_dir_all(self.project()).unwrap();
         self
     }
 
@@ -76,7 +75,15 @@ fn it_asks_to_read_one_folder_and_contributes_an_indicator_and_a_panel() {
     let description = todos.description();
 
     assert_eq!(description.display_name, "Todos");
-    assert_eq!(description.asks, granted());
+    assert_eq!(description.asks, Access::default());
+    assert_eq!(
+        description
+            .folders
+            .iter()
+            .map(|folder| folder.name.0.as_str())
+            .collect::<Vec<_>>(),
+        ["folder"]
+    );
     assert!(description.contributions.has_indicator);
     assert!(description.contributions.has_panel);
     assert!(description.contributions.commands.is_empty());
@@ -87,13 +94,19 @@ fn without_its_folder_it_reads_nothing_and_says_what_it_needs() {
     let refused = Home::new("todos-refused").furnished();
     let missing = Home::new("todos-missing");
 
-    assert_eq!(value(&refused.path(), &Access::default()), "Not granted");
+    assert_eq!(
+        value(&refused.path(), &Access::default()),
+        "Choose a folder"
+    );
     let panel = panel(&refused.path(), &Access::default());
     assert_eq!(
         panel.subtitle.as_deref(),
-        Some("Turn on its files in Settings to look")
+        Some("Choose its folder in Settings to look")
     );
-    assert_eq!(panel.blocks, [Block::Chips(vec!["Not granted".to_owned()])]);
+    assert_eq!(
+        panel.blocks,
+        [Block::Chips(vec!["Choose a folder".to_owned()])]
+    );
     assert_eq!(value(&missing.path(), &granted()), "No folder");
 }
 
@@ -216,7 +229,7 @@ fn rows(panel: &Panel) -> Vec<(&str, &str, &str)> {
 
 fn granted() -> Access {
     Access {
-        hosts: BTreeSet::new(),
-        paths: BTreeSet::from([FOLDER.to_owned()]),
+        folders: BTreeMap::from([(FolderName("folder".to_owned()), "~/project".to_owned())]),
+        ..Access::default()
     }
 }

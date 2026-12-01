@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
 use super::{
-    Access, Answer, CommandIdentifier, Contributions, InstalledPlugin, OpenPanel, Panel,
-    PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent, PluginReport,
-    PluginSettings, PluginStatus, Question, Rejection,
+    Access, Answer, Capability, CommandIdentifier, Contributions, FolderName, InstalledPlugin,
+    OpenPanel, Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier,
+    PluginIntent, PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder,
+    RefusedSetting, Rejection, is_setting_value,
 };
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
@@ -13,6 +14,8 @@ pub struct PluginRegistry {
     pub installed: Vec<InstalledPlugin>,
     pub settings: BTreeMap<PluginIdentifier, PluginSettings>,
     pub rejection: Option<Rejection>,
+    pub refused_folder: Option<RefusedFolder>,
+    pub refused_setting: Option<RefusedSetting>,
     pub panel: Option<OpenPanel>,
     pub command_panel: Option<PluginIdentifier>,
     pub indicator_round: u64,
@@ -50,15 +53,22 @@ impl PluginRegistry {
     }
 
     pub fn access(&self, identifier: &PluginIdentifier) -> Access {
-        let asks = self.plugin(identifier).and_then(InstalledPlugin::asks);
-        let granted = self
-            .settings
-            .get(identifier)
-            .map(|settings| &settings.granted);
-        match (asks, granted) {
-            (Some(asks), Some(granted)) => asks.shared_with(granted),
+        match (self.description(identifier), self.settings.get(identifier)) {
+            (Some(description), Some(settings)) => Access {
+                settings: description.values(&settings.values),
+                ..description.allows(&settings.granted)
+            },
+            (Some(description), None) => Access {
+                settings: description.values(&BTreeMap::new()),
+                ..Access::default()
+            },
             _ => Access::default(),
         }
+    }
+
+    pub fn asks_for_folder(&self, identifier: &PluginIdentifier, folder: &FolderName) -> bool {
+        self.description(identifier)
+            .is_some_and(|description| description.asks_for_folder(folder))
     }
 
     pub fn description(&self, identifier: &PluginIdentifier) -> Option<&PluginDescription> {
@@ -108,9 +118,10 @@ impl PluginRegistry {
                     let status = match outcome {
                         Ok(description) => {
                             if let Some(settings) = self.settings.get_mut(&identifier) {
-                                settings.granted = settings.granted.shared_with(&description.asks);
+                                settings.granted = description.allows(&settings.granted);
+                                settings.values.retain(|key, _| description.declares(key));
                             }
-                            PluginStatus::Loaded(description)
+                            PluginStatus::Loaded(Box::new(description))
                         }
                         Err(failure) => PluginStatus::Failed(failure),
                     };
@@ -123,16 +134,45 @@ impl PluginRegistry {
             } => {
                 let settings = PluginSettings {
                     is_enabled: true,
-                    granted: Access::default(),
+                    ..PluginSettings::default()
                 };
                 self.settings.insert(identifier.clone(), settings);
                 self.place(InstalledPlugin::new(
                     identifier,
-                    PluginStatus::Loaded(description),
+                    PluginStatus::Loaded(Box::new(description)),
                 ));
                 self.rejection = None;
             }
             PluginReport::Rejected(rejection) => self.rejection = Some(rejection),
+            PluginReport::Chosen {
+                identifier,
+                generation,
+                folder,
+                outcome,
+            } => {
+                let is_current = generation == self.generation_of(&identifier);
+                if is_current && self.asks_for_folder(&identifier, &folder) {
+                    match outcome {
+                        Ok(path) => {
+                            self.renew(&identifier);
+                            self.make_stale(&identifier);
+                            self.settings
+                                .entry(identifier)
+                                .or_default()
+                                .granted
+                                .folders
+                                .insert(folder, path);
+                        }
+                        Err(refusal) => {
+                            self.refused_folder = Some(RefusedFolder {
+                                plugin: identifier,
+                                folder,
+                                refusal,
+                            });
+                        }
+                    }
+                }
+            }
             PluginReport::Answered {
                 identifier,
                 generation,
@@ -160,15 +200,27 @@ impl PluginRegistry {
             PluginIntent::Install(_) => self.rejection = None,
             PluginIntent::Remove(identifier) => {
                 self.forget_the_answers_of(&identifier);
+                if self
+                    .refused_folder
+                    .as_ref()
+                    .is_some_and(|refused| refused.plugin == identifier)
+                {
+                    self.refused_folder = None;
+                }
+                if self
+                    .refused_setting
+                    .as_ref()
+                    .is_some_and(|refused| refused.plugin == identifier)
+                {
+                    self.refused_setting = None;
+                }
                 self.installed
                     .retain(|plugin| plugin.identifier != identifier);
                 self.settings.remove(&identifier);
             }
             PluginIntent::RunCommand { plugin, command } => {
-                if self.offers(&plugin, &command)
-                    && let Some(offering) = self.plugin_mut(&plugin)
-                {
-                    offering.is_indicator_fresh = false;
+                if self.offers(&plugin, &command) {
+                    self.make_stale(&plugin);
                     self.command_panel = Some(plugin);
                 }
             }
@@ -181,25 +233,71 @@ impl PluginRegistry {
                     });
                 }
             }
+            PluginIntent::ChooseFolder { .. } => self.refused_folder = None,
+            PluginIntent::ForgetFolder { plugin, folder } => {
+                self.refused_folder = None;
+                let was_chosen = self
+                    .settings
+                    .get_mut(&plugin)
+                    .is_some_and(|settings| settings.granted.folders.remove(&folder).is_some());
+                if was_chosen {
+                    self.renew(&plugin);
+                    self.make_stale(&plugin);
+                    if let Some(forgotten) = self.plugin_mut(&plugin) {
+                        forgotten.indicator = None;
+                    }
+                }
+            }
+            PluginIntent::ChangeSetting { plugin, key, value } => {
+                self.refused_setting = None;
+                let is_declared = self
+                    .description(&plugin)
+                    .is_some_and(|description| description.declares(&key));
+                if !is_declared {
+                    return;
+                }
+                if !is_setting_value(&value) {
+                    self.refused_setting = Some(RefusedSetting { plugin, key });
+                    return;
+                }
+                let values = &mut self.settings.entry(plugin.clone()).or_default().values;
+                let kept = (!value.trim().is_empty()).then_some(value);
+                if values.get(&key) == kept.as_ref() {
+                    return;
+                }
+                match kept {
+                    Some(value) => values.insert(key, value),
+                    None => values.remove(&key),
+                };
+                self.make_stale(&plugin);
+            }
             PluginIntent::ClosePanel => {
                 self.panel = None;
                 self.command_panel = None;
             }
             PluginIntent::Grant { plugin, capability } => {
                 let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
-                if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
+                if let Some(asks) = asked.cloned() {
                     self.renew(&plugin);
-                    self.settings
-                        .entry(plugin)
-                        .or_default()
-                        .granted
-                        .set(capability, scope);
+                    self.make_stale(&plugin);
+                    let granted = &mut self.settings.entry(plugin).or_default().granted;
+                    granted.set(capability, asks.of(capability).clone());
+                    if capability == Capability::Network {
+                        granted.sends = asks.sends;
+                    }
                 }
             }
             PluginIntent::Revoke { plugin, capability } => {
                 self.renew(&plugin);
+                self.make_stale(&plugin);
+                if let Some(revoked) = self.plugin_mut(&plugin) {
+                    revoked.indicator = None;
+                }
                 if let Some(settings) = self.settings.get_mut(&plugin) {
                     settings.granted.set(capability, Default::default());
+                    if capability == Capability::Network {
+                        settings.granted.sends.clear();
+                    }
                 }
             }
         }
@@ -274,6 +372,12 @@ impl PluginRegistry {
         let generation = self.last_generation;
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.generation = generation;
+        }
+    }
+
+    fn make_stale(&mut self, identifier: &PluginIdentifier) {
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.is_indicator_fresh = false;
         }
     }
 

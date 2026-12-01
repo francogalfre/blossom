@@ -17,24 +17,29 @@ public final class SettingsModel {
   private(set) var wasShortcutTaken = false
   private(set) var plugins: [Plugin] = []
   private(set) var pluginRejection: PluginRejection?
+  private(set) var pluginRefusedFolder: PluginRefusedFolder?
+  private(set) var pluginRefusedSetting: PluginRefusedSetting?
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
   private let revealConfiguration: () -> Void
   private let pickPlugin: @MainActor (@escaping @MainActor (String) -> Void) -> Void
+  private let pickFolder: @MainActor (@escaping @MainActor (String) -> Void) -> Void
 
   public init(
     version: String,
     send: @escaping (Intent) -> Void,
     record: @escaping (Bool) -> Void,
     revealConfiguration: @escaping () -> Void,
-    pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void
+    pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
+    pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void
   ) {
     self.version = version
     self.send = send
     self.record = record
     self.revealConfiguration = revealConfiguration
     self.pickPlugin = pickPlugin
+    self.pickFolder = pickFolder
   }
 
   public func show(_ preferences: Preferences) {
@@ -60,6 +65,18 @@ public final class SettingsModel {
     }
     if rejection != pluginRejection {
       pluginRejection = rejection
+    }
+  }
+
+  public func show(refusedFolder: PluginRefusedFolder?) {
+    if refusedFolder != pluginRefusedFolder {
+      pluginRefusedFolder = refusedFolder
+    }
+  }
+
+  public func show(refusedSetting: PluginRefusedSetting?) {
+    if refusedSetting != pluginRefusedSetting {
+      pluginRefusedSetting = refusedSetting
     }
   }
 
@@ -164,6 +181,21 @@ public final class SettingsModel {
         ? .grant(pluginIdentifier: plugin.identifier, capability: permission.capability)
         : .revoke(pluginIdentifier: plugin.identifier, capability: permission.capability)
     )
+  }
+
+  func chooseFolder(_ folder: PluginFolder, of plugin: Plugin) {
+    pickFolder { [weak self] path in
+      self?.manage(
+        .chooseFolder(pluginIdentifier: plugin.identifier, folder: folder.name, path: path))
+    }
+  }
+
+  func changeSetting(_ setting: PluginSetting, of plugin: Plugin, to value: String) {
+    manage(.changeSetting(pluginIdentifier: plugin.identifier, key: setting.key, value: value))
+  }
+
+  func forgetFolder(_ folder: PluginFolder, of plugin: Plugin) {
+    manage(.forgetFolder(pluginIdentifier: plugin.identifier, folder: folder.name))
   }
 
   private func manage(_ intent: PluginIntent) {

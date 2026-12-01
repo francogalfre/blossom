@@ -659,7 +659,12 @@ mod tests {
                         asks: Access {
                             hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
                             paths: Default::default(),
+                            folders: Default::default(),
+                            settings: Default::default(),
+                            sends: Default::default(),
                         },
+                        folders: Vec::new(),
+                        settings: Vec::new(),
                     }),
                 }),
             ]);

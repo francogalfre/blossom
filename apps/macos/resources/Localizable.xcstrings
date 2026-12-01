@@ -1,6 +1,54 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ can send what you type here to these hosts." : {
+      "extractionState" : "manual"
+    },
+    "%@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@, sends data to it" : {
+      "extractionState" : "manual"
+    },
+    "Choose" : {
+      "extractionState" : "manual"
+    },
+    "Choose a folder inside your home folder, not the home folder itself." : {
+      "extractionState" : "manual"
+    },
+    "Choose a folder inside your home folder." : {
+      "extractionState" : "manual"
+    },
+    "Choose the folder %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Choose…" : {
+      "extractionState" : "manual"
+    },
+    "Choosing a folder lets %@ read everything in it." : {
+      "extractionState" : "manual"
+    },
+    "Forget" : {
+      "extractionState" : "manual"
+    },
+    "Forget the folder %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "Grants %@ reading everything in the folder you choose" : {
+      "extractionState" : "manual"
+    },
+    "No folder chosen" : {
+      "extractionState" : "manual"
+    },
+    "Not saved: one line of 256 characters at most, with no hidden characters." : {
+      "extractionState" : "manual"
+    },
+    "Sends data to %@" : {
+      "extractionState" : "manual"
+    },
+    "That is not a folder Blossom can read." : {
+      "extractionState" : "manual"
+    },
     "⇧" : {
       "extractionState" : "manual"
     },

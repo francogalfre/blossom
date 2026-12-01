@@ -1,16 +1,16 @@
 # Releases
 
-A Blossom plugin that shows the latest release, on GitHub, of the command line tools of three of the agents Blossom shows: Claude Code, Codex and Gemini CLI. It sends no credential and reads nothing on the Mac.
+A Blossom plugin that shows the latest release, on GitHub, of up to three repositories named in its setting, by default the command line tools of three of the agents Blossom shows: Claude Code, Codex and Gemini CLI. It sends no credential and reads nothing on the Mac.
 
 | Contribution | What it shows |
 |---|---|
-| Indicator | `Releases` and the newest of the three with its date, such as `Claude Code 2.1.333, 2026-11-30`; or `Rate limited`, `Needs the network`, `Nothing read` |
-| Panel | One row per tool, with its repository, the date of its release and its version, and a button to read them again |
+| Indicator | `Releases` and the newest of the three with its date, such as `Claude Code 2.1.333, 2026-11-30`; or `Rate limited`, `Needs the network`, `Nothing read`, `No repository` |
+| Panel | One row per tool, with its repository, the date of its release and its version, and a button to read them again; a `No repository` chip when its setting names none |
 | Command | `Refresh`, which reads the releases again and opens the panel |
 
 ## What it reaches
 
-It asks for the network, with exactly one host, `api.github.com`, and reads three addresses, with no header but `accept: application/vnd.github+json`:
+It asks for the network, with exactly one host, `api.github.com`. Its one setting, Repositories, names up to three repositories as `owner/name` separated by spaces, Claude Code, Codex and Gemini CLI by default; an entry that is not of that shape, an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, is left out, so a value cannot lead anywhere but the releases of a repository on GitHub, and the host refuses any other host whatever the value. By default it reads three addresses, with no header but `accept: application/vnd.github+json`, asking for two headers of the answer back, `x-ratelimit-remaining` and `x-ratelimit-reset`:
 
 | Tool | Address |
 |---|---|
@@ -18,7 +18,7 @@ It asks for the network, with exactly one host, `api.github.com`, and reads thre
 | Codex | `https://api.github.com/repos/openai/codex/releases/latest` |
 | Gemini CLI | `https://api.github.com/repos/google-gemini/gemini-cli/releases/latest` |
 
-The list is fixed in the plugin; nothing a user or a server says adds to it. GitHub sees the address of the Mac and the user agent of Blossom, `blossom-plugin`, as for any request.
+The host is fixed in the plugin; the setting only names repositories of the shape above, and nothing a server says adds to them. GitHub sees the address of the Mac and the user agent of Blossom, `blossom-plugin`, as for any request.
 
 Of each answer it keeps two fields:
 
@@ -27,9 +27,9 @@ Of each answer it keeps two fields:
 
 Nothing else of the answer reaches the notch: not the name, not the notes, not a message of GitHub. An answer of 404 is `No release`, of 403 or 429 `Rate limited`, any other status, or a request that fails, `Unreachable`, and an answer that is not the JSON of a release, or is past 1 MiB, `Unreadable`.
 
-**Which day.** A plugin has no clock, so it cannot say how many releases are recent. It shows the newest of the three by the date GitHub gives, and that date as it is: the user compares it with today.
+**Which day.** It does not say how many releases are recent. It shows the newest of the three by the date GitHub gives, and that date as it is: the user compares it with today.
 
-**How often.** Without an account GitHub answers 60 requests an hour from one address of the network, shared with everything else on that network that asks it without one. The plugin reads the three addresses, one after another, the first time it is asked for its indicator or its panel, and then again only after 30 more looks at its indicator, which peek asks about once a minute while it is open: three requests about every half hour, plus three for each `Refresh` and after a failed call, which loads the plugin again. Each request opens its own connection, about half a second on a usual network, so the three fit in the time a call gives them. When GitHub answers that it limits the requests, the plugin stops that reading at once, asks nothing more, and shows `Rate limited` until the next reading; it never retries by itself. What it read is kept only while its module is loaded: after it is turned off and on, granted again, or after a failed call, it reads again on the next look.
+**How often.** Without an account GitHub answers 60 requests an hour from one address of the network, shared with everything else on that network that asks it without one. The plugin reads the three addresses, one after another, the first time it is asked for its indicator or its panel, and then again only after 30 more looks at its indicator, which peek asks about once a minute while it is open: three requests about every half hour, plus three for each `Refresh` and after a failed call, which loads the plugin again. Each request opens its own connection, about half a second on a usual network, so the three fit in the time a call gives them. When GitHub answers that it limits the requests, the plugin stops that reading at once, asks nothing more, and shows `Rate limited` until the next reading; it never retries by itself. When an answer says `x-ratelimit-remaining: 0`, it sends nothing more until the time of `x-ratelimit-reset`, read with the clock of the host, and believes a reset only up to an hour ahead, the window of GitHub, so a wrong one or a clock that is behind costs at most an hour, and shows `Rate limited` for what it did not read; so it stops before GitHub limits it, not after. What it read is kept only while its module is loaded: after it is turned off and on, granted again, after its setting changed, or after a failed call, it reads again on the next look.
 
 Until the network is turned on in the Plugins pane of settings, it reaches nothing: the indicator says `Needs the network` and the panel says to turn it on.
 
@@ -49,4 +49,4 @@ To install it, open the Plugins pane of settings, choose "Add plugin" and pick `
 1. Add the plugin and hover the ear: the chip says `Releases` and `Needs the network`.
 2. Turn on its network and pick `Refresh` in the command bar: its panel opens with three rows, each with a version and a date that match the releases pages of the three repositories on GitHub.
 3. Hover the ear again: the chip names the newest of the three with its date.
-4. Pick `Refresh` many times in a row, more than 20: GitHub limits the requests, the panel says `Rate limited` with the reason, and nothing else is asked until the next `Refresh` or the next reading, 30 looks later.
+4. Pick `Refresh` many times in a row, more than 20: the panel says `Rate limited`; once GitHub says none is left, nothing is asked, `Refresh` included, until its reset time, and a 403 or a 429 stops a reading at once.

@@ -2,14 +2,15 @@
 #![deny(unused, dead_code)]
 
 use blossom_plugin::{
-    CONTRACT_VERSION, Contributions, FilesPermission, Indicator, MAXIMUM_INDICATOR_LENGTH,
-    Permissions, Plugin, PluginManifest, Refusal, files, text,
+    CONTRACT_VERSION, Contributions, FilesPermission, FolderPermission, Indicator,
+    MAXIMUM_INDICATOR_LENGTH, Permissions, Plugin, PluginManifest, Refusal, files, text,
 };
 
 const NAME: &str = "Branch";
-const REPOSITORY: &str = "~/.config/blossom/branch";
-const GIT: &str = "~/.config/blossom/branch/.git";
-const HEAD: &str = "~/.config/blossom/branch/.git/HEAD";
+const REPOSITORY: &str = "repository";
+const REPOSITORY_TITLE: &str = "Repository";
+const GIT: &str = "@repository/.git";
+const HEAD: &str = "@repository/.git/HEAD";
 const REFERENCE: &str = "ref:";
 const BRANCHES: &str = "refs/heads/";
 const REFERENCES: &str = "refs/";
@@ -35,9 +36,14 @@ impl Plugin for Branch {
             permissions: Permissions {
                 network: None,
                 files: Some(FilesPermission {
-                    paths: vec![REPOSITORY.to_owned()],
+                    paths: Vec::new(),
+                    folders: vec![FolderPermission {
+                        name: REPOSITORY.to_owned(),
+                        title: REPOSITORY_TITLE.to_owned(),
+                    }],
                 }),
             },
+            settings: Vec::new(),
         }
     }
 
@@ -52,7 +58,7 @@ impl Plugin for Branch {
 fn current() -> String {
     match files::read_text(HEAD) {
         Ok(head) => named(head.trim()),
-        Err(Refusal::NotGranted) => "Not granted".to_owned(),
+        Err(Refusal::NotGranted) => "Choose a repository".to_owned(),
         Err(Refusal::NotAllowed) => match files::read_text(GIT) {
             Ok(link) if link.starts_with(LINKED_GIT) => "Linked worktree or submodule".to_owned(),
             _ => "No repository".to_owned(),

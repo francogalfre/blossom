@@ -1,4 +1,7 @@
-use super::{Answer, PluginDescription, PluginFailure, PluginIdentifier, Question, Rejection};
+use super::{
+    Answer, FolderName, FolderRefusal, PluginDescription, PluginFailure, PluginIdentifier,
+    Question, Rejection,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginReport {
@@ -17,5 +20,11 @@ pub enum PluginReport {
         generation: u64,
         question: Question,
         outcome: Result<Answer, PluginFailure>,
+    },
+    Chosen {
+        identifier: PluginIdentifier,
+        generation: u64,
+        folder: FolderName,
+        outcome: Result<String, FolderRefusal>,
     },
 }

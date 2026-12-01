@@ -93,6 +93,71 @@ struct PluginsPaneTests {
     #expect(sent == [.managePlugin(intent: .install(path: "/Users/someone/Downloads/Tally.wasm"))])
   }
 
+  @Test func choosingAFolderSendsWhatThePanelPickedAndForgettingSendsTheName() {
+    var sent: [Intent] = []
+    var picking: (@MainActor (String) -> Void)?
+    let model = SettingsModel(
+      version: "0.1.0",
+      send: { sent.append($0) },
+      record: { _ in },
+      revealConfiguration: {},
+      pickPlugin: { _ in },
+      pickFolder: { picking = $0 }
+    )
+    let repository = PluginFolder(name: "repository", title: "Repository", chosen: nil)
+    var branch = plugin("branch", isEnabled: true)
+    branch.folders = [repository]
+    model.show([branch], rejection: nil)
+
+    model.chooseFolder(repository, of: branch)
+    #expect(sent.isEmpty)
+    picking?("/Users/someone/code/blossom")
+    model.forgetFolder(repository, of: branch)
+
+    #expect(
+      sent == [
+        .managePlugin(
+          intent: .chooseFolder(
+            pluginIdentifier: "branch", folder: "repository", path: "/Users/someone/code/blossom")),
+        .managePlugin(intent: .forgetFolder(pluginIdentifier: "branch", folder: "repository")),
+      ]
+    )
+    #expect(model.plugins == [branch])
+
+    let refused = PluginRefusedFolder(
+      pluginIdentifier: "branch", folder: "repository", refusal: .wholeHome)
+    model.show(refusedFolder: refused)
+    #expect(model.pluginRefusedFolder == refused)
+    model.show(refusedFolder: nil)
+    #expect(model.pluginRefusedFolder == nil)
+  }
+
+  @Test func aSettingIsSentAsTypedAndTheCoreSaysWhetherItWasKept() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let repositories = PluginSetting(
+      key: "repositories", title: "Repositories", help: nil,
+      defaultValue: "anthropics/claude-code", value: nil)
+    var releases = plugin("releases", isEnabled: true)
+    releases.settings = [repositories]
+    model.show([releases], rejection: nil)
+
+    model.changeSetting(repositories, of: releases, to: "openai/codex")
+
+    #expect(
+      sent == [
+        .managePlugin(
+          intent: .changeSetting(
+            pluginIdentifier: "releases", key: "repositories", value: "openai/codex"))
+      ]
+    )
+    let refused = PluginRefusedSetting(pluginIdentifier: "releases", key: "repositories")
+    model.show(refusedSetting: refused)
+    #expect(model.pluginRefusedSetting == refused)
+    model.show(refusedSetting: nil)
+    #expect(model.pluginRefusedSetting == nil)
+  }
+
   private func plugin(_ identifier: String, isEnabled: Bool) -> Plugin {
     Plugin(
       identifier: identifier,
@@ -113,7 +178,8 @@ struct PluginsPaneTests {
       send: send,
       record: { _ in },
       revealConfiguration: {},
-      pickPlugin: pickPlugin
+      pickPlugin: pickPlugin,
+      pickFolder: { _ in }
     )
   }
 }
