@@ -82,6 +82,8 @@ The Agent Client Protocol has no logo for an agent. Its second version gives an 
 
 In ACP the client creates sessions. Blossom observes sessions that agents start on their own, so the adapter announces them.
 
+A session identifier, like an agent identifier, only has to be unique within its adapter. The host keeps the identifiers of each adapter apart, so two adapters can use the same ones, and an adapter can only name the sessions it started and the agents it announced: a message about a session it did not start is ignored like one about a session the host does not know, and a request in one is answered `cancelled`. Nothing of this travels on the wire.
+
 ```json
 { "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "aurora-refactor", "agentId": "aurora" } }
 ```

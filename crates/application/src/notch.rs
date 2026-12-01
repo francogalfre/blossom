@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
 
-use crate::adapter::{Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches};
+use crate::adapter::{
+    Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
+};
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
@@ -216,7 +218,8 @@ impl Shared {
         let mut effects = Effects::default();
         for event in events {
             let is_a_withdrawal = matches!(event, Event::RequestWithdrawn(_));
-            if is_a_withdrawal || self.is_current(adapter_identifier, launch_number) {
+            let is_heard = is_a_withdrawal || self.is_current(adapter_identifier, launch_number);
+            if let Some(event) = owned_by(adapter_identifier, event).filter(|_| is_heard) {
                 effects.merge(self.apply(event));
             }
         }
@@ -376,7 +379,7 @@ fn lock(running: &Running) -> MutexGuard<'_, Shared> {
 
 #[cfg(test)]
 mod tests {
-    use blossom_domain::agent::AgentIdentifier;
+    use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
     use blossom_domain::request::{
         OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
         RequestKind,
@@ -969,6 +972,77 @@ mod tests {
     }
 
     #[test]
+    fn an_adapter_reaches_only_its_own_sessions_and_agents_under_any_identifier() {
+        let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+        let (owner, intruder) = (host.sink(0), host.sink(1));
+        owner(announced("Owner"));
+        connect(&owner);
+        owner(started("session"));
+        owner(claimed("session"));
+
+        intruder(announced("Intruder"));
+        intruder(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            display_name: "Other".to_owned(),
+            agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
+        });
+        intruder(Event::SessionUpdated {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
+        });
+        intruder(Event::SessionTitled {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            title: "Forged".to_owned(),
+        });
+        intruder(Event::RequestRaised(request("forged")));
+        intruder(Event::SessionClosed(SessionIdentifier(
+            "session".to_owned(),
+        )));
+        owner(Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            session_identifier: SessionIdentifier("session".to_owned()),
+        });
+
+        let state = lock(&notch.running).state.clone();
+        assert_eq!(state.sessions.len(), 1);
+        assert_eq!(state.sessions[0].status, SessionStatus::Working);
+        assert_eq!(state.sessions[0].title, None);
+        assert_eq!(
+            state
+                .agent_of(&state.sessions[0])
+                .map(|agent| &agent.display_name),
+            Some(&"Owner".to_owned())
+        );
+        assert!(state.requests.is_empty());
+        assert_eq!(*host.answers.lock().unwrap(), [cancelled("forged")]);
+
+        intruder(started("session"));
+        intruder(Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            session_identifier: SessionIdentifier("session".to_owned()),
+        });
+        assert_eq!(
+            activities(&notch),
+            [
+                AdapterActivity::Active { session_count: 1 },
+                AdapterActivity::Active { session_count: 1 }
+            ]
+        );
+        let state = lock(&notch.running).state.clone();
+        let agents: Vec<&str> = state
+            .sessions
+            .iter()
+            .filter_map(|session| state.agent_of(session))
+            .map(|agent| agent.display_name.as_str())
+            .collect();
+        assert_eq!(agents, ["Owner", "Intruder"]);
+    }
+
+    #[test]
     fn a_withdrawal_counts_whichever_launch_reports_it() {
         let (notch, host, sink) = notch_with_a_session();
         sink(Event::RequestRaised(request("tests")));
@@ -1145,6 +1219,18 @@ mod tests {
             display_name: "Fake".to_owned(),
             agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
         });
+    }
+
+    fn announced(display_name: &str) -> Event {
+        Event::AgentAnnounced(AgentIdentity {
+            identifier: AgentIdentifier("agent".to_owned()),
+            display_name: display_name.to_owned(),
+            appearance: AgentAppearance {
+                background: Color::from_hexadecimal("#000000").unwrap(),
+                foreground: Color::from_hexadecimal("#ffffff").unwrap(),
+            },
+            logo: None,
+        })
     }
 
     fn started(session_identifier: &str) -> Event {
