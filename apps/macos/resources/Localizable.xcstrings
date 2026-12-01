@@ -37,7 +37,13 @@
     "·" : {
       "extractionState" : "manual"
     },
+    "%@ could not be added" : {
+      "extractionState" : "manual"
+    },
     "%@ failed" : {
+      "extractionState" : "manual"
+    },
+    "%@ for %@: %@" : {
       "extractionState" : "manual"
     },
     "%@ is also waiting" : {
@@ -113,6 +119,9 @@
     "A" : {
       "extractionState" : "manual"
     },
+    "A plugin adds an indicator, commands or a panel. It reaches the network or your files only once you turn that on." : {
+      "extractionState" : "manual"
+    },
     "About" : {
       "extractionState" : "manual"
     },
@@ -126,6 +135,9 @@
       "extractionState" : "manual"
     },
     "Add agent" : {
+      "extractionState" : "manual"
+    },
+    "Add plugin" : {
       "extractionState" : "manual"
     },
     "Agents" : {
@@ -161,6 +173,18 @@
     "Appearance" : {
       "extractionState" : "manual"
     },
+    "Asks for nothing" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network and to read files" : {
+      "extractionState" : "manual"
+    },
+    "Asks to read files" : {
+      "extractionState" : "manual"
+    },
     "back" : {
       "extractionState" : "manual"
     },
@@ -170,10 +194,19 @@
     "Blossom" : {
       "extractionState" : "manual"
     },
+    "Blossom could not copy it into its plugins folder." : {
+      "extractionState" : "manual"
+    },
     "Blossom could not find its command in the folders it searches." : {
       "extractionState" : "manual"
     },
+    "Blossom could not read it as a plugin." : {
+      "extractionState" : "manual"
+    },
     "Blossom could not save to its configuration file. What you change lasts until it quits." : {
+      "extractionState" : "manual"
+    },
+    "Blossom draws what each plugin describes, and asks it only when you do something." : {
       "extractionState" : "manual"
     },
     "Blossom runs the adapter of each agent and shows what it is doing." : {
@@ -245,6 +278,12 @@
     "Feedback" : {
       "extractionState" : "manual"
     },
+    "Files" : {
+      "extractionState" : "manual"
+    },
+    "Files, to read these paths" : {
+      "extractionState" : "manual"
+    },
     "General" : {
       "extractionState" : "manual"
     },
@@ -269,7 +308,16 @@
     "is done" : {
       "extractionState" : "manual"
     },
+    "It described itself or answered in a way Blossom could not accept." : {
+      "extractionState" : "manual"
+    },
+    "It holds something a plugin may not have." : {
+      "extractionState" : "manual"
+    },
     "It introduced itself in a way Blossom could not read." : {
+      "extractionState" : "manual"
+    },
+    "It is larger than a plugin may be, or would take too long to prepare." : {
       "extractionState" : "manual"
     },
     "It is waiting for you" : {
@@ -278,7 +326,16 @@
     "It is your turn" : {
       "extractionState" : "manual"
     },
+    "It ran out of time or memory before it answered." : {
+      "extractionState" : "manual"
+    },
+    "It said: %@" : {
+      "extractionState" : "manual"
+    },
     "It speaks a version of the protocol that this Blossom does not." : {
+      "extractionState" : "manual"
+    },
+    "It speaks version %lld of the plugin contract, which this Blossom does not." : {
       "extractionState" : "manual"
     },
     "It stopped on an error" : {
@@ -305,6 +362,9 @@
     "Light" : {
       "extractionState" : "manual"
     },
+    "Loading" : {
+      "extractionState" : "manual"
+    },
     "macOS already uses that shortcut. Record another one." : {
       "extractionState" : "manual"
     },
@@ -323,10 +383,22 @@
     "move" : {
       "extractionState" : "manual"
     },
+    "Network" : {
+      "extractionState" : "manual"
+    },
+    "Network, to these hosts" : {
+      "extractionState" : "manual"
+    },
     "Next request" : {
       "extractionState" : "manual"
     },
     "No agents yet. Add one by the command of its adapter." : {
+      "extractionState" : "manual"
+    },
+    "No plugins yet. Add one from its .wasm file." : {
+      "extractionState" : "manual"
+    },
+    "not granted yet" : {
       "extractionState" : "manual"
     },
     "Not saved" : {
@@ -378,6 +450,9 @@
       "extractionState" : "manual"
     },
     "Play a sound when an agent needs you" : {
+      "extractionState" : "manual"
+    },
+    "Plugins" : {
       "extractionState" : "manual"
     },
     "Preferences" : {
@@ -473,6 +548,9 @@
     "Type a shortcut" : {
       "extractionState" : "manual"
     },
+    "Unavailable" : {
+      "extractionState" : "manual"
+    },
     "Untitled session" : {
       "extractionState" : "manual"
     },
@@ -488,6 +566,9 @@
     "Waiting for you" : {
       "extractionState" : "manual"
     },
+    "With both, %@ can send what it reads to these hosts." : {
+      "extractionState" : "manual"
+    },
     "Working" : {
       "extractionState" : "manual"
     },
@@ -498,6 +579,9 @@
       "extractionState" : "manual"
     },
     "Write your own adapter" : {
+      "extractionState" : "manual"
+    },
+    "Write your own plugin" : {
       "extractionState" : "manual"
     }
   },

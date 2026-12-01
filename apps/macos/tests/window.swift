@@ -31,7 +31,8 @@ struct SettingsWindowTests {
           version: "0.1.0",
           send: { _ in },
           record: { _ in },
-          revealConfiguration: {}
+          revealConfiguration: {},
+          pickPlugin: { _ in }
         )
       )
     )

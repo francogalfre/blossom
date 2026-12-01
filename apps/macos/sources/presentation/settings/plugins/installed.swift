@@ -1,0 +1,122 @@
+import Bridge
+import SwiftUI
+
+struct PluginRowView: View {
+  let model: SettingsModel
+  let plugin: Plugin
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: ThemeSpacing.adapterRowItem) {
+        tile
+          .accessibilityHidden(true)
+        HStack(spacing: ThemeSpacing.adapterRowItem) {
+          VStack(alignment: .leading, spacing: ThemeSpacing.adapterLine) {
+            Text(verbatim: name)
+              .font(ThemeTypography.rowTitle)
+              .foregroundStyle(ThemeWindowColors.text)
+            if let asks {
+              Text(asks)
+                .font(ThemeTypography.caption)
+                .foregroundStyle(ThemeWindowColors.textTertiary)
+            }
+          }
+          .lineLimit(1)
+          Spacer(minLength: 0)
+          PluginConditionView(plugin: plugin)
+        }
+        .accessibilityElement(children: .combine)
+        if canBeRemoved {
+          WindowButtonView(title: "Remove", isPrimary: false) {
+            model.removePlugin(plugin)
+          }
+          .accessibilityLabel("Remove \(name)")
+        }
+        if !isFailed {
+          SwitchView(
+            label: Text(verbatim: name),
+            isOn: Binding(
+              get: { plugin.isEnabled },
+              set: { model.switchPlugin(plugin, isOn: $0) }
+            )
+          )
+        }
+      }
+      .padding(.horizontal, ThemeSpacing.rowEdge)
+      .frame(height: ThemeSizes.pluginRow)
+      if !plugin.permissions.isEmpty {
+        permissions
+      }
+      if let failure {
+        PluginFailureView(failure: failure)
+          .padding(.horizontal, ThemeSpacing.rowEdge)
+          .padding(.bottom, ThemeSpacing.rowEdge)
+      }
+    }
+  }
+
+  private var permissions: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.pluginPermission) {
+      ForEach(plugin.permissions, id: \.capability) { permission in
+        PluginPermissionView(model: model, plugin: plugin, name: name, permission: permission)
+      }
+      if plugin.permissions.count > 1 {
+        Text("With both, \(name) can send what it reads to these hosts.")
+          .font(ThemeTypography.caption)
+          .foregroundStyle(ThemeWindowColors.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .padding(.leading, ThemeSpacing.rowEdge + TileSize.settings.side + ThemeSpacing.adapterRowItem)
+    .padding(.trailing, ThemeSpacing.rowEdge)
+    .padding(.bottom, ThemeSpacing.rowEdge)
+  }
+
+  @ViewBuilder private var tile: some View {
+    if let description {
+      PluginTileView(tile: description.tile, size: .settings)
+        .opacity(plugin.isEnabled ? ThemeOpacity.shown : ThemeOpacity.disabled)
+    } else {
+      RoundedRectangle(cornerRadius: TileSize.settings.radius, style: .continuous)
+        .strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline)
+        .frame(width: TileSize.settings.side, height: TileSize.settings.side)
+    }
+  }
+
+  private var description: PluginDescription? {
+    guard case .loaded(let description) = plugin.status else { return nil }
+    return description
+  }
+
+  private var name: String {
+    description?.tile.displayName ?? plugin.identifier
+  }
+
+  private var isFailed: Bool {
+    if case .failed = plugin.status { return true }
+    return false
+  }
+
+  private var canBeRemoved: Bool {
+    isFailed || !plugin.isEnabled
+  }
+
+  private var failure: PluginFailure? {
+    switch plugin.status {
+    case .failed(let failure): failure
+    case .loaded: plugin.isEnabled ? plugin.unavailability : nil
+    case .loading: nil
+    }
+  }
+
+  private var asks: LocalizedStringKey? {
+    guard description != nil else { return nil }
+    let capabilities = Set(plugin.permissions.map(\.capability))
+    return switch (capabilities.contains(.network), capabilities.contains(.files)) {
+    case (true, true): "Asks for the network and to read files"
+    case (true, false): "Asks for the network"
+    case (false, true): "Asks to read files"
+    case (false, false): "Asks for nothing"
+    }
+  }
+}

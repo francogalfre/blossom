@@ -29,6 +29,12 @@ struct SettingsSidebarView: View {
           detail: String(model.adapters.count),
           opening: .agents
         )
+        item(
+          "Plugins",
+          symbol: ThemeSymbols.plugins,
+          detail: String(model.plugins.count),
+          opening: .plugins
+        )
         item("Shortcuts", symbol: ThemeSymbols.shortcuts, opening: .shortcuts)
       }
 

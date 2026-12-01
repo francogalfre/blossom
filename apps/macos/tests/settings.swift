@@ -224,7 +224,8 @@ struct SettingsModelTests {
       version: "0.1.0",
       send: send,
       record: record,
-      revealConfiguration: revealConfiguration
+      revealConfiguration: revealConfiguration,
+      pickPlugin: { _ in }
     )
   }
 }
