@@ -1,0 +1,51 @@
+# Usage
+
+A Blossom plugin that adds up the tokens Claude Code used on its latest day, from the logs Claude Code writes on the Mac, by project.
+
+| Contribution | What it shows |
+|---|---|
+| Indicator | `Usage` and the total with its day, such as `1.2M on Dec 1`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
+| Panel | The day, one row per project with its tokens, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
+
+It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
+
+## What it reads
+
+It asks to read files under two paths, and nothing else:
+
+- `~/.claude/projects`
+- `~/.config/claude/projects`
+
+Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. The plugin is off until you turn on its files in the Plugins pane of settings.
+
+Each line of a log is one JSON object. The plugin keeps only the lines that carry `message.usage`, and of each only:
+
+- `timestamp`, to keep the lines of the day;
+- `message.usage`: `input_tokens`, `output_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`, added together as the total;
+- `message.id` and `requestId`, to count once a response Claude Code writes on several lines;
+- the last folder of `cwd`, as the name of the project, or the last word of the name of the folder of the log when there is none.
+
+It never keeps or shows what was said: no prompt, no answer, no tool, no path but the last folder of a project. A name is shown in printable ASCII only, every other character a space: `café` shows as `caf`, and a name with no ASCII at all as "A project with no readable name".
+
+**Which day.** A plugin has no clock. The day is the day, in UTC, of the log written last, so it is today while you use Claude Code today; on a day you have not used it, it is the last day you did, and the indicator says which day it is. A line counts for that day when its `timestamp` starts with it.
+
+**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written on that day, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line of an earlier day; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
+
+## Not verified with real logs
+
+The format comes from the open source code of `ccusage`, which reads the same logs, and was not checked against logs of a real Claude Code: the tests use logs written by hand in that shape, in `fixtures`. Lines that wrap a response of a subagent in `data.message.message` are not counted, since the subagent writes the same response in its own log, which is counted; the totals can differ slightly from those of `ccusage`. To check it on your Mac, see "Checking it by hand" below.
+
+## Build, test and install
+
+```sh
+cargo build --package blossom-usage --target wasm32-unknown-unknown --release
+cargo test --package blossom-usage
+```
+
+The tests load the plugin through the real host with a home folder they make under the temporary folder of the system, and never read the logs of the Mac.
+
+To install it, open the Plugins pane of settings, choose "Add plugin" and pick `target/wasm32-unknown-unknown/release/blossom_usage.wasm`, then turn on its files.
+
+## Checking it by hand
+
+With Claude Code used today and the plugin on and granted, hover the notch: the chip says `Usage` and a total on today. Then compare with the row of that day in `bunx ccusage daily --timezone UTC`, which counts the same tokens in the same days. The totals should be close, and the projects in the panel should be the ones you worked in.
