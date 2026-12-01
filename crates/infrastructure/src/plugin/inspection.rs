@@ -14,7 +14,6 @@ const MAXIMUM_RESULT_COUNT: usize = 1;
 const MAXIMUM_FUNCTION_COUNT: u32 = 16_384;
 const MAXIMUM_FUNCTION_SIZE: u64 = 64 * 1024;
 const MAXIMUM_LOCAL_COUNT: u32 = 512;
-const MAXIMUM_NESTING: u64 = 256;
 const MAXIMUM_CODE_SIZE: u32 = 4 * 1024 * 1024;
 const MAXIMUM_COMPILATION_COST: u64 = 64 * 1024 * 1024;
 const MAXIMUM_MEMORY_PAGES: u64 = 256;
@@ -26,6 +25,17 @@ const MAXIMUM_EXPORT_COUNT: u32 = 1_024;
 const BRANCH_COST: u64 = 200;
 const CALL_COST: u64 = 40;
 const STARTING_EXPORTS: [&str; 4] = ["_start", "_initialize", "__wasm_call_ctors", "hs_init"];
+const MODULE: Profile = Profile {
+    nesting: 256,
+    is_unbounded_table_allowed: false,
+    initializer: None,
+};
+
+pub(super) struct Profile {
+    pub(super) nesting: u64,
+    pub(super) is_unbounded_table_allowed: bool,
+    pub(super) initializer: Option<&'static str>,
+}
 
 struct Shape {
     nesting: u64,
@@ -33,8 +43,8 @@ struct Shape {
     calls: u64,
 }
 
-#[derive(Default)]
-struct Inspection {
+struct Inspection<'profile> {
+    profile: &'profile Profile,
     parameter_counts: Vec<usize>,
     function_types: Vec<u32>,
     inspected_functions: usize,
@@ -42,17 +52,30 @@ struct Inspection {
 }
 
 pub(super) fn inspect(module: &[u8]) -> Result<(), PluginFailure> {
-    inspected(module).map(|_| ())
+    inspect_as(module, &MODULE)
 }
 
-fn inspected(module: &[u8]) -> Result<Inspection, PluginFailure> {
+pub(super) fn inspect_as(module: &[u8], profile: &Profile) -> Result<(), PluginFailure> {
+    inspected(module, profile).map(|_| ())
+}
+
+fn inspected<'profile>(
+    module: &[u8],
+    profile: &'profile Profile,
+) -> Result<Inspection<'profile>, PluginFailure> {
     if !module.starts_with(BINARY_MAGIC) {
         return Err(PluginFailure::Unreadable(
             "it is not a WebAssembly module in its binary form".to_owned(),
         ));
     }
     let mut validator = Validator::new_with_features(WasmFeatures::WASM2);
-    let mut inspection = Inspection::default();
+    let mut inspection = Inspection {
+        profile,
+        parameter_counts: Vec::new(),
+        function_types: Vec::new(),
+        inspected_functions: 0,
+        compilation_cost: 0,
+    };
     for payload in Parser::new(0).parse_all(module) {
         let payload = payload.map_err(|error| unreadable(&error))?;
         match validator
@@ -69,7 +92,7 @@ fn inspected(module: &[u8]) -> Result<Inspection, PluginFailure> {
     Ok(inspection)
 }
 
-impl Inspection {
+impl Inspection<'_> {
     fn read(&mut self, payload: Payload) -> Result<(), PluginFailure> {
         match payload {
             Payload::StartSection { .. } => {
@@ -94,7 +117,8 @@ impl Inspection {
                 within(exports.count(), MAXIMUM_EXPORT_COUNT)?;
                 for export in exports {
                     let export = export.map_err(|error| unreadable(&error))?;
-                    if STARTING_EXPORTS.contains(&export.name) {
+                    let is_allowed = self.profile.initializer == Some(export.name);
+                    if STARTING_EXPORTS.contains(&export.name) && !is_allowed {
                         return Err(unsupported("an export that runs when it starts"));
                     }
                 }
@@ -109,7 +133,10 @@ impl Inspection {
                     return Err(unsupported("more tables than a plugin may have"));
                 }
                 for table in tables {
-                    within_the_table(&table.map_err(|error| unreadable(&error))?.ty)?;
+                    let table = table.map_err(|error| unreadable(&error))?.ty;
+                    if !self.profile.is_unbounded_table_allowed {
+                        within_the_table(&table)?;
+                    }
                 }
             }
             Payload::GlobalSection(globals) => within(globals.count(), MAXIMUM_GLOBAL_COUNT)?,
@@ -150,9 +177,11 @@ impl Inspection {
             .unwrap_or(MAXIMUM_PARAMETER_COUNT);
         self.inspected_functions += 1;
         let variables = parameter_count as u64 + stack_height;
-        self.compilation_cost = self
-            .compilation_cost
-            .saturating_add(cost_of(function, variables)?);
+        self.compilation_cost = self.compilation_cost.saturating_add(cost_of(
+            function,
+            variables,
+            self.profile.nesting,
+        )?);
         if self.compilation_cost > MAXIMUM_COMPILATION_COST {
             return Err(PluginFailure::TooLarge);
         }
@@ -233,7 +262,11 @@ fn highest_stack_of(
     Ok(u64::from(highest))
 }
 
-fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginFailure> {
+fn cost_of(
+    function: &FunctionBody,
+    other_variables: u64,
+    nesting: u64,
+) -> Result<u64, PluginFailure> {
     let range = function.range();
     let size = range.end - range.start;
     let mut local_count: u32 = 0;
@@ -247,7 +280,7 @@ fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginF
     if size > MAXIMUM_FUNCTION_SIZE || local_count > MAXIMUM_LOCAL_COUNT {
         return Err(PluginFailure::TooLarge);
     }
-    let shape = shape_of(function)?;
+    let shape = shape_of(function, nesting)?;
     let variables = u64::from(local_count) + other_variables + 1;
     Ok(size * variables
         + shape.nesting.pow(3)
@@ -256,7 +289,7 @@ fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginF
         + shape.calls * CALL_COST)
 }
 
-fn shape_of(function: &FunctionBody) -> Result<Shape, PluginFailure> {
+fn shape_of(function: &FunctionBody, nesting: u64) -> Result<Shape, PluginFailure> {
     let mut depth: u64 = 0;
     let mut deepest: u64 = 0;
     let mut branches: u64 = 0;
@@ -306,7 +339,7 @@ fn shape_of(function: &FunctionBody) -> Result<Shape, PluginFailure> {
             _ => {}
         }
     }
-    if deepest > MAXIMUM_NESTING {
+    if deepest > nesting {
         return Err(PluginFailure::TooLarge);
     }
     Ok(Shape {
@@ -332,10 +365,11 @@ mod tests {
     use super::*;
     use crate::plugin::fixture::{assembled, unoptimized_tally};
     use crate::plugin::sandbox;
+    use blossom_application::plugin::PluginKind;
 
     #[test]
     fn the_sample_plugin_is_within_every_limit_several_times_over() {
-        let inspection = inspected(&unoptimized_tally()).unwrap();
+        let inspection = inspected(&unoptimized_tally(), &MODULE).unwrap();
 
         assert!(inspection.compilation_cost < MAXIMUM_COMPILATION_COST / 4);
     }
@@ -465,17 +499,21 @@ mod tests {
         );
         assert_eq!(inspect(&assembled(&with_body(1_000))), Ok(()));
         assert_eq!(
-            sandbox::describe(assembled(&with_body(
-                MAXIMUM_FUNCTION_SIZE as usize / 3 + 1
-            ))),
+            sandbox::describe(
+                PluginKind::Module,
+                assembled(&with_body(MAXIMUM_FUNCTION_SIZE as usize / 3 + 1))
+            ),
             Err(PluginFailure::TooLarge)
         );
         assert_eq!(
-            inspect(&assembled(&nested_loops(MAXIMUM_NESTING, 1))),
+            inspect(&assembled(&nested_loops(MODULE.nesting, 1))),
             Ok(())
         );
         assert_eq!(
-            sandbox::describe(assembled(&nested_loops(MAXIMUM_NESTING + 1, 1))),
+            sandbox::describe(
+                PluginKind::Module,
+                assembled(&nested_loops(MODULE.nesting + 1, 1))
+            ),
             Err(PluginFailure::TooLarge)
         );
         assert!(asked.elapsed() < Duration::from_secs(10));
@@ -483,12 +521,12 @@ mod tests {
 
     #[test]
     fn values_left_on_the_stack_count_as_variables_to_compile() {
-        let shallow = inspected(&assembled(&summing(10, 1))).unwrap();
-        let deep = inspected(&assembled(&summing(1_000, 1))).unwrap();
+        let shallow = inspected(&assembled(&summing(10, 1)), &MODULE).unwrap();
+        let deep = inspected(&assembled(&summing(1_000, 1)), &MODULE).unwrap();
 
         assert!(deep.compilation_cost > shallow.compilation_cost * 1_000);
         assert_eq!(
-            sandbox::describe(assembled(&summing(8_000, 1))),
+            sandbox::describe(PluginKind::Module, assembled(&summing(8_000, 1))),
             Err(PluginFailure::TooLarge)
         );
     }
@@ -581,30 +619,36 @@ mod tests {
     #[test]
     fn the_costliest_modules_a_plugin_may_be_compile_and_one_step_further_does_not() {
         let asked = Instant::now();
-        let cost_of_summing = inspected(&assembled(&summing(2_000, 1)))
+        let cost_of_summing = inspected(&assembled(&summing(2_000, 1)), &MODULE)
             .unwrap()
             .compilation_cost;
         let summing_count = usize::try_from(MAXIMUM_COMPILATION_COST / cost_of_summing).unwrap();
         for costly in [
             branching_on_every_local(MAXIMUM_COMPILATION_COST),
-            assembled(&nested_loops(MAXIMUM_NESTING, 3)),
+            assembled(&nested_loops(MODULE.nesting, 3)),
             assembled(&summing(2_000, summing_count)),
             assembled(&calling_indirectly(7_900, 1)),
         ] {
             assert_eq!(inspect(&costly), Ok(()));
             assert!(matches!(
-                sandbox::describe(costly),
+                sandbox::describe(PluginKind::Module, costly),
                 Err(PluginFailure::Unreadable(_))
             ));
         }
         assert!(asked.elapsed() < Duration::from_secs(120));
 
         assert_eq!(
-            sandbox::describe(branching_on_every_local(MAXIMUM_COMPILATION_COST * 2)),
+            sandbox::describe(
+                PluginKind::Module,
+                branching_on_every_local(MAXIMUM_COMPILATION_COST * 2)
+            ),
             Err(PluginFailure::TooLarge)
         );
         assert_eq!(
-            sandbox::describe(assembled(&nested_loops(MAXIMUM_NESTING, 4))),
+            sandbox::describe(
+                PluginKind::Module,
+                assembled(&nested_loops(MODULE.nesting, 4))
+            ),
             Err(PluginFailure::TooLarge)
         );
     }
@@ -626,7 +670,9 @@ mod tests {
         let cost_of_one: u64 = Parser::new(0)
             .parse_all(&one)
             .filter_map(|payload| match payload {
-                Ok(Payload::CodeSectionEntry(function)) => cost_of(&function, 0).ok(),
+                Ok(Payload::CodeSectionEntry(function)) => {
+                    cost_of(&function, 0, MODULE.nesting).ok()
+                }
                 _ => None,
             })
             .sum();

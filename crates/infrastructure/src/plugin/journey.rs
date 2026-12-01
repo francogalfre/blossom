@@ -13,7 +13,7 @@ use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
 use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
-    PanelContent, PluginFailure, PluginIntent, PluginStatus,
+    PanelContent, PluginFailure, PluginIntent, PluginKind, PluginStatus,
 };
 use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_application::signal::Signal;
@@ -572,7 +572,7 @@ fn session() -> Session {
 }
 
 fn entry(identifier: &str, module: &[u8], left_out: &[&str]) -> CatalogEntry {
-    let description = sandbox::describe(module.to_vec()).unwrap();
+    let description = sandbox::describe(PluginKind::Module, module.to_vec()).unwrap();
     let listed = |values: &std::collections::BTreeSet<String>| {
         values
             .iter()

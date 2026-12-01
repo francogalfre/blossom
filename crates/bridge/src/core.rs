@@ -4,7 +4,7 @@ use std::sync::Arc;
 use blossom_application::notch::Notch;
 use blossom_infrastructure::adapter::StdioAdapterHost;
 use blossom_infrastructure::catalog::{HttpsCatalog, KEYS, LOWEST_SEQUENCE};
-use blossom_infrastructure::plugin::ExtismPluginHost;
+use blossom_infrastructure::plugin::{ExtismPluginHost, KINDS, extension};
 use blossom_infrastructure::storage::FileConfigurationStore;
 
 use blossom_application::plugin::PluginIdentifier;
@@ -68,6 +68,10 @@ impl Core {
     pub fn keep_credential(&self, plugin_identifier: String, host: String, secret: String) {
         self.notch
             .keep_credential(PluginIdentifier(plugin_identifier), host, secret);
+    }
+
+    pub fn plugin_file_extensions(&self) -> Vec<String> {
+        KINDS.map(|kind| extension(kind).to_owned()).to_vec()
     }
 
     pub fn report(&self, signal: Signal) {

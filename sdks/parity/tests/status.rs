@@ -9,35 +9,39 @@ const HOSTS: [&str; 3] = [
     "status.claude.com",
     "status.openai.com",
 ];
+const PORTS: [&str; 2] = [
+    "@blossom/assemblyscript-status",
+    "@blossom/javascript-status",
+];
 const LARGE_BODY_SIZE: usize = 2 * 1024 * 1024;
-const GITHUB_PAGE: &str = include_str!("../../../../plugins/status/fixtures/github.json");
-const CLAUDE_PAGE: &str = include_str!("../../../../plugins/status/fixtures/claude.json");
-const OPENAI_PAGE: &str = include_str!("../../../../plugins/status/fixtures/openai.json");
-const INCIDENT_PAGE: &str = include_str!("../../../../plugins/status/fixtures/incident.json");
-const OUTAGE_PAGE: &str = include_str!("../../../../plugins/status/fixtures/outage.json");
+const GITHUB_PAGE: &str = include_str!("../../../plugins/status/fixtures/github.json");
+const CLAUDE_PAGE: &str = include_str!("../../../plugins/status/fixtures/claude.json");
+const OPENAI_PAGE: &str = include_str!("../../../plugins/status/fixtures/openai.json");
+const INCIDENT_PAGE: &str = include_str!("../../../plugins/status/fixtures/incident.json");
+const OUTAGE_PAGE: &str = include_str!("../../../plugins/status/fixtures/outage.json");
 
 #[test]
-fn both_answer_the_same_without_the_network() {
-    let pair = paired(&[(GITHUB, 200, GITHUB_PAGE)]);
-
-    asked_everything(&pair, &Access::default());
-    assert!(pair.sent().is_empty());
+fn every_port_answers_the_same_without_the_network() {
+    for pair in paired(&[(GITHUB, 200, GITHUB_PAGE)]) {
+        asked_everything(&pair, &Access::default());
+        assert!(pair.sent().is_empty());
+    }
 }
 
 #[test]
-fn both_answer_the_same_on_the_recorded_pages() {
-    let pair = paired(&[
+fn every_port_answers_the_same_on_the_recorded_pages() {
+    for pair in paired(&[
         (GITHUB, 200, GITHUB_PAGE),
         (CLAUDE, 200, CLAUDE_PAGE),
         (OPENAI, 200, OPENAI_PAGE),
-    ]);
-
-    asked_everything(&pair, &granted());
-    assert_eq!(pair.sent().len(), 6);
+    ]) {
+        asked_everything(&pair, &granted());
+        assert_eq!(pair.sent().len(), 6);
+    }
 }
 
 #[test]
-fn both_answer_the_same_on_maintenance_unknown_incidents_and_outages() {
+fn every_port_answers_the_same_on_maintenance_unknown_incidents_and_outages() {
     let maintenance = r#"{"status":{"indicator":"maintenance","description":"Under Maintenance"}}"#;
     let unknown = r#"{"status":{"indicator":"meteor","description":"Something new"}}"#;
     for pages in [
@@ -57,12 +61,14 @@ fn both_answer_the_same_on_maintenance_unknown_incidents_and_outages() {
             (OPENAI, 200, OUTAGE_PAGE),
         ],
     ] {
-        asked_everything(&paired(&pages), &granted());
+        for pair in paired(&pages) {
+            asked_everything(&pair, &granted());
+        }
     }
 }
 
 #[test]
-fn both_answer_the_same_on_pages_that_are_broken_huge_down_or_hostile() {
+fn every_port_answers_the_same_on_pages_that_are_broken_huge_down_or_hostile() {
     let huge = "x".repeat(LARGE_BODY_SIZE);
     let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
     let nested = format!(
@@ -88,23 +94,54 @@ fn both_answer_the_same_on_pages_that_are_broken_huge_down_or_hostile() {
         r#"{"status":{"indicator":01}}"#,
     ];
     for body in hostile {
-        let pair = paired(&[
+        for pair in paired(&[
             (GITHUB, 200, body),
             (CLAUDE, 503, body),
             (OPENAI, 200, OPENAI_PAGE),
-        ]);
+        ]) {
+            asked_everything(&pair, &granted());
+        }
+    }
+}
+
+#[test]
+fn the_port_in_javascript_reads_what_serde_reads_and_refuses_what_it_refuses() {
+    let nested = |depth: usize| {
+        format!(
+            r#"{{"status":{{"indicator":"none","nested":{}{}}}}}"#,
+            "[".repeat(depth),
+            "]".repeat(depth)
+        )
+    };
+    let bodies = [
+        r#"[{"indicator":"none"}]"#.to_owned(),
+        r#"{"status":["minor"]}"#.to_owned(),
+        r#"{"status":["minor","major"]}"#.to_owned(),
+        r#"{"status":{"indicator":"none","note":"\udc00"}}"#.to_owned(),
+        r#"{"status":{"indicator":"none","\ud800":1}}"#.to_owned(),
+        r#"{"status":{"indicator":"none","over":18446744073709551616,"under":-9223372036854775809}}"#
+            .to_owned(),
+        nested(127),
+        nested(500),
+    ];
+    for body in &bodies {
+        let home = TemporaryFolder::new("parity-status-serde");
+        let pages = [
+            (GITHUB, 200, body.as_str()),
+            (CLAUDE, 200, CLAUDE_PAGE),
+            (OPENAI, 200, OPENAI_PAGE),
+        ];
+        let pair = Pair::start("blossom-status", PORTS[1], home.path(), &pages);
         asked_everything(&pair, &granted());
     }
 }
 
-fn paired(pages: &[(&str, u16, &str)]) -> Pair {
+fn paired(pages: &[(&str, u16, &str)]) -> Vec<Pair> {
     let home = TemporaryFolder::new("parity-status");
-    Pair::start(
-        "blossom-status",
-        "@blossom/assemblyscript-status",
-        home.path(),
-        pages,
-    )
+    PORTS
+        .into_iter()
+        .map(|port| Pair::start("blossom-status", port, home.path(), pages))
+        .collect()
 }
 
 fn asked_everything(pair: &Pair, access: &Access) {

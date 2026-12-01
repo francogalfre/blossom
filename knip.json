@@ -5,9 +5,12 @@
     "crates/*",
     "sdks/assemblyscript/examples/*",
     "sdks/assemblyscript/fixtures/*",
-    "sdks/assemblyscript/parity",
     "sdks/assemblyscript/template",
     "sdks/harness",
+    "sdks/javascript/examples/*",
+    "sdks/javascript/fixtures/*",
+    "sdks/javascript/template",
+    "sdks/parity",
     "sdks/plugin",
     "sdks/template",
     "plugins/*"
@@ -18,6 +21,14 @@
     },
     "sdks/assemblyscript": {
       "project": ["tools/**/*.ts"],
+      "ignoreDependencies": ["@blossom/protocol"]
+    },
+    "sdks/javascript": {
+      "entry": ["tools/*.ts"],
+      "project": ["source/**/*.ts", "tools/**/*.ts"],
+      "ignoreDependencies": ["@blossom/protocol"]
+    },
+    "sdks/schema": {
       "ignoreDependencies": ["@blossom/protocol"]
     },
     "adapters/mock": {

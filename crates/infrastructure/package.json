@@ -13,6 +13,7 @@
     "@blossom/protocol": "workspace:*"
   },
   "devDependencies": {
-    "@blossom/tally": "workspace:*"
+    "@blossom/tally": "workspace:*",
+    "quickjs-wasi": "3.7.0"
   }
 }

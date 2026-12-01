@@ -128,7 +128,7 @@ final class Composition {
       pickPlugin: { [weak settingsWindow] picked in
         guard let settingsWindow else { return }
         FilePicker.pick(
-          fileWithExtension: "wasm",
+          fileWithExtensions: core.pluginFileExtensions(),
           prompt: String(localized: "Add"),
           in: settingsWindow,
           picked: picked

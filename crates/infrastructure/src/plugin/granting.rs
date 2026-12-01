@@ -7,8 +7,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Credential, CredentialKind, FolderName,
-    FolderRefusal, Indicator, PluginFailure, PluginReport, PluginTask, Question, Secret,
-    SettingKey, TIME_LIMIT,
+    FolderRefusal, Indicator, PluginFailure, PluginKind, PluginReport, PluginTask, Question,
+    Secret, SettingKey, TIME_LIMIT,
 };
 use blossom_application::ports::{CredentialStore, PluginHost};
 use blossom_protocol::plugin::{
@@ -30,7 +30,7 @@ const ATTEMPTS_UNDER_LOAD: usize = 3;
 
 #[test]
 fn the_probe_asks_for_one_host_it_sends_to_and_one_folder() {
-    let description = sandbox::describe(fixture::probe()).unwrap();
+    let description = sandbox::describe(PluginKind::Module, fixture::probe()).unwrap();
 
     assert_eq!(
         description.asks,
@@ -44,7 +44,7 @@ fn the_probe_asks_for_one_host_it_sends_to_and_one_folder() {
             credentials: Default::default(),
         }
     );
-    let keyed = sandbox::describe(fixture::keyed()).unwrap();
+    let keyed = sandbox::describe(PluginKind::Module, fixture::keyed()).unwrap();
     assert_eq!(keyed.asks.sends_with_credential, scope([SENDING_HOST]));
     assert_eq!(
         keyed.credentials,

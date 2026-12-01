@@ -24,6 +24,11 @@ const languageTemplates: Record<string, Template> = {
     packageName: "@blossom/template-assemblyscript",
     test: (name) => `bun run test in plugins/${name}`,
   },
+  javascript: {
+    folder: join(repositoryRoot, "sdks", "javascript", "template"),
+    packageName: "@blossom/template-javascript",
+    test: (name) => `bun run test in plugins/${name}`,
+  },
 };
 const builtFolders = ["build/", "node_modules/"];
 const namePattern = /^[a-z][a-z0-9]*$/;
@@ -156,7 +161,7 @@ const refused =
     : refusal(name);
 if (refused !== undefined || template === undefined) {
   console.error(`plugin: ${refused}`);
-  console.error("usage: bun run plugin <name> [assemblyscript]");
+  console.error("usage: bun run plugin <name> [assemblyscript | javascript]");
   process.exit(1);
 }
 for (const path of create(name, template)) {

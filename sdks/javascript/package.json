@@ -1,0 +1,21 @@
+{
+  "name": "@blossom/javascript",
+  "private": true,
+  "description": "SDK to write Blossom plugins in JavaScript or TypeScript.",
+  "bin": {
+    "blossom-javascript": "tools/build.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./tsconfig.json": "./tsconfig.json"
+  },
+  "scripts": {
+    "generate": "bun tools/generate.ts",
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/protocol": "workspace:*",
+    "@blossom/schema": "workspace:*"
+  }
+}

@@ -14,6 +14,9 @@
     "@blossom/assemblyscript-manifest": "workspace:*",
     "@blossom/assemblyscript-memory": "workspace:*",
     "@blossom/assemblyscript-status": "workspace:*",
+    "@blossom/javascript-manifest": "workspace:*",
+    "@blossom/javascript-numbers": "workspace:*",
+    "@blossom/javascript-status": "workspace:*",
     "@blossom/manifest": "workspace:*",
     "@blossom/status": "workspace:*"
   }

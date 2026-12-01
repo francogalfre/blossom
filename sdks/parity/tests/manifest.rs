@@ -10,27 +10,31 @@ const PATHS: [&str; 3] = [
     "~/.config/blossom/manifest/Cargo.toml",
     "~/.config/blossom/manifest/pyproject.toml",
 ];
+const PORTS: [&str; 2] = [
+    "@blossom/assemblyscript-manifest",
+    "@blossom/javascript-manifest",
+];
 const LARGE_FILE_SIZE: u64 = 1024 * 1024 + 1;
 const FIXTURES: [(&str, &[u8]); 5] = [
     (
         "package.json",
-        include_bytes!("../../../../plugins/manifest/fixtures/node.json"),
+        include_bytes!("../../../plugins/manifest/fixtures/node.json"),
     ),
     (
         "Cargo.toml",
-        include_bytes!("../../../../plugins/manifest/fixtures/crate.toml"),
+        include_bytes!("../../../plugins/manifest/fixtures/crate.toml"),
     ),
     (
         "Cargo.toml",
-        include_bytes!("../../../../plugins/manifest/fixtures/workspace.toml"),
+        include_bytes!("../../../plugins/manifest/fixtures/workspace.toml"),
     ),
     (
         "pyproject.toml",
-        include_bytes!("../../../../plugins/manifest/fixtures/project.toml"),
+        include_bytes!("../../../plugins/manifest/fixtures/project.toml"),
     ),
     (
         "pyproject.toml",
-        include_bytes!("../../../../plugins/manifest/fixtures/poetry.toml"),
+        include_bytes!("../../../plugins/manifest/fixtures/poetry.toml"),
     ),
 ];
 
@@ -65,20 +69,17 @@ impl Home {
     }
 
     fn said_alike(&self) {
-        let pair = Pair::start(
-            "blossom-manifest",
-            "@blossom/assemblyscript-manifest",
-            &self.path(),
-            &[],
-        );
-        for access in [Access::default(), granted()] {
-            pair.ask(Question::Indicator, &access);
+        for port in PORTS {
+            let pair = Pair::start("blossom-manifest", port, &self.path(), &[]);
+            for access in [Access::default(), granted()] {
+                pair.ask(Question::Indicator, &access);
+            }
         }
     }
 }
 
 #[test]
-fn both_say_the_same_without_a_manifest_or_a_link() {
+fn every_port_says_the_same_without_a_manifest_or_a_link() {
     Home::new().said_alike();
     Home::new()
         .chosen()
@@ -87,14 +88,14 @@ fn both_say_the_same_without_a_manifest_or_a_link() {
 }
 
 #[test]
-fn both_say_the_same_of_each_recorded_manifest() {
+fn every_port_says_the_same_of_each_recorded_manifest() {
     for (name, content) in FIXTURES {
         Home::new().chosen().with(name, content).said_alike();
     }
 }
 
 #[test]
-fn both_say_the_same_of_the_first_manifest_and_of_missing_names_and_versions() {
+fn every_port_says_the_same_of_the_first_manifest_and_of_missing_names_and_versions() {
     Home::new()
         .chosen()
         .with("package.json", br#"{ "name": "front" }"#)
@@ -117,7 +118,7 @@ fn both_say_the_same_of_the_first_manifest_and_of_missing_names_and_versions() {
 }
 
 #[test]
-fn both_say_the_same_of_hostile_manifests() {
+fn every_port_says_the_same_of_hostile_manifests() {
     let long = format!(
         r#"{{ "name": "{}", "version": "1.0.0" }}"#,
         "n".repeat(5000)
@@ -181,7 +182,24 @@ fn both_say_the_same_of_hostile_manifests() {
 }
 
 #[test]
-fn both_read_a_manifest_that_is_a_link_where_it_leads() {
+fn the_port_in_javascript_reads_a_package_the_way_serde_reads_it() {
+    let manifests: [&[u8]; 6] = [
+        br#"["front", "1.0.0"]"#,
+        br#"["front"]"#,
+        br#"[null, "2.0.0"]"#,
+        br#"{ "name": "a\udc00", "version": "1" }"#,
+        br#"{ "name": "kept", "\ud800": 1 }"#,
+        br#"{ "name": "kept", "notes": "\ud800" }"#,
+    ];
+    for content in manifests {
+        let home = Home::new().chosen().with("package.json", content);
+        let pair = Pair::start("blossom-manifest", PORTS[1], &home.path(), &[]);
+        pair.ask(Question::Indicator, &granted());
+    }
+}
+
+#[test]
+fn every_port_reads_a_manifest_that_is_a_link_where_it_leads() {
     let home = Home::new().chosen();
     let elsewhere = home.folder.path().join("elsewhere");
     fs::create_dir_all(&elsewhere).unwrap();

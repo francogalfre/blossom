@@ -1,5 +1,4 @@
 use std::panic::{self, AssertUnwindSafe};
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
@@ -11,6 +10,7 @@ use blossom_application::plugin::{
 };
 use blossom_application::ports::EventSink;
 
+use super::file::PluginFile;
 use super::module;
 use super::sandbox::Sandbox;
 use super::surroundings::Surroundings;
@@ -38,7 +38,7 @@ struct Linked {
 struct Serving {
     identifier: PluginIdentifier,
     generation: u64,
-    module: PathBuf,
+    file: PluginFile,
     surroundings: Surroundings,
     is_thrown_away: Arc<AtomicBool>,
 }
@@ -47,7 +47,7 @@ impl Worker {
     pub(super) fn start(
         identifier: PluginIdentifier,
         generation: u64,
-        module: PathBuf,
+        file: PluginFile,
         surroundings: Surroundings,
     ) -> Self {
         let (questions, waiting) = mpsc::sync_channel(WAITING_QUESTIONS);
@@ -59,7 +59,7 @@ impl Worker {
         let serving = Serving {
             identifier,
             generation,
-            module,
+            file,
             surroundings,
             is_thrown_away: Arc::clone(&is_thrown_away),
         };
@@ -121,7 +121,7 @@ impl Serving {
                 return;
             }
             let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
-                answer(&mut linked, &self.module, &self.surroundings, &asked)
+                answer(&mut linked, &self.file, &self.surroundings, &asked)
             }));
             let outcome =
                 attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
@@ -141,14 +141,19 @@ impl Serving {
 
 fn answer(
     linked: &mut Option<Linked>,
-    module: &Path,
+    file: &PluginFile,
     surroundings: &Surroundings,
     asked: &Asked,
 ) -> Result<Answer, PluginFailure> {
     let linked = match linked {
         Some(linked) if linked.access == asked.access => linked,
         _ => linked.insert(Linked {
-            sandbox: Sandbox::open(module::read(module)?, &asked.access, surroundings)?,
+            sandbox: Sandbox::open(
+                file.kind,
+                module::read(&file.path)?,
+                &asked.access,
+                surroundings,
+            )?,
             access: asked.access.clone(),
         }),
     };

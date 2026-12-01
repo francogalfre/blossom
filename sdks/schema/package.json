@@ -1,0 +1,15 @@
+{
+  "name": "@blossom/schema",
+  "private": true,
+  "description": "Reads the JSON Schema of the plugin contract into the shapes the SDKs generate their types from.",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/protocol": "workspace:*"
+  }
+}

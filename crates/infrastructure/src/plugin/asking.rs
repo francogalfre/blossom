@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use blossom_application::plugin::{
-    Access, Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure,
+    Access, Answer, Block, Button, CommandIdentifier, Indicator, Panel, PluginFailure, PluginKind,
     PluginReport, PluginTask, Question, Row,
 };
 use blossom_application::ports::PluginHost;
@@ -18,6 +18,7 @@ const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
 const AT_ONCE: Duration = Duration::from_millis(200);
 const PAST_A_CUT_OFF: Duration = Duration::from_millis(2500);
 const FIRST_GENERATION: u64 = 1;
+const COUNTING: &str = "export function describe() { return JSON.stringify({ contractVersion: 1, displayName: \"Counter\", contributions: { indicator: true } }); }\nlet count = 0;\nexport function indicator() { count += 1; return JSON.stringify({ label: \"Count\", value: String(count) }); }\n";
 
 #[test]
 fn the_sample_plugin_answers_its_three_contributions_and_remembers_between_calls() {
@@ -101,6 +102,57 @@ fn a_plugin_that_never_answers_is_cut_off_and_holds_nobody_back() {
         asked(&host, &reports, "hanging", Question::Panel),
         Ok(Answer::Panel(_))
     ));
+}
+
+#[test]
+fn a_script_added_from_a_file_takes_the_place_of_a_module_and_answers_like_one() {
+    let (host, reports, folder) = hosting("script", &[("counter", fixture::tally())]);
+    let picked = TemporaryFolder::new("script-picked");
+    let source = picked.path().join("Counter.js");
+    fs::write(&source, COUNTING).unwrap();
+
+    host.perform(PluginTask::Install(source));
+
+    let PluginReport::Installed {
+        identifier,
+        description,
+    } = reports.next()
+    else {
+        panic!("the script was not added");
+    };
+    assert_eq!(identifier, named("counter"));
+    assert_eq!(description.display_name, "Counter");
+    assert_eq!(
+        fs::read_to_string(folder.path().join("counter.js")).unwrap(),
+        COUNTING
+    );
+    assert!(!folder.path().join("counter.wasm").exists());
+    for count in ["1", "2"] {
+        assert_eq!(
+            asked(&host, &reports, "counter", Question::Indicator),
+            Ok(Answer::Indicator(Some(Indicator {
+                label: "Count".to_owned(),
+                value: count.to_owned(),
+            })))
+        );
+    }
+}
+
+#[test]
+fn a_script_that_never_answers_is_cut_off_and_holds_nobody_back() {
+    let (host, reports, folder) = hosting("script-hanging", &[("tally", fixture::tally())]);
+    let endless = COUNTING.replace("count += 1;", "for (;;) {}");
+    fs::write(folder.path().join("endless.js"), &endless).unwrap();
+
+    ask(&host, "endless", Question::Indicator);
+    ask(&host, "tally", Question::Indicator);
+
+    let (first, _, outcome) = reports.answer();
+    assert_eq!(first, named("tally"));
+    assert_eq!(outcome, Ok(Answer::Indicator(None)));
+    let (second, _, outcome) = reports.answer();
+    assert_eq!(second, named("endless"));
+    assert_eq!(outcome, Err(PluginFailure::Exhausted));
 }
 
 #[test]
@@ -274,8 +326,13 @@ fn a_command_gets_its_identifier_and_may_answer_with_nothing_or_a_panel() {
 #[test]
 fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
     let trapping = fixture::exporting(&[("indicator", Export::Trapping)]);
-    let mut sandbox =
-        Sandbox::open(trapping, &Access::default(), &Surroundings::default()).unwrap();
+    let mut sandbox = Sandbox::open(
+        PluginKind::Module,
+        trapping,
+        &Access::default(),
+        &Surroundings::default(),
+    )
+    .unwrap();
 
     for question in [Question::Indicator, Question::Panel] {
         let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
@@ -342,7 +399,13 @@ fn asked(
 
 fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, PluginFailure> {
     let module = fixture::exporting(&[(export, Export::Answering(answer))]);
-    Sandbox::open(module, &Access::default(), &Surroundings::default())?.ask(question)
+    Sandbox::open(
+        PluginKind::Module,
+        module,
+        &Access::default(),
+        &Surroundings::default(),
+    )?
+    .ask(question)
 }
 
 fn command(identifier: &str) -> Question {
