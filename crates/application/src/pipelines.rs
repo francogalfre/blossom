@@ -227,6 +227,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
         title: None,
+        branch: None,
         reason: None,
         since: EpochMilliseconds(0),
         activity: None,

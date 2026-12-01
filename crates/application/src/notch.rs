@@ -876,6 +876,7 @@ mod tests {
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
             title: None,
+            branch: None,
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,

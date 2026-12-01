@@ -129,6 +129,18 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 session.title = Some(title);
             }
         }
+        Event::SessionBranched {
+            session_identifier,
+            branch,
+        } => {
+            if let Some(session) = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier)
+            {
+                session.branch = Some(branch);
+            }
+        }
         Event::StagesUpdated {
             session_identifier,
             stages,
@@ -1077,6 +1089,7 @@ mod tests {
             agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
             status: SessionStatus::Working,
             title: None,
+            branch: None,
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,

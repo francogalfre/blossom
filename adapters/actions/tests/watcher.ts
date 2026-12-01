@@ -280,6 +280,24 @@ test("a review shows the characters that act or hide in the title as escapes", a
   expect(host.raised[0]?.request.toolCall.title).toBe(
     "Run Potentially publish release of build-and-deploy on main\\u202e\\u000aAllow in vercel/next.js",
   );
+  expect(host.names).toEqual([
+    `vercel/next.js/runs/${waitingRun} build-and-deploy main\\u202e\\u000aAllow`,
+  ]);
+});
+
+test("a run is named after its workflow, with its branch", async () => {
+  const { host, command, watcher } = watching("oven-sh/bun");
+  command.views.set(String(followedRun), await fixture("view/running"));
+  command.list = await inProgress();
+
+  await watcher.poll();
+  command.list = await fixture("list/rust");
+  command.views.set(String(followedRun), await fixture("view/finished"));
+  await watcher.poll();
+
+  expect(host.names).toEqual([
+    `${followedSession} Rust lints robobun/db4391ec/aot-check-type-only-files`,
+  ]);
 });
 
 test("a review that is cancelled or answered after the run moved on opens nothing", async () => {

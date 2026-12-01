@@ -19,7 +19,7 @@ The mock announces two agents, the first under the `jenkins` logo of the catalog
 BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
-The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
+The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its runs are named `CI`, on `main` and then on `feature/stages`. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
 
 ```sh
 BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom

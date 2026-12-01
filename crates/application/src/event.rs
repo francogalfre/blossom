@@ -26,6 +26,10 @@ pub enum Event {
         session_identifier: SessionIdentifier,
         title: String,
     },
+    SessionBranched {
+        session_identifier: SessionIdentifier,
+        branch: String,
+    },
     StagesUpdated {
         session_identifier: SessionIdentifier,
         stages: Vec<Stage>,

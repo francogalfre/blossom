@@ -166,6 +166,11 @@ export class RepositoryWatcher {
     };
     this.#followed.set(summary.databaseId, run);
     this.#host.startSession({ sessionId, agentId: serviceIdentifier, url: summary.url });
+    this.#host.nameSession(
+      sessionId,
+      withEveryCharacterVisible(summary.workflowName),
+      withEveryCharacterVisible(summary.headBranch),
+    );
     return run;
   }
 

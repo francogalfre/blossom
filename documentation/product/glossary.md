@@ -54,6 +54,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Stage** | One step of a pipeline, in order, with its own status: pending, working, completed, failed or skipped. |
 | **Current stage** | The stage a run is at: the first that works, or else the first that has not started. |
 | **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent, and is announced like one. |
+| **Branch** | The branch of a repository a session works on, or a run runs for. An adapter may send it next to the title; peek shows it after the title. |
 | **Web address** | The page of a session in its own service, such as the page of a pipeline. Blossom opens it in the browser and never loads it. Only an `https:` address is kept. |
 
 ## Application
