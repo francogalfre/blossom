@@ -60,9 +60,7 @@ struct PointerEngagement {
       regionThePointerStaysIn = previousRegion
     }
     updateStaying(at: location)
-    let isWhereItMayKeepTheKeys = isPointerInside || (isPointerStaying && !isUnasked)
-    isEngaged =
-      isEngaged && isWhereItMayKeepTheKeys && !hasStoppedTakingKeys && !hasBecomeUnasked
+    isEngaged = isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasBecomeUnasked
     hasPointerMovedInside = isPointerInside && (isEngaged || keepsTheMouse)
     updateArming(at: instant, after: armingDwell)
   }
@@ -72,7 +70,7 @@ struct PointerEngagement {
     isPointerInside = Self.isInside(region, location)
     updateStaying(at: location)
     hasPointerMovedInside = isPointerInside
-    isEngaged = isPointerInside ? isEngaged || !wasInside : isEngaged && isPointerStaying
+    isEngaged = isPointerInside && (isEngaged || !wasInside)
     updateArming(at: instant, after: armingDwell)
   }
 
@@ -88,7 +86,7 @@ struct PointerEngagement {
     isPointerInside = Self.isInside(region, location)
     updateStaying(at: location)
     hasPointerMovedInside = hasPointerMovedInside && isPointerInside
-    isEngaged = isEngaged && isPointerStaying
+    isEngaged = isEngaged && isPointerInside
     updateArming(at: instant, after: armingDwell)
   }
 
