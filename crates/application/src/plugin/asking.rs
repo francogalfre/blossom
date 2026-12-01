@@ -92,18 +92,38 @@ fn a_command_runs_only_when_the_user_picks_one_the_plugin_declares() {
 }
 
 #[test]
-fn a_command_that_answers_with_a_panel_opens_it_and_makes_the_indicator_stale() {
+fn picking_a_command_makes_the_indicator_stale_and_its_answer_does_not() {
     let (opened, _) = step(with_plugins(), rest_pointer());
     assert!(plugin(&opened, "tally").is_indicator_fresh);
 
+    let (picked, _) = step(opened, run("tally", "add"));
+    assert!(!plugin(&picked, "tally").is_indicator_fresh);
+
+    let (closed, _) = step(picked, Event::IntentReceived(Intent::MovePointerAway));
+    let (asked_again, asked) = step(closed, rest_pointer());
+    assert_eq!(asked, [ask("tally", Question::Indicator)]);
+
+    let nothing = Ok(Answer::Command(None));
+    let (answered_late, _) = step(
+        asked_again,
+        answered("tally", Question::Command(command("add")), nothing),
+    );
+    assert!(plugin(&answered_late, "tally").is_indicator_fresh);
+
+    let (undeclared, _) = step(answered_late, run("tally", "delete-everything"));
+    assert!(plugin(&undeclared, "tally").is_indicator_fresh);
+}
+
+#[test]
+fn a_command_that_answers_with_a_panel_opens_it() {
     let answer = Ok(Answer::Command(Some(panel("add"))));
+
     let (state, asked) = step(
-        opened,
+        with_plugins(),
         answered("tally", Question::Command(command("reset")), answer),
     );
 
     assert_eq!(asked, []);
-    assert!(!plugin(&state, "tally").is_indicator_fresh);
     assert_eq!(
         state.plugins.panel,
         Some(OpenPanel {

@@ -123,7 +123,13 @@ impl PluginRegistry {
                     .retain(|plugin| plugin.identifier != identifier);
                 self.settings.remove(&identifier);
             }
-            PluginIntent::RunCommand { .. } => {}
+            PluginIntent::RunCommand { plugin, command } => {
+                if self.offers(&plugin, &command)
+                    && let Some(plugin) = self.plugin_mut(&plugin)
+                {
+                    plugin.is_indicator_fresh = false;
+                }
+            }
             PluginIntent::OpenPanel(identifier) => {
                 if self.has_a_panel(&identifier) {
                     self.panel = Some(OpenPanel {
@@ -237,9 +243,6 @@ impl PluginRegistry {
                 }
             }
             Answer::Command(panel) => {
-                if let Some(plugin) = self.plugin_mut(identifier) {
-                    plugin.is_indicator_fresh = false;
-                }
                 if let Some(panel) = panel {
                     self.show(identifier, PanelContent::Shown(panel));
                 }
