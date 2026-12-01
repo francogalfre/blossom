@@ -171,9 +171,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                     state.panel = Some(PanelForm::Request);
                     state.has_panel_opened_by_itself = true;
                 } else if can_be_shown && state.panel != Some(PanelForm::Request) {
-                    state
-                        .waiting_request
-                        .get_or_insert_with(|| request.identifier.clone());
+                    state.waiting_requests.push(request.identifier.clone());
                 }
                 state.requests.push(request);
             }
@@ -243,7 +241,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 || state.panel == Some(PanelForm::Peek);
             if (is_on_the_ear || is_answering) && !Ear::from(&state).tiles.is_empty() {
                 if is_answering {
-                    state.waiting_request = state.shown_request.clone();
+                    state.waiting_requests = state.shown_request.iter().cloned().collect();
                 }
                 state.panel = Some(PanelForm::Menu);
                 state.has_panel_opened_by_itself = false;
@@ -317,7 +315,8 @@ fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {
 }
 
 fn close_to_the_waiting_request(state: &mut NotchState) {
-    state.panel = state.waiting_request.take().map(|request_identifier| {
+    let waiting = std::mem::take(&mut state.waiting_requests);
+    state.panel = waiting.into_iter().next().map(|request_identifier| {
         state.shown_request = Some(request_identifier);
         PanelForm::Request
     });
@@ -401,7 +400,7 @@ fn settle(mut state: NotchState) -> NotchState {
     });
     state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
     let is_under_another_panel = state.panel.is_some() && state.panel != Some(PanelForm::Request);
-    state.waiting_request = state.waiting_request.take().filter(|waiting| {
+    state.waiting_requests.retain(|waiting| {
         is_under_another_panel && pending.iter().any(|request| &request.identifier == waiting)
     });
     let is_selection_listed = state.panel == Some(PanelForm::Peek)

@@ -1069,7 +1069,7 @@ fn the_menu_opens_over_a_request_and_gives_it_back_and_does_not_open_over_a_deta
     let closed = after(over_the_request, [intent(Intent::CloseMenu)]);
     assert_eq!(Mode::from(&closed), Mode::from(&answering));
     assert!(closed.has_panel_opened_by_itself);
-    assert_eq!(closed.waiting_request, None);
+    assert!(closed.waiting_requests.is_empty());
 
     let detailed = apply([
         started("first", "aurora"),
@@ -1080,6 +1080,59 @@ fn the_menu_opens_over_a_request_and_gives_it_back_and_does_not_open_over_a_deta
         after(detailed.clone(), [intent(Intent::OpenMenu)]),
         detailed
     );
+}
+
+#[test]
+fn the_next_request_that_waited_opens_when_the_first_one_left() {
+    let waiting = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        intent(Intent::RestPointer),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        Event::RequestWithdrawn(RequestIdentifier("tests".to_owned())),
+        intent(Intent::MovePointerAway),
+    ]);
+    let Mode::Panel(Panel::Request(shown)) = Mode::from(&waiting) else {
+        panic!("the request that still waits is not shown");
+    };
+    assert_eq!(
+        shown.request.identifier,
+        RequestIdentifier("deploy".to_owned())
+    );
+    assert!(shown.has_opened_by_itself);
+
+    let over_a_request = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+        intent(Intent::ShowSessions),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+    ]);
+    let Mode::Panel(Panel::Request(asked)) = Mode::from(&over_a_request) else {
+        panic!("the request of the row is not shown");
+    };
+    assert!(!asked.has_opened_by_itself);
+
+    let back_from_the_menu = after(
+        over_a_request,
+        [
+            intent(Intent::OpenMenu),
+            Event::RequestRaised(request("deploy", "second")),
+            Event::RequestWithdrawn(RequestIdentifier("tests".to_owned())),
+            intent(Intent::CloseMenu),
+        ],
+    );
+    let Mode::Panel(Panel::Request(returned)) = Mode::from(&back_from_the_menu) else {
+        panic!("the request that arrived under the menu is not shown");
+    };
+    assert_eq!(
+        returned.request.identifier,
+        RequestIdentifier("deploy".to_owned())
+    );
+    assert!(returned.has_opened_by_itself);
 }
 
 #[test]
@@ -1094,8 +1147,8 @@ fn a_request_that_waited_under_the_menu_opens_and_one_that_left_does_not() {
         Event::RequestRaised(request("deploy", "second")),
     ]);
     assert_eq!(
-        put_off.waiting_request,
-        Some(RequestIdentifier("deploy".to_owned()))
+        put_off.waiting_requests,
+        [RequestIdentifier("deploy".to_owned())]
     );
 
     let arrived = after(put_off.clone(), [intent(Intent::CloseMenu)]);
