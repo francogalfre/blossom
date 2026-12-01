@@ -3,6 +3,7 @@ mod row;
 
 use blossom_application::mode;
 use group::PeekGroup;
+pub use row::SessionRow;
 
 #[derive(uniffi::Record)]
 pub struct Peek {

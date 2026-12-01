@@ -5,6 +5,7 @@ public struct ShellView: View {
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shapeFrame = CGRect.zero
+  @State private var panelFrame = CGRect.null
 
   public init(
     model: NotchModel,
@@ -35,6 +36,11 @@ public struct ShellView: View {
         PeekView(model: model, peek: peek)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let detail = model.shownDetail {
+        DetailView(model: model, detail: detail)
+          .id(detail.row.identifier)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
       if let toast {
         ToastMessageView(model: model, toast: toast)
           .id(toast.identifier)
@@ -49,6 +55,7 @@ public struct ShellView: View {
       geometry.frame(in: .global)
     } action: { frame in
       shapeFrame = frame
+      panelFrame = model.form == .panel ? panelFrame.union(frame) : .null
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear ? notchCenter : dimensions.width / 2
@@ -60,6 +67,7 @@ public struct ShellView: View {
       value: model.shownRequest?.nextAgent
     )
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
     .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast
@@ -79,10 +87,10 @@ public struct ShellView: View {
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
     let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
-      frame: model.form == .ear ? earFrame : shapeFrame,
+      frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
       canTakeKeys: model.form == .panel,
       hasOpenedWithoutAClick: request?.hasOpenedByItself ?? (model.shownPeek != nil),
-      subject: request?.request.identifier
+      subject: request?.request.identifier ?? model.shownDetail?.row.identifier
     )
   }
 }

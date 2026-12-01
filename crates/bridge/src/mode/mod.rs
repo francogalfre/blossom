@@ -1,3 +1,4 @@
+mod detail;
 mod panel;
 mod peek;
 mod request;

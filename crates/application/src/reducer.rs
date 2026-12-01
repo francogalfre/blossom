@@ -1,9 +1,9 @@
 use blossom_domain::request::Request;
-use blossom_domain::session::SessionIdentifier;
+use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{Mode, Panel};
+use crate::mode::{Mode, Panel, SessionDetail};
 use crate::signal::Signal;
 use crate::state::{
     Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
@@ -70,6 +70,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state
                 .sessions
                 .retain(|known| known.identifier != session.identifier);
+            state
+                .dismissed_sessions
+                .retain(|dismissed| dismissed.identifier != session.identifier);
             state.sessions.push(session);
         }
         Event::SessionUpdated {
@@ -78,6 +81,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             reason,
             at,
         } => {
+            if status == SessionStatus::Working {
+                bring_back(&mut state, &session_identifier);
+            }
             let session = state
                 .sessions
                 .iter_mut()
@@ -109,6 +115,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::SessionClosed(session_identifier) => {
             state
+                .dismissed_sessions
+                .retain(|session| session.identifier != session_identifier);
+            state
                 .sessions
                 .retain(|session| session.identifier != session_identifier);
             state
@@ -133,9 +142,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .retain(|request| request.identifier != request_identifier);
         }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
-            state
-                .sessions
-                .retain(|session| !session.status.is_finished());
+            let (finished, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
+                .into_iter()
+                .partition(|session| session.status.is_finished());
+            state.sessions = kept;
+            state.dismissed_sessions.extend(finished);
             let sessions = &state.sessions;
             state.requests.retain(|request| {
                 sessions
@@ -187,6 +198,28 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
             open_session(&mut state, session_identifier);
         }
+        Event::IntentReceived(Intent::ShowSessions) => {
+            if let Some(PanelForm::Detail(session_identifier)) = state.panel.clone() {
+                state.selected_session = Some(session_identifier);
+                state.panel = Some(PanelForm::Peek);
+            }
+        }
+        Event::IntentReceived(Intent::DismissSession(session_identifier)) => {
+            let is_open = state.panel == Some(PanelForm::Detail(session_identifier.clone()));
+            let can_be_dismissed = SessionDetail::project(&state, &session_identifier)
+                .is_some_and(|detail| detail.can_be_dismissed);
+            let position = state
+                .sessions
+                .iter()
+                .position(|session| session.identifier == session_identifier);
+            if is_open
+                && can_be_dismissed
+                && let Some(position) = position
+            {
+                let dismissed = state.sessions.remove(position);
+                state.dismissed_sessions.push(dismissed);
+            }
+        }
         Event::IntentReceived(Intent::OpenSelectedSession) => {
             if let Some(session_identifier) = state.selected_session.clone() {
                 open_session(&mut state, session_identifier);
@@ -208,6 +241,17 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
     }
     state
+}
+
+fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {
+    let position = state
+        .dismissed_sessions
+        .iter()
+        .position(|session| &session.identifier == session_identifier);
+    if let Some(position) = position {
+        let session = state.dismissed_sessions.remove(position);
+        state.sessions.push(session);
+    }
 }
 
 fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {

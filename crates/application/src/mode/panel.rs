@@ -1,13 +1,11 @@
-use blossom_domain::session::SessionIdentifier;
-
-use super::{Peek, ShownRequest};
+use super::{Peek, SessionDetail, ShownRequest};
 use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Panel {
     Peek(Peek),
     Request(Box<ShownRequest>),
-    Detail(SessionIdentifier),
+    Detail(Box<SessionDetail>),
 }
 
 impl Panel {
@@ -17,7 +15,10 @@ impl Panel {
             PanelForm::Request => {
                 ShownRequest::project(state).map(|request| Self::Request(Box::new(request)))
             }
-            PanelForm::Detail(session_identifier) => Some(Self::Detail(session_identifier.clone())),
+            PanelForm::Detail(session_identifier) => {
+                SessionDetail::project(state, session_identifier)
+                    .map(|detail| Self::Detail(Box::new(detail)))
+            }
         }
     }
 }

@@ -15,7 +15,7 @@ struct SessionRowView: View {
         StatusIconView(badge: row.badge)
           .accessibilityHidden(row.badge != nil)
         VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-          title
+          row.displayTitle
             .font(ThemeTypography.body)
             .foregroundStyle(ThemeColors.text)
           if let reason = row.reason {
@@ -48,14 +48,10 @@ struct SessionRowView: View {
     isUnderThePointer || row.isSelected || row.badge == .needsYou
   }
 
-  private var title: Text {
-    row.title.map { Text(verbatim: $0) } ?? Text("Untitled session")
-  }
-
   @ViewBuilder private var trailing: some View {
     switch row.badge {
     case nil:
-      Text(startedWorking, style: .timer)
+      Text(row.statusBeginning, style: .timer)
         .font(ThemeTypography.caption)
         .foregroundStyle(ThemeColors.textSecondary)
     case .needsYou:
@@ -70,11 +66,4 @@ struct SessionRowView: View {
       ChipView(label: "Done", color: ThemeColors.done, border: ThemeColors.doneChipBorder)
     }
   }
-
-  private var startedWorking: Date {
-    Date(
-      timeIntervalSince1970: TimeInterval(row.sinceEpochMilliseconds) / Self.millisecondsInASecond)
-  }
-
-  private static let millisecondsInASecond: TimeInterval = 1000
 }

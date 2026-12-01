@@ -1,3 +1,4 @@
+mod detail;
 mod live;
 mod panel;
 mod peek;
@@ -6,6 +7,7 @@ mod request;
 mod tests;
 mod toast;
 
+pub use detail::SessionDetail;
 pub use live::LiveSession;
 pub use panel::Panel;
 pub use peek::{Peek, PeekGroup, SessionRow};

@@ -50,11 +50,16 @@ public final class NotchModel {
     return peek
   }
 
+  var shownDetail: SessionDetail? {
+    guard case .panel(.detail(let detail)) = mode else { return nil }
+    return detail
+  }
+
   var form: ShellForm {
     switch mode {
-    case .hidden, .idle, .live, .panel(.detail): .ear
+    case .hidden, .idle, .live: .ear
     case .toast: .toast
-    case .panel(.request), .panel(.peek): .panel
+    case .panel: .panel
     }
   }
 
@@ -86,6 +91,15 @@ public final class NotchModel {
 
   func openSelectedSession() {
     send(.openSelectedSession)
+  }
+
+  func showSessions() {
+    send(.showSessions)
+  }
+
+  func dismiss(_ detail: SessionDetail) {
+    guard canAnswer() else { return }
+    send(.dismissSession(sessionIdentifier: detail.row.identifier))
   }
 
   func selectNextSession() {

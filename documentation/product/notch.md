@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. | request and peek built, see Requests and Peek; detail decided by the core, not drawn |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
 | `command` | A command bar. | specified, not built |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -25,6 +25,7 @@ Every mode is specified below. Build what is written; where something is missing
 | any | request | A request arrives. At once and by itself: no toast comes first. Under peek or detail it waits until that one closes. |
 | idle or live | peek | The pointer rests on the ear. |
 | peek | detail | The user opens a session row. |
+| detail | peek | The user goes back, or the session of the detail leaves. |
 | any | command | The global shortcut. |
 | any | hidden | The user turned on "Hide until something needs you", or a full screen app is in front and "Hide in full screen apps" is on. |
 
@@ -71,7 +72,7 @@ Built. The app holds a toast for the four seconds and reports it; the core takes
 - **Needs you.** The agent stopped to ask: a permission, a question, or anything it cannot continue without.
 - **Failed.** The agent stopped on an error.
 
-A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. A dismissed session comes back if it starts working again.
+A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built so far: from the detail panel, one session at a time. Until its adapter reports it working again, the status and the requests of a dismissed session are ignored. A dismissed session comes back if it starts working again.
 
 A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.
 
@@ -125,6 +126,16 @@ Built. Its look is in [../design/panels.md](../design/panels.md), and when it op
 ## Detail
 
 Opens from a session in peek. It shows that session: its status, its steps and its latest output. Steps and output need data the protocol does not carry yet.
+
+Built as far as the data goes. Its look is in [../design/panels.md](../design/panels.md).
+
+- **Header.** The tile of the agent, the title of the session, the agent and the state of the session, and for a working session how long it has been working. *Built choice:* a session that needs you, failed or is done shows no time, as in peek.
+- **Reason.** *Built choice:* below the header, in secondary, what peek shows on the second line of the row: what a pending request of the session asks, or else the reason its adapter gave for a session that waits or failed. Up to six lines.
+- **Back.** `←`, or a click on "All sessions" in the first strip, returns to peek. *Built choice:* the row of that session is the selected one there, so the arrows continue from it.
+- **Dismiss.** `⌫`, or a click on dismiss in the footer, removes the session and returns to peek, or closes the panel when it was the last one. *Built choice:* it is offered only for a session that is done or failed and has no pending request, so dismissing never cancels a request; one that works, waits or asks cannot be dismissed. *Built choice:* it pauses like an answer: for 500 ms after detail opens neither the key nor the click dismisses, so a double click on a row or a doubled key does not. The session comes back when it starts working again, as Sessions says: the core remembers a dismissed session until its adapter closes it.
+- **Keys.** Detail opens with a click on a row or with `↩`, both explicit, so `←` answers at once and `⌫` after the pause. *Built choice:* detail is shorter than most lists, so the row that was clicked is often below it. While a panel stays open the area the pointer may be in never shrinks: it is the largest the panel has been since it opened. So the pointer that clicked a row is still inside, the keys keep answering, and the panel does not close; the same holds on the way back to a peek that lost a row.
+- **A request that arrives.** *Built choice:* it waits while detail is open, as under peek. If it belongs to the session of the detail, the header says "Needs you", the reason is what it asks, and dismiss is not offered.
+- **Not built.** Context, steps and output. Each needs a message the protocol does not have: the folder and the branch of a session; the steps of a turn, each with what happened, its state and its time; and the latest lines the agent printed.
 
 ## Command
 

@@ -7,7 +7,9 @@ use blossom_domain::request::{
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
-use super::{LiveSession, Mode, Panel, PeekGroup, SessionRow, ShownRequest, ShownToast};
+use super::{
+    LiveSession, Mode, Panel, PeekGroup, SessionDetail, SessionRow, ShownRequest, ShownToast,
+};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::preferences::PreferenceChange;
@@ -542,7 +544,7 @@ fn return_opens_the_selected_row_and_nothing_without_a_selection() {
     );
     assert_eq!(
         Mode::from(&opened),
-        Mode::Panel(Panel::Detail(SessionIdentifier("first".to_owned())))
+        detail_of(SessionIdentifier("first".to_owned()))
     );
 }
 
@@ -670,16 +672,134 @@ fn opening_a_session_row_shows_its_detail() {
     assert_eq!(unknown, peeking);
 
     let detailed = after(peeking, [intent(Intent::OpenSession(second.clone()))]);
-    assert_eq!(
-        Mode::from(&detailed),
-        Mode::Panel(Panel::Detail(second.clone()))
-    );
+    assert_eq!(Mode::from(&detailed), detail_of(second.clone()));
 
     let gone = after(detailed.clone(), [Event::SessionClosed(second)]);
     assert!(matches!(Mode::from(&gone), Mode::Panel(Panel::Peek(_))));
 
     let left = after(detailed, [intent(Intent::MovePointerAway)]);
     assert_eq!(Mode::from(&left), Mode::Idle);
+}
+
+#[test]
+fn back_returns_to_peek_and_dismiss_removes_only_a_finished_session() {
+    let first = SessionIdentifier("first".to_owned());
+    let detailed = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(first.clone())),
+    ]);
+
+    let back = after(detailed.clone(), [intent(Intent::ShowSessions)]);
+    assert!(matches!(Mode::from(&back), Mode::Panel(Panel::Peek(_))));
+    assert_eq!(back.selected_session, Some(first.clone()));
+
+    let still_working = after(
+        detailed.clone(),
+        [intent(Intent::DismissSession(first.clone()))],
+    );
+    assert_eq!(still_working, detailed);
+
+    let finished = after(detailed, [updated("first", SessionStatus::Failed)]);
+    let Mode::Panel(Panel::Detail(detail)) = Mode::from(&finished) else {
+        panic!("detail is not open");
+    };
+    assert!(detail.can_be_dismissed);
+    assert_eq!(detail.row.priority, Priority::Failed);
+
+    let dismissed = after(finished, [intent(Intent::DismissSession(first))]);
+    assert!(matches!(
+        Mode::from(&dismissed),
+        Mode::Panel(Panel::Peek(_))
+    ));
+    assert_eq!(dismissed.sessions.len(), 1);
+    assert!(dismissed.toasts.is_empty());
+}
+
+#[test]
+fn a_session_is_dismissed_only_from_its_own_detail_and_never_while_it_asks() {
+    let first = SessionIdentifier("first".to_owned());
+    let finished = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+        intent(Intent::RestPointer),
+    ]);
+
+    let from_peek = after(
+        finished.clone(),
+        [intent(Intent::DismissSession(first.clone()))],
+    );
+    assert_eq!(from_peek, finished);
+
+    let asking = after(
+        finished,
+        [
+            intent(Intent::OpenSession(first.clone())),
+            Event::RequestRaised(request("tests", "first")),
+        ],
+    );
+    let Mode::Panel(Panel::Detail(detail)) = Mode::from(&asking) else {
+        panic!("detail is not open");
+    };
+    assert!(!detail.can_be_dismissed);
+
+    let unchanged = after(asking.clone(), [intent(Intent::DismissSession(first))]);
+    assert_eq!(unchanged, asking);
+}
+
+#[test]
+fn a_dismissed_session_comes_back_when_it_works_again() {
+    let first = SessionIdentifier("first".to_owned());
+    let dismissed = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(first.clone())),
+        intent(Intent::DismissSession(first.clone())),
+    ]);
+    assert_eq!(dismissed.sessions.len(), 1);
+
+    let completed_again = after(
+        dismissed.clone(),
+        [updated("first", SessionStatus::Completed)],
+    );
+    assert_eq!(completed_again.sessions.len(), 1);
+
+    let working = after(
+        dismissed.clone(),
+        [updated("first", SessionStatus::Working)],
+    );
+    assert_eq!(working.sessions.len(), 2);
+    assert!(working.dismissed_sessions.is_empty());
+    assert_eq!(
+        working.session(&first).map(|session| session.status),
+        Some(SessionStatus::Working)
+    );
+
+    let closed = after(dismissed, [Event::SessionClosed(first.clone())]);
+    assert!(closed.dismissed_sessions.is_empty());
+
+    let all_dismissed = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Failed),
+        intent(Intent::DismissFinishedSessions),
+        updated("first", SessionStatus::Working),
+    ]);
+    assert_eq!(all_dismissed.sessions.len(), 1);
+}
+
+#[test]
+fn back_does_nothing_outside_detail() {
+    let peeking = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
+
+    let unchanged = after(peeking.clone(), [intent(Intent::ShowSessions)]);
+
+    assert_eq!(unchanged, peeking);
 }
 
 #[test]
@@ -914,6 +1034,18 @@ fn shown_by(
         count,
         next,
         has_opened_by_itself,
+    })))
+}
+
+fn detail_of(session_identifier: SessionIdentifier) -> Mode {
+    Mode::Panel(Panel::Detail(Box::new(SessionDetail {
+        agent: agent(if session_identifier.0 == "second" {
+            "borealis"
+        } else {
+            "aurora"
+        }),
+        row: row(&session_identifier.0, None, Priority::Routine),
+        can_be_dismissed: false,
     })))
 }
 
