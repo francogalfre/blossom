@@ -130,17 +130,17 @@ Describing a module has three steps, and each has its limits. They hold for ever
 | be 32 MiB at most, and a regular file | `too large`, or `unreadable` |
 | be in the binary form, valid for the second version of WebAssembly: no garbage collection, threads, exceptions, tail calls, 64 bit or several memories | `unreadable` |
 | have no start function and no export named `_start`, `_initialize`, `__wasm_call_ctors` or `hs_init`, so nothing of it runs before a call | `unsupported` |
-| import only functions | `unsupported` |
+| import only functions, and use no instruction that works on a table: `table.get`, `table.set`, `table.grow`, `table.size`, `table.fill`, `table.copy`, `table.init`, `elem.drop` | `unsupported` |
 | start with 256 pages of memory at most | `unsupported` |
 | declare a maximum of 65 536 entries at most for each of its tables, four at most | `unsupported` |
 | return one value at most from a function and from a block, so no block takes or returns several values | `unsupported` |
 | have 1 024 types, globals, exports, data segments and element segments at most, 65 536 entries at most in its element segments, and no function type past 32 parameters | `too large` |
 | have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB, 512 locals or 256 blocks nested | `too large` |
-| cost 64 MiB at most to compile, counting for each function its size times its locals, its parameters and the most values it leaves on its stack, plus one, plus the cube of how deep its blocks nest, plus the square of its branches: blocks, `else`, `br_if`, the targets of `br_table` and `call_indirect` | `too large` |
+| cost 64 MiB at most to compile, counting for each function its size times its locals, its parameters and the most values it leaves on its stack, plus one, plus the cube of how deep its blocks nest, plus the square of its branches: blocks, `else`, `br_if`, the targets of `br_table`, `call_indirect`, and the instructions that grow, fill, copy or set up memory | `too large` |
 
 The last line is what bounds compiling: a compiler takes time with the size of a function times the values it tracks, locals and parameters and those waiting on its stack, with how deep its loops nest, and faster than linearly with how many branches it has. The host validates each function as it reads it and measures its stack on the way. The sample plugin, unoptimized, costs about 7 MiB; the costliest modules that pass, one with many locals, one deep, one with a high stack and one with many indirect calls, compile in seconds in an unoptimized build of the core and a fraction of that in a release build.
 
-**Compiling.** In process, with no cache. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
+**Compiling.** In process, with no cache, one function at a time, so the memory it takes does not grow with the cores of the machine. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
 
 **Calling `describe`.** In the sandbox, like every call:
 
