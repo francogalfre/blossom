@@ -16,9 +16,11 @@ impl Item {
     pub(crate) fn of(identifier: u64) -> Option<Self> {
         let address = format!("https://{HOST}/v0/item/{identifier}.json");
         match network::get(&address, accepted()) {
-            Ok(response) if response.status == FOUND => {
-                Some(serde_json::from_str(&response.body).map_or(Self::Unreadable, Self::Story))
-            }
+            Ok(response) if response.status == FOUND => Some(
+                serde_json::from_str(&response.body).map_or(Self::Unreadable, |story: Story| {
+                    Self::Story(story.made_plain())
+                }),
+            ),
             Ok(_) | Err(Refusal::TooLarge) => Some(Self::Unreadable),
             Err(_) => None,
         }
