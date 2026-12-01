@@ -67,6 +67,10 @@ Codex has a tool `request_user_input` that asks one to three short questions (*d
 
 A hook of Gemini CLI can only refuse a tool call, before the policy runs, and nothing it returns answers a dialog (see [gemini.md](gemini.md), "A hook can only refuse, and too early"). Whether Gemini CLI has a tool that asks a question was not looked at. Nothing is built for it.
 
+### OpenCode: one question of one choice
+
+The question tool of OpenCode 2 asks through a form, one field per question, which a client answers over the HTTP routes of its background service (see [opencode.md](opencode.md), "Questions"). A form of one question of one choice becomes `elicitation/create`, and the answer is replied to the service. Any other form makes the session need you.
+
 ### What can be answered from Blossom
 
 | Agent | Blossom knows it asks | Blossom answers it |
@@ -76,6 +80,8 @@ A hook of Gemini CLI can only refuse a tool call, before the policy runs, and no
 | Claude Code, `ExitPlanMode` | Yes: the session needs you | No: you answer in Claude Code |
 | Codex, `request_user_input` | Supposed: the session needs you | No |
 | Gemini CLI | No | No |
+| OpenCode, one question of one choice | Yes | Yes, through its background service |
+| OpenCode, any other form | Yes: the session needs you | No: you answer in OpenCode |
 | Any adapter of its own that sends `elicitation/create` | Yes | Yes |
 
 ## The question, as part of the product

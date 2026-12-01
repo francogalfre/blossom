@@ -47,6 +47,12 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/opencode": {
+      "name": "@blossom/opencode",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "apps/macos": {
       "name": "@blossom/macos",
       "dependencies": {
@@ -227,6 +233,8 @@
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
 
     "@blossom/news": ["@blossom/news@workspace:plugins/news"],
+
+    "@blossom/opencode": ["@blossom/opencode@workspace:adapters/opencode"],
 
     "@blossom/outdated": ["@blossom/outdated@workspace:plugins/outdated"],
 

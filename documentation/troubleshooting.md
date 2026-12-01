@@ -93,6 +93,8 @@ This was measured on macOS 26 only.
 
 **Gemini CLI sessions do not show up.** Check, in order: Blossom runs with the Gemini CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/gemini/socket` and a second one logs `cannot listen for the hooks of gemini cli`; the session has the hooks, from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` or installed in `~/.gemini/settings.json`; Gemini CLI trusts the folder, because it runs no hook in a folder it does not trust; `hooksConfig.enabled` is not `false` and `/hooks` does not list `blossom` as disabled; and Gemini CLI runs with the same `HOME` as Blossom. See [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
 
+**OpenCode sessions do not show up.** Check, in order: Blossom runs with the OpenCode adapter; OpenCode is version 2, which runs a background service, and the service runs: `${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json` exists; Blossom started with the same `XDG_STATE_HOME` as OpenCode, which a Blossom opened from Finder does not get; and the service listens on the loopback, since the adapter connects nowhere else. The adapter writes what went wrong, once, on its standard error. See [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
+
 **Gemini CLI asks and Blossom shows no request.** That is expected. No hook of Gemini CLI can answer a confirmation, so the session shows amber and you answer in Gemini CLI.
 
 **An adapter connects and no agent appears.** The host kills an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. The Agents pane of settings says why, and offers to start it again.
