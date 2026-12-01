@@ -6,6 +6,7 @@ pub enum StopReason {
     LaunchFailed,
     IncompatibleVersion,
     InvalidManifest,
+    ManifestOverdue,
     Exited,
 }
 
@@ -16,6 +17,7 @@ impl From<adapter::StopReason> for StopReason {
             adapter::StopReason::LaunchFailed => Self::LaunchFailed,
             adapter::StopReason::IncompatibleVersion => Self::IncompatibleVersion,
             adapter::StopReason::InvalidManifest => Self::InvalidManifest,
+            adapter::StopReason::ManifestOverdue => Self::ManifestOverdue,
             adapter::StopReason::Exited => Self::Exited,
         }
     }

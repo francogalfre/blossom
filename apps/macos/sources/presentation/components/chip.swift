@@ -29,12 +29,7 @@ struct ChipView: View {
       .font(ThemeTypography.label)
       .foregroundStyle(color)
       .lineLimit(1)
-      .padding(.vertical, ThemeSpacing.chipVertical)
-      .padding(.horizontal, ThemeSpacing.chipHorizontal)
-      .overlay(
-        RoundedRectangle(cornerRadius: ThemeRadii.chip, style: .continuous)
-          .strokeBorder(border, lineWidth: ThemeSizes.hairline)
-      )
+      .modifier(ChipBorder(border: border))
       .fixedSize(horizontal: isWhole, vertical: true)
   }
 }

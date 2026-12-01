@@ -64,7 +64,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 
 Footer: "Opened from a row in peek", then `←` back and `⌫` dismiss.
 
-Steps, context and output need data the protocol does not carry yet. Build the header first. The steps of a run are built from its stages, without their time.
+The steps of a run are built from its stages, without their time. The steps of an agent are the plan of its turn: a step that has not started has no icon and no time, one in progress counts from when it began while the session works, and a finished one shows how long it took. The list shows four steps and the output four lines before they scroll, so that a detail with a long reason still fits the canvas; the output opens scrolled to its newest line. A context label that does not fit is cut in its middle.
 
 For a pipeline, the steps are its stages, each with its time; a stage that has not started shows a small tertiary dot and "waiting". The footer offers `↩` to open the run in the browser.
 

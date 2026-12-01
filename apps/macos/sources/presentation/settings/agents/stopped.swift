@@ -34,6 +34,8 @@ struct StoppedAdapterView: View {
       "It speaks a version of the protocol that this Blossom does not."
     case .invalidManifest:
       "It introduced itself in a way Blossom could not read."
+    case .manifestOverdue:
+      "It did not introduce itself in time."
     case .exited:
       "It stopped running."
     }

@@ -115,6 +115,10 @@ test("a request whose answer fails gets nothing, never an allow", async () => {
     nameSession: () => {},
     reportActivity: () => {},
     updateStages: () => {},
+    reportSubagents: () => {},
+    reportContext: () => {},
+    reportPlan: () => {},
+    reportOutput: () => {},
     closeSession: () => {},
     requestPermission: () => Promise.reject(new Error("the host is gone")),
   });

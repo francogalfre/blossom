@@ -6,8 +6,6 @@ struct CodeView: View {
   let tallest: CGFloat
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.code, style: .continuous)
-
     ScrollView {
       Text(verbatim: code)
         .font(font)
@@ -18,7 +16,6 @@ struct CodeView: View {
     }
     .frame(maxHeight: tallest)
     .fixedSize(horizontal: false, vertical: true)
-    .background(ThemeColors.raised, in: shape)
-    .overlay(shape.strokeBorder(ThemeColors.hairline, lineWidth: ThemeSizes.hairline))
+    .modifier(CodeBlock())
   }
 }

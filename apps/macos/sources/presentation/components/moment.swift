@@ -18,3 +18,13 @@ extension SessionRow {
     title.map { Text(verbatim: $0) } ?? Text("Untitled session")
   }
 }
+
+extension Step {
+  var beganAt: Date? {
+    beganAtEpochMilliseconds.map(Date.init(epochMilliseconds:))
+  }
+
+  var endedAt: Date? {
+    endedAtEpochMilliseconds.map(Date.init(epochMilliseconds:))
+  }
+}

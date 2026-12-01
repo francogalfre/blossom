@@ -20,5 +20,7 @@ pub trait AdapterHost: Send + Sync {
 
     fn end(&self, launch_number: LaunchNumber);
 
+    fn shut_down(&self);
+
     fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome);
 }
