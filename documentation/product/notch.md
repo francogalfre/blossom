@@ -141,6 +141,7 @@ Built. Its look is in [../design/panels.md](../design/panels.md), and when it op
 - **Time.** *Built choice:* the time of a working session counts from the moment its status became working, and keeps counting while one of its requests is pending.
 - **Long lists.** *Built choice:* past 320 points the list scrolls inside the panel and follows the selection.
 - **Subagents.** A working row shows how many subagents its session runs, as a neutral chip before its time or its progress, such as "2 subagents". *Built choice:* only while the session works and has no request, see [../decisions/subagents.md](../decisions/subagents.md).
+- **Indicators.** Built: one chip per plugin with something to say at the foot of the list, see [../architecture/plugins.md](../architecture/plugins.md). *Built choice:* a click on a chip opens the panel of its plugin. *Built choice:* they are asked again once 60 seconds passed since they were asked, the next time the user opens peek.
 
 ## Detail
 

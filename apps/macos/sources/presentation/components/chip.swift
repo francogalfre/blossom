@@ -14,7 +14,11 @@ struct ChipView: View {
   }
 
   init(verbatim label: String, color: Color, border: Color) {
-    self.label = Text(verbatim: label)
+    self.init(clipped: Text(verbatim: label), color: color, border: border)
+  }
+
+  init(clipped label: Text, color: Color, border: Color) {
+    self.label = label
     self.color = color
     self.border = border
     isWhole = false

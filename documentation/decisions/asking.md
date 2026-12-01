@@ -23,7 +23,7 @@ Every call to a plugin follows from something the user did, and the rule that sa
 ## Consequences
 
 - A plugin that never answers costs its own thread two seconds per thing the user did, and nothing else.
-- While the interface does not report the signal, an indicator is asked once and stays as answered until a command of its plugin runs. That is the safe side of "not more often than an interval".
+- The interface reports the signal 60 seconds after each round, the token `pluginIndicatorInterval` of its theme. Until it does, an indicator stays as answered, which is the safe side of "not more often than an interval".
 - Indicators are not asked again while peek stays open. They are as old as the moment peek opened.
 - A plugin that shows a count and nothing else cannot refresh it by itself: nothing asks it until the user opens peek.
 - The open plugin panel is in the registry, and the notch shows it as a form of its panel, `PanelForm::Plugin`; the reducer keeps the two as one and decides what opens and closes it, see The plugin panel in [../architecture/plugins.md](../architecture/plugins.md).

@@ -25,6 +25,9 @@ struct PeekView: View {
           }
         }
       }
+      if !model.indicatingPlugins.isEmpty {
+        PeekIndicatorsView(model: model)
+      }
       FooterHintView(hint: "Opened by hovering the ear") {
         KeycapView(key: "↑↓", isOnPrimary: false)
         Text("move")

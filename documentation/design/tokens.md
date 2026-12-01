@@ -313,3 +313,6 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Plugin panel, the selected button | the accent border of a selected row, 2 points | The accent marks the selection |
 | Plugin panel, what it says | the footer "Described by a plugin", with `↑↓` move, `↩` run when it has buttons and `esc` close; while it loads, the name of the plugin and "Loading"; when the plugin did not answer, "Unavailable" and "It did not answer. Blossom asks it again the next time you open this panel." | |
 | Plugin panel, motion | the spring and the content fade of peek | |
+| Indicators in peek | under a hairline, 8 above and below the chips and 12 at the sides; chips 6 apart, the label and the value one space apart in one line at label size, so a chip wider than the panel is cut at the end of its value | The design says what a chip holds and that chips wrap |
+| Indicators, how often | a round of indicators ages 60 seconds after it was asked | The design asks for an interval in the theme of timings without its value |
+| Indicators, an unavailable plugin | no chip | An indicator carries no state |

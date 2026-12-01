@@ -7,6 +7,7 @@ public enum ThemeMotion {
   public static let peekLeaveDelay: TimeInterval = 0.3
   static let toastHold: TimeInterval = 4
   static let cueHold: TimeInterval = 2
+  static let pluginIndicatorInterval: TimeInterval = 60
 
   static func ear(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .spring(response: earResponse, dampingFraction: 0.8)
