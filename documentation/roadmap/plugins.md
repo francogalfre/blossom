@@ -57,6 +57,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: presentation, theme.
 - The indicator strip at the foot of peek, the plugin's group in the command bar, and a panel built from blocks, each as the design specifies.
 - Done when: the sample plugin's three contributions look like the rest of Blossom and use no value outside the theme.
+- The strip of indicators is built at the foot of peek, with the signal that ages them 60 seconds after they were asked. It was rendered off screen with chips that wrap, and the model has tests; nobody has seen it in peek with a pointer. Left to try by hand: with the sample on and counted at least once, hover the ear and see its chip under the sessions; click it and see its panel; within a minute peek does not ask again, after it does.
 - The plugin panel is built: a form of the panel of the notch with the frame of every panel, the name of the plugin as its caption, the tile at 28 with a title and a secondary line, and only rows, chips, a code block and buttons. What opens and closes it is in [../architecture/plugins.md](../architecture/plugins.md). It was rendered off screen with the four blocks, loading and unavailable, and the rules have reducer tests; nobody has opened it with a pointer. Left to try by hand: open it, press its buttons with the pointer and with `↑`, `↓` and `↩` after the pointer armed it, close it with `esc` and by leaving it, and check that a double click that opened it does not press a button.
 
 ## Questions for the owner
