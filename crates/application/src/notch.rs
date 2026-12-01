@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
 
@@ -8,7 +8,8 @@ use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::ports::{AdapterHost, ConfigurationStore, EventSink, StorageError};
+use crate::plugin::{PluginRegistry, PluginTask, tasks};
+use crate::ports::{AdapterHost, ConfigurationStore, EventSink, PluginHost, StorageError};
 use crate::preferences::Preferences;
 use crate::reducer::reduce;
 use crate::signal::Signal;
@@ -27,6 +28,7 @@ struct Shared {
     configuration_store: Arc<dyn ConfigurationStore>,
     launch_numbers: HashMap<AdapterIdentifier, LaunchNumber>,
     issued_launch_count: u64,
+    plugin_host: Arc<dyn PluginHost>,
 }
 
 #[derive(Default)]
@@ -34,6 +36,7 @@ struct Effects {
     outcomes: Vec<(RequestIdentifier, Outcome)>,
     ends: Vec<LaunchNumber>,
     starts: Vec<Start>,
+    tasks: Vec<PluginTask>,
 }
 
 struct Start {
@@ -47,6 +50,7 @@ impl Effects {
         self.outcomes.extend(later.outcomes);
         self.ends.extend(later.ends);
         self.starts.extend(later.starts);
+        self.tasks.extend(later.tasks);
     }
 }
 
@@ -54,6 +58,7 @@ impl Notch {
     pub fn start(
         configuration_store: Arc<dyn ConfigurationStore>,
         adapter_host: Arc<dyn AdapterHost>,
+        plugin_host: Arc<dyn PluginHost>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
         let adapters: Vec<Adapter> = (1..)
@@ -65,12 +70,17 @@ impl Notch {
                 preferences: configuration.preferences,
                 minted_adapter_count: u64::try_from(adapters.len()).unwrap_or(u64::MAX),
                 adapters,
+                plugins: PluginRegistry {
+                    settings: configuration.plugins,
+                    ..PluginRegistry::default()
+                },
                 ..NotchState::default()
             },
             observers: Vec::new(),
             configuration_store,
             launch_numbers: HashMap::new(),
             issued_launch_count: 0,
+            plugin_host: Arc::clone(&plugin_host),
         };
         let effects = shared.launch_what_changed(&[]);
         let notch = Self {
@@ -78,6 +88,7 @@ impl Notch {
             adapter_host,
         };
         perform(&notch.shared, &notch.adapter_host, effects);
+        plugin_host.start(weak_sink(&notch.shared, &notch.adapter_host));
         Ok(notch)
     }
 
@@ -109,13 +120,19 @@ impl Shared {
         let previously_pending = self.state.requests.clone();
         let previous_preferences = self.state.preferences.clone();
         let previous_adapters = self.state.adapters.clone();
+        let previous_plugins = self.state.plugins.clone();
         self.state = reduce(std::mem::take(&mut self.state), event.clone());
         self.save_what_changed(&previous_preferences, &previous_adapters);
+        if self.state.plugins.settings != previous_plugins.settings {
+            self.configuration_store
+                .save_plugins(&self.state.plugins.settings);
+        }
         for observer in &self.observers {
             observer(&self.state);
         }
         Effects {
             outcomes: outcomes(&previously_pending, &event, &self.state),
+            tasks: tasks(&previous_plugins, &event),
             ..self.launch_what_changed(&previous_adapters)
         }
     }
@@ -222,6 +239,24 @@ fn perform(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, eff
     for start in effects.starts {
         launch(shared, adapter_host, start);
     }
+    if !effects.tasks.is_empty() {
+        let plugin_host = Arc::clone(&lock(shared).plugin_host);
+        for task in effects.tasks {
+            plugin_host.perform(task);
+        }
+    }
+}
+
+fn weak_sink(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>) -> EventSink {
+    let shared: Weak<Mutex<Shared>> = Arc::downgrade(shared);
+    let adapter_host = Arc::clone(adapter_host);
+    Arc::new(move |events| {
+        if let Some(shared) = shared.upgrade() {
+            for event in events {
+                handle(&shared, &adapter_host, event);
+            }
+        }
+    })
 }
 
 fn launch(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, start: Start) {
@@ -281,10 +316,12 @@ mod tests {
     };
     use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
+    use std::collections::BTreeMap;
 
     use super::*;
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use crate::configuration::Configuration;
+    use crate::plugin::{PluginIdentifier, PluginSettings};
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Scheme};
 
@@ -327,6 +364,7 @@ mod tests {
             Ok(Configuration {
                 adapters: self.adapters.clone(),
                 preferences: dark_preferences(),
+                plugins: BTreeMap::new(),
             })
         }
 
@@ -344,6 +382,16 @@ mod tests {
             self.saved_adapters.lock().unwrap().push(adapters.to_vec());
             Ok(())
         }
+
+        fn save_plugins(&self, _settings: &BTreeMap<PluginIdentifier, PluginSettings>) {}
+    }
+
+    struct NoPlugins;
+
+    impl PluginHost for NoPlugins {
+        fn start(&self, _sink: EventSink) {}
+
+        fn perform(&self, _task: PluginTask) {}
     }
 
     #[derive(Default)]
@@ -447,7 +495,12 @@ mod tests {
     #[test]
     fn a_changed_preference_is_saved_and_observed() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
         let observations = observed.clone();
         notch.subscribe(Box::new(move |state| {
@@ -482,7 +535,12 @@ mod tests {
     #[test]
     fn a_change_that_cannot_be_saved_is_said_with_it_and_saved_with_the_next_one() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
         let observations = observed.clone();
         notch.subscribe(Box::new(move |state| {
@@ -525,7 +583,12 @@ mod tests {
     #[test]
     fn only_the_part_that_was_not_saved_is_written_again() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
         let is_unsaved = || lock(&notch.shared).state.has_unsaved_configuration();
         assert!(!is_unsaved());
 
@@ -560,7 +623,7 @@ mod tests {
         ]);
         let host = Arc::new(RecordingHost::default());
 
-        let notch = Notch::start(store.clone(), host.clone()).unwrap();
+        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
 
         assert_eq!(
             host.calls(),
@@ -581,7 +644,7 @@ mod tests {
     fn turning_an_adapter_off_answers_its_requests_then_ends_it_and_saves() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(store.clone(), host.clone()).unwrap();
+        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
         let sink = host.sink(0);
         connect(&sink);
         sink(started("session"));
@@ -704,7 +767,9 @@ mod tests {
             notch: Mutex::default(),
             calls: Mutex::default(),
         });
-        let notch = Arc::new(Notch::start(RecordingStore::with(&[]), host.clone()).unwrap());
+        let notch = Arc::new(
+            Notch::start(RecordingStore::with(&[]), host.clone(), Arc::new(NoPlugins)).unwrap(),
+        );
         *host.notch.lock().unwrap() = Some(notch.clone());
 
         notch.send(Intent::AddAdapter {
@@ -737,7 +802,7 @@ mod tests {
     fn adding_and_removing_an_adapter_launches_ends_and_saves_the_list() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(store.clone(), host.clone()).unwrap();
+        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
 
         notch.send(Intent::AddAdapter {
             command_line: "other --flag".to_owned(),
@@ -789,7 +854,7 @@ mod tests {
     fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, impl Fn(Event)) {
         let host = Arc::new(RecordingHost::default());
         let store = RecordingStore::with(&[adapter("fake", true)]);
-        let notch = Notch::start(store, host.clone()).unwrap();
+        let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
         let sink = host.sink(0);
         connect(&sink);
         sink(started("session"));

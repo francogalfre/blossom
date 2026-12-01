@@ -1,0 +1,358 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use blossom_domain::request::RequestIdentifier;
+
+use super::*;
+use crate::configuration::{AdapterCommand, Configuration};
+use crate::event::Event;
+use crate::intent::Intent;
+use crate::notch::Notch;
+use crate::outcome::Outcome;
+use crate::ports::{
+    AdapterError, AdapterHost, ConfigurationStore, EventSink, PluginHost, StorageError,
+};
+use crate::preferences::Preferences;
+use crate::reducer::reduce;
+use crate::state::NotchState;
+
+type Settings = BTreeMap<PluginIdentifier, PluginSettings>;
+
+#[test]
+fn the_plugins_the_host_finds_are_listed_while_they_load() {
+    let state = apply([found(["weather", "tally"])]);
+
+    assert_eq!(
+        state.plugins.installed,
+        [
+            installed("tally", PluginStatus::Loading),
+            installed("weather", PluginStatus::Loading),
+        ]
+    );
+    assert!(!state.plugins.is_enabled(&identifier("tally")));
+}
+
+#[test]
+fn a_described_plugin_is_loaded_and_one_that_could_not_be_says_why() {
+    let state = apply([
+        found(["tally", "broken"]),
+        described("tally", Ok(description("Tally"))),
+        described("broken", Err(PluginFailure::Incompatible(2))),
+        described("unknown", Ok(description("Unknown"))),
+    ]);
+
+    assert_eq!(
+        state.plugins.installed,
+        [
+            installed(
+                "broken",
+                PluginStatus::Failed(PluginFailure::Incompatible(2))
+            ),
+            installed("tally", PluginStatus::Loaded(description("Tally"))),
+        ]
+    );
+}
+
+#[test]
+fn a_plugin_is_off_until_the_user_turns_it_on() {
+    let found = apply([found(["tally"])]);
+    assert!(!found.plugins.is_enabled(&identifier("tally")));
+
+    let enabled = reduce(found, manage(PluginIntent::Enable(identifier("tally"))));
+    assert!(enabled.plugins.is_enabled(&identifier("tally")));
+
+    let disabled = reduce(enabled, manage(PluginIntent::Disable(identifier("tally"))));
+    assert!(!disabled.plugins.is_enabled(&identifier("tally")));
+}
+
+#[test]
+fn a_plugin_that_is_not_installed_cannot_be_turned_on() {
+    let state = apply([
+        found(["tally"]),
+        manage(PluginIntent::Enable(identifier("weather"))),
+    ]);
+
+    assert!(state.plugins.settings.is_empty());
+}
+
+#[test]
+fn the_settings_of_a_plugin_that_is_gone_are_forgotten() {
+    let mut state = NotchState::default();
+    state.plugins.settings = settings([("tally", true), ("gone", true)]);
+
+    let state = reduce(state, found(["tally"]));
+
+    assert_eq!(state.plugins.settings, settings([("tally", true)]));
+}
+
+#[test]
+fn a_plugin_the_user_adds_is_on_and_takes_the_place_of_the_one_it_replaces() {
+    let state = apply([
+        found(["weather", "tally"]),
+        described("tally", Err(PluginFailure::Exhausted)),
+        manage(PluginIntent::Enable(identifier("tally"))),
+        manage(PluginIntent::Disable(identifier("tally"))),
+        Event::PluginReported(PluginReport::Rejected(rejection())),
+        Event::PluginReported(PluginReport::Installed {
+            identifier: identifier("tally"),
+            description: description("Tally"),
+        }),
+    ]);
+
+    assert_eq!(
+        state.plugins.installed,
+        [
+            installed("tally", PluginStatus::Loaded(description("Tally"))),
+            installed("weather", PluginStatus::Loading),
+        ]
+    );
+    assert_eq!(state.plugins.settings, settings([("tally", true)]));
+    assert_eq!(state.plugins.rejection, None);
+}
+
+#[test]
+fn a_description_that_arrives_late_does_not_replace_a_newer_one() {
+    let state = apply([
+        found(["tally"]),
+        Event::PluginReported(PluginReport::Installed {
+            identifier: identifier("tally"),
+            description: description("Newer"),
+        }),
+        described("tally", Ok(description("Older"))),
+        described("tally", Err(PluginFailure::Exhausted)),
+    ]);
+
+    assert_eq!(
+        state.plugins.installed,
+        [installed(
+            "tally",
+            PluginStatus::Loaded(description("Newer"))
+        )]
+    );
+}
+
+#[test]
+fn a_file_that_could_not_be_added_says_why_until_the_next_one_is_tried() {
+    let rejected = apply([Event::PluginReported(PluginReport::Rejected(rejection()))]);
+    assert_eq!(rejected.plugins.rejection, Some(rejection()));
+    assert!(rejected.plugins.installed.is_empty());
+
+    let retried = reduce(
+        rejected,
+        manage(PluginIntent::Install(PathBuf::from("/plugins/other.wasm"))),
+    );
+    assert_eq!(retried.plugins.rejection, None);
+}
+
+#[test]
+fn removing_a_plugin_forgets_it_and_its_settings() {
+    let state = apply([
+        found(["tally", "weather"]),
+        manage(PluginIntent::Enable(identifier("tally"))),
+        manage(PluginIntent::Remove(identifier("tally"))),
+    ]);
+
+    assert_eq!(
+        state.plugins.installed,
+        [installed("weather", PluginStatus::Loading)]
+    );
+    assert!(state.plugins.settings.is_empty());
+}
+
+#[test]
+fn the_host_installs_and_removes_only_when_the_user_asks() {
+    let registry = apply([found(["tally"])]).plugins;
+    let module = PathBuf::from("/downloads/weather.wasm");
+
+    assert_eq!(
+        tasks(&registry, &manage(PluginIntent::Install(module.clone()))),
+        [PluginTask::Install(module)]
+    );
+    assert_eq!(
+        tasks(
+            &registry,
+            &manage(PluginIntent::Remove(identifier("tally")))
+        ),
+        [PluginTask::Remove(identifier("tally"))]
+    );
+    for event in [
+        manage(PluginIntent::Remove(identifier("../tally"))),
+        manage(PluginIntent::Enable(identifier("tally"))),
+        manage(PluginIntent::Disable(identifier("tally"))),
+        found(["tally"]),
+        described("tally", Ok(description("Tally"))),
+        Event::IntentReceived(Intent::DismissFinishedSessions),
+    ] {
+        assert_eq!(tasks(&registry, &event), [], "{event:?}");
+    }
+}
+
+#[test]
+fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
+    let store = Arc::new(Store::holding(settings([("tally", true)])));
+    let host = Arc::new(RecordingHost::default());
+    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observations = observed.clone();
+    notch.subscribe(Box::new(move |state| {
+        observations.lock().unwrap().push(state.plugins.clone());
+    }));
+
+    host.report(found(["tally", "weather"]));
+    notch.send(Intent::ManagePlugin(PluginIntent::Enable(identifier(
+        "weather",
+    ))));
+    notch.send(Intent::ManagePlugin(PluginIntent::Enable(identifier(
+        "weather",
+    ))));
+    notch.send(Intent::ManagePlugin(PluginIntent::Remove(identifier(
+        "tally",
+    ))));
+
+    assert_eq!(
+        *store.saved.lock().unwrap(),
+        [
+            settings([("tally", true), ("weather", true)]),
+            settings([("weather", true)]),
+        ]
+    );
+    assert_eq!(
+        *host.performed.lock().unwrap(),
+        [PluginTask::Remove(identifier("tally"))]
+    );
+    let last = observed.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(
+        last.installed,
+        [installed("weather", PluginStatus::Loading)]
+    );
+    assert!(last.is_enabled(&identifier("weather")));
+}
+
+#[test]
+fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
+    let store = Arc::new(Store::holding(settings([("gone", true)])));
+    let host = Arc::new(RecordingHost::default());
+    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+
+    drop(notch);
+    host.report(found(["tally"]));
+
+    assert!(store.saved.lock().unwrap().is_empty());
+}
+
+struct Store {
+    plugins: Settings,
+    saved: Mutex<Vec<Settings>>,
+}
+
+impl Store {
+    fn holding(plugins: Settings) -> Self {
+        Self {
+            plugins,
+            saved: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl ConfigurationStore for Store {
+    fn load(&self) -> Result<Configuration, StorageError> {
+        Ok(Configuration {
+            plugins: self.plugins.clone(),
+            ..Configuration::default()
+        })
+    }
+
+    fn save(&self, _preferences: &Preferences) {}
+
+    fn save_plugins(&self, settings: &Settings) {
+        self.saved.lock().unwrap().push(settings.clone());
+    }
+}
+
+struct NoAdapters;
+
+impl AdapterHost for NoAdapters {
+    fn launch(&self, _command: &AdapterCommand, _sink: EventSink) -> Result<(), AdapterError> {
+        Ok(())
+    }
+
+    fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+}
+
+#[derive(Default)]
+struct RecordingHost {
+    sink: Mutex<Option<EventSink>>,
+    performed: Mutex<Vec<PluginTask>>,
+}
+
+impl RecordingHost {
+    fn report(&self, event: Event) {
+        let sink = self.sink.lock().unwrap().clone().unwrap();
+        sink(event);
+    }
+}
+
+impl PluginHost for RecordingHost {
+    fn start(&self, sink: EventSink) {
+        *self.sink.lock().unwrap() = Some(sink);
+    }
+
+    fn perform(&self, task: PluginTask) {
+        self.performed.lock().unwrap().push(task);
+    }
+}
+
+fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
+    events.into_iter().fold(NotchState::default(), reduce)
+}
+
+fn found<const COUNT: usize>(identifiers: [&str; COUNT]) -> Event {
+    Event::PluginReported(PluginReport::Found(
+        identifiers.into_iter().map(identifier).collect(),
+    ))
+}
+
+fn described(name: &str, outcome: Result<PluginDescription, PluginFailure>) -> Event {
+    Event::PluginReported(PluginReport::Described {
+        identifier: identifier(name),
+        outcome,
+    })
+}
+
+fn manage(intent: PluginIntent) -> Event {
+    Event::IntentReceived(Intent::ManagePlugin(intent))
+}
+
+fn identifier(name: &str) -> PluginIdentifier {
+    PluginIdentifier(name.to_owned())
+}
+
+fn installed(name: &str, status: PluginStatus) -> InstalledPlugin {
+    InstalledPlugin {
+        identifier: identifier(name),
+        status,
+    }
+}
+
+fn description(display_name: &str) -> PluginDescription {
+    PluginDescription {
+        display_name: display_name.to_owned(),
+        logo: None,
+        contributions: Contributions::default(),
+    }
+}
+
+fn rejection() -> Rejection {
+    Rejection {
+        file_name: "notes.txt".to_owned(),
+        failure: PluginFailure::Unreadable("not a module".to_owned()),
+    }
+}
+
+fn settings<const COUNT: usize>(entries: [(&str, bool); COUNT]) -> Settings {
+    entries
+        .into_iter()
+        .map(|(name, is_enabled)| (identifier(name), PluginSettings { is_enabled }))
+        .collect()
+}

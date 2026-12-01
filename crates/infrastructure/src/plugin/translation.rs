@@ -1,5 +1,6 @@
-use blossom_application::plugin::{Command, CommandIdentifier, Contributions};
-use blossom_application::ports::PluginDescription;
+use blossom_application::plugin::{
+    Command, CommandIdentifier, Contributions, PluginDescription, PluginFailure,
+};
 use blossom_protocol::plugin::{self, CONTRACT_VERSION, MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
 
 use super::text::{flattened, is_command_identifier, is_plain_line};
@@ -7,22 +8,20 @@ use crate::logo::drawable;
 
 const MAXIMUM_REASON_LENGTH: usize = 256;
 
-pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, String> {
+pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> {
     let unreadable = |error: serde_json::Error| {
-        flattened(
+        PluginFailure::Invalid(flattened(
             &format!("its manifest cannot be read: {error}"),
             MAXIMUM_REASON_LENGTH,
-        )
+        ))
     };
 
     let versioned: plugin::Versioned = serde_json::from_slice(manifest).map_err(unreadable)?;
     if versioned.contract_version != CONTRACT_VERSION {
-        return Err(format!(
-            "it speaks version {} of the contract and this Blossom speaks version {CONTRACT_VERSION}",
-            versioned.contract_version
-        ));
+        return Err(PluginFailure::Incompatible(versioned.contract_version));
     }
-    describe(serde_json::from_slice(manifest).map_err(unreadable)?)
+    let manifest = serde_json::from_slice(manifest).map_err(unreadable)?;
+    describe(manifest).map_err(PluginFailure::Invalid)
 }
 
 fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
@@ -132,10 +131,7 @@ mod tests {
             ))
             .unwrap_err();
 
-            assert!(
-                refusal.contains(&format!("version {version} of the contract")),
-                "{refusal}"
-            );
+            assert_eq!(refusal, PluginFailure::Incompatible(version));
         }
     }
 
@@ -147,7 +143,9 @@ mod tests {
             r#"{"contractVersion":1}"#,
             r#"{"contractVersion":1,"displayName":"Tally","contributions":"\u202e\nall"}"#,
         ] {
-            let refusal = described(manifest).unwrap_err();
+            let PluginFailure::Invalid(refusal) = described(manifest).unwrap_err() else {
+                panic!("{manifest} was not read as an invalid manifest");
+            };
 
             assert!(
                 refusal.starts_with("its manifest cannot be read"),
@@ -176,7 +174,10 @@ mod tests {
         ))
         .unwrap_err();
 
-        assert!(refusal.contains("`add` twice"), "{refusal}");
+        assert!(
+            matches!(&refusal, PluginFailure::Invalid(reason) if reason.contains("`add` twice")),
+            "{refusal:?}"
+        );
     }
 
     #[test]
@@ -241,7 +242,7 @@ mod tests {
         }
     }
 
-    fn described(manifest: &str) -> Result<PluginDescription, String> {
+    fn described(manifest: &str) -> Result<PluginDescription, PluginFailure> {
         read(manifest.as_bytes())
     }
 

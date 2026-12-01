@@ -9,6 +9,7 @@ mod error;
 mod intent;
 mod mode;
 mod observer;
+mod plugin;
 mod preferences;
 mod request;
 mod signal;

@@ -3,6 +3,7 @@ use blossom_domain::session::SessionIdentifier;
 
 use crate::adapter::AdapterIdentifier;
 use crate::command::Command;
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,4 +42,5 @@ pub enum Intent {
     SelectNextCommand,
     SelectPreviousCommand,
     RunCommand(Command),
+    ManagePlugin(PluginIntent),
 }

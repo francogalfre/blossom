@@ -4,6 +4,7 @@ use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
 use crate::command::Command;
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
 #[derive(uniffi::Enum)]
@@ -56,6 +57,9 @@ pub enum Intent {
     RunCommand {
         command: Command,
     },
+    ManagePlugin {
+        intent: PluginIntent,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -107,6 +111,7 @@ impl From<Intent> for intent::Intent {
             Intent::SelectNextCommand => Self::SelectNextCommand,
             Intent::SelectPreviousCommand => Self::SelectPreviousCommand,
             Intent::RunCommand { command } => Self::RunCommand(command.into()),
+            Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
         }
     }
 }

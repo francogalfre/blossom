@@ -1,17 +1,21 @@
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use blossom_application::configuration::{Configuration, ConfiguredAdapter};
+use blossom_application::plugin::{PluginIdentifier, PluginSettings};
 use blossom_application::ports::{ConfigurationStore, NotSaved, StorageError};
 use blossom_application::preferences::Preferences;
 use serde_json::{Map, Value};
 
 use super::document::{AdapterDocument, ConfigurationDocument};
+use super::plugins;
 use super::preferences::PreferencesDocument;
 
 const ADAPTERS_KEY: &str = "adapters";
 const PREFERENCES_KEY: &str = "preferences";
+const PLUGINS_KEY: &str = "plugins";
 const TEMPORARY_EXTENSION: &str = "temporary";
 
 pub struct FileConfigurationStore {
@@ -52,6 +56,7 @@ impl ConfigurationStore for FileConfigurationStore {
                 .map(ConfiguredAdapter::from)
                 .collect(),
             preferences: document.preferences.into(),
+            plugins: plugins::settings(document.plugins),
         })
     }
 
@@ -92,6 +97,19 @@ impl ConfigurationStore for FileConfigurationStore {
             Ok(())
         })
         .map_err(|_| NotSaved)
+    }
+
+    fn save_plugins(&self, settings: &BTreeMap<PluginIdentifier, PluginSettings>) {
+        let _ = self.update(|document| {
+            let known = serde_json::to_value(plugins::document(settings))?;
+            match document.get_mut(PLUGINS_KEY) {
+                Some(stored) => replace(stored, known),
+                None => {
+                    document.insert(PLUGINS_KEY.to_owned(), known);
+                }
+            }
+            Ok(())
+        });
     }
 }
 
@@ -149,6 +167,13 @@ fn merge(stored: &mut Value, known: Value) {
     }
 }
 
+fn replace(stored: &mut Value, known: Value) {
+    if let (Value::Object(stored), Value::Object(known)) = (&mut *stored, &known) {
+        stored.retain(|key, _| known.contains_key(key));
+    }
+    merge(stored, known);
+}
+
 #[cfg(test)]
 mod tests {
     use blossom_application::configuration::AdapterCommand;
@@ -204,6 +229,7 @@ mod tests {
                     plays_done_sound: true,
                     ..Preferences::default()
                 },
+                plugins: BTreeMap::new(),
             }
         );
     }
@@ -235,6 +261,7 @@ mod tests {
                     },
                     ..Preferences::default()
                 },
+                plugins: BTreeMap::new(),
             }
         );
     }
@@ -270,6 +297,7 @@ mod tests {
             Configuration {
                 adapters: Vec::new(),
                 preferences,
+                plugins: BTreeMap::new(),
             }
         );
         assert!(!folder.file().with_extension(TEMPORARY_EXTENSION).exists());
@@ -507,5 +535,66 @@ mod tests {
             command: AdapterCommand::parse(command_line).unwrap(),
             is_enabled,
         }
+    }
+
+    #[test]
+    fn a_plugin_the_file_does_not_turn_on_is_off() {
+        let folder = TemporaryFolder::new("plugins");
+        folder.write(r#"{ "plugins": { "tally": { "enabled": true }, "weather": {} } }"#);
+
+        assert_eq!(
+            folder.store().load().unwrap().plugins,
+            plugin_settings([("tally", true), ("weather", false)])
+        );
+    }
+
+    #[test]
+    fn a_plugin_setting_with_a_value_that_is_not_one_is_an_error() {
+        let folder = TemporaryFolder::new("plugins-invalid");
+        folder.write(r#"{ "plugins": { "tally": { "enabled": "yes" } } }"#);
+
+        assert!(folder.store().load().is_err());
+    }
+
+    #[test]
+    fn saved_plugin_settings_survive_a_restart_and_a_removed_plugin_leaves_the_file() {
+        let folder = TemporaryFolder::new("plugins-saved");
+        folder.write(
+            r#"{
+                "adapters": [{ "command": "bun" }],
+                "preferences": { "scheme": "dark" },
+                "plugins": {
+                    "tally": { "enabled": false, "later": "kept" },
+                    "removed": { "enabled": true }
+                }
+            }"#,
+        );
+        let store = folder.store();
+        let settings = plugin_settings([("tally", true), ("weather", false)]);
+
+        store.save_plugins(&settings);
+
+        let saved = store.load().unwrap();
+        assert_eq!(saved.plugins, settings);
+        assert_eq!(saved.preferences.scheme, Scheme::Dark);
+        assert_eq!(saved.adapters.len(), 1);
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(document["plugins"]["tally"]["later"], "kept");
+        assert_eq!(document["plugins"].get("removed"), None);
+    }
+
+    fn plugin_settings<const COUNT: usize>(
+        entries: [(&str, bool); COUNT],
+    ) -> BTreeMap<PluginIdentifier, PluginSettings> {
+        entries
+            .into_iter()
+            .map(|(name, is_enabled)| {
+                (
+                    PluginIdentifier(name.to_owned()),
+                    PluginSettings { is_enabled },
+                )
+            })
+            .collect()
     }
 }

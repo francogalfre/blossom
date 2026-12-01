@@ -74,6 +74,12 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
+**A plugin in the folder is not listed.** The host lists `plugins`, next to the configuration file, once, when the core starts. It takes only regular files named `<identifier>.wasm`, where the identifier is lowercase words of letters and digits joined by hyphens: `tally.wasm` and `weather-2.wasm`, not `Tally.wasm`, `my plugin.wasm` or a link. A listed plugin is off until `plugins` in the configuration file turns it on: `{ "plugins": { "tally": { "enabled": true } } }`.
+
+**A plugin is listed as unsupported or too large.** The host inspects a module before compiling it, see Loading in [architecture/plugins.md](architecture/plugins.md). A plugin built with the SDK for `wasm32-unknown-unknown` passes. One built for WASI does not: it exports `_start` or `_initialize`. One with a very large function passes once built with optimization.
+
+**A plugin test fails with "the sample plugin did not build".** The tests build `plugins/tally` for `wasm32-unknown-unknown`. `rust-toolchain.toml` lists the target; install it with `bun run bootstrap` or `rustup target add wasm32-unknown-unknown`.
+
 **A tile shows initials although the manifest has a logo.** One of two things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name the catalog does not have; the names are in [design/logos.md](design/logos.md). Nothing is logged in either case.
 
 **A tile is empty, or shows a blob, although its path data is right.** The path data was drawn to be stroked, as the icons of outline sets are. A logo is filled, with the nonzero rule, and a line has nothing to fill. Use the filled version of the mark, or turn its strokes into outlines before sending it. A shape is also cut at the edge of its 24 by 24 box.

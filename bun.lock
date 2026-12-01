@@ -51,6 +51,9 @@
         "@blossom/domain": "workspace:*",
         "@blossom/infrastructure": "workspace:*",
       },
+      "devDependencies": {
+        "@blossom/tally": "workspace:*",
+      },
     },
     "crates/domain": {
       "name": "@blossom/domain",

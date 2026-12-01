@@ -196,6 +196,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
             changes::restart(&mut state, &adapter_identifier);
         }
+        Event::PluginReported(report) => state.plugins.record(report),
+        Event::IntentReceived(Intent::ManagePlugin(intent)) => state.plugins.manage(intent),
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             dismiss_finished_sessions(&mut state);
         }

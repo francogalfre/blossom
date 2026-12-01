@@ -5,6 +5,7 @@ use blossom_domain::time::EpochMilliseconds;
 
 use crate::adapter::{AdapterIdentifier, StopReason};
 use crate::intent::Intent;
+use crate::plugin::PluginReport;
 use crate::signal::Signal;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +46,7 @@ pub enum Event {
         has_unsaved_preferences: bool,
         has_unsaved_adapters: bool,
     },
+    PluginReported(PluginReport),
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

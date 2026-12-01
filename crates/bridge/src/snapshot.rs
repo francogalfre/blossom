@@ -6,6 +6,7 @@ use crate::adapter::Adapter;
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
+use crate::plugin::{Plugin, PluginRejection};
 use crate::preferences::Preferences;
 
 #[derive(uniffi::Record)]
@@ -16,6 +17,10 @@ pub struct Snapshot {
     pub preferences: Preferences,
     pub adapters: Vec<Adapter>,
     pub has_unsaved_configuration: bool,
+    #[uniffi(default = [])]
+    pub plugins: Vec<Plugin>,
+    #[uniffi(default = None)]
+    pub plugin_rejection: Option<PluginRejection>,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -30,6 +35,12 @@ impl From<&NotchState> for Snapshot {
                 .map(Adapter::from)
                 .collect(),
             has_unsaved_configuration: notch_state.has_unsaved_configuration(),
+            plugins: Plugin::all(&notch_state.plugins),
+            plugin_rejection: notch_state
+                .plugins
+                .rejection
+                .clone()
+                .map(PluginRejection::from),
         }
     }
 }
