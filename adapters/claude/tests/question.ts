@@ -151,6 +151,23 @@ test("a question answered in the terminal is withdrawn at the end of its batch",
   expect(await decision).toBeUndefined();
 });
 
+test("the run of a question answered in blossom withdraws no other question", async () => {
+  const scene = new Scene();
+  const answered = scene.ask({ questions: [database] });
+  scene.host.asked[0]?.answer({ outcome: "selected", optionId: "1" });
+  await answered;
+  void scene.ask({ questions: [database] });
+
+  scene.observe("PostToolUse", {
+    tool_name: "AskUserQuestion",
+    tool_input: { questions: [database], answers: { "Which database should I use?": "Postgres" } },
+  });
+  expect(scene.host.asked.map((asked) => asked.withdrawal?.aborted)).toEqual([false, false]);
+
+  scene.observe("PostToolBatch");
+  expect(scene.host.asked.map((asked) => asked.withdrawal?.aborted)).toEqual([false, true]);
+});
+
 test("a question that claude code abandons is withdrawn", async () => {
   const scene = new Scene();
   const abandoned = new AbortController();

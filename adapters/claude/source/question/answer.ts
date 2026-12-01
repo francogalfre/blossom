@@ -2,6 +2,7 @@ import { isRecord, type QuestionOption } from "@blossom/adapter";
 import { allowWithInput, type HookDecision } from "../hook/decision.ts";
 
 export interface AskedQuestion {
+  input: Record<string, unknown>;
   question: string;
   labels: string[];
 }
@@ -27,7 +28,7 @@ export function questionOf(toolInput: unknown): AskedQuestion | undefined {
     isRecord(option) && typeof option.label === "string" ? option.label : undefined,
   );
   return labels.every((label) => label !== undefined)
-    ? { question: asked.question, labels }
+    ? { input: toolInput, question: asked.question, labels }
     : undefined;
 }
 
@@ -37,15 +38,13 @@ export function optionsOf(question: AskedQuestion): QuestionOption[] {
 
 export function decisionAfterAnswer(
   outcome: unknown,
-  toolInput: unknown,
   question: AskedQuestion,
 ): HookDecision | undefined {
   const chosen = isRecord(outcome) && outcome.outcome === "selected" ? outcome.optionId : undefined;
   const label = question.labels.find((_, index) => optionIdOf(index) === chosen);
-  if (label === undefined || !isRecord(toolInput)) {
-    return undefined;
-  }
-  return allowWithInput({ ...toolInput, answers: { [question.question]: label } });
+  return label === undefined
+    ? undefined
+    : allowWithInput({ ...question.input, answers: { [question.question]: label } });
 }
 
 function optionIdOf(index: number): string {

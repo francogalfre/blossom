@@ -58,7 +58,7 @@ export class PendingRequests {
           },
           withdrawn,
         )
-        .then((outcome) => decisionAfterAnswer(outcome, event.toolInput, question)),
+        .then((outcome) => decisionAfterAnswer(outcome, question)),
     );
   }
 
@@ -95,7 +95,7 @@ export class PendingRequests {
     return Promise.race([answered, noDecisionOnce(withdrawn)])
       .then((decision) => {
         if (allows(decision)) {
-          this.#expectedRuns.add(request);
+          this.#expectedRuns.add({ ...request, toolInput: inputRunBy(decision, request) });
         }
         return decision;
       })
@@ -142,6 +142,13 @@ function noDecisionOnce(withdrawn: AbortSignal): Promise<undefined> {
     }
     withdrawn.addEventListener("abort", () => resolve(undefined), { once: true });
   });
+}
+
+function inputRunBy(decision: HookDecision | undefined, call: ToolCall): unknown {
+  const allowance = decision?.hookSpecificOutput.decision;
+  return allowance?.behavior === "allow" && allowance.updatedInput !== undefined
+    ? allowance.updatedInput
+    : call.toolInput;
 }
 
 function allows(decision: HookDecision | undefined): boolean {
