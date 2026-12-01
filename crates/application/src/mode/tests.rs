@@ -950,6 +950,46 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
 }
 
 #[test]
+fn a_dismissed_session_comes_back_when_it_waits_and_keeps_the_title_it_was_given() {
+    let first = SessionIdentifier("first".to_owned());
+    let dismissed = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+        intent(Intent::DismissFinishedSessions),
+        Event::SessionTitled {
+            session_identifier: first.clone(),
+            title: "Refactor the reducer".to_owned(),
+        },
+        updated("first", SessionStatus::Failed),
+    ]);
+    assert!(dismissed.sessions.is_empty());
+    assert_eq!(Mode::from(&dismissed), Mode::Idle);
+    assert!(dismissed.toasts.is_empty());
+
+    let waiting = after(
+        dismissed.clone(),
+        [updated("first", SessionStatus::Waiting)],
+    );
+    assert!(waiting.dismissed_sessions.is_empty());
+    assert_eq!(
+        waiting
+            .session(&first)
+            .and_then(|session| session.title.clone()),
+        Some("Refactor the reducer".to_owned())
+    );
+    assert!(matches!(Mode::from(&waiting), Mode::Toast(_)));
+
+    let started_again = after(dismissed, [started("first", "aurora")]);
+    assert!(started_again.dismissed_sessions.is_empty());
+    assert_eq!(started_again.sessions.len(), 1);
+    assert_eq!(
+        started_again.session(&first).map(|session| session.status),
+        Some(SessionStatus::Working)
+    );
+}
+
+#[test]
 fn a_dismissed_session_comes_back_when_it_asks_with_the_last_status_it_reported() {
     let first = SessionIdentifier("first".to_owned());
     let dismissed = apply([
