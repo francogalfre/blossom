@@ -23,7 +23,15 @@ const MAXIMUM_TABLE_COUNT: u32 = 4;
 const MAXIMUM_SEGMENT_COUNT: u32 = 1_024;
 const MAXIMUM_GLOBAL_COUNT: u32 = 1_024;
 const MAXIMUM_EXPORT_COUNT: u32 = 1_024;
+const BRANCH_COST: u64 = 200;
+const CALL_COST: u64 = 40;
 const STARTING_EXPORTS: [&str; 4] = ["_start", "_initialize", "__wasm_call_ctors", "hs_init"];
+
+struct Shape {
+    nesting: u64,
+    branches: u64,
+    calls: u64,
+}
 
 #[derive(Default)]
 struct Inspection {
@@ -239,15 +247,20 @@ fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginF
     if size > MAXIMUM_FUNCTION_SIZE || local_count > MAXIMUM_LOCAL_COUNT {
         return Err(PluginFailure::TooLarge);
     }
-    let (nesting, branches) = shape_of(function)?;
+    let shape = shape_of(function)?;
     let variables = u64::from(local_count) + other_variables + 1;
-    Ok(size * variables + nesting.pow(3) + branches.pow(2))
+    Ok(size * variables
+        + shape.nesting.pow(3)
+        + shape.branches.pow(2)
+        + shape.branches * BRANCH_COST
+        + shape.calls * CALL_COST)
 }
 
-fn shape_of(function: &FunctionBody) -> Result<(u64, u64), PluginFailure> {
+fn shape_of(function: &FunctionBody) -> Result<Shape, PluginFailure> {
     let mut depth: u64 = 0;
     let mut deepest: u64 = 0;
     let mut branches: u64 = 0;
+    let mut calls: u64 = 0;
     for operator in function
         .get_operators_reader()
         .map_err(|error| unreadable(&error))?
@@ -269,6 +282,15 @@ fn shape_of(function: &FunctionBody) -> Result<(u64, u64), PluginFailure> {
             | Operator::MemoryFill { .. }
             | Operator::MemoryCopy { .. }
             | Operator::MemoryInit { .. } => branches += 1,
+            Operator::Call { .. }
+            | Operator::I32TruncF32S
+            | Operator::I32TruncF32U
+            | Operator::I32TruncF64S
+            | Operator::I32TruncF64U
+            | Operator::I64TruncF32S
+            | Operator::I64TruncF32U
+            | Operator::I64TruncF64S
+            | Operator::I64TruncF64U => calls += 1,
             Operator::TableGet { .. }
             | Operator::TableSet { .. }
             | Operator::TableGrow { .. }
@@ -286,7 +308,11 @@ fn shape_of(function: &FunctionBody) -> Result<(u64, u64), PluginFailure> {
     if deepest > MAXIMUM_NESTING {
         return Err(PluginFailure::TooLarge);
     }
-    Ok((deepest, branches))
+    Ok(Shape {
+        nesting: deepest,
+        branches,
+        calls,
+    })
 }
 
 fn unsupported(what: &str) -> PluginFailure {
@@ -481,6 +507,27 @@ mod tests {
         );
         assert_eq!(checking(branching(6_000)), Ok(()));
         assert_eq!(checking(branching(10_500)), Err(PluginFailure::TooLarge));
+    }
+
+    #[test]
+    fn branches_and_calls_across_the_whole_module_add_up() {
+        let checking = |shape: String| inspect(&assembled(&shape));
+        let calling = |calls: usize, count: usize| {
+            format!(
+                "(module (func $callee) {})",
+                format!("(func {})", "(call $callee)".repeat(calls)).repeat(count)
+            )
+        };
+
+        assert_eq!(checking(calling_indirectly(20, 1_000)), Ok(()));
+        for module in [
+            calling_indirectly(45, 16_000),
+            calling_indirectly(20, 16_000),
+            calling_indirectly(100, 5_000),
+            calling(20_000, 100),
+        ] {
+            assert_eq!(checking(module), Err(PluginFailure::TooLarge));
+        }
     }
 
     #[test]
