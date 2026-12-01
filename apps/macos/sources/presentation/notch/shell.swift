@@ -72,6 +72,12 @@ public struct ShellView: View {
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .task(id: model.playedCueNumber) {
+      guard let number = model.playedCueNumber else { return }
+      try? await Task.sleep(for: .seconds(ThemeMotion.cueHold))
+      guard !Task.isCancelled else { return }
+      model.cueHeld(number)
+    }
     .animation(ThemeMotion.request(reduceMotion: reduceMotion), value: request)
     .animation(
       ThemeMotion.request(reduceMotion: reduceMotion),

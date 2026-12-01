@@ -303,6 +303,15 @@ struct NotchModelTests {
     #expect(reported == [.toastElapsed(toastIdentifier: 7)])
   }
 
+  @Test func aCueThatWasHeldIsReportedWithItsNumber() {
+    var reported: [Signal] = []
+    let model = model(report: { reported.append($0) })
+
+    model.cueHeld(3)
+
+    #expect(reported == [.cueElapsed(number: 3)])
+  }
+
   @Test func aCueIsPlayedOnceHoweverManySnapshotsCarryIt() {
     var played: [Cue] = []
     let model = model(play: { played.append($0) })
@@ -321,6 +330,7 @@ struct NotchModelTests {
     model.show(snapshot(in: .idle, cue: second))
 
     #expect(played == [first, second])
+    #expect(model.playedCueNumber == 2)
   }
 
   private func model(

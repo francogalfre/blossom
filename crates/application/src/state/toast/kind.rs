@@ -1,3 +1,4 @@
+use blossom_domain::priority::Priority;
 use blossom_domain::session::SessionStatus;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,6 +15,14 @@ impl ToastKind {
             SessionStatus::Waiting => Some(Self::NeedsYou),
             SessionStatus::Completed => Some(Self::Done),
             SessionStatus::Failed => Some(Self::Failed),
+        }
+    }
+
+    pub fn priority(self) -> Priority {
+        match self {
+            Self::Done => Priority::Done,
+            Self::Failed => Priority::Failed,
+            Self::NeedsYou => Priority::NeedsYou,
         }
     }
 }
