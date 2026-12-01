@@ -112,7 +112,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
 | **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, or one of its commands ran. The opposite is fresh. |
-| **Generation** | A number of a plugin that the registry raises each time the plugin is found, described, added, turned on or turned off. An answer of another generation is dropped. |
+| **Generation** | A number of a plugin that the registry raises each time the plugin is found, described, added, turned on or off, or granted or revoked a capability. An answer of another generation is dropped. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
 | **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
 | **Plugin command** | An entry a plugin adds to the command bar. The user picks it and the plugin runs it. |

@@ -43,7 +43,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
-A phase is done once the owner has tried it. Built means that the code, its tests and its documentation are in `integration`; what was not tried by hand, with the steps to try it, is in [morning.md](morning.md).
+The table says done only for a phase the owner has tried. Built says that the code, its tests and its documentation are in `integration`; what was not tried by hand, with the steps to try it, is in [morning.md](morning.md).
 
 The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong. What the detail panel and peek needed from the protocol is specified in [detail.md](detail.md) and built: the context, the steps, the output and the subagents of a session.
 
