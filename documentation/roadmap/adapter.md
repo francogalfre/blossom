@@ -233,7 +233,7 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 | `SessionEnd` | `session/closed`, and the entry is forgotten. Nothing for a session it does not know |
 | No event: the process that last reported for a session no longer exists | `session/closed`, and the entry is forgotten, as after `SessionEnd`. Asked every five seconds |
 
-A `requires_action` that came from a `Notification` names no thread. Unless a question is open as well, the next prompt, tool, subagent or stop event of the session ends it, also one of a subagent that works while the dialog is still open.
+A `requires_action` that came from a `Notification` names no thread. Unless a question is open as well, the next prompt, tool, subagent or stop event of the session ends it, also one of a subagent that works while the dialog is still open; after a subagent stopped, a `Stop` that completes the session ends it a second later, as below.
 
 **A session with a quick subagent is done once.** A background subagent that ends before its turn does leaves nothing in `background_tasks`, so the `Stop` of that turn looks like the end of the work. The session then starts a turn by itself to read what the subagent reported, 24 milliseconds later in the runs, and stops again: `completed`, `working` and `completed` for one piece of work. So the adapter remembers, per session, that a real subagent, one with an `agent_type`, stopped since the last `UserPromptSubmit`. After that a `Stop` with no running subagent does not send `completed` at once. It sends it one second later, a time `main.ts` holds, unless the status of the session changes first:
 
@@ -327,7 +327,7 @@ Verified on Claude Code 2.1.333 on 1 December 2026, once `completed` waited afte
 | 54.951 | `Stop` | `completed`, the only one |
 | 54.974 | `SessionEnd` | `session/closed` |
 
-The run before it, with the listener, was the other case: the same prompt, and the subagent outlived the turn by 58 milliseconds, with its `Stop` listing it as running. Which of the two a prompt gives is a race.
+The run with the listener above, made before it, was the other case: the same prompt, and the subagent outlived the turn by 58 milliseconds, with its `Stop` listing it as running. Which of the two a prompt gives is a race.
 
 Not verified against a real session, because each needs an interactive one or another app: that an interactive session in the terminal shows up with the shipped hooks, which rests on the one time its entrypoint was seen to be `cli`; that the process its hooks name lives as long as the session, and the same for the desktop app and the IDE extensions; what the desktop app and the IDE extensions report; `/clear` and a resumed session, which the tests cover as sequences of payloads; `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones, and the tests of the socket cover the folder, the modes and the socket left behind. The open question that outlives the events of other threads has a test and no real run. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
 
