@@ -64,7 +64,7 @@ fn a_run_that_finishes_is_done_like_an_agent() {
 }
 
 #[test]
-fn a_run_that_fails_at_a_stage_names_that_stage() {
+fn a_run_that_fails_at_a_stage_names_it() {
     let failed = apply([
         started("run", "pipeline"),
         stages(
