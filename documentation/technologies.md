@@ -15,6 +15,9 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 | Extism | Host for WASM plugins | A sandbox with a stable plugin interface in many languages | `crates/infrastructure` |
 | wasmtime | The configuration Extism compiles with: one function at a time | The runtime under Extism, named directly only to set that | `crates/infrastructure` |
 | extism-pdk | Guest side for plugins written in Rust | Matches the Extism host | `sdks/plugin` |
+| wasmparser | Reads a plugin module before the runtime compiles it, to refuse one that would cost too much | The parser the runtime itself uses, so both read a module the same way | `crates/infrastructure` |
+| wat | Modules written in the WebAssembly text format inside the tests of the plugin host | Lets a test state a misbehaving module in a few lines | `crates/infrastructure` |
+| libc | `waitid` without reaping, `kill` and `killpg`, to end an adapter with its process group | The standard library does not offer them; already in the tree through wasmtime and Extism. Unix only | `crates/infrastructure` |
 | icu_properties | The Unicode category of each character in the text of a plugin | Already in the tree through Extism, and kept current with Unicode | `crates/infrastructure` |
 | ureq | The `GET` a plugin may send once granted, over rustls with the bundled `webpki-roots` | Blocking, no runtime, and it lets the core vet addresses and refuse redirects; it trusts the roots it ships, not the keychain | `crates/infrastructure` |
 | thiserror | Error types | Removes boilerplate without changing the public types | `crates/application`, `crates/bridge` |

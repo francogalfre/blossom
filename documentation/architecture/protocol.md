@@ -332,8 +332,6 @@ await serve(manifest, (host) => {
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 
-An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude` and `adapters/codex`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks both adapters make.
-
 An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex` and `adapters/gemini`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini` has no such event and holds nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make.
 
 The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.
