@@ -4,7 +4,7 @@ A Blossom plugin that says whether the services a developer depends on are worki
 
 | Contribution | What it shows |
 |---|---|
-| Indicator | `Status` and `All operational`, how many services have an incident, how many could not be read, or `Needs the network` |
+| Indicator | `Status` and `All operational`, how many services have an incident, how many could not be read, how many are in maintenance, or `Needs the network` |
 | Panel | One row per service, with its page and its state, and a button to read them again |
 | Command | `Refresh`, which reads the pages again and opens the panel |
 
@@ -22,7 +22,7 @@ Each page answers with a JSON object whose `status.indicator` is `none`, `minor`
 
 Until the network is turned on in the Plugins pane of settings, it reaches nothing: the indicator says `Needs the network` and the panel says to turn it on.
 
-It reads the three pages when peek asks for its indicator, at most once a minute, and when the user picks `Refresh`. The panel shows what the last reading found, and reads them only if nothing was read yet.
+It reads the three pages, one after another, when peek asks for its indicator and it is stale, and when the user picks `Refresh`. A page that does not answer costs the time of the call less a quarter of a second, which the host keeps for the plugin to answer, and leaves the pages after it Unreachable for that look. The panel shows what the last reading found, and reads them only if nothing was read yet.
 
 ## Build, test and install
 

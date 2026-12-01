@@ -5,11 +5,12 @@ use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use blossom_protocol::plugin::{
-    EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, Refusal,
+    EntryKind, FileContent, FileRequest, FolderContent, FolderEntry, FolderRequest, Refusal,
 };
 
 const MAXIMUM_FILE_SIZE: u64 = 1024 * 1024;
 const MAXIMUM_ENTRY_COUNT: usize = 4096;
+const LONGEST_CUT_CHARACTER: usize = 3;
 const HOME_PREFIX: &str = "~/";
 
 pub(super) fn is_under_home(path: &str) -> bool {
@@ -21,7 +22,7 @@ pub(super) fn read(
     paths: &BTreeSet<String>,
     home: Option<&Path>,
 ) -> Result<FileContent, Refusal> {
-    let file = granted(request, paths, home)?;
+    let file = granted(&request.path, paths, home)?;
     let metadata = fs::metadata(&file).map_err(|_| Refusal::Failed)?;
     if !metadata.is_file() {
         return Err(Refusal::Failed);
@@ -33,37 +34,34 @@ pub(super) fn read(
 }
 
 pub(super) fn list(
-    request: &FileRequest,
+    request: &FolderRequest,
     paths: &BTreeSet<String>,
     home: Option<&Path>,
 ) -> Result<FolderContent, Refusal> {
-    let folder = granted(request, paths, home)?;
+    let folder = granted(&request.path, paths, home)?;
     if !fs::metadata(&folder).is_ok_and(|metadata| metadata.is_dir()) {
         return Err(Refusal::Failed);
     }
     let mut entries = Vec::new();
+    let mut seen = 0;
     for entry in fs::read_dir(&folder).map_err(|_| Refusal::Failed)? {
         let entry = entry.map_err(|_| Refusal::Failed)?;
-        if entries.len() == MAXIMUM_ENTRY_COUNT {
+        seen += 1;
+        if seen > MAXIMUM_ENTRY_COUNT {
             return Err(Refusal::TooLarge);
         }
-        let Ok(name) = entry.file_name().into_string() else {
+        let (Ok(name), Ok(metadata)) = (entry.file_name().into_string(), entry.metadata()) else {
             continue;
         };
-        let metadata = entry.metadata().map_err(|_| Refusal::Failed)?;
         entries.push(described(name, &metadata));
     }
     entries.sort_by(|first, second| first.name.cmp(&second.name));
     Ok(FolderContent { entries })
 }
 
-fn granted(
-    request: &FileRequest,
-    paths: &BTreeSet<String>,
-    home: Option<&Path>,
-) -> Result<PathBuf, Refusal> {
+fn granted(path: &str, paths: &BTreeSet<String>, home: Option<&Path>) -> Result<PathBuf, Refusal> {
     let home = home.ok_or(Refusal::Failed)?;
-    let requested = home.join(relative_to_home(&request.path).ok_or(Refusal::NotAllowed)?);
+    let requested = home.join(relative_to_home(path).ok_or(Refusal::NotAllowed)?);
     let granted: Vec<PathBuf> = paths
         .iter()
         .filter_map(|path| relative_to_home(path))
@@ -112,14 +110,16 @@ fn window(file: &Path, from: u64) -> Result<FileContent, Refusal> {
         .take(MAXIMUM_FILE_SIZE)
         .read_to_end(&mut bytes)
         .map_err(|_| Refusal::Failed)?;
+    let is_cut_at_its_end = bytes.len() as u64 == MAXIMUM_FILE_SIZE;
     let started = bytes
         .iter()
+        .take(LONGEST_CUT_CHARACTER)
         .take_while(|byte| is_continuation(**byte))
         .count();
     let bytes = &bytes[started..];
     let whole_characters = match str::from_utf8(bytes) {
         Ok(text) => text,
-        Err(error) if error.error_len().is_none() => {
+        Err(error) if is_cut_at_its_end && error.error_len().is_none() => {
             str::from_utf8(&bytes[..error.valid_up_to()]).map_err(|_| Refusal::Failed)?
         }
         Err(_) => return Err(Refusal::Failed),

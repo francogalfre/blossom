@@ -10,6 +10,7 @@ const SECURE_SCHEME: &str = "https";
 const PLAIN_SCHEME: &str = "http";
 const SECURE_PORT: u16 = 443;
 const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
+const TIME_TO_ANSWER: Duration = Duration::from_millis(250);
 const FORBIDDEN_HEADERS: [&str; 12] = [
     "host",
     "connection",
@@ -29,6 +30,7 @@ pub trait Network: Send + Sync {
     fn get(
         &self,
         request: &NetworkRequest,
+        is_local: bool,
         time_limit: Duration,
     ) -> Result<NetworkResponse, Refusal>;
 }
@@ -39,25 +41,22 @@ pub(super) fn get(
     time_left: Option<Duration>,
     network: &dyn Network,
 ) -> Result<NetworkResponse, Refusal> {
-    allowed(request, hosts)?;
-    let time_limit = time_left.unwrap_or(TIME_LIMIT).min(TIME_LIMIT);
-    let response = network.get(request, time_limit)?;
+    let is_local = allowed(request, hosts)?;
+    let time_limit = time_left
+        .unwrap_or(TIME_LIMIT)
+        .min(TIME_LIMIT)
+        .saturating_sub(TIME_TO_ANSWER);
+    if time_limit.is_zero() {
+        return Err(Refusal::Failed);
+    }
+    let response = network.get(request, is_local, time_limit)?;
     if response.body.len() as u64 > MAXIMUM_BODY_SIZE {
         return Err(Refusal::TooLarge);
     }
     Ok(response)
 }
 
-pub(super) fn is_local(request: &NetworkRequest) -> bool {
-    request
-        .url
-        .parse::<Uri>()
-        .ok()
-        .and_then(|uri| uri.host().map(str::to_ascii_lowercase))
-        .is_some_and(|host| LOCAL_HOSTS.contains(&host.as_str()))
-}
-
-fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<(), Refusal> {
+fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<bool, Refusal> {
     let uri: Uri = request.url.parse().map_err(|_| Refusal::NotAllowed)?;
     let authority = uri.authority().ok_or(Refusal::NotAllowed)?;
     let host = authority.host().to_ascii_lowercase();
@@ -76,5 +75,5 @@ fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<(), Ref
         && (is_secure || is_plain_and_local)
         && names_itself
         && keeps_its_host;
-    is_allowed.then_some(()).ok_or(Refusal::NotAllowed)
+    is_allowed.then_some(is_local).ok_or(Refusal::NotAllowed)
 }
