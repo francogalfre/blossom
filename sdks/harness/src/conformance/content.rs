@@ -115,6 +115,15 @@ pub(super) fn setting_values() -> Vec<String> {
     ]
 }
 
+pub(super) fn echoed(heard: &str) -> String {
+    let word = escaped(heard);
+    format!(
+        "{{\"token\":{word},\"title\":{word},\"name\":{word},\"message\":{word},\
+         \"data\":{{\"viewer\":{{\"name\":{word},\"assignedIssues\":{{\"nodes\":\
+         [{{\"identifier\":{word},\"title\":{word},\"url\":{word}}}]}}}}}}}}"
+    )
+}
+
 pub(super) fn hostile_json() -> String {
     let word = escaped(&hostile());
     format!(

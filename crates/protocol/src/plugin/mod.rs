@@ -3,6 +3,7 @@ mod button;
 mod chip;
 mod command;
 mod contributions;
+mod credential;
 mod files;
 mod folder;
 mod host;
@@ -27,6 +28,7 @@ pub use button::Button;
 pub use chip::Chip;
 pub use command::Command;
 pub use contributions::Contributions;
+pub use credential::{CredentialKind, CredentialPermission};
 pub use files::FilesPermission;
 pub use folder::FolderPermission;
 pub use host::{

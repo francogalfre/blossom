@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use blossom_domain::logo::Logo;
 
 use crate::plugin::{
-    Access, Contributions, FolderName, PluginDescription, PluginIdentifier, SettingKey,
+    Access, Contributions, Credential, FolderName, PluginDescription, PluginIdentifier, SettingKey,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,6 +16,7 @@ pub struct CatalogEntry {
     pub size: u64,
     pub digest: String,
     pub asks: Access,
+    pub credentials: Vec<Credential>,
     pub folders: Vec<FolderName>,
     pub settings: Vec<SettingKey>,
     pub hidden: Vec<String>,
@@ -35,6 +36,11 @@ impl CatalogEntry {
             ("host", &described.asks.hosts, &self.asks.hosts),
             ("host it sends to", &described.asks.sends, &self.asks.sends),
             ("path", &described.asks.paths, &self.asks.paths),
+            (
+                "host it sends a token to",
+                &described.asks.sends_with_credential,
+                &self.asks.sends_with_credential,
+            ),
         ] {
             if let Some(unlisted) = asked.difference(listed).next() {
                 return Err(format!(
@@ -46,6 +52,13 @@ impl CatalogEntry {
                     "it asks for fewer of the {role}s than its entry lists"
                 ));
             }
+        }
+        let mut tokens = described.credentials.clone();
+        let mut listed_tokens = self.credentials.clone();
+        tokens.sort_by(|one, other| one.host.cmp(&other.host));
+        listed_tokens.sort_by(|one, other| one.host.cmp(&other.host));
+        if tokens != listed_tokens {
+            return Err("the tokens it asks for are not those of its entry".to_owned());
         }
         let folders: BTreeSet<&FolderName> = described
             .folders

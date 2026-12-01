@@ -1,6 +1,13 @@
 # Credentials a plugin never sees
 
-Specified, not built. Part of phase 9, [plugins.md](plugins.md).
+Built, as [../decisions/credentials.md](../decisions/credentials.md) records, with what the maintainer decided below. Part of phase 9, [plugins.md](plugins.md). This page keeps the specification and the threats it was built against.
+
+## What the maintainer decided
+
+- Built as specified: the Keychain reached from Swift through a UniFFI callback port, `Secret` that cannot be printed or serialized, one item per plugin and host, a closed list of kinds, never in an address, a snapshot, a log, an error or the detail of a failure, trimmed like the grants when a module is described, and deleted with the plugin.
+- A token in a `POST` is a grant of its own. The manifest asks for it per host with `sendsWithCredential`, a host it asks for, sends to and keeps a credential for; the pane has a switch of its own, off until the user turns it on, which says that the plugin can then do on that host everything the token allows, changing or deleting data included, and that a read-only token is the one to use. Without it a token goes only with a `GET`.
+- The three open questions take the conservative option: no Touch ID; no `basic`; with the Mac locked or the Keychain out of reach the request goes without the token and the plugin says so, never with a dialog.
+- Built after the specification: a fourth kind, `authorization`, the token as it is, which Linear documents for its personal keys; and a plugin may not set `authorization` or `x-api-key` for any host, not only for one with a credential, so it cannot learn whether one is kept.
 
 ## Goal
 
@@ -11,7 +18,7 @@ A plugin can reach a service that needs an account, such as the API of GitHub wi
 - A manifest declares, per host it asks for, that it needs a credential and how it is sent, from a closed list.
 - The Plugins pane has a secure field per credential, says to which host exactly it is sent, and can delete it.
 - The core keeps no secret in its state, its snapshot, the configuration file, a log, an error or the detail of a failure.
-- The host adds the credential only to a `GET` over `https` on port 443 to that exact host, while the network for that host is granted, and never to a `POST`, even to a host the plugin sends to, see [../decisions/sending.md](../decisions/sending.md).
+- The host adds the credential only to a request over `https` on port 443 to that exact host: a `GET`, or a `POST` when the user also turned on sending with it, see What the maintainer decided.
 - A sample plugin with a credential, tested with a recorded server in the harness.
 
 ## Out of scope

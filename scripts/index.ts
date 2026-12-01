@@ -13,6 +13,8 @@ interface Entry {
   description: string;
   network: string[];
   sends: string[];
+  tokens: string[];
+  sendsWithToken: string[];
   files: string[];
   folders: string[];
   settings: string[];
@@ -40,6 +42,18 @@ function shows(entry: Entry): string {
   return description.charAt(0).toUpperCase() + description.slice(1);
 }
 
+function tokens(entry: Entry): string {
+  return entry.tokens.length === 0
+    ? "none"
+    : entry.tokens
+        .map((token) => {
+          const [host = "", form = ""] = token.split(" ");
+          const posting = entry.sendsWithToken.includes(host) ? ", also when it posts" : "";
+          return `\`${host}\`, as ${form}${posting}`;
+        })
+        .join("; ");
+}
+
 function contributes(entry: Entry): string {
   const contributions = [
     entry.indicator ? "indicator" : undefined,
@@ -59,6 +73,7 @@ function row(entry: Entry): string {
     shows(entry),
     listed(entry.network),
     listed(entry.sends),
+    tokens(entry),
     listed(entry.files),
     listed(entry.folders),
     listed(entry.hidden),
@@ -76,10 +91,10 @@ function readme(entries: Entry[]): string {
     "",
     "The plugins of this repository, one folder each, with its README. How to write one is in [the guide](../documentation/plugins.md), and what the project accepts, what a review checks and the description of the pull request in [its section on contributing](../documentation/plugins.md#contributing-a-plugin).",
     "",
-    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network is the hosts its manifest asks for and Sends those it may post to and send what it read to; Files are the paths it asks for and Folders the folders it asks the user to choose; Hidden are the hidden paths it declares in its `Cargo.toml` that it reads inside them; Settings are the keys of the settings the user fills in; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.",
+    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network is the hosts its manifest asks for and Sends those it may post to and send what it read to; Token is the host Blossom adds the token of the user to, the form of the header, and whether also when the plugin posts, which needs a grant of its own; Files are the paths it asks for and Folders the folders it asks the user to choose; Hidden are the hidden paths it declares in its `Cargo.toml` that it reads inside them; Settings are the keys of the settings the user fills in; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.",
     "",
-    "| Plugin | What it shows | Network | Sends | Files | Folders | Hidden | Settings | Contributes | Battery |",
-    "|---|---|---|---|---|---|---|---|---|---|",
+    "| Plugin | What it shows | Network | Sends | Token | Files | Folders | Hidden | Settings | Contributes | Battery |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
     ...entries.map((entry) => `| ${row(entry)} |`),
     "",
   ].join("\n");

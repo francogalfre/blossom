@@ -1,14 +1,13 @@
-use std::collections::BTreeMap;
-
 use blossom_application::catalog::{Catalog, CatalogEntry, CatalogFailure, Revocation};
 use blossom_application::plugin::{
-    Access, Command, CommandIdentifier, Contributions, FolderName, PluginIdentifier, SettingKey,
+    Access, Command, CommandIdentifier, Contributions, Credential, CredentialKind, FolderName,
+    PluginIdentifier, SettingKey,
 };
 use blossom_protocol::catalog::{
     self, CATALOG_VERSION, MAXIMUM_ENTRY_COUNT, MAXIMUM_LIST_LENGTH, MAXIMUM_REVOCATION_COUNT,
     MAXIMUM_VERSION_LENGTH,
 };
-use blossom_protocol::plugin::MAXIMUM_TEXT_LENGTH;
+use blossom_protocol::plugin::{self, MAXIMUM_TEXT_LENGTH};
 use serde::Deserialize;
 
 use super::digest::DIGEST_LENGTH;
@@ -132,6 +131,41 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
     let sends = listed(entry.sends, &name, "host it sends to", |host| {
         hosts.contains(host)
     })?;
+    if entry.tokens.len() > MAXIMUM_LIST_LENGTH {
+        return Err(format!(
+            "`{name}` lists more than {MAXIMUM_LIST_LENGTH} tokens"
+        ));
+    }
+    let mut credentials: Vec<Credential> = Vec::new();
+    for token in entry.tokens {
+        let is_new = !credentials.iter().any(|known| known.host == token.host);
+        if !hosts.contains(&token.host) || !is_new {
+            return Err(format!(
+                "`{name}` names a token for `{}` that it may not",
+                flattened(&token.host, MAXIMUM_TEXT_LENGTH)
+            ));
+        }
+        credentials.push(Credential {
+            host: token.host,
+            kind: match token.kind {
+                plugin::CredentialKind::Bearer => CredentialKind::Bearer,
+                plugin::CredentialKind::Token => CredentialKind::Token,
+                plugin::CredentialKind::Authorization => CredentialKind::Authorization,
+                plugin::CredentialKind::ApiKey => CredentialKind::ApiKey,
+            },
+        });
+    }
+    let sends_with_token = listed(
+        entry.sends_with_token,
+        &name,
+        "host it sends a token to",
+        |host| {
+            sends.contains(host)
+                && credentials
+                    .iter()
+                    .any(|credential| &credential.host == host)
+        },
+    )?;
     let paths = listed(entry.files, &name, "path", |path| {
         is_plain_line(path, MAXIMUM_TEXT_LENGTH) && is_under_home(path)
     })?;
@@ -175,9 +209,10 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
             hosts: hosts.into_iter().collect(),
             sends: sends.into_iter().collect(),
             paths: paths.into_iter().collect(),
-            folders: BTreeMap::new(),
-            settings: BTreeMap::new(),
+            sends_with_credential: sends_with_token.into_iter().collect(),
+            ..Access::default()
         },
+        credentials,
         folders: folders.into_iter().map(FolderName).collect(),
         settings: settings.into_iter().map(SettingKey).collect(),
         hidden,

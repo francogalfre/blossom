@@ -174,6 +174,8 @@ fn a_manifest_asks_for_the_hosts_and_the_paths_it_wants() {
             network: Some(NetworkPermission {
                 hosts: vec!["api.example.com".to_owned()],
                 sends: Vec::new(),
+                credentials: Vec::new(),
+                sends_with_credential: Vec::new(),
             }),
             files: Some(FilesPermission {
                 paths: vec!["~/.config/weather/place.json".to_owned()],

@@ -7,7 +7,9 @@ use crate::catalog::PluginCatalog;
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
-use crate::plugin::{Plugin, PluginRefusedFolder, PluginRefusedSetting, PluginRejection};
+use crate::plugin::{
+    Plugin, PluginRefusedFolder, PluginRefusedSetting, PluginRejection, PluginUnkeptCredential,
+};
 use crate::preferences::Preferences;
 
 #[derive(uniffi::Record)]
@@ -29,6 +31,8 @@ pub struct Snapshot {
     pub plugin_refused_folder: Option<PluginRefusedFolder>,
     #[uniffi(default = None)]
     pub plugin_refused_setting: Option<PluginRefusedSetting>,
+    #[uniffi(default = None)]
+    pub plugin_unkept_credential: Option<PluginUnkeptCredential>,
     pub catalog: PluginCatalog,
 }
 
@@ -62,6 +66,11 @@ impl From<&NotchState> for Snapshot {
                 .refused_setting
                 .clone()
                 .map(PluginRefusedSetting::from),
+            plugin_unkept_credential: notch_state
+                .plugins
+                .unkept_credential
+                .clone()
+                .map(PluginUnkeptCredential::from),
             catalog: PluginCatalog::from(notch_state),
         }
     }

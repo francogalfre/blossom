@@ -44,7 +44,9 @@ struct PluginRowView: View {
       }
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.pluginRow)
-      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty {
+      if !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty
+        || !plugin.credentials.isEmpty
+      {
         permissions
       }
       if let failure {
@@ -59,6 +61,17 @@ struct PluginRowView: View {
     VStack(alignment: .leading, spacing: ThemeSpacing.pluginPermission) {
       ForEach(plugin.permissions, id: \.capability) { permission in
         PluginPermissionView(model: model, plugin: plugin, name: name, permission: permission)
+      }
+      if plugin.permissions.contains(where: { $0.capability == .sendingWithCredential }) {
+        Text(
+          "With sending with its token on, \(name) can do on these hosts everything its token allows, including changing or deleting data, and it reads whatever they answer. Turn it on only if you trust this plugin, and use a read-only token."
+        )
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      ForEach(plugin.credentials, id: \.host) { credential in
+        PluginCredentialView(model: model, plugin: plugin, name: name, credential: credential)
       }
       ForEach(plugin.folders, id: \.name) { folder in
         PluginFolderView(model: model, plugin: plugin, name: name, folder: folder)

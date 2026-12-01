@@ -7,6 +7,9 @@ use blossom_infrastructure::catalog::{HttpsCatalog, KEYS};
 use blossom_infrastructure::plugin::ExtismPluginHost;
 use blossom_infrastructure::storage::FileConfigurationStore;
 
+use blossom_application::plugin::PluginIdentifier;
+
+use crate::credential::{CredentialKeeper, KeeperSlot};
 use crate::error::CoreError;
 use crate::intent::Intent;
 use crate::observer::StateObserver;
@@ -20,6 +23,7 @@ const CATALOG_VARIABLE: &str = "BLOSSOM_CATALOG";
 #[derive(uniffi::Object)]
 pub struct Core {
     notch: Notch,
+    credentials: Arc<KeeperSlot>,
 }
 
 #[uniffi::export]
@@ -28,9 +32,11 @@ impl Core {
     pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
         let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
         let adapter_host = StdioAdapterHost::new(configuration_store.folder());
+        let credentials = Arc::new(KeeperSlot::default());
         let plugin_host = ExtismPluginHost::new(
             configuration_store.folder().join(PLUGIN_FOLDER),
             std::env::home_dir(),
+            Arc::clone(&credentials) as Arc<_>,
         );
         let catalog_address = std::env::var(CATALOG_VARIABLE)
             .ok()
@@ -42,7 +48,7 @@ impl Core {
             Arc::new(plugin_host),
             Arc::new(catalog_source),
         )?;
-        Ok(Arc::new(Self { notch }))
+        Ok(Arc::new(Self { notch, credentials }))
     }
 
     pub fn subscribe(&self, observer: Arc<dyn StateObserver>) {
@@ -53,6 +59,15 @@ impl Core {
 
     pub fn send(&self, intent: Intent) {
         self.notch.send(intent.into());
+    }
+
+    pub fn keep_credentials_in(&self, keeper: Arc<dyn CredentialKeeper>) {
+        self.credentials.hold(keeper);
+    }
+
+    pub fn keep_credential(&self, plugin_identifier: String, host: String, secret: String) {
+        self.notch
+            .keep_credential(PluginIdentifier(plugin_identifier), host, secret);
     }
 
     pub fn report(&self, signal: Signal) {

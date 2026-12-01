@@ -664,6 +664,8 @@ mod tests {
         weather.granted.folders =
             [(FolderName("place".to_owned()), "~/code/weather".to_owned())].into();
         weather.values = [(SettingKey("city".to_owned()), "Porto".to_owned())].into();
+        weather.granted.sends_with_credential = ["api.example.com".to_owned()].into();
+        weather.credentials = ["api.example.com".to_owned()].into();
 
         store.save_plugins(&settings).unwrap();
         assert_eq!(store.load().unwrap().plugins, settings);
@@ -676,8 +678,13 @@ mod tests {
                 "sends": ["api.example.com"],
                 "files": ["~/.config/weather"],
                 "folders": [{ "name": "place", "path": "~/code/weather" }],
+                "credentialed": ["api.example.com"],
                 "later": "kept"
             })
+        );
+        assert_eq!(
+            document["plugins"]["weather"]["credentials"],
+            serde_json::json!(["api.example.com"])
         );
         assert_eq!(
             document["plugins"]["weather"]["settings"],
@@ -739,6 +746,7 @@ mod tests {
                     is_enabled,
                     granted: Access::default(),
                     values: Default::default(),
+                    credentials: Default::default(),
                 };
                 (PluginIdentifier(name.to_owned()), settings)
             })

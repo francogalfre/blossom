@@ -1,0 +1,13 @@
+{
+  "data": {
+    "viewer": {
+      "assignedIssues": {
+        "nodes": [
+          { "identifier": "ENG-412", "title": "Show the plugins in peek" },
+          { "identifier": "ENG-415", "title": "Keep tokens in the Keychain" }
+        ],
+        "pageInfo": { "hasNextPage": false }
+      }
+    }
+  }
+}

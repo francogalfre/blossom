@@ -1035,6 +1035,7 @@ fn description(contributions: Contributions) -> PluginDescription {
         asks: Access::default(),
         folders: Vec::new(),
         settings: Vec::new(),
+        credentials: Vec::new(),
     }
 }
 

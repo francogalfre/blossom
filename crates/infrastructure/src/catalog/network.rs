@@ -25,6 +25,8 @@ fn entry() -> CatalogEntry {
         sha256: digest(MODULE),
         network: Vec::new(),
         sends: Vec::new(),
+        tokens: Vec::new(),
+        sends_with_token: Vec::new(),
         files: Vec::new(),
         folders: Vec::new(),
         settings: Vec::new(),
