@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { homedir } from "node:os";
 import { readHookEvent } from "../source/hook/payload.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { hook } from "./payload.ts";
 
@@ -15,7 +16,7 @@ const runningSubagent = {
 
 function callsAfter(payloads: unknown[]): string[] {
   const host = new RecordingHost();
-  const tracker = new SessionTracker(host, "claude", () => true);
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
   for (const payload of payloads) {
     const event = readHookEvent(payload);
     if (event !== undefined) {
@@ -27,7 +28,7 @@ function callsAfter(payloads: unknown[]): string[] {
 
 test("a session is named after the folder it runs in, once", () => {
   const host = new RecordingHost();
-  const tracker = new SessionTracker(host, "claude", () => true);
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
   const payloads = [
     hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/" }),
     hook("first", "PreToolUse", { cwd: "/Users/someone/projects/blossom/apps" }),

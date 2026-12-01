@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { PermissionOption, PermissionOutcome } from "@blossom/adapter";
 import type { HookDecision } from "../source/hook/decision.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { eventOf, hook } from "./payload.ts";
 
@@ -22,7 +23,13 @@ const reviewer = { agent_id: "b73020e5c131d15b0", agent_type: "general-purpose" 
 
 class Scene {
   readonly host = new RecordingHost();
-  readonly #tracker = new SessionTracker(this.host, "claude", () => true);
+  readonly #tracker = new SessionTracker(
+    this.host,
+    "claude",
+    () => true,
+    1_000,
+    new Clock().runAfter,
+  );
 
   ask(
     sessionIdentifier: string,

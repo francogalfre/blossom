@@ -8,9 +8,13 @@ import { PendingPermissions } from "../permission/pending.ts";
 
 interface TrackedSession {
   status: SessionStatus;
+  reportedStatus: SessionStatus;
   openQuestion: { subagentIdentifier: string | undefined } | undefined;
   processIdentifier: number | undefined;
+  hasASubagentStoppedSinceThePrompt: boolean;
 }
+
+type RunAfter = (milliseconds: number, callback: () => void) => () => void;
 
 const eventsOfOneThread = new Set([
   "PreToolUse",
@@ -28,16 +32,23 @@ export class SessionTracker {
   readonly #sessions = new Map<string, TrackedSession>();
   readonly #permissions: PendingPermissions;
   readonly #processExists: (processIdentifier: number) => boolean;
+  readonly #completionsThatWait = new Map<string, () => void>();
+  readonly #millisecondsACompletionWaits: number;
+  readonly #runAfter: RunAfter;
 
   constructor(
     host: Host,
     agentIdentifier: string,
     processExists: (processIdentifier: number) => boolean,
+    millisecondsACompletionWaits: number,
+    runAfter: RunAfter,
   ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
     this.#permissions = new PendingPermissions(host);
     this.#processExists = processExists;
+    this.#millisecondsACompletionWaits = millisecondsACompletionWaits;
+    this.#runAfter = runAfter;
   }
 
   observe(event: HookEvent): void {
@@ -53,8 +64,14 @@ export class SessionTracker {
     }
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
-    if (nextSession.status !== session.status) {
-      this.#host.updateSession(event.sessionIdentifier, nextSession.status);
+    if (nextSession.status === session.status) {
+      return;
+    }
+    this.#stopWaitingToComplete(event.sessionIdentifier);
+    if (waitsForATurnTheSessionStarts(event, nextSession)) {
+      this.#completeAfterTheWait(event.sessionIdentifier);
+    } else {
+      this.#report(event.sessionIdentifier);
     }
   }
 
@@ -86,10 +103,38 @@ export class SessionTracker {
     if (title !== undefined) {
       this.#host.nameSession(event.sessionIdentifier, title);
     }
-    return { status: "working", openQuestion: undefined, processIdentifier: undefined };
+    return {
+      status: "working",
+      reportedStatus: "working",
+      openQuestion: undefined,
+      processIdentifier: undefined,
+      hasASubagentStoppedSinceThePrompt: false,
+    };
+  }
+
+  #report(sessionIdentifier: string): void {
+    const session = this.#sessions.get(sessionIdentifier);
+    if (session !== undefined && session.status !== session.reportedStatus) {
+      this.#sessions.set(sessionIdentifier, { ...session, reportedStatus: session.status });
+      this.#host.updateSession(sessionIdentifier, session.status);
+    }
+  }
+
+  #completeAfterTheWait(sessionIdentifier: string): void {
+    const stopWaiting = this.#runAfter(this.#millisecondsACompletionWaits, () => {
+      this.#completionsThatWait.delete(sessionIdentifier);
+      this.#report(sessionIdentifier);
+    });
+    this.#completionsThatWait.set(sessionIdentifier, stopWaiting);
+  }
+
+  #stopWaitingToComplete(sessionIdentifier: string): void {
+    this.#completionsThatWait.get(sessionIdentifier)?.();
+    this.#completionsThatWait.delete(sessionIdentifier);
   }
 
   #close(sessionIdentifier: string): void {
+    this.#stopWaitingToComplete(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }
@@ -116,24 +161,55 @@ function raisesARequest(event: HookEvent): boolean {
   );
 }
 
+function waitsForATurnTheSessionStarts(event: HookEvent, session: TrackedSession): boolean {
+  return (
+    event.name === "Stop" &&
+    session.status === "completed" &&
+    session.hasASubagentStoppedSinceThePrompt
+  );
+}
+
 function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession {
-  const processIdentifier = event.processIdentifier ?? session.processIdentifier;
+  return {
+    ...session,
+    ...statusAndQuestionAfter(event, session),
+    processIdentifier: event.processIdentifier ?? session.processIdentifier,
+    hasASubagentStoppedSinceThePrompt: hasASubagentStoppedSinceThePromptAfter(event, session),
+  };
+}
+
+function statusAndQuestionAfter(
+  event: HookEvent,
+  session: TrackedSession,
+): Pick<TrackedSession, "status" | "openQuestion"> {
   if (isQuestion(event)) {
     return {
       status: "requires_action",
       openQuestion: { subagentIdentifier: event.subagentIdentifier },
-      processIdentifier,
     };
   }
   if (isFromAnotherThreadThanTheQuestion(event, session)) {
-    return { ...session, processIdentifier };
+    return session;
   }
   const status = statusAfter(event, session.status);
   return {
     status,
     openQuestion: status === "requires_action" ? session.openQuestion : undefined,
-    processIdentifier,
   };
+}
+
+function hasASubagentStoppedSinceThePromptAfter(
+  event: HookEvent,
+  session: TrackedSession,
+): boolean {
+  switch (event.name) {
+    case "UserPromptSubmit":
+      return false;
+    case "SubagentStop":
+      return session.hasASubagentStoppedSinceThePrompt || Boolean(event.agentType);
+    default:
+      return session.hasASubagentStoppedSinceThePrompt;
+  }
 }
 
 function isQuestion(event: HookEvent): boolean {

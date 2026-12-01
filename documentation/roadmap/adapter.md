@@ -42,6 +42,7 @@ What `Stop` does not cover:
 
 - It does not fire when the user interrupts a turn, and no other event does (*documented*). A permission denied with `interrupt` ended the turn with neither `Stop` nor `StopFailure` (*tested*).
 - It fires while a background subagent is still running, with that subagent listed in `background_tasks`. The session then starts a turn by itself when the subagent reports back, with a `UserPromptSubmit` whose prompt is a task notification, and stops again (*tested*).
+- When a background subagent ends before the turn does, `Stop` lists no running subagent, and the session still starts that turn by itself: its `UserPromptSubmit` came 24 milliseconds after the `Stop`, in two runs on 2.1.333 (*tested*). So that `Stop` is not the end of the work either.
 - With `claude -p`, `SessionEnd` follows `Stop` within milliseconds, with reason `other` (*tested*).
 
 ### A permission can be answered from outside
@@ -208,7 +209,7 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
   - The parent of the shell was that same process in the headless runs: `$PPID` equalled `CLAUDE_PID` in `claude --init-only`, and it was the process identifier of `claude` in the ten events of a `claude -p` run (*tested* on 2.1.333). It is not when `CLAUDE_CODE_SHELL_PREFIX` is set: Claude Code then runs the hook as `'<prefix>' '<command>'`, the parent of the shell of the hook is that wrapper, and the wrapper ends with the hook (read from the 2.1.333 binary by a reviewer, and *tested*). That is why `CLAUDE_PID` comes first: with a wrapper set, the header carried the process identifier of `claude`.
   - The shell sets `$PPID` itself: a variable of that name in the environment is replaced, in `sh`, `bash`, `zsh` and `dash` (*tested*). `CLAUDE_PID` is an ordinary variable, and a Claude Code that did not set it would pass on the one it was started with. That is why only digits are taken from it. `curl` writes a header value as it is: with a carriage return and a line break in it the value added a header line, and with a blank line and a `Content-Length` it ended the headers and its rest became the body, so the adapter read a payload of the attacker in place of the real one, a `PermissionRequest` for another command included (*tested* by a reviewer with curl 8.7.1, before the `case`). With the `case` such a value is not used and the real payload arrives, which a test pins. The listener takes the header only when it is a positive integer; anything else, more than one header and no header are no process.
   - A header prints nothing, so what a hook prints is what it printed before.
-- The adapter keeps one entry per `session_id`: the last status it reported, the process that last reported for it and, while a question is open, the thread that asked it. It reports a status only when it changes. An event that names no process keeps the one the session had.
+- The adapter keeps one entry per `session_id`: its status and the last one it reported, the process that last reported for it, whether a subagent stopped since the last prompt and, while a question is open, the thread that asked it. It reports a status only when it changes. An event that names no process keeps the one the session had.
 - A Claude Code that is killed or crashes sends no `SessionEnd`, so the adapter asks the system. Every five seconds, a time `main.ts` holds, it asks whether the process of each session still exists, with `process.kill` and the signal `0`, which sends nothing. A process exists unless the answer is `ESRCH`, that there is no such process; one that answers `EPERM`, because it belongs to another user, exists. A session whose process is gone is closed exactly as `SessionEnd` closes it: its pending requests are withdrawn, `session/closed` is sent and the entry is forgotten. So the session of a Claude Code that was killed leaves the notch within five seconds. A session with no known process, which is what hooks installed from an earlier version give, is left alone: it stays until Blossom restarts, as before.
 - What the adapter watches is the process the last hook of the session named, and it closes the session when that process is gone. That this process lives as long as the session was seen in headless runs only; an interactive session, the desktop app and the IDE extensions were not looked at, see "Not verified". The limits:
   - A process identifier the system gave to another process keeps the dead session until that process ends too.
@@ -226,13 +227,21 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 | `PermissionRequest` | `session/request_permission`, and no status: a pending request already makes the session need you. Nothing for `AskUserQuestion` and `ExitPlanMode`. See "Permissions" |
 | `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` | `requires_action`. While that question is open, the tool, subagent and stop events of the other threads of the session send nothing. A thread is the session itself or one subagent, told apart by `agent_id` |
 | `SubagentStart` or `SubagentStop` with an empty or missing `agent_type` | Nothing. It is an agent of Claude Code itself, such as the one that compacts, and no `Stop` follows it |
-| `Stop` | `completed`, or `working` while `background_tasks` lists a subagent with the status `running` |
+| `Stop` | `completed`, or `working` while `background_tasks` lists a subagent with the status `running`. After a real subagent stopped since the last `UserPromptSubmit`, `completed` is sent one second later, and not at all if the status changes first. See "A session with a quick subagent is done once" below |
 | `StopFailure` | `failed` |
 | `Notification` | `requires_action` for `permission_prompt` and `elicitation_dialog`. `completed` for `idle_prompt` when the session works or waits: Claude Code waits at its prompt, which also ends a wait. Nothing for a failed session or one the adapter does not know, and nothing for any other type |
 | `SessionEnd` | `session/closed`, and the entry is forgotten. Nothing for a session it does not know |
 | No event: the process that last reported for a session no longer exists | `session/closed`, and the entry is forgotten, as after `SessionEnd`. Asked every five seconds |
 
-A `requires_action` that came from a `Notification` names no thread. Unless a question is open as well, the next prompt, tool, subagent or stop event of the session ends it, also one of a subagent that works while the dialog is still open.
+A `requires_action` that came from a `Notification` names no thread. Unless a question is open as well, the next prompt, tool, subagent or stop event of the session ends it, also one of a subagent that works while the dialog is still open; after a subagent stopped, a `Stop` that completes the session ends it a second later, as below.
+
+**A session with a quick subagent is done once.** A background subagent that ends before its turn does leaves nothing in `background_tasks`, so the `Stop` of that turn looks like the end of the work. The session then starts a turn by itself to read what the subagent reported, 24 milliseconds later in the runs, and stops again: `completed`, `working` and `completed` for one piece of work. So the adapter remembers, per session, that a real subagent, one with an `agent_type`, stopped since the last `UserPromptSubmit`. After that a `Stop` with no running subagent does not send `completed` at once. It sends it one second later, a time `main.ts` holds, unless the status of the session changes first:
+
+- The `UserPromptSubmit` of the turn the session starts makes it working, which is what Blossom still shows, so nothing is sent. The prompt resets the mark, and the `Stop` of that turn sends `completed` at once.
+- `StopFailure`, a question, a notification that makes the session wait and `SessionEnd` apply as always, and no `completed` follows. Neither does one follow a session closed because its process is gone.
+- An event that changes no status, such as a second `Stop` from hooks installed twice, leaves the wait as it is.
+
+A turn in which no subagent stopped is done at once, as before, and so is the turn that follows a subagent that outlived its own. The price is one second: a turn in which a subagent stopped, and that the session follows with no turn of its own, is done a second late. Not tried: a subagent that runs in the foreground, which may be such a turn, and two subagents that end in one turn, where the session may start a turn for each and then be done once per turn. Counting the task notifications was discarded: not every payload carries them.
 
 The runs of 30 November 2026 below are kept as they were made. They are older than two changes: a session then started with its first event of any kind, so `session/started` came with `SessionStart`, when the session opened, and the hooks did not skip headless runs. The runs of 1 December 2026 after them show what the adapter does now.
 
@@ -242,7 +251,7 @@ Verified on Claude Code 2.1.333 on 30 November 2026, when the hooks were HTTP ho
 - A prompt with no tool: `session/started`, `completed` when the turn ended, `session/closed` when the process exited.
 - Two `claude -p` at once, one of them with a tool: two session identifiers, each with its own `completed` and its own `session/closed`.
 - A subagent that outlived the turn: one `session/started`. The `Stop` that listed the running subagent sent nothing, and `completed` came once, after the turn the session started by itself.
-- A subagent that ended before the turn did: one `session/started`. `Stop` listed no running subagent, so the adapter sent `completed`. The turn the session starts by itself came 24 milliseconds later and sent `working`, and its `Stop` sent `completed` again. A quick subagent therefore finishes its session twice.
+- A subagent that ended before the turn did: one `session/started`. `Stop` listed no running subagent, so the adapter sent `completed`. The turn the session starts by itself came 24 milliseconds later and sent `working`, and its `Stop` sent `completed` again. A quick subagent therefore finished its session twice then. Since 1 December `completed` waits for that turn, and such a session is done once: see the run below.
 - Closing the standard input of the adapter ended the process and freed the port. So did terminating the app that had launched it.
 - A second adapter, started while the first held the port, logged the failure and exited with code 1.
 
@@ -262,7 +271,7 @@ Without Claude Code, on the same day:
 - A folder that was a symbolic link, and a home folder that made the path 128 bytes long, each made the adapter log why and exit with code 1. The long path created nothing.
 - The program in the place of Blossom read nothing but protocol messages from the standard output of the adapter in any of these runs.
 
-Not run again over the socket: two sessions at once and the two subagent runs. They exercise the translation, which did not change.
+Not run again over the socket then: two sessions at once and the two subagent runs. They exercise the translation, which did not change until `completed` waited after a subagent; that has a run of its own below.
 
 Verified on Claude Code 2.1.333 on 1 December 2026, once a session waited for its first prompt and the hooks skipped headless runs. The runs were headless, in a temporary folder, with a program in the place of Blossom that printed what the adapter wrote, a scratch home folder, and copies of the settings whose hooks named the socket in that folder. Three of them called the model.
 
@@ -305,6 +314,20 @@ Without Claude Code, on the same day:
 - With a variable `PPID` set to `evil` in its environment, each of `/bin/sh`, `/bin/bash`, `/bin/zsh` and `/bin/dash` printed the process identifier of its parent for `$PPID`, and for `${CLAUDE_PID:-${PPID-}}` with `CLAUDE_PID` unset or empty, also under `nounset`; with `CLAUDE_PID` set they printed that.
 - The shipped command run as Claude Code runs a hook with a prefix, `/bin/sh -c "'<wrapper>' '<command>'"`, against a listener that showed the request as sent: with no `CLAUDE_PID` the header named the wrapper, and with `CLAUDE_PID` the process in it. With a line break and a second header in `CLAUDE_PID`, `curl` sent two header lines; with `evil`, that word. Nothing was printed, and the status was 0. That was before the `case`: now neither value is used and the header names the parent.
 - The tests run every command with `CLAUDE_PID` set, empty and unset, through a wrapper with and without it, and with a `PPID` in the environment that holds a line break and a second header. Through the listener of the adapter, a `CLAUDE_PID` that is a word, negative, two numbers, two header lines or a whole forged request gives the parent of the shell and the real payload, and zero leaves the event with no process. Every one of those runs ends with the status 0 and prints nothing.
+
+Verified on Claude Code 2.1.333 on 1 December 2026, once `completed` waited after a subagent, the same way, with the adapter and a program in the place of Blossom. One run called the model: a prompt that launched one general-purpose subagent in the background and then answered with one word. The subagent ended before the turn did. The hooks are from the debug file of Claude Code and the messages from the program, all within one minute, 04:37 UTC:
+
+| Second | Hook of Claude Code | The adapter sent |
+|---|---|---|
+| 49.609 | `UserPromptSubmit` | `session/started` |
+| 51.863 to 51.926 | `PreToolUse` and `PostToolUse` for `Agent`, `SubagentStart`, `PostToolBatch` | Nothing |
+| 52.963 | `SubagentStop` | Nothing |
+| 53.736 | `Stop` | Nothing: `completed` waits |
+| 53.760 | `UserPromptSubmit`, the turn the session starts, 24 milliseconds later | Nothing: the session was still working |
+| 54.951 | `Stop` | `completed`, the only one |
+| 54.974 | `SessionEnd` | `session/closed` |
+
+The run with the listener above, made before it, was the other case: the same prompt, and the subagent outlived the turn by 58 milliseconds, with its `Stop` listing it as running. Which of the two a prompt gives is a race.
 
 Not verified against a real session, because each needs an interactive one or another app: that an interactive session in the terminal shows up with the shipped hooks, which rests on the one time its entrypoint was seen to be `cli`; that the process its hooks name lives as long as the session, and the same for the desktop app and the IDE extensions; what the desktop app and the IDE extensions report; `/clear` and a resumed session, which the tests cover as sequences of payloads; `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones, and the tests of the socket cover the folder, the modes and the socket left behind. The open question that outlives the events of other threads has a test and no real run. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
 

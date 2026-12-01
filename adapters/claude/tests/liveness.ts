@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { HookDecision } from "../source/hook/decision.ts";
 import { processExists } from "../source/session/process.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { eventOf, hook } from "./payload.ts";
 
@@ -12,8 +13,13 @@ const touch = { tool_name: "Bash", tool_input: { command: "touch probe.txt" } };
 class Scene {
   readonly host = new RecordingHost();
   readonly living = new Set([firstProcess, secondProcess]);
-  readonly #tracker = new SessionTracker(this.host, "claude", (processIdentifier) =>
-    this.living.has(processIdentifier),
+  readonly clock = new Clock();
+  readonly #tracker = new SessionTracker(
+    this.host,
+    "claude",
+    (processIdentifier) => this.living.has(processIdentifier),
+    1_000,
+    this.clock.runAfter,
   );
 
   observe(
@@ -157,6 +163,18 @@ test("a session closed for its process starts again with its next event", () => 
     "closed first",
     "started first claude",
   ]);
+});
+
+test("a session closed for its process while its completion waits is not completed later", () => {
+  const scene = new Scene();
+  scene.observe("first", "UserPromptSubmit", firstProcess);
+  scene.observe("first", "SubagentStop", firstProcess, { agent_type: "general-purpose" });
+  scene.observe("first", "Stop", firstProcess);
+  scene.living.delete(firstProcess);
+  scene.check();
+  scene.clock.advance(1_000);
+
+  expect(scene.host.calls).toEqual(["started first claude", "closed first"]);
 });
 
 test("a process exists until it has ended, also when it belongs to another user", async () => {
