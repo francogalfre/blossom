@@ -81,6 +81,8 @@ This was measured on macOS 26 only.
 
 **A plugin is listed as unsupported or too large.** The host inspects a module before compiling it, see Loading in [architecture/plugins.md](architecture/plugins.md). A plugin built with the SDK for `wasm32-unknown-unknown` passes. One built for WASI does not: it exports `_start` or `_initialize`. One with a very large function passes once built with optimization.
 
+**A plugin that reads many files is cut off as exhausted.** Each answer of the host stays in the memory of the call until it is freed, and a call has 16 MiB. The functions of `blossom_plugin::files` and `blossom_plugin::network` free it; a plugin that declares the host functions itself with the `host_fn` macro of Extism does not, and runs out after about a dozen reads of 1 MiB. Use the SDK, or free the memory of each answer.
+
 **A plugin test fails with "the sample plugin did not build".** The tests build `plugins/tally` for `wasm32-unknown-unknown`. `rust-toolchain.toml` lists the target; install it with `bun run bootstrap` or `rustup target add wasm32-unknown-unknown`.
 
 **A tile shows initials although the manifest has a logo.** One of two things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name the catalog does not have; the names are in [design/logos.md](design/logos.md). Nothing is logged in either case.

@@ -1,14 +1,13 @@
-use blossom_protocol::plugin::{
-    FileContent, FileRequest, FolderContent, FolderEntry, HostReply, Refusal,
-};
-use extism_pdk::{Json, host_fn};
+use blossom_protocol::plugin::{FileContent, FileRequest, FolderContent, FolderEntry, Refusal};
 
-use crate::reply::settled;
+use crate::reply::asked;
 
-#[host_fn]
-extern "ExtismHost" {
-    fn read(request: Json<FileRequest>) -> Json<HostReply<FileContent>>;
-    fn list(request: Json<FileRequest>) -> Json<HostReply<FolderContent>>;
+#[link(wasm_import_module = "extism:host/user")]
+unsafe extern "C" {
+    #[link_name = "read"]
+    fn read_function(request: u64) -> u64;
+    #[link_name = "list"]
+    fn list_function(request: u64) -> u64;
 }
 
 pub fn read_text(path: &str) -> Result<String, Refusal> {
@@ -20,11 +19,11 @@ pub fn read_window(path: &str, from: u64) -> Result<String, Refusal> {
 }
 
 pub fn entries(path: &str) -> Result<Vec<FolderEntry>, Refusal> {
-    settled(unsafe { list(Json(requested(path, None))) }).map(|content| content.entries)
+    asked::<_, FolderContent>(list_function, requested(path, None)).map(|content| content.entries)
 }
 
 fn read_request(request: FileRequest) -> Result<String, Refusal> {
-    settled(unsafe { read(Json(request)) }).map(|content| content.text)
+    asked::<_, FileContent>(read_function, request).map(|content| content.text)
 }
 
 fn requested(path: &str, from: Option<u64>) -> FileRequest {
