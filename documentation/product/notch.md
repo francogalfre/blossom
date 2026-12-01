@@ -179,7 +179,7 @@ There is no onboarding window. Blossom introduces itself from the notch in three
 ## Screens
 
 - Blossom lives on the built-in display when it has a notch. A setting, "Show on", lets the user choose the main display instead. The main display is the one that holds the menu bar in the arrangement of the system's display settings. Without a display with a notch, Blossom lives on the main display whatever the setting says. Built: changing the setting moves the notch at once.
-- On a screen without a notch it draws a virtual notch centered at the top, so the behavior is the same everywhere.
+- On a screen without a notch it draws a virtual notch centered at the top, as tall as the menu bar, so the behavior is the same everywhere and nothing that stays as tall as the notch, the ear and live, reaches below the menu bar. While the menu bar hides itself, its height is the one the system gives for the status bar.
 - The notch is measured, never assumed: `NSScreen.safeAreaInsets` gives its height and the auxiliary top areas give its width.
 - The notch is measured again whenever the screen configuration changes: a display connected or removed, a resolution change, the lid closing. The panel moves without a restart.
 

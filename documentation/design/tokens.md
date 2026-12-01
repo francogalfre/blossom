@@ -103,7 +103,7 @@ Eleven points is the floor.
 | Panel width | 380 |
 | Command bar width | 440 |
 | Toast width | 360 |
-| Virtual notch | 190 × 32 |
+| Virtual notch | 190 wide, as tall as the menu bar |
 | Settings window | 880 × 560 |
 | Settings sidebar | 208 |
 

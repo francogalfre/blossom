@@ -4,7 +4,7 @@ How each mode looks. When each mode appears is in [../product/notch.md](../produ
 
 ## Shape
 
-Black, flush with the top of the screen, with square top corners. The hardware notch is measured; on a screen without one the virtual notch is 190 by 32, centered.
+Black, flush with the top of the screen, with square top corners. The hardware notch is measured; on a screen without one the virtual notch is 190 wide and as tall as the menu bar of that screen, centered. *Built choice:* the design said 32 tall, which let a wide live reach below the menu bar, 24 tall on most screens.
 
 The ear continues the notch to the right at the same height. With an ear, the notch keeps its bottom-left radius and the ear takes the bottom-right one, so both read as one shape.
 
