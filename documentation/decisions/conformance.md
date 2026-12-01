@@ -8,7 +8,7 @@ Each plugin of the repository was reviewed by hand, and each review found the sa
 
 ## Decision
 
-`blossom_harness::conforms(package)` loads a plugin through the real host, as its tests already do, and puts it through scenarios built only from what the plugin itself says: its manifest, with its hosts, the hosts it sends to, its paths, the folders it asks the user to choose and its settings; the description of its package; and one key under `[package.metadata.blossom]` of its `Cargo.toml`, `hidden`. Every plugin calls it in one test. `blossom_harness::breaches(package)` returns what it found instead of failing.
+`blossom_harness::conforms(package)` loads a plugin through the real host, as its tests already do, and puts it through scenarios built only from what the plugin itself says: its manifest, with its hosts, the hosts it sends to, its paths, the folders it asks the user to choose and its settings; the description of its package; and one key under `[package.metadata.blossom]` of its `Cargo.toml`, `hidden`, or under `blossom` of the `package.json` of a plugin in AssemblyScript. Every plugin calls it in one test, or, in AssemblyScript, runs it in its `test` script with the binary `conform` of the harness. `blossom_harness::breaches(package)` returns what it found instead of failing.
 
 - **Its description.** The `description` of the package is one plain line of printable ASCII, 128 characters at most. The host already checks the manifest itself.
 - **No credentials.** No path the manifest asks for is, holds or lies inside a place that keeps credentials: `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/Library/Keychains` and the others listed in `sdks/harness/src/conformance/credentials.rs`.
