@@ -99,7 +99,7 @@ test("a tool that never ran is withdrawn by the end of its batch or the next pro
   ]);
 });
 
-test("a session that asks or that is not working says no tool", () => {
+test("a session that asks says no tool, and a tool without a name withdraws the one before", () => {
   const journal = journalAfter([
     hook("first", "UserPromptSubmit", { prompt: "plan it" }),
     hook("first", "PreToolUse", { tool_name: "AskUserQuestion" }),
@@ -112,7 +112,19 @@ test("a session that asks or that is not working says no tool", () => {
     "requires_action first",
     "working first",
     'first does "Read"',
+    'first does ""',
   ]);
+});
+
+test("a session that is not working says no tool of its own thread", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "plan it" }),
+    hook("first", "PreToolUse", { tool_name: "AskUserQuestion", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+  ]);
+
+  expect(journal).toEqual(['first does ""', "requires_action first"]);
 });
 
 test("a turn ends completed and the next prompt makes the session work again", () => {

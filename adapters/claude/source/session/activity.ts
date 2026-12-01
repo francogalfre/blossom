@@ -13,7 +13,7 @@ export function toolInUseAfter(event: HookEvent): string | undefined {
     return undefined;
   }
   if (event.name === "PreToolUse") {
-    return event.toolName;
+    return event.toolName ?? noActivity;
   }
   return eventsAfterWhichNoToolRuns.has(event.name) ? noActivity : undefined;
 }
