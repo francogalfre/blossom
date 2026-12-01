@@ -2,24 +2,30 @@ import AppKit
 
 public struct NotchGeometry: Equatable, Sendable {
   public let frame: CGRect
+  public let sideSpace: CGFloat
 
   public init(
     screenFrame: CGRect,
     safeAreaTop: CGFloat,
     leftAreaWidth: CGFloat,
     rightAreaWidth: CGFloat,
-    virtualSize: CGSize
+    menuBarHeight: CGFloat,
+    virtualWidth: CGFloat
   ) {
     let hasHardwareNotch = safeAreaTop > 0 && leftAreaWidth > 0 && rightAreaWidth > 0
     let size =
       hasHardwareNotch
       ? CGSize(width: screenFrame.width - leftAreaWidth - rightAreaWidth, height: safeAreaTop)
-      : virtualSize
+      : CGSize(width: virtualWidth, height: menuBarHeight)
     let originX =
       hasHardwareNotch
       ? screenFrame.minX + leftAreaWidth
       : screenFrame.midX - size.width / 2
 
+    sideSpace =
+      hasHardwareNotch
+      ? min(leftAreaWidth, rightAreaWidth)
+      : (screenFrame.width - size.width) / 2
     frame = CGRect(
       x: originX,
       y: screenFrame.maxY - size.height,
@@ -29,18 +35,29 @@ public struct NotchGeometry: Equatable, Sendable {
   }
 
   @MainActor
-  public init(virtualSize: CGSize, isOnMainDisplay: Bool) {
+  public init(virtualWidth: CGFloat, isOnMainDisplay: Bool) {
     let mainDisplay = NSScreen.screens.first
     let screen =
       isOnMainDisplay
       ? mainDisplay
       : NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? mainDisplay
+    let screenFrame = screen?.frame ?? .zero
     self.init(
-      screenFrame: screen?.frame ?? .zero,
+      screenFrame: screenFrame,
       safeAreaTop: screen?.safeAreaInsets.top ?? 0,
       leftAreaWidth: screen?.auxiliaryTopLeftArea?.width ?? 0,
       rightAreaWidth: screen?.auxiliaryTopRightArea?.width ?? 0,
-      virtualSize: virtualSize
+      menuBarHeight: Self.menuBarHeight(
+        shown: screenFrame.maxY - (screen?.visibleFrame.maxY ?? screenFrame.maxY),
+        statusBarThickness: NSStatusBar.system.thickness
+      ),
+      virtualWidth: virtualWidth
     )
   }
+
+  static func menuBarHeight(shown: CGFloat, statusBarThickness: CGFloat) -> CGFloat {
+    max(shown - excessOfTheShownHeight, statusBarThickness)
+  }
+
+  private static let excessOfTheShownHeight: CGFloat = 1
 }

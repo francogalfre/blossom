@@ -1,13 +1,20 @@
-use blossom_domain::request::Request;
-use blossom_domain::session::SessionIdentifier;
+use blossom_domain::request::{Request, RequestIdentifier};
+use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
+use crate::adapter::changes;
+use crate::command::{Command, CommandSearch};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{Mode, Panel};
+use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
+use crate::plugin::PluginIntent;
+use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
+    Cue, Ear, IntroductionStep, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier,
+    ToastKind,
 };
+
+const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let issued_toast_count = state.issued_toast_count;
@@ -18,10 +25,31 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let raised_request = match &event {
         Event::RequestRaised(request) => Some(request.clone()),
         _ => None,
-    }
-    .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
+    };
+    let is_approval = approves(&state, &event);
+    let shown_request = state.shown_request.clone();
+    let is_chosen_by_the_user = matches!(
+        event,
+        Event::IntentReceived(
+            Intent::ResolveRequest { .. } | Intent::ShowNextRequest(_) | Intent::OpenSession(_)
+        )
+    );
+    let is_from_the_user = matches!(event, Event::IntentReceived(_));
+    let was_peeking = state.panel == Some(PanelForm::Peek);
 
     let mut state = settle(advance(state, event));
+
+    let has_replaced_the_request = shown_request.is_some() && state.shown_request != shown_request;
+    if has_replaced_the_request && state.panel == Some(PanelForm::Request) {
+        if is_chosen_by_the_user {
+            state.has_panel_opened_by_itself = false;
+        } else if !is_from_the_user {
+            state.has_panel_opened_by_itself = true;
+        }
+    }
+    if is_from_the_user && !was_peeking && state.panel == Some(PanelForm::Peek) {
+        state.plugins.ask_for_stale_indicators();
+    }
 
     if state.panel.is_some() {
         state
@@ -36,17 +64,43 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let new_request = raised_request
         .filter(|request| is_news(&state, request))
         .map(|_| ToastKind::NeedsYou);
-    if let Some(kind) = new_toast.or(new_request) {
+    if let Some(kind) = new_toast.or(new_request)
+        && is_heard_over_the_held_cue(&state, kind)
+    {
         let number = state.cue.map_or(0, |cue| cue.number) + 1;
         state.cue = Some(Cue { number, kind });
+        state.is_cue_held = true;
+    }
+    if is_approval {
+        state.approval_count += 1;
     }
     state
 }
 
-fn is_saying_it_needs_you(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    state.toasts.iter().any(|toast| {
-        &toast.session_identifier == session_identifier && toast.kind == ToastKind::NeedsYou
-    })
+fn approves(state: &NotchState, event: &Event) -> bool {
+    let Event::IntentReceived(Intent::ResolveRequest {
+        request_identifier,
+        option_identifier,
+    }) = event
+    else {
+        return false;
+    };
+    state
+        .requests
+        .iter()
+        .filter(|request| &request.identifier == request_identifier)
+        .filter_map(|request| request.permission_option(option_identifier))
+        .any(|option| option.kind.is_approval())
+}
+
+fn is_heard_over_the_held_cue(state: &NotchState, kind: ToastKind) -> bool {
+    let Some(held) = state.cue.filter(|_| state.is_cue_held) else {
+        return true;
+    };
+    let is_more_urgent = held
+        .sound(&state.preferences)
+        .is_none_or(|held| kind.priority() > held.priority());
+    state.preferences.plays_sound_of(kind) && is_more_urgent
 }
 
 fn is_news(state: &NotchState, request: &Request) -> bool {
@@ -70,26 +124,117 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state
                 .sessions
                 .retain(|known| known.identifier != session.identifier);
+            state
+                .dismissed_sessions
+                .retain(|dismissed| dismissed.identifier != session.identifier);
             state.sessions.push(session);
         }
         Event::SessionUpdated {
             session_identifier,
             status,
+            reason,
+            at,
         } => {
-            let session = state
-                .sessions
-                .iter_mut()
-                .find(|session| session.identifier == session_identifier);
+            if !status.is_finished() {
+                bring_back(&mut state, &session_identifier);
+            }
+            let session = state.known_session_mut(&session_identifier);
             let has_changed = session.is_some_and(|session| {
                 let has_changed = session.status != status;
+                if status == SessionStatus::Working && session.status.is_finished() {
+                    session.steps.clear();
+                    session.output = Output::default();
+                }
                 session.status = status;
+                session.reason = reason;
+                if has_changed {
+                    session.since = at;
+                    session.activity = None;
+                }
                 has_changed
             });
             if has_changed && let Some(kind) = ToastKind::of_status(status) {
                 queue_toast(&mut state, session_identifier, kind);
             }
         }
+        Event::SessionActed {
+            session_identifier,
+            activity,
+        } => {
+            let session = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier);
+            if let Some(session) = session {
+                session.activity = activity;
+            }
+        }
+        Event::SessionTitled {
+            session_identifier,
+            title,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.title = Some(title);
+            }
+        }
+        Event::SessionBranched {
+            session_identifier,
+            branch,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.branch = Some(branch);
+            }
+        }
+        Event::StagesUpdated {
+            session_identifier,
+            stages,
+        } => {
+            if let Some(session) = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier)
+            {
+                session.stages = stages;
+            }
+        }
+        Event::SubagentsCounted {
+            session_identifier,
+            running,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.running_subagents = running;
+            }
+        }
+        Event::SessionContextChanged {
+            session_identifier,
+            context,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.context = context;
+            }
+        }
+        Event::SessionPlanned {
+            session_identifier,
+            entries,
+            at,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.steps = Step::planned(&session.steps, entries, at);
+            }
+        }
+        Event::SessionPrinted {
+            session_identifier,
+            text,
+            is_cut,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.output.print(&text, is_cut);
+            }
+        }
         Event::SessionClosed(session_identifier) => {
+            state
+                .dismissed_sessions
+                .retain(|session| session.identifier != session_identifier);
             state
                 .sessions
                 .retain(|session| session.identifier != session_identifier);
@@ -98,13 +243,15 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .retain(|request| request.session_identifier != session_identifier);
         }
         Event::RequestRaised(request) => {
+            bring_back(&mut state, &request.session_identifier);
             if state.session(&request.session_identifier).is_some() {
-                let opens_the_panel =
-                    state.panel.is_none() && PendingRequest::project(&state, &request).is_some();
-                if opens_the_panel {
+                let can_be_shown = PendingRequest::project(&state, &request).is_some();
+                if can_be_shown && state.panel.is_none() {
                     state.shown_request = Some(request.identifier.clone());
                     state.panel = Some(PanelForm::Request);
                     state.has_panel_opened_by_itself = true;
+                } else if can_be_shown && state.panel != Some(PanelForm::Request) {
+                    state.waiting_requests.push(request.identifier.clone());
                 }
                 state.requests.push(request);
             }
@@ -114,16 +261,59 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .requests
                 .retain(|request| request.identifier != request_identifier);
         }
+        Event::AdapterConnected {
+            adapter_identifier,
+            display_name,
+            agent_identifiers,
+        } => changes::connect(
+            &mut state,
+            &adapter_identifier,
+            display_name,
+            agent_identifiers,
+        ),
+        Event::SessionClaimed {
+            adapter_identifier,
+            session_identifier,
+        } => changes::claim(&mut state, &adapter_identifier, session_identifier),
+        Event::AdapterStopped {
+            adapter_identifier,
+            reason,
+        } => changes::stop(&mut state, &adapter_identifier, reason),
+        Event::ConfigurationSaveEnded {
+            has_unsaved_preferences,
+            has_unsaved_adapters,
+            has_unsaved_plugins,
+        } => {
+            state.has_unsaved_preferences = has_unsaved_preferences;
+            state.has_unsaved_adapters = has_unsaved_adapters;
+            state.has_unsaved_plugins = has_unsaved_plugins;
+        }
+        Event::IntentReceived(Intent::SwitchAdapter {
+            adapter_identifier,
+            is_on,
+        }) => changes::switch(&mut state, &adapter_identifier, is_on),
+        Event::IntentReceived(Intent::AddAdapter { command_line }) => {
+            changes::add(&mut state, &command_line);
+        }
+        Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
+            changes::remove(&mut state, &adapter_identifier);
+        }
+        Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
+            changes::restart(&mut state, &adapter_identifier);
+        }
+        Event::PluginReported(report) => {
+            state.plugins.record(report);
+            follow_the_plugin_panel(&mut state, false);
+        }
+        Event::IntentReceived(Intent::ManagePlugin(intent)) => {
+            let is_opening = matches!(intent, PluginIntent::OpenPanel(_));
+            if !is_opening || can_open_a_plugin_panel(&state, true) {
+                state.plugins.manage(intent);
+                follow_the_plugin_panel(&mut state, is_opening);
+            }
+        }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
-            state
-                .sessions
-                .retain(|session| !session.status.is_finished());
-            let sessions = &state.sessions;
-            state.requests.retain(|request| {
-                sessions
-                    .iter()
-                    .any(|session| session.identifier == request.session_identifier)
-            });
+            dismiss_finished_sessions(&mut state);
         }
         Event::IntentReceived(Intent::ResolveRequest {
             request_identifier,
@@ -137,7 +327,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state.preferences.apply(change);
         }
         Event::IntentReceived(Intent::EngagePointer) => {
-            if state.panel.is_none() && state.shown_request.is_some() {
+            if state.panel.is_none() && state.shown_request.is_some() && !is_introducing(&state) {
                 state.panel = Some(PanelForm::Request);
             }
         }
@@ -146,16 +336,22 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 && !Ear::from(&state).tiles.is_empty();
             if is_on_the_ear && state.shown_request.is_none() {
                 state.panel = Some(PanelForm::Peek);
-            }
-        }
-        Event::IntentReceived(Intent::MovePointerAway) => {
-            if matches!(state.panel, Some(PanelForm::Peek | PanelForm::Detail(_))) {
-                state.panel = state.shown_request.is_some().then_some(PanelForm::Request);
                 state.has_panel_opened_by_itself = true;
             }
         }
-        Event::IntentReceived(Intent::ShowNextRequest) => {
+        Event::IntentReceived(Intent::MovePointerAway) => {
+            if matches!(
+                state.panel,
+                Some(
+                    PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Menu | PanelForm::Plugin(_)
+                )
+            ) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
+        Event::IntentReceived(Intent::ShowNextRequest(seen_request)) => {
             if let Some(Panel::Request(shown)) = Panel::open(&state)
+                && shown.request.identifier == seen_request
                 && let Some(next) = shown.next
             {
                 state.shown_request = Some(next.identifier);
@@ -167,21 +363,93 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
-            if state.panel == Some(PanelForm::Peek) && state.session(&session_identifier).is_some()
-            {
-                let request = PendingRequest::all(&state)
-                    .into_iter()
-                    .find(|request| request.session_identifier == session_identifier);
-                match request {
-                    Some(request) => {
-                        state.shown_request = Some(request.identifier);
-                        state.panel = Some(PanelForm::Request);
-                        state.has_panel_opened_by_itself = false;
-                    }
-                    None => state.panel = Some(PanelForm::Detail(session_identifier)),
-                }
+            if state.panel == Some(PanelForm::Peek) {
+                open_session(&mut state, session_identifier);
             }
         }
+        Event::IntentReceived(Intent::ContinueIntroduction) => {
+            if is_introducing(&state) {
+                state.introduction = state.introduction.and_then(IntroductionStep::next);
+            }
+        }
+        Event::IntentReceived(Intent::CloseIntroduction) => {
+            if is_introducing(&state) {
+                state.introduction = None;
+            }
+        }
+        Event::IntentReceived(Intent::OpenMenu) => {
+            let is_answering = state.panel == Some(PanelForm::Request);
+            let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
+                || state.panel == Some(PanelForm::Peek);
+            if (is_on_the_ear || is_answering) && !Ear::from(&state).tiles.is_empty() {
+                if is_answering {
+                    state.waiting_requests = requests_from_the_shown_one(&state);
+                }
+                state.panel = Some(PanelForm::Menu);
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::CloseMenu) => {
+            if state.panel == Some(PanelForm::Menu) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
+        Event::IntentReceived(Intent::ShowSessions) => {
+            if let Some(PanelForm::Detail(session_identifier)) = state.panel.clone() {
+                state.selected_session = Some(session_identifier);
+                state.panel = Some(PanelForm::Peek);
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::DismissSession(session_identifier)) => {
+            let is_open = state.panel == Some(PanelForm::Detail(session_identifier.clone()));
+            let can_be_dismissed = SessionDetail::project(&state, &session_identifier)
+                .is_some_and(|detail| detail.can_be_dismissed);
+            let position = state
+                .sessions
+                .iter()
+                .position(|session| session.identifier == session_identifier);
+            if is_open
+                && can_be_dismissed
+                && let Some(position) = position
+            {
+                let dismissed = state.sessions.remove(position);
+                remember_dismissed(&mut state, [dismissed]);
+            }
+        }
+        Event::IntentReceived(Intent::OpenSelectedSession) => {
+            if state.panel == Some(PanelForm::Peek)
+                && let Some(session_identifier) = state.selected_session.clone()
+            {
+                open_session(&mut state, session_identifier);
+            }
+        }
+        Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
+        Event::IntentReceived(Intent::SelectPreviousSession) => select_session(&mut state, -1),
+        Event::IntentReceived(Intent::ToggleCommandBar) => {
+            if matches!(state.panel, Some(PanelForm::Command(_))) {
+                close_to_the_waiting_request(&mut state);
+            } else {
+                state.panel = Some(PanelForm::Command(CommandSearch::default()));
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::CloseCommandBar) => {
+            if matches!(state.panel, Some(PanelForm::Command(_))) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
+        Event::IntentReceived(Intent::SearchCommands(query)) => {
+            if let Some(PanelForm::Command(search)) = &mut state.panel {
+                *search = CommandSearch {
+                    query,
+                    selected: None,
+                };
+            }
+        }
+        Event::IntentReceived(Intent::SelectNextCommand) => select_command(&mut state, 1),
+        Event::IntentReceived(Intent::SelectPreviousCommand) => select_command(&mut state, -1),
+        Event::IntentReceived(Intent::RunCommand(command)) => run_command(&mut state, command),
         Event::SignalReceived(Signal::ToastElapsed(toast_identifier)) => {
             let is_first = state
                 .toasts
@@ -191,11 +459,197 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 state.toasts.remove(0);
             }
         }
+        Event::SignalReceived(Signal::CueElapsed(number)) => {
+            if state.cue.is_some_and(|cue| cue.number == number) {
+                state.is_cue_held = false;
+            }
+        }
         Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
             state.is_full_screen_application_in_front = is_in_front;
         }
+        Event::SignalReceived(Signal::IndicatorsAged { round }) => {
+            state.plugins.age_indicators(round);
+        }
     }
     state
+}
+
+fn is_introducing(state: &NotchState) -> bool {
+    matches!(Panel::open(state), Some(Panel::Introduction(_)))
+}
+
+fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {
+    let position = state
+        .dismissed_sessions
+        .iter()
+        .position(|session| &session.identifier == session_identifier);
+    if let Some(position) = position {
+        let session = state.dismissed_sessions.remove(position);
+        state.sessions.push(session);
+    }
+}
+
+fn requests_from_the_shown_one(state: &NotchState) -> Vec<RequestIdentifier> {
+    let others = PendingRequest::all(state)
+        .into_iter()
+        .map(|request| request.identifier)
+        .filter(|identifier| Some(identifier) != state.shown_request.as_ref());
+    state.shown_request.iter().cloned().chain(others).collect()
+}
+
+fn close_to_the_waiting_request(state: &mut NotchState) {
+    let waiting = std::mem::take(&mut state.waiting_requests);
+    state.panel = waiting.into_iter().next().map(|request_identifier| {
+        state.shown_request = Some(request_identifier);
+        PanelForm::Request
+    });
+    state.has_panel_opened_by_itself = true;
+}
+
+fn can_open_a_plugin_panel(state: &NotchState, is_asked_by_the_user: bool) -> bool {
+    match state.panel {
+        None => !is_introducing(state),
+        Some(PanelForm::Plugin(_) | PanelForm::Peek) => is_asked_by_the_user,
+        Some(_) => false,
+    }
+}
+
+fn follow_the_plugin_panel(state: &mut NotchState, is_asked_by_the_user: bool) {
+    let open = state.plugins.panel.as_ref().map(|open| open.plugin.clone());
+    let shown = match &state.panel {
+        Some(PanelForm::Plugin(identifier)) => Some(identifier.clone()),
+        _ => None,
+    };
+    match open {
+        Some(plugin) if shown.as_ref() == Some(&plugin) => {
+            state.has_panel_opened_by_itself &= !is_asked_by_the_user;
+        }
+        Some(plugin) if can_open_a_plugin_panel(state, is_asked_by_the_user) => {
+            state.panel = Some(PanelForm::Plugin(plugin));
+            state.has_panel_opened_by_itself = !is_asked_by_the_user;
+        }
+        Some(_) => state.plugins.manage(PluginIntent::ClosePanel),
+        None if shown.is_some() => close_to_the_waiting_request(state),
+        None => {}
+    }
+}
+
+fn dismiss_finished_sessions(state: &mut NotchState) {
+    let (dismissed, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
+        .into_iter()
+        .partition(|session| state.can_be_dismissed(session));
+    state.sessions = kept;
+    remember_dismissed(state, dismissed);
+}
+
+fn remember_dismissed(state: &mut NotchState, dismissed: impl IntoIterator<Item = Session>) {
+    state.dismissed_sessions.extend(dismissed);
+    let forgotten_count = state
+        .dismissed_sessions
+        .len()
+        .saturating_sub(REMEMBERED_DISMISSED_SESSIONS);
+    state.dismissed_sessions.drain(..forgotten_count);
+}
+
+fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
+    if state.session(&session_identifier).is_none() {
+        return;
+    }
+    let request = PendingRequest::all(state)
+        .into_iter()
+        .find(|request| request.session_identifier == session_identifier);
+    match request {
+        Some(request) => {
+            state.shown_request = Some(request.identifier);
+            state.panel = Some(PanelForm::Request);
+        }
+        None => state.panel = Some(PanelForm::Detail(session_identifier)),
+    }
+    state.has_panel_opened_by_itself = false;
+}
+
+fn select_session(state: &mut NotchState, step: isize) {
+    let Some(Panel::Peek(peek)) = Panel::open(state) else {
+        return;
+    };
+    let rows: Vec<_> = peek.groups.iter().flat_map(|group| &group.rows).collect();
+    let selected = rows.iter().position(|row| row.is_selected);
+    let next = match selected {
+        Some(index) => index
+            .saturating_add_signed(step)
+            .min(rows.len().saturating_sub(1)),
+        None if step > 0 => 0,
+        None => rows.len().saturating_sub(1),
+    };
+    state.selected_session = rows.get(next).map(|row| row.identifier.clone());
+}
+
+fn select_command(state: &mut NotchState, step: isize) {
+    let Some(PanelForm::Command(search)) = &state.panel else {
+        return;
+    };
+    let commands: Vec<Command> = CommandBar::project(state, search)
+        .commands()
+        .cloned()
+        .collect();
+    let next = match commands
+        .iter()
+        .position(|command| search.selected.as_ref() == Some(command))
+    {
+        Some(index) => index
+            .saturating_add_signed(step)
+            .min(commands.len().saturating_sub(1)),
+        None => 0,
+    };
+    if let Some(PanelForm::Command(search)) = &mut state.panel {
+        search.selected = commands.get(next).cloned();
+    }
+}
+
+fn run_command(state: &mut NotchState, command: Command) {
+    if !CommandBar::offers(state, &command) {
+        return;
+    }
+    match command {
+        Command::ShowRequest(request_identifier) => {
+            state.shown_request = Some(request_identifier);
+            state.panel = Some(PanelForm::Request);
+            state.has_panel_opened_by_itself = false;
+            state.has_panel_opened_from_the_command_bar = true;
+        }
+        Command::OpenSession(session_identifier) => {
+            open_session(state, session_identifier);
+            state.has_panel_opened_from_the_command_bar = true;
+        }
+        Command::AskPlugin { plugin, command } => {
+            state
+                .plugins
+                .manage(PluginIntent::RunCommand { plugin, command });
+            close_to_the_waiting_request(state);
+        }
+        Command::OpenPluginPanel(plugin) => {
+            state.panel = None;
+            state.plugins.manage(PluginIntent::OpenPanel(plugin));
+            follow_the_plugin_panel(state, true);
+            if state.panel.is_some() {
+                state.has_panel_opened_from_the_command_bar = true;
+            } else {
+                close_to_the_waiting_request(state);
+            }
+        }
+        Command::DismissFinishedSessions => {
+            dismiss_finished_sessions(state);
+            close_to_the_waiting_request(state);
+        }
+        Command::HideUntilNeeded => {
+            let hides_until_needed = !state.preferences.hides_until_needed;
+            state
+                .preferences
+                .apply(PreferenceChange::HidesUntilNeeded(hides_until_needed));
+            close_to_the_waiting_request(state);
+        }
+        Command::OpenSettings | Command::Quit => close_to_the_waiting_request(state),
+    }
 }
 
 fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
@@ -213,6 +667,8 @@ fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, ki
 }
 
 fn settle(mut state: NotchState) -> NotchState {
+    changes::forget_sessions_that_left(&mut state);
+
     let pending = PendingRequest::all(&state);
     let is_shown_request_pending = pending
         .iter()
@@ -230,18 +686,55 @@ fn settle(mut state: NotchState) -> NotchState {
 
     let has_an_ear = !Ear::from(&state).tiles.is_empty();
     state.panel = state.panel.take().and_then(|form| match form {
-        _ if is_concealed => None,
+        PanelForm::Command(search) => Some(PanelForm::Command(keep_offered(&state, search))),
+        _ if is_concealed && !state.has_panel_opened_from_the_command_bar => None,
         PanelForm::Request => state.shown_request.is_some().then_some(form),
         PanelForm::Detail(ref session_identifier)
             if state.session(session_identifier).is_some() =>
         {
             Some(form)
         }
+        PanelForm::Menu => has_an_ear.then_some(form),
+        PanelForm::Plugin(ref plugin_identifier) => state
+            .plugins
+            .shows_the_panel_of(plugin_identifier)
+            .then_some(form),
         PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
     });
-    state.has_panel_opened_by_itself =
-        state.has_panel_opened_by_itself && state.panel == Some(PanelForm::Request);
+    let shows_the_open_plugin_panel = matches!(
+        &state.panel,
+        Some(PanelForm::Plugin(plugin_identifier))
+            if state.plugins.shows_the_panel_of(plugin_identifier)
+    );
+    if state.plugins.panel.is_some() && !shows_the_open_plugin_panel {
+        state.plugins.manage(PluginIntent::ClosePanel);
+    }
+    state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
+    state.has_panel_opened_from_the_command_bar =
+        state.has_panel_opened_from_the_command_bar && state.panel.is_some();
+    let is_under_another_panel = state.panel.is_some() && state.panel != Some(PanelForm::Request);
+    state.waiting_requests.retain(|waiting| {
+        is_under_another_panel && pending.iter().any(|request| &request.identifier == waiting)
+    });
+    let is_selection_listed = state.panel == Some(PanelForm::Peek)
+        && state
+            .selected_session
+            .as_ref()
+            .is_some_and(|session_identifier| state.session(session_identifier).is_some());
+    if !is_selection_listed {
+        state.selected_session = None;
+    }
     state
+}
+
+fn keep_offered(state: &NotchState, search: CommandSearch) -> CommandSearch {
+    let is_offered = CommandBar::project(state, &search)
+        .commands()
+        .any(|command| search.selected.as_ref() == Some(command));
+    CommandSearch {
+        selected: search.selected.filter(|_| is_offered),
+        ..search
+    }
 }
 
 fn is_still_true(state: &NotchState, toast: &Toast) -> bool {
@@ -261,10 +754,11 @@ mod tests {
     use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
     use blossom_domain::priority::Priority;
     use blossom_domain::request::{
-        PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
-        Request, RequestIdentifier, RequestKind,
+        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+        QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
     };
-    use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
     use crate::outcome::{Outcome, outcomes};
@@ -295,6 +789,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         assert_eq!(Ear::from(&finished).priority, Priority::Done);
@@ -330,6 +826,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Failed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
             Event::IntentReceived(Intent::DismissFinishedSessions),
         ]);
@@ -339,7 +837,7 @@ mod tests {
     }
 
     #[test]
-    fn dismissing_a_finished_session_cancels_its_request() {
+    fn dismissing_keeps_a_finished_session_that_still_asks() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
             Event::SessionStarted(session("first", "aurora")),
@@ -349,17 +847,22 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Failed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         let dismissal = Event::IntentReceived(Intent::DismissFinishedSessions);
 
         let dismissed = reduce(waiting.clone(), dismissal.clone());
 
-        assert_eq!(dismissed.requests, [request("deploy", "second")]);
-        assert_eq!(
-            outcomes(&waiting.requests, &dismissal, &dismissed),
-            [cancelled("tests")]
-        );
+        assert_eq!(dismissed, waiting);
+        assert!(outcomes(&waiting.requests, &dismissal, &dismissed).is_empty());
+
+        let answered = reduce(dismissed, Event::IntentReceived(resolve("tests", "allow")));
+        let cleared = reduce(answered, dismissal);
+
+        assert_eq!(cleared.sessions, [session("second", "aurora")]);
+        assert_eq!(cleared.requests, [request("deploy", "second")]);
     }
 
     #[test]
@@ -370,6 +873,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Waiting,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         assert_eq!(Ear::from(&waiting).priority, Priority::NeedsYou);
@@ -385,6 +890,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Working,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         );
         assert_eq!(Ear::from(&resumed).priority, Priority::Routine);
@@ -471,13 +978,108 @@ mod tests {
             outcomes(&waiting.requests, &resolution, &resolved),
             [(
                 RequestIdentifier("tests".to_owned()),
-                Outcome::Selected(PermissionOptionIdentifier("allow".to_owned()))
+                Outcome::Selected(OptionIdentifier("allow".to_owned()))
             )]
         );
 
         let settled = reduce(resolved, Event::IntentReceived(resolve("deploy", "allow")));
         assert!(settled.requests.is_empty());
         assert_eq!(Ear::from(&settled).priority, Priority::Routine);
+    }
+
+    #[test]
+    fn a_question_opens_the_request_panel_by_itself_and_needs_you() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+        ]);
+
+        assert_eq!(asked.panel, Some(PanelForm::Request));
+        assert_eq!(
+            asked.shown_request,
+            Some(RequestIdentifier("database".to_owned()))
+        );
+        assert!(asked.has_panel_opened_by_itself);
+        assert_eq!(Ear::from(&asked).priority, Priority::NeedsYou);
+        assert_eq!(
+            PendingRequest::all(&asked)[0].description(),
+            "Which database should I use?"
+        );
+        assert_eq!(asked.cue.map(|cue| cue.kind), Some(ToastKind::NeedsYou));
+    }
+
+    #[test]
+    fn answering_a_question_takes_one_of_its_options_and_approves_nothing() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+        ]);
+
+        for ignored in [resolve("database", "allow"), resolve("database", "4")] {
+            let ignored = Event::IntentReceived(ignored);
+            let unchanged = reduce(asked.clone(), ignored.clone());
+            assert_eq!(unchanged, asked);
+            assert!(outcomes(&asked.requests, &ignored, &unchanged).is_empty());
+        }
+
+        let answer = Event::IntentReceived(resolve("database", "2"));
+        let answered = reduce(asked.clone(), answer.clone());
+        assert!(answered.requests.is_empty());
+        assert_eq!(answered.panel, None);
+        assert_eq!(answered.approval_count, asked.approval_count);
+        assert_eq!(Ear::from(&answered).priority, Priority::Routine);
+        assert_eq!(
+            outcomes(&asked.requests, &answer, &answered),
+            [(
+                RequestIdentifier("database".to_owned()),
+                Outcome::Selected(OptionIdentifier("2".to_owned()))
+            )]
+        );
+    }
+
+    #[test]
+    fn a_question_and_a_permission_wait_their_turn_in_the_order_raised() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+
+        let Mode::Panel(Panel::Request(shown)) = Mode::from(&asked) else {
+            panic!("the request panel is not open");
+        };
+        assert_eq!(shown.request.identifier.0, "database");
+        assert_eq!((shown.position, shown.count), (1, 2));
+
+        let answered = reduce(asked, Event::IntentReceived(resolve("database", "1")));
+        assert_eq!(
+            answered.shown_request,
+            Some(RequestIdentifier("tests".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_question_its_session_closes_or_its_adapter_withdraws_is_cancelled() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+        ]);
+
+        for ending in [
+            Event::SessionClosed(SessionIdentifier("first".to_owned())),
+            Event::RequestWithdrawn(RequestIdentifier("database".to_owned())),
+        ] {
+            let ended = reduce(asked.clone(), ending.clone());
+            assert!(ended.requests.is_empty());
+            assert_eq!(
+                outcomes(&asked.requests, &ending, &ended),
+                [cancelled("database")]
+            );
+        }
     }
 
     #[test]
@@ -496,10 +1098,36 @@ mod tests {
                 identifier: RequestIdentifier("tests".to_owned()),
                 session_identifier: SessionIdentifier("second".to_owned()),
                 agent: agent("borealis"),
-                description: "run the tests".to_owned(),
-                options: vec![allow_option()],
+                kind: RequestKind::Permission(PermissionRequest {
+                    description: "run the tests".to_owned(),
+                    options: vec![allow_option()],
+                }),
             }]
         );
+    }
+
+    #[test]
+    fn a_save_that_ended_says_what_is_left_unsaved_and_changes_nothing_else() {
+        let working = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+        assert!(!working.has_unsaved_configuration());
+
+        let behind = reduce(working.clone(), save_ended(true, false, false));
+
+        assert_eq!(
+            behind,
+            NotchState {
+                has_unsaved_preferences: true,
+                ..working.clone()
+            }
+        );
+        assert!(behind.has_unsaved_configuration());
+        assert!(reduce(behind.clone(), save_ended(false, true, false)).has_unsaved_configuration());
+        assert!(reduce(behind.clone(), save_ended(false, false, true)).has_unsaved_configuration());
+        assert_eq!(reduce(behind, save_ended(false, false, false)), working);
     }
 
     #[test]
@@ -608,6 +1236,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         );
         let done = Cue {
@@ -621,6 +1251,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         );
         assert_eq!(reported_again.cue, Some(done));
@@ -637,6 +1269,70 @@ mod tests {
 
         let answered = reduce(asked, Event::IntentReceived(resolve("tests", "allow")));
         assert_eq!(answered.cue, Some(needs_you));
+        assert_eq!(answered.approval_count, 1);
+    }
+
+    #[test]
+    fn approving_a_request_is_counted_and_leaves_the_cue_alone() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request_with_two_options("tests", "first")),
+            Event::RequestRaised(request_with_two_options("deploy", "first")),
+        ]);
+        let needs_you = Cue {
+            number: 1,
+            kind: ToastKind::NeedsYou,
+        };
+        assert_eq!(asked.cue, Some(needs_you));
+
+        let rejected = reduce(asked, Event::IntentReceived(resolve("tests", "reject")));
+        assert_eq!(rejected.requests.len(), 1);
+        assert_eq!(rejected.approval_count, 0);
+
+        let unknown = reduce(rejected, Event::IntentReceived(resolve("tests", "allow")));
+        assert_eq!(unknown.approval_count, 0);
+
+        let approved = reduce(unknown, Event::IntentReceived(resolve("deploy", "allow")));
+        assert!(approved.requests.is_empty());
+        assert_eq!(approved.approval_count, 1);
+        assert_eq!(approved.cue, Some(needs_you));
+
+        let done_at_once = reduce(approved, updated("first", SessionStatus::Completed));
+        assert_eq!(done_at_once.cue, Some(needs_you));
+    }
+
+    #[test]
+    fn allowing_always_is_an_approval_and_rejecting_always_is_not() {
+        let always = |identifier: &str, kind: PermissionOptionKind| PermissionOption {
+            identifier: OptionIdentifier(identifier.to_owned()),
+            name: identifier.to_owned(),
+            kind,
+        };
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(Request {
+                identifier: RequestIdentifier("tests".to_owned()),
+                session_identifier: SessionIdentifier("first".to_owned()),
+                kind: RequestKind::Permission(PermissionRequest {
+                    description: "run the tests".to_owned(),
+                    options: vec![
+                        always("always", PermissionOptionKind::AllowAlways),
+                        always("never", PermissionOptionKind::RejectAlways),
+                    ],
+                }),
+            }),
+        ]);
+
+        let rejected = reduce(
+            asked.clone(),
+            Event::IntentReceived(resolve("tests", "never")),
+        );
+        assert_eq!(rejected.approval_count, 0);
+
+        let approved = reduce(asked, Event::IntentReceived(resolve("tests", "always")));
+        assert_eq!(approved.approval_count, 1);
     }
 
     #[test]
@@ -650,6 +1346,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
             Event::RequestRaised(request("tests", "unknown")),
         ]);
@@ -658,13 +1356,42 @@ mod tests {
     }
 
     #[test]
-    fn a_session_that_is_saying_it_waits_raises_no_second_cue_when_it_asks() {
+    fn a_session_whose_waiting_toast_is_queued_asks_with_a_cue_once_the_hold_is_over() {
+        let queued = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::IntentReceived(Intent::RestPointer),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Waiting,
+                reason: None,
+                at: EpochMilliseconds(0),
+            },
+            Event::SignalReceived(Signal::CueElapsed(1)),
+        ]);
+        assert_eq!(queued.toasts.len(), 1);
+        assert_eq!(queued.panel, Some(PanelForm::Peek));
+
+        let asked = reduce(queued, Event::RequestRaised(request("tests", "first")));
+        assert_eq!(
+            asked.cue,
+            Some(Cue {
+                number: 2,
+                kind: ToastKind::NeedsYou,
+            })
+        );
+    }
+
+    #[test]
+    fn a_session_that_waits_and_asks_at_once_raises_one_cue() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
             Event::SessionStarted(session("first", "aurora")),
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Waiting,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         let said = waiting.toasts[0].identifier;
@@ -677,11 +1404,116 @@ mod tests {
 
         let asked_later = [
             Event::SignalReceived(Signal::ToastElapsed(said)),
+            Event::SignalReceived(Signal::CueElapsed(1)),
             Event::RequestRaised(request("tests", "first")),
         ]
         .into_iter()
         .fold(waiting, reduce);
         assert_eq!(asked_later.cue.map(|cue| cue.number), Some(2));
+    }
+
+    #[test]
+    fn several_things_in_a_row_raise_one_cue_until_the_app_says_it_elapsed() {
+        let all_sounds = [
+            Event::IntentReceived(Intent::ChangePreference(PreferenceChange::PlaysDoneSound(
+                true,
+            ))),
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            Event::SessionStarted(session("third", "aurora")),
+            Event::SessionStarted(session("fourth", "aurora")),
+        ];
+        let both_done = apply(all_sounds.into_iter().chain([
+            updated("first", SessionStatus::Completed),
+            updated("second", SessionStatus::Completed),
+        ]));
+        assert_eq!(both_done.toasts.len(), 2);
+        assert_eq!(both_done.cue, said(1, ToastKind::Done));
+
+        let failed = reduce(both_done, updated("third", SessionStatus::Failed));
+        assert_eq!(failed.cue, said(2, ToastKind::Failed));
+
+        let done_after_the_failure = reduce(failed, updated("fourth", SessionStatus::Completed));
+        assert_eq!(done_after_the_failure.cue, said(2, ToastKind::Failed));
+
+        let still_held = [
+            Event::SignalReceived(Signal::CueElapsed(1)),
+            updated("fourth", SessionStatus::Failed),
+        ]
+        .into_iter()
+        .fold(done_after_the_failure.clone(), reduce);
+        assert_eq!(still_held.cue, said(2, ToastKind::Failed));
+
+        let elapsed = [
+            Event::SignalReceived(Signal::CueElapsed(2)),
+            updated("fourth", SessionStatus::Failed),
+        ]
+        .into_iter()
+        .fold(done_after_the_failure, reduce);
+        assert_eq!(elapsed.cue, said(3, ToastKind::Failed));
+    }
+
+    #[test]
+    fn requests_in_a_row_raise_one_cue_also_under_another_panel() {
+        let asked_twice = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            Event::SessionStarted(session("third", "aurora")),
+            Event::IntentReceived(Intent::RestPointer),
+            Event::RequestRaised(request("tests", "first")),
+            Event::RequestRaised(request("deploy", "second")),
+        ]);
+        assert_eq!(asked_twice.cue, said(1, ToastKind::NeedsYou));
+
+        let asked_later = [
+            Event::SignalReceived(Signal::CueElapsed(1)),
+            Event::RequestRaised(request("release", "third")),
+        ]
+        .into_iter()
+        .fold(asked_twice, reduce);
+        assert_eq!(asked_later.cue, said(2, ToastKind::NeedsYou));
+    }
+
+    #[test]
+    fn a_held_cue_gives_way_only_to_a_sound_the_user_would_miss() {
+        let started = [
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+        ];
+        let silent_done_then_failure = apply(started.clone().into_iter().chain([
+            updated("first", SessionStatus::Completed),
+            updated("second", SessionStatus::Failed),
+        ]));
+        assert_eq!(silent_done_then_failure.cue, said(2, ToastKind::Failed));
+
+        let failure_then_silent_request = apply(
+            [Event::IntentReceived(Intent::ChangePreference(
+                PreferenceChange::PlaysNeedsYouSound(false),
+            ))]
+            .into_iter()
+            .chain(started.clone())
+            .chain([
+                updated("first", SessionStatus::Failed),
+                Event::RequestRaised(request("tests", "second")),
+            ]),
+        );
+        assert_eq!(failure_then_silent_request.cue, said(1, ToastKind::Failed));
+
+        let silent_request_then_failure = apply(
+            [Event::IntentReceived(Intent::ChangePreference(
+                PreferenceChange::PlaysNeedsYouSound(false),
+            ))]
+            .into_iter()
+            .chain(started)
+            .chain([
+                Event::RequestRaised(request("tests", "second")),
+                updated("first", SessionStatus::Failed),
+            ]),
+        );
+        assert_eq!(silent_request_then_failure.cue, said(2, ToastKind::Failed));
     }
 
     #[test]
@@ -702,6 +1534,18 @@ mod tests {
             holds_control: false,
             holds_option: false,
             holds_shift: true,
+        }
+    }
+
+    fn save_ended(
+        has_unsaved_preferences: bool,
+        has_unsaved_adapters: bool,
+        has_unsaved_plugins: bool,
+    ) -> Event {
+        Event::ConfigurationSaveEnded {
+            has_unsaved_preferences,
+            has_unsaved_adapters,
+            has_unsaved_plugins,
         }
     }
 
@@ -726,11 +1570,53 @@ mod tests {
         }
     }
 
+    fn said(number: u64, kind: ToastKind) -> Option<Cue> {
+        Some(Cue { number, kind })
+    }
+
+    fn request_with_two_options(identifier: &str, session_identifier: &str) -> Request {
+        Request {
+            identifier: RequestIdentifier(identifier.to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            kind: RequestKind::Permission(PermissionRequest {
+                description: "run the tests".to_owned(),
+                options: vec![
+                    allow_option(),
+                    PermissionOption {
+                        identifier: OptionIdentifier("reject".to_owned()),
+                        name: "Reject".to_owned(),
+                        kind: PermissionOptionKind::RejectOnce,
+                    },
+                ],
+            }),
+        }
+    }
+
+    fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            status,
+            reason: None,
+            at: EpochMilliseconds(0),
+        }
+    }
+
     fn session(identifier: &str, agent_identifier: &str) -> Session {
         Session {
             identifier: SessionIdentifier(identifier.to_owned()),
             agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
             status: SessionStatus::Working,
+            title: None,
+            branch: None,
+            reason: None,
+            since: EpochMilliseconds(0),
+            activity: None,
+            stages: Vec::new(),
+            web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
         }
     }
 
@@ -747,16 +1633,35 @@ mod tests {
 
     fn allow_option() -> PermissionOption {
         PermissionOption {
-            identifier: PermissionOptionIdentifier("allow".to_owned()),
+            identifier: OptionIdentifier("allow".to_owned()),
             name: "Allow".to_owned(),
             kind: PermissionOptionKind::AllowOnce,
+        }
+    }
+
+    fn question(identifier: &str, session_identifier: &str) -> Request {
+        let options = ["Postgres", "SQLite", "Keep the files"]
+            .into_iter()
+            .enumerate()
+            .map(|(index, name)| QuestionOption {
+                identifier: OptionIdentifier((index + 1).to_string()),
+                name: name.to_owned(),
+            })
+            .collect();
+        Request {
+            identifier: RequestIdentifier(identifier.to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            kind: RequestKind::Question(
+                QuestionRequest::new("Which database should I use?".to_owned(), options)
+                    .expect("three named options can be answered"),
+            ),
         }
     }
 
     fn resolve(request_identifier: &str, option_identifier: &str) -> Intent {
         Intent::ResolveRequest {
             request_identifier: RequestIdentifier(request_identifier.to_owned()),
-            option_identifier: PermissionOptionIdentifier(option_identifier.to_owned()),
+            option_identifier: OptionIdentifier(option_identifier.to_owned()),
         }
     }
 

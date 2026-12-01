@@ -1,14 +1,23 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "ignoreWorkspaces": ["apps/*", "crates/*", "sdks/plugin"],
+  "ignoreWorkspaces": ["apps/*", "crates/*", "sdks/harness", "sdks/plugin", "plugins/*"],
   "workspaces": {
     ".": {
       "entry": [".claude/hooks/*.ts"]
     },
     "adapters/mock": {
-      "entry": ["source/main.ts"]
+      "entry": ["source/main.ts", "source/pipeline.ts"]
     },
     "adapters/claude": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/actions": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/codex": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/gemini": {
       "entry": ["source/main.ts"]
     }
   }

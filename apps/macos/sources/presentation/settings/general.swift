@@ -2,15 +2,21 @@ import Bridge
 import SwiftUI
 
 struct GeneralPaneView: View {
+  private static let refusedLoginItem: LocalizedStringResource =
+    "macOS did not let Blossom change its login item. \"Open Blossom at login\" may not say what happens."
+
   let model: SettingsModel
   let preferences: Preferences
 
   var body: some View {
     SettingsPaneView(title: "General") {
-      SettingsGroupView(caption: "Notch") {
+      SettingsGroupView(
+        caption: "Notch",
+        note: model.isLoginItemRefused ? Self.refusedLoginItem : nil
+      ) {
         SettingsRowView(label: "Open Blossom at login") {
           SwitchView(
-            label: "Open Blossom at login",
+            label: Text("Open Blossom at login"),
             isOn: binding(preferences.opensAtLogin) { .opensAtLogin(opensAtLogin: $0) }
           )
         }
@@ -25,7 +31,7 @@ struct GeneralPaneView: View {
         RowSeparatorView()
         SettingsRowView(label: "Hide in full screen apps") {
           SwitchView(
-            label: "Hide in full screen apps",
+            label: Text("Hide in full screen apps"),
             isOn: binding(preferences.hidesInFullScreen) {
               .hidesInFullScreen(hidesInFullScreen: $0)
             }
@@ -34,7 +40,7 @@ struct GeneralPaneView: View {
         RowSeparatorView()
         SettingsRowView(label: "Hide until something needs you") {
           SwitchView(
-            label: "Hide until something needs you",
+            label: Text("Hide until something needs you"),
             isOn: binding(preferences.hidesUntilNeeded) {
               .hidesUntilNeeded(hidesUntilNeeded: $0)
             }
@@ -86,10 +92,15 @@ struct GeneralPaneView: View {
         RowSeparatorView()
         SettingsRowView(label: "Trackpad tap when a panel opens or you approve") {
           SwitchView(
-            label: "Trackpad tap when a panel opens or you approve",
+            label: Text("Trackpad tap when a panel opens or you approve"),
             isOn: binding(preferences.playsHaptics) { .playsHaptics(playsHaptics: $0) }
           )
         }
+      }
+    }
+    .onChange(of: model.isLoginItemRefused) { _, isRefused in
+      if isRefused {
+        AccessibilityNotification.Announcement(String(localized: Self.refusedLoginItem)).post()
       }
     }
   }

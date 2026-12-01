@@ -6,20 +6,28 @@ import Presentation
 
 @MainActor
 final class Composition {
+  private let core: Core
   private let model: NotchModel
   private let panel: NotchPanel
   private let settings: SettingsModel
   private let settingsWindow: SettingsWindow
+  private let shortcutRecorder: ShortcutRecorder
+  private let globalShortcut: GlobalShortcut
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
 
   init() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(configurationPath: Self.configurationPath)
     weak var answeringPanel: NotchPanel?
+    weak var openedSettingsWindow: SettingsWindow?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
-      canAnswer: {
-        answeringPanel?.canAnswer ?? false
+      isArmed: { subject in
+        answeringPanel?.isArmed(for: subject) ?? false
+      },
+      canAnswer: { subject in
+        answeringPanel?.canAnswer(subject) ?? false
       },
       send: { intent in
         core.send(intent: intent)
@@ -28,36 +36,60 @@ final class Composition {
         core.report(signal: signal)
       },
       play: { cue in
-        if cue.playsSound {
-          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: cue.badge))
+        if let sound = cue.sound {
+          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: sound))
         }
         if cue.playsHaptic {
           feedbackPlayer.tap()
         }
+      },
+      showSettings: {
+        openedSettingsWindow?.open()
+      },
+      terminate: {
+        NSApplication.shared.terminate(nil)
       }
     )
     let panel = NotchPanel(
       armingDwell: ThemeMotion.requestArmingDwell,
-      answerPause: ThemeMotion.requestAnswerPause
-    ) {
-      model.pointerEngaged()
+      answerPause: ThemeMotion.requestAnswerPause,
+      restDelay: ThemeMotion.peekRestDelay,
+      leaveDelay: ThemeMotion.peekLeaveDelay
+    ) { change in
+      switch change {
+      case .engaged: model.pointerEngaged()
+      case .rested: model.pointerRested()
+      case .left: model.pointerLeft()
+      case .secondaryPressed: model.secondaryPressed()
+      }
     }
     answeringPanel = panel
+    panel.onKeyboardLost = {
+      model.closeCommandBar()
+    }
     panel.show(
       ShellView(model: model) { [weak panel] region in
         panel?.interact(
           within: region?.frame,
           canTakeKeys: region?.canTakeKeys ?? false,
-          hasOpenedByItself: region?.hasOpenedByItself ?? false,
+          takesTheKeyboard: region?.takesTheKeyboard ?? false,
+          hasOpenedWithoutAClick: region?.hasOpenedWithoutAClick ?? false,
           showing: region?.subject
         )
       }
+      .environment(\.logoCatalog, catalog)
     )
     let settingsWindow = SettingsWindow(
       title: String(localized: "Blossom Settings"),
       size: ThemeSizes.settingsWindow
     )
     let shortcutRecorder = ShortcutRecorder()
+    let globalShortcut = GlobalShortcut(
+      registrar: CarbonShortcutRegistrar {
+        model.toggleCommandBar()
+      },
+      keyCode: ShortcutKeys.codeOnTheCurrentLayout
+    )
     let settings = SettingsModel(
       version: Self.version,
       send: { intent in
@@ -65,29 +97,27 @@ final class Composition {
       },
       record: { [weak settingsWindow] isRecording in
         if isRecording, let settingsWindow {
+          _ = globalShortcut.follow(nil)
           shortcutRecorder.start(in: settingsWindow)
         } else {
           shortcutRecorder.cancel()
         }
+      },
+      revealConfiguration: {
+        FileViewer.reveal(URL(fileURLWithPath: Self.configurationPath))
+      },
+      pickPlugin: { [weak settingsWindow] picked in
+        guard let settingsWindow else { return }
+        FilePicker.pick(
+          fileWithExtension: "wasm",
+          prompt: String(localized: "Add"),
+          in: settingsWindow,
+          picked: picked
+        )
       }
     )
-    shortcutRecorder.onOutcome = { [weak settings] outcome in
-      switch outcome {
-      case .recorded(let shortcut):
-        settings?.shortcutRecorded(
-          Shortcut(
-            key: shortcut.key,
-            holdsCommand: shortcut.holdsCommand,
-            holdsControl: shortcut.holdsControl,
-            holdsOption: shortcut.holdsOption,
-            holdsShift: shortcut.holdsShift
-          )
-        )
-      case .refused: settings?.shortcutRefused()
-      case .cancelled: settings?.recordingCancelled()
-      }
-    }
-    settingsWindow.show(SettingsView(model: settings))
+    settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
+    openedSettingsWindow = settingsWindow
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
       quitTitle: String(localized: "Quit Blossom"),
@@ -97,20 +127,29 @@ final class Composition {
         settingsWindow.open()
       },
       canQuit: {
-        NSApplication.shared.isActive && !panel.isKeyWindow
+        NSApplication.shared.isActive && settingsWindow.isVisible && !panel.isKeyWindow
       },
       quit: {
         NSApplication.shared.terminate(nil)
       }
     )
+    self.core = core
     self.model = model
     self.panel = panel
     self.settings = settings
     self.settingsWindow = settingsWindow
+    self.shortcutRecorder = shortcutRecorder
+    self.globalShortcut = globalShortcut
+    shortcutRecorder.onOutcome = { [weak self] outcome in
+      self?.recordingEnded(with: outcome)
+    }
 
     Task { [weak self] in
       for await snapshot in core.snapshots() {
         model.show(snapshot)
+        settings.show(snapshot.adapters)
+        settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
+        settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }
     }
@@ -131,6 +170,14 @@ final class Composition {
     }
   }
 
+  func openSettings() {
+    settingsWindow.open()
+  }
+
+  func shutDown() {
+    core.shutDown()
+  }
+
   private func follow(_ preferences: Preferences) {
     let previousScreen = self.preferences?.screen
     self.preferences = preferences
@@ -142,18 +189,63 @@ final class Composition {
       case .dark: NSAppearance(named: .darkAqua)
       }
     loginItem.follow(preferences.opensAtLogin)
+    settings.show(isLoginItemRefused: loginItem.wasRefused)
+    registerTheCommandShortcut()
     if preferences.screen != previousScreen {
       placeOverTheNotch()
+    }
+  }
+
+  private func recordingEnded(with outcome: ShortcutOutcome) {
+    switch outcome {
+    case .recorded(let recorded):
+      if globalShortcut.follow(recorded) == .taken {
+        settings.shortcutTaken()
+        registerTheCommandShortcut()
+      } else {
+        settings.shortcutRecorded(
+          Shortcut(
+            key: recorded.key,
+            holdsCommand: recorded.holdsCommand,
+            holdsControl: recorded.holdsControl,
+            holdsOption: recorded.holdsOption,
+            holdsShift: recorded.holdsShift
+          )
+        )
+      }
+    case .refused:
+      settings.shortcutRefused()
+      registerTheCommandShortcut()
+    case .cancelled:
+      settings.recordingCancelled()
+      registerTheCommandShortcut()
+    }
+  }
+
+  private func registerTheCommandShortcut() {
+    guard let shortcut = preferences?.commandShortcut, !shortcutRecorder.isRecording else { return }
+    let global =
+      canBeGlobal(shortcut: shortcut)
+      ? RecordedShortcut(
+        key: shortcut.key,
+        holdsCommand: shortcut.holdsCommand,
+        holdsControl: shortcut.holdsControl,
+        holdsOption: shortcut.holdsOption,
+        holdsShift: shortcut.holdsShift
+      ) : nil
+    if globalShortcut.follow(global) == .taken {
+      settings.shortcutTaken()
     }
   }
 
   private func placeOverTheNotch() {
     guard let preferences else { return }
     let geometry = NotchGeometry(
-      virtualSize: ThemeSizes.virtualNotch,
+      virtualWidth: ThemeSizes.virtualNotchWidth,
       isOnMainDisplay: preferences.screen == .main
     )
     model.notchSize = geometry.frame.size
+    model.notchSideSpace = geometry.sideSpace
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
   }
 
@@ -167,6 +259,10 @@ final class Composition {
 
   private static var version: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+  }
+
+  private static var catalogLocation: URL {
+    Bundle.main.bundleURL.appending(path: "Contents/Resources/catalog.json")
   }
 
   private static var configurationPath: String {

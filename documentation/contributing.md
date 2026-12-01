@@ -13,11 +13,27 @@ Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rust
 
 `bun run dev` runs the app with the mock adapter.
 
-The mock announces two agents. The first session completes after four seconds, which raises a toast, and a permission request arrives after eight and opens its panel. From three agents on, a second request arrives after ten seconds, so two are pending at once. With five, the fourth session waits for the user after twelve seconds, and the fifth raises a request after fourteen, withdraws it after twenty as if it had been answered in its own terminal, and closes its session after twenty-four. To see all of it and the ear overflow, build and then run the app with the five-agent configuration from the repository root:
+The mock announces two agents, the first under the `jenkins` logo of the catalog and the second with a mark of its own; from the third on they show initials. It gives each session a title and says what the first two are doing. Those two also send their context, the steps of their turn and what they print, colors and a progress line redrawn with a carriage return included, so their detail shows all of it. The first sends six labels of context, one blank, and seven steps, one inserted after it started and the last one failed, and runs a subagent it never ends, so its row loses the chip when it completes; ten seconds in it starts a second turn, which empties its steps and its output, prints six thousand lines at once, more than the host keeps, and completes three seconds later. The second runs two subagents and then one, which its row of peek counts until five and a half seconds after it starts. The first session works alone for two seconds, which shows live, and then the others start. The first session completes after four seconds, which raises a toast, asks which database to use after six, which opens the request panel on a question of three options, and a permission request arrives after eight and waits behind it. From three agents on, a second request arrives after ten seconds, so two are pending at once. With five, the fourth session waits for the user after twelve seconds, and the fifth raises a request after fourteen, withdraws it after twenty as if it had been answered in its own terminal, and closes its session after twenty-four. To see all of it and the ear overflow, build and then run the app with the five-agent configuration from the repository root:
 
 ```sh
 BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
+
+To see the first launch, build and then start the app with a configuration that does not exist yet, in a folder you can throw away. Blossom writes the file when it starts, so the second run with the same path shows nothing:
+
+```sh
+BLOSSOM_CONFIGURATION="$(mktemp -d)/configuration.json" apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+Its last step offers "Open Blossom at login". Taking it is real in a Debug build too, see [troubleshooting.md](troubleshooting.md).
+
+The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its runs are named `CI`, on `main` and then on `feature/stages`. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
+
+```sh
+BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+To watch the runs of a real repository with the GitHub Actions adapter, sign `gh` in, name the repository in `adapters/actions/configuration.json`, and start the app with that configuration; see [`../adapters/actions/README.md`](../adapters/actions/README.md).
 
 To run the app with the Claude Code adapter instead of the mock, build and then, from the repository root:
 
@@ -25,7 +41,11 @@ To run the app with the Claude Code adapter instead of the mock, build and then,
 BLOSSOM_CONFIGURATION=adapters/claude/configuration.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
-A session shows up when it is started with the hooks of the adapter: `claude --settings <absolute path to adapters/claude/settings.json>`. Installing the hooks for every session, and removing them, is in [`../adapters/claude/README.md`](../adapters/claude/README.md).
+A session started with the hooks of the adapter shows up with its first prompt: `claude --settings <absolute path to adapters/claude/settings.json>`. A headless run, such as `claude -p`, does not show. Installing the hooks for every session, and removing them, is in [`../adapters/claude/README.md`](../adapters/claude/README.md).
+
+The Codex adapter runs the same way with `adapters/codex/configuration.json`. Its hooks are installed in the folder of Codex and trusted in `/hooks`, as [`../adapters/codex/README.md`](../adapters/codex/README.md) says.
+
+The Gemini CLI adapter runs the same way with `adapters/gemini/configuration.json`. A session started with `GEMINI_CLI_SYSTEM_DEFAULTS_PATH=<absolute path to adapters/gemini/settings.json> gemini`, in a folder Gemini CLI trusts, shows up with its first prompt; see [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
 
 ## The loop
 
@@ -93,3 +113,7 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 ## Writing an adapter
 
 Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`.
+
+## Writing a plugin
+
+Follow [plugins.md](plugins.md), and start from `plugins/status`.

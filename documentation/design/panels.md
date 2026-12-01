@@ -53,6 +53,15 @@ The content of a request waits for the panel to settle, as content does in the e
 
 Later closes the panel and leaves the request pending; the badge stays amber and hovering the ear opens it again.
 
+### Question
+
+The same panel, frame, caption, waiting strip, footer and motion as a permission. Drawn while the owner was away, after the "Question" view of the teaser, with the values the request panel already has; see [../roadmap/questions.md](../roadmap/questions.md).
+
+1. **Header:** the agent's tile at 28, aligned with the top of the text; "<agent> asks" at caption size in secondary; under it the question at title size, wrapping; and the "Needs you" chip at the trailing edge.
+2. **Options:** one row per option, the full width of the panel, 6 apart: raised fill, hairline border, radius 6, 8 horizontal and 6 vertical padding, at least 32 tall. The name at body size, medium, on two lines at most, and the keycap of its number at the trailing edge: `1` to `4`. No row is primary and none is selected.
+
+There is no code block. With Reduce Motion and without it, the content changes as it does for a permission.
+
 ## Detail
 
 Opens from a row in peek. Caption: a back chevron and "All sessions".
@@ -64,7 +73,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 
 Footer: "Opened from a row in peek", then `←` back and `⌫` dismiss.
 
-Steps, context and output need data the protocol does not carry yet. Build the header first.
+The steps of a run are built from its stages, without their time. The steps of an agent are the plan of its turn: a step that has not started has no icon and no time, one in progress counts from when it began while the session works, and a finished one shows how long it took. The list shows four steps and the output four lines before they scroll, so that a detail with a long reason still fits the canvas; the output opens scrolled to its newest line. A context label that does not fit is cut in its middle.
 
 For a pipeline, the steps are its stages, each with its time; a stage that has not started shows a small tertiary dot and "waiting". The footer offers `↩` to open the run in the browser.
 
@@ -89,8 +98,10 @@ A header with the plugin's tile at 28, a title and one secondary line. Then bloc
 
 There is no onboarding window. Blossom introduces itself from the notch, in three panels with the standard frame.
 
+Built, with differences from the three panels below, each a choice made while the owner was away and listed in [../roadmap/README.md](../roadmap/README.md). The caption is "Step 1 of 3". The welcome is as drawn. The agents panel lists the adapters that are configured, one row of 32 each with the tile at 20, the name and what it is doing, under a title and one sentence, and an entry "Open Settings" with the `⌘,` keycap; it has no checkboxes and no "Bring your own agent", and the list scrolls past 160. The third panel is not the keyboard one: it offers opening at login, with a title, one sentence and an entry "Open Blossom at login" that shows a check when it is on and the `O` keycap. Every panel ends in its primary button with the `↩` keycap, "Find my agents", "Continue" and "Done", and the footer "Keys work only after you hover or click" with `esc` close.
+
 1. **Welcome, 1 of 3.** The mark at 44, "Blossom lives up here" at the welcome title size, three short sentences in secondary, and a primary button "Find my agents" with the `↩` keycap.
 2. **Agents, 2 of 3.** One two-line row per known agent: tile, name, "Found on this Mac" or "Not installed", and a checkbox. Tiles appear in the first strip as agents are turned on. Footer: a link "Bring your own agent" and a primary "Continue".
 3. **Keyboard, 3 of 3.** "Press" followed by the shortcut in large keycaps, one sentence explaining that Blossom never takes the keyboard by itself, and a row with the accent border and a ring: "Waiting for you to press it". Pressing the shortcut finishes. Footer: links "Use another shortcut" and "Skip".
 
-Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is off until the user accepts it here or turns it on in settings; which of the three panels offers it is not designed yet, see [../decisions/login.md](../decisions/login.md).
+Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is off until the user accepts it here or turns it on in settings; the design of the three panels does not place it yet; what is built offers it in the last step, a choice made while the owner was away, see [../decisions/login.md](../decisions/login.md).

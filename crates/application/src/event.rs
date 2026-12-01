@@ -1,8 +1,13 @@
-use blossom_domain::agent::AgentIdentity;
+use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::request::{Request, RequestIdentifier};
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{
+    Activity, PlanEntry, Session, SessionIdentifier, SessionStatus, Stage,
+};
+use blossom_domain::time::EpochMilliseconds;
 
+use crate::adapter::{AdapterIdentifier, StopReason};
 use crate::intent::Intent;
+use crate::plugin::PluginReport;
 use crate::signal::Signal;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,10 +17,65 @@ pub enum Event {
     SessionUpdated {
         session_identifier: SessionIdentifier,
         status: SessionStatus,
+        reason: Option<String>,
+        at: EpochMilliseconds,
+    },
+    SessionActed {
+        session_identifier: SessionIdentifier,
+        activity: Option<Activity>,
+    },
+    SessionTitled {
+        session_identifier: SessionIdentifier,
+        title: String,
+    },
+    SessionBranched {
+        session_identifier: SessionIdentifier,
+        branch: String,
+    },
+    StagesUpdated {
+        session_identifier: SessionIdentifier,
+        stages: Vec<Stage>,
+    },
+    SubagentsCounted {
+        session_identifier: SessionIdentifier,
+        running: u32,
+    },
+    SessionContextChanged {
+        session_identifier: SessionIdentifier,
+        context: Vec<String>,
+    },
+    SessionPlanned {
+        session_identifier: SessionIdentifier,
+        entries: Vec<PlanEntry>,
+        at: EpochMilliseconds,
+    },
+    SessionPrinted {
+        session_identifier: SessionIdentifier,
+        text: String,
+        is_cut: bool,
     },
     SessionClosed(SessionIdentifier),
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),
+    AdapterConnected {
+        adapter_identifier: AdapterIdentifier,
+        display_name: String,
+        agent_identifiers: Vec<AgentIdentifier>,
+    },
+    SessionClaimed {
+        adapter_identifier: AdapterIdentifier,
+        session_identifier: SessionIdentifier,
+    },
+    AdapterStopped {
+        adapter_identifier: AdapterIdentifier,
+        reason: StopReason,
+    },
+    ConfigurationSaveEnded {
+        has_unsaved_preferences: bool,
+        has_unsaved_adapters: bool,
+        has_unsaved_plugins: bool,
+    },
+    PluginReported(PluginReport),
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

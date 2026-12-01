@@ -36,7 +36,7 @@ Done, except the row for `command`, which arrives with phase 7. The decision is 
 - Plays the sound and the haptic of its kind when the preference allows, once phase 5 has stored it.
 - Done when: the mock shows a done toast and then the request panel of its request; two events in a row queue instead of overlapping; a toast never takes focus.
 
-Done. The words of a toast, its padding, its curve and the sounds are built choices in [../design/tokens.md](../design/tokens.md), and what it does next to a panel, to the pointer and to a request is in [../product/notch.md](../product/notch.md) under Toast. The ones that are product decisions are listed in [README.md](README.md) under "Decided while the owner was away". The second line is a fixed sentence until sessions have a title, which arrives with peek. A toast takes no key and no click: the window has no interactive region while one is shown. Not checked: the sounds and the tap, which were kept off while the app ran on the owner's machine.
+Done. The words of a toast, its padding, its curve and the sounds are built choices in [../design/tokens.md](../design/tokens.md), and what it does next to a panel, to the pointer and to a request is in [../product/notch.md](../product/notch.md) under Toast. The ones that are product decisions are listed in [README.md](README.md) under "Decided while the owner was away". The second line was a fixed sentence until peek gave sessions a title and statuses a reason; it is one of those when the adapter sent it. A toast takes no key and no click: the window has no interactive region while one is shown. Not checked: the sounds and the tap, the one of approving a request included, which were kept off while the app ran on the owner's machine.
 
 ### Hidden
 
@@ -53,11 +53,15 @@ Done. The rule is in the core since the first task; this one adds the platform h
 - Sessions need a title to list: the protocol carries none today. Add it following the recipe for a new message, in the same change.
 - Done when: the mock's sessions appear grouped under their agents with the right status icon; moving through the menu bar does not open it by accident.
 
+Done. The protocol gained two additions, the title of a session, as the update ACP calls `session_info_update`, and an optional reason on a status; the host also stamps the moment of each status, so a row can say how long its session has been working. The Claude Code adapter names a session after the folder it runs in. What the specification does not give is in [../product/notch.md](../product/notch.md) under Peek and in the built choices of [../design/tokens.md](../design/tokens.md). Checked with reducer tests, tests of the resting pointer and off-screen renders against the design. Not checked: anything with a real pointer or key. Hovering, the highlight of the row under the pointer, clicking a row and the arrows are left for the owner, with the script in the pull request.
+
 ### Context menu
 
 - Layers: platform, presentation.
 - Right-clicking the ear offers the four items of the specification. Dismiss sends the intent that already exists.
 - Done when: every item works, and the menu is reachable by keyboard after an explicit interaction.
+
+Done. The core also changed, though the task names two Swift layers: the menu is a form of panel there, see [../decisions/modes.md](../decisions/modes.md). Checked with reducer tests, model tests and off-screen renders against [../design/notch.md](../design/notch.md). Not checked: the right click, each item and the keys, which need a real pointer; the script is in the pull request.
 
 ### Live
 
@@ -67,6 +71,8 @@ Depends on phase 3: it needs an agent that reports what it is doing.
 - The promoted session shows its activity and its elapsed time, or its progress when the agent reports one.
 - Done when: with exactly one working session the ear shows it, and with two it returns to the stack.
 
+Done, with the centered layout of [../decisions/centered.md](../decisions/centered.md): the notch grows to both sides. The protocol gained `activity_update`, an activity with an optional progress, and the mock reports both. Checked with reducer tests, a test of the translation, model tests and off-screen renders measured against [../design/notch.md](../design/notch.md): the tile left of the notch, the activity and the time or the progress and its ring on the right, both sides equally wide, a long activity truncated at a third of the space beside the notch. The two-sided layout was built from the text, as nothing draws it; what the text does not give is in the built choices of [../design/tokens.md](../design/tokens.md). Not checked: the motion between live and the other modes, which needs eyes on a running app.
+
 ### Detail
 
 Depends on phase 3 for steps and output.
@@ -74,3 +80,5 @@ Depends on phase 3 for steps and output.
 - Layers: application, bridge, presentation.
 - Opens from a row in peek. Build the header first: tile, session, agent, status and time. Steps, context and output follow when the protocol carries them.
 - Done when: opening a session shows its header, back returns to peek, and dismiss removes a finished session.
+
+Done as far as the protocol goes: the header, the reason of a session that waits or failed, back and dismiss. Context, steps and output wait for messages the protocol does not have: [detail.md](detail.md) specifies them, with the number of subagents peek is missing, and lists what the owner has to decide first. Checked with reducer tests and off-screen renders. Not checked: the click on a row, the keys and the click on back, which need a real pointer.

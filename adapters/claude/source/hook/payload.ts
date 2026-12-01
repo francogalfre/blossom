@@ -1,17 +1,19 @@
+import { isRecord } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
-import { isRecord } from "./record.ts";
 import { readSuggestedRule } from "./rule.ts";
 
 interface HookPayload {
   session_id: string;
   hook_event_name: string;
   tool_name?: unknown;
+  tool_use_id?: unknown;
   tool_input?: unknown;
   permission_suggestions?: unknown;
   notification_type?: unknown;
   agent_id?: unknown;
   agent_type?: unknown;
   background_tasks?: unknown;
+  cwd?: unknown;
 }
 
 interface BackgroundTask {
@@ -19,7 +21,7 @@ interface BackgroundTask {
   status?: unknown;
 }
 
-export function readHookEvent(body: unknown): HookEvent | undefined {
+export function readHookEvent(body: unknown, processIdentifier?: number): HookEvent | undefined {
   if (!isHookPayload(body)) {
     return undefined;
   }
@@ -27,12 +29,15 @@ export function readHookEvent(body: unknown): HookEvent | undefined {
     sessionIdentifier: body.session_id,
     name: body.hook_event_name,
     toolName: textOrNothing(body.tool_name),
+    toolUseIdentifier: textOrNothing(body.tool_use_id),
     toolInput: body.tool_input,
     suggestedRule: readSuggestedRule(body.permission_suggestions),
     notificationType: textOrNothing(body.notification_type),
     subagentIdentifier: textOrNothing(body.agent_id),
     agentType: textOrNothing(body.agent_type),
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
+    workingDirectory: textOrNothing(body.cwd),
+    processIdentifier,
   };
 }
 

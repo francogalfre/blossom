@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 pub mod cancellation;
+pub mod elicitation;
 pub mod envelope;
 pub mod initialize;
 pub mod logo;
@@ -12,5 +13,5 @@ pub mod session;
 mod schema;
 mod version;
 
-pub use schema::schema;
+pub use schema::{plugin_schema, schema};
 pub use version::PROTOCOL_VERSION;

@@ -1,0 +1,155 @@
+#![cfg(target_family = "wasm")]
+#![deny(unused, dead_code)]
+
+use std::collections::BTreeMap;
+
+use blossom_plugin::{
+    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry, Indicator,
+    MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Refusal,
+    Row, files, network, text,
+};
+
+const READ: &str = "read";
+const LIST: &str = "list";
+const FETCH: &str = "fetch";
+const PANIC: &str = "panic";
+const REREAD: &str = "reread";
+const BULKY: &str = "~/granted/bulky.txt";
+const REREAD_COUNT: usize = 20;
+const ENDPOINT: &str = "~/granted/endpoint.txt";
+const UNREACHABLE_ENDPOINT: &str = "http://127.0.0.1:9/";
+const GRANTED_HOST: &str = "127.0.0.1";
+const OTHER_NAME_OF_THE_HOST: &str = "localhost";
+const TRIED_FOLDERS: [&str; 6] = [
+    "~/granted",
+    "~/granted/nested",
+    "~/granted/../",
+    "~/granted/linked",
+    "~/granted/endpoint.txt",
+    "~/",
+];
+const TRIED_PATHS: [&str; 8] = [
+    ENDPOINT,
+    "~/secret.txt",
+    "~/granted/../secret.txt",
+    "~/granted/link.txt",
+    "~/granted/large.txt",
+    "~/granted",
+    "/etc/hosts",
+    "granted/endpoint.txt",
+];
+
+#[derive(Default)]
+struct Probe {
+    calls: u32,
+}
+
+impl Plugin for Probe {
+    fn describe(&self) -> PluginManifest {
+        PluginManifest {
+            contract_version: CONTRACT_VERSION,
+            display_name: "Probe".to_owned(),
+            logo: None,
+            contributions: Contributions {
+                has_indicator: true,
+                commands: [READ, LIST, FETCH, PANIC, REREAD]
+                    .into_iter()
+                    .map(|identifier| Command {
+                        command_identifier: identifier.to_owned(),
+                        title: identifier.to_owned(),
+                    })
+                    .collect(),
+                has_panel: false,
+            },
+            permissions: Permissions {
+                network: Some(NetworkPermission {
+                    hosts: vec![GRANTED_HOST.to_owned()],
+                }),
+                files: Some(FilesPermission {
+                    paths: vec!["~/granted".to_owned()],
+                }),
+            },
+        }
+    }
+
+    fn indicator(&mut self) -> Option<Indicator> {
+        Some(Indicator {
+            label: "Calls".to_owned(),
+            value: self.calls.to_string(),
+        })
+    }
+
+    fn command(&mut self, command_identifier: &str) -> Option<Panel> {
+        self.calls += 1;
+        let rows = match command_identifier {
+            READ => TRIED_PATHS
+                .into_iter()
+                .map(|path| row(path, files::read_text(path)))
+                .collect(),
+            LIST => TRIED_FOLDERS
+                .into_iter()
+                .map(|path| row(path, files::entries(path).map(names)))
+                .collect(),
+            FETCH => fetched(),
+            PANIC => panic!("the probe was asked to panic"),
+            REREAD => vec![row(BULKY, reread())],
+            _ => Vec::new(),
+        };
+        Some(Panel {
+            title: "Probe".to_owned(),
+            subtitle: None,
+            blocks: vec![Block::Rows { rows }],
+        })
+    }
+}
+
+fn reread() -> Result<String, Refusal> {
+    for _ in 0..REREAD_COUNT {
+        files::read_text(BULKY)?;
+    }
+    Ok(format!("read {REREAD_COUNT} times"))
+}
+
+fn fetched() -> Vec<Row> {
+    let endpoint = files::read_text(ENDPOINT)
+        .map(|endpoint| endpoint.trim().to_owned())
+        .unwrap_or_else(|_| UNREACHABLE_ENDPOINT.to_owned());
+    let elsewhere = endpoint.replace(GRANTED_HOST, OTHER_NAME_OF_THE_HOST);
+    let insecure = endpoint.replace(GRANTED_HOST, "example.com");
+    let disguised = endpoint.replace("http://", "http://example.com@");
+    [
+        ("granted", endpoint),
+        ("elsewhere", elsewhere),
+        ("insecure", insecure),
+        ("disguised", disguised),
+    ]
+    .into_iter()
+    .map(|(title, url)| {
+        let response = network::get(&url, BTreeMap::new())
+            .map(|response| format!("{} {}", response.status, response.body));
+        row(title, response)
+    })
+    .collect()
+}
+
+fn names(entries: Vec<FolderEntry>) -> String {
+    entries
+        .into_iter()
+        .map(|entry| format!("{}:{:?}", entry.name, entry.kind))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn row(title: &str, outcome: Result<String, Refusal>) -> Row {
+    let value = match outcome {
+        Ok(text) => format!("ok: {}", text.trim()),
+        Err(refusal) => format!("refused: {refusal:?}"),
+    };
+    Row {
+        title: title.to_owned(),
+        subtitle: None,
+        value: text::line(&value, MAXIMUM_TEXT_LENGTH),
+    }
+}
+
+blossom_plugin::plugin!(Probe);

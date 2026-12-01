@@ -1,16 +1,21 @@
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use blossom_application::configuration::{AdapterCommand, Configuration};
-use blossom_application::ports::{ConfigurationStore, StorageError};
+use blossom_application::configuration::{Configuration, ConfiguredAdapter};
+use blossom_application::plugin::{PluginIdentifier, PluginSettings};
+use blossom_application::ports::{ConfigurationStore, NotSaved, StorageError};
 use blossom_application::preferences::Preferences;
 use serde_json::{Map, Value};
 
-use super::document::ConfigurationDocument;
+use super::document::{AdapterDocument, ConfigurationDocument};
+use super::plugins;
 use super::preferences::PreferencesDocument;
 
+const ADAPTERS_KEY: &str = "adapters";
 const PREFERENCES_KEY: &str = "preferences";
+const PLUGINS_KEY: &str = "plugins";
 const TEMPORARY_EXTENSION: &str = "temporary";
 
 pub struct FileConfigurationStore {
@@ -20,6 +25,14 @@ pub struct FileConfigurationStore {
 impl FileConfigurationStore {
     pub fn new(path: PathBuf) -> Self {
         Self { path }
+    }
+
+    pub fn folder(&self) -> PathBuf {
+        self.path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_path_buf()
     }
 }
 
@@ -31,28 +44,80 @@ impl ConfigurationStore for FileConfigurationStore {
         };
 
         let Some(text) = self.read().map_err(|error| failure(error.to_string()))? else {
-            return Ok(Configuration::default());
+            return Ok(Configuration {
+                is_new: true,
+                ..Configuration::default()
+            });
         };
         let document: ConfigurationDocument =
             serde_json::from_str(&text).map_err(|error| failure(error.to_string()))?;
 
-        let working_directory = self.path.parent().unwrap_or(Path::new(".")).to_path_buf();
         Ok(Configuration {
             adapters: document
                 .adapters
                 .into_iter()
-                .map(|adapter| AdapterCommand {
-                    program: adapter.command,
-                    arguments: adapter.arguments,
-                    working_directory: working_directory.clone(),
-                })
+                .map(ConfiguredAdapter::from)
                 .collect(),
             preferences: document.preferences.into(),
+            is_new: false,
+            plugins: plugins::settings(document.plugins),
         })
     }
 
-    fn save(&self, preferences: &Preferences) {
-        let _ = self.write(preferences);
+    fn save_preferences(&self, preferences: &Preferences) -> Result<(), NotSaved> {
+        self.update(|document| {
+            let known = serde_json::to_value(PreferencesDocument::from(preferences))?;
+            match document.get_mut(PREFERENCES_KEY) {
+                Some(stored) => merge(stored, known),
+                None => {
+                    document.insert(PREFERENCES_KEY.to_owned(), known);
+                }
+            }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
+    }
+
+    fn save_adapters(&self, adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved> {
+        self.update(|document| {
+            let mut stored = match document.remove(ADAPTERS_KEY) {
+                Some(Value::Array(entries)) => entries,
+                _ => Vec::new(),
+            };
+            let mut entries = Vec::new();
+            for adapter in adapters {
+                let position = stored.iter().position(|entry| names(entry, adapter));
+                let mut entry = position.map_or_else(
+                    || Value::Object(Map::new()),
+                    |position| stored.remove(position),
+                );
+                merge(
+                    &mut entry,
+                    serde_json::to_value(AdapterDocument::from(adapter))?,
+                );
+                entries.push(entry);
+            }
+            document.insert(ADAPTERS_KEY.to_owned(), Value::Array(entries));
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
+    }
+
+    fn save_plugins(
+        &self,
+        settings: &BTreeMap<PluginIdentifier, PluginSettings>,
+    ) -> Result<(), NotSaved> {
+        self.update(|document| {
+            let known = serde_json::to_value(plugins::document(settings))?;
+            match document.get_mut(PLUGINS_KEY) {
+                Some(stored) => replace(stored, known),
+                None => {
+                    document.insert(PLUGINS_KEY.to_owned(), known);
+                }
+            }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
     }
 }
 
@@ -65,18 +130,15 @@ impl FileConfigurationStore {
         }
     }
 
-    fn write(&self, preferences: &Preferences) -> io::Result<()> {
+    fn update(
+        &self,
+        change: impl FnOnce(&mut Map<String, Value>) -> serde_json::Result<()>,
+    ) -> io::Result<()> {
         let mut document: Map<String, Value> = match self.read()? {
             Some(text) => serde_json::from_str(&text)?,
             None => Map::new(),
         };
-        let known = serde_json::to_value(PreferencesDocument::from(preferences))?;
-        match document.get_mut(PREFERENCES_KEY) {
-            Some(stored) => merge(stored, known),
-            None => {
-                document.insert(PREFERENCES_KEY.to_owned(), known);
-            }
-        }
+        change(&mut document)?;
         let mut text = serde_json::to_string_pretty(&document)?;
         text.push('\n');
 
@@ -90,6 +152,11 @@ impl FileConfigurationStore {
         file.sync_all()?;
         fs::rename(temporary, destination)
     }
+}
+
+fn names(entry: &Value, adapter: &ConfiguredAdapter) -> bool {
+    serde_json::from_value::<AdapterDocument>(entry.clone())
+        .is_ok_and(|document| document.names(&adapter.command))
 }
 
 fn merge(stored: &mut Value, known: Value) {
@@ -108,22 +175,23 @@ fn merge(stored: &mut Value, known: Value) {
     }
 }
 
+fn replace(stored: &mut Value, known: Value) {
+    if let (Value::Object(stored), Value::Object(known)) = (&mut *stored, &known) {
+        stored.retain(|key, _| known.contains_key(key));
+    }
+    merge(stored, known);
+}
+
 #[cfg(test)]
 mod tests {
+    use blossom_application::configuration::AdapterCommand;
+    use blossom_application::plugin::Access;
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
     use super::*;
-
-    struct TemporaryFolder(PathBuf);
+    use crate::temporary::TemporaryFolder;
 
     impl TemporaryFolder {
-        fn new(name: &str) -> Self {
-            let folder =
-                std::env::temp_dir().join(format!("blossom-{}-{name}", std::process::id()));
-            fs::create_dir_all(&folder).unwrap();
-            Self(folder)
-        }
-
         fn store(&self) -> FileConfigurationStore {
             FileConfigurationStore::new(self.file())
         }
@@ -138,15 +206,20 @@ mod tests {
         }
     }
 
-    impl Drop for TemporaryFolder {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
     #[test]
-    fn a_missing_file_yields_the_defaults() {
+    fn a_missing_file_yields_the_defaults_and_says_it_is_new_until_it_is_written() {
         let folder = TemporaryFolder::new("missing");
+        let defaults = Configuration {
+            is_new: true,
+            ..Configuration::default()
+        };
+
+        assert_eq!(folder.store().load().unwrap(), defaults);
+
+        folder
+            .store()
+            .save_preferences(&defaults.preferences)
+            .unwrap();
 
         assert_eq!(folder.store().load().unwrap(), Configuration::default());
     }
@@ -159,14 +232,7 @@ mod tests {
         let configuration = folder.store().load().unwrap();
 
         assert_eq!(configuration.preferences, Preferences::default());
-        assert_eq!(
-            configuration.adapters,
-            [AdapterCommand {
-                program: "bun".to_owned(),
-                arguments: vec!["run".to_owned()],
-                working_directory: folder.file().parent().unwrap().to_path_buf(),
-            }]
-        );
+        assert_eq!(configuration.adapters, [adapter("bun run", true)]);
     }
 
     #[test]
@@ -183,6 +249,8 @@ mod tests {
                     plays_done_sound: true,
                     ..Preferences::default()
                 },
+                is_new: false,
+                plugins: BTreeMap::new(),
             }
         );
     }
@@ -214,6 +282,8 @@ mod tests {
                     },
                     ..Preferences::default()
                 },
+                is_new: false,
+                plugins: BTreeMap::new(),
             }
         );
     }
@@ -242,13 +312,15 @@ mod tests {
             checks_for_updates: true,
         };
 
-        folder.store().save(&preferences);
+        folder.store().save_preferences(&preferences).unwrap();
 
         assert_eq!(
             folder.store().load().unwrap(),
             Configuration {
                 adapters: Vec::new(),
                 preferences,
+                is_new: false,
+                plugins: BTreeMap::new(),
             }
         );
         assert!(!folder.file().with_extension(TEMPORARY_EXTENSION).exists());
@@ -271,14 +343,18 @@ mod tests {
         let store = folder.store();
         let adapters = store.load().unwrap().adapters;
 
-        store.save(&Preferences {
-            accent: Accent::Sky,
-            ..Preferences::default()
-        });
-        store.save(&Preferences {
-            accent: Accent::Graphite,
-            ..Preferences::default()
-        });
+        store
+            .save_preferences(&Preferences {
+                accent: Accent::Sky,
+                ..Preferences::default()
+            })
+            .unwrap();
+        store
+            .save_preferences(&Preferences {
+                accent: Accent::Graphite,
+                ..Preferences::default()
+            })
+            .unwrap();
 
         let saved = store.load().unwrap();
         assert_eq!(saved.adapters, adapters);
@@ -293,6 +369,139 @@ mod tests {
         assert_eq!(document["preferences"]["scheme"], "system");
     }
 
+    #[test]
+    fn an_adapter_is_on_unless_the_file_says_otherwise() {
+        let folder = TemporaryFolder::new("enabled");
+        folder.write(
+            r#"{ "adapters": [
+                { "command": "bun", "arguments": ["run", "mock.ts"] },
+                { "command": "/opt/other", "enabled": false },
+                { "command": "third", "enabled": true }
+            ] }"#,
+        );
+
+        assert_eq!(
+            folder.store().load().unwrap().adapters,
+            [
+                adapter("bun run mock.ts", true),
+                adapter("/opt/other", false),
+                adapter("third", true)
+            ]
+        );
+    }
+
+    #[test]
+    fn saved_adapters_survive_a_restart_in_a_file_that_did_not_exist() {
+        let folder = TemporaryFolder::new("adapters");
+        let adapters = [
+            adapter("bun run mock.ts", true),
+            adapter("/opt/other", false),
+        ];
+
+        folder.store().save_adapters(&adapters).unwrap();
+
+        assert_eq!(
+            folder.store().load().unwrap(),
+            Configuration {
+                adapters: adapters.to_vec(),
+                preferences: Preferences::default(),
+                is_new: false,
+                plugins: BTreeMap::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn saving_the_adapters_keeps_what_the_file_says_about_the_ones_that_stay() {
+        let folder = TemporaryFolder::new("list");
+        folder.write(
+            r#"{
+                "adapters": [
+                    { "command": "bun", "arguments": ["run", "mock.ts"], "later": "kept" },
+                    { "command": "gone", "later": "dropped" },
+                    { "command": "bun", "arguments": ["run", "other.ts"], "note": 2 }
+                ],
+                "preferences": { "scheme": "dark", "later": true },
+                "unknown": [1, 2]
+            }"#,
+        );
+        let store = folder.store();
+
+        store
+            .save_adapters(&[
+                adapter("bun run other.ts", false),
+                adapter("new --flag", true),
+                adapter("bun run mock.ts", true),
+            ])
+            .unwrap();
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document["adapters"],
+            serde_json::json!([
+                { "command": "bun", "arguments": ["run", "other.ts"], "enabled": false, "note": 2 },
+                { "command": "new", "arguments": ["--flag"], "enabled": true },
+                { "command": "bun", "arguments": ["run", "mock.ts"], "enabled": true, "later": "kept" }
+            ])
+        );
+        assert_eq!(
+            document["preferences"],
+            serde_json::json!({ "scheme": "dark", "later": true })
+        );
+        assert_eq!(document["unknown"], serde_json::json!([1, 2]));
+    }
+
+    #[test]
+    fn saving_the_adapters_replaces_a_list_that_is_not_one() {
+        let folder = TemporaryFolder::new("shape");
+        folder.write(r#"{ "adapters": "bun", "unknown": 1 }"#);
+
+        folder
+            .store()
+            .save_adapters(&[adapter("bun", true)])
+            .unwrap();
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document,
+            serde_json::json!({
+                "adapters": [{ "command": "bun", "arguments": [], "enabled": true }],
+                "unknown": 1
+            })
+        );
+    }
+
+    #[test]
+    fn the_folder_of_the_store_is_the_one_that_holds_its_file() {
+        let folder = TemporaryFolder::new("holds");
+
+        assert_eq!(folder.store().folder(), folder.0.join("nested"));
+        assert_eq!(
+            FileConfigurationStore::new(PathBuf::from("configuration.json")).folder(),
+            PathBuf::from(".")
+        );
+    }
+
+    #[test]
+    fn saving_the_preferences_leaves_the_adapters_of_the_file_as_they_are() {
+        let folder = TemporaryFolder::new("untouched");
+        folder.write(r#"{ "adapters": [{ "command": "bun" }, { "command": "by hand" }] }"#);
+
+        folder
+            .store()
+            .save_preferences(&Preferences::default())
+            .unwrap();
+
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document["adapters"],
+            serde_json::json!([{ "command": "bun" }, { "command": "by hand" }])
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn saving_writes_through_a_link_to_the_file() {
@@ -302,10 +511,13 @@ mod tests {
         fs::create_dir_all(folder.file().parent().unwrap()).unwrap();
         std::os::unix::fs::symlink(&linked, folder.file()).unwrap();
 
-        folder.store().save(&Preferences {
-            scheme: Scheme::Dark,
-            ..Preferences::default()
-        });
+        folder
+            .store()
+            .save_preferences(&Preferences {
+                scheme: Scheme::Dark,
+                ..Preferences::default()
+            })
+            .unwrap();
 
         assert!(folder.file().is_symlink());
         assert!(fs::read_to_string(linked).unwrap().contains("dark"));
@@ -316,12 +528,162 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_cannot_be_read_as_json_is_left_alone() {
+    fn a_write_that_fails_is_reported() {
+        let folder = TemporaryFolder::new("blocked");
+        fs::write(folder.0.join("nested"), "a file where the folder goes").unwrap();
+
+        assert_eq!(
+            folder.store().save_preferences(&Preferences::default()),
+            Err(NotSaved)
+        );
+        assert_eq!(
+            folder.store().save_adapters(&[adapter("bun", true)]),
+            Err(NotSaved)
+        );
+        assert_eq!(
+            folder
+                .store()
+                .save_plugins(&plugin_settings([("tally", true)])),
+            Err(NotSaved)
+        );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_as_json_is_left_alone_and_reported() {
         let folder = TemporaryFolder::new("broken");
         folder.write("{ not json");
 
-        folder.store().save(&Preferences::default());
+        let preferences = folder.store().save_preferences(&Preferences::default());
+        let adapters = folder.store().save_adapters(&[adapter("bun", true)]);
+        let plugins = folder
+            .store()
+            .save_plugins(&plugin_settings([("tally", true)]));
 
+        assert_eq!(preferences, Err(NotSaved));
+        assert_eq!(adapters, Err(NotSaved));
+        assert_eq!(plugins, Err(NotSaved));
         assert_eq!(fs::read_to_string(folder.file()).unwrap(), "{ not json");
+    }
+
+    fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            command: AdapterCommand::parse(command_line).unwrap(),
+            is_enabled,
+        }
+    }
+
+    #[test]
+    fn a_plugin_the_file_does_not_turn_on_is_off() {
+        let folder = TemporaryFolder::new("plugins");
+        folder.write(r#"{ "plugins": { "tally": { "enabled": true }, "weather": {} } }"#);
+
+        assert_eq!(
+            folder.store().load().unwrap().plugins,
+            plugin_settings([("tally", true), ("weather", false)])
+        );
+    }
+
+    #[test]
+    fn a_plugin_setting_with_a_value_that_is_not_one_is_an_error() {
+        let folder = TemporaryFolder::new("plugins-invalid");
+        folder.write(r#"{ "plugins": { "tally": { "enabled": "yes" } } }"#);
+
+        assert!(folder.store().load().is_err());
+    }
+
+    #[test]
+    fn saved_plugin_settings_survive_a_restart_and_a_removed_plugin_leaves_the_file() {
+        let folder = TemporaryFolder::new("plugins-saved");
+        folder.write(
+            r#"{
+                "adapters": [{ "command": "bun" }],
+                "preferences": { "scheme": "dark" },
+                "plugins": {
+                    "tally": { "enabled": false, "later": "kept" },
+                    "removed": { "enabled": true }
+                }
+            }"#,
+        );
+        let store = folder.store();
+        let settings = plugin_settings([("tally", true), ("weather", false)]);
+
+        store.save_plugins(&settings).unwrap();
+
+        let saved = store.load().unwrap();
+        assert_eq!(saved.plugins, settings);
+        assert_eq!(saved.preferences.scheme, Scheme::Dark);
+        assert_eq!(saved.adapters.len(), 1);
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(document["plugins"]["tally"]["later"], "kept");
+        assert_eq!(document["plugins"].get("removed"), None);
+    }
+
+    #[test]
+    fn what_a_plugin_was_granted_survives_a_restart_and_a_revocation_is_written() {
+        let folder = TemporaryFolder::new("plugins-grants");
+        folder.write(
+            r#"{ "plugins": { "weather": { "enabled": true, "grants": { "network": ["old.example.com"], "later": "kept" } } } }"#,
+        );
+        let store = folder.store();
+        assert_eq!(
+            store.load().unwrap().plugins[&PluginIdentifier("weather".to_owned())]
+                .granted
+                .hosts,
+            ["old.example.com".to_owned()].into()
+        );
+        let mut settings = plugin_settings([("weather", true)]);
+        let weather = settings
+            .get_mut(&PluginIdentifier("weather".to_owned()))
+            .unwrap();
+        weather.granted.hosts = ["api.example.com".to_owned()].into();
+        weather.granted.paths = ["~/.config/weather".to_owned()].into();
+
+        store.save_plugins(&settings).unwrap();
+        assert_eq!(store.load().unwrap().plugins, settings);
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(
+            document["plugins"]["weather"]["grants"],
+            serde_json::json!({
+                "network": ["api.example.com"],
+                "files": ["~/.config/weather"],
+                "later": "kept"
+            })
+        );
+
+        store
+            .save_plugins(&plugin_settings([("weather", true)]))
+            .unwrap();
+        assert_eq!(
+            store.load().unwrap().plugins,
+            plugin_settings([("weather", true)])
+        );
+    }
+
+    #[test]
+    fn a_plugin_the_file_grants_nothing_has_nothing_granted() {
+        let folder = TemporaryFolder::new("plugins-ungranted");
+        folder.write(r#"{ "plugins": { "weather": { "enabled": true } } }"#);
+
+        assert_eq!(
+            folder.store().load().unwrap().plugins,
+            plugin_settings([("weather", true)])
+        );
+    }
+
+    fn plugin_settings<const COUNT: usize>(
+        entries: [(&str, bool); COUNT],
+    ) -> BTreeMap<PluginIdentifier, PluginSettings> {
+        entries
+            .into_iter()
+            .map(|(name, is_enabled)| {
+                let settings = PluginSettings {
+                    is_enabled,
+                    granted: Access::default(),
+                };
+                (PluginIdentifier(name.to_owned()), settings)
+            })
+            .collect()
     }
 }

@@ -4,10 +4,13 @@ export interface HookEvent {
   sessionIdentifier: string;
   name: string;
   toolName: string | undefined;
+  toolUseIdentifier: string | undefined;
   toolInput: unknown;
   suggestedRule: SuggestedRule | undefined;
   notificationType: string | undefined;
   subagentIdentifier: string | undefined;
   agentType: string | undefined;
   hasRunningSubagent: boolean;
+  workingDirectory: string | undefined;
+  processIdentifier: number | undefined;
 }

@@ -1,0 +1,58 @@
+mod capability;
+mod command;
+mod contributions;
+mod description;
+mod failure;
+mod indicator;
+mod intent;
+mod panel;
+mod permission;
+mod rejection;
+mod status;
+mod tile;
+
+#[cfg(test)]
+mod tests;
+
+use blossom_application::plugin::{InstalledPlugin, PluginRegistry};
+use failure::PluginFailure;
+use indicator::PluginIndicator;
+pub use intent::PluginIntent;
+pub use panel::PluginPanel;
+use permission::PluginPermission;
+pub use rejection::PluginRejection;
+use status::PluginStatus;
+pub(crate) use tile::PluginTile;
+
+#[derive(uniffi::Record)]
+pub struct Plugin {
+    pub identifier: String,
+    pub is_enabled: bool,
+    pub status: PluginStatus,
+    pub indicator: Option<PluginIndicator>,
+    pub unavailability: Option<PluginFailure>,
+    pub permissions: Vec<PluginPermission>,
+}
+
+impl Plugin {
+    pub fn all(registry: &PluginRegistry) -> Vec<Self> {
+        registry
+            .installed
+            .iter()
+            .map(|plugin| Self::from_installed(plugin, registry))
+            .collect()
+    }
+
+    fn from_installed(plugin: &InstalledPlugin, registry: &PluginRegistry) -> Self {
+        Self {
+            identifier: plugin.identifier.0.clone(),
+            is_enabled: registry.is_enabled(&plugin.identifier),
+            status: plugin.status.clone().into(),
+            indicator: plugin.indicator.clone().map(PluginIndicator::from),
+            unavailability: plugin.unavailability.clone().map(PluginFailure::from),
+            permissions: plugin.asks().map_or_else(Vec::new, |asks| {
+                PluginPermission::all(asks, &registry.access(&plugin.identifier))
+            }),
+        }
+    }
+}

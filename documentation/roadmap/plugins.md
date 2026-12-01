@@ -27,34 +27,80 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, plugin SDK, infrastructure.
 - The plugin manifest says which contributions the plugin makes. Each one is an export the host calls: the indicator returns a label and a value; a command runs and may return a panel; a panel returns blocks. Blocks are the parts Blossom already has: a header, rows, chips, code and buttons. A plugin never returns markup, images or styles.
 - Done when: the SDK lets an author write the three contributions, and a sample plugin with all three loads through the host.
+- Built. The shapes, their version and their limits are in [../architecture/plugins.md](../architecture/plugins.md) and the choices in [../decisions/contract.md](../decisions/contract.md). The sample is `plugins/tally`. The host reads and checks the manifest; it calls the other exports with the next task.
 
 ### When the host calls a plugin
 
 - Layers: application, infrastructure.
 - Never by itself. The indicator is asked when peek opens, and not more often than an interval from the theme of timings; a command runs when the user picks it; a panel is asked when it opens. A plugin that takes too long is cut off and shown as unavailable.
 - Done when: a plugin that never answers cannot stall peek or the command bar, and tests cover the timeout.
+- Built in the core. The rule is in the application layer and the host carries it out, see [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/asking.md](../decisions/asking.md). The interval is the app's to time: it reports a signal, which the interface adds with the strip of indicators.
 
 ### Permissions
 
 - Layers: application, infrastructure, bridge.
 - A plugin starts in the sandbox that exists today: no network, no files, no clipboard. Each capability is a host function the manifest asks for and the user grants per plugin in settings. A capability that was not granted is not linked into the plugin.
 - Done when: a plugin that asks for the network gets none until the user turns it on, and turning it off takes effect on the next call.
+- Built in the core, for the network and for files: see [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/permissions.md](../decisions/permissions.md). The clipboard is not built. The switches are in the Plugins pane, one per capability of each plugin, off until the user turns one on.
 
 ### Installing and managing
 
 - Layers: infrastructure, presentation.
 - Plugins live in one folder under Application Support. Settings gains a Plugins pane that follows the Agents pane: a list with the plugin's tile, name and what it asks for, a switch, and a way to add one from a file.
 - Done when: adding, turning off and removing a plugin work without restarting, and a plugin that fails to load says why.
+- The core is built: the folder, the list of plugins with their status in every snapshot, the settings in the configuration file, and the intents that turn a plugin on and off, add one from a file and remove one. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/installation.md](../decisions/installation.md).
+- The Plugins pane is built: the tile, the name and what each plugin asks for, a switch, "Remove", "Add plugin" with the file panel of the system, one switch per capability with its hosts or its paths in sight, and a sentence for each kind of failure with its detail. What the design does not give is in "Built choices" of [../design/tokens.md](../design/tokens.md), and what was decided for the owner in [README.md](README.md).
+- The pane was rendered off screen in both themes and compared with the design of the Agents pane, its model has tests, and a test drives the real core through the bridge: add the sample from a file in a temporary folder, turn it off, add the probe, grant and revoke its network, remove the sample. Nobody has used it with a pointer or a keyboard. Left to try by hand, with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own: "Add plugin" opens the panel of the system over the window and adds the file picked, a sample built with the command of Writing a plugin, without a restart; the switch turns it off and on; "Remove" takes it away and deletes it from the `plugins` folder beside that file; a plugin that asks for the network shows its hosts with the switch off, and its `fetch` is refused until the switch is on; a file that is not a module is refused under the list with why; every switch and button is reached with `Tab` and read by VoiceOver with its plugin, its capability and its hosts or paths.
 
 ### Drawing the contributions
 
 - Layers: presentation, theme.
 - The indicator strip at the foot of peek, the plugin's group in the command bar, and a panel built from blocks, each as the design specifies.
 - Done when: the sample plugin's three contributions look like the rest of Blossom and use no value outside the theme.
+- The group of each plugin in the command bar is built, after "Waiting for you", with its commands, "Open its panel" and the tile of the plugin on every result. The core has reducer tests for the group, for asking the plugin only when the bar offers the command and for opening the panel from the bar; it was rendered off screen by the same script as the rest. Left to try by hand: open the bar with the shortcut, type "tally", pick "Add one" with the arrows and `↩`, open the bar again and pick "Open its panel", and check that the count went up.
+- The strip of indicators is built at the foot of peek, with the signal that ages them 60 seconds after they were asked. It was rendered off screen with chips that wrap, by a script kept out of the repository, and the model has tests; nobody has seen it in peek with a pointer. Left to try by hand: with the sample on and counted at least once, hover the ear and see its chip under the sessions; click it and see its panel; within a minute peek does not ask again, after it does.
+- The plugin panel is built: a form of the panel of the notch with the frame of every panel, the name of the plugin as its caption, the tile at 28 with a title and a secondary line, and only rows, chips, a code block and buttons. What opens and closes it is in [../architecture/plugins.md](../architecture/plugins.md). It was rendered off screen with the four blocks, loading and unavailable, by a script kept out of the repository, its model has tests and its rules have reducer tests; nobody has opened it with a pointer. Left to try by hand: open it, press its buttons with the pointer and with `↑`, `↓` and `↩` after the pointer armed it, close it with `esc` and by leaving it, and check that a double click that opened it does not press a button.
+
+### Listing a folder
+
+- Layers: protocol, plugin SDK, infrastructure.
+- A plugin granted a folder lists what it holds, one level at a time, with the kind, the size and the time of each entry, so it can walk a folder and read only what it needs within its call.
+- Built: the host function `list`, `files::entries` in the SDK, and the probe tries it inside and outside its grant. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/listing.md](../decisions/listing.md).
+- `read` also takes a window of a file of any size, so a plugin reads the end of a large log; see [../decisions/windows.md](../decisions/windows.md).
+
+### Testing a plugin
+
+- Layers: infrastructure, plugin SDK.
+- An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
+- Built: `sdks/harness`, and the host takes its network as a value. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+
+### The first plugins
+
+- Layers: plugins.
+- Plugins worth installing, each in its folder under `plugins/`, built and tested by `bun run build` and `bun run test`, with a short README that says what it reads.
+- `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
+- `plugins/branch`: the branch of the repository the user links at `~/.config/blossom/branch`, read from `.git/HEAD` with files granted for that path only. Built; tested with fixtures, and tried once by hand on a real checkout, which showed its branch, and on a real linked worktree.
+- `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user links at `~/.config/blossom/todos`, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
+- `plugins/usage`: the tokens Claude Code used on the day it last wrote a log, in UTC, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not checked against real logs, which is left to the owner, see its README.
+
+### The guide
+
+- Layers: documentation.
+- How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
+- Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
+
+### Folders the user picks
+
+- Layers: protocol, application, infrastructure, bridge, presentation.
+- Specified, not built. Today a manifest names fixed paths, and a plugin that should look at a folder of the user's choice asks for one fixed path where the user puts a link.
+- The manifest gains, next to `paths`, an optional `folders`: a list of names the plugin gives the folders it needs, such as `{ "folders": [{ "name": "repository", "title": "Repository" }] }`. An older Blossom ignores the key, so the manifest keeps its version, and the plugin still works through its fixed paths.
+- The Plugins pane shows a button per folder, "Choose…", which opens the panel of the system for one folder under the home folder. The core stores the folder picked under `grants.folders` of the plugin, by its name, as `~/…`, and revoking forgets it.
+- The plugin reads and lists inside it by its name: `{ "path": "@repository/.git/HEAD" }`. The host replaces the name with the folder stored, and applies the rules of `read` and `list` to the result, so the plugin never learns where the folder is.
+- Done when: a plugin that asks for a folder by name reads nothing until the user picks one, reads inside it once picked, and nothing once revoked; the pane shows the folder picked; the tests of the host cover a name that was not picked, `..` after the name, and a link out of the folder.
 
 ## Questions for the owner
 
 | Question | Why it matters |
 |---|---|
-| Which plugin does Blossom ship as the example? A token usage indicator is the obvious one. | The sample proves the contract. |
-| May a plugin's indicator carry a state color? | Today only sessions do. |
+| Which plugin does Blossom ship as the example? A token usage indicator is the obvious one. | The sample proves the contract. Built as a count, `plugins/tally`, while the owner was away: usage is read from the files of the user's agents. |
+| May a plugin's indicator carry a state color? | Today only sessions do. Built without one while the owner was away. |

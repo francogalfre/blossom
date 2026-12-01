@@ -1,20 +1,28 @@
+mod command;
+mod detail;
+mod introduction;
+mod live;
+mod menu;
 mod panel;
+mod peek;
+mod progress;
 mod request;
 mod toast;
 
 use blossom_application::mode;
-use panel::Panel;
+use command::CommandBar;
+use live::LiveSession;
+pub(crate) use panel::Panel;
 use toast::Toast;
-
-use crate::tile::Tile;
 
 #[derive(uniffi::Enum)]
 pub enum Mode {
     Hidden,
     Idle,
-    Live { agent: Tile },
+    Live { session: LiveSession },
     Toast { toast: Toast },
     Panel { panel: Panel },
+    Command { bar: CommandBar },
 }
 
 impl From<mode::Mode> for Mode {
@@ -23,7 +31,7 @@ impl From<mode::Mode> for Mode {
             mode::Mode::Hidden => Self::Hidden,
             mode::Mode::Idle => Self::Idle,
             mode::Mode::Live(session) => Self::Live {
-                agent: session.agent.into(),
+                session: session.into(),
             },
             mode::Mode::Toast(toast) => Self::Toast {
                 toast: toast.into(),
@@ -31,6 +39,7 @@ impl From<mode::Mode> for Mode {
             mode::Mode::Panel(panel) => Self::Panel {
                 panel: panel.into(),
             },
+            mode::Mode::Command(bar) => Self::Command { bar: bar.into() },
         }
     }
 }

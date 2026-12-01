@@ -68,7 +68,12 @@ struct ApplicationMenuTests {
     let window = try #require(menu().items.last?.submenu)
     let close = try #require(item(answeringTo: "w", in: window))
     let settingsWindow = SettingsWindow(title: "Blossom Settings", size: .zero)
-    let notchPanel = NotchPanel(armingDwell: 0, answerPause: 0) {}
+    let notchPanel = NotchPanel(
+      armingDwell: 0,
+      answerPause: 0,
+      restDelay: 0,
+      leaveDelay: 0
+    ) { _ in }
 
     #expect(settingsWindow.validateMenuItem(close))
     #expect(!notchPanel.validateMenuItem(close))

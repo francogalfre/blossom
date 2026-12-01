@@ -1,0 +1,119 @@
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::thread;
+use std::time::Duration;
+
+use blossom_application::event::Event;
+use blossom_application::plugin::{
+    PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Rejection,
+};
+use blossom_application::ports::EventSink;
+
+use super::folder::PluginFolder;
+use super::naming::identifier_for;
+use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
+use super::{module, sandbox};
+
+const DEADLINE: Duration = Duration::from_secs(30);
+const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
+const NAMELESS_FILE: &str = "the name of the file has no letter or digit to call the plugin by";
+const ABANDONED: &str = "the runtime gave up on the module";
+
+type Loaded = (Vec<u8>, PluginDescription);
+
+pub(super) fn start(folder: PluginFolder, sink: EventSink) -> Sender<PathBuf> {
+    let (installs, picked) = mpsc::channel::<PathBuf>();
+    thread::spawn(move || {
+        discover(&folder, &sink);
+        for source in picked {
+            install(&folder, source, &sink);
+        }
+    });
+    installs
+}
+
+fn discover(folder: &PluginFolder, sink: &EventSink) {
+    let Ok(identifiers) = folder.list() else {
+        return;
+    };
+    sink(vec![Event::PluginReported(PluginReport::Found(
+        identifiers.clone(),
+    ))]);
+    for identifier in identifiers {
+        let Some(module) = folder.module(&identifier) else {
+            continue;
+        };
+        within_the_deadline(
+            move || load(&module),
+            |outcome| {
+                sink(vec![Event::PluginReported(PluginReport::Described {
+                    identifier,
+                    outcome: outcome.map(|(_, description)| description),
+                })]);
+            },
+        );
+    }
+}
+
+fn install(folder: &PluginFolder, source: PathBuf, sink: &EventSink) {
+    let file_name = flattened(&name(source.file_name()), MAXIMUM_FILE_NAME_LENGTH);
+    let identifier = identifier_for(&name(source.file_stem()));
+    within_the_deadline(
+        move || load(&source),
+        |loaded| {
+            let installed = loaded.and_then(|(module, description)| {
+                let identifier = identifier
+                    .ok_or_else(|| PluginFailure::Unsupported(NAMELESS_FILE.to_owned()))?;
+                folder.store(&identifier, &module).map_err(|error| {
+                    PluginFailure::NotStored(flattened(&error.to_string(), MAXIMUM_DETAIL_LENGTH))
+                })?;
+                Ok((identifier, description))
+            });
+            sink(vec![report(installed, file_name)]);
+        },
+    );
+}
+
+fn load(module: &Path) -> Result<Loaded, PluginFailure> {
+    let module = module::read(module)?;
+    let description = sandbox::describe(module.clone())?;
+    Ok((module, description))
+}
+
+fn within_the_deadline(
+    work: impl FnOnce() -> Result<Loaded, PluginFailure> + Send + 'static,
+    report: impl FnOnce(Result<Loaded, PluginFailure>),
+) {
+    let (finished, waiting) = mpsc::channel();
+    let working = thread::spawn(move || {
+        let _ = finished.send(work());
+    });
+    match waiting.recv_timeout(DEADLINE) {
+        Ok(outcome) => report(outcome),
+        Err(RecvTimeoutError::Timeout) => {
+            report(Err(PluginFailure::Exhausted));
+            let _ = working.join();
+        }
+        Err(RecvTimeoutError::Disconnected) => {
+            report(Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
+        }
+    }
+}
+
+fn report(
+    installation: Result<(PluginIdentifier, PluginDescription), PluginFailure>,
+    file_name: String,
+) -> Event {
+    Event::PluginReported(match installation {
+        Ok((identifier, description)) => PluginReport::Installed {
+            identifier,
+            description,
+        },
+        Err(failure) => PluginReport::Rejected(Rejection { file_name, failure }),
+    })
+}
+
+fn name(part: Option<&std::ffi::OsStr>) -> String {
+    part.map(|part| part.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}

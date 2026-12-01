@@ -17,8 +17,26 @@
         "typescript": "^7.0.2",
       },
     },
+    "adapters/actions": {
+      "name": "@blossom/actions",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/claude": {
       "name": "@blossom/claude",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/codex": {
+      "name": "@blossom/codex",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/gemini": {
+      "name": "@blossom/gemini",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -51,6 +69,9 @@
         "@blossom/domain": "workspace:*",
         "@blossom/infrastructure": "workspace:*",
       },
+      "devDependencies": {
+        "@blossom/tally": "workspace:*",
+      },
     },
     "crates/domain": {
       "name": "@blossom/domain",
@@ -62,9 +83,54 @@
         "@blossom/domain": "workspace:*",
         "@blossom/protocol": "workspace:*",
       },
+      "devDependencies": {
+        "@blossom/tally": "workspace:*",
+      },
     },
     "crates/protocol": {
       "name": "@blossom/protocol",
+    },
+    "plugins/branch": {
+      "name": "@blossom/branch",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/status": {
+      "name": "@blossom/status",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/tally": {
+      "name": "@blossom/tally",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+    },
+    "plugins/todos": {
+      "name": "@blossom/todos",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/usage": {
+      "name": "@blossom/usage",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
     },
     "scripts": {
       "name": "@blossom/scripts",
@@ -72,6 +138,17 @@
     "sdks/adapter": {
       "name": "@blossom/adapter",
       "version": "0.1.0",
+    },
+    "sdks/harness": {
+      "name": "@blossom/harness",
+      "dependencies": {
+        "@blossom/application": "workspace:*",
+        "@blossom/infrastructure": "workspace:*",
+        "@blossom/protocol": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/tally": "workspace:*",
+      },
     },
     "sdks/plugin": {
       "name": "@blossom/plugin",
@@ -85,15 +162,25 @@
 
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.7", "", {}, "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg=="],
 
+    "@blossom/actions": ["@blossom/actions@workspace:adapters/actions"],
+
     "@blossom/adapter": ["@blossom/adapter@workspace:sdks/adapter"],
 
     "@blossom/application": ["@blossom/application@workspace:crates/application"],
+
+    "@blossom/branch": ["@blossom/branch@workspace:plugins/branch"],
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
 
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
+    "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
+
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
+
+    "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
+
+    "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 
@@ -106,6 +193,14 @@
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
 
     "@blossom/scripts": ["@blossom/scripts@workspace:scripts"],
+
+    "@blossom/status": ["@blossom/status@workspace:plugins/status"],
+
+    "@blossom/tally": ["@blossom/tally@workspace:plugins/tally"],
+
+    "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
+
+    "@blossom/usage": ["@blossom/usage@workspace:plugins/usage"],
 
     "@commitlint/cli": ["@commitlint/cli@21.3.0", "", { "dependencies": { "@commitlint/config-conventional": "^21.3.0", "@commitlint/format": "^21.3.0", "@commitlint/lint": "^21.3.0", "@commitlint/load": "^21.3.0", "@commitlint/read": "^21.3.0", "@commitlint/types": "^21.3.0", "tinyexec": "^1.0.0", "yargs": "^18.0.0" }, "bin": { "commitlint": "cli.js" } }, "sha512-64hJOwbVJJHG22QtHtJyyvksh9cvNN8fS6LhazEayjaR0vY20uug9RL5wMqyA7FV5sqfXC5PunyPMsxHqATRPA=="],
 

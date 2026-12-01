@@ -12,7 +12,7 @@ Start after phases 2 and 4. The Agents pane and the agents step of first launch 
 
 ## Out of scope
 
-Plugins, which have no pane until they are specified. Checking for updates for real, which belongs to distribution: the button and the switch exist and do nothing yet.
+The Plugins pane, which belongs to phase 9 and is built there: see [plugins.md](plugins.md). Checking for updates for real, which belongs to distribution: the button and the switch exist and do nothing yet.
 
 ## Tasks
 
@@ -26,7 +26,7 @@ Done. The preferences of the General pane came first; the command shortcut and c
 
 ### The window
 
-Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. The same menu holds "Quit Blossom", see [../decisions/quit.md](../decisions/quit.md). Left: the Agents item of the sidebar, which arrives with its pane, and the entry in the context menu of phase 6.
+Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. The same menu holds "Quit Blossom", see [../decisions/quit.md](../decisions/quit.md). The sidebar has the Agents and Plugins items too, each with how many it lists. The context menu of phase 6 opens it with its Settings entry.
 
 - Layers: platform, presentation, theme.
 - A standard window with the sidebar and the four panes, in the light and dark window colors, following the system or the Theme preference. Opened from the context menu and with `⌘,`. Unlike the notch, this window takes focus: the user asked for it.
@@ -37,7 +37,7 @@ Built: the window, its sidebar with the General, Shortcuts and About items, the 
 Built. Every row of the table sends `ChangePreference` and shows what the core answers.
 
 - **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes. The switch starts off, and what a release build does when it starts is in [../decisions/login.md](../decisions/login.md).
-- **Since phase 6:** hiding in full screen apps, hiding until something needs you, and the sounds and the trackpad tap of a cue take effect. The tap on approving a request is not built.
+- **Since phase 6:** hiding in full screen apps, hiding until something needs you, and the sounds and the trackpad tap of a cue take effect, the tap on approving a request included.
 
 - Layers: presentation, platform.
 - Each row changes its preference through an intent and takes effect at once: opening at login, the screen the notch lives on, hiding in full screen apps, hiding until something needs you, the theme and the accent. Sounds and haptics store their preference; playing them belongs to the phase that builds each mode.
@@ -45,16 +45,21 @@ Built. Every row of the table sends `ChangePreference` and shows what the core a
 
 ### Agents
 
+Built in the core: the adapters are in the notch state with their status and the reason one stopped, the intents turn one on and off, add one, remove one and start one again, the list is saved, and the snapshot carries one record per adapter. How it works is in [../decisions/lifecycle.md](../decisions/lifecycle.md). The pane is built: one row per adapter with its tile, its name, its command and what it is doing, a switch, "Remove" while it is off, the reason and "Start again" when it stopped, "Add agent" with a row to type the command, and the footer with its two links. What the design does not give is in "Built choices" of [../design/tokens.md](../design/tokens.md), and what was decided for the owner in [README.md](README.md).
+
+The pane was rendered off screen in both themes and compared with the design, its model has tests, and a test drives the real core through the bridge: list, add, remove, turn off, and the same file after a restart. Nobody has used it with a pointer or a keyboard. Left to try by hand: that the field takes the keyboard when the row opens and `esc` closes it; where the keyboard focus goes after "Add" or "Cancel"; that every point of "Add agent" answers a click so close to the title bar; the scrolling of a long list; "Edit the configuration file"; and VoiceOver.
+
 - Layers: application, infrastructure, bridge, presentation.
 - The pane lists the configured adapters with their status, turns each on and off, adds one by its command and removes one. An adapter that stops says why: the core must report a failed launch, an incompatible protocol version or an invalid manifest instead of dropping the adapter silently, which closes three of the known gaps in [README.md](README.md).
-- Adapter commands resolve for an app launched from Finder. How is the owner's open question; do not pick a mechanism without an answer.
+- Adapter commands resolve for an app launched from Finder. Built, as [../decisions/commands.md](../decisions/commands.md) says: the question was the owner's and was decided while he was away.
+- The tiles of this pane draw logos. The catalog of logos reaches a view through the environment, and the composition root gives it to the notch and to the settings window, so a tile whose logo is a name shows it in both. Nothing tests that it reaches the pane: without it such a tile shows initials.
 - Done when: turning an adapter off ends its process and removes its sessions; a stopped adapter shows its reason; the list survives a restart.
 
 ### Shortcuts and About
 
 Built, with two preferences more in the core: the command shortcut, `⌥ Space` by default, and checking for updates automatically, off by default.
 
-- **Shortcuts.** Clicking the keycaps records the next key pressed with `⌘`, `⌃` or `⌥`; `esc` or leaving the window cancels. A shortcut the system already uses is refused with a sentence under the group, when the key press reaches Blossom at all. This part is reasoned from how macOS delivers keys and nobody has pressed it yet: the system should act on most of its own shortcuts, such as Spotlight's, before any app sees them, so those would simply not be recorded and no sentence would show. The "done when" below is met only for the system shortcuts that do reach the app, and the owner has to confirm both halves by hand. Turning the system's shortcuts off while recording would close that. The owner decided for it, unless the only way takes a permission of the system. It is not built: why is in [../decisions/recording.md](../decisions/recording.md). A key that has no name to show, such as Home, keeps the recorder waiting. The recorded shortcut is stored and shown, and nothing registers it with the system: nothing answers to it until the command bar of [command.md](command.md) exists, and a registered `⌥ Space` would only swallow that key in every app. Registering it, and refusing one that another app holds, belongs to that phase.
+- **Shortcuts.** Clicking the keycaps records the next key pressed with `⌘`, `⌃` or `⌥`; `esc` or leaving the window cancels. A shortcut the system already uses is refused with a sentence under the group, when the key press reaches Blossom at all. This part is reasoned from how macOS delivers keys and nobody has pressed it yet: the system should act on most of its own shortcuts, such as Spotlight's, before any app sees them, so those would simply not be recorded and no sentence would show. The "done when" below is met only for the system shortcuts that do reach the app, and the owner has to confirm both halves by hand. Turning the system's shortcuts off while recording would close that. The owner decided for it, unless the only way takes a permission of the system. It is not built: why is in [../decisions/recording.md](../decisions/recording.md). A key that has no name to show, such as Home, keeps the recorder waiting. The recorded shortcut is stored and shown, and the command bar of [command.md](command.md) registers it with the system and reports one that another app holds, see [../decisions/registration.md](../decisions/registration.md). VoiceOver is told when the sentence under the group appears, as for the two notes of [What settings could not do](#what-settings-could-not-do).
 - **About.** The version, "Open source, MIT", the three links, the switch, which stores its preference, and "Check for Updates…", which is disabled until distribution. The mark stands in for the app icon, which is not in the bundle yet.
 
 - Layers: application, infrastructure, bridge, platform, presentation.
@@ -63,9 +68,22 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 
 ### First launch
 
-- Layers: application, presentation.
-- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
+Built, in three steps: welcome, agents and opening at login. How it works is in [../decisions/introduction.md](../decisions/introduction.md). The core starts it when there is no configuration and writes the first one at once, so it never runs twice. Left from the specification below: the keyboard step, which waits for the owner to say where it goes now that the global shortcut of [command.md](command.md) is registered, and an agents step that lists the adapters Blossom knows how to launch and whether each agent is installed; today it lists the adapters that are configured and opens the settings window to add one.
+
+The core has reducer tests, a test goes through the real core with a login item whose registrar is injected, and the three steps were rendered off screen. The first step was also seen in the running app. Nobody has moved through it with a pointer or a key: the script is in its pull request.
+
+- Layers: application, infrastructure, bridge, presentation.
+- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control was decided while the owner was away, in [README.md](README.md), and is his to change.
 - Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
+
+### What settings could not do
+
+Built, for two things that used to fail without a word.
+
+- **A change that cannot be written.** The configuration store reports a write that failed. The notch puts that in the state, the snapshot carries it, and the sidebar shows a "Not saved" chip with one sentence above About, in every pane. The change itself stays in force until Blossom quits. The next change writes again the part that is behind, the preferences, the list of adapters or the settings of the plugins, and the notice leaves once none is. VoiceOver is told when it appears.
+- **A login item the system refuses.** The login item of the platform layer remembers whether its last request was refused: the request failed and the system does not have what the switch says. The General pane says so under the Notch group, and VoiceOver is told. The switch stays as the user set it.
+
+Both were rendered off screen in light and dark, and have tests: the reducer, the running notch with a store that refuses one part or another, the preferences, the adapters or the settings of the plugins, seen through an observer, the file store with a folder it cannot create and with a file that is not JSON, the login item with a system that refuses and with one that already agrees, and the model. Nobody has seen either happen in the app: that takes a configuration file that cannot be written and a system that refuses a login item. Which errors `SMAppService` throws, and when, was read in its header and not seen.
 
 ## Decided by the owner
 
@@ -73,6 +91,6 @@ Answers the owner gave to open questions of this phase. What was decided for him
 
 | Question | Decision | State |
 |---|---|---|
-| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, except the offer of first launch |
-| `⌘Q` | [../decisions/quit.md](../decisions/quit.md) | Built in the main menu. The context menu of phase 6 will offer it too |
+| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, with the offer in the last step of first launch |
+| `⌘Q` | [../decisions/quit.md](../decisions/quit.md) | Built in the main menu and in the context menu of phase 6, where only a click or return quits |
 | The system's shortcuts while a shortcut is recorded | They are turned off only while the global shortcut is being recorded, and always turned back on, unless the only way to do it needs a permission of the system that raises a dialog. | Not built: [../decisions/recording.md](../decisions/recording.md) |

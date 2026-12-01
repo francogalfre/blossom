@@ -14,7 +14,16 @@ enum ThemeColors {
   static let needsYou = Color(hexadecimal: 0xF5B544)
   static let needsYouChipBorder = needsYou.opacity(0.5)
   static let failed = Color(hexadecimal: 0xF0685C)
+  static let failedChipBorder = failed.opacity(0.5)
   static let done = Color(hexadecimal: 0x46C28A)
+  static let doneChipBorder = done.opacity(0.5)
+  static let statusTrack = Color.white.opacity(0.18)
+  static let ringTrack = Color.white.opacity(0.14)
+  static let stageFinished = text
+  static let stageWorking = text.opacity(0.5)
+  static let stageWaiting = Color.white.opacity(0.16)
+  static let pluginTile = Color(hexadecimal: 0x636366)
+  static let onPluginTile = Color(hexadecimal: 0xF5F5F7)
 }
 
 extension Color {

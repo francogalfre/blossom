@@ -1,7 +1,6 @@
 use super::{AgentAppearance, AgentIdentifier};
+use crate::initials;
 use crate::logo::Logo;
-
-const MAXIMUM_INITIAL_COUNT: usize = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentIdentity {
@@ -13,11 +12,6 @@ pub struct AgentIdentity {
 
 impl AgentIdentity {
     pub fn initials(&self) -> String {
-        self.display_name
-            .split_whitespace()
-            .filter_map(|word| word.chars().next())
-            .take(MAXIMUM_INITIAL_COUNT)
-            .flat_map(char::to_uppercase)
-            .collect()
+        initials::of(&self.display_name)
     }
 }

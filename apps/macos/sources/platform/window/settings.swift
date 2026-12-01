@@ -2,7 +2,9 @@ import AppKit
 import SwiftUI
 
 public final class SettingsWindow: NSWindow {
-  private var previousApplication: NSRunningApplication?
+  private var lastOtherApplication = SettingsWindow.otherThanBlossom(
+    NSWorkspace.shared.frontmostApplication
+  )
 
   public init(title: String, size: CGSize) {
     super.init(
@@ -17,6 +19,16 @@ public final class SettingsWindow: NSWindow {
     isReleasedWhenClosed = false
     acceptsMouseMovedEvents = true
     center()
+    Task { [weak self] in
+      let activations = NSWorkspace.shared.notificationCenter.notifications(
+        named: NSWorkspace.didActivateApplicationNotification
+      )
+      for await activation in activations {
+        let application =
+          activation.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        self?.remember(application)
+      }
+    }
   }
 
   public func show(_ content: some View) {
@@ -24,18 +36,26 @@ public final class SettingsWindow: NSWindow {
   }
 
   public func open() {
-    if !isVisible {
-      previousApplication = NSWorkspace.shared.frontmostApplication
-    }
     NSApplication.shared.activate()
     makeKeyAndOrderFront(nil)
   }
 
   public override func close() {
+    let wasVisible = isVisible
     super.close()
-    guard let previousApplication else { return }
-    self.previousApplication = nil
-    NSApplication.shared.yieldActivation(to: previousApplication)
-    previousApplication.activate()
+    guard wasVisible, let lastOtherApplication else { return }
+    NSApplication.shared.yieldActivation(to: lastOtherApplication)
+    lastOtherApplication.activate()
+  }
+
+  private func remember(_ application: NSRunningApplication?) {
+    lastOtherApplication = Self.otherThanBlossom(application) ?? lastOtherApplication
+  }
+
+  private static func otherThanBlossom(
+    _ application: NSRunningApplication?
+  ) -> NSRunningApplication? {
+    let isBlossom = application?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+    return isBlossom ? nil : application
   }
 }

@@ -18,6 +18,11 @@ Used by everything that grows from the notch: the ear, toasts, panels, the comma
 | Text, tertiary | `#7D7D85` | Hints and footers |
 | Primary fill | `#F5F5F7` | The one primary button of a surface |
 | On primary | `#0E0E10` | Text on the primary button |
+| Stage, finished | the text color | A segment of the stage bar whose stage completed or failed |
+| Stage, running | the text color at 50% | The segment of a stage that works |
+| Stage, waiting | white at 16% | The segment of a stage that has not started or was skipped |
+
+The stage bar never takes a state color: only the status icon of its row carries the state.
 
 ### State
 
@@ -26,7 +31,7 @@ Only in badges, chips and status icons.
 | Token | Value | Meaning |
 |---|---|---|
 | Needs you | `#F5B544` | A request is pending |
-| Failed | `#F0685C` | A session failed, or an adapter stopped |
+| Failed | `#F0685C` | A session failed, an adapter stopped, or the configuration could not be saved |
 | Done | `#46C28A` | A session completed |
 
 A state chip uses the state color for its text and the same color at 50% for its border.
@@ -83,7 +88,7 @@ Eleven points is the floor.
 
 ## Spacing
 
-`4 · 6 · 8 · 12 · 16`. Twelve is the inner margin of a panel. Eight separates groups. Six separates items in the ear.
+`4 · 6 · 8 · 12 · 16`. Twelve is the inner margin of a panel. Eight separates groups. Six separates items in the ear. Three, off the scale, separates the segments of a stage bar.
 
 ## Sizes
 
@@ -94,16 +99,19 @@ Eleven points is the floor.
 | Tile, settings row | 24 |
 | Tile overlap in a stack | 6 |
 | Tile border in a stack | 1.5, notch color, outside the tile |
+| Logo in a tile | 60% of the tile, centered |
 | Badge | 7 |
 | Row | 32 |
 | Row, two lines | 42 |
+| Stage segment | 30 × 3 |
 | Control | 28 |
 | Control, request | 32 |
 | Answers of a request in one row | 3 at most, when they fit |
+| Option of a question | 32, or 42 when its name takes the second of its two lines, with 6 above and below its name |
 | Panel width | 380 |
 | Command bar width | 440 |
 | Toast width | 360 |
-| Virtual notch | 190 × 32 |
+| Virtual notch | 190 wide, as tall as the menu bar |
 | Settings window | 880 × 560 |
 | Settings sidebar | 208 |
 
@@ -118,6 +126,7 @@ The first strip of every panel is as tall as the notch, whatever the notch measu
 | Tile, 28 | 8 |
 | Control, row | 6 |
 | Chip, keycap | 5 |
+| Stage segment | 2 |
 | Card, code block, list container | 10 |
 | Notch, ear | 10 |
 | Toast | 16 |
@@ -179,10 +188,57 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Toast, leaving | ease out | The design gives 200 ms, not the curve |
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
 | Toast, a title that does not fit | truncated at the end | |
+| Cue, held | until 2 s after it plays | The design does not say how close two sounds may be. While a cue is held, only a sound that would otherwise be missed plays |
 | Toast, its four seconds | count from the moment it starts to grow | The design gives the time, not where it starts. Its text is whole a little over half a second in |
 | Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
 | Trackpad tap | the generic one, for every kind of cue | |
-| Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
+| A logo that draws outside its 24 by 24 box | is cut at the edge of the box, which is 60% of the tile | The design gives the box, not what happens outside it. The color of the tile always shows around the mark, and nothing an adapter sends can cover a neighbour, the badge or a panel |
+| A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing where it is one straight line and an unintended shape elsewhere. The app does not judge what an adapter sends; the tile keeps its color and its name |
+| A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge, 3.5 of its 12 points | The design centers the mark and overlaps the tiles; it does not say which wins |
+| Peek, list at its tallest | 320 | Past it the list scrolls. The design draws a short list |
+| First launch, list of agents at its tallest | 160 | Past it the list scrolls, so the panel stays inside the canvas |
+| First launch, caption | "Step 1 of 3" | The design names the panels "Welcome, 1 of 3", which truncates beside a notch of 190 |
+| First launch, mark to text | 8; the mark at the top of the text | The design gives the mark and the title, not how they sit |
+| First launch, what it says | "Your coding agents show up next to the notch."; "When one of them needs you, a panel opens here."; "Blossom never takes the keyboard by itself."; "Your agents"; "Open Blossom at login?" | The design asks for three short sentences and gives none |
+| Peek, rows of one group apart, and the lines of a two-line row | 2 | The design gives 8 between groups |
+| Peek, group header | aligned with its rows, 8 from the edge of the list; tile to name and name to count 8 | |
+| Status icon, stroke of the working ring | 2, like the check and the cross | The design gives the track and the arc, not their thickness |
+| Peek, time of a working session | minutes and seconds, counting up, caption size in secondary | The design says "its time" |
+| Peek, a session without a title | "Untitled session" | |
+| Detail, header | title and second line 2 apart; agent, a middle dot and the state on the second line, 4 apart, at caption size | The design lists what the header holds |
+| Detail, reason | body size in secondary, 12 below the header, wrapping, six lines at most | The design has no place for it; it stands where context will |
+| Detail, motion | the spring and the content fade of peek | The design gives none for detail |
+| Peek, the branch of a session | after its title, at body size in secondary, 6 apart; the title keeps its room first | The design says the name with the branch in secondary |
+| Peek, a stage bar that does not fit its line | its segments and the gaps between them shrink alike, so the bar never leaves the row | The design draws four stages; a run of GitHub Actions can have sixteen jobs or more |
+| Stage bar, a stage that failed or was skipped | a failed stage is finished, in the text color; a skipped stage waits, at white 16% | The design names three kinds of segment, for five statuses |
+| Peek, trailing edge of a working run | its current stage, a middle dot and its position, `Test · 3 of 4`, at caption size in secondary, in place of its time | |
+| Peek, second line of a run that failed or needs you | after the bar, 8 apart, at caption size in secondary: "Stopped at <stage>" for a failed run, what its request asks for a run that needs you | The design says a failed run says where it stopped on its second line |
+| Detail, the steps of a run | rows of 28 with no gap: the status icon of the stage, its name at body size, primary for the stage the run is at or stopped at and secondary for the others; "waiting" or "skipped" at caption size in tertiary at the trailing edge, with a 6 point tertiary dot for icon; 12 below the header | The design gives the row and the dot. The time of a stage is not in the protocol, see [../roadmap/pipelines.md](../roadmap/pipelines.md) |
+| Detail, steps at their tallest | 224, eight steps | Past it the steps scroll and follow the current one, as peek does past 320 |
+| Detail, opening the run | `↩` and "open" in the footer, after back and dismiss, only for a session with a web address, and after the pause of dismiss | The design says `↩` opens the run in the browser |
+| Toast, a run | a failed run says "Stopped at <stage>" in its second line; a run that is done and has no title says "The run finished" | "It is your turn" is said to the user of an agent, not of a run |
+| Live, a run | the name of its current stage at live size, then its position, `2 of 4`, as the time is drawn | The design says a run shows its stage and its count |
+| Detail, back in the first strip | the `chevron.left` symbol at caption size, 4 before "All sessions" | The design says a back chevron |
+| Live, tile | 3 from the notch and 10 from the edge of the shape, the paddings of the ear mirrored | The design says against the notch |
+| Live, right side | 3 from the notch, 6 between the text, the time and the badge, 10 to the edge | The paddings and the gap of the ear |
+| Live, time and progress | 13 regular with tabular figures, in secondary | The design gives their color, and 13 medium for the activity |
+| Live, ring | 14 across, its stroke inside | The design gives the stroke and the colors, not the size |
+| Live, badge | after the time or the ring | The design lists no badge in live |
+| Live, a side at its widest, and the context menu | also half of what the canvas leaves beside the notch | The design says a third of the space beside the notch, which on a wide display is more than the canvas |
+| Context menu, width | 240 | The design says as wide as the ear and at least 220; 240 shows its longest item whole |
+| Context menu, padding | 6 above and below, 8 at the sides, 2 between items, 8 inside an item | The paddings of a list |
+| Context menu, bottom corners | 10, the radius of the notch | The design gives the radius of an item |
+| Context menu, on state of an item | the `checkmark` symbol at label size, at the trailing edge | The design does not draw it |
+| Context menu, an item that cannot be chosen | half strength | As an agent that is off |
+| Context menu, motion | the spring and the content fade of peek | |
+| Context menu, selected item | the raised fill and a 2 point border in the accent, as the selected row | The design draws only the item under the pointer |
+| Command bar, results at their tallest | 320 | Past it the results scroll, as in peek |
+| Command bar, the input | the `magnifyingglass` symbol at title size in secondary, 8 before the text, 12 from the edges; the placeholder "Search" in tertiary | The design gives the height, the icon and the size of the text |
+| Command bar, groups and rows | the paddings of a list; the caption of a group at caption size, 8 from the edge; a row of the list, 32 tall, a tile at 20 or a symbol in secondary at body size in a box of 20 | The design gives the captions, the row and their order |
+| Command bar, icons of Blossom's actions | `xmark.circle` to dismiss, `gearshape` for settings, `eye.slash` to hide, `power` to quit | The design says a tile or an icon |
+| Command bar, nothing matches | "Nothing matches", body size, tertiary, one row tall | The design draws a bar with results |
+| Command bar, motion | its spring for the shape and the content fade after 300 ms | The design gives the spring |
+| Canvas | 720 × 480 | The transparent window everything is drawn in. It is never seen. It was 480 wide until live needed both sides, and 720 lets the context menu fit beside a notch of 240 |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |
 | Settings sidebar, edge | 12 | |
@@ -209,9 +265,56 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Settings sidebar, version next to About | caption size, tertiary | The design says where it goes |
 | About, name, version and license line | title; body in secondary; caption in tertiary | |
 | Shortcut being recorded | "Type a shortcut" in tertiary, in place of the keycaps | The design says the keycaps record a new one when clicked, not what they show meanwhile |
-| A refused shortcut, and the note on the request keys | caption size, tertiary, under their group | State colors stay in badges, chips and borders |
+| A refused shortcut, the note on the request keys and a login item the system refused, which reads "macOS did not let Blossom change its login item. "Open Blossom at login" may not say what happens." | caption size, tertiary, under their group, 6 from it | State colors stay in badges, chips and borders |
+| A configuration that could not be saved | a "Not saved" chip in the failed color and the sentence "Blossom could not save to its configuration file. What you change lasts until it quits." at caption size in tertiary, 6 apart, in the sidebar above About | The design has no place for something that failed in settings. A chip may carry a state color, and the sidebar is in sight from every pane |
 | About, the mark in place of the app icon | 44, in the accent | The icon is not in the bundle yet, see [icon.md](icon.md). 44 is the size of the mark in first launch |
 | About, mark to text, between its lines, between links | 12, 4, 16 | The design lists what the pane holds, not how it is laid out |
 | About, "Check for Updates…" | at the trailing edge of the name, drawn as a toggle button that is not pressed, disabled at half strength | It does nothing until distribution. Half strength is how the design draws an agent that is off |
 | About, links | body size, secondary, underlined | Nothing but state, accent and identity is colored |
 | Keyboard focus in the settings window | a 2 point ring in the accent, 2 points away from the control, drawn over its neighbors | The design says the accent marks focus and draws it only for a row |
+| Tile initials, settings row | 11 | The design gives a size only for the 20 point tile. Eleven is the floor of the design |
+| Settings sidebar, icon of Agents | the `terminal` symbol | The design gives a 14 point icon, not which |
+| Settings pane, title to its sentence | 4 | The design gives the title and the sentence, not what is between them |
+| Primary button in the settings window | the text color of the window as its fill and the window color as its text: light on dark, dark on light | The design gives the primary fill for the notch, which is always dark. That fill would not show on the light window |
+| Settings pane, a control at the trailing edge of its header | centered on the title and its sentence, at least 12 from them | The design says the trailing edge of the header. Centered, the 28 points of "Add agent" start at 28, below the title bar, which takes the clicks above it |
+| Secondary button in the settings window | the fill and the border of a toggle button that is not pressed | The design gives the raised fill for the notch |
+| Agent row, tile to text and between its trailing items | 12 | The design gives the height of the row |
+| Agent row, what is at half strength while the agent is off | the tile only | The design says the tile. The name, the command and the switch stay as they are |
+| Agent row, the switch of an agent that stopped | on | It is off only for an agent the user turned off |
+| Agent row, name to command | 2 | |
+| Agent row, status | caption size | The design gives its color |
+| Agent row, an agent that is starting | "Starting" in secondary | The design gives no status between off and running |
+| Agent row, an agent without a tile | an empty square of the tile size with the border of the window, at full strength also while it is off | An adapter that is off and was not seen running has no manifest, so no colors and no initials. At half strength the border would not show |
+| Agent row, a command that does not fit | truncated in the middle | The program and the file it runs are at the two ends |
+| Agent row, "Remove" | a secondary button before the switch, only while the agent is off | The design draws no way to remove an agent |
+| Stopped block | the fill of a toggle button that is not pressed, radius 6, 8 by 12 padding, right under the 50 points of the row and 12 from its sides and its end; the sentence at body size in secondary; a secondary button "Start again" | The design says an inset block with a faint fill, one sentence and one action |
+| "Stopped" chip on the light window | the failed color of the notch, as on dark | The design gives the state colors for the notch, which is always dark. On white the red reads at about three to one, which is low for 11 points, and "Not saved" on the light sidebar a little lower; a darker red for the light window is the owner's to give |
+| Adding an agent | a container of its own under the list, one row of 50: a field in Geist Mono at code size with the fill and border of a secondary button and the focus ring inside it, 6 from the secondary buttons "Cancel" and "Add"; "Add agent" at half strength meanwhile. Its prompt is asked for in tertiary; the system draws it lighter than that on dark | The design draws the button, not what it opens. Settings stays the only window. Outside the list it stays in sight when the list scrolls |
+| Agents, an empty list | one row, 50 tall, with a tertiary sentence at body size | |
+| Agents footer | the sentence at caption size in tertiary, the links as the ones of About, 16 apart, at the bottom of the pane | The design lists what the footer holds |
+| Agents, more rows than fit | the list scrolls between the header and the footer, and goes to its last row when one is added | |
+| Agents, the number in the sidebar | the number of rows, which are adapters, whatever each is doing | The design says the number of agents |
+| Agents, what the pane says | "Blossom runs the adapter of each agent and shows what it is doing."; "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol."; "No agents yet. Add one by the command of its adapter."; "N sessions", "Idle", "Starting"; the prompt "Command, such as bun run adapter.ts"; and one sentence per reason an agent stopped: "Blossom could not find its command in the folders it searches.", "Its command was found and could not be started.", "It speaks a version of the protocol that this Blossom does not.", "It introduced itself in a way Blossom could not read.", "It did not introduce itself in time.", "It stopped running." | The design gives the title, "Add agent", "Off", "Stopped" and the two links, and asks for the sentences without writing them |
+| Tile of a plugin | `#636366` with the mark or the initials in `#F5F5F7`, the same for every plugin, on the notch and in settings | The manifest of a plugin carries no colors, see Open questions in [../roadmap/README.md](../roadmap/README.md). One neutral pair reads on black and on both window colors, and tells a plugin from an agent wherever it is named |
+| Settings sidebar, Plugins | after Agents, the `puzzlepiece.extension` symbol, with the number of plugins in the folder at its trailing edge | The design has no Plugins pane; [../roadmap/plugins.md](../roadmap/plugins.md) says it follows the Agents pane |
+| Plugin row | as an agent row, 50 tall: the tile at 24, the name at row title size and, below it in tertiary at caption size, what it asks for; "Off" in tertiary, "Loading" or "Unavailable" in secondary, or a "Failed" state chip; "Remove" while it is off or failed to load; a switch, except for a plugin that failed to load | The roadmap asks for the tile, the name, what it asks for and a switch |
+| Plugin row, a plugin that is not loaded | the name of its file in place of its name, and the empty tile of an agent without one | It has no description until it loads |
+| Plugin row, a permission | under the row, aligned with the name, 8 apart and 12 above the end: the capability at body size, "Network, to these hosts" or "Files, to read these paths", every host or path below it in Geist Mono at code size in secondary, one per line, and a switch at the trailing edge | The roadmap asks for one switch per capability with its scope in sight |
+| Plugin row, a permission switch | on while the plugin has any of the scope, off while it has none, and as it was last pressed until the core says so, so a second press before the answer undoes the first; a host or a path asked for and not granted reads "not granted yet" after it, in tertiary, while the switch is on | The core keeps an older grant when a module comes to ask for more. A switch that read off while some hosts were still granted would hide them |
+| Plugin row, a plugin that asks for both | "With both, <name> can send what it reads to these hosts." at caption size in tertiary under its permissions | [../decisions/permissions.md](../decisions/permissions.md) asks the interface to show it |
+| Plugin row, why it failed | the stopped block of an agent, without its button: one sentence in secondary and the detail under it in Geist Mono at code size in tertiary, three lines at most | The roadmap asks a plugin that fails to say why |
+| Plugins, a file that could not be added | a container of its own under the list: "<file> could not be added" at row title size and the block of why under it, 2 apart, 12 inside | It stays until another file is added, as the core keeps it |
+| Plugins, "Add plugin" | the primary button at the trailing edge of the header; it opens the panel of the system to pick one `.wasm` file, over the settings window, with "Add" as its button | The roadmap asks for a way to add one from a file |
+| Plugins, what the pane says | "Blossom draws what each plugin describes, and asks it only when you do something."; "No plugins yet. Add one from its .wasm file."; "A plugin adds an indicator, commands or a panel. It reaches the network or your files only once you turn that on."; "Asks for nothing", "Asks for the network", "Asks to read files", "Asks for the network and to read files"; and one sentence per kind of failure: "Blossom could not read it as a plugin.", "It is larger than a plugin may be, or would take too long to prepare.", "It holds something a plugin may not have.", "It ran out of time or memory before it answered.", "It speaks version N of the plugin contract, which this Blossom does not.", "It described itself or answered in a way Blossom could not accept.", "Blossom could not copy it into its plugins folder." | The design has no words for the pane |
+| Plugins footer | as the footer of Agents, with the link "Write your own" to [../architecture/plugins.md](../architecture/plugins.md) | |
+| Plugin panel | 380 wide like peek, the caption of the first strip is the name of the plugin; the header as the one of detail: the tile at 28, 8 to the title at title size and the subtitle at caption size in secondary, 2 apart; blocks 12 apart; past 320 the blocks scroll | The design gives the frame, the header and the four blocks |
+| Plugin panel, rows | a row of the list without a fill, 32 tall or 42 with its second line, the title at body size, the subtitle at caption size in secondary, the value at caption size in secondary at the trailing edge, aligned with the header | The rows cannot be chosen |
+| Plugin panel, chips and buttons | neutral chips 6 apart, and secondary buttons 28 tall 6 apart, each block wrapping; a chip or a button wider than the panel is cut at the end | The design says chips wrap |
+| Plugin panel, code | Geist Mono at code size, 160 at its tallest, then it scrolls inside its block | The request code block is 160 too |
+| Plugin panel, the selected button | the accent border of a selected row, 2 points | The accent marks the selection |
+| Plugin panel, what it says | the footer "Described by a plugin", with `↑↓` move, `↩` run when it has buttons and `esc` close; while it loads, the name of the plugin and "Loading"; when the plugin did not answer, "Unavailable" and "It did not answer. Blossom asks it again the next time you open this panel." | |
+| Plugin panel, motion | the spring and the content fade of peek | |
+| Indicators in peek | under a hairline, 8 above and below the chips and 12 at the sides; chips 6 apart, the label and the value one space apart in one line at label size, so a chip wider than the panel is cut at the end of its value | The design says what a chip holds and that chips wrap |
+| Indicators, how often | a round of indicators ages 60 seconds after it was asked | The design asks for an interval in the theme of timings without its value |
+| Indicators, an unavailable plugin | no chip | An indicator carries no state |
+| Command bar, the group of a plugin | its caption is the name of the plugin; each result has the tile of the plugin at 20 and the title of its command, or "Open its panel" | The design names the group after the plugin and gives each result its tile |

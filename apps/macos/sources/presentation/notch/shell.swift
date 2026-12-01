@@ -4,7 +4,7 @@ public struct ShellView: View {
   private let model: NotchModel
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var shapeFrame = CGRect.zero
+  @State private var measure = ShapeMeasure(form: .ear, frame: .zero)
 
   public init(
     model: NotchModel,
@@ -31,52 +31,131 @@ public struct ShellView: View {
         .id(request.identifier)
         .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
       }
+      if let peek = model.shownPeek {
+        PeekView(model: model, peek: peek)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
+      if let detail = model.shownDetail {
+        DetailView(model: model, detail: detail)
+          .id(detail.row.identifier)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
+      if let plugin = model.shownPluginPanel {
+        PluginPanelView(model: model, panel: plugin)
+          .id(plugin.pluginIdentifier)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
+      if let introduction = model.shownIntroduction {
+        IntroductionView(model: model, introduction: introduction)
+          .id(introduction.position)
+          .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
+      }
+      if let menu = model.shownMenu {
+        MenuView(model: model, menu: menu)
+          .padding(.leading, model.notchSize.width)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
+      if let bar = model.shownCommandBar {
+        CommandBarView(model: model, bar: bar)
+          .transition(ThemeMotion.commandContent(reduceMotion: reduceMotion))
+      }
       if let toast {
         ToastMessageView(model: model, toast: toast)
           .id(toast.identifier)
           .transition(ThemeMotion.toastContent(reduceMotion: reduceMotion))
       }
     }
-    .frame(width: form.width)
-    .background(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeFill))
-    .mask(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeMask))
+    .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : form.width)
+    .background(
+      SurfaceView(
+        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeFill)
+    )
+    .mask(
+      SurfaceView(
+        radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeMask)
+    )
     .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
-    .onGeometryChange(for: CGRect.self) { geometry in
-      geometry.frame(in: .global)
-    } action: { frame in
-      shapeFrame = frame
+    .onGeometryChange(for: ShapeMeasure.self) { geometry in
+      ShapeMeasure(form: form, frame: geometry.frame(in: .global))
+    } action: { measure in
+      self.measure = measure
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
-      form == .ear ? notchCenter : dimensions.width / 2
+      form == .ear || form == .menu ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .task(id: model.indicatorRound) {
+      let round = model.indicatorRound
+      guard round > 0 else { return }
+      try? await Task.sleep(for: .seconds(ThemeMotion.pluginIndicatorInterval))
+      guard !Task.isCancelled else { return }
+      model.indicatorsAged(round)
+    }
+    .task(id: model.playedCueNumber) {
+      guard let number = model.playedCueNumber else { return }
+      try? await Task.sleep(for: .seconds(ThemeMotion.cueHold))
+      guard !Task.isCancelled else { return }
+      model.cueHeld(number)
+    }
     .animation(ThemeMotion.request(reduceMotion: reduceMotion), value: request)
     .animation(
       ThemeMotion.request(reduceMotion: reduceMotion),
       value: model.shownRequest?.nextAgent
+    )
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPluginPanel)
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownMenu != nil)
+    .animation(ThemeMotion.command(reduceMotion: reduceMotion), value: model.shownCommandBar)
+    .animation(
+      ThemeMotion.request(reduceMotion: reduceMotion),
+      value: model.shownIntroduction?.position
     )
     .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast
     )
     .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.visibleEar)
+    .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.shownLive)
     .animation(
       model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
       value: model.isHidden
     )
-    .onChange(of: interactiveRegion, initial: true) { _, region in
-      onInteractiveRegionChange(region)
+    .onChange(of: regionReport, initial: true) { _, report in
+      if report.isOfTheShapeThatIsDrawn {
+        onInteractiveRegionChange(report.region)
+      }
     }
+  }
+
+  private var notchInTheOutline: CGSize? {
+    model.form == .menu || model.form == .ear ? model.notchSize : nil
+  }
+
+  private var isOpen: Bool {
+    model.form == .panel || model.form == .menu || model.form == .command
+  }
+
+  private var regionReport: RegionReport {
+    RegionReport(region: interactiveRegion, isOfTheShapeThatIsDrawn: measure.form == model.form)
   }
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
-    guard model.form != .toast, model.visibleEar != nil || request != nil else { return nil }
+    let introduction = model.shownIntroduction
+    let isAPanel = model.form == .panel || model.form == .command
+    guard model.form != .toast, model.visibleEar != nil || isAPanel else { return nil }
+    let earFrame = measure.frame.divided(atDistance: model.notchSize.width, from: .minXEdge)
+      .remainder
     return InteractiveRegion(
-      frame: shapeFrame,
-      canTakeKeys: request != nil,
-      hasOpenedByItself: request?.hasOpenedByItself ?? false,
-      subject: request?.request.identifier
+      frame: model.form == .ear || model.form == .menu ? earFrame : measure.frame,
+      canTakeKeys: isOpen,
+      takesTheKeyboard: model.form == .command,
+      hasOpenedWithoutAClick: request?.hasOpenedByItself
+        ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
+        ?? (introduction != nil),
+      subject: request?.request.identifier ?? model.shownDetail?.row.identifier
+        ?? model.pluginPanelSubject ?? model.introductionSubject
     )
   }
 }

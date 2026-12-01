@@ -10,16 +10,46 @@
     "⇧D" : {
       "extractionState" : "manual"
     },
+    "←" : {
+      "extractionState" : "manual"
+    },
+    "↑↓" : {
+      "extractionState" : "manual"
+    },
+    "↩" : {
+      "extractionState" : "manual"
+    },
+    "⌫" : {
+      "extractionState" : "manual"
+    },
     "⌃" : {
       "extractionState" : "manual"
     },
     "⌘" : {
       "extractionState" : "manual"
     },
+    "⌘," : {
+      "extractionState" : "manual"
+    },
     "⌥" : {
       "extractionState" : "manual"
     },
+    "·" : {
+      "extractionState" : "manual"
+    },
+    "%@ · %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "%@ asks" : {
+      "extractionState" : "manual"
+    },
+    "%@ could not be added" : {
+      "extractionState" : "manual"
+    },
     "%@ failed" : {
+      "extractionState" : "manual"
+    },
+    "%@ for %@" : {
       "extractionState" : "manual"
     },
     "%@ is also waiting" : {
@@ -32,6 +62,18 @@
       "extractionState" : "manual"
     },
     "%@ needs you" : {
+      "extractionState" : "manual"
+    },
+    "%@. %@" : {
+      "extractionState" : "manual"
+    },
+    "%lld" : {
+      "extractionState" : "manual"
+    },
+    "%lld / %lld" : {
+      "extractionState" : "manual"
+    },
+    "%lld of %lld" : {
       "extractionState" : "manual"
     },
     "%lld more agents" : {
@@ -57,10 +99,94 @@
         }
       }
     },
+    "%lld sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stage"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld subagents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subagent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subagents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld" : {
       "extractionState" : "manual"
     },
+    "1" : {
+      "extractionState" : "manual"
+    },
+    "2" : {
+      "extractionState" : "manual"
+    },
+    "3" : {
+      "extractionState" : "manual"
+    },
+    "4" : {
+      "extractionState" : "manual"
+    },
     "A" : {
+      "extractionState" : "manual"
+    },
+    "A plugin adds an indicator, commands or a panel. It reaches the network or your files only once you turn that on." : {
       "extractionState" : "manual"
     },
     "About" : {
@@ -70,6 +196,21 @@
       "extractionState" : "manual"
     },
     "Adapter protocol" : {
+      "extractionState" : "manual"
+    },
+    "Add" : {
+      "extractionState" : "manual"
+    },
+    "Add agent" : {
+      "extractionState" : "manual"
+    },
+    "Add plugin" : {
+      "extractionState" : "manual"
+    },
+    "Agents" : {
+      "extractionState" : "manual"
+    },
+    "All sessions" : {
       "extractionState" : "manual"
     },
     "Allow once" : {
@@ -84,13 +225,34 @@
     "An agent failed" : {
       "extractionState" : "manual"
     },
+    "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol." : {
+      "extractionState" : "manual"
+    },
     "An agent is done" : {
       "extractionState" : "manual"
     },
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "Another app uses that shortcut. Record another one." : {
+      "extractionState" : "manual"
+    },
     "Appearance" : {
+      "extractionState" : "manual"
+    },
+    "Asks for nothing" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network and to read files" : {
+      "extractionState" : "manual"
+    },
+    "Asks to read files" : {
+      "extractionState" : "manual"
+    },
+    "back" : {
       "extractionState" : "manual"
     },
     "Bloom" : {
@@ -99,10 +261,43 @@
     "Blossom" : {
       "extractionState" : "manual"
     },
+    "Blossom could not copy it into its plugins folder." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not find its command in the folders it searches." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not read it as a plugin." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not save to its configuration file. What you change lasts until it quits." : {
+      "extractionState" : "manual"
+    },
+    "Blossom draws what each plugin describes, and asks it only when you do something." : {
+      "extractionState" : "manual"
+    },
+    "Blossom is not watching any agent yet. Add one in Settings, under Agents." : {
+      "extractionState" : "manual"
+    },
+    "Blossom lives up here" : {
+      "extractionState" : "manual"
+    },
+    "Blossom never takes the keyboard by itself." : {
+      "extractionState" : "manual"
+    },
+    "Blossom runs the adapter of each agent and shows what it is doing." : {
+      "extractionState" : "manual"
+    },
     "Blossom Settings" : {
       "extractionState" : "manual"
     },
+    "Blossom starts with your Mac only if you turn this on. You can change it in Settings." : {
+      "extractionState" : "manual"
+    },
     "Built-in display" : {
+      "extractionState" : "manual"
+    },
+    "Cancel" : {
       "extractionState" : "manual"
     },
     "Check for updates automatically" : {
@@ -111,7 +306,31 @@
     "Check for Updates…" : {
       "extractionState" : "manual"
     },
+    "Choose the selected item" : {
+      "extractionState" : "manual"
+    },
+    "close" : {
+      "extractionState" : "manual"
+    },
+    "Close the menu" : {
+      "extractionState" : "manual"
+    },
     "Close Window" : {
+      "extractionState" : "manual"
+    },
+    "Command" : {
+      "extractionState" : "manual"
+    },
+    "Command of the adapter" : {
+      "extractionState" : "manual"
+    },
+    "Command, such as bun run adapter.ts" : {
+      "extractionState" : "manual"
+    },
+    "Context" : {
+      "extractionState" : "manual"
+    },
+    "Continue" : {
       "extractionState" : "manual"
     },
     "D" : {
@@ -120,13 +339,40 @@
     "Dark" : {
       "extractionState" : "manual"
     },
+    "Described by a plugin" : {
+      "extractionState" : "manual"
+    },
+    "Edit the configuration file" : {
+      "extractionState" : "manual"
+    },
+    "dismiss" : {
+      "extractionState" : "manual"
+    },
+    "Dismiss finished sessions" : {
+      "extractionState" : "manual"
+    },
+    "Done" : {
+      "extractionState" : "manual"
+    },
     "esc" : {
+      "extractionState" : "manual"
+    },
+    "Failed" : {
       "extractionState" : "manual"
     },
     "fails" : {
       "extractionState" : "manual"
     },
     "Feedback" : {
+      "extractionState" : "manual"
+    },
+    "Files" : {
+      "extractionState" : "manual"
+    },
+    "Files, to read these paths" : {
+      "extractionState" : "manual"
+    },
+    "Find my agents" : {
       "extractionState" : "manual"
     },
     "General" : {
@@ -147,7 +393,28 @@
     "Hide until something needs you" : {
       "extractionState" : "manual"
     },
+    "Idle" : {
+      "extractionState" : "manual"
+    },
     "is done" : {
+      "extractionState" : "manual"
+    },
+    "It did not introduce itself in time." : {
+      "extractionState" : "manual"
+    },
+    "It described itself or answered in a way Blossom could not accept." : {
+      "extractionState" : "manual"
+    },
+    "It did not answer. Blossom asks it again the next time you open this panel." : {
+      "extractionState" : "manual"
+    },
+    "It holds something a plugin may not have." : {
+      "extractionState" : "manual"
+    },
+    "It introduced itself in a way Blossom could not read." : {
+      "extractionState" : "manual"
+    },
+    "It is larger than a plugin may be, or would take too long to prepare." : {
       "extractionState" : "manual"
     },
     "It is waiting for you" : {
@@ -156,10 +423,31 @@
     "It is your turn" : {
       "extractionState" : "manual"
     },
+    "It ran out of time or memory before it answered." : {
+      "extractionState" : "manual"
+    },
+    "It said: %@" : {
+      "extractionState" : "manual"
+    },
+    "It speaks a version of the protocol that this Blossom does not." : {
+      "extractionState" : "manual"
+    },
+    "It speaks version %lld of the plugin contract, which this Blossom does not." : {
+      "extractionState" : "manual"
+    },
     "It stopped on an error" : {
       "extractionState" : "manual"
     },
+    "It stopped running." : {
+      "extractionState" : "manual"
+    },
+    "Its command was found and could not be started." : {
+      "extractionState" : "manual"
+    },
     "Keys answer only after you hover or click" : {
+      "extractionState" : "manual"
+    },
+    "Keys work only after you hover or click" : {
       "extractionState" : "manual"
     },
     "Later" : {
@@ -174,7 +462,13 @@
     "Light" : {
       "extractionState" : "manual"
     },
+    "Loading" : {
+      "extractionState" : "manual"
+    },
     "macOS already uses that shortcut. Record another one." : {
+      "extractionState" : "manual"
+    },
+    "macOS did not let Blossom change its login item. \"Open Blossom at login\" may not say what happens." : {
       "extractionState" : "manual"
     },
     "Main display" : {
@@ -186,19 +480,88 @@
     "needs you" : {
       "extractionState" : "manual"
     },
+    "move" : {
+      "extractionState" : "manual"
+    },
+    "Network" : {
+      "extractionState" : "manual"
+    },
+    "Network, to these hosts" : {
+      "extractionState" : "manual"
+    },
     "Next request" : {
+      "extractionState" : "manual"
+    },
+    "No agents yet. Add one by the command of its adapter." : {
+      "extractionState" : "manual"
+    },
+    "No plugins yet. Add one from its .wasm file." : {
+      "extractionState" : "manual"
+    },
+    "not granted yet" : {
+      "extractionState" : "manual"
+    },
+    "Not saved" : {
       "extractionState" : "manual"
     },
     "Notch" : {
       "extractionState" : "manual"
     },
+    "Nothing matches" : {
+      "extractionState" : "manual"
+    },
+    "O" : {
+      "extractionState" : "manual"
+    },
+    "Off" : {
+      "extractionState" : "manual"
+    },
+    "open" : {
+      "extractionState" : "manual"
+    },
+    "On" : {
+      "extractionState" : "manual"
+    },
     "Open Blossom at login" : {
+      "extractionState" : "manual"
+    },
+    "Open Blossom at login?" : {
+      "extractionState" : "manual"
+    },
+    "Open its panel" : {
+      "extractionState" : "manual"
+    },
+    "Open Settings" : {
+      "extractionState" : "manual"
+    },
+    "Open in the browser" : {
+      "extractionState" : "manual"
+    },
+    "Open the selected session" : {
       "extractionState" : "manual"
     },
     "Open source, MIT" : {
       "extractionState" : "manual"
     },
+    "Opened from a row in peek" : {
+      "extractionState" : "manual"
+    },
+    "Opened by hovering the ear" : {
+      "extractionState" : "manual"
+    },
     "Open the command bar" : {
+      "extractionState" : "manual"
+    },
+    "Opened with the global shortcut" : {
+      "extractionState" : "manual"
+    },
+    "Opens the panel of its plugin" : {
+      "extractionState" : "manual"
+    },
+    "Output" : {
+      "extractionState" : "manual"
+    },
+    "Pending" : {
       "extractionState" : "manual"
     },
     "Play a sound when an agent" : {
@@ -213,6 +576,9 @@
     "Play a sound when an agent needs you" : {
       "extractionState" : "manual"
     },
+    "Plugins" : {
+      "extractionState" : "manual"
+    },
     "Preferences" : {
       "extractionState" : "manual"
     },
@@ -225,10 +591,52 @@
     "Reject" : {
       "extractionState" : "manual"
     },
+    "Remove" : {
+      "extractionState" : "manual"
+    },
+    "Remove %@" : {
+      "extractionState" : "manual"
+    },
     "Request %lld of %lld" : {
       "extractionState" : "manual"
     },
     "Requests" : {
+      "extractionState" : "manual"
+    },
+    "run" : {
+      "extractionState" : "manual"
+    },
+    "Run the selected button" : {
+      "extractionState" : "manual"
+    },
+    "Search" : {
+      "extractionState" : "manual"
+    },
+    "Search commands" : {
+      "extractionState" : "manual"
+    },
+    "Select the next button" : {
+      "extractionState" : "manual"
+    },
+    "Select the next item" : {
+      "extractionState" : "manual"
+    },
+    "Select the next session" : {
+      "extractionState" : "manual"
+    },
+    "Select the previous button" : {
+      "extractionState" : "manual"
+    },
+    "Select the previous item" : {
+      "extractionState" : "manual"
+    },
+    "Select the previous session" : {
+      "extractionState" : "manual"
+    },
+    "Sessions" : {
+      "extractionState" : "manual"
+    },
+    "Settings" : {
       "extractionState" : "manual"
     },
     "Settings…" : {
@@ -243,7 +651,31 @@
     "Show the request of %@" : {
       "extractionState" : "manual"
     },
+    "skipped" : {
+      "extractionState" : "manual"
+    },
     "Sky" : {
+      "extractionState" : "manual"
+    },
+    "Stage %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "Start %@ again" : {
+      "extractionState" : "manual"
+    },
+    "Start again" : {
+      "extractionState" : "manual"
+    },
+    "Starting" : {
+      "extractionState" : "manual"
+    },
+    "Step %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "Stopped" : {
+      "extractionState" : "manual"
+    },
+    "Stopped at %@" : {
       "extractionState" : "manual"
     },
     "System" : {
@@ -252,7 +684,13 @@
     "Tab" : {
       "extractionState" : "manual"
     },
+    "The run finished" : {
+      "extractionState" : "manual"
+    },
     "Theme" : {
+      "extractionState" : "manual"
+    },
+    "These are the agents Blossom watches. Add or remove one in Settings, under Agents." : {
       "extractionState" : "manual"
     },
     "These keys are fixed. They work only after you hover or click." : {
@@ -264,6 +702,12 @@
     "Type a shortcut" : {
       "extractionState" : "manual"
     },
+    "Unavailable" : {
+      "extractionState" : "manual"
+    },
+    "Untitled session" : {
+      "extractionState" : "manual"
+    },
     "Updates" : {
       "extractionState" : "manual"
     },
@@ -273,7 +717,37 @@
     "Violet" : {
       "extractionState" : "manual"
     },
+    "waiting" : {
+      "extractionState" : "manual"
+    },
+    "Waiting for you" : {
+      "extractionState" : "manual"
+    },
+    "When one of them needs you, a panel opens here." : {
+      "extractionState" : "manual"
+    },
+    "With both, %@ can send what it reads to these hosts." : {
+      "extractionState" : "manual"
+    },
+    "Working" : {
+      "extractionState" : "manual"
+    },
     "Window" : {
+      "extractionState" : "manual"
+    },
+    "Write your own" : {
+      "extractionState" : "manual"
+    },
+    "Write your own adapter" : {
+      "extractionState" : "manual"
+    },
+    "Write your own plugin" : {
+      "extractionState" : "manual"
+    },
+    "Your agents" : {
+      "extractionState" : "manual"
+    },
+    "Your coding agents show up next to the notch." : {
       "extractionState" : "manual"
     }
   },

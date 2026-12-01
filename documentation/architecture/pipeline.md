@@ -58,6 +58,8 @@ After any change to the FFI surface of the bridge, run `bun run generate` before
 | Swift | periphery | unused declarations |
 | All | `scripts/naming.ts` | names that are not one lowercase word |
 
+periphery does not build. It reads the index that `@blossom/macos#test` writes while it builds for testing, in `apps/macos/build/Index.noindex/DataStore`, which is why `@blossom/macos#lint` depends on that task. Every checkout has its own `build/`, so worktrees that lint at the same time never see each other's declarations.
+
 ## Caching
 
 Turbo caches a task by hashing the files of its workspace, its workspace dependencies and the global files listed in `turbo.json`.
@@ -78,4 +80,4 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request: install, bootstrap, then `turbo run generate lint build test`. It is the same pipeline as on a laptop, with no step that only exists in CI.
+`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request: install, bootstrap, then `turbo run generate lint build test`. It is the same pipeline as on a laptop, with no step that only exists in CI. While GitHub Actions does not start jobs for this repository, the same commands run on a laptop instead, as "Known gaps" of [../roadmap/README.md](../roadmap/README.md) says.

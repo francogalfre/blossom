@@ -10,23 +10,35 @@ public final class NotchPanel: NSPanel {
     .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
     .leftMouseUp, .rightMouseUp, .otherMouseUp,
   ]
+  private static let pointerPresses: NSEvent.EventTypeMask = [
+    .leftMouseDown, .rightMouseDown, .otherMouseDown,
+  ]
 
-  private let onEngage: () -> Void
+  public var onKeyboardLost: () -> Void = {}
+
+  private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
+  private var rest: PointerRest
+  private var hold = KeyboardHold()
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
-  private var hasOpenedByItself = false
+  private var takesTheKeyboard = false
+  private var hasOpenedWithoutAClick = false
   private var subject: String?
   private var pointerMonitors: [Any] = []
   private var pendingDwell: Task<Void, Never>?
+  private var keyboardLoan = KeyboardLoan()
 
   public init(
     armingDwell: TimeInterval,
     answerPause: TimeInterval,
-    onEngage: @escaping () -> Void
+    restDelay: TimeInterval,
+    leaveDelay: TimeInterval,
+    onPointerChange: @escaping (PointerChange) -> Void
   ) {
-    self.onEngage = onEngage
+    self.onPointerChange = onPointerChange
     engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    rest = PointerRest(restDelay: restDelay, leaveDelay: leaveDelay)
     super.init(
       contentRect: .zero,
       styleMask: [.borderless, .nonactivatingPanel],
@@ -39,34 +51,48 @@ public final class NotchPanel: NSPanel {
     isMovable = false
     hidesOnDeactivate = false
     ignoresMouseEvents = true
+    acceptsMouseMovedEvents = true
     level = Self.aboveMenuBarExtras
     collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
   }
 
-  public override var canBecomeKey: Bool { engagement.isArmed }
+  public override var canBecomeKey: Bool { hasTheKeyboard }
 
   public override var canBecomeMain: Bool { false }
 
-  public var canAnswer: Bool {
-    engagement.canAnswer(at: ProcessInfo.processInfo.systemUptime)
+  public func isArmed(for subject: String) -> Bool {
+    engagement.isArmed(for: subject) || isHeld(for: subject)
+  }
+
+  public func canAnswer(_ subject: String) -> Bool {
+    let instant = ProcessInfo.processInfo.systemUptime
+    return engagement.canAnswer(subject, at: instant)
+      || (isHeld(for: subject) && engagement.hasPaused(for: subject, at: instant))
   }
 
   public override func becomeKey() {
     super.becomeKey()
-    if !engagement.isArmed {
+    if !hasTheKeyboard {
       resignKey()
     }
   }
 
   public override func resignKey() {
     super.resignKey()
+    if hasTheKeyboard {
+      _ = keyboardLoan.giveBack()
+    }
     if engagement.isArmed {
       engagement.keyboardLost()
+    }
+    if hold.isHeld {
+      hold.keyboardLost()
+      onKeyboardLost()
     }
   }
 
   public override func sendEvent(_ event: NSEvent) {
-    if event.type == .keyDown, !engagement.isArmed || event.isARepeat {
+    if event.type == .keyDown, !hasTheKeyboard || event.isARepeat {
       return
     }
     super.sendEvent(event)
@@ -91,12 +117,14 @@ public final class NotchPanel: NSPanel {
   public func interact(
     within region: CGRect?,
     canTakeKeys: Bool,
-    hasOpenedByItself: Bool,
+    takesTheKeyboard: Bool,
+    hasOpenedWithoutAClick: Bool,
     showing subject: String?
   ) {
     interactiveRegion = region
     self.canTakeKeys = canTakeKeys
-    self.hasOpenedByItself = hasOpenedByItself
+    self.takesTheKeyboard = takesTheKeyboard
+    self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
     self.subject = subject
     if region == nil {
       stopWatchingThePointer()
@@ -106,21 +134,40 @@ public final class NotchPanel: NSPanel {
     regionChanged()
   }
 
+  private func isHeld(for subject: String) -> Bool {
+    hold.isHeld(for: subject) && engagement.isShowing(subject)
+  }
+
+  private var hasTheKeyboard: Bool {
+    engagement.isArmed || hold.isHeld
+  }
+
   private func watchThePointer() {
     guard pointerMonitors.isEmpty else { return }
-    let global = NSEvent.addGlobalMonitorForEvents(matching: Self.pointerMovements) {
-      [weak self] _ in
-      self?.pointerMoved()
+    let global = NSEvent.addGlobalMonitorForEvents(
+      matching: Self.pointerMovements.union(Self.pointerPresses)
+    ) { [weak self] event in
+      if Self.pointerPresses.contains(NSEvent.EventTypeMask(type: event.type)) {
+        self?.pointerPressedElsewhere()
+      } else {
+        self?.pointerMoved()
+      }
     }
     let local = NSEvent.addLocalMonitorForEvents(
-      matching: Self.pointerMovements.union(.leftMouseDown)
+      matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown])
     ) { [weak self] event in
-      if event.type == .leftMouseDown {
+      let isSecondary =
+        event.type == .rightMouseDown
+        || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+      if isSecondary {
+        self?.secondaryPressed()
+      } else if event.type == .leftMouseDown {
         self?.pointerPressed()
       } else {
         self?.pointerMoved()
       }
-      return event
+      let isTakenFromTheView = self?.engagement.isPointerInside == true
+      return isSecondary && event.type == .leftMouseDown && isTakenFromTheView ? nil : event
     }
     pointerMonitors = [global, local].compactMap { $0 }
   }
@@ -140,10 +187,16 @@ public final class NotchPanel: NSPanel {
       )
     }
     follow { engagement, instant in
+      hold.regionChanged(
+        canTakeKeys: canTakeKeys,
+        takesTheKeyboard: takesTheKeyboard,
+        hasOpenedWithoutAClick: hasOpenedWithoutAClick
+      )
+      hold.subjectShown(subject)
       engagement.regionChanged(
         to: region,
         canTakeKeys: canTakeKeys,
-        hasOpenedByItself: hasOpenedByItself,
+        hasOpenedWithoutAClick: hasOpenedWithoutAClick,
         showing: subject,
         pointerAt: NSEvent.mouseLocation,
         at: instant
@@ -155,38 +208,84 @@ public final class NotchPanel: NSPanel {
     follow { $0.pointerMoved(to: NSEvent.mouseLocation, at: $1) }
   }
 
+  private func pointerPressedElsewhere() {
+    if hold.isHeld {
+      hold.keyboardLost()
+      onKeyboardLost()
+    }
+    pointerMoved()
+  }
+
   private func pointerPressed() {
     let wasEngaged = engagement.isEngaged
     follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
-      onEngage()
+      onPointerChange(.engaged)
     }
   }
 
-  private func follow(_ change: (inout PointerEngagement, TimeInterval) -> Void) {
+  private func secondaryPressed() {
+    follow(reportsEngagement: false) { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+    if engagement.isPointerInside {
+      rest.restAtOnce()
+      onPointerChange(.secondaryPressed)
+    }
+  }
+
+  private func follow(
+    reportsEngagement: Bool = true,
+    _ change: (inout PointerEngagement, TimeInterval) -> Void
+  ) {
     let wasEngaged = engagement.isEngaged
-    let wasArmed = engagement.isArmed
+    let hadTheKeyboard = hasTheKeyboard
     let instant = ProcessInfo.processInfo.systemUptime
     change(&engagement, instant)
     if ignoresMouseEvents == engagement.hasPointerMovedInside {
       ignoresMouseEvents = !engagement.hasPointerMovedInside
     }
-    if engagement.isArmed, !wasArmed {
+    if hasTheKeyboard, !hadTheKeyboard {
+      keyboardLoan.take(
+        from: NSApplication.shared.keyWindow,
+        isApplicationActive: NSApplication.shared.isActive,
+        for: self
+      )
       makeKey()
-    } else if !engagement.isArmed, isKeyWindow {
-      resignKey()
+    } else if !hasTheKeyboard, isKeyWindow {
+      giveTheKeyboardBack()
     }
-    if engagement.isEngaged, !wasEngaged {
-      onEngage()
+    let wasResting = rest.isResting
+    rest.follow(
+      isEngaged: engagement.isEngaged,
+      isStaying: engagement.isPointerStaying,
+      at: instant
+    )
+    if reportsEngagement, engagement.isEngaged, !wasEngaged {
+      onPointerChange(.engaged)
+    }
+    if rest.isResting != wasResting {
+      onPointerChange(rest.isResting ? .rested : .left)
     }
     waitForTheDwell(from: instant)
   }
 
+  private func giveTheKeyboardBack() {
+    let lender = keyboardLoan.giveBack()
+    if let lender, lender.isVisible, lender.isOnActiveSpace, NSApplication.shared.isActive {
+      lender.makeKey()
+    }
+    if isKeyWindow {
+      resignKey()
+    }
+  }
+
   private func waitForTheDwell(from instant: TimeInterval) {
+    let wakingInstant = [engagement.pendingArmingInstant, rest.pendingInstant]
+      .compactMap { $0 }
+      .min()
     pendingDwell?.cancel()
-    pendingDwell = engagement.pendingArmingInstant.map { armingInstant in
+    pendingDwell = wakingInstant.map { wakingInstant in
       Task { [weak self] in
-        try? await Task.sleep(for: .seconds(armingInstant - instant))
+        try? await Task.sleep(for: .seconds(wakingInstant - instant))
         guard !Task.isCancelled else { return }
         self?.follow { $0.timePassed(until: $1, pointerAt: NSEvent.mouseLocation) }
       }

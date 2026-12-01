@@ -1,90 +1,125 @@
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread;
 
-use blossom_application::ports::{PluginDescription, PluginError, PluginHost};
-use blossom_protocol::plugin::PluginManifest;
-use extism::convert::Json;
-use extism::{Manifest, Plugin, Wasm};
+use blossom_application::plugin::{Access, PluginFailure, PluginIdentifier, PluginTask, Question};
+use blossom_application::ports::{EventSink, PluginHost};
 
-use crate::logo::drawable;
+use super::folder::PluginFolder;
+use super::internet::Internet;
+use super::loader;
+use super::network::Network;
+use super::surroundings::Surroundings;
+use super::worker::{Worker, answered};
 
-const DESCRIBE_EXPORT: &str = "describe";
-
-pub struct ExtismPluginHost;
-
-impl PluginHost for ExtismPluginHost {
-    fn load(&self, module: &Path) -> Result<PluginDescription, PluginError> {
-        let failure = |reason: extism::Error| PluginError {
-            module: module.display().to_string(),
-            reason: reason.to_string(),
-        };
-
-        let manifest = Manifest::new([Wasm::file(module)]);
-        let mut plugin = Plugin::new(&manifest, [], false).map_err(failure)?;
-        let Json(description) = plugin
-            .call::<(), Json<PluginManifest>>(DESCRIBE_EXPORT, ())
-            .map_err(failure)?;
-
-        Ok(describe(description))
-    }
+pub struct ExtismPluginHost {
+    folder: PluginFolder,
+    surroundings: Surroundings,
+    sink: Mutex<Option<EventSink>>,
+    installs: Mutex<Option<Sender<PathBuf>>>,
+    workers: Mutex<BTreeMap<PluginIdentifier, Worker>>,
 }
 
-fn describe(manifest: PluginManifest) -> PluginDescription {
-    PluginDescription {
-        display_name: manifest.display_name,
-        logo: manifest.logo.and_then(drawable),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use blossom_domain::logo::Logo;
-
-    use super::*;
-
-    #[test]
-    fn a_logo_from_the_catalog_reaches_the_description() {
-        assert_eq!(
-            described_logo(r#","logo":{"catalog":"vercel"}"#),
-            Some(Logo::Catalog("vercel".to_owned()))
-        );
+impl ExtismPluginHost {
+    pub fn new(folder: PathBuf, home: Option<PathBuf>) -> Self {
+        Self::reaching(folder, home, Arc::new(Internet))
     }
 
-    #[test]
-    fn a_logo_the_plugin_sends_reaches_the_description() {
-        assert_eq!(
-            described_logo(r#","logo":{"path":"M2 2h20v20H2z"}"#),
-            Some(Logo::Path("M2 2h20v20H2z".to_owned()))
-        );
-    }
-
-    #[test]
-    fn a_plugin_without_a_logo_is_described_without_one() {
-        assert_eq!(described_logo(""), None);
-    }
-
-    #[test]
-    fn a_logo_the_host_cannot_use_is_dropped_and_the_plugin_stays() {
-        for logo in [
-            r#"{"path":"<svg onload=\"alert(1)\"/>"}"#,
-            r#"{"catalog":"../vercel"}"#,
-            r#"{"catalog":"vercel","path":"M2 2h20v20H2z"}"#,
-            r#"{"url":"https://example.com/logo.svg"}"#,
-        ] {
-            assert_eq!(
-                described_logo(&format!(r#","logo":{logo}"#)),
-                None,
-                "{logo}"
-            );
+    pub fn reaching(folder: PathBuf, home: Option<PathBuf>, network: Arc<dyn Network>) -> Self {
+        Self {
+            folder: PluginFolder::new(folder),
+            surroundings: Surroundings { home, network },
+            sink: Mutex::new(None),
+            installs: Mutex::new(None),
+            workers: Mutex::new(BTreeMap::new()),
         }
     }
 
-    fn described_logo(logo_member: &str) -> Option<Logo> {
-        let manifest = format!(r#"{{"displayName":"Vercel"{logo_member}}}"#);
-        let Ok(manifest) = serde_json::from_str::<PluginManifest>(&manifest) else {
-            panic!("the host could not read {manifest}");
+    fn ask(
+        &self,
+        identifier: PluginIdentifier,
+        generation: u64,
+        question: Question,
+        access: Access,
+    ) {
+        let sink = lock(&self.sink).clone();
+        let (Some(sink), Some(module)) = (sink, self.folder.module(&identifier)) else {
+            return;
         };
-        let description = describe(manifest);
-        assert_eq!(description.display_name, "Vercel");
-        description.logo
+        let mut workers = lock(&self.workers);
+        let known = workers.get(&identifier).map(Worker::generation);
+        if known.is_some_and(|known| known > generation) {
+            return;
+        }
+        if known.is_some_and(|known| known < generation) {
+            workers.remove(&identifier);
+        }
+        let refused = workers
+            .entry(identifier.clone())
+            .or_insert_with(|| {
+                Worker::start(
+                    identifier.clone(),
+                    generation,
+                    module,
+                    self.surroundings.clone(),
+                )
+            })
+            .ask(question, access, sink.clone());
+        drop(workers);
+        if let Err(question) = refused {
+            thread::spawn(move || {
+                sink(vec![answered(
+                    identifier,
+                    generation,
+                    question,
+                    Err(PluginFailure::Exhausted),
+                )]);
+            });
+        }
     }
+}
+
+impl PluginHost for ExtismPluginHost {
+    fn start(&self, sink: EventSink) {
+        *lock(&self.sink) = Some(sink.clone());
+        *lock(&self.installs) = Some(loader::start(self.folder.clone(), sink));
+    }
+
+    fn perform(&self, task: PluginTask) {
+        match task {
+            PluginTask::Install(source) => {
+                if let Some(installs) = lock(&self.installs).as_ref() {
+                    let _ = installs.send(source);
+                }
+            }
+            PluginTask::Remove(identifier) => {
+                lock(&self.workers).remove(&identifier);
+                self.folder.remove(&identifier);
+            }
+            PluginTask::Unload {
+                identifier,
+                generation,
+            } => {
+                let mut workers = lock(&self.workers);
+                if workers
+                    .get(&identifier)
+                    .is_some_and(|worker| worker.generation() < generation)
+                {
+                    workers.remove(&identifier);
+                }
+            }
+            PluginTask::Ask {
+                identifier,
+                generation,
+                question,
+                access,
+            } => self.ask(identifier, generation, question, access),
+        }
+    }
+}
+
+fn lock<Locked>(mutex: &Mutex<Locked>) -> MutexGuard<'_, Locked> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

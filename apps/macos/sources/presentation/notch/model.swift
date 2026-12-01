@@ -1,29 +1,44 @@
 import Bridge
 import CoreGraphics
+import Foundation
 import Observation
 
 @MainActor
 @Observable
 public final class NotchModel {
   public var notchSize = CGSize.zero
+  public var notchSideSpace: CGFloat = 0
   private var mode = Mode.idle
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
-  private var playedCueNumber: UInt64?
-  private let canAnswer: () -> Bool
+  private(set) var accent = Accent.bloom
+  private(set) var playedCueNumber: UInt64?
+  private var playedApprovalNumber: UInt64?
+  private var plugins: [Plugin] = []
+  private(set) var indicatorRound: UInt64 = 0
+  private let isArmed: (String) -> Bool
+  private let canAnswer: (String) -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
   private let play: (Cue) -> Void
+  private let showSettings: () -> Void
+  private let terminate: () -> Void
 
   public init(
-    canAnswer: @escaping () -> Bool,
+    isArmed: @escaping (String) -> Bool,
+    canAnswer: @escaping (String) -> Bool,
     send: @escaping (Intent) -> Void,
     report: @escaping (Signal) -> Void,
-    play: @escaping (Cue) -> Void
+    play: @escaping (Cue) -> Void,
+    showSettings: @escaping () -> Void,
+    terminate: @escaping () -> Void
   ) {
+    self.isArmed = isArmed
     self.canAnswer = canAnswer
     self.send = send
     self.report = report
     self.play = play
+    self.showSettings = showSettings
+    self.terminate = terminate
   }
 
   var isHidden: Bool {
@@ -44,20 +59,92 @@ public final class NotchModel {
     return toast
   }
 
+  var shownPeek: Peek? {
+    guard case .panel(.peek(let peek)) = mode else { return nil }
+    return peek
+  }
+
+  var shownLive: LiveSession? {
+    guard case .live(let session) = mode else { return nil }
+    return session
+  }
+
+  var liveSideLimit: CGFloat {
+    min(
+      notchSideSpace * ThemeSizes.liveSideShare,
+      (ThemeSizes.canvas.width - notchSize.width) / 2
+    )
+  }
+
+  var shownMenu: EarMenu? {
+    guard case .panel(.menu(let menu)) = mode else { return nil }
+    return menu
+  }
+
+  var menuWidth: CGFloat {
+    min(ThemeSizes.menuWidth, (ThemeSizes.canvas.width - notchSize.width) / 2)
+  }
+
+  var shownCommandBar: CommandBar? {
+    guard case .command(let bar) = mode else { return nil }
+    return bar
+  }
+
+  var shownDetail: SessionDetail? {
+    guard case .panel(.detail(let detail)) = mode else { return nil }
+    return detail
+  }
+
+  var shownIntroduction: Introduction? {
+    guard case .panel(.introduction(let introduction)) = mode else { return nil }
+    return introduction
+  }
+
+  var shownPluginPanel: PluginPanel? {
+    guard case .panel(.plugin(let panel)) = mode else { return nil }
+    return panel
+  }
+
+  var indicatingPlugins: [Plugin] {
+    plugins.filter { $0.indicator != nil }
+  }
+
+  var pluginPanelSubject: String? {
+    shownPluginPanel.map(subject(of:))
+  }
+
+  var introductionSubject: String? {
+    shownIntroduction.map { "introduction \($0.position)" }
+  }
+
   var form: ShellForm {
     switch mode {
-    case .hidden, .idle, .live, .panel(.peek), .panel(.detail): .ear
+    case .hidden, .idle: .ear
+    case .command: .command
+    case .live: .live
     case .toast: .toast
-    case .panel(.request): .panel
+    case .panel(.menu): .menu
+    case .panel: .panel
     }
   }
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
     ear = snapshot.ear
+    accent = snapshot.preferences.accent
+    if snapshot.plugins != plugins {
+      plugins = snapshot.plugins
+    }
+    if snapshot.pluginIndicatorRound != indicatorRound {
+      indicatorRound = snapshot.pluginIndicatorRound
+    }
     if let cue = snapshot.cue, cue.number != playedCueNumber {
       playedCueNumber = cue.number
       play(cue)
+    }
+    if let approval = snapshot.approval, approval.number != playedApprovalNumber {
+      playedApprovalNumber = approval.number
+      play(approval)
     }
   }
 
@@ -65,25 +152,183 @@ public final class NotchModel {
     send(.engagePointer)
   }
 
-  func answer(_ request: PendingRequest, with option: PermissionOption) {
-    guard canAnswer() else { return }
+  public func pointerRested() {
+    send(.restPointer)
+  }
+
+  public func pointerLeft() {
+    send(.movePointerAway)
+  }
+
+  func open(_ row: SessionRow) {
+    send(.openSession(sessionIdentifier: row.identifier))
+  }
+
+  func openSelectedSession() {
+    send(.openSelectedSession)
+  }
+
+  public func secondaryPressed() {
+    send(.openMenu)
+  }
+
+  func closeMenu() {
+    send(.closeMenu)
+  }
+
+  func openSettings() {
+    showSettings()
+  }
+
+  func dismissFinishedSessions() {
+    send(.dismissFinishedSessions)
+  }
+
+  func hideUntilNeeded(_ hidesUntilNeeded: Bool) {
+    send(.changePreference(change: .hidesUntilNeeded(hidesUntilNeeded: hidesUntilNeeded)))
+  }
+
+  func quit() {
+    terminate()
+  }
+
+  func showSessions() {
+    send(.showSessions)
+  }
+
+  func dismiss(_ detail: SessionDetail) {
+    guard canAnswer(detail.row.identifier) else { return }
+    send(.dismissSession(sessionIdentifier: detail.row.identifier))
+  }
+
+  func openInBrowser(_ detail: SessionDetail, with open: (URL) -> Void) {
+    guard canAnswer(detail.row.identifier),
+      let address = detail.webAddress.flatMap(URL.init(string:))
+    else {
+      return
+    }
+    open(address)
+  }
+
+  func selectNextSession() {
+    send(.selectNextSession)
+  }
+
+  func selectPreviousSession() {
+    send(.selectPreviousSession)
+  }
+
+  func answer(_ request: PendingRequest, with optionIdentifier: String) {
+    guard canAnswer(request.identifier) else { return }
     send(
       .resolveRequest(
         requestIdentifier: request.identifier,
-        optionIdentifier: option.identifier
+        optionIdentifier: optionIdentifier
       )
     )
   }
 
-  func showNextRequest() {
-    send(.showNextRequest)
+  func showNextRequest(after request: PendingRequest) {
+    guard isArmed(request.identifier) else { return }
+    send(.showNextRequest(requestIdentifier: request.identifier))
   }
 
   func putOff() {
     send(.putOffRequest)
   }
 
+  func continueIntroduction() {
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
+    send(.continueIntroduction)
+  }
+
+  func closeIntroduction() {
+    send(.closeIntroduction)
+  }
+
+  func openAtLogin(_ opensAtLogin: Bool) {
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
+    send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
+  }
+
+  func press(_ button: PluginButton, in panel: PluginPanel) {
+    guard canAnswer(subject(of: panel)) else { return }
+    send(
+      .managePlugin(
+        intent: .runCommand(
+          pluginIdentifier: panel.pluginIdentifier,
+          commandIdentifier: button.commandIdentifier
+        )
+      )
+    )
+  }
+
+  func hasAPanel(_ plugin: Plugin) -> Bool {
+    guard case .loaded(let description) = plugin.status else { return false }
+    return description.contributions.hasPanel
+  }
+
+  func openPanel(of plugin: Plugin) {
+    send(.managePlugin(intent: .openPanel(pluginIdentifier: plugin.identifier)))
+  }
+
+  func indicatorsAged(_ round: UInt64) {
+    report(.pluginIndicatorsAged(round: round))
+  }
+
+  func subject(of panel: PluginPanel) -> String {
+    "plugin \(panel.pluginIdentifier)"
+  }
+
+  func closePluginPanel() {
+    send(.managePlugin(intent: .closePanel))
+  }
+
+  public func toggleCommandBar() {
+    send(.toggleCommandBar)
+  }
+
+  func search(_ query: String) {
+    send(.searchCommands(query: query))
+  }
+
+  func selectNextCommand() {
+    send(.selectNextCommand)
+  }
+
+  func selectPreviousCommand() {
+    send(.selectPreviousCommand)
+  }
+
+  func runSelectedCommand() {
+    let results = shownCommandBar?.groups.flatMap(\.results) ?? []
+    if let selected = results.first(where: \.isSelected) {
+      run(selected.command)
+    }
+  }
+
+  func run(_ command: Command) {
+    let results = shownCommandBar?.groups.flatMap(\.results) ?? []
+    guard results.contains(where: { $0.command == command }) else { return }
+    send(.runCommand(command: command))
+    switch command {
+    case .openSettings: showSettings()
+    case .quit: terminate()
+    case .showRequest, .openSession, .askPlugin, .openPluginPanel, .dismissFinishedSessions,
+      .hideUntilNeeded:
+      break
+    }
+  }
+
+  public func closeCommandBar() {
+    send(.closeCommandBar)
+  }
+
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
+  }
+
+  func cueHeld(_ number: UInt64) {
+    report(.cueElapsed(number: number))
   }
 }

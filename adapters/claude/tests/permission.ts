@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { PermissionOption, PermissionOutcome } from "@blossom/adapter";
 import type { HookDecision } from "../source/hook/decision.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { eventOf, hook } from "./payload.ts";
 
@@ -22,7 +23,13 @@ const reviewer = { agent_id: "b73020e5c131d15b0", agent_type: "general-purpose" 
 
 class Scene {
   readonly host = new RecordingHost();
-  readonly #tracker = new SessionTracker(this.host, "claude");
+  readonly #tracker = new SessionTracker(
+    this.host,
+    "claude",
+    () => true,
+    1_000,
+    new Clock().runAfter,
+  );
 
   ask(
     sessionIdentifier: string,
@@ -110,6 +117,7 @@ test("a permission request starts a session the adapter does not know and change
     "started second claude",
     "completed second",
   ]);
+  expect(scene.host.raised.map((raised) => raised.sessionWasStarted)).toEqual([true, true]);
 });
 
 test("always is offered only when claude code suggests rules that allow, each with content", () => {
@@ -275,7 +283,7 @@ test("a request that is cancelled or answered with an option not offered gets no
   ).toBeUndefined();
 });
 
-test("a question claude code asks raises no request", async () => {
+test("a question without options, a plan and a call without a tool raise no request", async () => {
   const scene = new Scene();
   const questions = { questions: [{ question: "Which color?", header: "Color" }] };
 
@@ -287,7 +295,7 @@ test("a question claude code asks raises no request", async () => {
   ).toBeUndefined();
   expect(await scene.ask("first", { tool_input: { command: "ls" } })).toBeUndefined();
   expect(scene.host.raised).toEqual([]);
-  expect(scene.host.calls).toEqual(["started first claude"]);
+  expect(scene.host.calls).toEqual([]);
 });
 
 test("a tool that ran withdraws the request for that tool call", () => {
@@ -313,6 +321,184 @@ test("a tool that ran withdraws the request for that tool call", () => {
     true,
     false,
   ]);
+});
+
+test("of two identical requests, the run of the one allowed in blossom leaves the other pending", async () => {
+  for (const optionIdentifier of ["allow", "always"]) {
+    for (const ran of ["PostToolUse", "PostToolUseFailure"]) {
+      const scene = new Scene();
+      const same = bash("touch same.txt", { permission_suggestions: [suggestedRule] });
+      const first = scene.ask("first", same);
+      const second = scene.ask("first", same);
+      scene.host.answer(0, { outcome: "selected", optionId: optionIdentifier });
+
+      expect(await first).toBeDefined();
+
+      scene.observe("first", ran, bash("touch same.txt"));
+
+      expect(scene.host.withdrawn()).toEqual([false, false]);
+      expect(await isAnswered(second)).toBe(false);
+
+      scene.observe("first", ran, bash("touch same.txt"));
+
+      expect(scene.host.withdrawn()).toEqual([false, true]);
+      expect(await second).toBeUndefined();
+    }
+  }
+});
+
+test("the run of the second of two identical requests, allowed in blossom, leaves the first pending", async () => {
+  const scene = new Scene();
+  const first = scene.ask("first", bash("touch same.txt"));
+  const second = scene.ask("first", bash("touch same.txt"));
+  scene.host.answer(1, { outcome: "selected", optionId: "allow" });
+
+  expect(await second).toBeDefined();
+
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false, false]);
+  expect(await isAnswered(first)).toBe(false);
+});
+
+test("a tool that ran with no answer from blossom withdraws the oldest of two identical requests", async () => {
+  const scene = new Scene();
+  const first = scene.ask("first", bash("touch same.txt"));
+  const second = scene.ask("first", bash("touch same.txt"));
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([true, false]);
+  expect(await first).toBeUndefined();
+  expect(await isAnswered(second)).toBe(false);
+
+  scene.observe("first", "PostToolUseFailure", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([true, true]);
+  expect(await second).toBeUndefined();
+});
+
+test("a rejected request expects no run", async () => {
+  const scene = new Scene();
+  const rejected = scene.ask("first", bash("touch same.txt"));
+  void scene.ask("first", bash("touch same.txt"));
+  scene.host.answer(0, { outcome: "selected", optionId: "reject" });
+
+  expect(await rejected).toBeDefined();
+
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false, true]);
+});
+
+test("a request answered with no decision, or after its withdrawal, expects no run", async () => {
+  const scene = new Scene();
+  const cancelled = scene.ask("first", bash("touch same.txt"));
+  const withdrawn = scene.ask("first", write("/project/same.md"));
+  scene.host.answer(0, { outcome: "cancelled" });
+  scene.observe("first", "PostToolUse", write("/project/same.md"));
+  scene.host.answer(1, { outcome: "selected", optionId: "allow" });
+
+  expect(await cancelled).toBeUndefined();
+  expect(await withdrawn).toBeUndefined();
+
+  void scene.ask("first", bash("touch same.txt"));
+  void scene.ask("first", write("/project/same.md"));
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+  scene.observe("first", "PostToolUse", write("/project/same.md"));
+
+  expect(scene.host.withdrawn()).toEqual([false, true, true, true]);
+});
+
+test("the run a request expects is that of its own thread", async () => {
+  const scene = new Scene();
+  const ofTheExplorer = scene.ask("first", bash("touch same.txt", explorer));
+  void scene.ask("first", bash("touch same.txt"));
+  void scene.ask("second", bash("touch same.txt"));
+  scene.host.answer(0, { outcome: "selected", optionId: "allow" });
+
+  expect(await ofTheExplorer).toBeDefined();
+
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+  scene.observe("second", "PostToolUse", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false, true, true]);
+});
+
+test("a tool that ran in one session withdraws no request of another", () => {
+  const scene = new Scene();
+  void scene.ask("first", bash("touch same.txt"));
+  scene.observe("second", "PostToolUse", bash("touch same.txt"));
+  scene.observe("second", "PostToolUseFailure", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false]);
+});
+
+test("a tool that ran in one session uses up no run that another expects", async () => {
+  const scene = new Scene();
+  const allowed = scene.ask("first", bash("touch same.txt"));
+  scene.host.answer(0, { outcome: "selected", optionId: "allow" });
+
+  expect(await allowed).toBeDefined();
+
+  scene.observe("second", "PostToolUse", bash("touch same.txt"));
+  void scene.ask("first", bash("touch same.txt"));
+  scene.observe("first", "PostToolUse", bash("touch same.txt"));
+
+  expect(scene.host.withdrawn()).toEqual([false, false]);
+});
+
+test("a run that never reports is no longer expected once its thread moves on", async () => {
+  const ofTheSession = {};
+  const endsOfAThread: [object, string, object][] = [
+    [ofTheSession, "PostToolBatch", {}],
+    [ofTheSession, "Stop", {}],
+    [ofTheSession, "UserPromptSubmit", {}],
+    [ofTheSession, "StopFailure", {}],
+    [ofTheSession, "SessionEnd", {}],
+    [explorer, "PostToolBatch", explorer],
+    [explorer, "SubagentStop", explorer],
+    [explorer, "StopFailure", {}],
+    [explorer, "SessionEnd", {}],
+  ];
+  for (const [thread, eventName, fields] of endsOfAThread) {
+    const scene = new Scene();
+    const allowed = scene.ask("first", bash("touch same.txt", thread));
+    scene.host.answer(0, { outcome: "selected", optionId: "allow" });
+
+    expect(await allowed).toBeDefined();
+
+    scene.observe("first", eventName, fields);
+    void scene.ask("first", bash("touch same.txt", thread));
+    scene.observe("first", "PostToolUse", bash("touch same.txt", thread));
+
+    expect(scene.host.withdrawn()).toEqual([false, true]);
+  }
+});
+
+test("a run stays expected while another thread or another session moves on", async () => {
+  const movesOfOthers: [string, string, object][] = [
+    ["first", "PostToolBatch", {}],
+    ["first", "Stop", {}],
+    ["first", "UserPromptSubmit", {}],
+    ["first", "PostToolBatch", reviewer],
+    ["first", "SubagentStop", reviewer],
+    ["first", "PostToolUse", bash("touch other.txt", explorer)],
+    ["second", "PostToolBatch", explorer],
+    ["second", "SessionEnd", {}],
+  ];
+  for (const [sessionIdentifier, eventName, fields] of movesOfOthers) {
+    const scene = new Scene();
+    const allowed = scene.ask("first", bash("touch same.txt", explorer));
+    scene.host.answer(0, { outcome: "selected", optionId: "allow" });
+
+    expect(await allowed).toBeDefined();
+
+    scene.observe(sessionIdentifier, eventName, fields);
+    void scene.ask("first", bash("touch same.txt", explorer));
+    scene.observe("first", "PostToolUse", bash("touch same.txt", explorer));
+
+    expect(scene.host.withdrawn()).toEqual([false, false]);
+  }
 });
 
 test("a tool that ran withdraws no request for another tool call", () => {

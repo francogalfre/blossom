@@ -13,6 +13,6 @@ A session is done when the agent finished what it was asked and waits for the us
 ## Consequences
 
 - Green always means "your turn", for every kind of agent.
-- A dismissed session returns when it works again.
+- A dismissed session returns when it works again, when it waits for the user, or when it raises a request, as long as it is one of the hundred dismissed last.
 - Three subagents of one task are one thing to watch, not three.
 - The protocol must tell a finished turn from a finished session.

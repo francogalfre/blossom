@@ -2,19 +2,35 @@ import type {
   Host,
   PermissionOutcome,
   PermissionRequest,
+  PlanEntry,
+  QuestionOutcome,
+  QuestionRequest,
   SessionStarted,
   SessionStatus,
+  Stage,
 } from "@blossom/adapter";
+
+interface RaisedQuestion {
+  question: QuestionRequest;
+  sessionWasStarted: boolean;
+  withdrawal: AbortSignal | undefined;
+  answer: (outcome: QuestionOutcome) => void;
+}
 
 interface RaisedRequest {
   request: PermissionRequest;
+  sessionWasStarted: boolean;
   withdrawal: AbortSignal | undefined;
   answer: (outcome: PermissionOutcome) => void;
 }
 
 export class RecordingHost implements Host {
   readonly calls: string[] = [];
+  readonly titles: string[] = [];
+  readonly journal: string[] = [];
+  readonly work: string[] = [];
   readonly raised: RaisedRequest[] = [];
+  readonly asked: RaisedQuestion[] = [];
 
   startSession(session: SessionStarted): void {
     this.calls.push(`started ${session.sessionId} ${session.agentId}`);
@@ -22,7 +38,35 @@ export class RecordingHost implements Host {
 
   updateSession(sessionIdentifier: string, status: SessionStatus): void {
     this.calls.push(`${status} ${sessionIdentifier}`);
+    this.journal.push(`${status} ${sessionIdentifier}`);
   }
+
+  nameSession(sessionIdentifier: string, title: string): void {
+    this.titles.push(`${sessionIdentifier} ${title}`);
+  }
+
+  reportActivity(sessionIdentifier: string, activity: string): void {
+    this.journal.push(`${sessionIdentifier} does "${activity}"`);
+  }
+
+  updateStages(sessionIdentifier: string, stages: Stage[]): void {
+    this.calls.push(`stages ${sessionIdentifier} ${stages.map((stage) => stage.status).join(" ")}`);
+  }
+
+  reportSubagents(sessionIdentifier: string, running: number): void {
+    this.work.push(`${sessionIdentifier} runs ${running}`);
+  }
+
+  reportContext(sessionIdentifier: string, context: string[]): void {
+    this.work.push(`${sessionIdentifier} in ${context.join(" ")}`);
+  }
+
+  reportPlan(sessionIdentifier: string, entries: PlanEntry[]): void {
+    const steps = entries.map((entry) => `${entry.content}:${entry.status}`);
+    this.work.push(`${sessionIdentifier} plans ${steps.join(" ")}`);
+  }
+
+  reportOutput(): void {}
 
   closeSession(sessionIdentifier: string): void {
     this.calls.push(`closed ${sessionIdentifier}`);
@@ -33,7 +77,12 @@ export class RecordingHost implements Host {
     withdrawal?: AbortSignal,
   ): Promise<PermissionOutcome> {
     return new Promise((answer) => {
-      this.raised.push({ request, withdrawal, answer });
+      this.raised.push({
+        request,
+        sessionWasStarted: this.calls.includes(`started ${request.sessionId} claude`),
+        withdrawal,
+        answer,
+      });
     });
   }
 
@@ -43,5 +92,16 @@ export class RecordingHost implements Host {
 
   withdrawn(): boolean[] {
     return this.raised.map((raised) => raised.withdrawal?.aborted === true);
+  }
+
+  askQuestion(question: QuestionRequest, withdrawal?: AbortSignal): Promise<QuestionOutcome> {
+    return new Promise((answer) => {
+      this.asked.push({
+        question,
+        sessionWasStarted: this.calls.includes(`started ${question.sessionId} claude`),
+        withdrawal,
+        answer,
+      });
+    });
   }
 }

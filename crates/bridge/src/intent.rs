@@ -1,6 +1,10 @@
+use blossom_application::adapter::AdapterIdentifier;
 use blossom_application::intent;
-use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
+use blossom_domain::request::{OptionIdentifier, RequestIdentifier};
+use blossom_domain::session::SessionIdentifier;
 
+use crate::command::Command;
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
 #[derive(uniffi::Enum)]
@@ -14,8 +18,52 @@ pub enum Intent {
         change: PreferenceChange,
     },
     EngagePointer,
-    ShowNextRequest,
+    ShowNextRequest {
+        request_identifier: String,
+    },
     PutOffRequest,
+    RestPointer,
+    MovePointerAway,
+    OpenSession {
+        session_identifier: String,
+    },
+    OpenSelectedSession,
+    ShowSessions,
+    OpenMenu,
+    CloseMenu,
+    DismissSession {
+        session_identifier: String,
+    },
+    SelectNextSession,
+    SelectPreviousSession,
+    SwitchAdapter {
+        adapter_identifier: String,
+        is_on: bool,
+    },
+    AddAdapter {
+        command_line: String,
+    },
+    RemoveAdapter {
+        adapter_identifier: String,
+    },
+    RestartAdapter {
+        adapter_identifier: String,
+    },
+    ContinueIntroduction,
+    CloseIntroduction,
+    ToggleCommandBar,
+    CloseCommandBar,
+    SearchCommands {
+        query: String,
+    },
+    SelectNextCommand,
+    SelectPreviousCommand,
+    RunCommand {
+        command: Command,
+    },
+    ManagePlugin {
+        intent: PluginIntent,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -27,12 +75,51 @@ impl From<Intent> for intent::Intent {
                 option_identifier,
             } => Self::ResolveRequest {
                 request_identifier: RequestIdentifier(request_identifier),
-                option_identifier: PermissionOptionIdentifier(option_identifier),
+                option_identifier: OptionIdentifier(option_identifier),
             },
             Intent::ChangePreference { change } => Self::ChangePreference(change.into()),
             Intent::EngagePointer => Self::EngagePointer,
-            Intent::ShowNextRequest => Self::ShowNextRequest,
+            Intent::ShowNextRequest { request_identifier } => {
+                Self::ShowNextRequest(RequestIdentifier(request_identifier))
+            }
             Intent::PutOffRequest => Self::PutOffRequest,
+            Intent::RestPointer => Self::RestPointer,
+            Intent::MovePointerAway => Self::MovePointerAway,
+            Intent::OpenSession { session_identifier } => {
+                Self::OpenSession(SessionIdentifier(session_identifier))
+            }
+            Intent::OpenSelectedSession => Self::OpenSelectedSession,
+            Intent::ShowSessions => Self::ShowSessions,
+            Intent::OpenMenu => Self::OpenMenu,
+            Intent::CloseMenu => Self::CloseMenu,
+            Intent::DismissSession { session_identifier } => {
+                Self::DismissSession(SessionIdentifier(session_identifier))
+            }
+            Intent::SelectNextSession => Self::SelectNextSession,
+            Intent::SelectPreviousSession => Self::SelectPreviousSession,
+            Intent::SwitchAdapter {
+                adapter_identifier,
+                is_on,
+            } => Self::SwitchAdapter {
+                adapter_identifier: AdapterIdentifier(adapter_identifier),
+                is_on,
+            },
+            Intent::AddAdapter { command_line } => Self::AddAdapter { command_line },
+            Intent::RemoveAdapter { adapter_identifier } => {
+                Self::RemoveAdapter(AdapterIdentifier(adapter_identifier))
+            }
+            Intent::RestartAdapter { adapter_identifier } => {
+                Self::RestartAdapter(AdapterIdentifier(adapter_identifier))
+            }
+            Intent::ContinueIntroduction => Self::ContinueIntroduction,
+            Intent::CloseIntroduction => Self::CloseIntroduction,
+            Intent::ToggleCommandBar => Self::ToggleCommandBar,
+            Intent::CloseCommandBar => Self::CloseCommandBar,
+            Intent::SearchCommands { query } => Self::SearchCommands(query),
+            Intent::SelectNextCommand => Self::SelectNextCommand,
+            Intent::SelectPreviousCommand => Self::SelectPreviousCommand,
+            Intent::RunCommand { command } => Self::RunCommand(command.into()),
+            Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
         }
     }
 }

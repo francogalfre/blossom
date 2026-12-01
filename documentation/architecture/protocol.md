@@ -6,20 +6,21 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 ## Transport
 
-- One message per line, UTF-8, no embedded newlines.
+- One message per line, UTF-8, no embedded newlines. A line is 1 MiB at most, without its end of line. The host skips a longer line, and one that is not UTF-8, like any message it does not know; an answer to `initialize` among them leaves the adapter starting until thirty seconds from its launch pass, see Version.
 - Standard output carries protocol messages only. Adapters log to standard error.
 - Object keys are `camelCase`; discriminator values are `snake_case`.
 - Request identifiers are unsigned integers.
 - The host skips messages it does not know, so adapters that use later additions keep working.
-- When the host closes standard input, the adapter exits.
+- When the host closes standard input, the adapter exits. That is how the host ends an adapter the user turned off or removed, and every adapter when Blossom quits; it kills one that is still there two seconds later.
+- Each adapter runs in a process group of its own. When its own process exits, or is killed, the host kills what is left of that group: the processes the adapter started and that stayed in it. A process that must outlive the adapter leaves the group, for example with `setsid`.
 
 ## Version
 
 `protocolVersion` is a single integer that only changes on breaking changes. The current version is `1`.
 
-The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
+The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request` and the `logo` of an agent were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` of `session_info_update`, the `url` of a session, and `elicitation/create` were added within version `1`.
 
 ## Messages
 
@@ -30,6 +31,7 @@ An addition does not change the version. The status `requires_action`, `session/
 | `session/update` | adapter → host | notification | ACP |
 | `session/closed` | adapter → host | notification | Blossom |
 | `session/request_permission` | adapter → host | request | ACP |
+| `elicitation/create` | adapter → host | request | ACP |
 | `$/cancel_request` | adapter → host | notification | ACP |
 
 ### initialize
@@ -51,7 +53,7 @@ An addition does not change the version. The status `requires_action`, `session/
           "agentId": "aurora",
           "displayName": "Aurora Code",
           "colors": { "background": "#d97757", "foreground": "#ffffff" },
-          "logo": { "catalog": "claude" }
+          "logo": { "catalog": "jenkins" }
         }
       ]
     }
@@ -61,16 +63,18 @@ An addition does not change the version. The status `requires_action`, `session/
 
 One adapter may bring several agents. Colors are `#rrggbb` and identify the agent; they never carry state.
 
+The adapter of a CI/CD service announces the service in `agents`, with the same fields, and reports its runs as sessions of it. The host treats an agent and a service the same way; what makes a session a run is that it carries stages, see `stages_update` below. Why there is one list and not two is in [../decisions/services.md](../decisions/services.md).
+
 `logo` is optional and has two forms. It carries exactly one of them. What a logo is and which names exist is in [../design/logos.md](../design/logos.md).
 
 | Form | Meaning |
 |---|---|
-| `{ "catalog": "claude" }` | A logo Blossom ships, by its name: one lowercase word of letters and digits, 32 characters at most. A name the catalog does not have is not an error; the tile shows initials. |
+| `{ "catalog": "jenkins" }` | A logo Blossom ships, by its name: one lowercase word of letters and digits, 32 characters at most. A name the catalog does not have is not an error; the tile shows initials. |
 | `{ "path": "M12 2a10 10 0 1 0 0 20z" }` | A logo the adapter sends: path data for a 24 by 24 box, as SVG writes the `d` attribute of a path. |
 
-Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.
+Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. The radius of an arc is zero or at least 0.000001. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.
 
-A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read.
+A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read: an answer to `initialize` that the host cannot read as one, an error among them, and a manifest with a color that is not `#rrggbb`, get the adapter killed and marked stopped for its manifest.
 
 The Agent Client Protocol has no logo for an agent. Its second version gives an `Icon` to resource links: a URI to an image, `https:` or `data:`, with a media type and sizes. Blossom does not reuse that shape, because it draws only a shape it was handed and never loads or decodes a file; see [../decisions/logos.md](../decisions/logos.md).
 
@@ -80,6 +84,12 @@ In ACP the client creates sessions. Blossom observes sessions that agents start 
 
 ```json
 { "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "aurora-refactor", "agentId": "aurora" } }
+```
+
+`url` is optional: the page of the session in its own service, such as the page of a run on GitHub, where the user re-runs or cancels it. Blossom opens it in the browser and never loads it. Only an `https:` address of 2048 characters at most, with a host, written in printable ASCII with no space, is kept, so no invisible or reordering character can make it read as another; any other is dropped and the session starts without one. It must still be a string.
+
+```json
+{ "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "nimbus-main", "agentId": "nimbus", "url": "https://ci.example.com/runs/1" } }
 ```
 
 ### session/update
@@ -104,7 +114,123 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 | `completed` | The agent finished what it was asked and it is the user's turn: the end of a turn, `end_turn` in ACP. The session is still open. |
 | `failed` | The agent stopped on an error. |
 
-A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
+A later update replaces the status, whichever it was, also for a session the user dismissed: the notch keeps it and shows it when the session comes back, which `working` and `requires_action` make it do at once. The notch remembers the hundred sessions dismissed last. One dismissed before them is treated as a session the host does not know: an update of it is ignored, and a request of it is answered `cancelled` at once, see `session/request_permission` below. The activity of a dismissed session is not kept; send it after the status that brings the session back. No status ends a session: `session/closed` does.
+
+A run of a CI/CD service is a session like any other, and its status means the same: `working` while it runs, `completed` when it passed, `failed` when it failed. A run that waits for a manual approval raises a `session/request_permission`, like an agent. A run cancelled in the service is closed with `session/closed`.
+
+A status may say why, in the agent's own words:
+
+```json
+{ "sessionUpdate": "status_update", "status": "failed", "reason": "The build broke" }
+```
+
+`reason` is optional. The host shows it next to a session that waits or failed, and forgets it with the next status. The host also notes the moment each status arrives, with its own clock: that is where the time a session has been working comes from.
+
+The same notification names a session, with the update ACP calls `session_info_update`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "session/update",
+  "params": {
+    "sessionId": "aurora-refactor",
+    "update": { "sessionUpdate": "session_info_update", "title": "Refactor the reducer" }
+  }
+}
+```
+
+Blossom adds an optional `branch` to it: the branch the session works on, or the run runs for. Peek shows it after the title, in secondary. Both fields are optional, a field that is missing or blank changes nothing, and each one replaces the one before.
+
+```json
+{ "sessionUpdate": "session_info_update", "title": "CI", "branch": "main" }
+```
+
+A session says what it is doing with a Blossom variant, `activity_update`:
+
+```json
+{
+  "sessionUpdate": "activity_update",
+  "activity": "Running the tests",
+  "progress": { "completed": 118, "total": 240 }
+}
+```
+
+`activity` is one short line in the agent's own words. The host treats it, like the title and the reason of a session, as a line. White space, line and paragraph separators and control characters separate words, and the words are joined by single spaces. The characters that hide or reorder text are dropped: the soft hyphen, the zero width space, the direction marks, embeddings, overrides and isolates, the invisible operators, the interlinear annotation characters and the tag characters. The joiners that shape an emoji or a script are kept; the flag of a region, such as the one of Scotland, is drawn without its tags, as a plain black flag. What draws nothing at the start of a line is dropped before the line is cut. A line longer than 240 Unicode scalar values is cut to at most 239, without the spaces, fillers and joiners at the end of the cut, and ends in an ellipsis. A line with nothing to draw, only spaces, fillers such as the braille blank, joiners, variation selectors or characters the system ignores, counts as blank, also when it is long enough to be cut. The codes of a terminal, such as the ones that color text, are not understood: their escape character separates words like any control character, so `build\u{1b}[31mfailed` reads `build [31mfailed`. `progress` is optional and only for a step that can be counted: two unsigned integers, a `total` above zero and a `completed` that does not pass it. A progress of two unsigned integers that do not make sense together, a total of zero or a completed above the total, is ignored and the activity stays. A progress that is not two unsigned integers of 64 bits, a negative number, a fraction, a string, a missing member or a number above that range, makes the message invalid, and the host drops the whole message like any other invalid one: the activity before it stays on screen. A later update replaces both, and an update whose activity is blank withdraws them, for an agent that is thinking again. A status that differs from the one before forgets them too; repeating the same status does not, so send the status first and the activity after it. Live shows them for the one working session, and peek shows the progress of a working row.
+
+The title is what a list of sessions shows. A later one replaces it, and a session that never sends one is listed as untitled. An update without a title changes nothing.
+
+#### stages_update
+
+A Blossom variant of `sessionUpdate` that gives a run its stages, in order. It takes after the `plan` update of ACP: every update carries the whole list, and the host replaces the stages it had with it. An empty list takes them away.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "session/update",
+  "params": {
+    "sessionId": "nimbus-main",
+    "update": {
+      "sessionUpdate": "stages_update",
+      "stages": [
+        { "name": "build", "status": "completed" },
+        { "name": "test", "status": "in_progress" },
+        { "name": "deploy", "status": "pending" }
+      ]
+    }
+  }
+}
+```
+
+| Stage status | Meaning |
+|---|---|
+| `pending` | The stage has not started. The name and the meaning are those of ACP. |
+| `in_progress` | The stage runs. The name and the meaning are those of ACP. |
+| `completed` | The stage passed. |
+| `failed` | The stage failed. |
+| `skipped` | The stage did not run, or did not run to its end, and did not fail: it was skipped by a condition, or cancelled after another failed. |
+
+ACP has no `failed` and no `skipped` for an entry of a plan, and its entries carry a priority that a stage has none of, so the update is Blossom's own. The stages do not decide the status of the run: the adapter reports both. A stage whose status is a string the host does not know is read as `pending`, a stage that waits: it counts among the stages of the run and can be the stage the run is at, and a status added later shows on an older host as a stage that waits. A status that is not a string, and a stage without one, make the update invalid, and the host skips it whole like any message it cannot read. An adapter still maps what its service says onto these five, as GitHub's `cancelled` becomes `skipped`. The host puts no limit on the number of stages or on the length of a name. An update for a session the host does not know is ignored.
+
+#### What detail shows
+
+Four more variants of `sessionUpdate` give the detail panel and peek what a session does: how many subagents it runs, its context, the steps of its turn and the lines it printed. They are specified in [../roadmap/detail.md](../roadmap/detail.md), and this section says what the host does with them. An update for a session the host does not know is ignored; one for a session the user dismissed is kept, and shown when the session comes back.
+
+Each carries the whole of what it describes, except output, which is appended. A message whose shape is wrong, a member missing or of the wrong type, a number outside its range or a status the host does not know, is dropped whole, and what was shown stays. A list longer than its limit is not an error: the host cuts it.
+
+What a turn forgets: a status `working` for a session that was `completed` or `failed` starts a new turn and forgets the steps and the output, and keeps the context and the number of subagents. No other status forgets anything, so the steps and the output of a turn that failed can still be read. `session/closed` forgets all of it, and so does a second `session/started` for the same session. A turn is only what the statuses say: a session that stays `working` from one prompt to the next runs the steps and the output of both together.
+
+```json
+{ "sessionUpdate": "subagents_update", "running": 2 }
+```
+
+`running` is how many subagents of the session work now, an unsigned integer of 32 bits; zero withdraws it. Peek shows it as a chip on the row of a session while the session works and has no request, and never while it is done, failed or needs you, see [../decisions/subagents.md](../decisions/subagents.md).
+
+```json
+{ "sessionUpdate": "context_update", "context": ["blossom", "macos/detail"] }
+```
+
+`context` is a list of short labels, such as the folder and the branch, in the order to draw them, and an empty list withdraws them. Each label is cleaned as a line, like a title, and cut to 40, a label that is then blank is skipped, and the first 4 that remain are kept. The host does not know what a label is.
+
+```json
+{
+  "sessionUpdate": "plan",
+  "entries": [
+    { "content": "Read the reducer", "priority": "medium", "status": "completed" },
+    { "content": "Write the tests", "priority": "medium", "status": "in_progress" },
+    { "content": "Run them", "priority": "medium", "status": "pending" }
+  ]
+}
+```
+
+The `plan` of the Agent Client Protocol: the steps of the turn, in order, each replacing the list before. `status` is `pending`, `in_progress` or `completed`, as in ACP, or `failed`, which Blossom adds. `priority` may be missing and may be any string, and the host does not read it. Each content is cleaned as a line and cut to 240, an entry that is then blank is skipped, and the last 50 are kept. The host notes, with its own clock, when a step began, the first plan in which it was `in_progress`, and when it ended, the first in which it was `completed` or `failed`. A step of the new list keeps the moments of the step before with the same content, paired in order, wherever it moved; one that goes back to `pending` loses both, and one that goes back to `in_progress` loses its end. A step that arrives finished has no beginning, and detail shows it no time.
+
+```json
+{ "sessionUpdate": "output_update", "text": "running 62 tests\ntest result: ok\n" }
+```
+
+`text` is appended to what the session printed in this turn, and an empty one adds nothing. The host keeps the last 64 KiB of a longer text, marks it cut and drops its first line, which may be half of one. It removes what a terminal reads and does not print: a control sequence, an escape and `[` up to the first character from `@` to `~`; a string command, an escape and `]`, `P`, `_`, `^` or `X`, up to a bell or an escape and `\`; any other escape with the character after it; a sequence the end of a text leaves unfinished, up to that end; and every control but the line feed and the carriage return, the ones from U+0080 to U+009F too. A tab becomes four spaces, and a line or paragraph separator a line feed. A line feed ends a line, a carriage return and a line feed are one line feed, also split between two texts, and a carriage return alone starts the line again, so a progress bar shows its last state. The characters that hide or reorder text are dropped. A line keeps its first 240 characters and its indentation, never wraps and is never given an ellipsis; a blank line is dropped. Detail shows the last 12 lines and the line being written.
+
+Nothing of this is shown unless the user opens the detail of the session, and peek shows the number of subagents.
 
 ### session/closed
 
@@ -134,7 +260,7 @@ The host removes the session at once, with nothing left for the user to dismiss,
 }
 ```
 
-`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path.
+`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path. It is what the user approves, so the host shows it whole, line breaks included, and writes the characters that hide or reorder text as their escapes, `\u{202e}` for a right-to-left override, so no control character reorders what is shown. Letters of a right-to-left script still order themselves and the digits and punctuation next to them as such scripts do. Nothing else is escaped: blank lines, fillers, joiners and a literal backslash are shown as they are, and the block scrolls, so a long title can still keep part of a command below the fold. Write the command first. The names of the options and the name of an agent are not treated yet.
 
 The host keeps the request pending until the user resolves it with one of the options it offered. Then it answers the adapter that asked, with the `id` of the request and the chosen option:
 
@@ -150,24 +276,70 @@ A request that stops being pending without the user resolving it gets the other 
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
 ```
 
-The host sends it in four cases:
+The host sends it in three cases:
 
-- The request names a session the host does not know: one the adapter never announced, one it closed, or one the user already dismissed. The host answers at once and the request is never pending.
-- The user dismisses the session while the request is pending.
+- The request names a session the host does not know: one the adapter never announced or one it closed. The host answers at once and the request is never pending. A session the user dismissed is known, if it is one of the hundred dismissed last: its request brings it back to the notch.
 - The adapter closes the session with `session/closed` while the request is pending.
 - The adapter cancels the request with `$/cancel_request`.
 
 So a request the host could read gets exactly one response for as long as its adapter is there to read it. A request the host cannot read is skipped like any other message it does not know. When the standard output of the adapter ends, or when the host drops the adapter, the host drops the requests of that adapter that were still pending and sends nothing.
 
+### elicitation/create
+
+The ACP request that asks the user for something, which Blossom shows as a question: one question and the options the agent offers, of which the user picks one. Blossom reads form mode, scoped to a session, with exactly one property, a single choice of one to four options, titled with `oneOf` or untitled with `enum`. Why this shape is in [../decisions/questions.md](../decisions/questions.md).
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "elicitation/create",
+  "params": {
+    "sessionId": "aurora-session",
+    "mode": "form",
+    "message": "Which database should I use?",
+    "requestedSchema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string",
+          "oneOf": [
+            { "const": "postgres", "title": "Postgres" },
+            { "const": "sqlite", "title": "SQLite" },
+            { "const": "files", "title": "Keep the JSON files" }
+          ]
+        }
+      },
+      "required": ["answer"]
+    }
+  }
+}
+```
+
+`message` is the question. The host reads it as a line, like a title, and cuts it to 240; the `title` of each option, or its value when it is untitled, is read the same way and cut to 40. The `const` is sent back as it is, so it means something only to the adapter; it is 128 characters at most. `toolCallId`, `required`, the `title` and `description` of the property and the `description` of an option are not read.
+
+The host keeps the question pending until the user picks one of its options, and answers with the value of that option under the name of the property:
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "result": { "action": "accept", "content": { "answer": "sqlite" } } }
+```
+
+In every case where a permission is answered `cancelled`, a question is answered `cancel`, the response ACP gives for a request dismissed without a choice:
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "result": { "action": "cancel" } }
+```
+
+The host never answers `decline`. It also answers `cancel` at once, and shows nothing, when it can read the request and cannot ask it: another mode, such as `url`; a request scoped with `requestId` and no session; no property or several; a property that is not a string with `oneOf` or `enum`, or that has both; no option or more than four; a property name longer than 128; two options with the same value, or with names that draw the same once read and once what draws nothing is left out, such as a joiner or a blank braille cell; a blank question or name; or a value longer than 128. A request it cannot read at all is skipped like any other message it does not know. The host does not advertise `clientCapabilities.elicitation` in `initialize`.
+
 ### $/cancel_request
 
-The ACP notification that cancels a request, sent by the side that sent the request. An adapter sends it to withdraw a permission request the user answered somewhere else, such as the agent's own terminal. `requestId` is the `id` of that `session/request_permission`.
+The ACP notification that cancels a request, sent by the side that sent the request. An adapter sends it to withdraw a permission request or a question the user answered somewhere else, such as the agent's own terminal. `requestId` is the `id` of that `session/request_permission` or `elicitation/create`.
 
 ```json
 { "jsonrpc": "2.0", "method": "$/cancel_request", "params": { "requestId": 1 } }
 ```
 
-The request stops being pending and, as ACP requires, still gets its response, with the `cancelled` outcome:
+The request stops being pending and, as ACP requires, still gets its response, with the `cancelled` outcome, or `cancel` for a question:
 
 ```json
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
@@ -193,12 +365,22 @@ await serve(manifest, (host) => {
 | Method of `host` | Sends |
 |---|---|
 | `startSession(session)` | `session/started` |
-| `updateSession(sessionId, status)` | `session/update` |
+| `updateSession(sessionId, status, reason)` | `session/update` with `status_update`. `reason` is optional |
+| `nameSession(sessionId, title, branch)` | `session/update` with `session_info_update`. `branch` is optional |
+| `reportActivity(sessionId, activity, progress)` | `session/update` with `activity_update`. `progress` is optional |
+| `updateStages(sessionId, stages)` | `session/update` with `stages_update` |
+| `reportSubagents(sessionId, running)` | `session/update` with `subagents_update` |
+| `reportContext(sessionId, context)` | `session/update` with `context_update`, cut to the limits of the host |
+| `reportPlan(sessionId, entries)` | `session/update` with `plan`, cut to the limits of the host, and only when it differs from the plan sent last in the turn: a status makes the SDK forget it |
+| `reportOutput(sessionId, text)` | `session/update` with `output_update`, at most four times a second for a session: what is printed in between is joined and sent at the next quarter of a second, or before the next status of the session, and dropped when it closes |
 | `closeSession(sessionId)` | `session/closed` |
 | `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
+| `askQuestion(question, withdrawal)` | `elicitation/create` in form mode, with the question as `message` and its options as one titled single choice named `answer`. The promise resolves with the option chosen, `{ outcome: "selected", optionId }`, or with `{ outcome: "cancelled" }` for any other answer. |
 
-`withdrawal` is an optional `AbortSignal`. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
+`withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
-`adapters/mock` is a complete example.
+`adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
+
+An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex` and `adapters/gemini`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini` has no such event and holds nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make.
 
 The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.

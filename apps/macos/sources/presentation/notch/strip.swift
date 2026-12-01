@@ -1,3 +1,4 @@
+import Bridge
 import SwiftUI
 
 struct StripView: View {
@@ -5,18 +6,52 @@ struct StripView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let request = model.shownRequest
     let toast = model.shownToast
     let side = model.form.width.map { ($0 - model.notchSize.width) / 2 }
+
+    if let live = model.shownLive {
+      LiveView(
+        session: live,
+        badge: model.visibleEar?.badge,
+        notchSize: model.notchSize,
+        sideLimit: model.liveSideLimit
+      )
+      .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
+    } else {
+      sides(toast: toast, side: side)
+        .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
+    }
+  }
+
+  private func sides(toast: Toast?, side: CGFloat?) -> some View {
     let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
     let toastContent = ThemeMotion.toastContent(reduceMotion: reduceMotion)
     let earContent =
-      request == nil ? ThemeMotion.earContent(reduceMotion: reduceMotion) : requestContent
+      model.form == .panel || model.form == .command
+      ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
 
-    HStack(spacing: 0) {
+    return HStack(spacing: 0) {
       ZStack {
-        if let request {
-          Text("Request \(Int(request.position)) of \(Int(request.count))")
+        if model.shownDetail != nil {
+          Button {
+            model.showSessions()
+          } label: {
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              Image(systemName: ThemeSymbols.back)
+                .accessibilityHidden(true)
+              Text("All sessions")
+            }
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeColors.textSecondary)
+            .lineLimit(1)
+            .padding(.leading, ThemeSpacing.panelEdge)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .transition(requestContent)
+        } else if let caption {
+          caption
             .font(ThemeTypography.caption)
             .foregroundStyle(ThemeColors.textSecondary)
             .lineLimit(1)
@@ -37,9 +72,33 @@ struct StripView: View {
         IdleView(ear: ear, transition: earContent)
           .fixedSize()
           .frame(width: side, alignment: .leading)
+          .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
           .transition(earContent)
+      } else if let side {
+        Spacer()
+          .frame(width: side)
       }
     }
+    .frame(width: model.form.width, alignment: .leading)
     .frame(height: model.notchSize.height)
+  }
+
+  private var caption: Text? {
+    if let request = model.shownRequest {
+      return Text("Request \(Int(request.position)) of \(Int(request.count))")
+    }
+    if let peek = model.shownPeek {
+      return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
+    }
+    if let plugin = model.shownPluginPanel {
+      return Text(verbatim: plugin.tile.displayName)
+    }
+    if let introduction = model.shownIntroduction {
+      return Text(verbatim: IntroductionView.caption(of: introduction))
+    }
+    if model.shownCommandBar != nil {
+      return Text("Command")
+    }
+    return nil
   }
 }

@@ -1,11 +1,13 @@
 mod cue;
 mod ear;
+mod introduction;
 mod panel;
 mod pending;
 mod toast;
 
 pub use cue::Cue;
 pub use ear::Ear;
+pub use introduction::IntroductionStep;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;
 pub use toast::{Toast, ToastIdentifier, ToastKind};
@@ -15,24 +17,43 @@ use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
 
+use crate::adapter::Adapter;
+use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NotchState {
     pub agents: Vec<AgentIdentity>,
     pub sessions: Vec<Session>,
+    pub dismissed_sessions: Vec<Session>,
     pub requests: Vec<Request>,
     pub preferences: Preferences,
+    pub adapters: Vec<Adapter>,
+    pub minted_adapter_count: u64,
+    pub has_unsaved_preferences: bool,
+    pub has_unsaved_adapters: bool,
+    pub has_unsaved_plugins: bool,
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,
+    pub is_cue_held: bool,
+    pub approval_count: u64,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
+    pub has_panel_opened_from_the_command_bar: bool,
+    pub waiting_requests: Vec<RequestIdentifier>,
     pub shown_request: Option<RequestIdentifier>,
+    pub selected_session: Option<SessionIdentifier>,
+    pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
+    pub plugins: PluginRegistry,
 }
 
 impl NotchState {
+    pub fn has_unsaved_configuration(&self) -> bool {
+        self.has_unsaved_preferences || self.has_unsaved_adapters || self.has_unsaved_plugins
+    }
+
     pub fn is_pending(&self, request_identifier: &RequestIdentifier) -> bool {
         self.requests
             .iter()
@@ -45,10 +66,30 @@ impl NotchState {
             .find(|session| &session.identifier == session_identifier)
     }
 
+    pub fn known_session_mut(
+        &mut self,
+        session_identifier: &SessionIdentifier,
+    ) -> Option<&mut Session> {
+        self.sessions
+            .iter_mut()
+            .chain(&mut self.dismissed_sessions)
+            .find(|session| &session.identifier == session_identifier)
+    }
+
     pub fn agent_of(&self, session: &Session) -> Option<&AgentIdentity> {
         self.agents
             .iter()
             .find(|agent| agent.identifier == session.agent_identifier)
+    }
+
+    pub fn asks(&self, session_identifier: &SessionIdentifier) -> bool {
+        self.requests
+            .iter()
+            .any(|request| &request.session_identifier == session_identifier)
+    }
+
+    pub fn can_be_dismissed(&self, session: &Session) -> bool {
+        session.status.is_finished() && !self.asks(&session.identifier)
     }
 
     pub fn priority(&self) -> Priority {

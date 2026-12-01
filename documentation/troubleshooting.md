@@ -18,7 +18,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **periphery reports an unused declaration.** Delete it. The only retention is for the `Composition` property that keeps the app's object graph alive.
 
-**periphery reports an unused declaration in a file of another worktree.** periphery keeps one build folder for the project, in `~/Library/Caches/com.github.peripheryapp`, whatever checkout it runs from, so two worktrees that lint at the same time see each other's declarations. The declaration is the other worktree's to fix. To get your own result, run the scan of `apps/macos/package.json` once by hand with `--clean-build` added, then lint again.
+**periphery reports a declaration you already deleted, or misses one you just added.** It does not build; it reads the index of the last build in `apps/macos/build`. The lint script of `apps/macos` run on its own sees that stale index. Run `bun run lint` from the root, which builds for testing first. If it persists, for example after a file moved to another target, delete `apps/macos/build`; the index keeps old records until then.
 
 **knip reports an unused workspace dependency in a Rust or Swift workspace.** Those `package.json` files exist for turbo, not for imports. Non-TypeScript workspaces are listed under `ignoreWorkspaces` in `knip.json`; add a new one there.
 
@@ -36,7 +36,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **`xcodebuild test` fails under turbo with "Failed to create a bundle instance".** The test runner it spawns cannot open the bundle there. Use `bun run test`, which builds for testing and runs the bundle with `xcrun xctest`.
 
-**`git status` shows `adapters/mock/configuration.json` modified after `bun run dev`.** A setting was changed in that run. The core writes the preferences into the configuration it was started with, and `bun run dev` starts it with that tracked file. Restore it with `git restore adapters/mock/configuration.json` before committing. The switch "Open Blossom at login" is real in a dev run too: turning it on adds the Debug build to the login items of the Mac, and turning it off takes it out. Starting a Debug build changes nothing there. Starting a Release build does, whoever starts it: it makes the login items say what the switch says, see [decisions/login.md](decisions/login.md).
+**`git status` shows `adapters/mock/configuration.json` modified after `bun run dev`.** A setting was changed in that run, or an agent was added, removed or switched in the Agents pane. The core writes the preferences and the list of adapters into the configuration it was started with, and `bun run dev` starts it with that tracked file. Restore it with `git restore adapters/mock/configuration.json` before committing. The switch "Open Blossom at login" is real in a dev run too: turning it on adds the Debug build to the login items of the Mac, and turning it off takes it out. Starting a Debug build changes nothing there. Starting a Release build does, whoever starts it: it makes the login items say what the switch says, see [decisions/login.md](decisions/login.md).
 
 **With Reduce Motion a shape or its content jumps, or blinks, instead of cross-fading.** The cross-fade keeps two copies of a view alive for 100 ms, the one that leaves and the one that arrives, by changing the identity of the view with `.id`. Three things break it, and none of them fails to compile.
 
@@ -46,25 +46,26 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 This was measured on macOS 26 only.
 
-**`bun run lint` reports unused Swift declarations in files of another checkout.** periphery keeps one derived data folder per project name, in `~/Library/Caches/com.github.peripheryapp`, so two worktrees of this repository share it and each sees the index of the other. When nothing else is building, delete that folder and run the lint again.
-
 **The app traps at launch, `Trace/BPT trap: 5`, after adding a Combine or key-value observation.** A closure written inside a `@MainActor` declaration is isolated to the main actor, and Swift 6 checks that when it runs. A publisher may call it from another thread. Mark the closure `@Sendable` so it is not isolated, and keep it free of main actor state. `Frontmost` in the platform layer is the example, and it has a test that reads its first value.
 
 **The app runs and nothing shows.** Check, in order:
 
-1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.
+1. No adapters. The first time Blossom starts without a configuration it introduces itself and writes one with the default preferences; from then on, without adapters in it, the notch correctly looks like hardware. Use `bun run dev`, or add an agent in the Agents pane of settings.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
-3. The adapter did not start. An app launched from Finder has no shell `PATH`; see below.
+3. The adapter did not start. An app launched from Finder has no shell `PATH`, and its command may be in a folder Blossom does not search; see below.
+4. "Hide until something needs you" is on. The notch then shows nothing until a session needs you or fails, and the preference survives a restart. Open Blossom again while it runs, from Spotlight or Finder: that is meant to open the settings window, whose General pane has the switch. It was not seen yet on a running app; if it does nothing, quit Blossom from Activity Monitor or with `killall Blossom` in a terminal, since nothing of Blossom is on screen to quit it from, set `hidesUntilNeeded` to `false` in the configuration file and start it again. Blossom writes that file, so edit it only while Blossom is not running. For a development run the app to open again is `apps/macos/build/Build/Products/Debug/Blossom.app`.
 
-**The app quits at launch with an error.** An adapter in the configuration could not be started, the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent.
+**The app quits at launch with an error.** The catalog of logos is missing from the bundle or is not valid JSON, which only a broken build does; or the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent. An adapter that cannot be started is not a reason: it is marked stopped and the rest starts.
 
 ## Adapters
 
-**An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Use absolute paths in the configuration until the core resolves commands.
+**An adapter works from the terminal and not from Finder.** Finder gives apps a minimal `PATH`. Blossom adds a few folders to it, listed in [decisions/commands.md](decisions/commands.md). A command installed anywhere else, for example by a version manager that only the shell sets up, needs its absolute path in the configuration. So does a variable the adapter reads and only the shell exports: an adapter started from Finder does not get it.
+
+**GitHub Actions runs do not show up.** Read what the adapter logged in the terminal that started Blossom. `gh was not found` means `gh` is in none of the `PATH`, `/opt/homebrew/bin` and `/usr/local/bin`. `gh is not signed in to github` means `gh auth login` is missing. `HTTP 404` means the repository is written wrong or the account cannot see it. Without a log line, remember that runs which finished before Blossom started are never shown, that a poll comes every sixty seconds, and that only the ten newest runs of a repository are read: a run that waits for a review behind ten newer ones is missed.
 
 **The host ignores an adapter's messages.** Anything on standard output that is not a protocol message breaks the stream. Log with standard error: `console.error`, never `console.log`.
 
-**An adapter keeps running after Blossom quits.** It must exit when its standard input closes. The TypeScript SDK does this; an adapter in another language has to.
+**An adapter keeps running after Blossom quits.** When Blossom quits, it closes the standard input of every adapter and kills the ones still there two seconds later, with the processes they started in their group. When Blossom is killed instead, from Activity Monitor, with `kill` or with `⌃C` in the terminal that started it, an adapter only learns it from the end of its standard input, and it must exit then. The TypeScript SDK does this; an adapter in another language has to, and has to end what it started.
 
 **The app quits by itself when an adapter exits.** A write to a closed pipe raises `SIGPIPE`, which terminates the process by default. The core is a static library, so nothing ignores that signal for it the way the startup of a Rust program would. `main.swift` ignores it before anything else runs. Keep that line first.
 
@@ -76,4 +77,22 @@ This was measured on macOS 26 only.
 2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
 3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
 
-**An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.
+**A plugin in the folder is not listed.** The host lists `plugins`, next to the configuration file, once, when the core starts. It takes only regular files named `<identifier>.wasm`, where the identifier is lowercase words of letters and digits joined by hyphens: `tally.wasm` and `weather-2.wasm`, not `Tally.wasm`, `my plugin.wasm` or a link. A listed plugin is off until `plugins` in the configuration file turns it on: `{ "plugins": { "tally": { "enabled": true } } }`.
+
+**A plugin is listed as unsupported or too large.** The host inspects a module before compiling it, see Loading in [architecture/plugins.md](architecture/plugins.md). A plugin built with the SDK for `wasm32-unknown-unknown` passes. One built for WASI does not: it exports `_start` or `_initialize`. One with a very large function passes once built with optimization.
+
+**A plugin that reads many files is cut off as exhausted.** Each answer of the host stays in the memory of the call until it is freed, and a call has 16 MiB. The functions of `blossom_plugin::files` and `blossom_plugin::network` free it; a plugin that declares the host functions itself with the `host_fn` macro of Extism does not, and ran out at twenty reads of 1 MiB in one call when it was measured. Use the SDK, or free the memory of each answer.
+
+**A plugin test fails with "the sample plugin did not build", or "`blossom-<name>` did not build" from `sdks/harness`.** The tests build the plugin, `plugins/tally` or the one under test, for `wasm32-unknown-unknown`. `rust-toolchain.toml` lists the target; install it with `bun run bootstrap` or `rustup target add wasm32-unknown-unknown`.
+
+**A tile shows initials although the manifest has a logo.** One of two things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name the catalog does not have; the names are in [design/logos.md](design/logos.md). Nothing is logged in either case.
+
+**A tile is empty, or shows a blob, although its path data is right.** The path data was drawn to be stroked, as the icons of outline sets are. A logo is filled, with the nonzero rule, and a line has nothing to fill. Use the filled version of the mark, or turn its strokes into outlines before sending it. A shape is also cut at the edge of its 24 by 24 box.
+
+**Codex sessions do not show up.** Check, in order: Blossom runs with the Codex adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/codex/socket` and a second one logs `cannot listen for the hooks of codex`; the hooks are in the `hooks.json` of the folder of Codex, `$CODEX_HOME` or `~/.codex`; they are trusted, which `/hooks` in Codex shows, because Codex skips a hook nobody reviewed; Codex runs with the same `HOME` as Blossom; and no managed policy sets `allow_managed_hooks_only`. A startup file of your shell that prints text, `~/.zshenv` for `zsh`, makes Codex fail the hook of the end of a turn and ask approvals in the terminal: keep it quiet. See [`../adapters/codex/README.md`](../adapters/codex/README.md).
+
+**Gemini CLI sessions do not show up.** Check, in order: Blossom runs with the Gemini CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/gemini/socket` and a second one logs `cannot listen for the hooks of gemini cli`; the session has the hooks, from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` or installed in `~/.gemini/settings.json`; Gemini CLI trusts the folder, because it runs no hook in a folder it does not trust; `hooksConfig.enabled` is not `false` and `/hooks` does not list `blossom` as disabled; and Gemini CLI runs with the same `HOME` as Blossom. See [`../adapters/gemini/README.md`](../adapters/gemini/README.md).
+
+**Gemini CLI asks and Blossom shows no request.** That is expected. No hook of Gemini CLI can answer a confirmation, so the session shows amber and you answer in Gemini CLI.
+
+**An adapter connects and no agent appears.** The host kills an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. The Agents pane of settings says why, and offers to start it again.

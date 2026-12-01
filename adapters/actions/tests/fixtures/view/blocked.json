@@ -1,0 +1,18 @@
+{
+  "attempt": 1,
+  "conclusion": "failure",
+  "databaseId": 46579417891,
+  "jobs": [
+    {
+      "completedAt": "2026-12-01T04:57:08Z",
+      "conclusion": "failure",
+      "databaseId": 142409914558,
+      "name": "verify",
+      "startedAt": "2026-12-01T04:57:06Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/galfrevn/blossom/actions/runs/46579417891/job/142409914558"
+    }
+  ],
+  "status": "completed"
+}

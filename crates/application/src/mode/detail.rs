@@ -1,0 +1,33 @@
+use blossom_domain::address::WebAddress;
+use blossom_domain::agent::AgentIdentity;
+use blossom_domain::session::{SessionIdentifier, Step};
+
+use super::SessionRow;
+use crate::state::{NotchState, PendingRequest};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionDetail {
+    pub agent: AgentIdentity,
+    pub row: SessionRow,
+    pub can_be_dismissed: bool,
+    pub web_address: Option<WebAddress>,
+    pub context: Vec<String>,
+    pub steps: Vec<Step>,
+    pub output: Vec<String>,
+}
+
+impl SessionDetail {
+    pub fn project(state: &NotchState, session_identifier: &SessionIdentifier) -> Option<Self> {
+        let session = state.session(session_identifier)?;
+
+        Some(Self {
+            agent: state.agent_of(session)?.clone(),
+            row: SessionRow::project(state, &PendingRequest::all(state), session),
+            can_be_dismissed: state.can_be_dismissed(session),
+            web_address: session.web_address.clone(),
+            context: session.context.clone(),
+            steps: session.steps.clone(),
+            output: session.output.lines(),
+        })
+    }
+}

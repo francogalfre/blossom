@@ -1,0 +1,130 @@
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use blossom_application::plugin::Access;
+use blossom_protocol::plugin::{
+    FileContent, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
+};
+use extism::convert::Json;
+use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use super::network::Network;
+use super::surroundings::Surroundings;
+use super::{files, network};
+
+const FETCH_FUNCTION: &str = "fetch";
+const READ_FUNCTION: &str = "read";
+const LIST_FUNCTION: &str = "list";
+
+struct Fetching {
+    hosts: BTreeSet<String>,
+    network: Arc<dyn Network>,
+}
+
+struct Reach {
+    paths: BTreeSet<String>,
+    home: Option<PathBuf>,
+}
+
+type Visit<Request, Answer> =
+    fn(&Request, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
+
+pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 3] {
+    let fetch = if access.hosts.is_empty() {
+        refusing::<NetworkResponse>(FETCH_FUNCTION)
+    } else {
+        fetching(Fetching {
+            hosts: access.hosts.clone(),
+            network: Arc::clone(&surroundings.network),
+        })
+    };
+    let reach = || Reach {
+        paths: access.paths.clone(),
+        home: surroundings.home.clone(),
+    };
+    let (read, list) = if access.paths.is_empty() {
+        (
+            refusing::<FileContent>(READ_FUNCTION),
+            refusing::<FolderContent>(LIST_FUNCTION),
+        )
+    } else {
+        (
+            visiting(READ_FUNCTION, reach(), files::read),
+            visiting(LIST_FUNCTION, reach(), files::list),
+        )
+    };
+    [fetch, read, list]
+}
+
+fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
+    Function::new(
+        name,
+        [PTR],
+        [PTR],
+        UserData::new(()),
+        |plugin, _, outputs, _| {
+            reply(
+                plugin,
+                outputs,
+                &HostReply::<Answer>::Refused(Refusal::NotGranted),
+            )
+        },
+    )
+}
+
+fn fetching(fetching: Fetching) -> Function {
+    Function::new(
+        FETCH_FUNCTION,
+        [PTR],
+        [PTR],
+        UserData::new(fetching),
+        |plugin, inputs, outputs, fetching| {
+            let Json(request): Json<NetworkRequest> = plugin.memory_get_val(&inputs[0])?;
+            let fetching = fetching.get()?;
+            let fetching = fetching
+                .lock()
+                .map_err(|_| Error::msg("the hosts are gone"))?;
+            let time_left = plugin.time_remaining();
+            let fetched = network::get(&request, &fetching.hosts, time_left, &*fetching.network);
+            reply(plugin, outputs, &settled(fetched))
+        },
+    )
+}
+
+fn visiting<Request: DeserializeOwned + 'static, Answer: Serialize + 'static>(
+    name: &str,
+    reach: Reach,
+    visit: Visit<Request, Answer>,
+) -> Function {
+    Function::new(
+        name,
+        [PTR],
+        [PTR],
+        UserData::new(reach),
+        move |plugin, inputs, outputs, reach| {
+            let Json(request): Json<Request> = plugin.memory_get_val(&inputs[0])?;
+            let reach = reach.get()?;
+            let reach = reach.lock().map_err(|_| Error::msg("the paths are gone"))?;
+            let visited = visit(&request, &reach.paths, reach.home.as_deref());
+            reply(plugin, outputs, &settled(visited))
+        },
+    )
+}
+
+fn settled<Answer>(outcome: Result<Answer, Refusal>) -> HostReply<Answer> {
+    match outcome {
+        Ok(answer) => HostReply::Answered(answer),
+        Err(refusal) => HostReply::Refused(refusal),
+    }
+}
+
+fn reply<Answer: Serialize>(
+    plugin: &mut CurrentPlugin,
+    outputs: &mut [Val],
+    reply: &HostReply<Answer>,
+) -> Result<(), Error> {
+    plugin.memory_set_val(&mut outputs[0], Json(reply))
+}

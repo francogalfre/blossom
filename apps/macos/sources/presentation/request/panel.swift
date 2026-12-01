@@ -12,17 +12,28 @@ struct RequestPanelView: View {
 
     VStack(spacing: 0) {
       VStack(spacing: ThemeSpacing.panelBlock) {
-        RequestHeaderView(agent: request.agent)
-        CodeView(code: request.description)
-        RequestAnswersView(options: request.options) { option in
-          model.answer(request, with: option)
+        RequestHeaderView(request: request)
+        switch request.kind {
+        case .permission(let options):
+          CodeView(
+            code: request.description,
+            font: ThemeTypography.requestCode,
+            tallest: ThemeSizes.requestCodeLimit
+          )
+          RequestAnswersView(options: options) { option in
+            model.answer(request, with: option.identifier)
+          }
+        case .question(let options):
+          QuestionOptionsView(options: options) { option in
+            model.answer(request, with: option.identifier)
+          }
         }
       }
       .padding(.top, ThemeSpacing.panelTop)
       .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
       if let nextAgent {
         RequestWaitingView(agent: nextAgent) {
-          model.showNextRequest()
+          model.showNextRequest(after: request)
         }
         .transition(transition)
       }
@@ -30,6 +41,9 @@ struct RequestPanelView: View {
         model.putOff()
       }
       .crossFading(at: nextAgent != nil, with: transition, reduceMotion: reduceMotion)
+    }
+    .onAppear {
+      SpokenAnnouncement.post(RequestHeaderView.title(of: request), request.description)
     }
   }
 }

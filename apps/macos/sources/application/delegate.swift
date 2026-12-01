@@ -12,4 +12,13 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
       NSApplication.shared.terminate(nil)
     }
   }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    composition?.shutDown()
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    composition?.openSettings()
+    return false
+  }
 }

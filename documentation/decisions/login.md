@@ -19,10 +19,12 @@ The owner decided it.
 ## Consequences
 
 - A fresh install is never a login item until the user says so.
-- This replaces one clause of [launch.md](launch.md): opening at login is offered at first launch. Where the three panels offer it is not designed, and first launch is not built.
+- This replaces one clause of [launch.md](launch.md): opening at login is offered at first launch. The last step of first launch offers it, see [introduction.md](introduction.md); where the design of the three panels puts it is still the owner's to say.
 - The switch wins when the two disagree. A user who takes Blossom out in the login items of System Settings while the switch is on gets it back at the next launch of a release build; turning the switch off keeps it out. The owner said to reconcile; which side wins was decided while he was away and is listed in [../roadmap/README.md](../roadmap/README.md).
 - An item the system holds for the user to approve counts as there, so Blossom does not ask again at every launch.
 - The two lines above are reasoned from the documentation of `SMAppService`, and nobody has seen them happen: the repository builds no release yet, so the reconciling path has only run in tests, with the system behind closures. Which status the system reports after the user removes the item, and for an ad hoc signed app, is checked by hand with the first release build; the check is in [../roadmap/distribution.md](../roadmap/distribution.md).
+- When the system refuses to add or remove the item, the switch stays as the user set it and the General pane says so. A request that fails counts as refused only when the system does not have what the switch says: adding an item that is already there, or removing one that is already gone, fails too and is no refusal.
+- The note is about the last request of this run. An item the system holds for the user to approve counts as there, so after a restart the note is gone although the user has not approved it; and approving it in System Settings while Blossom runs does not take the note away until the switch changes.
 - A release build reconciles whoever starts it, also an agent that builds one to try it. Nothing but the build configuration tells the two apart.
 - A configuration file written before this decision may say `"opensAtLogin": true` without the user having chosen it, because the file stores every preference once one changes. No release was published before it, so nobody has such a file from a release.
 - Rejected: registering at the first launch, which is what on by default would need to be true.

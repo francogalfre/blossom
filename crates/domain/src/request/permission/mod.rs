@@ -1,6 +1,8 @@
 mod option;
 
-pub use option::{PermissionOption, PermissionOptionIdentifier, PermissionOptionKind};
+pub use option::{PermissionOption, PermissionOptionKind};
+
+use super::OptionIdentifier;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PermissionRequest {
@@ -9,9 +11,9 @@ pub struct PermissionRequest {
 }
 
 impl PermissionRequest {
-    pub fn offers(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
+    pub fn option(&self, option_identifier: &OptionIdentifier) -> Option<&PermissionOption> {
         self.options
             .iter()
-            .any(|option| &option.identifier == option_identifier)
+            .find(|option| &option.identifier == option_identifier)
     }
 }

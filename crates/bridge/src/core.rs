@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use blossom_application::notch::Notch;
 use blossom_infrastructure::adapter::StdioAdapterHost;
+use blossom_infrastructure::plugin::ExtismPluginHost;
 use blossom_infrastructure::storage::FileConfigurationStore;
 
 use crate::error::CoreError;
@@ -10,6 +11,8 @@ use crate::intent::Intent;
 use crate::observer::StateObserver;
 use crate::signal::Signal;
 use crate::snapshot::Snapshot;
+
+const PLUGIN_FOLDER: &str = "plugins";
 
 #[derive(uniffi::Object)]
 pub struct Core {
@@ -21,9 +24,15 @@ impl Core {
     #[uniffi::constructor]
     pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
         let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
+        let adapter_host = StdioAdapterHost::new(configuration_store.folder());
+        let plugin_host = ExtismPluginHost::new(
+            configuration_store.folder().join(PLUGIN_FOLDER),
+            std::env::home_dir(),
+        );
         let notch = Notch::start(
             Arc::new(configuration_store),
-            Arc::new(StdioAdapterHost::default()),
+            Arc::new(adapter_host),
+            Arc::new(plugin_host),
         )?;
         Ok(Arc::new(Self { notch }))
     }
@@ -40,5 +49,9 @@ impl Core {
 
     pub fn report(&self, signal: Signal) {
         self.notch.report(signal.into());
+    }
+
+    pub fn shut_down(&self) {
+        self.notch.shut_down();
     }
 }

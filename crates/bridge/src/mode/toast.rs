@@ -8,6 +8,9 @@ pub struct Toast {
     pub identifier: u64,
     pub agent: Tile,
     pub badge: Badge,
+    pub line: Option<String>,
+    pub stage: Option<String>,
+    pub is_run: bool,
 }
 
 impl From<mode::ShownToast> for Toast {
@@ -16,6 +19,9 @@ impl From<mode::ShownToast> for Toast {
             identifier: toast.identifier.0,
             agent: toast.agent.into(),
             badge: toast.kind.into(),
+            line: toast.line,
+            stage: toast.stage,
+            is_run: toast.is_run,
         }
     }
 }

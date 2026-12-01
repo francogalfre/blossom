@@ -11,6 +11,9 @@ enum ThemeSpacing {
   static let headerItem: CGFloat = 8
   static let chipVertical: CGFloat = 1
   static let chipHorizontal: CGFloat = 6
+  static let contextItem: CGFloat = 6
+  static let chipItem: CGFloat = 6
+  static let indicatorStrip: CGFloat = 8
   static let keycapHorizontal: CGFloat = 5
   static let keycapMeaning: CGFloat = 4
   static let codeVertical: CGFloat = 10
@@ -18,9 +21,19 @@ enum ThemeSpacing {
   static let controlEdge: CGFloat = 8
   static let controlItem: CGFloat = 6
   static let answer: CGFloat = 6
+  static let optionVertical: CGFloat = 6
   static let waitingItem: CGFloat = 8
   static let footerTop: CGFloat = 8
   static let footerBottom: CGFloat = 10
+  static let listVertical: CGFloat = 6
+  static let listHorizontal: CGFloat = 8
+  static let listGroup: CGFloat = 8
+  static let listRow: CGFloat = 2
+  static let listRowEdge: CGFloat = 8
+  static let rowItem: CGFloat = 8
+  static let rowLine: CGFloat = 2
+  static let rowBranch: CGFloat = 6
+  static let stageSegment: CGFloat = 3
   static let toastTop: CGFloat = 4
   static let toastLine: CGFloat = 4
   static let toastBottom: CGFloat = 12
@@ -37,6 +50,12 @@ enum ThemeSpacing {
   static let groupCaption: CGFloat = 6
   static let rowEdge: CGFloat = 12
   static let rowControlItem: CGFloat = 6
+  static let paneSentence: CGFloat = 4
+  static let paneAccessory: CGFloat = 12
+  static let adapterRowItem: CGFloat = 12
+  static let adapterLine: CGFloat = 2
+  static let stoppedVertical: CGFloat = 8
+  static let pluginPermission: CGFloat = 8
   static let segmentedTrack: CGFloat = 2
   static let segmentedItemEdge: CGFloat = 10
   static let swatchItem: CGFloat = 8
@@ -44,5 +63,5 @@ enum ThemeSpacing {
   static let keycapItem: CGFloat = 4
   static let aboutIdentityItem: CGFloat = 12
   static let aboutLine: CGFloat = 4
-  static let aboutLink: CGFloat = 16
+  static let link: CGFloat = 16
 }

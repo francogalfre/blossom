@@ -23,10 +23,26 @@ struct SettingsSidebarView: View {
           .padding(.horizontal, ThemeSpacing.sidebarItemEdge)
           .accessibilityAddTraits(.isHeader)
         item("General", symbol: ThemeSymbols.general, opening: .general)
+        item(
+          "Agents",
+          symbol: ThemeSymbols.agents,
+          detail: String(model.adapters.count),
+          opening: .agents
+        )
+        item(
+          "Plugins",
+          symbol: ThemeSymbols.plugins,
+          detail: String(model.plugins.count),
+          opening: .plugins
+        )
         item("Shortcuts", symbol: ThemeSymbols.shortcuts, opening: .shortcuts)
       }
 
       Spacer(minLength: 0)
+
+      if model.hasUnsavedConfiguration {
+        UnsavedNoticeView()
+      }
 
       item("About", symbol: ThemeSymbols.about, detail: model.version, opening: .about)
     }

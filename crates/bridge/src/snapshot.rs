@@ -1,9 +1,12 @@
+use blossom_application::adapter::AdapterSummary;
 use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
 
+use crate::adapter::Adapter;
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
+use crate::plugin::{Plugin, PluginRejection};
 use crate::preferences::Preferences;
 
 #[derive(uniffi::Record)]
@@ -11,7 +14,16 @@ pub struct Snapshot {
     pub mode: Mode,
     pub ear: Ear,
     pub cue: Option<Cue>,
+    pub approval: Option<Cue>,
     pub preferences: Preferences,
+    pub adapters: Vec<Adapter>,
+    pub has_unsaved_configuration: bool,
+    #[uniffi(default = [])]
+    pub plugins: Vec<Plugin>,
+    #[uniffi(default = None)]
+    pub plugin_rejection: Option<PluginRejection>,
+    #[uniffi(default = 0)]
+    pub plugin_indicator_round: u64,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -20,7 +32,20 @@ impl From<&NotchState> for Snapshot {
             mode: mode::Mode::from(notch_state).into(),
             ear: state::Ear::from(notch_state).into(),
             cue: Cue::latest(notch_state),
+            approval: Cue::of_the_latest_approval(notch_state),
             preferences: Preferences::from(&notch_state.preferences),
+            adapters: AdapterSummary::all(notch_state)
+                .into_iter()
+                .map(Adapter::from)
+                .collect(),
+            has_unsaved_configuration: notch_state.has_unsaved_configuration(),
+            plugins: Plugin::all(&notch_state.plugins),
+            plugin_rejection: notch_state
+                .plugins
+                .rejection
+                .clone()
+                .map(PluginRejection::from),
+            plugin_indicator_round: notch_state.plugins.indicator_round,
         }
     }
 }

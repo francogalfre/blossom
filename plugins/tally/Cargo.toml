@@ -1,0 +1,16 @@
+[package]
+name = "blossom-tally"
+description = "Sample Blossom plugin: a count with an indicator, two commands and a panel."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true

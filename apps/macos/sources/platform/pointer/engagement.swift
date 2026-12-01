@@ -5,11 +5,14 @@ struct PointerEngagement {
   private(set) var hasPointerMovedInside = false
   private(set) var isEngaged = false
   private(set) var isArmed = false
+  private(set) var isPointerInside = false
+  private(set) var isPointerStaying = false
   private let armingDwell: TimeInterval
   private let answerPause: TimeInterval
-  private var isPointerInside = false
   private var region: CGRect?
+  private var regionThePointerStaysIn: CGRect?
   private var canTakeKeys = false
+  private var hasOpenedWithoutAClick = false
   private var subject: String?
   private var armingInstant: TimeInterval?
   private var answeringInstant = -TimeInterval.infinity
@@ -23,50 +26,77 @@ struct PointerEngagement {
     isArmed ? nil : armingInstant
   }
 
-  func canAnswer(at instant: TimeInterval) -> Bool {
-    answeringInstant <= instant
+  func isArmed(for subject: String) -> Bool {
+    isArmed && subject == self.subject
+  }
+
+  func canAnswer(_ subject: String, at instant: TimeInterval) -> Bool {
+    isArmed(for: subject) && hasPaused(for: subject, at: instant)
+  }
+
+  func isShowing(_ subject: String) -> Bool {
+    subject == self.subject
+  }
+
+  func hasPaused(for subject: String, at instant: TimeInterval) -> Bool {
+    isShowing(subject) && answeringInstant <= instant
   }
 
   mutating func regionChanged(
     to region: CGRect?,
     canTakeKeys: Bool,
-    hasOpenedByItself: Bool,
+    hasOpenedWithoutAClick: Bool,
     showing subject: String?,
     pointerAt location: CGPoint,
     at instant: TimeInterval
   ) {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
-    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedByItself
+    let wasUnasked = self.canTakeKeys && self.hasOpenedWithoutAClick
+    let isUnasked = canTakeKeys && hasOpenedWithoutAClick
+    let hasGainedASubject = subject != nil && subject != self.subject
+    let hasBecomeUnasked = isUnasked && (!wasUnasked || hasGainedASubject)
+    let keepsTheMouse = hasPointerMovedInside && !(hasBecomeUnasked && subject != nil)
+    let previousRegion = self.region
+    let wasInside = Self.isInside(previousRegion, location)
     if subject != self.subject {
       answeringInstant = instant + answerPause
     }
     self.region = region
     self.canTakeKeys = canTakeKeys
+    self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
     self.subject = subject
-    isPointerInside = isInsideTheRegion(location)
-    isEngaged =
-      isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasStartedTakingKeysUnasked
-    hasPointerMovedInside = isEngaged
+    isPointerInside = Self.isInside(region, location)
+    if !canTakeKeys {
+      regionThePointerStaysIn = nil
+    } else if wasInside, !isPointerInside {
+      regionThePointerStaysIn = previousRegion
+    }
+    updateStaying(at: location)
+    isEngaged = isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasBecomeUnasked
+    hasPointerMovedInside = isPointerInside && (isEngaged || keepsTheMouse)
     updateArming(at: instant, after: armingDwell)
   }
 
   mutating func pointerMoved(to location: CGPoint, at instant: TimeInterval) {
     let wasInside = isPointerInside
-    isPointerInside = isInsideTheRegion(location)
+    isPointerInside = Self.isInside(region, location)
+    updateStaying(at: location)
     hasPointerMovedInside = isPointerInside
     isEngaged = isPointerInside && (isEngaged || !wasInside)
     updateArming(at: instant, after: armingDwell)
   }
 
   mutating func pointerPressed(on location: CGPoint, at instant: TimeInterval) {
-    isPointerInside = isInsideTheRegion(location)
+    isPointerInside = Self.isInside(region, location)
+    updateStaying(at: location)
     hasPointerMovedInside = isPointerInside
     isEngaged = isPointerInside
     updateArming(at: instant, after: 0)
   }
 
   mutating func timePassed(until instant: TimeInterval, pointerAt location: CGPoint) {
-    isPointerInside = isInsideTheRegion(location)
+    isPointerInside = Self.isInside(region, location)
+    updateStaying(at: location)
     hasPointerMovedInside = hasPointerMovedInside && isPointerInside
     isEngaged = isEngaged && isPointerInside
     updateArming(at: instant, after: armingDwell)
@@ -75,6 +105,13 @@ struct PointerEngagement {
   mutating func keyboardLost() {
     isEngaged = false
     disarm()
+  }
+
+  private mutating func updateStaying(at location: CGPoint) {
+    if isPointerInside || !Self.isInside(regionThePointerStaysIn, location) {
+      regionThePointerStaysIn = nil
+    }
+    isPointerStaying = isPointerInside || regionThePointerStaysIn != nil
   }
 
   private mutating func updateArming(at instant: TimeInterval, after dwell: TimeInterval) {
@@ -92,7 +129,7 @@ struct PointerEngagement {
     isArmed = false
   }
 
-  private func isInsideTheRegion(_ location: CGPoint) -> Bool {
+  private static func isInside(_ region: CGRect?, _ location: CGPoint) -> Bool {
     guard let region else { return false }
     let isInsideHorizontally = region.minX <= location.x && location.x < region.maxX
     let isInsideUpToTheTopEdge = region.minY <= location.y && location.y <= region.maxY

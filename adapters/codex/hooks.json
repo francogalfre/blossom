@@ -1,0 +1,118 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --fail --max-time 60 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true",
+            "timeout": 65,
+            "statusMessage": "Waiting for an answer in Blossom"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "PreModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codex/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

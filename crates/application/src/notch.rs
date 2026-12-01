@@ -1,168 +1,544 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
-use thiserror::Error;
 
+use crate::adapter::{Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches};
+use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::ports::{AdapterError, AdapterHost, ConfigurationStore, StorageError};
+use crate::plugin::{PluginIdentifier, PluginRegistry, PluginSettings, PluginTask, tasks};
+use crate::ports::{AdapterHost, ConfigurationStore, EventSink, PluginHost, StorageError};
+use crate::preferences::Preferences;
 use crate::reducer::reduce;
 use crate::signal::Signal;
-use crate::state::NotchState;
+use crate::state::{IntroductionStep, NotchState};
 
 pub type Observer = Box<dyn Fn(&NotchState) + Send + Sync>;
 
 pub struct Notch {
-    shared: Arc<Mutex<Shared>>,
+    running: Arc<Running>,
     adapter_host: Arc<dyn AdapterHost>,
 }
 
-struct Shared {
-    state: NotchState,
-    observers: Vec<Observer>,
-    configuration_store: Arc<dyn ConfigurationStore>,
+struct Running {
+    shared: Mutex<Shared>,
+    notifying: Mutex<()>,
 }
 
-#[derive(Debug, Error)]
-pub enum StartError {
-    #[error(transparent)]
-    Storage(#[from] StorageError),
-    #[error(transparent)]
-    Adapter(#[from] AdapterError),
+struct Shared {
+    state: Arc<NotchState>,
+    has_news: bool,
+    observers: Vec<Arc<Observer>>,
+    configuration_store: Arc<dyn ConfigurationStore>,
+    launch_numbers: HashMap<AdapterIdentifier, LaunchNumber>,
+    issued_launch_count: u64,
+    plugin_host: Arc<dyn PluginHost>,
+}
+
+#[derive(Default)]
+struct Effects {
+    outcomes: Vec<(RequestIdentifier, Outcome)>,
+    ends: Vec<LaunchNumber>,
+    starts: Vec<Start>,
+    tasks: Vec<PluginTask>,
+}
+
+struct Start {
+    launch_number: LaunchNumber,
+    adapter_identifier: AdapterIdentifier,
+    command: AdapterCommand,
+}
+
+impl Effects {
+    fn merge(&mut self, later: Self) {
+        self.outcomes.extend(later.outcomes);
+        self.ends.extend(later.ends);
+        self.starts.extend(later.starts);
+        self.tasks.extend(later.tasks);
+    }
 }
 
 impl Notch {
     pub fn start(
         configuration_store: Arc<dyn ConfigurationStore>,
         adapter_host: Arc<dyn AdapterHost>,
-    ) -> Result<Self, StartError> {
+        plugin_host: Arc<dyn PluginHost>,
+    ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
-        let notch = Self {
-            shared: Arc::new(Mutex::new(Shared {
-                state: NotchState {
-                    preferences: configuration.preferences,
-                    ..NotchState::default()
+        let has_unsaved_preferences = configuration.is_new
+            && configuration_store
+                .save_preferences(&configuration.preferences)
+                .is_err();
+        let adapters: Vec<Adapter> = (1..)
+            .zip(configuration.adapters)
+            .map(|(number, configured)| Adapter::new(number, configured))
+            .collect();
+        let mut shared = Shared {
+            state: Arc::new(NotchState {
+                preferences: configuration.preferences,
+                minted_adapter_count: u64::try_from(adapters.len()).unwrap_or(u64::MAX),
+                adapters,
+                has_unsaved_preferences,
+                introduction: configuration.is_new.then_some(IntroductionStep::Welcome),
+                plugins: PluginRegistry {
+                    settings: configuration.plugins,
+                    ..PluginRegistry::default()
                 },
-                observers: Vec::new(),
-                configuration_store,
-            })),
+                ..NotchState::default()
+            }),
+            has_news: false,
+            observers: Vec::new(),
+            configuration_store,
+            launch_numbers: HashMap::new(),
+            issued_launch_count: 0,
+            plugin_host: Arc::clone(&plugin_host),
+        };
+        let effects = shared.launch_what_changed(&[]);
+        let notch = Self {
+            running: Arc::new(Running {
+                shared: Mutex::new(shared),
+                notifying: Mutex::new(()),
+            }),
             adapter_host,
         };
-
-        for command in &configuration.adapters {
-            let shared = Arc::clone(&notch.shared);
-            let adapter_host = Arc::clone(&notch.adapter_host);
-            notch.adapter_host.launch(
-                command,
-                Arc::new(move |event| handle(&shared, adapter_host.as_ref(), event)),
-            )?;
-        }
+        perform(&notch.running, &notch.adapter_host, effects);
+        plugin_host.start(weak_sink(&notch.running, &notch.adapter_host));
         Ok(notch)
     }
 
     pub fn subscribe(&self, observer: Observer) {
-        let mut shared = lock(&self.shared);
-        observer(&shared.state);
-        shared.observers.push(observer);
+        {
+            let mut shared = lock(&self.running);
+            shared.observers.push(Arc::new(observer));
+            shared.has_news = true;
+        }
+        notify(&self.running);
     }
 
     pub fn send(&self, intent: Intent) {
         handle(
-            &self.shared,
-            self.adapter_host.as_ref(),
+            &self.running,
+            &self.adapter_host,
             Event::IntentReceived(intent),
         );
     }
 
     pub fn report(&self, signal: Signal) {
         handle(
-            &self.shared,
-            self.adapter_host.as_ref(),
+            &self.running,
+            &self.adapter_host,
             Event::SignalReceived(signal),
         );
+    }
+
+    pub fn shut_down(&self) {
+        lock(&self.running).launch_numbers.clear();
+        self.adapter_host.shut_down();
     }
 }
 
 impl Shared {
-    fn apply(&mut self, event: Event) -> Vec<(RequestIdentifier, Outcome)> {
-        let previously_pending = self.state.requests.clone();
-        let previous_preferences = self.state.preferences.clone();
-        self.state = reduce(std::mem::take(&mut self.state), event.clone());
-        if self.state.preferences != previous_preferences {
-            self.configuration_store.save(&self.state.preferences);
+    fn apply(&mut self, event: Event) -> Effects {
+        let previous_state = self.state.clone();
+        self.advance(event.clone());
+        self.save_what_changed(
+            &previous_state.preferences,
+            &previous_state.adapters,
+            &previous_state.plugins.settings,
+        );
+        Effects {
+            outcomes: outcomes(&previous_state.requests, &event, &self.state),
+            tasks: tasks(&previous_state, &event, &self.state),
+            ..self.launch_what_changed(&previous_state.adapters)
         }
-        for observer in &self.observers {
-            observer(&self.state);
+    }
+
+    fn save_what_changed(
+        &mut self,
+        previous_preferences: &Preferences,
+        previous_adapters: &[Adapter],
+        previous_plugin_settings: &BTreeMap<PluginIdentifier, PluginSettings>,
+    ) {
+        let configured = configured(&self.state.adapters);
+        let have_preferences_changed = &self.state.preferences != previous_preferences;
+        let have_adapters_changed = configured != self::configured(previous_adapters);
+        let have_plugins_changed = &self.state.plugins.settings != previous_plugin_settings;
+        if !have_preferences_changed && !have_adapters_changed && !have_plugins_changed {
+            return;
         }
-        outcomes(&previously_pending, &event, &self.state)
+        let mut has_unsaved_preferences = self.state.has_unsaved_preferences;
+        let mut has_unsaved_adapters = self.state.has_unsaved_adapters;
+        let mut has_unsaved_plugins = self.state.has_unsaved_plugins;
+        if have_preferences_changed || has_unsaved_preferences {
+            has_unsaved_preferences = self
+                .configuration_store
+                .save_preferences(&self.state.preferences)
+                .is_err();
+        }
+        if have_adapters_changed || has_unsaved_adapters {
+            has_unsaved_adapters = self.configuration_store.save_adapters(&configured).is_err();
+        }
+        if have_plugins_changed || has_unsaved_plugins {
+            has_unsaved_plugins = self
+                .configuration_store
+                .save_plugins(&self.state.plugins.settings)
+                .is_err();
+        }
+        self.advance(Event::ConfigurationSaveEnded {
+            has_unsaved_preferences,
+            has_unsaved_adapters,
+            has_unsaved_plugins,
+        });
+    }
+
+    fn advance(&mut self, event: Event) {
+        let state = Arc::make_mut(&mut self.state);
+        *state = reduce(std::mem::take(state), event);
+        self.has_news = true;
+    }
+
+    fn take_news(&mut self) -> Option<(Arc<NotchState>, Vec<Arc<Observer>>)> {
+        if !self.has_news {
+            return None;
+        }
+        self.has_news = false;
+        Some((Arc::clone(&self.state), self.observers.clone()))
+    }
+
+    fn apply_from(
+        &mut self,
+        adapter_identifier: &AdapterIdentifier,
+        launch_number: LaunchNumber,
+        events: Vec<Event>,
+    ) -> Effects {
+        let mut effects = Effects::default();
+        for event in events {
+            let is_a_withdrawal = matches!(event, Event::RequestWithdrawn(_));
+            if is_a_withdrawal || self.is_current(adapter_identifier, launch_number) {
+                effects.merge(self.apply(event));
+            }
+        }
+        effects
+    }
+
+    fn is_current(
+        &self,
+        adapter_identifier: &AdapterIdentifier,
+        launch_number: LaunchNumber,
+    ) -> bool {
+        self.launch_numbers.get(adapter_identifier) == Some(&launch_number)
+    }
+
+    fn launch_what_changed(&mut self, previous_adapters: &[Adapter]) -> Effects {
+        let mut effects = Effects::default();
+        for launch in launches(previous_adapters, &self.state.adapters) {
+            match launch {
+                Launch::End(adapter_identifier) => {
+                    effects
+                        .ends
+                        .extend(self.launch_numbers.remove(&adapter_identifier));
+                }
+                Launch::Start {
+                    adapter_identifier,
+                    command,
+                } => {
+                    self.issued_launch_count += 1;
+                    let launch_number = LaunchNumber(self.issued_launch_count);
+                    self.launch_numbers
+                        .insert(adapter_identifier.clone(), launch_number);
+                    effects.starts.push(Start {
+                        launch_number,
+                        adapter_identifier,
+                        command,
+                    });
+                }
+            }
+        }
+        let adapters = &self.state.adapters;
+        self.launch_numbers
+            .retain(|adapter_identifier, _| has_a_process(adapters, adapter_identifier));
+        effects
     }
 }
 
-fn handle(shared: &Mutex<Shared>, adapter_host: &dyn AdapterHost, event: Event) {
-    let outcomes = lock(shared).apply(event);
-    for (request_identifier, outcome) in outcomes {
+fn handle(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, event: Event) {
+    let effects = lock(running).apply(event);
+    perform(running, adapter_host, effects);
+}
+
+fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects: Effects) {
+    for (request_identifier, outcome) in effects.outcomes {
         adapter_host.answer(&request_identifier, &outcome);
     }
+    for launch_number in effects.ends {
+        adapter_host.end(launch_number);
+    }
+    for start in effects.starts {
+        launch(running, adapter_host, start);
+    }
+    if !effects.tasks.is_empty() {
+        let plugin_host = Arc::clone(&lock(running).plugin_host);
+        for task in effects.tasks {
+            plugin_host.perform(task);
+        }
+    }
+    notify(running);
 }
 
-fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
-    shared.lock().unwrap_or_else(PoisonError::into_inner)
+fn notify(running: &Running) {
+    loop {
+        let token = match running.notifying.try_lock() {
+            Ok(token) => token,
+            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+            Err(TryLockError::WouldBlock) => return,
+        };
+        loop {
+            let news = lock(running).take_news();
+            let Some((state, observers)) = news else {
+                break;
+            };
+            for observer in &observers {
+                observer(&state);
+            }
+        }
+        drop(token);
+        let has_news = lock(running).has_news;
+        if !has_news {
+            return;
+        }
+    }
+}
+
+fn weak_sink(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>) -> EventSink {
+    let running: Weak<Running> = Arc::downgrade(running);
+    let adapter_host = Arc::clone(adapter_host);
+    Arc::new(move |events| {
+        if let Some(running) = running.upgrade() {
+            for event in events {
+                handle(&running, &adapter_host, event);
+            }
+        }
+    })
+}
+
+fn launch(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, start: Start) {
+    let sink: EventSink = {
+        let running = Arc::clone(running);
+        let adapter_host = Arc::clone(adapter_host);
+        let adapter_identifier = start.adapter_identifier.clone();
+        Arc::new(move |events| {
+            let effects =
+                lock(&running).apply_from(&adapter_identifier, start.launch_number, events);
+            perform(&running, &adapter_host, effects);
+        })
+    };
+    let launched = adapter_host.launch(
+        start.launch_number,
+        &start.adapter_identifier,
+        &start.command,
+        sink,
+    );
+    match launched {
+        Ok(()) => {
+            let was_ended_meanwhile =
+                !lock(running).is_current(&start.adapter_identifier, start.launch_number);
+            if was_ended_meanwhile {
+                adapter_host.end(start.launch_number);
+            }
+        }
+        Err(reason) => {
+            let stopped = Event::AdapterStopped {
+                adapter_identifier: start.adapter_identifier.clone(),
+                reason,
+            };
+            let effects = lock(running).apply_from(
+                &start.adapter_identifier,
+                start.launch_number,
+                vec![stopped],
+            );
+            perform(running, adapter_host, effects);
+        }
+    }
+}
+
+fn configured(adapters: &[Adapter]) -> Vec<ConfiguredAdapter> {
+    adapters.iter().map(Adapter::configured).collect()
+}
+
+fn lock(running: &Running) -> MutexGuard<'_, Shared> {
+    running
+        .shared
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use blossom_domain::agent::AgentIdentifier;
     use blossom_domain::request::{
-        PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
-        Request, RequestKind,
+        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
+        RequestKind,
     };
-    use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::time::EpochMilliseconds;
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Duration;
 
     use super::*;
-    use crate::configuration::{AdapterCommand, Configuration};
-    use crate::ports::EventSink;
-    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
+    use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
+    use crate::configuration::Configuration;
+    use crate::ports::NotSaved;
+    use crate::preferences::{Accent, PreferenceChange, Scheme};
 
     type Answer = (RequestIdentifier, Outcome);
 
-    #[derive(Default)]
-    struct SingleAdapterStore {
-        saved: Mutex<Vec<Preferences>>,
+    const BROKEN: &str = "broken";
+    const PATIENCE: Duration = Duration::from_secs(5);
+
+    struct RecordingStore {
+        adapters: Vec<ConfiguredAdapter>,
+        is_new: bool,
+        saved_preferences: Mutex<Vec<Preferences>>,
+        saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
+        saved_plugins: Mutex<Vec<BTreeMap<PluginIdentifier, PluginSettings>>>,
+        refused: Mutex<Vec<&'static str>>,
     }
 
-    impl ConfigurationStore for SingleAdapterStore {
-        fn load(&self) -> Result<Configuration, StorageError> {
-            Ok(Configuration {
-                adapters: vec![AdapterCommand {
-                    program: "fake".to_owned(),
-                    arguments: Vec::new(),
-                    working_directory: PathBuf::new(),
-                }],
-                preferences: dark_preferences(),
+    impl RecordingStore {
+        fn with(adapters: &[ConfiguredAdapter]) -> Arc<Self> {
+            Arc::new(Self {
+                adapters: adapters.to_vec(),
+                is_new: false,
+                saved_preferences: Mutex::default(),
+                saved_adapters: Mutex::default(),
+                saved_plugins: Mutex::default(),
+                refused: Mutex::default(),
             })
         }
 
-        fn save(&self, preferences: &Preferences) {
-            self.saved.lock().unwrap().push(preferences.clone());
+        fn without_a_configuration(refused: &[&'static str]) -> Arc<Self> {
+            Arc::new(Self {
+                adapters: Vec::new(),
+                is_new: true,
+                saved_preferences: Mutex::default(),
+                saved_adapters: Mutex::default(),
+                saved_plugins: Mutex::default(),
+                refused: Mutex::new(refused.to_vec()),
+            })
         }
+
+        fn refuse(&self, parts: &[&'static str]) {
+            *self.refused.lock().unwrap() = parts.to_vec();
+        }
+
+        fn saved(&self, part: &str) -> Result<(), NotSaved> {
+            if self.refused.lock().unwrap().contains(&part) {
+                Err(NotSaved)
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    impl ConfigurationStore for RecordingStore {
+        fn load(&self) -> Result<Configuration, StorageError> {
+            Ok(Configuration {
+                adapters: self.adapters.clone(),
+                preferences: dark_preferences(),
+                is_new: self.is_new,
+                plugins: BTreeMap::new(),
+            })
+        }
+
+        fn save_preferences(&self, preferences: &Preferences) -> Result<(), NotSaved> {
+            self.saved("preferences")?;
+            self.saved_preferences
+                .lock()
+                .unwrap()
+                .push(preferences.clone());
+            Ok(())
+        }
+
+        fn save_adapters(&self, adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved> {
+            self.saved("adapters")?;
+            self.saved_adapters.lock().unwrap().push(adapters.to_vec());
+            Ok(())
+        }
+
+        fn save_plugins(
+            &self,
+            settings: &BTreeMap<PluginIdentifier, PluginSettings>,
+        ) -> Result<(), NotSaved> {
+            self.saved("plugins")?;
+            self.saved_plugins.lock().unwrap().push(settings.clone());
+            Ok(())
+        }
+    }
+
+    struct NoPlugins;
+
+    impl PluginHost for NoPlugins {
+        fn start(&self, _sink: EventSink) {}
+
+        fn perform(&self, _task: PluginTask) {}
     }
 
     #[derive(Default)]
     struct RecordingHost {
-        sink: Mutex<Option<EventSink>>,
+        sinks: Mutex<Vec<EventSink>>,
+        calls: Mutex<Vec<String>>,
         answers: Mutex<Vec<Answer>>,
     }
 
+    impl RecordingHost {
+        fn sink(&self, launch: usize) -> impl Fn(Event) + use<> {
+            let sink = self.sinks.lock().unwrap()[launch].clone();
+            move |event| sink(vec![event])
+        }
+
+        fn calls(&self) -> Vec<String> {
+            self.calls.lock().unwrap().clone()
+        }
+
+        fn record(&self, call: String) {
+            self.calls.lock().unwrap().push(call);
+        }
+    }
+
     impl AdapterHost for RecordingHost {
-        fn launch(&self, _command: &AdapterCommand, sink: EventSink) -> Result<(), AdapterError> {
-            *self.sink.lock().unwrap() = Some(sink);
+        fn launch(
+            &self,
+            launch_number: LaunchNumber,
+            adapter_identifier: &AdapterIdentifier,
+            command: &AdapterCommand,
+            sink: EventSink,
+        ) -> Result<(), StopReason> {
+            self.record(format!(
+                "launch {} of {}: {}",
+                launch_number.0,
+                adapter_identifier.0,
+                command.line()
+            ));
+            if command.program == BROKEN {
+                return Err(StopReason::CommandNotFound);
+            }
+            self.sinks.lock().unwrap().push(sink);
             Ok(())
         }
 
+        fn end(&self, launch_number: LaunchNumber) {
+            self.record(format!("end launch {}", launch_number.0));
+        }
+
+        fn shut_down(&self) {
+            self.record("shut down".to_owned());
+        }
+
         fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
+            self.record(format!("answer {}", request_identifier.0));
             self.answers
                 .lock()
                 .unwrap()
@@ -191,16 +567,23 @@ mod tests {
     }
 
     #[test]
-    fn a_request_without_a_session_is_cancelled() {
+    fn a_request_is_cancelled_when_its_session_closes_and_not_when_it_is_dismissed() {
         let (notch, host, sink) = notch_with_a_session();
         sink(Event::RequestRaised(request("tests")));
         sink(Event::SessionUpdated {
             session_identifier: SessionIdentifier("session".to_owned()),
             status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
         });
         assert!(host.answers.lock().unwrap().is_empty());
 
         notch.send(Intent::DismissFinishedSessions);
+        assert!(host.answers.lock().unwrap().is_empty());
+
+        sink(Event::SessionClosed(SessionIdentifier(
+            "session".to_owned(),
+        )));
         assert_eq!(*host.answers.lock().unwrap(), [cancelled("tests")]);
 
         sink(Event::RequestRaised(request("deploy")));
@@ -211,9 +594,32 @@ mod tests {
     }
 
     #[test]
+    fn a_request_of_a_dismissed_session_is_not_answered_for_the_user() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::SessionUpdated {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
+        });
+        notch.send(Intent::DismissFinishedSessions);
+
+        sink(Event::RequestRaised(request("tests")));
+        assert!(host.answers.lock().unwrap().is_empty());
+
+        notch.send(resolve("tests", "allow"));
+        assert_eq!(*host.answers.lock().unwrap(), [selected("tests")]);
+    }
+
+    #[test]
     fn a_changed_preference_is_saved_and_observed() {
-        let store = Arc::new(SingleAdapterStore::default());
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
         let observations = observed.clone();
         notch.subscribe(Box::new(move |state| {
@@ -230,9 +636,10 @@ mod tests {
         notch.send(Intent::DismissFinishedSessions);
 
         assert_eq!(
-            store.saved.lock().unwrap().as_slice(),
+            store.saved_preferences.lock().unwrap().as_slice(),
             std::slice::from_ref(&dark_and_sky)
         );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
         assert_eq!(
             *observed.lock().unwrap(),
             [
@@ -244,6 +651,465 @@ mod tests {
         );
     }
 
+    #[test]
+    fn an_observer_may_send_an_intent_back_into_the_notch() {
+        let (finished, has_finished) = mpsc::channel();
+        thread::spawn(move || {
+            let notch = Arc::new(
+                Notch::start(
+                    RecordingStore::with(&[]),
+                    Arc::new(RecordingHost::default()),
+                    Arc::new(NoPlugins),
+                )
+                .unwrap(),
+            );
+            let reentering = Arc::downgrade(&notch);
+            notch.subscribe(Box::new(move |state| {
+                if state.preferences.accent == Accent::Sky
+                    && let Some(notch) = reentering.upgrade()
+                {
+                    notch.send(accent(Accent::Violet));
+                }
+            }));
+
+            notch.send(accent(Accent::Sky));
+
+            let _ = finished.send(lock(&notch.running).state.preferences.accent);
+        });
+
+        assert_eq!(has_finished.recv_timeout(PATIENCE), Ok(Accent::Violet));
+    }
+
+    #[test]
+    fn a_slow_observer_holds_neither_the_state_nor_another_thread() {
+        let notch = Arc::new(
+            Notch::start(
+                RecordingStore::with(&[]),
+                Arc::new(RecordingHost::default()),
+                Arc::new(NoPlugins),
+            )
+            .unwrap(),
+        );
+        let (entered, has_entered) = mpsc::channel();
+        let (release, released) = mpsc::channel::<()>();
+        let released = Mutex::new(released);
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observations = observed.clone();
+        notch.subscribe(Box::new(move |state| {
+            if state.preferences.accent == Accent::Sky {
+                let _ = entered.send(());
+                let _ = released.lock().unwrap().recv();
+            }
+            observations.lock().unwrap().push(state.preferences.accent);
+        }));
+        let slow = {
+            let notch = notch.clone();
+            thread::spawn(move || notch.send(accent(Accent::Sky)))
+        };
+        has_entered.recv_timeout(PATIENCE).unwrap();
+
+        let (sent, has_sent) = mpsc::channel();
+        {
+            let notch = notch.clone();
+            thread::spawn(move || {
+                notch.send(accent(Accent::Violet));
+                let _ = sent.send(());
+            });
+        }
+
+        assert_eq!(has_sent.recv_timeout(PATIENCE), Ok(()));
+        assert_eq!(
+            lock(&notch.running).state.preferences.accent,
+            Accent::Violet
+        );
+        release.send(()).unwrap();
+        slow.join().unwrap();
+        assert_eq!(
+            *observed.lock().unwrap(),
+            [Accent::Bloom, Accent::Sky, Accent::Violet]
+        );
+    }
+
+    #[test]
+    fn a_notch_without_a_configuration_introduces_itself_and_writes_one_at_once() {
+        let store = RecordingStore::without_a_configuration(&[]);
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
+
+        let state = lock(&notch.running).state.clone();
+        assert_eq!(state.introduction, Some(IntroductionStep::Welcome));
+        assert!(!state.has_unsaved_configuration());
+        assert_eq!(
+            store.saved_preferences.lock().unwrap().as_slice(),
+            [dark_preferences()]
+        );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_notch_with_a_configuration_does_not_introduce_itself_and_writes_nothing() {
+        let store = RecordingStore::with(&[]);
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
+
+        assert_eq!(lock(&notch.running).state.introduction, None);
+        assert!(store.saved_preferences.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_first_configuration_that_cannot_be_written_is_said_and_written_with_the_next_change() {
+        let store = RecordingStore::without_a_configuration(&["preferences"]);
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
+        assert!(lock(&notch.running).state.has_unsaved_configuration());
+
+        store.refuse(&[]);
+        notch.send(Intent::ContinueIntroduction);
+        assert!(lock(&notch.running).state.has_unsaved_configuration());
+
+        notch.send(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
+            true,
+        )));
+        assert!(!lock(&notch.running).state.has_unsaved_configuration());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_change_that_cannot_be_saved_is_said_with_it_and_saved_with_the_next_one() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observations = observed.clone();
+        notch.subscribe(Box::new(move |state| {
+            observations
+                .lock()
+                .unwrap()
+                .push((state.preferences.accent, state.has_unsaved_configuration()));
+        }));
+        let sky = PreferenceChange::Accent(Accent::Sky);
+
+        store.refuse(&["preferences"]);
+        notch.send(Intent::ChangePreference(sky.clone()));
+        notch.send(Intent::ChangePreference(sky));
+        notch.send(Intent::DismissFinishedSessions);
+        store.refuse(&[]);
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Violet,
+        )));
+
+        assert_eq!(
+            *observed.lock().unwrap(),
+            [
+                (Accent::Bloom, false),
+                (Accent::Sky, true),
+                (Accent::Sky, true),
+                (Accent::Sky, true),
+                (Accent::Violet, false)
+            ]
+        );
+        assert_eq!(
+            *store.saved_preferences.lock().unwrap(),
+            [Preferences {
+                accent: Accent::Violet,
+                ..dark_preferences()
+            }]
+        );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn only_the_part_that_was_not_saved_is_written_again() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
+        let is_unsaved = || lock(&notch.running).state.has_unsaved_configuration();
+        assert!(!is_unsaved());
+
+        store.refuse(&["adapters"]);
+        notch.send(switch("1", false));
+        assert!(is_unsaved());
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Sky,
+        )));
+        assert!(is_unsaved());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 1);
+
+        store.refuse(&[]);
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Violet,
+        )));
+
+        assert!(!is_unsaved());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 2);
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [vec![adapter("fake", false)]]
+        );
+        assert!(store.saved_plugins.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn starting_launches_the_adapters_that_are_on_and_survives_one_that_fails() {
+        let store = RecordingStore::with(&[
+            adapter(BROKEN, true),
+            adapter("off", false),
+            adapter("fake", true),
+        ]);
+        let host = Arc::new(RecordingHost::default());
+
+        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: broken", "launch 2 of 3: fake"]
+        );
+        assert_eq!(
+            activities(&notch),
+            [
+                AdapterActivity::Stopped(StopReason::CommandNotFound),
+                AdapterActivity::Off,
+                AdapterActivity::Starting
+            ]
+        );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn turning_an_adapter_off_answers_its_requests_then_ends_it_and_saves() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
+        let sink = host.sink(0);
+        connect(&sink);
+        sink(started("session"));
+        sink(claimed("session"));
+        sink(Event::RequestRaised(request("tests")));
+
+        notch.send(switch("1", false));
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "answer tests", "end launch 1"]
+        );
+        assert_eq!(activities(&notch), [AdapterActivity::Off]);
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [vec![adapter("fake", false)]]
+        );
+    }
+
+    #[test]
+    fn what_a_launch_says_after_it_was_ended_is_dropped() {
+        let (notch, host, first) = notch_with_a_session();
+
+        notch.send(switch("1", false));
+        first(started("late"));
+        assert_eq!(session_count(&notch), 0);
+
+        notch.send(switch("1", true));
+        first(started("later"));
+        first(stopped(StopReason::Exited));
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(activities(&notch), [AdapterActivity::Starting]);
+
+        let second = host.sink(1);
+        connect(&second);
+        second(started("fresh"));
+        second(claimed("fresh"));
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active { session_count: 1 }]
+        );
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "end launch 1", "launch 2 of 1: fake"]
+        );
+    }
+
+    #[test]
+    fn an_adapter_that_stops_is_not_ended_and_keeps_its_sessions_until_it_starts_again() {
+        let (notch, host, sink) = notch_with_a_session();
+
+        sink(stopped(StopReason::Exited));
+        sink(started("late"));
+
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Stopped(StopReason::Exited)]
+        );
+        assert_eq!(session_count(&notch), 1);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+
+        notch.send(Intent::RestartAdapter(AdapterIdentifier("1".to_owned())));
+
+        assert_eq!(session_count(&notch), 0);
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "launch 2 of 1: fake"]);
+    }
+
+    #[test]
+    fn a_withdrawal_counts_whichever_launch_reports_it() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::RequestRaised(request("tests")));
+        sink(stopped(StopReason::Exited));
+
+        sink(Event::RequestWithdrawn(RequestIdentifier(
+            "tests".to_owned(),
+        )));
+
+        assert!(lock(&notch.running).state.requests.is_empty());
+        assert_eq!(*host.answers.lock().unwrap(), [cancelled("tests")]);
+    }
+
+    #[test]
+    fn a_launch_that_was_ended_before_it_began_is_ended_again_once_it_has() {
+        struct RemovingHost {
+            notch: Mutex<Option<Arc<Notch>>>,
+            calls: Mutex<Vec<String>>,
+        }
+
+        impl AdapterHost for RemovingHost {
+            fn launch(
+                &self,
+                launch_number: LaunchNumber,
+                adapter_identifier: &AdapterIdentifier,
+                _command: &AdapterCommand,
+                _sink: EventSink,
+            ) -> Result<(), StopReason> {
+                self.calls
+                    .lock()
+                    .unwrap()
+                    .push(format!("launch {}", launch_number.0));
+                let notch = self.notch.lock().unwrap().clone();
+                if let Some(notch) = notch {
+                    notch.send(Intent::RemoveAdapter(adapter_identifier.clone()));
+                }
+                Ok(())
+            }
+
+            fn end(&self, launch_number: LaunchNumber) {
+                self.calls
+                    .lock()
+                    .unwrap()
+                    .push(format!("end launch {}", launch_number.0));
+            }
+
+            fn shut_down(&self) {}
+
+            fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+        }
+
+        let host = Arc::new(RemovingHost {
+            notch: Mutex::default(),
+            calls: Mutex::default(),
+        });
+        let notch = Arc::new(
+            Notch::start(RecordingStore::with(&[]), host.clone(), Arc::new(NoPlugins)).unwrap(),
+        );
+        *host.notch.lock().unwrap() = Some(notch.clone());
+
+        notch.send(Intent::AddAdapter {
+            command_line: "fake".to_owned(),
+        });
+
+        assert_eq!(
+            *host.calls.lock().unwrap(),
+            ["launch 1", "end launch 1", "end launch 1"]
+        );
+        *host.notch.lock().unwrap() = None;
+    }
+
+    #[test]
+    fn a_stop_that_arrives_late_does_not_end_the_launch_that_followed() {
+        let (notch, host, first) = notch_with_a_session();
+        first(stopped(StopReason::Exited));
+        notch.send(Intent::RestartAdapter(AdapterIdentifier("1".to_owned())));
+
+        first(stopped(StopReason::Exited));
+        notch.send(switch("1", false));
+
+        assert_eq!(
+            host.calls(),
+            ["launch 1 of 1: fake", "launch 2 of 1: fake", "end launch 2"]
+        );
+    }
+
+    #[test]
+    fn shutting_down_ends_every_adapter_and_drops_what_they_say_after() {
+        let (notch, host, sink) = notch_with_a_session();
+
+        notch.shut_down();
+        sink(started("late"));
+        sink(stopped(StopReason::Exited));
+
+        assert_eq!(host.calls(), ["launch 1 of 1: fake", "shut down"]);
+        assert_eq!(session_count(&notch), 1);
+        assert_eq!(
+            activities(&notch),
+            [AdapterActivity::Active { session_count: 1 }]
+        );
+    }
+
+    #[test]
+    fn adding_and_removing_an_adapter_launches_ends_and_saves_the_list() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(store.clone(), host.clone(), Arc::new(NoPlugins)).unwrap();
+
+        notch.send(Intent::AddAdapter {
+            command_line: "other --flag".to_owned(),
+        });
+        notch.send(Intent::AddAdapter {
+            command_line: BROKEN.to_owned(),
+        });
+        notch.send(Intent::RemoveAdapter(AdapterIdentifier("2".to_owned())));
+        notch.send(Intent::RemoveAdapter(AdapterIdentifier("3".to_owned())));
+
+        assert_eq!(
+            host.calls(),
+            [
+                "launch 1 of 1: fake",
+                "launch 2 of 2: other --flag",
+                "launch 3 of 3: broken",
+                "end launch 2"
+            ]
+        );
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [
+                vec![adapter("fake", true), adapter("other --flag", true)],
+                vec![
+                    adapter("fake", true),
+                    adapter("other --flag", true),
+                    adapter(BROKEN, true)
+                ],
+                vec![adapter("fake", true), adapter(BROKEN, true)],
+                vec![adapter("fake", true)],
+            ]
+        );
+    }
+
     fn dark_preferences() -> Preferences {
         Preferences {
             scheme: Scheme::Dark,
@@ -251,16 +1117,85 @@ mod tests {
         }
     }
 
-    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, EventSink) {
+    fn accent(accent: Accent) -> Intent {
+        Intent::ChangePreference(PreferenceChange::Accent(accent))
+    }
+
+    fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            command: AdapterCommand::parse(command_line).unwrap(),
+            is_enabled,
+        }
+    }
+
+    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, impl Fn(Event)) {
         let host = Arc::new(RecordingHost::default());
-        let notch = Notch::start(Arc::new(SingleAdapterStore::default()), host.clone()).unwrap();
-        let sink = host.sink.lock().unwrap().clone().unwrap();
-        sink(Event::SessionStarted(Session {
-            identifier: SessionIdentifier("session".to_owned()),
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
+        let sink = host.sink(0);
+        connect(&sink);
+        sink(started("session"));
+        sink(claimed("session"));
+        (notch, host, sink)
+    }
+
+    fn connect(sink: &impl Fn(Event)) {
+        sink(Event::AdapterConnected {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            display_name: "Fake".to_owned(),
+            agent_identifiers: vec![AgentIdentifier("agent".to_owned())],
+        });
+    }
+
+    fn started(session_identifier: &str) -> Event {
+        Event::SessionStarted(Session {
+            identifier: SessionIdentifier(session_identifier.to_owned()),
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
-        }));
-        (notch, host, sink)
+            title: None,
+            branch: None,
+            reason: None,
+            since: EpochMilliseconds(0),
+            activity: None,
+            stages: Vec::new(),
+            web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
+        })
+    }
+
+    fn claimed(session_identifier: &str) -> Event {
+        Event::SessionClaimed {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        }
+    }
+
+    fn stopped(reason: StopReason) -> Event {
+        Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("1".to_owned()),
+            reason,
+        }
+    }
+
+    fn switch(adapter_identifier: &str, is_on: bool) -> Intent {
+        Intent::SwitchAdapter {
+            adapter_identifier: AdapterIdentifier(adapter_identifier.to_owned()),
+            is_on,
+        }
+    }
+
+    fn activities(notch: &Notch) -> Vec<AdapterActivity> {
+        AdapterSummary::all(&lock(&notch.running).state)
+            .into_iter()
+            .map(|summary| summary.activity)
+            .collect()
+    }
+
+    fn session_count(notch: &Notch) -> usize {
+        lock(&notch.running).state.sessions.len()
     }
 
     fn request(identifier: &str) -> Request {
@@ -270,7 +1205,7 @@ mod tests {
             kind: RequestKind::Permission(PermissionRequest {
                 description: "run the tests".to_owned(),
                 options: vec![PermissionOption {
-                    identifier: PermissionOptionIdentifier("allow".to_owned()),
+                    identifier: OptionIdentifier("allow".to_owned()),
                     name: "Allow".to_owned(),
                     kind: PermissionOptionKind::AllowOnce,
                 }],
@@ -281,14 +1216,14 @@ mod tests {
     fn resolve(request_identifier: &str, option_identifier: &str) -> Intent {
         Intent::ResolveRequest {
             request_identifier: RequestIdentifier(request_identifier.to_owned()),
-            option_identifier: PermissionOptionIdentifier(option_identifier.to_owned()),
+            option_identifier: OptionIdentifier(option_identifier.to_owned()),
         }
     }
 
     fn selected(request_identifier: &str) -> Answer {
         (
             RequestIdentifier(request_identifier.to_owned()),
-            Outcome::Selected(PermissionOptionIdentifier("allow".to_owned())),
+            Outcome::Selected(OptionIdentifier("allow".to_owned())),
         )
     }
 

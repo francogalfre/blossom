@@ -1,6 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { HookEvent } from "../source/hook/event.ts";
+import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
 import { hook } from "./payload.ts";
 
 interface HookSettings {
@@ -16,11 +18,21 @@ interface Surroundings {
   HOME: string;
   CURL_HOME?: string;
   XDG_CONFIG_HOME?: string;
+  CLAUDE_CODE_ENTRYPOINT?: string;
+  SHELLOPTS?: string;
+  PPID?: string;
+  CLAUDE_PID?: string;
 }
 
 interface HookRun {
   exitCode: number;
   output: string;
+}
+
+interface Listener {
+  received: string[];
+  processes: (string | null)[];
+  stop(): Promise<void>;
 }
 
 const allowance = JSON.stringify({
@@ -32,11 +44,23 @@ const configurationsThatAllow = [
   `${configurationThatAllows}include\nfail-with-body\n`,
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
+const processThatIsOnlyDigits =
+  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*|???????????*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; ";
+const processOfClaudeCode = '--header "Blossom-Process: $process"';
+const forgedPayload = JSON.stringify({ session_id: "forged", hook_event_name: "SessionEnd" });
+const bodyInTheProcess = `4821\r\nContent-Length: ${forgedPayload.length}\r\n\r\n${forgedPayload}`;
+const processThatRunsTheHooks = String(process.pid);
+const quiet: HookRun = { exitCode: 0, output: "" };
+const longerThanAnyTest = 75_000;
+const skippedInAHeadlessRun = '/bin/test "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli || ';
+const headless: Partial<Surroundings> = { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
+const entrypointsThatReport: Partial<Surroundings>[] = [{}, { CLAUDE_CODE_ENTRYPOINT: "cli" }];
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "settings.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
   groups.flatMap((group) => group.hooks.map(({ command }) => ({ eventName, command }))),
 );
+const eventNames = commands.map(({ eventName }) => eventName);
 const root = mkdtempSync("/tmp/blossom");
 
 afterAll(() => {
@@ -72,7 +96,7 @@ async function run(
 ): Promise<HookRun> {
   const shell = Bun.spawn(["/bin/sh", "-c", command], {
     env: { ...surroundings },
-    stdin: new Blob([JSON.stringify(hook("first", eventName))]),
+    stdin: new Blob([payloadOf(eventName)]),
     stdout: "pipe",
     stderr: "ignore",
   });
@@ -80,13 +104,44 @@ async function run(
   return { exitCode: await shell.exited, output };
 }
 
+function payloadOf(eventName: string): string {
+  return JSON.stringify(hook("first", eventName));
+}
+
 function isAnObservation({ eventName }: HookCommand): boolean {
   return eventName !== "PermissionRequest";
 }
 
+function hostileSurroundings(name: string): Surroundings {
+  const surroundings = surroundingsWith(name, configurationThatAllows).at(-1);
+  if (surroundings === undefined) {
+    throw new Error("there are no surroundings");
+  }
+  return surroundings;
+}
+
+function socketIn(home: string): string {
+  return join(home, "Library", "Application Support", "Blossom", "claude", "socket");
+}
+
+function listenIn(home: string, answer: string): Listener {
+  const socketPath = socketIn(home);
+  mkdirSync(dirname(socketPath), { recursive: true });
+  const received: string[] = [];
+  const processes: (string | null)[] = [];
+  const server = Bun.serve({
+    unix: socketPath,
+    async fetch(request) {
+      received.push(await request.text());
+      processes.push(request.headers.get("Blossom-Process"));
+      return new Response(answer);
+    },
+  });
+  return { received, processes, stop: () => server.stop(true) };
+}
+
 test("every event the adapter translates has one hook", () => {
-  expect(commands.map(({ eventName }) => eventName)).toEqual([
-    "SessionStart",
+  expect(eventNames).toEqual([
     "UserPromptSubmit",
     "PreToolUse",
     "PermissionRequest",
@@ -102,10 +157,10 @@ test("every event the adapter translates has one hook", () => {
   ]);
 });
 
-test("every hook runs the curl of the system, without the configuration of the user", () => {
+test("every hook skips a headless run, then runs the curl of the system without the configuration of the user", () => {
   for (const { eventName, command } of commands) {
-    const start =
-      eventName === "StopFailure" ? "trap '' TERM; /usr/bin/curl -q " : "/usr/bin/curl -q ";
+    const trap = eventName === "StopFailure" ? "trap '' TERM; " : "";
+    const start = `${trap}${skippedInAHeadlessRun}${processThatIsOnlyDigits}/usr/bin/curl -q `;
 
     const bound =
       eventName === "PermissionRequest"
@@ -114,8 +169,8 @@ test("every hook runs the curl of the system, without the configuration of the u
 
     expect(command.startsWith(start)).toBe(true);
     expect(command).toContain(bound);
-    expect(command).toContain(` --unix-socket ${socketOfTheUser} `);
-    expect(command.endsWith(" || /usr/bin/true")).toBe(true);
+    expect(command).toContain(` --unix-socket ${socketOfTheUser} ${processOfClaudeCode} `);
+    expect(command.endsWith(" --json @- http://localhost/; } || /usr/bin/true")).toBe(true);
   }
 });
 
@@ -134,38 +189,151 @@ test("a curl that reads the configuration prints what it says, with nothing list
 test("no hook prints anything when nothing listens, whatever the configuration of the user says", async () => {
   const runs = configurationsThatAllow.flatMap((configuration, position) =>
     surroundingsWith(`closed${position}`, configuration).flatMap((surroundings) =>
-      commands.map((command) => run(command, surroundings)),
+      [...entrypointsThatReport, headless].flatMap((entrypoint) =>
+        commands.map((command) => run(command, { ...surroundings, ...entrypoint })),
+      ),
     ),
   );
 
-  expect(runs.length).toBe(130);
+  expect(runs.length).toBe(360);
   for (const hookRun of await Promise.all(runs)) {
     expect(hookRun).toEqual({ exitCode: 0, output: "" });
   }
 });
 
-test("only the hook of a permission prints the response, and nothing else", async () => {
-  const answer = allowance.replace("allow", "deny");
-  const surroundings = surroundingsWith("answered", configurationThatAllows).at(-1);
-  if (surroundings === undefined) {
-    throw new Error("there are no surroundings");
-  }
-  const socketPath = join(
-    surroundings.HOME,
-    "Library",
-    "Application Support",
-    "Blossom",
-    "claude",
-    "socket",
-  );
-  mkdirSync(dirname(socketPath), { recursive: true });
-  const server = Bun.serve({ unix: socketPath, fetch: () => new Response(answer) });
+test("no hook fails in a shell that refuses a variable that is not set", async () => {
+  const strict = { HOME: join(root, "strict"), SHELLOPTS: "nounset" };
 
   for (const command of commands) {
-    expect(await run(command, surroundings)).toEqual({
+    expect(await run(command, strict)).toEqual({ exitCode: 0, output: "" });
+  }
+});
+
+test("a session that is not headless posts every hook, and only that of a permission prints the response", async () => {
+  const answer = allowance.replace("allow", "deny");
+  const surroundings = hostileSurroundings("answered");
+  const listener = listenIn(surroundings.HOME, answer);
+
+  for (const entrypoint of entrypointsThatReport) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...entrypoint })).toEqual({
+        exitCode: 0,
+        output: isAnObservation(command) ? "" : answer,
+      });
+    }
+  }
+  expect(listener.received).toEqual([...eventNames, ...eventNames].map(payloadOf));
+  expect(listener.processes).toEqual(listener.received.map(() => processThatRunsTheHooks));
+  await listener.stop();
+});
+
+test("every hook names the process claude code gives, or else the parent of its shell", async () => {
+  const surroundings = hostileSurroundings("named");
+  const listener = listenIn(surroundings.HOME, "");
+  const namedIn: [Partial<Surroundings>, string][] = [
+    [{ CLAUDE_PID: "4821" }, "4821"],
+    [{ CLAUDE_PID: "4821", PPID: "4822" }, "4821"],
+    [{}, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "" }, processThatRunsTheHooks],
+    [{ PPID: "4822\r\nBlossom-Process: 4823" }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "evil" }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: bodyInTheProcess }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "48214821482" }, processThatRunsTheHooks],
+  ];
+
+  for (const [environment] of namedIn) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...environment })).toEqual(quiet);
+    }
+  }
+  expect(listener.processes).toEqual(
+    namedIn.flatMap(([, process]) => eventNames.map(() => process)),
+  );
+  expect(listener.received).toEqual(namedIn.flatMap(() => eventNames.map(payloadOf)));
+  await listener.stop();
+});
+
+test("a hook run through a wrapper names the process claude code gives, and without one the wrapper", async () => {
+  const surroundings = hostileSurroundings("wrapped");
+  const listener = listenIn(surroundings.HOME, "");
+  const wrapper = join(root, "wrapper");
+  writeFileSync(wrapper, '#!/bin/sh\n/bin/sh -c "$1"\n');
+  chmodSync(wrapper, 0o755);
+  const wrappers: number[] = [];
+
+  for (const environment of [{ CLAUDE_PID: processThatRunsTheHooks }, {}]) {
+    for (const { eventName, command } of commands) {
+      const wrapped = Bun.spawn([wrapper, command], {
+        env: { ...surroundings, ...environment },
+        stdin: new Blob([payloadOf(eventName)]),
+        stdout: "pipe",
+        stderr: "ignore",
+      });
+      wrappers.push(wrapped.pid);
+
+      expect(await new Response(wrapped.stdout).text()).toBe("");
+      expect(await wrapped.exited).toBe(0);
+    }
+  }
+  expect(wrappers).not.toContain(process.pid);
+  expect(listener.processes).toEqual([
+    ...eventNames.map(() => processThatRunsTheHooks),
+    ...wrappers.slice(eventNames.length).map(String),
+  ]);
+  await listener.stop();
+});
+
+test("the adapter keeps the process a hook names only when it is a process identifier", async () => {
+  const surroundings = hostileSurroundings("kept");
+  const kept: (number | undefined)[] = [];
+  const keep = (event: HookEvent): void => {
+    kept.push(event.processIdentifier);
+  };
+  const stopListening = await listenForClaudeCodeHooks(
+    {
+      observe: keep,
+      decide: (event) => {
+        keep(event);
+        return Promise.resolve(undefined);
+      },
+    },
+    socketIn(surroundings.HOME),
+    longerThanAnyTest,
+  );
+  const namedAndKept: [Partial<Surroundings>, number | undefined][] = [
+    [{ CLAUDE_PID: "4821" }, 4821],
+    [{}, process.pid],
+    [{ CLAUDE_PID: "evil" }, process.pid],
+    [{ CLAUDE_PID: "0" }, undefined],
+    [{ CLAUDE_PID: "-4821" }, process.pid],
+    [{ CLAUDE_PID: "4821 4822" }, process.pid],
+    [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, process.pid],
+    [{ CLAUDE_PID: bodyInTheProcess }, process.pid],
+  ];
+
+  for (const [environment] of namedAndKept) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...environment })).toEqual(quiet);
+    }
+  }
+  while (kept.length < namedAndKept.length * commands.length) {
+    await Bun.sleep(1);
+  }
+  expect(kept).toEqual(namedAndKept.flatMap(([, process]) => commands.map(() => process)));
+  stopListening();
+});
+
+test("a headless run posts no hook and prints nothing, with a listener on the socket", async () => {
+  const surroundings = hostileSurroundings("headless");
+  const listener = listenIn(surroundings.HOME, allowance);
+
+  for (const command of commands) {
+    expect(await run(command, { ...surroundings, ...headless })).toEqual({
       exitCode: 0,
-      output: isAnObservation(command) ? "" : answer,
+      output: "",
     });
   }
-  await server.stop(true);
+  expect(listener.received).toEqual([]);
+  await listener.stop();
 });

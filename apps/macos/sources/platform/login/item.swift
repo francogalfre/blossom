@@ -6,6 +6,7 @@ public final class LoginItem {
   private let isRegistered: () -> Bool
   private let register: () throws -> Void
   private let unregister: () throws -> Void
+  public private(set) var wasRefused = false
   private var opensAtLogin: Bool?
 
   public convenience init(reconcilesAtLaunch: Bool) {
@@ -33,7 +34,12 @@ public final class LoginItem {
     let previous = self.opensAtLogin
     self.opensAtLogin = opensAtLogin
     guard mustTellTheSystem(opensAtLogin, after: previous) else { return }
-    try? opensAtLogin ? register() : unregister()
+    do {
+      try opensAtLogin ? register() : unregister()
+      wasRefused = false
+    } catch {
+      wasRefused = isRegistered() != opensAtLogin
+    }
   }
 
   static func isHeld(_ status: SMAppService.Status) -> Bool {

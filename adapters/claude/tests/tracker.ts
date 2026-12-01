@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { homedir } from "node:os";
 import { readHookEvent } from "../source/hook/payload.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { hook } from "./payload.ts";
 
@@ -14,7 +16,7 @@ const runningSubagent = {
 
 function callsAfter(payloads: unknown[]): string[] {
   const host = new RecordingHost();
-  const tracker = new SessionTracker(host, "claude");
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
   for (const payload of payloads) {
     const event = readHookEvent(payload);
     if (event !== undefined) {
@@ -23,6 +25,108 @@ function callsAfter(payloads: unknown[]): string[] {
   }
   return host.calls;
 }
+
+test("a session is named after the folder it runs in, once", () => {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
+  const payloads = [
+    hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/" }),
+    hook("first", "PreToolUse", { cwd: "/Users/someone/projects/blossom/apps" }),
+    hook("second", "UserPromptSubmit", { cwd: undefined }),
+    hook("third", "UserPromptSubmit", { cwd: homedir() }),
+    hook("fourth", "UserPromptSubmit", { cwd: "/projects/left\u202eright" }),
+  ];
+
+  for (const payload of payloads) {
+    const event = readHookEvent(payload);
+    if (event !== undefined) {
+      tracker.observe(event);
+    }
+  }
+
+  expect(host.titles).toEqual(["first blossom", "fourth left\\u202eright"]);
+});
+
+function journalAfter(payloads: unknown[]): string[] {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
+  for (const payload of payloads) {
+    const event = readHookEvent(payload);
+    if (event !== undefined) {
+      tracker.observe(event);
+    }
+  }
+  return host.journal;
+}
+
+test("the tool in use is the activity of the session, said after its status", () => {
+  const journal = journalAfter([
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PreToolUse", { tool_name: "Read", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PostToolUse", { tool_name: "Read", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+    hook("first", "PreToolUse", { tool_name: "Edit" }),
+    hook("first", "PostToolUseFailure", { tool_name: "Edit" }),
+    hook("first", "Stop", { background_tasks: [] }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+  ]);
+
+  expect(journal).toEqual([
+    'first does "Bash"',
+    'first does ""',
+    'first does "Edit"',
+    'first does ""',
+    "completed first",
+    "working first",
+    'first does "Bash"',
+  ]);
+});
+
+test("a tool that never ran is withdrawn by the end of its batch or the next prompt", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "delete the build" }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolBatch"),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "UserPromptSubmit", { prompt: "never mind" }),
+  ]);
+
+  expect(journal).toEqual([
+    'first does ""',
+    'first does "Bash"',
+    'first does ""',
+    'first does "Bash"',
+    'first does ""',
+  ]);
+});
+
+test("a session that asks says no tool, and a tool without a name withdraws the one before", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "plan it" }),
+    hook("first", "PreToolUse", { tool_name: "AskUserQuestion" }),
+    hook("first", "PreToolUse", { tool_name: "Read" }),
+    hook("first", "PreToolUse", { tool_name: 7 }),
+  ]);
+
+  expect(journal).toEqual([
+    'first does ""',
+    "requires_action first",
+    "working first",
+    'first does "Read"',
+    'first does ""',
+  ]);
+});
+
+test("a session that is not working says no tool of its own thread", () => {
+  const journal = journalAfter([
+    hook("first", "UserPromptSubmit", { prompt: "plan it" }),
+    hook("first", "PreToolUse", { tool_name: "AskUserQuestion", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+  ]);
+
+  expect(journal).toEqual(['first does ""', "requires_action first"]);
+});
 
 test("a turn ends completed and the next prompt makes the session work again", () => {
   const calls = callsAfter([
@@ -83,8 +187,8 @@ test("the agent that compacts a session does not make it work", () => {
 
 test("two sessions stay separate", () => {
   const calls = callsAfter([
-    hook("first", "SessionStart"),
-    hook("second", "SessionStart"),
+    hook("first", "UserPromptSubmit"),
+    hook("second", "UserPromptSubmit"),
     hook("first", "Stop"),
     hook("second", "StopFailure"),
     hook("first", "SessionEnd", { reason: "other" }),
@@ -99,11 +203,51 @@ test("two sessions stay separate", () => {
   ]);
 });
 
-test("a session that never announced itself starts with its first event", () => {
-  expect(callsAfter([hook("first", "PreToolUse", { tool_name: "Bash" })])).toEqual([
-    "started first claude",
+test("a session starts with the first event that gives it a status", () => {
+  const subagent = { agent_id: "a62919d4b020c04a9", agent_type: "general-purpose" };
+  const started = ["started first claude"];
+  const startedAndWaiting = [...started, "requires_action first"];
+
+  for (const payload of [
+    hook("first", "UserPromptSubmit"),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUseFailure", { tool_name: "Bash" }),
+    hook("first", "PostToolBatch"),
+    hook("first", "SubagentStart", subagent),
+    hook("first", "SubagentStop", subagent),
+    hook("first", "Stop", { background_tasks: [runningSubagent] }),
+  ]) {
+    expect(callsAfter([payload])).toEqual(started);
+  }
+  expect(callsAfter([hook("first", "Stop")])).toEqual([...started, "completed first"]);
+  expect(callsAfter([hook("first", "StopFailure")])).toEqual([...started, "failed first"]);
+  expect(callsAfter([hook("first", "PreToolUse", { tool_name: "AskUserQuestion" })])).toEqual(
+    startedAndWaiting,
+  );
+  for (const notificationType of ["permission_prompt", "elicitation_dialog"]) {
+    expect(
+      callsAfter([hook("first", "Notification", { notification_type: notificationType })]),
+    ).toEqual(startedAndWaiting);
+  }
+});
+
+test("a session that opens shows nothing until an event gives it a status", () => {
+  const calls = callsAfter([
+    hook("first", "SessionStart", { source: "startup" }),
+    hook("first", "SessionStart", { source: "resume" }),
+    hook("first", "Notification", { notification_type: "idle_prompt" }),
+    hook("first", "Notification", { notification_type: "auth_success" }),
+    hook("first", "Notification"),
+    hook("first", "SubagentStart", { agent_id: "ac05c06c8616e9e95", agent_type: "" }),
+    hook("first", "SubagentStop", { agent_id: "ac05c06c8616e9e95" }),
+    hook("first", "PreModelSwitch"),
+    hook("first", "SessionEnd", { reason: "other" }),
+    hook("second", "SessionStart", { source: "startup" }),
+    hook("second", "UserPromptSubmit"),
   ]);
-  expect(callsAfter([hook("first", "Stop")])).toEqual(["started first claude", "completed first"]);
+
+  expect(calls).toEqual(["started second claude"]);
 });
 
 test("the end of a session closes it and forgets it", () => {
@@ -194,17 +338,17 @@ test("a question stays open while another thread of the session works", () => {
   ]);
 });
 
-test("a cleared session closes and another one starts", () => {
-  const calls = callsAfter([
+test("a cleared session closes and the next one starts with its first prompt", () => {
+  const cleared = [
     hook("first", "Stop"),
     hook("first", "SessionEnd", { reason: "clear" }),
     hook("second", "SessionStart", { source: "clear" }),
-  ]);
+  ];
+  const callsUntilCleared = ["started first claude", "completed first", "closed first"];
 
-  expect(calls).toEqual([
-    "started first claude",
-    "completed first",
-    "closed first",
+  expect(callsAfter(cleared)).toEqual(callsUntilCleared);
+  expect(callsAfter([...cleared, hook("second", "UserPromptSubmit")])).toEqual([
+    ...callsUntilCleared,
     "started second claude",
   ]);
 });

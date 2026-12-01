@@ -1,0 +1,61 @@
+import Bridge
+import SwiftUI
+
+struct PluginPermissionView: View {
+  let model: SettingsModel
+  let plugin: Plugin
+  let name: String
+  let permission: PluginPermission
+
+  var body: some View {
+    HStack(spacing: ThemeSpacing.adapterRowItem) {
+      VStack(alignment: .leading, spacing: ThemeSpacing.adapterLine) {
+        title
+          .font(ThemeTypography.body)
+          .foregroundStyle(ThemeWindowColors.text)
+        ForEach(permission.asked, id: \.self) { entry in
+          HStack(spacing: ThemeSpacing.keycapMeaning) {
+            Text(verbatim: entry)
+              .font(ThemeTypography.code)
+              .foregroundStyle(ThemeWindowColors.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+            if isGranted, !permission.granted.contains(entry) {
+              Text("not granted yet")
+                .font(ThemeTypography.caption)
+                .foregroundStyle(ThemeWindowColors.textTertiary)
+                .fixedSize()
+            }
+          }
+        }
+      }
+      .accessibilityElement(children: .combine)
+      Spacer(minLength: 0)
+      SwitchView(
+        label: Text("\(capability) for \(name)"),
+        isOn: Binding(
+          get: { isGranted },
+          set: { model.switchPermission(permission, of: plugin, isOn: $0) }
+        )
+      )
+      .accessibilityHint(Text(verbatim: permission.asked.joined(separator: "\n")))
+    }
+  }
+
+  private var isGranted: Bool {
+    model.isGranted(permission, of: plugin)
+  }
+
+  private var title: Text {
+    switch permission.capability {
+    case .network: Text("Network, to these hosts")
+    case .files: Text("Files, to read these paths")
+    }
+  }
+
+  private var capability: String {
+    switch permission.capability {
+    case .network: String(localized: "Network")
+    case .files: String(localized: "Files")
+    }
+  }
+}

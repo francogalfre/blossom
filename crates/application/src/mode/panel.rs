@@ -1,23 +1,36 @@
-use blossom_domain::session::SessionIdentifier;
-
-use super::ShownRequest;
+use super::{Introduction, Menu, Peek, SessionDetail, ShownPluginPanel, ShownRequest};
 use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Panel {
-    Peek,
+    Peek(Peek),
     Request(Box<ShownRequest>),
-    Detail(SessionIdentifier),
+    Detail(Box<SessionDetail>),
+    Menu(Menu),
+    Introduction(Introduction),
+    Plugin(Box<ShownPluginPanel>),
 }
 
 impl Panel {
     pub fn open(state: &NotchState) -> Option<Self> {
-        match state.panel.as_ref()? {
-            PanelForm::Peek => Some(Self::Peek),
+        let Some(form) = state.panel.as_ref() else {
+            return Introduction::project(state).map(Self::Introduction);
+        };
+        match form {
+            PanelForm::Peek => Some(Self::Peek(Peek::project(state))),
             PanelForm::Request => {
                 ShownRequest::project(state).map(|request| Self::Request(Box::new(request)))
             }
-            PanelForm::Detail(session_identifier) => Some(Self::Detail(session_identifier.clone())),
+            PanelForm::Menu => Some(Self::Menu(Menu::project(state))),
+            PanelForm::Command(_) => None,
+            PanelForm::Detail(session_identifier) => {
+                SessionDetail::project(state, session_identifier)
+                    .map(|detail| Self::Detail(Box::new(detail)))
+            }
+            PanelForm::Plugin(plugin_identifier) => {
+                ShownPluginPanel::project(state, plugin_identifier)
+                    .map(|panel| Self::Plugin(Box::new(panel)))
+            }
         }
     }
 }

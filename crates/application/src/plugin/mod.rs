@@ -1,0 +1,48 @@
+mod access;
+mod answer;
+mod capability;
+mod command;
+mod contributions;
+mod description;
+mod failure;
+mod identifier;
+mod indicator;
+mod installed;
+mod intent;
+mod limit;
+mod panel;
+mod question;
+mod registry;
+mod rejection;
+mod report;
+mod settings;
+mod status;
+mod task;
+
+#[cfg(test)]
+mod asking;
+#[cfg(test)]
+mod granting;
+#[cfg(test)]
+mod tests;
+
+pub use access::Access;
+pub use answer::Answer;
+pub use capability::Capability;
+pub use command::{Command, CommandIdentifier};
+pub use contributions::Contributions;
+pub use description::PluginDescription;
+pub use failure::PluginFailure;
+pub use identifier::PluginIdentifier;
+pub use indicator::Indicator;
+pub use installed::InstalledPlugin;
+pub use intent::PluginIntent;
+pub use limit::TIME_LIMIT;
+pub use panel::{Block, Button, OpenPanel, Panel, PanelContent, Row};
+pub use question::Question;
+pub use registry::PluginRegistry;
+pub use rejection::Rejection;
+pub use report::PluginReport;
+pub use settings::PluginSettings;
+pub use status::PluginStatus;
+pub use task::{PluginTask, tasks};

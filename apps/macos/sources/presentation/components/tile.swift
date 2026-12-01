@@ -6,15 +6,14 @@ struct TileView: View {
   let size: TileSize
 
   var body: some View {
-    Text(verbatim: tile.initials)
-      .font(size.initials)
-      .foregroundStyle(Color(tile.foreground))
-      .frame(width: size.side, height: size.side)
-      .background(
-        Color(tile.background),
-        in: RoundedRectangle(cornerRadius: size.radius, style: .continuous)
-      )
-      .accessibilityLabel(Text(verbatim: tile.displayName))
+    TileFaceView(
+      displayName: tile.displayName,
+      initials: tile.initials,
+      logo: tile.logo,
+      background: Color(tile.background),
+      foreground: Color(tile.foreground),
+      size: size
+    )
   }
 }
 

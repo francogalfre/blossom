@@ -1,0 +1,60 @@
+use blossom_domain::priority::Priority;
+use blossom_domain::session::{Progress, Session, SessionIdentifier, Stage};
+use blossom_domain::time::EpochMilliseconds;
+
+use crate::mode::CurrentStage;
+use crate::state::{NotchState, PendingRequest};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionRow {
+    pub identifier: SessionIdentifier,
+    pub title: Option<String>,
+    pub branch: Option<String>,
+    pub priority: Priority,
+    pub reason: Option<String>,
+    pub since: EpochMilliseconds,
+    pub progress: Option<Progress>,
+    pub subagents: Option<u32>,
+    pub stages: Vec<Stage>,
+    pub stage: Option<CurrentStage>,
+    pub is_selected: bool,
+}
+
+impl SessionRow {
+    pub fn project(state: &NotchState, pending: &[PendingRequest], session: &Session) -> Self {
+        let request = pending
+            .iter()
+            .find(|request| request.session_identifier == session.identifier);
+        let priority = if state.asks(&session.identifier) {
+            Priority::NeedsYou
+        } else {
+            session.status.priority()
+        };
+        let reason = request
+            .map(|request| request.description().to_owned())
+            .or_else(|| session.reason.clone());
+
+        Self {
+            identifier: session.identifier.clone(),
+            title: session.title.clone(),
+            branch: session.branch.clone(),
+            priority,
+            reason: reason.filter(|_| matches!(priority, Priority::NeedsYou | Priority::Failed)),
+            since: session.since,
+            progress: session
+                .activity
+                .as_ref()
+                .and_then(|activity| activity.progress)
+                .filter(|_| priority == Priority::Routine),
+            subagents: Some(session.running_subagents)
+                .filter(|running| *running > 0 && priority == Priority::Routine),
+            stages: session.stages.clone(),
+            stage: match priority {
+                Priority::Failed => CurrentStage::stopped(session),
+                Priority::Done => None,
+                Priority::Routine | Priority::NeedsYou => CurrentStage::of(session),
+            },
+            is_selected: state.selected_session.as_ref() == Some(&session.identifier),
+        }
+    }
+}

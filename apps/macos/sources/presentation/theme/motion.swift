@@ -3,7 +3,11 @@ import SwiftUI
 public enum ThemeMotion {
   public static let requestArmingDwell: TimeInterval = 0.4
   public static let requestAnswerPause: TimeInterval = 0.5
+  public static let peekRestDelay: TimeInterval = 0.15
+  public static let peekLeaveDelay: TimeInterval = 0.3
   static let toastHold: TimeInterval = 4
+  static let cueHold: TimeInterval = 2
+  static let pluginIndicatorInterval: TimeInterval = 60
 
   static func ear(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .spring(response: earResponse, dampingFraction: 0.8)
@@ -32,6 +36,22 @@ public enum ThemeMotion {
     content(settlingAfter: toastResponse, reduceMotion: reduceMotion)
   }
 
+  static func peek(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .spring(response: peekResponse, dampingFraction: 0.85)
+  }
+
+  static func peekContent(reduceMotion: Bool) -> AnyTransition {
+    content(settlingAfter: peekResponse, reduceMotion: reduceMotion)
+  }
+
+  static func command(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .spring(response: commandResponse, dampingFraction: 0.9)
+  }
+
+  static func commandContent(reduceMotion: Bool) -> AnyTransition {
+    content(settlingAfter: commandResponse, reduceMotion: reduceMotion)
+  }
+
   static var crossFadeFill: AnyTransition {
     .asymmetric(insertion: .identity, removal: .opacity.animation(crossFade))
   }
@@ -50,6 +70,8 @@ public enum ThemeMotion {
   private static let earResponse: TimeInterval = 0.35
   private static let requestResponse: TimeInterval = 0.4
   private static let toastResponse: TimeInterval = 0.4
+  private static let peekResponse: TimeInterval = 0.35
+  private static let commandResponse: TimeInterval = 0.3
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
 

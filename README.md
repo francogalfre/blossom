@@ -4,7 +4,17 @@ A control center for AI coding agents that lives in the MacBook notch. Open sour
 
 Blossom shows which agents are running, tells you when one needs you, and stays out of the way the rest of the time. It works with any agent: an external adapter is a small process that speaks JSON-RPC over stdio, in any language.
 
-This repository is at the scaffolding stage. What exists is a walking skeleton: a mock adapter reports two agents, or the Claude Code adapter its real sessions and permission requests, the Rust core reduces that into state, and the macOS app draws their tiles next to the notch.
+## What it does today
+
+Blossom is built from source and has no release yet. Most of what is below was built while the owner was away and waits, verified locally, in the `integration` branch and its pull requests; nothing of it has run in CI, and much of it has not been tried by hand. [documentation/roadmap/README.md](documentation/roadmap/README.md) says what is done, what was not tried, and what is left.
+
+- **The notch.** Tiles of the running agents next to the notch, or next to a virtual notch Blossom draws on a screen without one, with a badge for the most urgent state. A toast when a session is done, fails or needs you, with an optional sound and trackpad tap. Peek lists the sessions under the pointer, detail shows one session, live shows the one working session on both sides of the notch, and a context menu sits on the ear. It hides behind a full screen app and, if you ask, until something needs you.
+- **Requests.** A permission request or a question of an agent opens its panel without taking the keyboard, and you answer it with a click, or with a key once the pointer armed the panel: an option of a question answers to `1` to `4`.
+- **Command bar.** A global shortcut, `⌥ Space` by default, opens a search over requests, sessions, the commands of plugins and Blossom's own actions.
+- **Settings.** General, Shortcuts, Agents, Plugins and About panes. Adapters and plugins are added, turned on and off and removed there.
+- **First launch.** Three steps in the notch: welcome, agents and opening at login.
+- **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; and GitHub Actions, through your own `gh`. The Codex and Gemini CLI adapters were built from source and documentation and never run against the real tools.
+- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and four plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project and the tokens Claude Code used on its latest day.
 
 ## Requirements
 
@@ -19,7 +29,24 @@ bun run bootstrap
 bun run dev
 ```
 
-`bootstrap` installs the pinned Rust toolchain, xcodegen, periphery, cargo-machete and the git hooks. `dev` builds everything and runs the app with the mock adapter.
+`bootstrap` installs the pinned Rust toolchain, xcodegen, periphery, cargo-machete and the git hooks. `dev` builds everything and runs the app with the mock adapter. Other configurations of the mock, such as five agents or a pipeline, are in [documentation/contributing.md](documentation/contributing.md).
+
+## Connecting your agents
+
+Each adapter has its own guide: how to run Blossom with it, how to install and remove its hooks, and what is left to check by hand.
+
+| Agent or service | Guide |
+|---|---|
+| Claude Code | [adapters/claude/README.md](adapters/claude/README.md) |
+| Codex | [adapters/codex/README.md](adapters/codex/README.md) |
+| Gemini CLI | [adapters/gemini/README.md](adapters/gemini/README.md) |
+| GitHub Actions | [adapters/actions/README.md](adapters/actions/README.md) |
+
+Any other agent needs an adapter. [documentation/architecture/protocol.md](documentation/architecture/protocol.md) is the contract, `sdks/adapter` the TypeScript SDK, and `adapters/mock` a complete example.
+
+## Writing a plugin
+
+A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, or a module in any language that Extism supports. The guide, from an empty folder to a module installed from settings, is [documentation/plugins.md](documentation/plugins.md); the contract, the limits and the permissions are in [documentation/architecture/plugins.md](documentation/architecture/plugins.md), and `sdks/harness` tests a plugin through the real host. `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
 
 ## Commands
 
@@ -39,13 +66,26 @@ bun run dev
 | `crates/domain` | Entities and value objects |
 | `crates/application` | State, reducer, use cases and ports |
 | `crates/infrastructure` | Adapter host, plugin host, configuration storage |
-| `crates/protocol` | JSON-RPC message types and JSON Schema |
+| `crates/protocol` | JSON-RPC message types, the plugin contract and their JSON Schema |
 | `crates/bridge` | UniFFI facade and xcframework build |
 | `sdks/adapter` | TypeScript SDK to write adapters |
 | `sdks/plugin` | Rust SDK to write WASM plugins |
-| `adapters/mock` | Adapter that fakes two agents |
+| `sdks/harness` | Rust crate that runs a plugin through the real host in its tests |
+| `adapters/mock` | Adapter that fakes agents, and a fake pipeline |
 | `adapters/claude` | Adapter for Claude Code |
+| `adapters/codex` | Adapter for Codex |
+| `adapters/gemini` | Adapter for Gemini CLI |
+| `adapters/actions` | Adapter for GitHub Actions |
+| `plugins/tally` | Sample plugin: a count |
+| `plugins/status` | Plugin: the status of GitHub, Claude and OpenAI |
+| `plugins/branch` | Plugin: the branch of a repository the user links |
+| `plugins/todos` | Plugin: the todos of a project the user links |
+| `plugins/usage` | Plugin: the tokens Claude Code used on its latest day |
 
 ## Documentation
 
 Everything is in [documentation/](documentation/README.md): vision, architecture, decisions, roadmap and how to contribute.
+
+## Trademarks
+
+Blossom ships the logos of other products to identify their sessions. Each one is a trademark of its owner and implies no endorsement. The notice and the source of every logo are in [documentation/trademarks.md](documentation/trademarks.md).

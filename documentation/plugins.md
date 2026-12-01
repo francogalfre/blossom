@@ -1,0 +1,280 @@
+# Writing a plugin
+
+How to write a Blossom plugin from an empty folder to a module installed from the Plugins pane, in Rust with the SDK. The example all the way through is `plugins/status`, which says whether GitHub, Claude and OpenAI are working. This guide is the order of the steps; the contract itself, every limit and every refusal, is in [architecture/plugins.md](architecture/plugins.md), and each step links to the part it relies on.
+
+## What a plugin is, and is not
+
+A plugin is a WebAssembly module that describes up to three things, and Blossom draws them:
+
+| Contribution | Where it shows |
+|---|---|
+| An indicator | A neutral chip at the foot of peek: a label and a value |
+| Commands | A group of its own in the command bar |
+| A panel | A panel of the notch, built from four kinds of block |
+
+The rules that shape every plugin, from [decisions/contributions.md](decisions/contributions.md):
+
+- **It describes, Blossom draws.** No markup, no image, no color, no font. The panel is rows, chips, a code block and buttons.
+- **Never in the ear.** The ear belongs to agents. A plugin has no way into it.
+- **It never acts by itself.** It has no timer and cannot start a call or wake the host: the host calls it when the user opens peek, picks a command or opens its panel, and only during such a call can it use the network or files. See [decisions/asking.md](decisions/asking.md).
+- **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
+
+Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the four plugins at the end of this guide are the ones to copy from.
+
+## The crate
+
+A plugin is a crate of the workspace under `plugins/`, one word for its folder. `plugins/status/Cargo.toml`:
+
+```toml
+[package]
+name = "blossom-status"
+description = "Blossom plugin: the public status of the services a developer depends on."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+blossom-harness.workspace = true
+```
+
+`cdylib` makes a `.wasm` file. The SDK cannot link a native test binary, so the library has no unit tests: a plugin is tested through the host, below. `serde` and `serde_json` are there only because this plugin reads JSON; a plugin that does not, leaves them out.
+
+Its `package.json` joins it to the build of the repository, so `bun run build`, `bun run lint`, `bun run test` and `bun run format` reach it:
+
+```json
+{
+  "name": "@blossom/status",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-status --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-status --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-status --tests -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-status",
+    "test": "cargo test --package blossom-status"
+  },
+  "dependencies": { "@blossom/plugin": "workspace:*" },
+  "devDependencies": { "@blossom/harness": "workspace:*" }
+}
+```
+
+`rust-toolchain.toml` lists `wasm32-unknown-unknown`, and `bun run bootstrap` installs the pinned toolchain with it, see [contributing.md](contributing.md). Run `bun install` once after adding the folder; the workspaces of Bun and Cargo pick it up through `plugins/*`.
+
+## The plugin
+
+The library compiles only for WebAssembly, so a native build of the workspace still links:
+
+```rust
+#![cfg(target_family = "wasm")]
+#![deny(unused, dead_code)]
+```
+
+A plugin is a type that has a default value and is `Send`, implements `blossom_plugin::Plugin`, and is handed to `blossom_plugin::plugin!`, which exports the four functions the host calls and keeps the value in a static. The value lives as long as the module stays loaded, so a plugin may remember things between calls, and starts from its default whenever the host loads it again: after a grant, after a failure, after it was turned off. Never count on it. See "Writing a plugin" in [architecture/plugins.md](architecture/plugins.md).
+
+```rust
+use blossom_plugin::{
+    Block, Button, CONTRACT_VERSION, Command, Contributions, Indicator, NetworkPermission, Panel,
+    Permissions, Plugin, PluginManifest, Row,
+};
+
+#[derive(Default)]
+struct Status {
+    checked: Option<Vec<Health>>,
+}
+
+impl Plugin for Status {
+    fn describe(&self) -> PluginManifest { … }
+    fn indicator(&mut self) -> Option<Indicator> { … }
+    fn command(&mut self, command_identifier: &str) -> Option<Panel> { … }
+    fn panel(&mut self) -> Option<Panel> { … }
+}
+
+blossom_plugin::plugin!(Status);
+```
+
+Only `describe` is required. The host never asks for what the manifest does not declare.
+
+## The manifest
+
+`describe` returns the manifest; here it is written out, where the source keeps the names in constants. The host calls it right after loading the module, also for a plugin that is off, and refuses it whole if any part breaks the contract, see "The manifest" in [architecture/plugins.md](architecture/plugins.md).
+
+```rust
+fn describe(&self) -> PluginManifest {
+    PluginManifest {
+        contract_version: CONTRACT_VERSION,
+        display_name: "Status".to_owned(),
+        logo: None,
+        contributions: Contributions {
+            has_indicator: true,
+            commands: vec![Command {
+                command_identifier: "refresh".to_owned(),
+                title: "Refresh".to_owned(),
+            }],
+            has_panel: true,
+        },
+        permissions: Permissions {
+            network: Some(NetworkPermission {
+                hosts: vec![
+                    "www.githubstatus.com".to_owned(),
+                    "status.claude.com".to_owned(),
+                    "status.openai.com".to_owned(),
+                ],
+            }),
+            files: None,
+        },
+    }
+}
+```
+
+- `display_name` is what settings, the command bar and the panel call it. The tile is a neutral one with its initials, or its `logo`, whose two forms are described under `initialize` in [architecture/protocol.md](architecture/protocol.md).
+- A `command_identifier` only has to mean something to the plugin; its form is in "The manifest" of the architecture.
+- The manifest carries no identifier: the host names the plugin after its file.
+
+## The contributions
+
+**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). So it is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked. It says how many have an incident:
+
+```rust
+fn indicator(&mut self) -> Option<Indicator> {
+    let healths = self.check();
+    Some(Indicator {
+        label: "Status".to_owned(),
+        value: summary(healths),
+    })
+}
+```
+
+**A command** runs when the user picks it in the command bar or presses a button that names it. It answers with nothing, or with a panel, which opens only as "The panel" of the architecture says. Status reads the pages again and answers with its panel.
+
+**The panel** is a title, an optional second line and blocks:
+
+| Block | In Rust |
+|---|---|
+| Rows, each a title, an optional second line and an optional value | `Block::Rows { rows }` |
+| Neutral chips, each a label | `Block::Chips { chips }` |
+| A code block, the only text that may hold several lines | `Block::Code { text }` |
+| Buttons, each a label and a command of this plugin | `Block::Buttons { buttons }` |
+
+```rust
+Some(Panel {
+    title: "Status".to_owned(),
+    subtitle: Some("From the public status pages".to_owned()),
+    blocks: vec![
+        Block::Rows { rows },
+        Block::Buttons {
+            buttons: vec![Button {
+                label: "Refresh".to_owned(),
+                command_identifier: "refresh".to_owned(),
+            }],
+        },
+    ],
+})
+```
+
+A block of rows, chips or buttons holds one item at least: when there is nothing to list, send a chip that says so, as `plugins/todos` does with "No TODO or FIXME", or leave the block out.
+
+## Text, and what the host refuses
+
+Every text has a length it may not pass and must be plain, one line with something to read in it; the limits and the rule are in "Limits" of [architecture/plugins.md](architecture/plugins.md). The host refuses an answer whole when one text breaks them, and the plugin is unavailable until it answers well. Nothing is cut to fit.
+
+So never send text you read from a file or a server as it is. Either say it in your own words, as status does with the indicator of each page, or pass it through `blossom_plugin::text::line(text, length)`, which keeps printable ASCII, makes everything else a space, joins the spaces and cuts it to the length, as `plugins/todos` does with a file name and a line. Check what is left: a text made only of spaces becomes `None`.
+
+## Permissions
+
+A plugin asks for a capability in its manifest with the scope it needs, and nothing more:
+
+| Capability | The manifest asks with | The SDK calls |
+|---|---|---|
+| Network | `hosts`, the exact names of the hosts | `network::get(url, headers)` |
+| Files | `paths` under the home folder, written `~/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
+
+What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again.
+
+A plugin cannot choose a folder. One that should look at a folder the user picks asks for a fixed path, and the user puts a link there, as `plugins/branch` and `plugins/todos` do with `~/.config/blossom/branch` and `~/.config/blossom/todos`; the host follows the link and keeps the plugin inside where it leads.
+
+A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise.
+
+## Limits
+
+A call has a time, an amount of work and a memory it may not pass, listed in "Loading" of [architecture/plugins.md](architecture/plugins.md); past any of them it is cut off and the plugin is unavailable until its next answer. A request of the network shares the time of its call. Keep each call bounded by what it reads, not by what it finds:
+
+- `plugins/todos` stops at 1 000 folders, 20 000 entries listed, 2 000 files and 8 MiB opened, and 12 levels, and adds `+` to its count when it stopped.
+- `plugins/usage` reads only the logs of one day, back from their end, at most 8 MiB.
+
+Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
+
+## Testing it through the host
+
+A plugin is tested as Blossom runs it: built optimized for WebAssembly, loaded by the real host, asked with a scope the test grants. `blossom-harness` does that. From `plugins/status/tests/status.rs`, with its helper written inline:
+
+```rust
+use std::sync::Arc;
+
+use blossom_harness::{
+    Access, Answer, Indicator, LoadedPlugin, NetworkResponse, Question, Recorded, TemporaryFolder,
+};
+
+#[test]
+fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
+    let home = TemporaryFolder::new("status");
+    let page = NetworkResponse {
+        status: 200,
+        body: include_str!("../fixtures/github.json").to_owned(),
+    };
+    let network = Arc::new(Recorded::new([(
+        "https://www.githubstatus.com/api/v2/status.json".to_owned(),
+        page,
+    )]));
+    let status = LoadedPlugin::start("blossom-status", home.path(), Arc::clone(&network));
+
+    assert_eq!(
+        status.ask(Question::Indicator, &Access::default()),
+        Ok(Answer::Indicator(Some(Indicator {
+            label: "Status".to_owned(),
+            value: "Needs the network".to_owned(),
+        })))
+    );
+    assert!(network.asked().is_empty());
+}
+```
+
+- `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
+- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
+- `Access` is the scope the test grants: `Access::default()` grants nothing.
+
+Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, leaves it answering and inside its scope.
+
+`bun run test` runs the tests of every plugin.
+
+## Writing it down
+
+In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). See "Keeping it true" in [README.md](README.md).
+
+## Installing it
+
+```sh
+cargo build --package blossom-status --target wasm32-unknown-unknown --release
+```
+
+In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `target/wasm32-unknown-unknown/release/blossom_status.wasm`. Blossom checks the module, copies it into its folder of plugins as `blossom-status` and turns it on. Turn on its network next to the hosts it lists. Rest the pointer on the ear to open peek and see its chip, and find "Refresh" and "Open its panel" in the command bar.
+
+A module that cannot be added stays under the list with why, one of the failures of "Loading" in [architecture/plugins.md](architecture/plugins.md); [troubleshooting.md](troubleshooting.md) covers the most common ones.
+
+## The four plugins
+
+| Plugin | Asks for | Shows |
+|---|---|---|
+| [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work |
+| [`plugins/branch`](../plugins/branch/README.md) | Files, one linked repository | Its branch, from `.git/HEAD` |
+| [`plugins/todos`](../plugins/todos/README.md) | Files, one linked folder | Its `TODO` and `FIXME` marks |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of its latest day, by project |

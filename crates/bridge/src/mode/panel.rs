@@ -1,22 +1,39 @@
 use blossom_application::mode;
 
+use super::detail::SessionDetail;
+use super::introduction::Introduction;
+use super::menu::EarMenu;
+use super::peek::Peek;
 use super::request::ShownRequest;
+use crate::plugin::PluginPanel;
 
 #[derive(uniffi::Enum)]
 pub enum Panel {
-    Peek,
+    Peek { peek: Peek },
     Request { request: Box<ShownRequest> },
-    Detail,
+    Detail { detail: Box<SessionDetail> },
+    Menu { menu: EarMenu },
+    Introduction { introduction: Introduction },
+    Plugin { panel: Box<PluginPanel> },
 }
 
 impl From<mode::Panel> for Panel {
     fn from(panel: mode::Panel) -> Self {
         match panel {
-            mode::Panel::Peek => Self::Peek,
+            mode::Panel::Peek(peek) => Self::Peek { peek: peek.into() },
             mode::Panel::Request(request) => Self::Request {
                 request: Box::new((*request).into()),
             },
-            mode::Panel::Detail(_) => Self::Detail,
+            mode::Panel::Menu(menu) => Self::Menu { menu: menu.into() },
+            mode::Panel::Introduction(introduction) => Self::Introduction {
+                introduction: introduction.into(),
+            },
+            mode::Panel::Detail(detail) => Self::Detail {
+                detail: Box::new((*detail).into()),
+            },
+            mode::Panel::Plugin(panel) => Self::Plugin {
+                panel: Box::new((*panel).into()),
+            },
         }
     }
 }
