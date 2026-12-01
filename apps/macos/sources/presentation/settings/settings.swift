@@ -15,20 +15,26 @@ public final class SettingsModel {
   private(set) var isAddingAdapter = false
   var adapterCommandLine = ""
   private(set) var wasShortcutTaken = false
+  private(set) var plugins: [Plugin] = []
+  private(set) var pluginRejection: PluginRejection?
+  private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
   private let revealConfiguration: () -> Void
+  private let pickPlugin: @MainActor (@escaping @MainActor (String) -> Void) -> Void
 
   public init(
     version: String,
     send: @escaping (Intent) -> Void,
     record: @escaping (Bool) -> Void,
-    revealConfiguration: @escaping () -> Void
+    revealConfiguration: @escaping () -> Void,
+    pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void
   ) {
     self.version = version
     self.send = send
     self.record = record
     self.revealConfiguration = revealConfiguration
+    self.pickPlugin = pickPlugin
   }
 
   public func show(_ preferences: Preferences) {
@@ -38,6 +44,22 @@ public final class SettingsModel {
   public func show(_ adapters: [Adapter]) {
     if adapters != self.adapters {
       self.adapters = adapters
+    }
+  }
+
+  public func show(_ plugins: [Plugin], rejection: PluginRejection?) {
+    switchedPermissions = switchedPermissions.filter { key, isOn in
+      plugins.contains { plugin in
+        plugin.permissions.contains { permission in
+          Self.key(of: permission, of: plugin) == key && permission.granted.isEmpty == isOn
+        }
+      }
+    }
+    if plugins != self.plugins {
+      self.plugins = plugins
+    }
+    if rejection != pluginRejection {
+      pluginRejection = rejection
     }
   }
 
@@ -111,5 +133,44 @@ public final class SettingsModel {
 
   func editConfiguration() {
     revealConfiguration()
+  }
+
+  func addPlugin() {
+    pickPlugin { [weak self] path in
+      self?.manage(.install(path: path))
+    }
+  }
+
+  func switchPlugin(_ plugin: Plugin, isOn: Bool) {
+    manage(
+      isOn
+        ? .enable(pluginIdentifier: plugin.identifier)
+        : .disable(pluginIdentifier: plugin.identifier)
+    )
+  }
+
+  func removePlugin(_ plugin: Plugin) {
+    manage(.remove(pluginIdentifier: plugin.identifier))
+  }
+
+  func isGranted(_ permission: PluginPermission, of plugin: Plugin) -> Bool {
+    switchedPermissions[Self.key(of: permission, of: plugin)] ?? !permission.granted.isEmpty
+  }
+
+  func switchPermission(_ permission: PluginPermission, of plugin: Plugin, isOn: Bool) {
+    switchedPermissions[Self.key(of: permission, of: plugin)] = isOn
+    manage(
+      isOn
+        ? .grant(pluginIdentifier: plugin.identifier, capability: permission.capability)
+        : .revoke(pluginIdentifier: plugin.identifier, capability: permission.capability)
+    )
+  }
+
+  private func manage(_ intent: PluginIntent) {
+    send(.managePlugin(intent: intent))
+  }
+
+  private static func key(of permission: PluginPermission, of plugin: Plugin) -> String {
+    "\(plugin.identifier) \(permission.capability)"
   }
 }

@@ -4,33 +4,16 @@ import SwiftUI
 struct TileView: View {
   let tile: Tile
   let size: TileSize
-  @Environment(\.logoCatalog) private var catalog
 
   var body: some View {
-    mark
-      .frame(width: size.side, height: size.side)
-      .background(
-        Color(tile.background),
-        in: RoundedRectangle(cornerRadius: size.radius, style: .continuous)
-      )
-      .accessibilityLabel(Text(verbatim: tile.displayName))
-  }
-
-  @ViewBuilder private var mark: some View {
-    if let outline {
-      LogoShape(outline: outline)
-        .fill(Color(tile.foreground))
-        .frame(width: size.logo, height: size.logo)
-        .clipped()
-    } else {
-      Text(verbatim: tile.initials)
-        .font(size.initials)
-        .foregroundStyle(Color(tile.foreground))
-    }
-  }
-
-  private var outline: LogoOutline? {
-    tile.logo.flatMap(catalog.outline(of:))
+    TileFaceView(
+      displayName: tile.displayName,
+      initials: tile.initials,
+      logo: tile.logo,
+      background: Color(tile.background),
+      foreground: Color(tile.foreground),
+      size: size
+    )
   }
 }
 

@@ -22,6 +22,8 @@ enum ThemeColors {
   static let stageFinished = text
   static let stageWorking = text.opacity(0.5)
   static let stageWaiting = Color.white.opacity(0.16)
+  static let pluginTile = Color(hexadecimal: 0x636366)
+  static let onPluginTile = Color(hexadecimal: 0xF5F5F7)
 }
 
 extension Color {

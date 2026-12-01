@@ -41,14 +41,16 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: application, infrastructure, bridge.
 - A plugin starts in the sandbox that exists today: no network, no files, no clipboard. Each capability is a host function the manifest asks for and the user grants per plugin in settings. A capability that was not granted is not linked into the plugin.
 - Done when: a plugin that asks for the network gets none until the user turns it on, and turning it off takes effect on the next call.
-- Built in the core, for the network and for files: see [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/permissions.md](../decisions/permissions.md). The clipboard is not built. The switches are left, with the Plugins pane.
+- Built in the core, for the network and for files: see [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/permissions.md](../decisions/permissions.md). The clipboard is not built. The switches are in the Plugins pane, one per capability of each plugin, off until the user turns one on.
 
 ### Installing and managing
 
 - Layers: infrastructure, presentation.
 - Plugins live in one folder under Application Support. Settings gains a Plugins pane that follows the Agents pane: a list with the plugin's tile, name and what it asks for, a switch, and a way to add one from a file.
 - Done when: adding, turning off and removing a plugin work without restarting, and a plugin that fails to load says why.
-- The core is built: the folder, the list of plugins with their status in every snapshot, the settings in the configuration file, and the intents that turn a plugin on and off, add one from a file and remove one. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/installation.md](../decisions/installation.md). The Plugins pane is left, with the words for each kind of failure.
+- The core is built: the folder, the list of plugins with their status in every snapshot, the settings in the configuration file, and the intents that turn a plugin on and off, add one from a file and remove one. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/installation.md](../decisions/installation.md).
+- The Plugins pane is built: the tile, the name and what each plugin asks for, a switch, "Remove", "Add plugin" with the file panel of the system, one switch per capability with its hosts or its paths in sight, and a sentence for each kind of failure with its detail. What the design does not give is in "Built choices" of [../design/tokens.md](../design/tokens.md), and what was decided for the owner in [README.md](README.md).
+- The pane was rendered off screen in both themes and compared with the design of the Agents pane, its model has tests, and a test drives the real core through the bridge: add the sample from a file in a temporary folder, turn it off, add the probe, grant and revoke its network, remove the sample. Nobody has used it with a pointer or a keyboard. Left to try by hand, with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own: "Add plugin" opens the panel of the system over the window and adds the file picked, a sample built with the command of Writing a plugin, without a restart; the switch turns it off and on; "Remove" takes it away and deletes it from the `plugins` folder beside that file; a plugin that asks for the network shows its hosts with the switch off, and its `fetch` is refused until the switch is on; a file that is not a module is refused under the list with why; every switch and button is reached with `Tab` and read by VoiceOver with its plugin, its capability and its hosts or paths.
 
 ### Drawing the contributions
 

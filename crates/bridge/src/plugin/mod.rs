@@ -9,6 +9,7 @@ mod panel;
 mod permission;
 mod rejection;
 mod status;
+mod tile;
 
 #[cfg(test)]
 mod tests;

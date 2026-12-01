@@ -104,6 +104,15 @@ final class Composition {
       },
       revealConfiguration: {
         FileViewer.reveal(URL(fileURLWithPath: Self.configurationPath))
+      },
+      pickPlugin: { [weak settingsWindow] picked in
+        guard let settingsWindow else { return }
+        FilePicker.pick(
+          fileWithExtension: "wasm",
+          prompt: String(localized: "Add"),
+          in: settingsWindow,
+          picked: picked
+        )
       }
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
@@ -137,6 +146,7 @@ final class Composition {
       for await snapshot in core.snapshots() {
         model.show(snapshot)
         settings.show(snapshot.adapters)
+        settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }

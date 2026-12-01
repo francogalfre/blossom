@@ -10,6 +10,8 @@ public enum ThemeSizes {
   static let sidebarIcon: CGFloat = 14
   static let settingsRow: CGFloat = 38
   static let adapterRow: CGFloat = 50
+  static let pluginRow: CGFloat = 50
+  static let pluginDetailLineLimit = 3
   static let control: CGFloat = 28
   static let switchTrack = CGSize(width: 30, height: 18)
   static let switchKnob: CGFloat = 14

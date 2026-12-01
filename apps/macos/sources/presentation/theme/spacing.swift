@@ -52,6 +52,7 @@ enum ThemeSpacing {
   static let adapterRowItem: CGFloat = 12
   static let adapterLine: CGFloat = 2
   static let stoppedVertical: CGFloat = 8
+  static let pluginPermission: CGFloat = 8
   static let segmentedTrack: CGFloat = 2
   static let segmentedItemEdge: CGFloat = 10
   static let swatchItem: CGFloat = 8

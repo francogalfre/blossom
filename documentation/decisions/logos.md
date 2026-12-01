@@ -8,7 +8,7 @@ Users recognize an agent by its logo. Blossom draws things that external program
 
 ## Decision
 
-A logo is path data for a 24 by 24 box, drawn in one color inside the agent's tile. A manifest either carries the path or names a logo from the catalog Blossom ships. Without either, the tile shows initials. Adapters and plugins use the same field. The catalog holds shapes only; colors always come from the manifest.
+A logo is path data for a 24 by 24 box, drawn in one color inside the agent's tile. A manifest either carries the path or names a logo from the catalog Blossom ships. Without either, the tile shows initials. Adapters and plugins use the same field. The catalog holds shapes only; the colors of an agent always come from its manifest. A plugin manifest has no colors, so every plugin tile takes one neutral pair of the theme for now; that choice is listed for the owner in [../roadmap/README.md](../roadmap/README.md).
 
 ## Consequences
 

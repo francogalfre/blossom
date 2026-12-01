@@ -15,6 +15,7 @@ public struct SettingsView: View {
           switch model.section {
           case .general: GeneralPaneView(model: model, preferences: preferences)
           case .agents: AgentsPaneView(model: model)
+          case .plugins: PluginsPaneView(model: model)
           case .shortcuts: ShortcutsPaneView(model: model, preferences: preferences)
           case .about: AboutPaneView(model: model, preferences: preferences)
           }

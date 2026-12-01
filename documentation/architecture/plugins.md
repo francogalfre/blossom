@@ -2,7 +2,7 @@
 
 A plugin is a WASM module that runs inside Blossom. Plugins are meant for small additions: an indicator, a command, a panel. Anything that drives an agent is an adapter, not a plugin; see [protocol.md](protocol.md).
 
-The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. Nothing draws a contribution yet.
+The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. The Plugins pane of settings lists them and turns them and their permissions on and off; nothing in the notch draws a contribution yet.
 
 ## What exists
 
@@ -17,6 +17,7 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | Port | `PluginHost` in `crates/application/src/ports` | start, and perform a task |
 | Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes, and asks a plugin on a thread of its own |
 | Bridge | `crates/bridge/src/plugin` | the plugins, their indicators and the open plugin panel in every snapshot, the intents that manage and ask them, and the signal that ages the indicators |
+| Settings | `apps/macos/sources/presentation/settings/plugins` | the Plugins pane, see below |
 
 The composition root gives the host its folder.
 
@@ -213,7 +214,7 @@ Every snapshot carries `plugins`, in the order of their identifiers, `pluginReje
 |---|---|
 | `identifier` | The name of its file. |
 | `isEnabled` | Whether the user turned it on. |
-| `status` | `loading`; `loaded` with the description: `displayName`, `logo`, and `contributions` with `hasIndicator`, `commands` (each an `identifier` and a `title`) and `hasPanel`; or `failed` with the failure. |
+| `status` | `loading`; `loaded` with the description: its `tile`, which is the `displayName`, the `initials` the core makes from it and the `logo`, and `contributions` with `hasIndicator`, `commands` (each an `identifier` and a `title`) and `hasPanel`; or `failed` with the failure. |
 | `indicator` | The label and the value it answered last, or nothing: it has nothing to say, was not asked, or is unavailable. |
 | `unavailability` | The failure of its last call, until it answers again. |
 | `permissions` | One entry per capability the manifest asks for: the `capability`, `network` or `files`, what it `asked` for and what of that is `granted`. It is fully granted when both lists are equal. |
@@ -320,13 +321,16 @@ The host creates each plugin without WASI. A plugin can compute; it cannot start
 
 Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
+## The Plugins pane
+
+Settings lists every plugin of the folder, in the order of `plugins`, as the Agents pane lists adapters: the tile, the name and what the plugin asks for, a switch, and "Remove" while it is off or failed to load. Under a plugin that asks for a capability, each capability is a switch of its own, with every host or path it asks for written next to it, and a plugin that asks for both says that it could send what it reads to those hosts. A switch is on while the plugin has any of that scope; a host or a path it asks for and was not granted, after its module came to ask for more, is marked as not granted yet, and turning the switch off and on grants what it asks now. A plugin that failed to load, or that failed its last call while it is on, says why in one sentence for each kind of failure, with the detail under it as the plugin or the file said it. "Add plugin" opens the panel of the system to pick a `.wasm` file, and a file that could not be added stays under the list with why, until the next one. Every control sends `managePlugin`; the app decides nothing. The words and the measures are in "Built choices" of [../design/tokens.md](../design/tokens.md).
+
 ## What is missing
 
-The interface, a later task of [../roadmap/plugins.md](../roadmap/plugins.md). It starts from what the bridge delivers, above, and adds no rule: which plugin is asked, when, and with what it may reach is decided in the core.
+The rest of the interface, later tasks of [../roadmap/plugins.md](../roadmap/plugins.md). It starts from what the bridge delivers, above, and adds no rule: which plugin is asked, when, and with what it may reach is decided in the core.
 
 | Surface | Reads | Sends | Left to the interface |
 |---|---|---|---|
-| The Plugins pane of settings | `plugins`: each with its `identifier`, `isEnabled`, `status` (loading, loaded with its name, logo and contributions, or failed with its failure), `unavailability` and `permissions`, what each capability asked for and what was granted; `pluginRejection` | `enable`, `disable`, `install` with the path of the file the user picked, `remove`, `grant` and `revoke` with a capability | The words for each kind of failure, with its detail shown as what the plugin or the file said. The hosts and the paths next to each switch, and that a plugin granted both can send what it reads to its hosts. The two colors of the tile of a plugin, which its manifest does not carry. |
 | The strip of indicators in peek | `indicator` of each plugin, `unavailability`, `pluginIndicatorRound` | the signal `pluginIndicatorsAged` with the round, once the interval of its theme passed | The token of that interval in the theme of timings. How an unavailable plugin looks. |
 | The group of a plugin in the command bar | the `commands` of each plugin that is loaded and on | `runCommand` | An entry that opens the panel of a plugin that has one, since a plugin without an indicator has no other way to open it. |
 | The plugin panel | `pluginPanel`: loading, unavailable, or shown with its blocks | `openPanel`, `closePanel`, and `runCommand` for a button | Making it a form of the panel of the notch, and what closes it. |

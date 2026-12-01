@@ -8,4 +8,7 @@ enum SettingsLinks {
   static let adapterProtocol = URL(
     string: "https://github.com/galfrevn/blossom/blob/main/documentation/architecture/protocol.md"
   )!
+  static let plugins = URL(
+    string: "https://github.com/galfrevn/blossom/blob/main/documentation/architecture/plugins.md"
+  )!
 }
