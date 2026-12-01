@@ -320,6 +320,8 @@ blossom_plugin::plugin!(Tally);
 
 A plugin in another language exports the same four functions through the Extism kit of that language and follows the JSON Schema.
 
+Every answer of a host function lands in the memory of the call, which has its limit. The SDK frees each answer as soon as it has read it, so a plugin can read many files in one call; the `host_fn` macro of the Rust kit of Extism does not, and a plugin that uses it runs out of memory after a few large reads. The functions that call the host, `files` and `network`, only exist when the SDK is built for WebAssembly.
+
 ## Sandbox
 
 The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the three functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.

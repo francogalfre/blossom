@@ -2,11 +2,14 @@
 
 #[doc(hidden)]
 pub mod export;
+#[cfg(target_family = "wasm")]
 pub mod files;
+#[cfg(target_family = "wasm")]
 pub mod network;
 pub mod text;
 
 mod plugin;
+#[cfg(target_family = "wasm")]
 mod reply;
 
 pub use blossom_protocol::logo::Logo;

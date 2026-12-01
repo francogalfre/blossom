@@ -113,6 +113,25 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
 }
 
 #[test]
+fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_memory() {
+    let server = Server::start();
+    let probing = Probing::start("reread", &server);
+    fs::write(
+        probing.folder.path().join("home/granted/bulky.txt"),
+        "x".repeat(900 * 1024),
+    )
+    .unwrap();
+    let access = Access {
+        hosts: BTreeSet::new(),
+        paths: scope(["~/granted"]),
+    };
+
+    let reread = probing.run("reread", &access);
+
+    assert_eq!(reread["~/granted/bulky.txt"], "ok: read 40 times");
+}
+
+#[test]
 fn a_revoked_grant_is_gone_on_the_next_call() {
     let server = Server::start();
     let probing = Probing::start("revoked", &server);
