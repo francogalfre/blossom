@@ -19,7 +19,7 @@ The rules that shape every plugin, from [decisions/contributions.md](decisions/c
 - **It never acts by itself.** It has no timer and cannot start a call or wake the host: the host calls it when the user opens peek, picks a command or opens its panel, and only during such a call can it use the network or files. See [decisions/asking.md](decisions/asking.md).
 - **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
 
-Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the plugins at the end of this guide are the ones to copy from.
+Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the plugins at the end of this guide are the ones to copy from, `plugins/status` for the network and `plugins/manifest`, whose grant is the narrowest, for files.
 
 ## The crate
 
@@ -142,7 +142,7 @@ fn describe(&self) -> PluginManifest {
 
 ## The contributions
 
-**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). So it is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked. It says how many have an incident:
+**The indicator** is a label and a value, or `None` to show no chip. The host asks for it when the user opens peek and the indicator is stale: once the interval of the theme passed, after one of its commands ran, or after it failed; see "Fresh and stale" in [architecture/plugins.md](architecture/plugins.md). Not after a grant: a chip that said "Needs the network" keeps saying it until it ages. So the interval is not a rate limit: status, whose own Refresh makes it stale, reads the three pages each time it is asked; a plugin whose service limits it keeps its own budget, see Limits. It says how many have an incident:
 
 ```rust
 fn indicator(&mut self) -> Option<Indicator> {
@@ -189,6 +189,8 @@ Every text has a length it may not pass and must be plain, one line with somethi
 
 So never send text you read from a file or a server as it is. Either say it in your own words, as status does with the indicator of each page, or pass it through `blossom_plugin::text::line(text, length)`, which keeps printable ASCII, makes everything else a space, joins the spaces and cuts it to the length, as `plugins/todos` does with a file name and a line. Check what is left: a text made only of spaces becomes `None`.
 
+Cut text you checked yourself too: a name that passes the rules of npm may be 214 characters, past the 128 of a title. Never cut a value that means something, such as a version or a date, into another that reads as true: leave it out instead. `plugins/releases` refuses a version past 32 characters, and when the name, the version and the date do not fit in the 32 of an indicator it leaves out the date, then the name.
+
 ## Permissions
 
 A plugin asks for a capability in its manifest with the scope it needs, and nothing more:
@@ -198,11 +200,36 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 | Network | `hosts`, the exact names of the hosts | `network::get(url, headers)` |
 | Files | `paths` under the home folder, written `~/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
 
-What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again.
+What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body, nothing more: a plugin does not see the headers, so it cannot read how many requests a service has left, and a redirect is a status of its own, never followed.
 
 A plugin cannot choose a folder. One that should look at a folder the user picks asks for a fixed path, and the user puts a link there, as `plugins/branch` and `plugins/todos` do with `~/.config/blossom/branch` and `~/.config/blossom/todos`; the host follows the link and keeps the plugin inside where it leads.
 
-A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise.
+When the plugin knows which files of that folder it reads, ask for those files and not for the folder: the grant then shows exactly what it may read, and nothing else of the folder, a `.env` neither, is within it. `plugins/manifest`, the second example of this guide, asks for three files under the link:
+
+```rust
+const KINDS: [Kind; 3] = [
+    Kind { path: "~/.config/blossom/manifest/package.json", read: node },
+    Kind { path: "~/.config/blossom/manifest/Cargo.toml", read: rust },
+    Kind { path: "~/.config/blossom/manifest/pyproject.toml", read: python },
+];
+
+fn found() -> Result<Project, &'static str> {
+    for kind in &KINDS {
+        match files::read_text(kind.path) {
+            Ok(text) => return (kind.read)(&text).ok_or("Unreadable"),
+            Err(Refusal::NotAllowed) => continue,
+            Err(Refusal::NotGranted) => return Err("Not granted"),
+            Err(Refusal::TooLarge) => return Err("Too large"),
+            Err(Refusal::Failed) => return Err("Unreadable"),
+        }
+    }
+    Err("No manifest")
+}
+```
+
+`NotAllowed` is how the host answers a file that does not exist, so it means "try the next one". A link at a granted path or above it is followed wherever it leads, so a granted file that is itself a link is read where it leads: the grant is what the path leads to. A granted folder is stricter there, since a link inside it that leads out is refused, but it grants every file in it.
+
+A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise, and then for the least of each: `plugins/outdated` asks for one `package.json` and one host, and sends only plain names with no scope, never the file; an unscoped name may still be private, and its README says so.
 
 ## Limits
 
@@ -210,6 +237,11 @@ A call has a time, an amount of work and a memory it may not pass, listed in "Lo
 
 - `plugins/todos` stops at 1 000 folders, 20 000 entries listed, 2 000 files and 8 MiB opened, and 12 levels, and adds `+` to its count when it stopped.
 - `plugins/usage` reads only the logs of one day, back from their end, at most 8 MiB.
+- `plugins/outdated` asks npm three names at most in one call and remembers the answers, so a project of many dependencies is compared over several looks.
+
+Requests run one after another and share the two seconds of their call, each with the time left less a quarter of a second. Each opens its own connection, about half a second on a usual network, so three fit in a call and six do not: `plugins/news` and `plugins/outdated` send three at most. A server that hangs costs the call its time and every request after it fails at once. Bound how many requests a call sends, and say what was left unread instead of failing.
+
+A plugin has no clock. When a service limits how often it may be asked, count the looks instead: peek asks an indicator about once a minute, sooner only after a command or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
 
 Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
 
@@ -251,14 +283,18 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
 - `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
 - `Access` is the scope the test grants: `Access::default()` grants nothing.
+- `ask` answers with the types the core reads, not those of the SDK: a block is `Block::Rows(rows)`, `Block::Chips(labels)`, `Block::Code(text)` or `Block::Buttons(buttons)`, and a command is `Question::Command(CommandIdentifier(…))`.
+- `network.asked()` lists, in order, every address the plugin asked for that passed the checks of the host: assert on it to show what a plugin sends, and that it sends nothing without its grant.
+- Each `LoadedPlugin::start` compiles the module in a test build of the host, a few seconds each, and starts run one at a time; a test that loads ten homes takes a minute.
+- Write a hostile character as an escape, `"\u{202e}"` in Rust or `\u202e` inside JSON: the compiler refuses a literal that holds a character that reorders text as it is, and an escape reads better for the rest.
 
-Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, leaves it answering and inside its scope.
+Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, a server that hangs, text that reorders or hides itself, leaves it answering and inside its scope.
 
 `bun run test` runs the tests of every plugin.
 
 ## Writing it down
 
-In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). See "Keeping it true" in [README.md](README.md).
+In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
 
 ## Installing it
 
@@ -266,7 +302,7 @@ In the same change: a short `README.md` in the folder of the plugin that says wh
 cargo build --package blossom-status --target wasm32-unknown-unknown --release
 ```
 
-In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `target/wasm32-unknown-unknown/release/blossom_status.wasm`. Blossom checks the module, copies it into its folder of plugins as `blossom-status` and turns it on. Turn on its network next to the hosts it lists. Rest the pointer on the ear to open peek and see its chip, and find "Refresh" and "Open its panel" in the command bar.
+In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `target/wasm32-unknown-unknown/release/blossom_status.wasm`. Blossom checks the module, copies it into its folder of plugins as `blossom-status` and turns it on. Turn on its network next to the hosts it lists. Rest the pointer on the ear to open peek and see its chip, and find "Refresh" and "Open its panel" in the command bar. A grant takes effect on the next call, but a chip peek already showed keeps its answer until it ages, a minute later, or until one of the commands of the plugin runs: pick "Refresh" to see the network at work at once.
 
 A module that cannot be added stays under the list with why, one of the failures of "Loading" in [architecture/plugins.md](architecture/plugins.md); [troubleshooting.md](troubleshooting.md) covers the most common ones.
 
