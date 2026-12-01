@@ -1,0 +1,7 @@
+{
+  "name": "notes",
+  "version": "2.4.1",
+  "private": true,
+  "scripts": { "build": "tsc" },
+  "dependencies": { "zod": "^3.23.0" }
+}
