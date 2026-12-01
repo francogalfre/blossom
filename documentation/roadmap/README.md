@@ -39,6 +39,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
 | 12. Logos | Agents and plugins show their own logo | built; what was decided while the owner was away is listed below for him to confirm, and the checks left to him close the file of the phase | [logos.md](logos.md) |
 | 13. Second real adapter | Connect Codex | built from its source and documentation; Codex could not be run here, so every check against a real Codex is left to the owner | [codex.md](codex.md) |
+| 14. Gemini CLI | Connect Gemini CLI | researched from its source and documentation; Gemini CLI could not be run here | [gemini.md](gemini.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -202,6 +203,11 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | An interrupted turn of Codex is done: it is the user's turn. | Leaving it working until the next prompt, as Claude Code's is today. | The `Interrupt` arm of `statusAfter` in `adapters/codex/source/session/tracker.ts`. |
 | A Codex session fails when a model request of the session itself fails and no other event of the session arrives within sixty-five seconds. Codex runs no hook when a turn ends on an error, and retries a failed request after waiting up to sixty seconds. | Failing at once, which would flash a failure on every retry, and never failing, which leaves a dead turn working until the next prompt. | The wait in `adapters/codex/source/main.ts`, or the `PostModelRequest` arm of the tracker. |
 | The Codex tile takes the logo `codex` of the catalog, the light neutral `#f2f2f0` and a black mark, as the catalog suggests. | Codex's own colors, which the catalog does not give. | The manifest in `adapters/codex/source/main.ts`. |
+| Gemini CLI reaches the adapter through its hooks, posted to a socket in the user's folder like Claude Code's. | Its Agent Client Protocol mode, `gemini --acp`, which is real and lets the client answer confirmations, but sees only the sessions the client starts and prompts itself, never one typed in a terminal. | Build a proxy that an ACP editor launches in place of `gemini --acp`; see [gemini.md](gemini.md). |
+| A confirmation of Gemini CLI shows as a session that waits for the user, with no request panel: you answer it in Gemini CLI. No hook can approve a tool call: `BeforeTool` runs before the policy and can only refuse, and the `Notification` hook that comes with the dialog decides nothing. | Holding `BeforeTool` for every call to ask Blossom, which would ask for every read and still leave the dialog of the terminal after an allow. | Nothing to revert; answering needs the ACP proxy or a change in Gemini CLI. |
+| A headless run of Gemini CLI, `gemini -p`, shows in the notch while it runs. Its hooks carry nothing that tells it from a session in the terminal, so the rule the owner set for `claude -p` cannot be applied. | Guessing from how long a session lives. | Nothing to revert; a test in the hook commands would need a signal Gemini CLI does not give. |
+| A turn of Gemini CLI that fails on a model error shows as done. `AfterAgent` fires after a failed request as after one that worked, and only `AfterModel`, a hook on every streamed chunk, could tell them apart. | Reporting a failure when the response is `[no response text]`, which a turn that only called tools can also give, and a hook per chunk. | The `AfterAgent` arm of `statusAfter` in `adapters/gemini/source/session/tracker.ts`. |
+| The Gemini CLI tile takes the logo `gemini` of the catalog on `#8e75b2`, the background the catalog suggests, with a black mark, which contrasts more with it than white. | White, which reads less on that purple. | The manifest in `adapters/gemini/source/main.ts`. |
 
 ## Known gaps
 
