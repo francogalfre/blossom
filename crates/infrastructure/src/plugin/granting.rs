@@ -298,6 +298,7 @@ fn a_file_is_read_only_inside_what_was_granted() {
     let read = |path: &str| {
         let request = FileRequest {
             path: path.to_owned(),
+            from: None,
         };
         files::read(&request, &granted, Some(&home)).map(|content| content.text)
     };
@@ -335,11 +336,49 @@ fn a_file_is_read_only_inside_what_was_granted() {
 }
 
 #[test]
+fn a_window_of_a_file_of_any_size_is_read_in_whole_characters() {
+    let temporary = TemporaryFolder::new("grant-window");
+    let home = furnished(temporary.path(), "http://127.0.0.1:9/");
+    let accented = "aé".repeat(400_000);
+    fs::write(home.join("granted/accented.txt"), &accented).unwrap();
+    let granted = scope(["~/granted"]);
+    let window = |path: &str, from: u64| {
+        let request = FileRequest {
+            path: path.to_owned(),
+            from: Some(from),
+        };
+        files::read(&request, &granted, Some(&home)).map(|content| content.text)
+    };
+
+    let first = window("~/granted/accented.txt", 0).unwrap();
+    assert_eq!(first.len(), 1024 * 1024);
+    assert!(accented.starts_with(&first));
+    let cut = window("~/granted/accented.txt", 1).unwrap();
+    assert_eq!(cut.len(), 1024 * 1024 - 1);
+    assert!(cut.starts_with("éa") && cut.ends_with('a'));
+    let inside = window("~/granted/accented.txt", 2).unwrap();
+    assert!(inside.starts_with("aéa"));
+    assert_eq!(
+        window("~/granted/accented.txt", 1024 * 1024).unwrap(),
+        accented[1024 * 1024..]
+    );
+    assert_eq!(
+        window("~/granted/accented.txt", 10_000_000).as_deref(),
+        Ok("")
+    );
+    assert_eq!(window("~/granted/large.txt", 1).unwrap().len(), 1024 * 1024);
+    assert_eq!(window("~/granted/binary", 0), Err(Refusal::Failed));
+    assert_eq!(window("~/secret.txt", 0), Err(Refusal::NotAllowed));
+    assert_eq!(window("~/granted", 0), Err(Refusal::Failed));
+}
+
+#[test]
 fn nothing_is_read_without_a_home_or_a_grant() {
     let temporary = TemporaryFolder::new("grant-homeless");
     let home = furnished(temporary.path(), "http://127.0.0.1:9/");
     let request = FileRequest {
         path: "~/granted/endpoint.txt".to_owned(),
+        from: None,
     };
 
     assert_eq!(
@@ -370,6 +409,7 @@ fn a_folder_is_listed_only_inside_what_was_granted_and_within_its_count() {
     let list = |path: &str| {
         let request = FileRequest {
             path: path.to_owned(),
+            from: None,
         };
         files::list(&request, &granted, Some(&home)).map(|content| content.entries)
     };
