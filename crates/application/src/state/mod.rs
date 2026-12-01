@@ -4,7 +4,7 @@ mod panel;
 mod pending;
 mod toast;
 
-pub use cue::Cue;
+pub use cue::{Cue, CueKind};
 pub use ear::Ear;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;

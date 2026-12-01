@@ -26,4 +26,11 @@ impl Request {
             RequestKind::Question(_) => false,
         }
     }
+
+    pub fn approves_with(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
+        match &self.kind {
+            RequestKind::Permission(permission) => permission.approves_with(option_identifier),
+            RequestKind::Question(_) => false,
+        }
+    }
 }

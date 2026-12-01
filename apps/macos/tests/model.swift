@@ -296,8 +296,8 @@ struct NotchModelTests {
   @Test func aCueIsPlayedOnceHoweverManySnapshotsCarryIt() {
     var played: [Cue] = []
     let model = model(play: { played.append($0) })
-    let first = Cue(number: 1, badge: .done, playsSound: false, playsHaptic: true)
-    let second = Cue(number: 2, badge: .needsYou, playsSound: true, playsHaptic: true)
+    let first = Cue(number: 1, sound: nil, playsHaptic: true)
+    let second = Cue(number: 2, sound: .needsYou, playsHaptic: true)
 
     model.show(snapshot(in: .idle))
 

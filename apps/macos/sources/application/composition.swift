@@ -29,8 +29,8 @@ final class Composition {
         core.report(signal: signal)
       },
       play: { cue in
-        if cue.playsSound {
-          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: cue.badge))
+        if let sound = cue.sound {
+          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: sound))
         }
         if cue.playsHaptic {
           feedbackPlayer.tap()

@@ -6,7 +6,7 @@ use crate::intent::Intent;
 use crate::mode::{Mode, Panel, SessionDetail};
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
+    Cue, CueKind, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
 };
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
@@ -21,6 +21,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         _ => None,
     }
     .filter(|_| !was_saying_it_needs_you);
+    let approval = approves(&state, &event).then_some(CueKind::Approval);
 
     let mut state = settle(advance(state, event));
 
@@ -38,11 +39,24 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let new_request = raised_request
         .filter(|request| is_news(&state, request))
         .map(|_| ToastKind::NeedsYou);
-    if let Some(kind) = new_toast.or(new_request) {
+    if let Some(kind) = new_toast.or(new_request).map(CueKind::Said).or(approval) {
         let number = state.cue.map_or(0, |cue| cue.number) + 1;
         state.cue = Some(Cue { number, kind });
     }
     state
+}
+
+fn approves(state: &NotchState, event: &Event) -> bool {
+    let Event::IntentReceived(Intent::ResolveRequest {
+        request_identifier,
+        option_identifier,
+    }) = event
+    else {
+        return false;
+    };
+    state.requests.iter().any(|request| {
+        &request.identifier == request_identifier && request.approves_with(option_identifier)
+    })
 }
 
 fn most_urgent_said(state: &NotchState, besides: Option<&Toast>) -> Option<ToastKind> {
@@ -409,7 +423,7 @@ mod tests {
     use super::*;
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen, Shortcut};
-    use crate::state::{Cue, Ear, PendingRequest, ToastKind};
+    use crate::state::{Cue, CueKind, Ear, PendingRequest, ToastKind};
 
     #[test]
     fn a_started_session_puts_its_agent_in_the_ear() {
@@ -767,7 +781,7 @@ mod tests {
         );
         let done = Cue {
             number: 1,
-            kind: ToastKind::Done,
+            kind: CueKind::Said(ToastKind::Done),
         };
         assert_eq!(completed.cue, Some(done));
 
@@ -788,12 +802,44 @@ mod tests {
         );
         let needs_you = Cue {
             number: 2,
-            kind: ToastKind::NeedsYou,
+            kind: CueKind::Said(ToastKind::NeedsYou),
         };
         assert_eq!(asked.cue, Some(needs_you));
 
-        let answered = reduce(asked, Event::IntentReceived(resolve("tests", "allow")));
+        let answered = reduce(asked, Event::IntentReceived(resolve("tests", "postpone")));
         assert_eq!(answered.cue, Some(needs_you));
+    }
+
+    #[test]
+    fn approving_a_request_raises_a_cue_and_rejecting_it_does_not() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request_with_two_options("tests", "first")),
+            Event::RequestRaised(request_with_two_options("deploy", "first")),
+        ]);
+        let needs_you = Cue {
+            number: 1,
+            kind: CueKind::Said(ToastKind::NeedsYou),
+        };
+        assert_eq!(asked.cue, Some(needs_you));
+
+        let rejected = reduce(asked, Event::IntentReceived(resolve("tests", "reject")));
+        assert_eq!(rejected.requests.len(), 1);
+        assert_eq!(rejected.cue, Some(needs_you));
+
+        let unknown = reduce(rejected, Event::IntentReceived(resolve("tests", "allow")));
+        assert_eq!(unknown.cue, Some(needs_you));
+
+        let approved = reduce(unknown, Event::IntentReceived(resolve("deploy", "allow")));
+        assert!(approved.requests.is_empty());
+        assert_eq!(
+            approved.cue,
+            Some(Cue {
+                number: 2,
+                kind: CueKind::Approval,
+            })
+        );
     }
 
     #[test]
@@ -951,7 +997,28 @@ mod tests {
     }
 
     fn cue_of(state: &NotchState) -> Option<(u64, ToastKind)> {
-        state.cue.map(|cue| (cue.number, cue.kind))
+        state.cue.and_then(|cue| match cue.kind {
+            CueKind::Said(kind) => Some((cue.number, kind)),
+            CueKind::Approval => None,
+        })
+    }
+
+    fn request_with_two_options(identifier: &str, session_identifier: &str) -> Request {
+        Request {
+            identifier: RequestIdentifier(identifier.to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            kind: RequestKind::Permission(PermissionRequest {
+                description: "run the tests".to_owned(),
+                options: vec![
+                    allow_option(),
+                    PermissionOption {
+                        identifier: PermissionOptionIdentifier("reject".to_owned()),
+                        name: "Reject".to_owned(),
+                        kind: PermissionOptionKind::RejectOnce,
+                    },
+                ],
+            }),
+        }
     }
 
     fn updated(session_identifier: &str, status: SessionStatus) -> Event {

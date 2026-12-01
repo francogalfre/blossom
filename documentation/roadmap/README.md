@@ -88,6 +88,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | A toast that says done is not shown again once a panel interrupts it. One for a failure or a session that waits is held again when the panel closes. | Holding every interrupted toast again, or none. | The start of `reduce` in `crates/application/src/reducer.rs`. |
 | A toast takes neither the mouse nor the keys: the window has no interactive region while one is shown. | A toast that the pointer can enter, which would swallow clicks meant for the app below. | `interactiveRegion` in `ShellView`. |
 | A cue plays when it is raised, also for a toast that waits behind a panel, with one tap for every kind. | Playing it when the toast is shown; a tap per kind. | The end of `reduce`; `FeedbackPlayer`. |
+| Approving a request taps for an option that allows, once or always, whether a key or a click chose it; rejecting does not tap. The core raises it as a cue with no sound. | A tap for every answer; a tap decided in the app when the button is pressed. | `approves` and the end of `reduce`; `Cue::latest` in the bridge. |
 | Several things in a row play once: a cue is raised only when it is more urgent than what the notch already says, the toasts that show or wait and an open request panel. | A cue for every toast and every request, which played three sounds for three sessions that complete together, and lost the sound of a failure when a completion followed before the app read it. | `most_urgent_said` and the end of `reduce`. |
 | A toast waits while a panel is open and is shown when it closes. | A toast that takes the place of an open panel. | The order in `Mode::from` in `crates/application/src/mode/mod.rs`. |
 | A toast that stopped being true before its turn is dropped, and so is one that waited when the notch became concealed. | Showing it late, or once the notch is back. | `settle` and `is_still_true` in `crates/application/src/reducer.rs`. |
@@ -138,7 +139,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 
 - GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
 - A session does not say how many subagents it runs, so peek does not show it. The Claude Code adapter reports no activity and no progress. It does not say its folder, its branch, its steps or its output either, so detail shows its header only.
-- The row in settings says "Trackpad tap when a panel opens or you approve". The tap goes with a request that arrives and also with a toast, and the tap on approving a request is not built.
+- The row in settings says "Trackpad tap when a panel opens or you approve". The tap goes with a request that arrives and with approving one, and also with a toast.
 
 - An adapter that fails to start aborts the launch of the whole core, and the app shows an error and quits.
 - An adapter that speaks another protocol version or sends an invalid manifest is dropped silently. The user is never told.

@@ -14,4 +14,10 @@ impl PermissionRequest {
             .iter()
             .any(|option| &option.identifier == option_identifier)
     }
+
+    pub fn approves_with(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
+        self.options
+            .iter()
+            .any(|option| &option.identifier == option_identifier && option.kind.is_approval())
+    }
 }
