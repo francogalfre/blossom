@@ -8,16 +8,16 @@ use blossom_protocol::plugin::{
 };
 use serde::de::DeserializeOwned;
 
-use super::text::{flattened, is_command_identifier, is_plain_line, is_plain_text};
+use super::text::{
+    MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_plain_line, is_plain_text,
+};
 use crate::logo::drawable;
-
-const MAXIMUM_REASON_LENGTH: usize = 256;
 
 pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> {
     let unreadable = |error: serde_json::Error| {
         PluginFailure::Invalid(flattened(
             &format!("its manifest cannot be read: {error}"),
-            MAXIMUM_REASON_LENGTH,
+            MAXIMUM_DETAIL_LENGTH,
         ))
     };
 
@@ -63,7 +63,7 @@ fn parsed<Shape: DeserializeOwned>(answer: &[u8]) -> Result<Shape, PluginFailure
     serde_json::from_slice(answer).map_err(|error| {
         PluginFailure::Invalid(flattened(
             &format!("its answer cannot be read: {error}"),
-            MAXIMUM_REASON_LENGTH,
+            MAXIMUM_DETAIL_LENGTH,
         ))
     })
 }
@@ -283,7 +283,7 @@ mod tests {
                 "{refusal}"
             );
             assert!(
-                is_plain_line(&refusal, MAXIMUM_REASON_LENGTH),
+                is_plain_line(&refusal, MAXIMUM_DETAIL_LENGTH),
                 "{refusal:?}"
             );
         }

@@ -4,10 +4,9 @@ use std::path::Path;
 
 use blossom_application::plugin::PluginFailure;
 
-use super::text::flattened;
+use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 
 const MAXIMUM_MODULE_SIZE: u64 = 32 * 1024 * 1024;
-const MAXIMUM_DETAIL_LENGTH: usize = 256;
 
 pub(super) fn read(module: &Path) -> Result<Vec<u8>, PluginFailure> {
     let unreadable = |error: std::io::Error| {

@@ -3,7 +3,7 @@ use blossom_protocol::plugin::CommandInvocation;
 use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
 
 use super::inspection;
-use super::text::flattened;
+use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::translation;
 
 const DESCRIBE_EXPORT: &str = "describe";
@@ -13,7 +13,6 @@ const PANEL_EXPORT: &str = "panel";
 const MAXIMUM_MEMORY_PAGES: u32 = 256;
 const MAXIMUM_ANSWER_SIZE: usize = 64 * 1024;
 const FUEL_LIMIT: u64 = 2_000_000_000;
-const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const EXHAUSTION_CAUSES: [&str; 4] = [
     "timeout",
     "oom",
