@@ -12,7 +12,7 @@ use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::plugin::{PluginRegistry, PluginTask, tasks};
+use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
 use crate::ports::{
     AdapterHost, CatalogSource, ConfigurationStore, EventSink, PluginHost, StorageError,
 };
@@ -98,6 +98,7 @@ impl Notch {
                 },
                 catalog: CatalogState {
                     sequence: configuration.catalog.sequence,
+                    digest: configuration.catalog.digest,
                     ..CatalogState::default()
                 },
                 ..NotchState::default()
@@ -138,6 +139,26 @@ impl Notch {
             &self.running,
             &self.adapter_host,
             Event::IntentReceived(intent),
+        );
+    }
+
+    pub fn keep_credential(&self, plugin: PluginIdentifier, host: String, secret: String) {
+        let (is_declared, plugin_host) = {
+            let shared = lock(&self.running);
+            let is_declared = shared.state.plugins.declares_credential(&plugin, &host);
+            (is_declared, Arc::clone(&shared.plugin_host))
+        };
+        let is_kept = is_declared
+            && Secret::new(secret)
+                .is_some_and(|secret| plugin_host.keep_credential(&plugin, &host, &secret));
+        handle(
+            &self.running,
+            &self.adapter_host,
+            Event::PluginReported(PluginReport::CredentialKept {
+                identifier: plugin,
+                host,
+                is_kept,
+            }),
         );
     }
 
@@ -284,6 +305,7 @@ impl Shared {
 fn record(state: &NotchState) -> CatalogRecord {
     CatalogRecord {
         sequence: state.catalog.sequence,
+        digest: state.catalog.digest.clone(),
         revoked: state.plugins.revoked.clone(),
     }
 }
@@ -534,6 +556,15 @@ mod tests {
         }
 
         fn perform(&self, _task: PluginTask) {}
+
+        fn keep_credential(
+            &self,
+            _plugin: &PluginIdentifier,
+            _host: &str,
+            _secret: &Secret,
+        ) -> bool {
+            false
+        }
     }
 
     struct NoPlugins;
@@ -542,6 +573,15 @@ mod tests {
         fn start(&self, _sink: EventSink) {}
 
         fn perform(&self, _task: PluginTask) {}
+
+        fn keep_credential(
+            &self,
+            _plugin: &PluginIdentifier,
+            _host: &str,
+            _secret: &Secret,
+        ) -> bool {
+            false
+        }
     }
 
     struct NoCatalog;
@@ -706,9 +746,12 @@ mod tests {
                             folders: Default::default(),
                             settings: Default::default(),
                             sends: Default::default(),
+                            sends_with_credential: Default::default(),
+                            credentials: Default::default(),
                         },
                         folders: Vec::new(),
                         settings: Vec::new(),
+                        credentials: Vec::new(),
                     }),
                 }),
             ]);

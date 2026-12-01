@@ -182,6 +182,7 @@ fn a_module_that_replaces_a_plugin_starts_with_nothing_granted() {
             is_enabled: true,
             granted: Access::default(),
             values: Default::default(),
+            credentials: Default::default(),
         }
     );
 }
@@ -463,6 +464,137 @@ fn granting_the_network_grants_sending_to_the_hosts_the_manifest_sends_to_then_a
     );
 }
 
+#[test]
+fn a_kept_credential_is_used_only_while_declared_and_forgotten_with_the_plugin_or_a_new_module() {
+    let state = with_a_credential();
+    assert!(asked_with(&state).credentials.is_empty());
+
+    let kept = reduce(state, kept_credential(true));
+    assert_eq!(
+        asked_with(&kept).credentials,
+        BTreeMap::from([("api.linear.app".to_owned(), CredentialKind::Authorization)])
+    );
+
+    let forget = manage(PluginIntent::ForgetCredential {
+        plugin: weather(),
+        host: "api.linear.app".to_owned(),
+    });
+    let forgotten = reduce(kept.clone(), forget.clone());
+    assert!(asked_with(&forgotten).credentials.is_empty());
+    let asked = tasks(&kept, &forget, &forgotten);
+    assert!(asked.contains(&PluginTask::ForgetCredential {
+        identifier: weather(),
+        host: "api.linear.app".to_owned(),
+    }));
+
+    let found_again = reduce(
+        kept.clone(),
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let described_without = Event::PluginReported(PluginReport::Described {
+        identifier: weather(),
+        outcome: Ok(description(["api.linear.app"], [])),
+    });
+    let without = reduce(found_again.clone(), described_without.clone());
+    assert!(without.plugins.settings[&weather()].credentials.is_empty());
+    assert_eq!(
+        tasks(&found_again, &described_without, &without),
+        [PluginTask::ForgetCredential {
+            identifier: weather(),
+            host: "api.linear.app".to_owned(),
+        }]
+    );
+
+    let replace = Event::PluginReported(PluginReport::Installed {
+        identifier: weather(),
+        description: with_credential(description(["api.linear.app"], [])),
+    });
+    let replaced = reduce(kept.clone(), replace.clone());
+    assert!(asked_with(&replaced).credentials.is_empty());
+    assert!(
+        tasks(&kept, &replace, &replaced).contains(&PluginTask::ForgetCredential {
+            identifier: weather(),
+            host: "api.linear.app".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn sending_with_a_credential_is_a_grant_of_its_own_off_until_the_user_turns_it_on() {
+    let kept = reduce(with_a_credential(), kept_credential(true));
+    let network = reduce(kept, grant(Capability::Network));
+    assert!(asked_with(&network).sends_with_credential.is_empty());
+
+    let trusted = reduce(network, grant(Capability::SendingWithCredential));
+    assert_eq!(
+        asked_with(&trusted).sends_with_credential,
+        BTreeSet::from(["api.linear.app".to_owned()])
+    );
+    let distrusted = reduce(trusted, revoke(Capability::SendingWithCredential));
+    assert!(asked_with(&distrusted).sends_with_credential.is_empty());
+    assert_eq!(
+        asked_with(&distrusted).sends,
+        BTreeSet::from(["api.linear.app".to_owned()])
+    );
+}
+
+#[test]
+fn a_credential_the_host_could_not_keep_or_the_plugin_does_not_declare_is_not_kept() {
+    let refused = reduce(with_a_credential(), kept_credential(false));
+    assert!(asked_with(&refused).credentials.is_empty());
+    assert_eq!(
+        refused.plugins.unkept_credential,
+        Some(UnkeptCredential {
+            plugin: weather(),
+            host: "api.linear.app".to_owned(),
+        })
+    );
+    let undeclared = reduce(
+        with_a_credential(),
+        Event::PluginReported(PluginReport::CredentialKept {
+            identifier: weather(),
+            host: "api.example.com".to_owned(),
+            is_kept: true,
+        }),
+    );
+    assert!(
+        undeclared.plugins.settings[&weather()]
+            .credentials
+            .is_empty()
+    );
+}
+
+fn with_a_credential() -> NotchState {
+    [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(with_credential(description(["api.linear.app"], []))),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce)
+}
+
+fn with_credential(mut description: PluginDescription) -> PluginDescription {
+    description.asks.sends = ["api.linear.app".to_owned()].into();
+    description.asks.sends_with_credential = ["api.linear.app".to_owned()].into();
+    description.credentials = vec![Credential {
+        host: "api.linear.app".to_owned(),
+        kind: CredentialKind::Authorization,
+    }];
+    description
+}
+
+fn kept_credential(is_kept: bool) -> Event {
+    Event::PluginReported(PluginReport::CredentialKept {
+        identifier: weather(),
+        host: "api.linear.app".to_owned(),
+        is_kept,
+    })
+}
+
 fn with_a_setting() -> NotchState {
     let mut description = description([], []);
     description.settings = vec![Setting {
@@ -588,6 +720,7 @@ fn description<const HOSTS: usize, const PATHS: usize>(
         asks: access(hosts, paths),
         folders: Vec::new(),
         settings: Vec::new(),
+        credentials: Vec::new(),
     }
 }
 
@@ -604,6 +737,8 @@ fn access<const HOSTS: usize, const PATHS: usize>(
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     }
 }
 

@@ -226,6 +226,7 @@ struct SettingsModelTests {
       record: record,
       revealConfiguration: revealConfiguration,
       pickPlugin: { _ in },
+      keepCredential: { _, _, _ in },
       pickFolder: { _ in }
     )
   }

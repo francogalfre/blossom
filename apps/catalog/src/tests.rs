@@ -197,6 +197,45 @@ fn an_index_older_than_the_last_published_is_refused() {
 }
 
 #[test]
+fn a_record_rolled_back_in_the_repository_signs_nothing() {
+    let repository = Repository::new("catalog-rolled");
+    let (key, public) = repository.key("blossom.key");
+    repository.build(&[], &[("status", "0.1.0", b"status")]);
+    signed(&repository, &key, &public).unwrap();
+    let layout = repository.layout();
+    let first_index = fs::read(layout.published_index()).unwrap();
+    let first_signature = fs::read(layout.published_signature()).unwrap();
+    repository.build(&[&public], &[("status", "0.2.0", b"status two")]);
+    let mut shown = Vec::new();
+    sign(
+        &layout,
+        &key,
+        &[&public],
+        &mut Cursor::new(b"2\n".to_vec()),
+        &mut shown,
+    )
+    .unwrap();
+
+    fs::write(layout.published_index(), first_index).unwrap();
+    fs::write(layout.published_signature(), first_signature).unwrap();
+    repository.build(&[&public], &[("status", "0.1.0", b"status")]);
+    let refused = sign(
+        &layout,
+        &key,
+        &[&public],
+        &mut Cursor::new(b"2\n".to_vec()),
+        &mut shown,
+    )
+    .unwrap_err();
+
+    assert!(
+        refused[0].contains("not the last index signed"),
+        "{refused:?}"
+    );
+    assert!(!layout.signature().exists());
+}
+
+#[test]
 fn nothing_is_signed_unless_the_maintainer_types_the_sequence() {
     let repository = Repository::new("catalog-typed");
     let (key, public) = repository.key("blossom.key");

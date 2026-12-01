@@ -4,7 +4,7 @@ use super::{
     Access, Answer, Capability, CommandIdentifier, Contributions, FolderName, InstalledPlugin,
     OpenPanel, Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier,
     PluginIntent, PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder,
-    RefusedSetting, Rejection, is_setting_value,
+    RefusedSetting, Rejection, UnkeptCredential, is_setting_value,
 };
 use crate::catalog::Revocation;
 
@@ -17,6 +17,7 @@ pub struct PluginRegistry {
     pub rejection: Option<Rejection>,
     pub refused_folder: Option<RefusedFolder>,
     pub refused_setting: Option<RefusedSetting>,
+    pub unkept_credential: Option<UnkeptCredential>,
     pub panel: Option<OpenPanel>,
     pub command_panel: Option<PluginIdentifier>,
     pub indicator_round: u64,
@@ -80,6 +81,7 @@ impl PluginRegistry {
         match (self.description(identifier), self.settings.get(identifier)) {
             (Some(description), Some(settings)) => Access {
                 settings: description.values(&settings.values),
+                credentials: description.kept(&settings.credentials),
                 ..description.allows(&settings.granted)
             },
             (Some(description), None) => Access {
@@ -88,6 +90,11 @@ impl PluginRegistry {
             },
             _ => Access::default(),
         }
+    }
+
+    pub fn declares_credential(&self, identifier: &PluginIdentifier, host: &str) -> bool {
+        self.description(identifier)
+            .is_some_and(|description| description.declares_credential(host))
     }
 
     pub fn asks_for_folder(&self, identifier: &PluginIdentifier, folder: &FolderName) -> bool {
@@ -144,6 +151,9 @@ impl PluginRegistry {
                             if let Some(settings) = self.settings.get_mut(&identifier) {
                                 settings.granted = description.allows(&settings.granted);
                                 settings.values.retain(|key, _| description.declares(key));
+                                settings
+                                    .credentials
+                                    .retain(|host| description.declares_credential(host));
                             }
                             PluginStatus::Loaded(Box::new(description))
                         }
@@ -180,8 +190,32 @@ impl PluginRegistry {
                     PluginStatus::Loaded(Box::new(description)),
                 ));
                 self.rejection = None;
+                self.withdraw_the_revoked();
             }
-            PluginReport::Rejected(rejection) => self.rejection = Some(rejection),
+            PluginReport::Rejected(rejection) | PluginReport::Unadmitted(rejection) => {
+                self.rejection = Some(rejection);
+            }
+            PluginReport::CredentialKept {
+                identifier,
+                host,
+                is_kept,
+            } => {
+                if is_kept && self.declares_credential(&identifier, &host) {
+                    self.unkept_credential = None;
+                    self.renew(&identifier);
+                    self.make_stale(&identifier);
+                    self.settings
+                        .entry(identifier)
+                        .or_default()
+                        .credentials
+                        .insert(host);
+                } else {
+                    self.unkept_credential = Some(UnkeptCredential {
+                        plugin: identifier,
+                        host,
+                    });
+                }
+            }
             PluginReport::Chosen {
                 identifier,
                 generation,
@@ -256,6 +290,13 @@ impl PluginRegistry {
                 {
                     self.refused_setting = None;
                 }
+                if self
+                    .unkept_credential
+                    .as_ref()
+                    .is_some_and(|unkept| unkept.plugin == identifier)
+                {
+                    self.unkept_credential = None;
+                }
                 self.installed
                     .retain(|plugin| plugin.identifier != identifier);
                 self.settings.remove(&identifier);
@@ -283,6 +324,20 @@ impl PluginRegistry {
                     .get_mut(&plugin)
                     .is_some_and(|settings| settings.granted.folders.remove(&folder).is_some());
                 if was_chosen {
+                    self.renew(&plugin);
+                    self.make_stale(&plugin);
+                    if let Some(forgotten) = self.plugin_mut(&plugin) {
+                        forgotten.indicator = None;
+                    }
+                }
+            }
+            PluginIntent::ForgetCredential { plugin, host } => {
+                self.unkept_credential = None;
+                let was_kept = self
+                    .settings
+                    .get_mut(&plugin)
+                    .is_some_and(|settings| settings.credentials.remove(&host));
+                if was_kept {
                     self.renew(&plugin);
                     self.make_stale(&plugin);
                     if let Some(forgotten) = self.plugin_mut(&plugin) {

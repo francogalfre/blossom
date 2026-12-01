@@ -11,6 +11,9 @@ pub(crate) fn said(failure: &CatalogFailure) -> String {
         CatalogFailure::Older { accepted, served } => {
             format!("its sequence is {served}, lower than {accepted}")
         }
+        CatalogFailure::Rewritten(sequence) => {
+            format!("its sequence is {sequence}, the one accepted, with other bytes")
+        }
         CatalogFailure::Altered => "a module is not the one the index names".to_owned(),
     }
 }

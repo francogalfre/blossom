@@ -36,14 +36,16 @@ fn main() -> ExitCode {
                 index.sequence
             )
         }),
-        ["sign", "--key", key] => signing::sign(
-            &layout,
-            Path::new(key),
-            &KEYS,
-            &mut io::stdin().lock(),
-            &mut io::stdout(),
-        )
-        .map(|_| String::new()),
+        ["sign", "--key", key] => building::build(&layout).and_then(|_| {
+            signing::sign(
+                &layout,
+                Path::new(key),
+                &KEYS,
+                &mut io::stdin().lock(),
+                &mut io::stdout(),
+            )
+            .map(|_| String::new())
+        }),
         ["verify"] => verifying::verify(&layout, &KEYS).map(|sequence| {
             format!("apps/catalog/public holds sequence {sequence}, signed and whole: ready to deploy.")
         }),

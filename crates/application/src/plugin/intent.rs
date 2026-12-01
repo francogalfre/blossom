@@ -30,6 +30,10 @@ pub enum PluginIntent {
         plugin: PluginIdentifier,
         folder: FolderName,
     },
+    ForgetCredential {
+        plugin: PluginIdentifier,
+        host: String,
+    },
     ChangeSetting {
         plugin: PluginIdentifier,
         key: SettingKey,

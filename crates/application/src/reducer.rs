@@ -309,7 +309,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::PluginReported(report) => {
             if matches!(
                 report,
-                PluginReport::Admitted { .. } | PluginReport::Rejected(_)
+                PluginReport::Admitted { .. } | PluginReport::Unadmitted(_)
             ) {
                 state.catalog.adding = None;
             }

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use super::CatalogEntry;
 use crate::plugin::{Access, FolderName, PluginRegistry};
@@ -28,8 +28,7 @@ impl Standing {
                 hosts: beyond(&entry.asks.hosts, asks.map(|asks| &asks.hosts)),
                 sends: beyond(&entry.asks.sends, asks.map(|asks| &asks.sends)),
                 paths: beyond(&entry.asks.paths, asks.map(|asks| &asks.paths)),
-                folders: BTreeMap::new(),
-                settings: BTreeMap::new(),
+                ..Access::default()
             },
             more_folders: entry
                 .folders

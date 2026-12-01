@@ -24,6 +24,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [permissions.md](permissions.md) | A plugin reaches only the hosts and the paths its manifest asks for and the user granted. |
 | [listing.md](listing.md) | A plugin granted a folder can list it, one level, without following links. |
 | [windows.md](windows.md) | A plugin reads a file of any size one window of 1 MiB at a time. |
+| [credentials.md](credentials.md) | A plugin uses a token the user keeps in the Keychain and Blossom adds to its requests; the plugin never sees it. |
 | [sending.md](sending.md) | A plugin may post JSON of 64 KiB at most to a host it declares it sends to. |
 | [settings.md](settings.md) | A plugin declares settings of one line the user fills in, read without a permission, and a setting never widens what it may reach. |
 | [folders.md](folders.md) | A plugin reads a folder the user chose in settings by its name, and choosing is the grant. |

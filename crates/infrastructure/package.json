@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "build": "cargo build --package blossom-infrastructure",
-    "lint": "cargo clippy --package blossom-infrastructure --all-targets -- -D warnings && cargo clippy --package blossom-probe --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
-    "format": "cargo fmt --package blossom-infrastructure --package blossom-probe",
+    "lint": "cargo clippy --package blossom-infrastructure --all-targets -- -D warnings && cargo clippy --package blossom-probe --package blossom-keyed --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-infrastructure --package blossom-probe --package blossom-keyed",
     "test": "cargo test --package blossom-infrastructure"
   },
   "dependencies": {

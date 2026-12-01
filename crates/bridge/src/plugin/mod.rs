@@ -1,6 +1,7 @@
 mod capability;
 mod command;
 mod contributions;
+mod credential;
 mod description;
 mod failure;
 mod folder;
@@ -17,6 +18,8 @@ mod tile;
 mod tests;
 
 use blossom_application::plugin::{InstalledPlugin, PluginRegistry};
+use credential::PluginCredential;
+pub use credential::PluginUnkeptCredential;
 use failure::PluginFailure;
 use folder::PluginFolder;
 pub use folder::PluginRefusedFolder;
@@ -42,6 +45,8 @@ pub struct Plugin {
     pub folders: Vec<PluginFolder>,
     #[uniffi(default = [])]
     pub settings: Vec<PluginSetting>,
+    #[uniffi(default = [])]
+    pub credentials: Vec<PluginCredential>,
     #[uniffi(default = None)]
     pub revocation: Option<String>,
 }
@@ -80,6 +85,17 @@ impl Plugin {
                         .map(|settings| settings.values.clone())
                         .unwrap_or_default();
                     PluginSetting::all(&description.settings, &chosen)
+                },
+            ),
+            credentials: registry.description(&plugin.identifier).map_or_else(
+                Vec::new,
+                |description| {
+                    let kept = registry
+                        .settings
+                        .get(&plugin.identifier)
+                        .map(|settings| settings.credentials.clone())
+                        .unwrap_or_default();
+                    PluginCredential::all(&description.credentials, &kept)
                 },
             ),
             revocation: registry

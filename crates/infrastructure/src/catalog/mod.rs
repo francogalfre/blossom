@@ -20,7 +20,7 @@ use blossom_protocol::catalog::MAXIMUM_INDEX_SIZE;
 
 pub use digest::digest;
 pub use hexadecimal::encoded;
-pub use keys::{KEYS, MARKER};
+pub use keys::{KEYS, LOWEST_SEQUENCE, MARKER};
 pub use signature::is_configured;
 pub use source::HttpsCatalog;
 pub use translation::is_version;

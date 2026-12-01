@@ -4,12 +4,14 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 
+use blossom_application::plugin::CredentialKind;
 use blossom_domain::logo::Logo;
 use blossom_harness::catalog::{Listed, listed};
 use blossom_harness::{breaches, module};
 use blossom_infrastructure::catalog::{KEYS, digest};
 use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex};
 use blossom_protocol::logo;
+use blossom_protocol::plugin::{self, CredentialPermission};
 
 use crate::assembly::assemble;
 use crate::layout::Layout;
@@ -96,6 +98,21 @@ fn entry(plugin: &Listed, module: &[u8]) -> CatalogEntry {
         sha256: digest(module),
         network: listed.network.clone(),
         sends: listed.sends.clone(),
+        tokens: plugin
+            .description
+            .credentials
+            .iter()
+            .map(|credential| CredentialPermission {
+                host: credential.host.clone(),
+                kind: match credential.kind {
+                    CredentialKind::Bearer => plugin::CredentialKind::Bearer,
+                    CredentialKind::Token => plugin::CredentialKind::Token,
+                    CredentialKind::Authorization => plugin::CredentialKind::Authorization,
+                    CredentialKind::ApiKey => plugin::CredentialKind::ApiKey,
+                },
+            })
+            .collect(),
+        sends_with_token: listed.sends_with_token.clone(),
         files: listed.files.clone(),
         folders: listed.folders.clone(),
         settings: listed.settings.clone(),

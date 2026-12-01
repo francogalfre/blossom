@@ -19,6 +19,7 @@ public final class SettingsModel {
   private(set) var pluginRejection: PluginRejection?
   private(set) var pluginRefusedFolder: PluginRefusedFolder?
   private(set) var pluginRefusedSetting: PluginRefusedSetting?
+  private(set) var pluginUnkeptCredential: PluginUnkeptCredential?
   private(set) var catalog: PluginCatalog?
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
@@ -26,6 +27,7 @@ public final class SettingsModel {
   private let revealConfiguration: () -> Void
   private let pickPlugin: @MainActor (@escaping @MainActor (String) -> Void) -> Void
   private let pickFolder: @MainActor (@escaping @MainActor (String) -> Void) -> Void
+  private let keepCredential: (String, String, String) -> Void
 
   public init(
     version: String,
@@ -33,6 +35,7 @@ public final class SettingsModel {
     record: @escaping (Bool) -> Void,
     revealConfiguration: @escaping () -> Void,
     pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
+    keepCredential: @escaping (String, String, String) -> Void,
     pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void
   ) {
     self.version = version
@@ -41,6 +44,7 @@ public final class SettingsModel {
     self.revealConfiguration = revealConfiguration
     self.pickPlugin = pickPlugin
     self.pickFolder = pickFolder
+    self.keepCredential = keepCredential
   }
 
   public func show(_ preferences: Preferences) {
@@ -78,6 +82,12 @@ public final class SettingsModel {
   public func show(refusedSetting: PluginRefusedSetting?) {
     if refusedSetting != pluginRefusedSetting {
       pluginRefusedSetting = refusedSetting
+    }
+  }
+
+  public func show(unkeptCredential: PluginUnkeptCredential?) {
+    if unkeptCredential != pluginUnkeptCredential {
+      pluginUnkeptCredential = unkeptCredential
     }
   }
 
@@ -199,6 +209,14 @@ public final class SettingsModel {
 
   func changeSetting(_ setting: PluginSetting, of plugin: Plugin, to value: String) {
     manage(.changeSetting(pluginIdentifier: plugin.identifier, key: setting.key, value: value))
+  }
+
+  func keep(_ secret: String, for credential: PluginCredential, of plugin: Plugin) {
+    keepCredential(plugin.identifier, credential.host, secret)
+  }
+
+  func forget(_ credential: PluginCredential, of plugin: Plugin) {
+    manage(.forgetCredential(pluginIdentifier: plugin.identifier, host: credential.host))
   }
 
   func forgetFolder(_ folder: PluginFolder, of plugin: Plugin) {

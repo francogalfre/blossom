@@ -75,6 +75,9 @@ struct CatalogEntryView: View {
       if !entry.network.isEmpty {
         asked("Network, to these hosts", entry.network, sends: entry.sends)
       }
+      ForEach(entry.tokens, id: \.self) { host in
+        note("Uses a token for \(host) that you keep in the Keychain")
+      }
       if !entry.files.isEmpty {
         asked("Files, to read these paths", entry.files, sends: [])
       }

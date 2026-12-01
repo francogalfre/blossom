@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use blossom_application::plugin::{
-    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Folder, FolderName,
-    Indicator, MAXIMUM_SETTING_LENGTH, Panel, PluginDescription, PluginFailure, Row, Setting,
-    SettingKey, is_setting_value,
+    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Credential,
+    CredentialKind, Folder, FolderName, Indicator, MAXIMUM_SETTING_LENGTH, Panel,
+    PluginDescription, PluginFailure, Row, Setting, SettingKey, is_setting_value,
 };
 use blossom_protocol::plugin::{
     self, CONTRACT_VERSION, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
@@ -185,9 +185,41 @@ fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, Strin
                 .as_ref()
                 .map_or_else(Vec::new, |files| files.folders.clone()),
         )?,
+        credentials: credentials(
+            manifest
+                .permissions
+                .network
+                .as_ref()
+                .map_or_else(Vec::new, |network| network.credentials.clone()),
+        )?,
         asks: asks(manifest.permissions)?,
         settings: settings(manifest.settings)?,
     })
+}
+
+fn credentials(declared: Vec<plugin::CredentialPermission>) -> Result<Vec<Credential>, String> {
+    let mut credentials: Vec<Credential> = Vec::new();
+    for credential in counted(declared, "credentials", 0)? {
+        if credentials
+            .iter()
+            .any(|known| known.host == credential.host)
+        {
+            return Err(format!(
+                "it declares two credentials for `{}`",
+                flattened(&credential.host, MAXIMUM_TEXT_LENGTH)
+            ));
+        }
+        credentials.push(Credential {
+            host: credential.host,
+            kind: match credential.kind {
+                plugin::CredentialKind::Bearer => CredentialKind::Bearer,
+                plugin::CredentialKind::Token => CredentialKind::Token,
+                plugin::CredentialKind::Authorization => CredentialKind::Authorization,
+                plugin::CredentialKind::ApiKey => CredentialKind::ApiKey,
+            },
+        });
+    }
+    Ok(credentials)
 }
 
 fn settings(declared: Vec<plugin::Setting>) -> Result<Vec<Setting>, String> {
@@ -253,9 +285,47 @@ fn folders(asked: Vec<plugin::FolderPermission>) -> Result<Vec<Folder>, String> 
 }
 
 fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
-    let (hosts, sends) = permissions
-        .network
-        .map_or_else(Default::default, |network| (network.hosts, network.sends));
+    let (hosts, sends, credentialed, sends_with_credential) =
+        permissions
+            .network
+            .map_or_else(Default::default, |network| {
+                (
+                    network.hosts,
+                    network.sends,
+                    network
+                        .credentials
+                        .into_iter()
+                        .map(|credential| credential.host)
+                        .collect::<Vec<_>>(),
+                    network.sends_with_credential,
+                )
+            });
+    if let Some(host) = credentialed
+        .iter()
+        .find(|host| !hosts.contains(host) || LOCAL_HOSTS.contains(&host.as_str()))
+    {
+        return Err(format!(
+            "it declares a credential for `{}`, which is not a host it asks for over https",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
+    if !credentialed.is_empty()
+        && let Some(host) = hosts.iter().find(|host| !credentialed.contains(host))
+    {
+        return Err(format!(
+            "it asks for `{}` beside a host it keeps a credential for, where an answer that carries the credential could be sent on",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
+    if let Some(host) = sends_with_credential
+        .iter()
+        .find(|host| !sends.contains(host) || !credentialed.contains(host))
+    {
+        return Err(format!(
+            "it sends with a credential to `{}`, which it does not send to with a declared credential",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
     if let Some(host) = sends.iter().find(|host| !hosts.contains(host)) {
         return Err(format!(
             "it sends to the host `{}`, which it does not ask for",
@@ -291,6 +361,8 @@ fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
         paths: scope(paths, "paths")?,
         folders: BTreeMap::new(),
         settings: BTreeMap::new(),
+        sends_with_credential: scope(sends_with_credential, "hosts it sends to with a credential")?,
+        credentials: BTreeMap::new(),
     })
 }
 
@@ -364,6 +436,7 @@ mod tests {
                 asks: Access::default(),
                 folders: Vec::new(),
                 settings: Vec::new(),
+                credentials: Vec::new(),
             })
         );
     }
@@ -394,6 +467,8 @@ mod tests {
                 folders: Default::default(),
                 settings: Default::default(),
                 sends: Default::default(),
+                sends_with_credential: Default::default(),
+                credentials: Default::default(),
             }
         );
     }
@@ -504,6 +579,13 @@ mod tests {
             r#"{"network":{"hosts":["api.example.com"],"sends":["other.example.com"]}}"#,
             r#"{"network":{"hosts":["api.example.com"],"sends":["*.example.com"]}}"#,
             r#"{"network":{"hosts":["localhost"],"sends":["localhost"]}}"#,
+            r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"other.example.com","kind":"bearer"}]}}"#,
+            r#"{"network":{"hosts":["api.linear.app","other.example.com"],"credentials":[{"host":"api.linear.app","kind":"bearer"}]}}"#,
+            r#"{"network":{"hosts":["localhost"],"credentials":[{"host":"localhost","kind":"bearer"}]}}"#,
+            r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"api.linear.app","kind":"bearer"},{"host":"api.linear.app","kind":"token"}]}}"#,
+            r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"api.linear.app","kind":"basic"}]}}"#,
+            r#"{"network":{"hosts":["api.linear.app"],"credentials":[{"host":"api.linear.app","kind":"bearer"}],"sendsWithCredential":["api.linear.app"]}}"#,
+            r#"{"network":{"hosts":["api.linear.app"],"sends":["api.linear.app"],"sendsWithCredential":["api.linear.app"]}}"#,
             r#"{"network":{"hosts":["127.0.0.1"],"sends":["127.0.0.1"]}}"#,
             r#"{"network":{"hosts":[""]}}"#,
             r#"{"files":{"paths":["/etc/hosts"]}}"#,

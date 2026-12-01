@@ -38,6 +38,7 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
             hosts: hosts(asked),
             ..Access::default()
         },
+        credentials: Vec::new(),
         folders: Vec::new(),
         settings: Vec::new(),
         hidden: Vec::new(),
@@ -55,6 +56,7 @@ fn installed(digest: &str, asked: &[&str]) -> Vec<Event> {
                 display_name: "Status".to_owned(),
                 logo: None,
                 digest: digest.to_owned(),
+                credentials: Vec::new(),
                 contributions: Contributions::default(),
                 asks: Access {
                     hosts: hosts(asked),
@@ -74,6 +76,7 @@ fn listed(events: Vec<Event>, entries: Vec<CatalogEntry>, revoked: Vec<Revocatio
             Event::IntentReceived(Intent::ManageCatalog(catalog::CatalogIntent::Browse)),
             Event::CatalogReported(CatalogReport::Read(Ok(Catalog {
                 sequence: 1,
+                digest: "index 1".to_owned(),
                 commit: COMMIT.to_owned(),
                 entries,
                 revoked,

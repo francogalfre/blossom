@@ -34,6 +34,8 @@ impl Plugin for Stray {
                 network: Some(NetworkPermission {
                     hosts: vec![HOST.to_owned()],
                     sends: Vec::new(),
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: None,
             },

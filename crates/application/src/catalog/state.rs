@@ -4,6 +4,7 @@ use crate::plugin::{PluginIdentifier, PluginRegistry};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CatalogState {
     pub sequence: u64,
+    pub digest: String,
     pub listing: CatalogListing,
     pub adding: Option<PluginIdentifier>,
     pub failure: Option<CatalogFailure>,
@@ -52,8 +53,17 @@ impl CatalogState {
                             served: catalog.sequence,
                         });
                     }
+                    Ok(catalog)
+                        if catalog.sequence == self.sequence
+                            && !self.digest.is_empty()
+                            && catalog.digest != self.digest =>
+                    {
+                        self.listing = CatalogListing::Closed;
+                        self.failure = Some(CatalogFailure::Rewritten(catalog.sequence));
+                    }
                     Ok(catalog) => {
                         self.sequence = catalog.sequence;
+                        self.digest = catalog.digest.clone();
                         plugins.revoke(&catalog.revoked);
                         self.listing = CatalogListing::Listed(catalog.clone());
                     }

@@ -1,6 +1,7 @@
 use blossom_application::catalog::CatalogFailure;
 use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex, Revocation};
 use blossom_protocol::logo::Logo;
+use blossom_protocol::plugin::{CredentialKind, CredentialPermission};
 
 use super::fixture::Signer;
 use super::{digest, is_version, read};
@@ -16,6 +17,11 @@ fn entry(identifier: &str) -> CatalogEntry {
         sha256: digest(identifier.as_bytes()),
         network: vec!["www.githubstatus.com".to_owned()],
         sends: Vec::new(),
+        tokens: vec![CredentialPermission {
+            host: "www.githubstatus.com".to_owned(),
+            kind: CredentialKind::Bearer,
+        }],
+        sends_with_token: Vec::new(),
         files: vec!["~/.config/blossom/status.json".to_owned()],
         folders: vec!["repository".to_owned()],
         settings: vec!["repositories".to_owned()],
@@ -74,6 +80,7 @@ fn a_signed_index_is_read_with_every_entry_and_revocation() {
     assert_eq!(status.digest, digest(b"status"));
     assert!(status.asks.hosts.contains("www.githubstatus.com"));
     assert!(status.asks.paths.contains("~/.config/blossom/status.json"));
+    assert_eq!(status.credentials[0].host, "www.githubstatus.com");
     assert_eq!(status.contributions.commands[0].title, "Refresh");
     assert!(status.has_passed && status.logo.is_some());
     assert_eq!(catalog.revoked[0].digest, digest(b"withdrawn"));
@@ -188,7 +195,9 @@ fn a_version_that_is_not_three_whole_numbers_is_refused() {
 
 #[test]
 fn what_an_entry_asks_for_is_written_the_way_a_manifest_writes_it() {
-    let changes: [fn(&mut CatalogIndex); 12] = [
+    let changes: [fn(&mut CatalogIndex); 14] = [
+        |index| index.plugins[0].tokens[0].host = "elsewhere.example.com".to_owned(),
+        |index| index.plugins[0].sends_with_token = vec!["www.githubstatus.com".to_owned()],
         |index| index.plugins[0].network = vec!["https://www.githubstatus.com".to_owned()],
         |index| index.plugins[0].network = vec!["*.github.com".to_owned()],
         |index| index.plugins[0].sends = vec!["api.github.com".to_owned()],

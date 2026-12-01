@@ -4,6 +4,7 @@ use blossom_protocol::plugin::NetworkResponse;
 pub(super) enum Behavior {
     Answering(NetworkResponse),
     Heading(NetworkResponse, &'static str),
+    Echoing,
     Rotating(Vec<NetworkResponse>),
     Silent,
     Refusing,

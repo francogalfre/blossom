@@ -9,6 +9,7 @@ pub enum CatalogFailure {
     Unsigned,
     Malformed { detail: String },
     Older { accepted: u64, served: u64 },
+    Rewritten { sequence: u64 },
     Altered,
 }
 
@@ -22,6 +23,7 @@ impl From<catalog::CatalogFailure> for CatalogFailure {
             catalog::CatalogFailure::Unsigned => Self::Unsigned,
             catalog::CatalogFailure::Malformed(detail) => Self::Malformed { detail },
             catalog::CatalogFailure::Older { accepted, served } => Self::Older { accepted, served },
+            catalog::CatalogFailure::Rewritten(sequence) => Self::Rewritten { sequence },
             catalog::CatalogFailure::Altered => Self::Altered,
         }
     }

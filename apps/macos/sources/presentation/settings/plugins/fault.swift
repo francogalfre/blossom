@@ -46,6 +46,9 @@ struct CatalogFaultView: View {
       Text(
         "The catalog served list \(Int(served)), older than list \(Int(accepted)) that Blossom already accepted, so nothing changed."
       )
+    case .rewritten(let sequence):
+      Text(
+        "The catalog served list \(Int(sequence)) again with other contents, so nothing changed.")
     case .altered:
       Text("The file downloaded is not the one the catalog names, so it was not added.")
     }
@@ -55,7 +58,7 @@ struct CatalogFaultView: View {
     switch failure {
     case .unreachable(let detail), .malformed(let detail):
       detail
-    case .unconfigured, .answered, .tooLarge, .unsigned, .older, .altered:
+    case .unconfigured, .answered, .tooLarge, .unsigned, .older, .rewritten, .altered:
       nil
     }
   }

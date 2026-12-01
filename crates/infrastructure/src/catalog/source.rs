@@ -27,14 +27,16 @@ const NOT_PUBLIC: &str = "its name leads to an address that is not public";
 pub struct HttpsCatalog {
     address: Option<CatalogAddress>,
     keys: Vec<String>,
+    lowest_sequence: u64,
     sink: Mutex<Option<EventSink>>,
 }
 
 impl HttpsCatalog {
-    pub fn new(address: Option<&str>, keys: &[&str]) -> Self {
+    pub fn new(address: Option<&str>, keys: &[&str], lowest_sequence: u64) -> Self {
         Self {
             address: address.and_then(CatalogAddress::parsed),
             keys: keys.iter().map(|key| (*key).to_owned()).collect(),
+            lowest_sequence,
             sink: Mutex::new(None),
         }
     }
@@ -57,9 +59,20 @@ impl CatalogSource for HttpsCatalog {
         let keys: Vec<&str> = self.keys.iter().map(String::as_str).collect();
         let address = self.address.clone().filter(|_| is_configured(&keys));
         let keys = self.keys.clone();
+        let lowest_sequence = self.lowest_sequence;
         thread::spawn(move || {
             let report = match task {
-                CatalogTask::Read => CatalogReport::Read(index(address.as_ref(), &keys)),
+                CatalogTask::Read => {
+                    CatalogReport::Read(index(address.as_ref(), &keys).and_then(|catalog| {
+                        match catalog.sequence < lowest_sequence {
+                            true => Err(CatalogFailure::Older {
+                                accepted: lowest_sequence,
+                                served: catalog.sequence,
+                            }),
+                            false => Ok(catalog),
+                        }
+                    }))
+                }
                 CatalogTask::Download(entry) => CatalogReport::Downloaded {
                     outcome: module(address.as_ref(), &entry),
                     entry,

@@ -143,6 +143,8 @@ fn describe(&self) -> PluginManifest {
                     "status.openai.com".to_owned(),
                 ],
                 sends: Vec::new(),
+                credentials: Vec::new(),
+                sends_with_credential: Vec::new(),
             }),
             files: None,
         },
@@ -237,10 +239,28 @@ The Plugins pane shows "Choose…" next to the title, and the folder the user pi
 network: Some(NetworkPermission {
     hosts: vec!["api.linear.app".to_owned()],
     sends: vec!["api.linear.app".to_owned()],
+    credentials: Vec::new(),
+    sends_with_credential: Vec::new(),
 }),
 ```
 
 The pane says "Sends data to api.linear.app" under the switch. The body is JSON of 64 KiB at most, the type is `application/json` and set by the host, and every other rule of the network holds; a host not in `sends` answers `NotAllowed`. In a test, `Recorded::sent` gives the method, the type and the body of every request, to show what a plugin sends and where. See [decisions/sending.md](decisions/sending.md).
+
+**A token.** A service that needs an account gets its token from Blossom, never from the plugin. Declare it per host, and, if the plugin must `POST` with it, ask to send with it:
+
+```rust
+network: Some(NetworkPermission {
+    hosts: vec!["api.linear.app".to_owned()],
+    sends: vec!["api.linear.app".to_owned()],
+    credentials: vec![CredentialPermission {
+        host: "api.linear.app".to_owned(),
+        kind: CredentialKind::Authorization,
+    }],
+    sends_with_credential: vec!["api.linear.app".to_owned()],
+}),
+```
+
+The decision is [decisions/credentials.md](decisions/credentials.md). The user types the token in the Plugins pane and the Keychain keeps it; Blossom adds the header to a request to that host after every check, to a `GET` always and to a `POST` only once the user turned on "Sending with its token", which is off until then. The plugin cannot read it, set `authorization` or `x-api-key` itself, or ask for them back. A plugin that declares a credential may ask for no other host, so an answer that carries the token has nowhere else to go. Without a token, or without that switch, the request goes without one and the service refuses it: say "Needs its token", as `plugins/linear` does. Keep the body of a request with a token constant, or built only from what you declare, and ask for the least: the user is told that with the switch on the plugin can do whatever the token allows. In a test, `LoadedPlugin::keep_credential(host, token)` keeps one in memory, `Access::credentials` and `Access::sends_with_credential` grant it, and `Recorded::sent` shows the headers that arrived. See [decisions/credentials.md](decisions/credentials.md).
 
 **The time** needs no permission: `blossom_plugin::clock::now()` answers with the seconds since 1970 in UTC and `offset_seconds`, the offset of the local time of the Mac, so a plugin can say "today" or "2 days ago" in the user's time; `plugins/usage` counts the tokens of the local day this way. It is whole seconds and nothing finer, see [decisions/clock.md](decisions/clock.md).
 
@@ -355,7 +375,7 @@ fn it_keeps_the_rules_every_plugin_keeps() {
 }
 ```
 
-It fails with the list of what the plugin broke: a description of the package that is not one plain line, a path that reaches a place of credentials such as `~/.ssh`, an indicator that says nothing without a grant, an answer the host refuses or that runs out of time with any of its hostile files, folders, servers, headers, moments and settings, answers that differ when nothing changed, a request to a host the manifest does not list or a post to one it does not name in `sends`, answers or requests that change with a hidden file or a file outside the manifest, and requests that change with what the plugin read towards a host it does not name in `sends`. It chooses the folders the plugin asks for and fills its settings itself. The rules, the scenarios and what the battery cannot see are in [decisions/conformance.md](decisions/conformance.md).
+It fails with the list of what the plugin broke: a description of the package that is not one plain line, a path that reaches a place of credentials such as `~/.ssh`, an indicator that says nothing without a grant, an answer the host refuses or that runs out of time with any of its hostile files, folders, servers, headers, moments and settings, answers that differ when nothing changed, a request to a host the manifest does not list or a post to one it does not name in `sends`, answers or requests that change with a hidden file or a file outside the manifest, requests that change with what the plugin read towards a host it does not name in `sends`, and, for a plugin with a token, answers or requests that change with the token, or a token that shows or travels anywhere but in the header Blossom adds. It chooses the folders the plugin asks for and fills its settings itself. The rules, the scenarios and what the battery cannot see are in [decisions/conformance.md](decisions/conformance.md).
 
 A plugin that sends something it read from a file to a host names that host in `sends` of its manifest, as `plugins/outdated` does with the names of dependencies it sends to npm. One that reads a hidden path inside a folder it was granted or the user chose declares it in its `Cargo.toml`, relative to the folder, and says it in its README:
 
@@ -455,3 +475,4 @@ A module that cannot be added stays under the list with why, one of the failures
 | [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default |
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
 | [`plugins/outdated`](../plugins/outdated/README.md) | Files, one `package.json`, and the network, the registry of npm | Its dependencies a major version behind |
+| [`plugins/linear`](../plugins/linear/README.md) | The network, sending to the API of Linear with a token it never sees | The open issues assigned to you |

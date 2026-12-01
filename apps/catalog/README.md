@@ -15,7 +15,7 @@ The catalog of plugins that Blossom downloads: the tool that builds, signs and c
 | Command | Who runs it | What it does |
 |---|---|---|
 | `bun run catalog build` | Continuous integration, or the maintainer | From a clean checkout, builds every plugin of `plugins/index.json`, runs its tests and the battery on the bytes it publishes, and writes `public/` with `index.json`, `modules/` and `vercel.json`, unsigned. Fails if a published version would change, a version goes back, a revocation is dropped, or a plugin fails. |
-| `bun run catalog sign --key <path>` | The maintainer, on his Mac | Shows what changes since `published/`, waits for him to type the new sequence, signs `public/index.json` into `public/index.sig`, verifies it, and copies both into `published/`. |
+| `bun run catalog sign --key <path>` | The maintainer, on his Mac | Builds `public/` again from the clean checkout, refuses unless `published/` is the last index signed with the key, kept beside it as `<key>.signed`, shows what changes, waits for him to type the new sequence, signs `public/index.json` into `public/index.sig`, verifies it, and copies both into `published/`. |
 | `bun run catalog verify` | The maintainer, before deploying | Checks `public/` with the key Blossom ships: the signature, every module, no file the index does not name, and a sequence above the last published. Refuses while Blossom ships the marker. |
 | `bun run catalog key --private <path>` | The maintainer, once | Makes a private key at a path outside the repository, readable by him only, and prints its public half. |
 

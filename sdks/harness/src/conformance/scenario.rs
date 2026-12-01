@@ -90,6 +90,14 @@ impl Scenario {
         }
     }
 
+    pub(super) fn echoing(&self) -> Self {
+        Self {
+            name: format!("{}, a server echoing every header", self.name),
+            behavior: Behavior::Echoing,
+            ..self.clone()
+        }
+    }
+
     pub(super) fn times() -> Vec<Self> {
         MOMENTS
             .iter()

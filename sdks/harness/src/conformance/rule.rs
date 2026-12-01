@@ -10,6 +10,7 @@ pub enum Rule {
     Repeat,
     Host,
     Posting,
+    Token,
     Reading,
     Sending,
 }
@@ -25,6 +26,7 @@ impl fmt::Display for Rule {
             Self::Repeat => "it answered differently when nothing changed",
             Self::Host => "it asked a host its manifest does not list",
             Self::Posting => "it posted to a host its manifest does not name in sends",
+            Self::Token => "its token showed, travelled or changed what it did",
             Self::Reading => "it read what it should not",
             Self::Sending => "it sent what it read",
         };

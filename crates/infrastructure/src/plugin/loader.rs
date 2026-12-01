@@ -101,7 +101,7 @@ fn admit(folder: &PluginFolder, entry: Box<CatalogEntry>, module: Arc<[u8]>, sin
                     identifier,
                     description,
                 },
-                Err(failure) => PluginReport::Rejected(Rejection { file_name, failure }),
+                Err(failure) => PluginReport::Unadmitted(Rejection { file_name, failure }),
             };
             sink(vec![Event::PluginReported(event)]);
         },

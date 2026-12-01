@@ -52,6 +52,11 @@ fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
     let lists = [
         ("the host", &entry.network, old.map(|old| &old.network)),
         ("to send to", &entry.sends, old.map(|old| &old.sends)),
+        (
+            "to send a token to",
+            &entry.sends_with_token,
+            old.map(|old| &old.sends_with_token),
+        ),
         ("the path", &entry.files, old.map(|old| &old.files)),
         (
             "a folder named",

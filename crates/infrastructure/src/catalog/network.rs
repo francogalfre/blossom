@@ -25,6 +25,8 @@ fn entry() -> CatalogEntry {
         sha256: digest(MODULE),
         network: Vec::new(),
         sends: Vec::new(),
+        tokens: Vec::new(),
+        sends_with_token: Vec::new(),
         files: Vec::new(),
         folders: Vec::new(),
         settings: Vec::new(),
@@ -73,7 +75,7 @@ impl Catalog {
     fn source(&self) -> (HttpsCatalog, Receiver<CatalogReport>) {
         let base = self.server.base();
         let key = self.signer.key();
-        reading(HttpsCatalog::new(Some(&base), &[&key]))
+        reading(HttpsCatalog::new(Some(&base), &[&key], 0))
     }
 
     fn read(&self) -> CatalogReport {
@@ -259,11 +261,12 @@ fn without_an_address_or_with_the_marker_for_a_key_nothing_is_read() {
     let base = catalog.server.base();
 
     for source in [
-        HttpsCatalog::new(None, &[&key]),
-        HttpsCatalog::new(Some(&base), &KEYS),
+        HttpsCatalog::new(None, &[&key], 0),
+        HttpsCatalog::new(Some(&base), &KEYS, 0),
         HttpsCatalog::new(
             Some(&base.replace("http://127.0.0.1", "http://example.com")),
             &[&key],
+            0,
         ),
     ] {
         let (source, reports) = reading(source);
@@ -274,4 +277,21 @@ fn without_an_address_or_with_the_marker_for_a_key_nothing_is_read() {
         );
     }
     assert!(catalog.server.requests().is_empty());
+}
+
+#[test]
+fn an_index_older_than_the_release_of_blossom_is_refused() {
+    let catalog = Catalog::published();
+    let key = catalog.signer.key();
+    let (source, reports) = reading(HttpsCatalog::new(Some(&catalog.server.base()), &[&key], 6));
+
+    source.perform(CatalogTask::Read);
+
+    assert_eq!(
+        failure(reports.recv_timeout(PATIENCE).unwrap()),
+        CatalogFailure::Older {
+            accepted: 6,
+            served: 5
+        }
+    );
 }
