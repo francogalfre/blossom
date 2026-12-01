@@ -17,13 +17,8 @@ pub(crate) fn within_limits(
         .map(|adapter| adapter.session_identifiers.as_slice())
         .unwrap_or_default();
     let refusal = match &event {
-        Event::SessionStarted(session) if state.session(&session.identifier).is_none() => {
-            let listed = state
-                .sessions
-                .iter()
-                .filter(|listed| claimed.contains(&listed.identifier))
-                .count();
-            (listed >= MOST_SESSIONS).then_some(StopReason::TooManySessions)
+        Event::SessionStarted(session) if !claimed.contains(&session.identifier) => {
+            (claimed.len() >= MOST_SESSIONS).then_some(StopReason::TooManySessions)
         }
         Event::RequestRaised(_) => {
             let pending = state

@@ -179,10 +179,10 @@ impl AdapterHost for StdioAdapterHost {
             .reply
             .send(&origin.connection, origin.wire_identifier, outcome);
         if origin.connection.has_overflowed() {
-            let processes = lock(&self.processes);
-            let overflowed = processes
+            let overflowed = lock(&self.processes)
                 .values()
-                .find(|process| Arc::ptr_eq(&process.connection, &origin.connection));
+                .find(|process| Arc::ptr_eq(&process.connection, &origin.connection))
+                .cloned();
             if let Some(process) = overflowed {
                 process.end();
             }
@@ -211,6 +211,9 @@ fn forward_events(
     let connection = &process.connection;
     let mut output = AdapterOutput::new(output);
     loop {
+        if connection.has_overflowed() {
+            return StopReason::StoppedReading;
+        }
         pace.wait_for_a_turn();
         let line = match output.next_line() {
             OutputLine::Readable(line) => line,
@@ -235,9 +238,6 @@ fn forward_events(
         match translate(adapter_identifier, message, remember, find, refuse, now()) {
             Ok(events) => sink(events),
             Err(reason) => return reason,
-        }
-        if connection.has_overflowed() {
-            return StopReason::StoppedReading;
         }
     }
 }
@@ -355,6 +355,17 @@ printf '%s\n' "$1"
 count=1
 while [ "$count" -le 40 ]; do
   printf '{"jsonrpc":"2.0","id":%s,"method":"session/request_permission","params":{"sessionId":"first","toolCall":{"toolCallId":"call","title":"Run the tests"},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"}]}}\n' "$count"
+  count=$((count + 1))
+done
+exec sleep 600
+"#;
+
+    const UNASKABLE_DEAF_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+count=1
+while [ "$count" -le 3000 ]; do
+  printf '{"jsonrpc":"2.0","id":%s,"method":"elicitation/create","params":{"sessionId":"first","mode":"url","elicitationId":"login","url":"https://example.com","message":"Sign in"}}\n' "$count"
   count=$((count + 1))
 done
 exec sleep 600
@@ -704,6 +715,22 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             }
         };
         host.shut_down();
+        assert_eq!(stop, Ok(stopped(StopReason::StoppedReading)));
+    }
+
+    #[test]
+    fn an_adapter_that_leaves_its_refusals_unread_is_stopped_and_says_so() {
+        let host = StdioAdapterHost {
+            most_unwritten_bytes: 1 << 10,
+            burst_of_messages: 10_000,
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(UNASKABLE_DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        let stop = events.recv_timeout(PATIENCE);
+        host.shut_down();
+
         assert_eq!(stop, Ok(stopped(StopReason::StoppedReading)));
     }
 

@@ -12,9 +12,9 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 - Request identifiers are unsigned integers.
 - The host skips messages it does not know, so adapters that use later additions keep working.
 - When the host closes standard input, the adapter exits. That is how the host ends an adapter the user turned off or removed, and every adapter when Blossom quits; it kills one that is still there two seconds later.
-- An adapter reads what the host writes. When 4 MiB of it wait unread, the host kills the adapter and marks it stopped for that.
-- The host reads 500 messages a second at most from one adapter, after a first 1000 at once. An adapter that writes faster waits on its own standard output; nothing is lost.
-- An adapter lists 128 sessions at most and has 32 pending requests at most, a question counting as a request. A `session/started` or a request past either limit is not taken: the host stops the adapter with that reason, keeps its sessions as for an adapter that exits, and ends it.
+- An adapter reads what the host writes. When more than 4 MiB of it wait unread, not counting what the pipe already holds, the host closes its input, kills it with its group and marks it stopped for that.
+- The host reads 500 lines a second at most from one adapter, after a burst of 1000 that fills again while the adapter is quiet. An adapter that writes faster waits on its own standard output; nothing is lost.
+- An adapter has 128 sessions at most, listed or dismissed, and 32 pending requests at most, a question counting as a request. A `session/started` or a request past either limit is not taken: Blossom stops the adapter with that reason, keeps its sessions as for an adapter that exits, and ends it.
 - Each adapter runs in a process group of its own. When its own process exits, or is killed, the host kills what is left of that group: the processes the adapter started and that stayed in it. A process that must outlive the adapter leaves the group, for example with `setsid`.
 
 ## Version
