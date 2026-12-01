@@ -13,7 +13,11 @@ struct RequestPanelView: View {
     VStack(spacing: 0) {
       VStack(spacing: ThemeSpacing.panelBlock) {
         RequestHeaderView(agent: request.agent)
-        CodeView(code: request.description)
+        CodeView(
+          code: request.description,
+          font: ThemeTypography.requestCode,
+          tallest: ThemeSizes.requestCodeLimit
+        )
         RequestAnswersView(options: request.options) { option in
           model.answer(request, with: option)
         }

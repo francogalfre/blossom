@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. The context menu of the ear is a fourth one. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. The context menu of the ear is a fourth one, and the panel of a plugin a fifth. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
 | `command` | A command bar. | built, see Command; what needs a real keyboard is left for the owner to check |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -22,10 +22,11 @@ Every mode is specified below. Build what is written; where something is missing
 | idle | live | Exactly one session is working. With several, the ear keeps the stack. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
 | toast | idle or live | After four seconds. |
-| any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail or the context menu it waits until that one closes. |
+| any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail, the context menu or the panel of a plugin it waits until that one closes. |
 | idle, live, peek or request | context menu | The user right-clicks the notch. From a request, closing the menu gives the request back. |
 | idle or live | peek | The pointer rests on the ear. |
 | peek | detail | The user opens a session row. |
+| idle, live or peek | plugin panel | The user opens it, from its indicator in peek or from the command bar; or a command the user picked answers with it while nothing else is open. |
 | detail | peek | The user goes back, or the session of the detail leaves. |
 | any | command | The global shortcut. |
 | any | hidden | The user turned on "Hide until something needs you", or a full screen app is in front and "Hide in full screen apps" is on. |
@@ -109,6 +110,8 @@ A CI/CD run is a session with stages. Its service has a tile in the same stack a
 ## Plugins
 
 A plugin may add an indicator at the foot of peek, commands in the command bar, and a panel opened from either. It never appears in the ear and never does anything by itself: no toast, no panel, no sound. What it may reach on the machine is granted by the user, per plugin.
+
+- **The panel of a plugin.** Built as a form of the panel, see [../architecture/plugins.md](../architecture/plugins.md). *Built choice:* it opens over nothing or over peek, and never over a request, detail, the context menu, the command bar or first launch. *Built choice:* the panel a command answers with opens only where nothing else is open, or over the panel of its own plugin, and then it takes no key until the pointer arms it. *Built choice:* it closes with `esc`, when the pointer leaves it as it leaves peek, and with the command bar. *Built choice:* a request that arrives while it is open waits, as under peek.
 
 ## Hidden
 

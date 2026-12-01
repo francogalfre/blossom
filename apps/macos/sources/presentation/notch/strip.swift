@@ -90,6 +90,9 @@ struct StripView: View {
     if let peek = model.shownPeek {
       return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
     }
+    if let plugin = model.shownPluginPanel {
+      return Text(verbatim: plugin.tile.displayName)
+    }
     if let introduction = model.shownIntroduction {
       return Text(verbatim: IntroductionView.caption(of: introduction))
     }

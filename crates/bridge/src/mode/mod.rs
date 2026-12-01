@@ -12,7 +12,7 @@ mod toast;
 use blossom_application::mode;
 use command::CommandBar;
 use live::LiveSession;
-use panel::Panel;
+pub(crate) use panel::Panel;
 use toast::Toast;
 
 #[derive(uniffi::Enum)]

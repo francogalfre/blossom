@@ -1,10 +1,16 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+use blossom_domain::request::{
+    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    RequestIdentifier, RequestKind,
+};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::*;
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::mode::{self, Mode};
+use crate::preferences::PreferenceChange;
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{NotchState, PanelForm};
@@ -496,6 +502,200 @@ fn a_module_that_replaces_a_plugin_unloads_the_one_it_replaces() {
         with_plugins().plugins.generation_of(&named("tally"))
     );
     assert_eq!(step(with_plugins(), added).1, []);
+}
+
+#[test]
+fn the_panel_of_a_plugin_is_a_panel_of_the_notch_opened_over_nothing_or_peek() {
+    let (opened, asked) = step(
+        with_plugins(),
+        manage(PluginIntent::OpenPanel(named("tally"))),
+    );
+    assert_eq!(opened.panel, Some(PanelForm::Plugin(named("tally"))));
+    assert!(!opened.has_panel_opened_by_itself);
+    assert_eq!(asked, [ask(&opened, "tally", Question::Panel)]);
+    let Mode::Panel(mode::Panel::Plugin(shown)) = Mode::from(&opened) else {
+        panic!("the notch does not show the panel of the plugin");
+    };
+    assert_eq!(shown.plugin, named("tally"));
+    assert_eq!(shown.content, PanelContent::Loading);
+
+    let (peeking, _) = step(with_plugins(), rest_pointer());
+    let (from_peek, asked) = step(peeking, manage(PluginIntent::OpenPanel(named("tally"))));
+    assert_eq!(from_peek.panel, Some(PanelForm::Plugin(named("tally"))));
+    assert!(!from_peek.has_panel_opened_by_itself);
+    assert_eq!(asked, [ask(&from_peek, "tally", Question::Panel)]);
+
+    let (in_the_bar, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let (still_in_the_bar, asked) =
+        step(in_the_bar, manage(PluginIntent::OpenPanel(named("tally"))));
+    assert!(matches!(
+        still_in_the_bar.panel,
+        Some(PanelForm::Command(_))
+    ));
+    assert_eq!(still_in_the_bar.plugins.panel, None);
+    assert_eq!(asked, []);
+}
+
+#[test]
+fn whatever_closes_the_plugin_panel_closes_it_in_the_registry_too() {
+    let (opened, _) = step(
+        with_plugins(),
+        manage(PluginIntent::OpenPanel(named("tally"))),
+    );
+    for event in [
+        Event::IntentReceived(Intent::MovePointerAway),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+        manage(PluginIntent::ClosePanel),
+        manage(PluginIntent::Disable(named("tally"))),
+        manage(PluginIntent::Remove(named("tally"))),
+    ] {
+        let (closed, _) = step(opened.clone(), event.clone());
+        assert!(
+            !matches!(closed.panel, Some(PanelForm::Plugin(_))),
+            "{event:?}"
+        );
+        assert_eq!(closed.plugins.panel, None, "{event:?}");
+
+        let shown = Panel {
+            title: "Tally".to_owned(),
+            subtitle: None,
+            blocks: Vec::new(),
+        };
+        let (late, _) = step(
+            closed,
+            answered(&opened, "tally", Question::Panel, Ok(Answer::Panel(shown))),
+        );
+        assert!(
+            !matches!(late.panel, Some(PanelForm::Plugin(_))),
+            "{event:?}"
+        );
+    }
+}
+
+#[test]
+fn a_command_that_answers_with_a_panel_opens_it_only_over_nothing() {
+    let shown = Panel {
+        title: "Tally".to_owned(),
+        subtitle: None,
+        blocks: Vec::new(),
+    };
+    let (picked, _) = step(with_plugins(), run("tally", "reset"));
+    let (opened, _) = step(
+        picked.clone(),
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            Ok(Answer::Command(Some(shown.clone()))),
+        ),
+    );
+    assert_eq!(opened.panel, Some(PanelForm::Plugin(named("tally"))));
+    assert!(opened.has_panel_opened_by_itself);
+
+    let (peeking, _) = step(picked.clone(), rest_pointer());
+    let (still_peeking, _) = step(
+        peeking,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            Ok(Answer::Command(Some(shown))),
+        ),
+    );
+    assert_eq!(still_peeking.panel, Some(PanelForm::Peek));
+    assert_eq!(still_peeking.plugins.panel, None);
+}
+
+#[test]
+fn a_request_waits_under_the_plugin_panel_and_opens_when_it_closes() {
+    let (opened, _) = step(
+        with_plugins(),
+        manage(PluginIntent::OpenPanel(named("tally"))),
+    );
+    let (asked, _) = step(opened, Event::RequestRaised(request()));
+    assert_eq!(asked.panel, Some(PanelForm::Plugin(named("tally"))));
+
+    for closing in [
+        manage(PluginIntent::ClosePanel),
+        Event::IntentReceived(Intent::MovePointerAway),
+    ] {
+        let (closed, _) = step(asked.clone(), closing.clone());
+        assert_eq!(closed.panel, Some(PanelForm::Request), "{closing:?}");
+        assert_eq!(closed.plugins.panel, None, "{closing:?}");
+    }
+}
+
+#[test]
+fn the_plugin_panel_opens_over_no_other_panel_and_no_hidden_notch() {
+    let (answering, _) = step(with_plugins(), Event::RequestRaised(request()));
+    let (still_answering, asked) = step(answering, manage(PluginIntent::OpenPanel(named("tally"))));
+    assert_eq!(still_answering.panel, Some(PanelForm::Request));
+    assert_eq!(still_answering.plugins.panel, None);
+    assert_eq!(asked, []);
+
+    let (picked, _) = step(with_plugins(), run("tally", "reset"));
+    let (hidden, _) = step(
+        picked.clone(),
+        Event::IntentReceived(Intent::ChangePreference(
+            PreferenceChange::HidesUntilNeeded(true),
+        )),
+    );
+    let shown = Panel {
+        title: "Tally".to_owned(),
+        subtitle: None,
+        blocks: Vec::new(),
+    };
+    let (still_hidden, _) = step(
+        hidden,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            Ok(Answer::Command(Some(shown))),
+        ),
+    );
+    assert_eq!(still_hidden.panel, None);
+    assert_eq!(still_hidden.plugins.panel, None);
+}
+
+#[test]
+fn an_answer_never_takes_the_place_of_the_panel_of_another_plugin() {
+    let (picked, _) = step(with_plugins(), run("tally", "reset"));
+    let (other, _) = step(picked.clone(), manage(PluginIntent::Enable(named("off"))));
+    let (elsewhere, _) = step(other, manage(PluginIntent::OpenPanel(named("off"))));
+    let shown = Panel {
+        title: "Tally".to_owned(),
+        subtitle: None,
+        blocks: Vec::new(),
+    };
+    let (late, _) = step(
+        elsewhere,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            Ok(Answer::Command(Some(shown))),
+        ),
+    );
+    assert_eq!(late.panel, Some(PanelForm::Plugin(named("off"))));
+}
+
+fn request() -> Request {
+    Request {
+        identifier: RequestIdentifier("request".to_owned()),
+        session_identifier: SessionIdentifier("session".to_owned()),
+        kind: RequestKind::Permission(PermissionRequest {
+            description: "run the tests".to_owned(),
+            options: vec![PermissionOption {
+                identifier: PermissionOptionIdentifier("allow".to_owned()),
+                name: "Allow".to_owned(),
+                kind: PermissionOptionKind::AllowOnce,
+            }],
+        }),
+    }
 }
 
 fn step(state: NotchState, event: Event) -> (NotchState, Vec<PluginTask>) {

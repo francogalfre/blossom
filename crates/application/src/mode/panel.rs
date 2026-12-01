@@ -1,4 +1,4 @@
-use super::{Introduction, Menu, Peek, SessionDetail, ShownRequest};
+use super::{Introduction, Menu, Peek, SessionDetail, ShownPluginPanel, ShownRequest};
 use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8,6 +8,7 @@ pub enum Panel {
     Detail(Box<SessionDetail>),
     Menu(Menu),
     Introduction(Introduction),
+    Plugin(Box<ShownPluginPanel>),
 }
 
 impl Panel {
@@ -25,6 +26,10 @@ impl Panel {
             PanelForm::Detail(session_identifier) => {
                 SessionDetail::project(state, session_identifier)
                     .map(|detail| Self::Detail(Box::new(detail)))
+            }
+            PanelForm::Plugin(plugin_identifier) => {
+                ShownPluginPanel::project(state, plugin_identifier)
+                    .map(|panel| Self::Plugin(Box::new(panel)))
             }
         }
     }

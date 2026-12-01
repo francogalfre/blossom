@@ -5,6 +5,7 @@ use super::introduction::Introduction;
 use super::menu::EarMenu;
 use super::peek::Peek;
 use super::request::ShownRequest;
+use crate::plugin::PluginPanel;
 
 #[derive(uniffi::Enum)]
 pub enum Panel {
@@ -13,6 +14,7 @@ pub enum Panel {
     Detail { detail: Box<SessionDetail> },
     Menu { menu: EarMenu },
     Introduction { introduction: Introduction },
+    Plugin { panel: Box<PluginPanel> },
 }
 
 impl From<mode::Panel> for Panel {
@@ -28,6 +30,9 @@ impl From<mode::Panel> for Panel {
             },
             mode::Panel::Detail(detail) => Self::Detail {
                 detail: Box::new((*detail).into()),
+            },
+            mode::Panel::Plugin(panel) => Self::Plugin {
+                panel: Box::new((*panel).into()),
             },
         }
     }

@@ -324,6 +324,9 @@
     "Dark" : {
       "extractionState" : "manual"
     },
+    "Described by a plugin" : {
+      "extractionState" : "manual"
+    },
     "Edit the configuration file" : {
       "extractionState" : "manual"
     },
@@ -382,6 +385,9 @@
       "extractionState" : "manual"
     },
     "It described itself or answered in a way Blossom could not accept." : {
+      "extractionState" : "manual"
+    },
+    "It did not answer. Blossom asks it again the next time you open this panel." : {
       "extractionState" : "manual"
     },
     "It holds something a plugin may not have." : {
@@ -573,16 +579,28 @@
     "Requests" : {
       "extractionState" : "manual"
     },
+    "run" : {
+      "extractionState" : "manual"
+    },
+    "Run the selected button" : {
+      "extractionState" : "manual"
+    },
     "Search" : {
       "extractionState" : "manual"
     },
     "Search commands" : {
       "extractionState" : "manual"
     },
+    "Select the next button" : {
+      "extractionState" : "manual"
+    },
     "Select the next item" : {
       "extractionState" : "manual"
     },
     "Select the next session" : {
+      "extractionState" : "manual"
+    },
+    "Select the previous button" : {
       "extractionState" : "manual"
     },
     "Select the previous item" : {

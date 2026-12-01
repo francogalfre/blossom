@@ -6,6 +6,7 @@ use crate::command::{Command, CommandSearch};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
+use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
 use crate::state::{
@@ -300,8 +301,17 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
             changes::restart(&mut state, &adapter_identifier);
         }
-        Event::PluginReported(report) => state.plugins.record(report),
-        Event::IntentReceived(Intent::ManagePlugin(intent)) => state.plugins.manage(intent),
+        Event::PluginReported(report) => {
+            state.plugins.record(report);
+            follow_the_plugin_panel(&mut state, false);
+        }
+        Event::IntentReceived(Intent::ManagePlugin(intent)) => {
+            let is_opening = matches!(intent, PluginIntent::OpenPanel(_));
+            if !is_opening || can_open_a_plugin_panel(&state, true) {
+                state.plugins.manage(intent);
+                follow_the_plugin_panel(&mut state, is_opening);
+            }
+        }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             dismiss_finished_sessions(&mut state);
         }
@@ -332,7 +342,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::MovePointerAway) => {
             if matches!(
                 state.panel,
-                Some(PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Menu)
+                Some(
+                    PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Menu | PanelForm::Plugin(_)
+                )
             ) {
                 close_to_the_waiting_request(&mut state);
             }
@@ -494,6 +506,34 @@ fn close_to_the_waiting_request(state: &mut NotchState) {
     state.has_panel_opened_by_itself = true;
 }
 
+fn can_open_a_plugin_panel(state: &NotchState, is_asked_by_the_user: bool) -> bool {
+    match state.panel {
+        None => !is_introducing(state),
+        Some(PanelForm::Plugin(_) | PanelForm::Peek) => is_asked_by_the_user,
+        Some(_) => false,
+    }
+}
+
+fn follow_the_plugin_panel(state: &mut NotchState, is_asked_by_the_user: bool) {
+    let open = state.plugins.panel.as_ref().map(|open| open.plugin.clone());
+    let shown = match &state.panel {
+        Some(PanelForm::Plugin(identifier)) => Some(identifier.clone()),
+        _ => None,
+    };
+    match open {
+        Some(plugin) if shown.as_ref() == Some(&plugin) => {
+            state.has_panel_opened_by_itself &= !is_asked_by_the_user;
+        }
+        Some(plugin) if can_open_a_plugin_panel(state, is_asked_by_the_user) => {
+            state.panel = Some(PanelForm::Plugin(plugin));
+            state.has_panel_opened_by_itself = !is_asked_by_the_user;
+        }
+        Some(_) => state.plugins.manage(PluginIntent::ClosePanel),
+        None if shown.is_some() => close_to_the_waiting_request(state),
+        None => {}
+    }
+}
+
 fn dismiss_finished_sessions(state: &mut NotchState) {
     let (dismissed, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.sessions)
         .into_iter()
@@ -645,8 +685,20 @@ fn settle(mut state: NotchState) -> NotchState {
             Some(form)
         }
         PanelForm::Menu => has_an_ear.then_some(form),
+        PanelForm::Plugin(ref plugin_identifier) => state
+            .plugins
+            .shows_the_panel_of(plugin_identifier)
+            .then_some(form),
         PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
     });
+    let shows_the_open_plugin_panel = matches!(
+        &state.panel,
+        Some(PanelForm::Plugin(plugin_identifier))
+            if state.plugins.shows_the_panel_of(plugin_identifier)
+    );
+    if state.plugins.panel.is_some() && !shows_the_open_plugin_panel {
+        state.plugins.manage(PluginIntent::ClosePanel);
+    }
     state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
     state.has_panel_opened_from_the_command_bar =
         state.has_panel_opened_from_the_command_bar && state.panel.is_some();

@@ -1,0 +1,123 @@
+import Bridge
+import Testing
+
+@testable import Presentation
+
+@MainActor
+struct PluginPanelModelTests {
+  private static let panel = PluginPanel(
+    pluginIdentifier: "tally",
+    tile: PluginTile(displayName: "Tally", initials: "T", logo: nil),
+    content: .shown(
+      panel: PluginPanelDescription(
+        title: "Tally",
+        subtitle: nil,
+        blocks: [.buttons(buttons: [PluginButton(label: "Add one", commandIdentifier: "add")])]
+      )
+    ),
+    hasOpenedByItself: false
+  )
+
+  @Test func theOpenPluginPanelIsTheOneOfTheModeWithASubjectOfItsOwn() {
+    let model = model()
+
+    model.show(snapshot(in: .panel(panel: .plugin(panel: Self.panel))))
+
+    #expect(model.shownPluginPanel == Self.panel)
+    #expect(model.pluginPanelSubject == model.subject(of: Self.panel))
+    var reloaded = Self.panel
+    reloaded.content = .loading
+    #expect(model.subject(of: reloaded) == "plugin tally")
+    #expect(model.form == .panel)
+
+    model.show(snapshot(in: .idle))
+
+    #expect(model.shownPluginPanel == nil)
+    #expect(model.pluginPanelSubject == nil)
+  }
+
+  @Test func aButtonRunsItsCommandOnlyWhenItsSubjectMayAnswer() {
+    var sent: [Intent] = []
+    var asked: [String] = []
+    var mayAnswer = false
+    let model = model(
+      canAnswer: { subject in
+        asked.append(subject)
+        return mayAnswer
+      },
+      send: { sent.append($0) }
+    )
+    model.show(snapshot(in: .panel(panel: .plugin(panel: Self.panel))))
+    let button = PluginButton(label: "Add one", commandIdentifier: "add")
+
+    model.press(button, in: Self.panel)
+    mayAnswer = true
+    model.press(button, in: Self.panel)
+
+    #expect(asked == [model.subject(of: Self.panel), model.subject(of: Self.panel)])
+    #expect(
+      sent == [
+        .managePlugin(
+          intent: .runCommand(pluginIdentifier: "tally", commandIdentifier: "add")
+        )
+      ]
+    )
+  }
+
+  @Test func closingSendsTheIntentAndChangesNothingByItself() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    model.show(snapshot(in: .panel(panel: .plugin(panel: Self.panel))))
+
+    model.closePluginPanel()
+
+    #expect(sent == [.managePlugin(intent: .closePanel)])
+    #expect(model.shownPluginPanel == Self.panel)
+  }
+
+  private func model(
+    canAnswer: @escaping (String) -> Bool = { _ in true },
+    send: @escaping (Intent) -> Void = { _ in }
+  ) -> NotchModel {
+    NotchModel(
+      isArmed: { _ in true },
+      canAnswer: canAnswer,
+      send: send,
+      report: { _ in },
+      play: { _ in },
+      showSettings: {},
+      terminate: {}
+    )
+  }
+
+  private func snapshot(in mode: Mode) -> Snapshot {
+    Snapshot(
+      mode: mode,
+      ear: Ear(tiles: [], overflowCount: 0, badge: nil),
+      cue: nil,
+      approval: nil,
+      preferences: Preferences(
+        opensAtLogin: false,
+        screen: .builtIn,
+        hidesInFullScreen: true,
+        hidesUntilNeeded: false,
+        scheme: .system,
+        accent: .bloom,
+        playsNeedsYouSound: true,
+        playsFailedSound: true,
+        playsDoneSound: false,
+        playsHaptics: true,
+        commandShortcut: Shortcut(
+          key: "Space",
+          holdsCommand: false,
+          holdsControl: false,
+          holdsOption: true,
+          holdsShift: false
+        ),
+        checksForUpdates: false
+      ),
+      adapters: [],
+      hasUnsavedConfiguration: false
+    )
+  }
+}
