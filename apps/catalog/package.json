@@ -1,0 +1,17 @@
+{
+  "name": "@blossom/catalog",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-catalog",
+    "lint": "cargo clippy --package blossom-catalog --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-catalog",
+    "test": "cargo test --package blossom-catalog"
+  },
+  "dependencies": {
+    "@blossom/application": "workspace:*",
+    "@blossom/domain": "workspace:*",
+    "@blossom/harness": "workspace:*",
+    "@blossom/infrastructure": "workspace:*",
+    "@blossom/protocol": "workspace:*"
+  }
+}

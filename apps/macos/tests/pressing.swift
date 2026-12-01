@@ -114,7 +114,8 @@ struct PressingTests {
           checksForUpdates: false
         ),
         adapters: [],
-        hasUnsavedConfiguration: false
+        hasUnsavedConfiguration: false,
+        catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
       )
     )
     return model

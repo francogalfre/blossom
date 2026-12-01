@@ -404,6 +404,13 @@ In the same change: `bun run index`, which writes the entry of the plugin in `pl
 
 A plugin joins this repository through a pull request that adds its folder under `plugins/`, best started with `bun run plugin`, its entry in the index and its row in the tables named under "Writing it down". Continuous integration builds it, lints it and runs its tests and the battery; what follows is what the project accepts and what a person still reads.
 
+This pull request is also the only way into the catalog that Blossom adds plugins from. There are no accounts and no upload of a module: what users download is always built from the code merged in `main`.
+
+1. **Whoever contributes** opens the pull request with the source, the README with every section, the tests and the battery, and the description below. A new version of a plugin already published raises `version` in its `Cargo.toml`.
+2. **Continuous integration** builds, lints and tests it with the battery, and, once merged, builds the catalog with it as an artifact, unsigned.
+3. **The maintainer** reviews it with the list below, and merges it.
+4. **Publishing** is a separate step of the maintainer: he builds the catalog from `main`, reads what changes, signs it with his key on his own Mac and deploys it. Until he does, a merged plugin is in the repository and not in the catalog. See [roadmap/catalog.md](roadmap/catalog.md).
+
 ### What the project accepts
 
 - **It describes, Blossom draws.** Rows with their state, chips, a code block, buttons, meters and links; no attempt to draw through text, such as art made of characters or a line padded to look like a layout, a bar of block characters, or a label that writes a key to press.

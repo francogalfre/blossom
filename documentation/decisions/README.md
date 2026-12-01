@@ -32,6 +32,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [headers.md](headers.md) | A plugin names the headers of an answer it wants back, plain and never a cookie. |
 | [clock.md](clock.md) | A plugin reads the time, in seconds and with the offset of the local time, without a permission. |
 | [conformance.md](conformance.md) | Every plugin passes one battery of rules, run by the harness from what the plugin says. |
+| [catalog.md](catalog.md) | The catalog is static files signed by the maintainer away from any automatic run, and Blossom trusts only that signature. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
 | [services.md](services.md) | A CI/CD service is announced in the list of agents. |
 | [actions.md](actions.md) | GitHub Actions is read through the user's own `gh`, and nothing is written to GitHub. |

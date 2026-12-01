@@ -1,14 +1,19 @@
 mod command;
 mod entry;
+mod listed;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use blossom_application::plugin::PluginDescription;
 use serde::{Deserialize, Serialize};
 
 use crate::member::Member;
 use crate::module::workspace;
-use entry::Entry;
+use crate::{LoadedPlugin, Recorded, TemporaryFolder};
+pub use entry::Entry;
+pub use listed::Listed;
 
 const PLUGINS: &str = "plugins";
 const FILE: &str = "index.json";
@@ -39,20 +44,40 @@ pub fn check_one(package: &str) -> Result<(), String> {
     else {
         return Ok(());
     };
-    let current = Entry::of(&member, identifier);
+    let current = Entry::of(&member, identifier, &described(&member));
     match written().is_some_and(|catalog| catalog.plugins.contains(&current)) {
         true => Ok(()),
         false => Err(stale(package)),
     }
 }
 
+pub fn listed() -> Vec<Listed> {
+    plugins()
+        .into_iter()
+        .map(|(identifier, member)| {
+            let description = described(&member);
+            Listed {
+                entry: Entry::of(&member, identifier, &description),
+                version: member.version,
+                description,
+            }
+        })
+        .collect()
+}
+
 fn current() -> Catalog {
     Catalog {
         plugins: plugins()
             .iter()
-            .map(|(identifier, member)| Entry::of(member, identifier.clone()))
+            .map(|(identifier, member)| Entry::of(member, identifier.clone(), &described(member)))
             .collect(),
     }
+}
+
+fn described(member: &Member) -> PluginDescription {
+    let home = TemporaryFolder::new(&member.name);
+    let plugin = LoadedPlugin::start(&member.name, home.path(), Arc::new(Recorded::new([])));
+    plugin.description().clone()
 }
 
 fn written() -> Option<Catalog> {

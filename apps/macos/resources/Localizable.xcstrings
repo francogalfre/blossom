@@ -13,6 +13,24 @@
     "A token is kept" : {
       "extractionState" : "manual"
     },
+    "Add %@" : {
+      "extractionState" : "manual"
+    },
+    "Added" : {
+      "extractionState" : "manual"
+    },
+    "Adding…" : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not reach the catalog." : {
+      "extractionState" : "manual"
+    },
+    "Browse the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Catalog" : {
+      "extractionState" : "manual"
+    },
     "Choose" : {
       "extractionState" : "manual"
     },
@@ -37,6 +55,12 @@
     "Delete the token of %@ for %@" : {
       "extractionState" : "manual"
     },
+    "Did not pass the checks every plugin passes" : {
+      "extractionState" : "manual"
+    },
+    "Folders you choose" : {
+      "extractionState" : "manual"
+    },
     "Forget" : {
       "extractionState" : "manual"
     },
@@ -44,6 +68,12 @@
       "extractionState" : "manual"
     },
     "Grants %@ reading everything in the folder you choose" : {
+      "extractionState" : "manual"
+    },
+    "Hidden paths it reads in them" : {
+      "extractionState" : "manual"
+    },
+    "It is not the plugin the catalog described, so it was not added." : {
       "extractionState" : "manual"
     },
     "Keep" : {
@@ -55,6 +85,9 @@
     "No folder chosen" : {
       "extractionState" : "manual"
     },
+    "No plugins yet. Add one from the catalog or from its .wasm file." : {
+      "extractionState" : "manual"
+    },
     "No token kept" : {
       "extractionState" : "manual"
     },
@@ -62,6 +95,39 @@
       "extractionState" : "manual"
     },
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
+      "extractionState" : "manual"
+    },
+    "Passed the checks every plugin passes" : {
+      "extractionState" : "manual"
+    },
+    "Plugins of Blossom's repository, reviewed and signed by its maintainer. Blossom asks for the list only when you press the button, and sends nothing about you." : {
+      "extractionState" : "manual"
+    },
+    "README" : {
+      "extractionState" : "manual"
+    },
+    "Read the README of %@" : {
+      "extractionState" : "manual"
+    },
+    "Reading the catalog…" : {
+      "extractionState" : "manual"
+    },
+    "Reading…" : {
+      "extractionState" : "manual"
+    },
+    "Refresh" : {
+      "extractionState" : "manual"
+    },
+    "Refresh the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Replace" : {
+      "extractionState" : "manual"
+    },
+    "Replace %@ with this version" : {
+      "extractionState" : "manual"
+    },
+    "Replacing it turns it off and takes back what you granted." : {
       "extractionState" : "manual"
     },
     "Send data with its token to these hosts" : {
@@ -76,7 +142,52 @@
     "Sent only to %@ as %@. Blossom never gives it to %@." : {
       "extractionState" : "manual"
     },
+    "Settings you fill in" : {
+      "extractionState" : "manual"
+    },
     "That is not a folder Blossom can read." : {
+      "extractionState" : "manual"
+    },
+    "The catalog answered with the status %lld, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog is not signed by a key this Blossom trusts, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog is signed but breaks a rule, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog lists no plugins yet." : {
+      "extractionState" : "manual"
+    },
+    "The catalog said: %@" : {
+      "extractionState" : "manual"
+    },
+    "The catalog sent more than Blossom reads, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog served list %lld again with other contents, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog served list %lld, older than list %lld that Blossom already accepted, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The file downloaded is not the one the catalog names, so it was not added." : {
+      "extractionState" : "manual"
+    },
+    "This build of Blossom has no catalog set up, so it reads nothing." : {
+      "extractionState" : "manual"
+    },
+    "This version also asks for" : {
+      "extractionState" : "manual"
+    },
+    "This version also sends data to %@" : {
+      "extractionState" : "manual"
+    },
+    "This version also sends data to %@ with its token" : {
+      "extractionState" : "manual"
+    },
+    "This version also uses a token for %@" : {
       "extractionState" : "manual"
     },
     "Token for %@" : {
@@ -88,7 +199,19 @@
     "Use a token with the least access it needs." : {
       "extractionState" : "manual"
     },
+    "Uses a token for %@ that you keep in the Keychain" : {
+      "extractionState" : "manual"
+    },
+    "Uses a token for %@ that you keep in the Keychain, and sends data to it with that token" : {
+      "extractionState" : "manual"
+    },
     "With sending with its token on, %@ can do on these hosts everything its token allows, including changing or deleting data, and it reads whatever they answer. Turn it on only if you trust this plugin, and use a read-only token." : {
+      "extractionState" : "manual"
+    },
+    "Withdrawn" : {
+      "extractionState" : "manual"
+    },
+    "Withdrawn from the catalog. It stays off until you remove it." : {
       "extractionState" : "manual"
     },
     "⇧" : {
@@ -411,9 +534,6 @@
     "close" : {
       "extractionState" : "manual"
     },
-    "Close the menu" : {
-      "extractionState" : "manual"
-    },
     "Close Window" : {
       "extractionState" : "manual"
     },
@@ -619,9 +739,6 @@
       "extractionState" : "manual"
     },
     "No agents yet. Add one by the command of its adapter." : {
-      "extractionState" : "manual"
-    },
-    "No plugins yet. Add one from its .wasm file." : {
       "extractionState" : "manual"
     },
     "not granted yet" : {

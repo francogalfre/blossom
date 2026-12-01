@@ -3,12 +3,14 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use blossom_application::catalog::CatalogRecord;
 use blossom_application::configuration::{Configuration, ConfiguredAdapter};
 use blossom_application::plugin::{PluginIdentifier, PluginSettings};
 use blossom_application::ports::{ConfigurationStore, NotSaved, StorageError};
 use blossom_application::preferences::Preferences;
 use serde_json::{Map, Value};
 
+use super::catalog::CatalogDocument;
 use super::document::{AdapterDocument, ConfigurationDocument};
 use super::plugins;
 use super::preferences::PreferencesDocument;
@@ -16,6 +18,7 @@ use super::preferences::PreferencesDocument;
 const ADAPTERS_KEY: &str = "adapters";
 const PREFERENCES_KEY: &str = "preferences";
 const PLUGINS_KEY: &str = "plugins";
+const CATALOG_KEY: &str = "catalog";
 const TEMPORARY_EXTENSION: &str = "temporary";
 
 pub struct FileConfigurationStore {
@@ -61,6 +64,7 @@ impl ConfigurationStore for FileConfigurationStore {
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
+            catalog: document.catalog.into(),
         })
     }
 
@@ -113,6 +117,20 @@ impl ConfigurationStore for FileConfigurationStore {
                 Some(stored) => replace(stored, known),
                 None => {
                     document.insert(PLUGINS_KEY.to_owned(), known);
+                }
+            }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
+    }
+
+    fn save_catalog(&self, record: &CatalogRecord) -> Result<(), NotSaved> {
+        self.update(|document| {
+            let known = serde_json::to_value(CatalogDocument::from(record))?;
+            match document.get_mut(CATALOG_KEY) {
+                Some(stored) => merge(stored, known),
+                None => {
+                    document.insert(CATALOG_KEY.to_owned(), known);
                 }
             }
             Ok(())
@@ -251,6 +269,7 @@ mod tests {
                 },
                 is_new: false,
                 plugins: BTreeMap::new(),
+                catalog: CatalogRecord::default(),
             }
         );
     }
@@ -284,6 +303,7 @@ mod tests {
                 },
                 is_new: false,
                 plugins: BTreeMap::new(),
+                catalog: CatalogRecord::default(),
             }
         );
     }
@@ -321,6 +341,7 @@ mod tests {
                 preferences,
                 is_new: false,
                 plugins: BTreeMap::new(),
+                catalog: CatalogRecord::default(),
             }
         );
         assert!(!folder.file().with_extension(TEMPORARY_EXTENSION).exists());
@@ -407,6 +428,7 @@ mod tests {
                 preferences: Preferences::default(),
                 is_new: false,
                 plugins: BTreeMap::new(),
+                catalog: CatalogRecord::default(),
             }
         );
     }
@@ -687,6 +709,32 @@ mod tests {
             folder.store().load().unwrap().plugins,
             plugin_settings([("weather", true)])
         );
+    }
+
+    #[test]
+    fn the_sequence_and_the_revocations_of_the_catalog_survive_a_restart() {
+        let folder = TemporaryFolder::new("catalog-record");
+        folder.write(r#"{ "catalog": { "later": "kept" }, "plugins": {} }"#);
+        let store = folder.store();
+        assert_eq!(store.load().unwrap().catalog, CatalogRecord::default());
+        let record = CatalogRecord {
+            sequence: 4,
+            digest: "cd".repeat(32),
+            revoked: vec![blossom_application::catalog::Revocation {
+                digest: "ab".repeat(32),
+                identifier: PluginIdentifier("status".to_owned()),
+                version: "0.1.0".to_owned(),
+                reason: "It sent more than it said.".to_owned(),
+            }],
+        };
+
+        store.save_catalog(&record).unwrap();
+
+        assert_eq!(store.load().unwrap().catalog, record);
+        let document: Value =
+            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
+        assert_eq!(document["catalog"]["sequence"], 4);
+        assert_eq!(document["catalog"]["later"], "kept");
     }
 
     fn plugin_settings<const COUNT: usize>(

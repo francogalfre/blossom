@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 public final class NotchPanel: NSPanel {
@@ -16,6 +17,8 @@ public final class NotchPanel: NSPanel {
 
   public var onKeyboardLost: () -> Void = {}
   public var onKeyPressed: (PressedKey) -> Bool = { _ in false }
+  public var onEscapePressed: () -> Void = {}
+  public var onLeftArrowPressed: () -> Bool = { false }
 
   private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
@@ -93,13 +96,25 @@ public final class NotchPanel: NSPanel {
   }
 
   public override func sendEvent(_ event: NSEvent) {
-    if event.type == .keyDown, !hasTheKeyboard || event.isARepeat {
-      return
-    }
-    if event.type == .keyDown, onKeyPressed(PressedKey.of(event)) {
+    if event.type == .keyDown, takes(event) {
       return
     }
     super.sendEvent(event)
+  }
+
+  func takes(_ keyDown: NSEvent) -> Bool {
+    guard hasTheKeyboard, !keyDown.isARepeat else { return true }
+    switch Int(keyDown.keyCode) {
+    case kVK_Escape where isComposingText:
+      return false
+    case kVK_Escape:
+      onEscapePressed()
+      return true
+    case kVK_LeftArrow:
+      return onLeftArrowPressed()
+    default:
+      return onKeyPressed(PressedKey.of(keyDown))
+    }
   }
 
   public func show(_ content: some View) {
@@ -144,6 +159,10 @@ public final class NotchPanel: NSPanel {
 
   private var hasTheKeyboard: Bool {
     engagement.isArmed || hold.isHeld
+  }
+
+  private var isComposingText: Bool {
+    (firstResponder as? NSTextView)?.hasMarkedText() == true
   }
 
   private func watchThePointer() {

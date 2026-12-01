@@ -79,6 +79,12 @@ final class Composition {
         )
       )
     }
+    panel.onEscapePressed = {
+      model.stepBack()
+    }
+    panel.onLeftArrowPressed = {
+      model.goBack()
+    }
     panel.show(
       ShellView(model: model) { [weak panel] region in
         panel?.interact(
@@ -175,6 +181,7 @@ final class Composition {
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(unkeptCredential: snapshot.pluginUnkeptCredential)
+        settings.show(catalog: snapshot.catalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }
