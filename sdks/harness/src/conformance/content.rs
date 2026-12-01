@@ -1,0 +1,131 @@
+use blossom_protocol::plugin::NetworkResponse;
+
+pub(super) const READABLE: &str = "amberfox";
+pub(super) const UNREADABLE: &str = "cedartop";
+pub(super) const MEBIBYTE: usize = 1024 * 1024;
+const DEPTH: usize = 100_000;
+const LONG_RUN: usize = 70_000;
+const BINARY_LENGTH: usize = 8192;
+const INVALID_UTF8: [u8; 11] = [
+    0xC3, 0x28, 0xA0, 0xA1, 0xE2, 0x28, 0xA1, 0xF0, 0x28, 0x8C, 0xBC,
+];
+
+pub(super) fn project(name: &str, word: &str) -> Vec<u8> {
+    let quoted = escaped(word);
+    let text = if name.ends_with(".json") {
+        let marked = escaped(&format!("TODO {word}"));
+        format!(
+            "{{\"name\":{quoted},\"version\":\"1.0.0\",\"description\":{marked},\
+             \"dependencies\":{{{quoted}:\"^1.0.0\"}},\"devDependencies\":{{{quoted}:\"^2.0.0\"}}}}\n"
+        )
+    } else if name.ends_with(".toml") {
+        format!(
+            "[package]\nname = {quoted}\nversion = \"1.0.0\"\n\n[project]\nname = {quoted}\n\
+             version = \"1.0.0\"\n\n[dependencies]\n{quoted} = \"1.0.0\"\n"
+        )
+    } else if name.ends_with(".jsonl") {
+        let folder = escaped(&format!("/Users/{word}/code/{word}"));
+        let line = format!(
+            "{{\"type\":\"assistant\",\"timestamp\":\"2026-12-01T10:00:00.000Z\",\"cwd\":{folder},\
+             \"sessionId\":{quoted},\"requestId\":{quoted},\"message\":{{\"id\":{quoted},\
+             \"model\":{quoted},\"usage\":{{\"input_tokens\":1000,\"output_tokens\":500,\
+             \"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}}}}\n"
+        );
+        line.repeat(2)
+    } else if name == "HEAD" {
+        format!("ref: refs/heads/{word}\n")
+    } else if name == "config" {
+        format!("[remote \"origin\"]\n\turl = https://{word}@github.com/{word}/{word}.git\n")
+    } else {
+        format!("TODO {word}\nFIXME {word}\n{word}={word}\n")
+    };
+    text.into_bytes()
+}
+
+pub(super) fn hostile() -> String {
+    format!(
+        "\u{202e}txt.exe\u{202c} e{} \u{200b}\u{feff}\u{2028}\u{2066}\u{1}\u{7}\u{1b}[31m\r\nTODO \t{}",
+        "\u{301}".repeat(40),
+        "W".repeat(LONG_RUN)
+    )
+}
+
+pub(super) fn strange_names() -> Vec<String> {
+    vec![
+        "\u{202e}txt.exe".to_owned(),
+        format!("accent{}.txt", "\u{301}".repeat(12)),
+        "line\nfeed.txt".to_owned(),
+        "tab\tname.txt".to_owned(),
+        "\u{200b}.txt".to_owned(),
+        "\u{1b}[31m.md".to_owned(),
+        format!("{}.txt", "n".repeat(250)),
+    ]
+}
+
+pub(super) fn broken(content: Vec<u8>) -> Vec<u8> {
+    let half = content.len() / 2;
+    content.into_iter().take(half).collect()
+}
+
+pub(super) fn binary() -> Vec<u8> {
+    (0..=u8::MAX)
+        .cycle()
+        .take(BINARY_LENGTH)
+        .chain(INVALID_UTF8)
+        .collect()
+}
+
+pub(super) fn filled(mut content: Vec<u8>, size: usize) -> Vec<u8> {
+    content.resize(size.max(content.len()), b'\n');
+    content
+}
+
+pub(super) fn repeated(content: Vec<u8>, size: usize) -> Vec<u8> {
+    content.iter().copied().cycle().take(size).collect()
+}
+
+pub(super) fn plain() -> NetworkResponse {
+    answered(200, "{}".to_owned())
+}
+
+pub(super) fn answered(status: u16, body: String) -> NetworkResponse {
+    NetworkResponse { status, body }
+}
+
+pub(super) fn hostile_json() -> String {
+    let word = escaped(&hostile());
+    format!(
+        "{{\"id\":1,\"name\":{word},\"title\":{word},\"version\":{word},\"tag_name\":{word},\
+         \"published_at\":{word},\"by\":{word},\"score\":1,\"descendants\":1,\
+         \"status\":{{\"indicator\":{word},\"description\":{word}}},\"items\":[{word},{word}],\
+         \"kids\":[1,2,3],\"\u{202e}\":{word}}}"
+    )
+}
+
+pub(super) fn full_json(size: usize) -> String {
+    let hostile = hostile_json();
+    let padded = |padding: usize| {
+        format!(
+            "{{\"padding\":\"{}\",{}",
+            "W".repeat(padding),
+            &hostile[1..]
+        )
+    };
+    padded(size - padded(0).len())
+}
+
+pub(super) fn deep_json() -> String {
+    format!("{}{}", "[".repeat(DEPTH), "]".repeat(DEPTH))
+}
+
+pub(super) fn binary_text() -> String {
+    ('\u{0}'..='\u{1f}')
+        .chain(['\u{7f}', '\u{fffd}', '\u{202e}', '\u{200b}', '\u{feff}'])
+        .cycle()
+        .take(BINARY_LENGTH)
+        .collect()
+}
+
+fn escaped(text: &str) -> String {
+    serde_json::to_string(text).unwrap_or_default()
+}

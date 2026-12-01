@@ -57,3 +57,32 @@ fn a_waiting_network_answers_after_its_wait_or_fails_when_the_request_has_less_t
     assert!(waited >= WAIT / 4 && waited < WAIT);
     assert_eq!(network.asked(), [PAGE, PAGE]);
 }
+
+#[test]
+fn the_sample_keeps_the_rules_every_plugin_keeps() {
+    conforms("blossom-tally");
+}
+
+#[test]
+fn a_plugin_that_sends_what_it_reads_breaks_them() {
+    assert_eq!(rules("blossom-leak"), [Rule::Sending]);
+}
+
+#[test]
+fn a_plugin_that_asks_a_host_it_does_not_list_breaks_them() {
+    assert_eq!(rules("blossom-stray"), [Rule::Host]);
+}
+
+#[test]
+fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
+    assert_eq!(rules("blossom-stall"), [Rule::Failure]);
+}
+
+fn rules(package: &str) -> Vec<Rule> {
+    let mut rules: Vec<Rule> = breaches(package)
+        .into_iter()
+        .map(|breach| breach.rule)
+        .collect();
+    rules.dedup();
+    rules
+}

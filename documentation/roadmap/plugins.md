@@ -73,6 +73,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: infrastructure, plugin SDK.
 - An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
 - Built: `sdks/harness`, and the host takes its network as a value. `Recorded::waiting` answers after a wait, to test a slow server. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+- Every plugin passes one battery of rules, `blossom_harness::conforms`, in one test: it answers without a grant and says something, every answer is accepted with hostile files and servers and within the time of a call, it asks no host its manifest does not list, it reads no hidden file or file outside its manifest, and it sends what it read only to the hosts it declares. Built, with three plugins that must fail it; see [../decisions/conformance.md](../decisions/conformance.md). It found that `plugins/usage` read a log in a hidden folder and could spend its call on a log of short lines; both are fixed.
 
 ### The first plugins
 

@@ -194,6 +194,8 @@ dependencies = [
  "blossom-application",
  "blossom-infrastructure",
  "blossom-protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -212,6 +214,13 @@ dependencies = [
  "wasmparser 0.258.3",
  "wasmtime",
  "wat",
+]
+
+[[package]]
+name = "blossom-leak"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
 ]
 
 [[package]]
@@ -280,6 +289,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-stall"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-status"
 version = "0.1.0"
 dependencies = [
@@ -287,6 +303,13 @@ dependencies = [
  "blossom-plugin",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "blossom-stray"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
 ]
 
 [[package]]

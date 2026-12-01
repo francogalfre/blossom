@@ -290,6 +290,29 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 
 Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, a server that hangs, text that reorders or hides itself, leaves it answering and inside its scope.
 
+### The rules every plugin keeps
+
+One test of every plugin runs the battery of the harness, which checks the rules that hold for any plugin, with files and answers it builds itself:
+
+```rust
+#[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms("blossom-status");
+}
+```
+
+It fails with the list of what the plugin broke: a description of the package that is not one plain line, a path that reaches a place of credentials such as `~/.ssh`, an indicator that says nothing without a grant, an answer the host refuses or that runs out of time with any of about twenty hostile files and servers, a request to a host the manifest does not list, answers or requests that change with a hidden file or a file outside the manifest, and requests that change with what the plugin read. The rules, the scenarios and what the battery cannot see are in [decisions/conformance.md](decisions/conformance.md).
+
+A plugin that reads a hidden path inside the folder it was granted, or sends to a host something it read from a file, declares it in its `Cargo.toml`, and says it in its README:
+
+```toml
+[package.metadata.blossom]
+hidden = [".git", ".git/HEAD"]
+sends = ["registry.npmjs.org"]
+```
+
+`plugins/branch` reads `.git/HEAD` and `plugins/outdated` sends the names of dependencies to npm; every other plugin declares nothing. The battery does not replace the tests of what a plugin shows: it knows nothing of what is right for it.
+
 `bun run test` runs the tests of every plugin.
 
 ## Writing it down
