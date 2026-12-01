@@ -108,6 +108,15 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/news": {
+      "name": "@blossom/news",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/releases": {
       "name": "@blossom/releases",
       "dependencies": {
@@ -207,6 +216,8 @@
     "@blossom/manifest": ["@blossom/manifest@workspace:plugins/manifest"],
 
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
+
+    "@blossom/news": ["@blossom/news@workspace:plugins/news"],
 
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 

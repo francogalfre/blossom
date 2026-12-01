@@ -89,6 +89,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - More plugins worth installing, with the same rules as the first: they describe and Blossom draws, ask for only what they need, say what they miss, show text read from a file or a server only through `text::line`, and use no credential.
 - `plugins/manifest`: the kind, the name and the version of the project the user links at `~/.config/blossom/manifest`, read from its `package.json`, `Cargo.toml` or `pyproject.toml`, with files granted for those three files only. Built; tested with manifests written by hand.
 - `plugins/releases`: the latest release on GitHub of Claude Code, Codex and Gemini CLI, with the network granted for `api.github.com` only, read at most every 30 looks at its indicator and on Refresh, and stopped at once by a rate limit. Built; its fixtures were read once from the real API.
+- `plugins/news`: the headlines of the front page of Hacker News with their points, with the network granted for `hacker-news.firebaseio.com` only; three requests a look, two stories at a time; every headline passes through `text::line`. Built; its fixtures were read once from the real API, and hostile headlines are tested.
 
 ### The guide
 
