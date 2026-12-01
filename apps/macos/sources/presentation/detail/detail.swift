@@ -59,6 +59,7 @@ struct DetailView: View {
         HStack(spacing: ThemeSpacing.keycapMeaning) {
           Text(verbatim: detail.agent.displayName)
           Text("·")
+            .accessibilityHidden(true)
           status
         }
         .font(ThemeTypography.caption)
