@@ -821,6 +821,31 @@ mod tests {
     }
 
     #[test]
+    fn an_event_copies_only_the_session_it_changes() {
+        let state = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+        ]);
+
+        let titled = reduce(
+            state.clone(),
+            Event::SessionTitled {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                title: "Refactor the reducer".to_owned(),
+            },
+        );
+
+        assert!(!Arc::ptr_eq(&state.sessions[0], &titled.sessions[0]));
+        assert!(Arc::ptr_eq(&state.sessions[1], &titled.sessions[1]));
+        assert_eq!(state.sessions[0].title, None);
+        assert_eq!(
+            titled.sessions[0].title.as_deref(),
+            Some("Refactor the reducer")
+        );
+    }
+
+    #[test]
     fn dismissing_keeps_the_sessions_still_working() {
         let state = apply([
             Event::AgentAnnounced(agent("aurora")),
