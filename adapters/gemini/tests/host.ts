@@ -17,6 +17,12 @@ export class RecordingHost implements Host {
     this.calls.push(`${status} ${sessionIdentifier}`);
   }
 
+  nameSession(): void {}
+
+  reportActivity(): void {}
+
+  updateStages(): void {}
+
   closeSession(sessionIdentifier: string): void {
     this.calls.push(`closed ${sessionIdentifier}`);
   }

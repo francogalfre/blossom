@@ -25,6 +25,10 @@ export class RecordingHost implements Host {
     this.calls.push(`${status} ${sessionId}`);
   }
 
+  nameSession(): void {}
+
+  reportActivity(): void {}
+
   updateStages(sessionId: string, stages: Stage[]): void {
     this.calls.push(`stages ${sessionId} ${stages.map((stage) => stage.status).join(" ")}`);
   }

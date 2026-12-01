@@ -112,6 +112,9 @@ test("a request whose answer fails gets nothing, never an allow", async () => {
   await scene.listen(75_000, {
     startSession: () => {},
     updateSession: () => {},
+    nameSession: () => {},
+    reportActivity: () => {},
+    updateStages: () => {},
     closeSession: () => {},
     requestPermission: () => Promise.reject(new Error("the host is gone")),
   });
