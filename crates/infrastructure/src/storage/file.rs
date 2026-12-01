@@ -637,6 +637,7 @@ mod tests {
             .get_mut(&PluginIdentifier("weather".to_owned()))
             .unwrap();
         weather.granted.hosts = ["api.example.com".to_owned()].into();
+        weather.granted.sends = ["api.example.com".to_owned()].into();
         weather.granted.paths = ["~/.config/weather".to_owned()].into();
         weather.granted.folders =
             [(FolderName("place".to_owned()), "~/code/weather".to_owned())].into();
@@ -650,6 +651,7 @@ mod tests {
             document["plugins"]["weather"]["grants"],
             serde_json::json!({
                 "network": ["api.example.com"],
+                "sends": ["api.example.com"],
                 "files": ["~/.config/weather"],
                 "folders": [{ "name": "place", "path": "~/code/weather" }],
                 "later": "kept"
