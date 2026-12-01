@@ -1,20 +1,18 @@
 use blossom_application::plugin;
 
 use super::contributions::Contributions;
-use crate::tile::Logo;
+use super::tile::PluginTile;
 
 #[derive(uniffi::Record)]
 pub struct PluginDescription {
-    pub display_name: String,
-    pub logo: Option<Logo>,
+    pub tile: PluginTile,
     pub contributions: Contributions,
 }
 
 impl From<plugin::PluginDescription> for PluginDescription {
     fn from(description: plugin::PluginDescription) -> Self {
         Self {
-            display_name: description.display_name,
-            logo: description.logo.map(Logo::from),
+            tile: PluginTile::from(&description),
             contributions: description.contributions.into(),
         }
     }

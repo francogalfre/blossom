@@ -266,8 +266,9 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
     let PluginStatus::Loaded { description } = &tally.status else {
         panic!("the sample plugin did not load");
     };
-    assert_eq!(description.display_name, "Tally");
-    assert!(description.logo.is_some());
+    assert_eq!(description.tile.display_name, "Tally");
+    assert_eq!(description.tile.initials, "T");
+    assert!(description.tile.logo.is_some());
     assert!(description.contributions.has_indicator);
     assert!(description.contributions.has_panel);
     assert_eq!(
