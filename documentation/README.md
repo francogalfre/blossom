@@ -35,6 +35,7 @@ Read the rest when the task touches it.
 | [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
 | [licenses.md](licenses.md) | Under which license is Blossom, and what it ships? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, and where does each shape come from? |
+| [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 | [`../adapters/codex/README.md`](../adapters/codex/README.md) | How do I show Codex in the notch, and install, trust or remove its hooks? |
 | [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
