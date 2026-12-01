@@ -61,11 +61,13 @@ public final class NotchPanel: NSPanel {
   public override var canBecomeMain: Bool { false }
 
   public func isArmed(for subject: String) -> Bool {
-    engagement.isArmed(for: subject)
+    engagement.isArmed(for: subject) || isHeld(for: subject)
   }
 
   public func canAnswer(_ subject: String) -> Bool {
-    engagement.canAnswer(subject, at: ProcessInfo.processInfo.systemUptime)
+    let instant = ProcessInfo.processInfo.systemUptime
+    return engagement.canAnswer(subject, at: instant)
+      || (isHeld(for: subject) && engagement.hasPaused(for: subject, at: instant))
   }
 
   public override func becomeKey() {
@@ -130,6 +132,10 @@ public final class NotchPanel: NSPanel {
       watchThePointer()
     }
     regionChanged()
+  }
+
+  private func isHeld(for subject: String) -> Bool {
+    hold.isHeld && engagement.isShowing(subject)
   }
 
   private var hasTheKeyboard: Bool {
