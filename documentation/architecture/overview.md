@@ -120,7 +120,7 @@ Four targets, declared in `apps/macos/project.yml`:
 
 ## Configuration
 
-The core reads one JSON file, and writes it. Its path is `~/Library/Application Support/Blossom/configuration.json`, or the value of `BLOSSOM_CONFIGURATION`. A missing file means no adapters and every preference at its default.
+The core reads one JSON file, and writes it. Its path is `~/Library/Application Support/Blossom/configuration.json`, or the value of `BLOSSOM_CONFIGURATION`. A missing file means no adapters and every preference at its default, and a first launch: the core starts the introduction and writes the file at once with the defaults, see [../decisions/introduction.md](../decisions/introduction.md).
 
 ```json
 {
@@ -146,7 +146,7 @@ Adapters start in the folder that contains the file, so commands may be relative
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it.
 
-The core writes the file when a preference changes, and when the list of adapters or one of their switches changes, and only then. For a preference it sets the preferences it knows and keeps every other key, also the ones it does not know, and it leaves `adapters` as the file has it. For the adapters it writes the list of the state over the one of the file: an adapter whose command and arguments stay the same keeps its other keys, and one added to the file by hand while Blossom runs is lost. It creates the file and its folder when they are missing. The app never writes it.
+The core writes the file when it starts without one, when a preference changes, and when the list of adapters or one of their switches changes, and only then. For a preference it sets the preferences it knows and keeps every other key, also the ones it does not know, and it leaves `adapters` as the file has it. For the adapters it writes the list of the state over the one of the file: an adapter whose command and arguments stay the same keeps its other keys, and one added to the file by hand while Blossom runs is lost. It creates the file and its folder when they are missing. The app never writes it.
 
 An app launched from Finder does not inherit the shell `PATH`. So the adapter host starts every adapter with the inherited `PATH` followed by a fixed list of folders where developer tools are installed, such as `~/.bun/bin`, and the system finds the command there. A command with a slash is a path: absolute as it is, relative to the folder of the file. The list and why it is a list are in [../decisions/commands.md](../decisions/commands.md).
 
