@@ -1,40 +1,46 @@
-import type { Host, PlanEntryStatus } from "@blossom/adapter";
+import type { Host, PlanEntry, PlanEntryStatus, SessionStatus } from "@blossom/adapter";
 
 interface Beat {
   afterMilliseconds: number;
-  statuses?: PlanEntryStatus[];
+  status?: SessionStatus;
+  plan?: [string, PlanEntryStatus][];
   output?: string;
   subagents?: number;
 }
 
 export interface Turn {
   sessionId: string;
-  context: string[];
-  steps: string[];
+  context?: string[];
   beats: Beat[];
 }
 
 export function narrate(host: Host, turn: Turn): void {
-  host.reportContext(turn.sessionId, turn.context);
+  if (turn.context !== undefined) {
+    host.reportContext(turn.sessionId, turn.context);
+  }
   for (const beat of turn.beats) {
     setTimeout(() => {
-      play(host, turn, beat);
+      play(host, turn.sessionId, beat);
     }, beat.afterMilliseconds);
   }
 }
 
-function play(host: Host, turn: Turn, beat: Beat): void {
-  const { statuses, output, subagents } = beat;
-  if (statuses !== undefined) {
-    host.reportPlan(
-      turn.sessionId,
-      turn.steps.map((content, index) => ({ content, status: statuses[index] ?? "pending" })),
-    );
+function play(host: Host, sessionId: string, beat: Beat): void {
+  const { status, plan, output, subagents } = beat;
+  if (status !== undefined) {
+    host.updateSession(sessionId, status);
+  }
+  if (plan !== undefined) {
+    host.reportPlan(sessionId, plan.map(entryOf));
   }
   if (output !== undefined) {
-    host.reportOutput(turn.sessionId, output);
+    host.reportOutput(sessionId, output);
   }
   if (subagents !== undefined) {
-    host.reportSubagents(turn.sessionId, subagents);
+    host.reportSubagents(sessionId, subagents);
   }
+}
+
+function entryOf([content, status]: [string, PlanEntryStatus]): PlanEntry {
+  return { content, status };
 }
