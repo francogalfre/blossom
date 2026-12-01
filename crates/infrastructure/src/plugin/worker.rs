@@ -1,5 +1,7 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread;
 
@@ -16,7 +18,9 @@ const WAITING_QUESTIONS: usize = 8;
 const ABANDONED: &str = "the runtime gave up on the module";
 
 pub(super) struct Worker {
+    generation: u64,
     questions: SyncSender<Asked>,
+    is_thrown_away: Arc<AtomicBool>,
 }
 
 struct Asked {
@@ -30,15 +34,40 @@ struct Linked {
     sandbox: Sandbox,
 }
 
+struct Serving {
+    identifier: PluginIdentifier,
+    generation: u64,
+    module: PathBuf,
+    home: Option<PathBuf>,
+    is_thrown_away: Arc<AtomicBool>,
+}
+
 impl Worker {
     pub(super) fn start(
         identifier: PluginIdentifier,
+        generation: u64,
         module: PathBuf,
         home: Option<PathBuf>,
     ) -> Self {
         let (questions, waiting) = mpsc::sync_channel(WAITING_QUESTIONS);
-        thread::spawn(move || serve(&identifier, &module, home.as_deref(), &waiting));
-        Self { questions }
+        let is_thrown_away = Arc::new(AtomicBool::new(false));
+        let serving = Serving {
+            identifier,
+            generation,
+            module,
+            home,
+            is_thrown_away: Arc::clone(&is_thrown_away),
+        };
+        thread::spawn(move || serving.serve(&waiting));
+        Self {
+            generation,
+            questions,
+            is_thrown_away,
+        }
+    }
+
+    pub(super) fn generation(&self) -> u64 {
+        self.generation
     }
 
     pub(super) fn ask(
@@ -59,35 +88,49 @@ impl Worker {
     }
 }
 
+impl Drop for Worker {
+    fn drop(&mut self) {
+        self.is_thrown_away.store(true, Ordering::Relaxed);
+    }
+}
+
 pub(super) fn answered(
     identifier: PluginIdentifier,
+    generation: u64,
     question: Question,
     outcome: Result<Answer, PluginFailure>,
 ) -> Event {
     Event::PluginReported(PluginReport::Answered {
         identifier,
+        generation,
         question,
         outcome,
     })
 }
 
-fn serve(
-    identifier: &PluginIdentifier,
-    module: &Path,
-    home: Option<&Path>,
-    waiting: &Receiver<Asked>,
-) {
-    let mut linked = None;
-    for asked in waiting {
-        let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
-            answer(&mut linked, module, home, &asked)
-        }));
-        let outcome =
-            attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
-        if outcome.is_err() {
-            linked = None;
+impl Serving {
+    fn serve(&self, waiting: &Receiver<Asked>) {
+        let mut linked = None;
+        for asked in waiting {
+            if self.is_thrown_away.load(Ordering::Relaxed) {
+                return;
+            }
+            let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
+                answer(&mut linked, &self.module, self.home.as_deref(), &asked)
+            }));
+            let outcome =
+                attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
+            if outcome.is_err() {
+                linked = None;
+            }
+            let report = answered(
+                self.identifier.clone(),
+                self.generation,
+                asked.question,
+                outcome,
+            );
+            let _ = panic::catch_unwind(AssertUnwindSafe(|| (asked.sink)(report)));
         }
-        (asked.sink)(answered(identifier.clone(), asked.question, outcome));
     }
 }
 

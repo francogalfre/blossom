@@ -14,6 +14,7 @@ pub enum PluginTask {
     Unload(PluginIdentifier),
     Ask {
         identifier: PluginIdentifier,
+        generation: u64,
         question: Question,
         access: Access,
     },
@@ -75,9 +76,13 @@ fn caused_by(
         }
         PluginReport::Answered {
             identifier,
+            generation,
             outcome: Ok(Answer::Command(None)),
             ..
-        } if current.shows_the_panel_of(identifier) && current.has_a_panel(identifier) => {
+        } if *generation == current.generation_of(identifier)
+            && current.shows_the_panel_of(identifier)
+            && current.has_a_panel(identifier) =>
+        {
             vec![ask(current, identifier, Question::Panel)]
         }
         _ => Vec::new(),
@@ -94,6 +99,7 @@ fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentif
 fn ask(registry: &PluginRegistry, identifier: &PluginIdentifier, question: Question) -> PluginTask {
     PluginTask::Ask {
         identifier: identifier.clone(),
+        generation: registry.generation_of(identifier),
         question,
         access: registry.access(identifier),
     }

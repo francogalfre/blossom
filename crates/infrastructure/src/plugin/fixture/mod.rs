@@ -1,17 +1,18 @@
-use std::collections::BTreeMap;
+mod export;
+mod folder;
+mod reports;
+
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::sync::OnceLock;
 
-use blossom_application::event::Event;
-use blossom_application::plugin::{
-    Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Question,
-};
-use blossom_application::ports::EventSink;
+use blossom_application::plugin::PluginIdentifier;
+
+pub(super) use export::Export;
+pub(crate) use folder::TemporaryFolder;
+pub(super) use reports::{Reports, listening};
 
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
@@ -36,85 +37,6 @@ const ANSWER_FUNCTION: &str = r#"
                 (local.set $index (i32.add (local.get $index) (i32.const 1)))
                 (br $copy)))
         (call $output (local.get $block) (i64.extend_i32_u (local.get $length))))"#;
-
-const PATIENCE: Duration = Duration::from_secs(60);
-
-pub(crate) struct TemporaryFolder(PathBuf);
-
-pub(super) struct Reports(Receiver<PluginReport>);
-
-pub(super) enum Export<'answer> {
-    Answering(&'answer str),
-    Forever,
-    Trapping,
-}
-
-impl TemporaryFolder {
-    pub(crate) fn new(name: &str) -> Self {
-        let folder =
-            std::env::temp_dir().join(format!("blossom-plugin-{}-{name}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        Self(folder)
-    }
-
-    pub(crate) fn path(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for TemporaryFolder {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-impl Reports {
-    pub(super) fn next(&self) -> PluginReport {
-        self.0
-            .recv_timeout(PATIENCE)
-            .expect("the host reported nothing")
-    }
-
-    pub(super) fn within(&self, time: Duration) -> Option<PluginReport> {
-        self.0.recv_timeout(time).ok()
-    }
-
-    pub(super) fn described(
-        &self,
-        count: usize,
-    ) -> BTreeMap<PluginIdentifier, Result<PluginDescription, PluginFailure>> {
-        (0..count)
-            .map(|_| match self.next() {
-                PluginReport::Described {
-                    identifier,
-                    outcome,
-                } => (identifier, outcome),
-                other => panic!("the host reported {other:?}"),
-            })
-            .collect()
-    }
-
-    pub(super) fn answer(&self) -> (PluginIdentifier, Question, Result<Answer, PluginFailure>) {
-        match self.next() {
-            PluginReport::Answered {
-                identifier,
-                question,
-                outcome,
-            } => (identifier, question, outcome),
-            other => panic!("the host reported {other:?}"),
-        }
-    }
-}
-
-pub(super) fn listening() -> (EventSink, Reports) {
-    let (sender, receiver) = mpsc::channel();
-    let sink: EventSink = Arc::new(move |event| {
-        if let Event::PluginReported(report) = event {
-            let _ = sender.send(report);
-        }
-    });
-    (sink, Reports(receiver))
-}
 
 pub(super) fn named(name: &str) -> PluginIdentifier {
     PluginIdentifier(name.to_owned())
@@ -143,14 +65,22 @@ pub(super) fn exporting(exports: &[(&str, Export)]) -> Vec<u8> {
     let mut functions = String::new();
     let mut offset = 0;
     for (name, export) in exports {
+        let mut answering = |answer: &str| {
+            let length = answer.len();
+            let _ = write!(data, "(data (i32.const {offset}) \"{}\")", escaped(answer));
+            let body = format!("(call $answer (i32.const {offset}) (i32.const {length}))");
+            offset += length;
+            body
+        };
         let body = match export {
-            Export::Answering(answer) => {
-                let length = answer.len();
-                let _ = write!(data, "(data (i32.const {offset}) \"{}\")", escaped(answer));
-                let body = format!("(call $answer (i32.const {offset}) (i32.const {length}))");
-                offset += length;
-                body
+            Export::Answering(answer) => answering(answer),
+            Export::Marking(answer) => {
+                format!("(global.set $marked (i32.const 1)) {}", answering(answer))
             }
+            Export::TrappingOnceMarked(answer) => format!(
+                "(if (global.get $marked) (then unreachable)) {}",
+                answering(answer)
+            ),
             Export::Forever => "(loop $forever (br $forever))".to_owned(),
             Export::Trapping => "unreachable".to_owned(),
         };
@@ -160,7 +90,7 @@ pub(super) fn exporting(exports: &[(&str, Export)]) -> Vec<u8> {
         );
     }
     assembled(&format!(
-        "(module {KERNEL_IMPORTS} (memory 1) {data} {ANSWER_FUNCTION} {functions})"
+        "(module {KERNEL_IMPORTS} (memory 1) (global $marked (mut i32) (i32.const 0)) {data} {ANSWER_FUNCTION} {functions})"
     ))
 }
 
@@ -197,8 +127,10 @@ fn escaped(text: &str) -> String {
 
 fn build(package: &str, module: &str) -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let target = workspace.join("target");
-    let status = Command::new("cargo")
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| workspace.join("target"), PathBuf::from);
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let status = Command::new(cargo)
         .args(["build", "--package", package, "--target", WASM_TARGET])
         .arg("--target-dir")
         .arg(&target)

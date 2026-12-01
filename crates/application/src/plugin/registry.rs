@@ -14,7 +14,9 @@ pub struct PluginRegistry {
     pub settings: BTreeMap<PluginIdentifier, PluginSettings>,
     pub rejection: Option<Rejection>,
     pub panel: Option<OpenPanel>,
+    pub command_panel: Option<PluginIdentifier>,
     pub indicator_round: u64,
+    pub last_generation: u64,
 }
 
 impl PluginRegistry {
@@ -31,6 +33,11 @@ impl PluginRegistry {
     pub fn is_indicator_fresh(&self, identifier: &PluginIdentifier) -> bool {
         self.plugin(identifier)
             .is_some_and(|plugin| plugin.is_indicator_fresh)
+    }
+
+    pub fn generation_of(&self, identifier: &PluginIdentifier) -> u64 {
+        self.plugin(identifier)
+            .map_or(0, |plugin| plugin.generation)
     }
 
     pub fn offers(&self, identifier: &PluginIdentifier, command: &CommandIdentifier) -> bool {
@@ -76,7 +83,12 @@ impl PluginRegistry {
                     .collect();
                 self.installed
                     .sort_by(|one, other| one.identifier.cmp(&other.identifier));
+                for plugin in &mut self.installed {
+                    self.last_generation += 1;
+                    plugin.generation = self.last_generation;
+                }
                 self.panel = None;
+                self.command_panel = None;
             }
             PluginReport::Described {
                 identifier,
@@ -111,10 +123,12 @@ impl PluginRegistry {
             PluginReport::Rejected(rejection) => self.rejection = Some(rejection),
             PluginReport::Answered {
                 identifier,
+                generation,
                 question,
                 outcome,
             } => {
-                if self.contributions(&identifier).is_some() {
+                let is_current = generation == self.generation_of(&identifier);
+                if is_current && self.contributions(&identifier).is_some() {
                     match outcome.and_then(|answer| self.checked(&identifier, answer)) {
                         Ok(answer) => self.keep(&identifier, answer),
                         Err(failure) => self.fail(&identifier, &question, failure),
@@ -140,12 +154,14 @@ impl PluginRegistry {
             }
             PluginIntent::RunCommand { plugin, command } => {
                 if self.offers(&plugin, &command)
-                    && let Some(plugin) = self.plugin_mut(&plugin)
+                    && let Some(offering) = self.plugin_mut(&plugin)
                 {
-                    plugin.is_indicator_fresh = false;
+                    offering.is_indicator_fresh = false;
+                    self.command_panel = Some(plugin);
                 }
             }
             PluginIntent::OpenPanel(identifier) => {
+                self.command_panel = None;
                 if self.has_a_panel(&identifier) {
                     self.panel = Some(OpenPanel {
                         plugin: identifier,
@@ -153,7 +169,10 @@ impl PluginRegistry {
                     });
                 }
             }
-            PluginIntent::ClosePanel => self.panel = None,
+            PluginIntent::ClosePanel => {
+                self.panel = None;
+                self.command_panel = None;
+            }
             PluginIntent::Grant { plugin, capability } => {
                 let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
                 if let Some(scope) = asked.map(|asks| asks.of(capability).clone()) {
@@ -219,23 +238,37 @@ impl PluginRegistry {
     }
 
     fn place(&mut self, plugin: InstalledPlugin) {
-        self.forget_the_answers_of(&plugin.identifier);
+        let identifier = plugin.identifier.clone();
+        self.forget_the_answers_of(&identifier);
         self.installed
             .retain(|known| known.identifier != plugin.identifier);
         self.installed.push(plugin);
         self.installed
             .sort_by(|one, other| one.identifier.cmp(&other.identifier));
+        self.renew(&identifier);
     }
 
     fn turn(&mut self, identifier: PluginIdentifier, is_enabled: bool) {
-        if self.is_installed(&identifier) {
+        if self.is_installed(&identifier) && self.is_enabled(&identifier) != is_enabled {
+            self.renew(&identifier);
             self.settings.entry(identifier).or_default().is_enabled = is_enabled;
+        }
+    }
+
+    fn renew(&mut self, identifier: &PluginIdentifier) {
+        self.last_generation += 1;
+        let generation = self.last_generation;
+        if let Some(plugin) = self.plugin_mut(identifier) {
+            plugin.generation = generation;
         }
     }
 
     fn forget_the_answers_of(&mut self, identifier: &PluginIdentifier) {
         if self.shows_the_panel_of(identifier) {
             self.panel = None;
+        }
+        if self.command_panel.as_ref() == Some(identifier) {
+            self.command_panel = None;
         }
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.indicator = None;
@@ -273,7 +306,9 @@ impl PluginRegistry {
                 }
             }
             Answer::Command(panel) => {
-                if let Some(panel) = panel {
+                let was_awaited = self.command_panel.as_ref() == Some(identifier);
+                if let Some(panel) = panel.filter(|_| shows_its_panel || was_awaited) {
+                    self.command_panel = None;
                     self.show(identifier, PanelContent::Shown(panel));
                 }
             }
@@ -296,6 +331,7 @@ impl PluginRegistry {
         }
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.indicator = None;
+            plugin.is_indicator_fresh = false;
             plugin.unavailability = Some(failure);
         }
     }

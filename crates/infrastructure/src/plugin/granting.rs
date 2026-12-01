@@ -308,6 +308,7 @@ impl Probing {
     fn ask(&self, question: Question, access: &Access) -> Result<Answer, PluginFailure> {
         self.host.perform(PluginTask::Ask {
             identifier: named("probe"),
+            generation: 1,
             question,
             access: access.clone(),
         });

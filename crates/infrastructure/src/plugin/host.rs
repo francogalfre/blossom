@@ -30,19 +30,37 @@ impl ExtismPluginHost {
         }
     }
 
-    fn ask(&self, identifier: PluginIdentifier, question: Question, access: Access) {
+    fn ask(
+        &self,
+        identifier: PluginIdentifier,
+        generation: u64,
+        question: Question,
+        access: Access,
+    ) {
         let sink = lock(&self.sink).clone();
         let (Some(sink), Some(module)) = (sink, self.folder.module(&identifier)) else {
             return;
         };
-        let refused = lock(&self.workers)
+        let mut workers = lock(&self.workers);
+        let known = workers.get(&identifier).map(Worker::generation);
+        if known.is_some_and(|known| known > generation) {
+            return;
+        }
+        if known.is_some_and(|known| known < generation) {
+            workers.remove(&identifier);
+        }
+        let refused = workers
             .entry(identifier.clone())
-            .or_insert_with(|| Worker::start(identifier.clone(), module, self.home.clone()))
+            .or_insert_with(|| {
+                Worker::start(identifier.clone(), generation, module, self.home.clone())
+            })
             .ask(question, access, sink.clone());
+        drop(workers);
         if let Err(question) = refused {
             thread::spawn(move || {
                 sink(answered(
                     identifier,
+                    generation,
                     question,
                     Err(PluginFailure::Exhausted),
                 ));
@@ -73,9 +91,10 @@ impl PluginHost for ExtismPluginHost {
             }
             PluginTask::Ask {
                 identifier,
+                generation,
                 question,
                 access,
-            } => self.ask(identifier, question, access),
+            } => self.ask(identifier, generation, question, access),
         }
     }
 }

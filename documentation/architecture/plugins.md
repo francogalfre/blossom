@@ -53,7 +53,7 @@ A manifest carries no identifier. The host names a plugin after its file, so a p
 }
 ```
 
-- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever shape the rest has.
+- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever fields the rest of the JSON has.
 - `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
 - `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
 - `permissions` is optional. It asks for the network with the `hosts` the plugin wants to reach, and for files with the `paths` it wants to read; see Permissions. A manifest that asks for nothing can only compute.
@@ -99,7 +99,7 @@ A plugin describes and Blossom draws: there is no markup, no image, no color, no
 
 ### Limits
 
-Every text a plugin sends is plain: one line with something to read in it. It holds no control character, no character that reorders a line or breaks it, and no character that is drawn as nothing or hides others: zero-width spaces, soft hyphens, tag characters, private use. A joiner is only kept after a visible character, as emoji and some scripts need, and no more than four combining marks stack on one. The text of a code block is the exception to one line: it may hold line feeds and tabs.
+Every text a plugin sends is plain: one line with something to read in it. The host reads the Unicode general category of each character. The text holds no control or format character, no private use, surrogate or unassigned code point, no separator of lines or paragraphs, and none of the few letters and symbols that are drawn as nothing, such as fillers and variation selectors; so no character reorders a line, breaks it, or hides something: zero-width spaces, soft hyphens and tag characters are refused. A joiner is only kept after a visible character, two in a row at most, as emoji and some scripts need, and no more than four combining marks of any script stack on one character. The text of a code block is the exception to one line: it may hold line feeds and tabs.
 
 The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema carries the lengths, the counts and the pattern of a command identifier; the rule about plain text is only in the host. To check a manifest against the schema, use the definition `PluginManifest` under `$defs`, and the other definitions for the other answers: the root of the document only lists the exports.
 
@@ -138,9 +138,9 @@ Describing a module has three steps, and each has its limits. They hold for ever
 | return one value at most from a function and from a block, so no block takes or returns several values | `unsupported` |
 | have 1 024 types, globals, exports, data segments and element segments at most, 65 536 entries at most in its element segments, and no function type past 32 parameters | `too large` |
 | have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB, 512 locals or 256 blocks nested | `too large` |
-| cost 64 MiB at most to compile, counting for each function its size times its locals and parameters plus one, plus the cube of how deep its blocks nest | `too large` |
+| cost 64 MiB at most to compile, counting for each function its size times its locals, its parameters and the most values it leaves on its stack, plus one, plus the cube of how deep its blocks nest | `too large` |
 
-The last line is what bounds compiling: a compiler takes time with the size of a function times the variables it tracks, and with how deep its loops nest. The sample plugin, unoptimized, costs about 7 MiB; the costliest modules that pass, one wide and one deep, compile in seconds in an unoptimized build of the core and a fraction of that in a release build.
+The last line is what bounds compiling: a compiler takes time with the size of a function times the values it tracks, locals and parameters and those waiting on its stack, and with how deep its loops nest. The host validates each function as it reads it and measures its stack on the way. The sample plugin, unoptimized, costs about 7 MiB; the costliest modules that pass, one with many locals, one deep and one with a high stack, compile in seconds in an unoptimized build of the core and a fraction of that in a release build.
 
 **Compiling.** In process, with no cache. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
 
@@ -183,17 +183,19 @@ Never by itself. Each call follows from something the user did, and the rule is 
 
 | Export | Asked when | And not |
 |---|---|---|
-| `indicator` | Peek opens, for every plugin that is on and declares one. | While its indicator is fresh. |
+| `indicator` | The user opens peek, for every plugin that is on and declares one. | While its indicator is fresh, or when peek opens because an agent changed something. |
 | `command` | The user picks a command, or presses a button that names one. | For a command the manifest does not declare. |
 | `panel` | The user opens the panel of the plugin; and after one of its commands answered with nothing while that panel is open. | For a plugin that declares none. |
 
-**Fresh and stale.** Asking for an indicator makes it fresh, and a fresh indicator is not asked for again. Each time indicators are asked the registry counts a round, `pluginIndicatorRound` of the snapshot. The app holds a round for the interval of its theme and then reports the signal `pluginIndicatorsAged` with that round, which makes every indicator stale; a report for an older round is ignored. The core has no clock, see [../decisions/modes.md](../decisions/modes.md). Picking a command also makes the indicator of its plugin stale, when it is picked and not when it answers. Indicators are not asked again while peek stays open.
+**Fresh and stale.** Asking for an indicator makes it fresh, and a fresh indicator is not asked for again. Each time indicators are asked the registry counts a round, `pluginIndicatorRound` of the snapshot. The app holds a round for the interval of its theme and then reports the signal `pluginIndicatorsAged` with that round, which makes every indicator stale; a report for an older round is ignored. The core has no clock, see [../decisions/modes.md](../decisions/modes.md). Picking a command also makes the indicator of its plugin stale, when it is picked and not when it answers. Indicators are not asked again while peek stays open. A failed answer leaves the indicator stale, so the next time the user opens peek asks again.
 
-**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it. Closing is an intent, and an answer that arrives after it is dropped. The open plugin panel lives in the registry; making it a form of the panel of the notch is left for the interface.
+**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it only if its plugin's panel is open, or if it is the last command picked and no panel was opened or closed since. Closing is an intent, and an answer that arrives after it is dropped, whether it answers a panel or a command. The open plugin panel lives in the registry; making it a form of the panel of the notch is left for the interface.
 
 **Too slow, or wrong.** A call gets the limits of Loading. One that goes past them, traps, or answers with something that breaks the contract fails: the plugin is *unavailable* with that failure, it keeps no indicator, and its open panel says unavailable. The host throws the module away and loads it again for the next call, so the plugin starts from nothing. The next answer makes it available again.
 
-**Threads.** A plugin that has been asked has one thread, which owns its module; the questions to it wait in a line of eight and one more fails at once. A plugin that never answers holds up nobody else. The answer comes back as a report, on that thread. The first question to a plugin, and the first after a failure, inspects and compiles its module again on that thread; a module the runtime gives up on fails that question as `unreadable`.
+**Generations.** Each plugin carries a generation, a number the registry raises each time the plugin is found, described, added, turned on or turned off. Every question carries the generation of its plugin and every answer brings it back; an answer of another generation is dropped. So whatever a plugin was asked before it was turned off, or before it was replaced, changes nothing after.
+
+**Threads.** A plugin that has been asked has one thread, which owns its module; the questions to it wait in a line of eight and one more fails at once. A plugin that never answers holds up nobody else. A question of a newer generation throws the thread away and starts another; one of an older generation is not asked. A thread that is thrown away, by that or by turning the plugin off, ends the call it is in, within its limits, and answers none of the questions still waiting. The answer comes back as a report, on that thread. The first question to a plugin, and the first after a failure, inspects and compiles its module again on that thread; a module the runtime gives up on fails that question as `unreadable`.
 
 ## Adding and removing
 

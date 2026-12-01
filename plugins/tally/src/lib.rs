@@ -10,6 +10,7 @@ const ADD: &str = "add";
 const RESET: &str = "reset";
 const FOUR_BARS: &str = "M4 4h2v16H4zM9 4h2v16H9zM14 4h2v16h-2zM19 4h2v16h-2z";
 const MARKS_IN_A_GROUP: u32 = 5;
+const MOST_MARKS_DRAWN: u32 = 100;
 
 #[derive(Default)]
 struct Tally {
@@ -101,11 +102,15 @@ impl Tally {
         if self.count == 0 {
             return "nothing counted yet".to_owned();
         }
-        let groups = (self.count / MARKS_IN_A_GROUP) as usize;
-        let rest = (self.count % MARKS_IN_A_GROUP) as usize;
+        let drawn = self.count.min(MOST_MARKS_DRAWN);
+        let groups = (drawn / MARKS_IN_A_GROUP) as usize;
+        let rest = (drawn % MARKS_IN_A_GROUP) as usize;
         let mut marks = vec!["|".repeat(MARKS_IN_A_GROUP as usize); groups];
         if rest > 0 {
             marks.push("|".repeat(rest));
+        }
+        if self.count > drawn {
+            marks.push(format!("and {} more", self.count - drawn));
         }
         marks.join(" ")
     }
