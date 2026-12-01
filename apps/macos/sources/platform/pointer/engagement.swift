@@ -26,8 +26,12 @@ struct PointerEngagement {
     isArmed ? nil : armingInstant
   }
 
+  func isArmed(for subject: String) -> Bool {
+    isArmed && subject == self.subject
+  }
+
   func canAnswer(_ subject: String, at instant: TimeInterval) -> Bool {
-    isArmed && subject == self.subject && answeringInstant <= instant
+    isArmed(for: subject) && answeringInstant <= instant
   }
 
   mutating func regionChanged(
