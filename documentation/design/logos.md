@@ -60,7 +60,6 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `zed` | Zed | `zedindustries` | `#084CCF` |
 | `jetbrains` | JetBrains AI | `jetbrains` | `#F2F2F0` |
 | `replit` | Replit Agent | `replit` | `#F26207` |
-| `amp` | Amp | `amp` | `#005AF0` |
 | `opencode` | OpenCode | `opencode` | `#F2F2F0` |
 | `warp` | Warp | `warp` | `#01A4FF` |
 | `qwen` | Qwen Code | `qwen` | `#6950EF` |
@@ -102,6 +101,7 @@ Codex was in this table. The owner decided Blossom ships its logo: the shape is 
 | Product | Note |
 |---|---|
 | Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok | No entry |
+| Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |
 | Azure DevOps, AWS CodeBuild | No entry |
 
 ## Adding a logo to the catalog
