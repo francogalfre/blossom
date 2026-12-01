@@ -7,6 +7,7 @@ pub(super) enum Layout {
     Full,
     Oversized,
     Strange,
+    AtLimits,
     Crowded,
     Sprawling,
     Escaping,

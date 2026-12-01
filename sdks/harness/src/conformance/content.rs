@@ -6,6 +6,7 @@ pub(super) const READABLE: &str = "amberfox";
 pub(super) const UNREADABLE: &str = "cedartop";
 pub(super) const MEBIBYTE: usize = 1024 * 1024;
 const DEPTH: usize = 100_000;
+const PAST_64_BITS: &str = "18446744073709551616";
 const LONG_RUN: usize = 70_000;
 const BINARY_LENGTH: usize = 8192;
 const INVALID_UTF8: [u8; 11] = [
@@ -40,6 +41,48 @@ pub(super) fn project(name: &str, word: &str) -> Vec<u8> {
         format!("[remote \"origin\"]\n\turl = https://{word}@github.com/{word}/{word}.git\n")
     } else {
         format!("TODO {word}\nFIXME {word}\n{word}={word}\n")
+    };
+    text.into_bytes()
+}
+
+pub(super) fn at_limits(name: &str, word: &str) -> Vec<u8> {
+    let quoted = escaped(word);
+    let text = if name.ends_with(".json") {
+        format!(
+            "{{\"name\":{quoted},\"version\":\"{PAST_64_BITS}.0.0\",\"description\":{quoted},\
+             \"dependencies\":{{{quoted}:\"^{PAST_64_BITS}.0.0\"}},\"devDependencies\":{{{quoted}:\"-1\"}}}}\n"
+        )
+    } else if name.ends_with(".toml") {
+        format!(
+            "[package]\nname = {quoted}\nversion = \"{PAST_64_BITS}.0.0\"\n\n[project]\nname = {quoted}\n\
+             version = \"-1\"\n\n[dependencies]\n{quoted} = \"{PAST_64_BITS}\"\n"
+        )
+    } else if name.ends_with(".jsonl") {
+        let folder = escaped(&format!("/Users/{word}/code/{word}"));
+        let line = |identifier: &str, input: &str, output: &str| {
+            let identifier = escaped(&format!("{word}{identifier}"));
+            format!(
+                "{{\"type\":\"assistant\",\"timestamp\":\"2026-12-01T10:00:00.000Z\",\"cwd\":{folder},\
+                 \"sessionId\":{identifier},\"requestId\":{identifier},\"message\":{{\"id\":{identifier},\
+                 \"model\":{quoted},\"usage\":{{\"input_tokens\":{input},\"output_tokens\":{output},\
+                 \"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":{input}}}}}}}\n"
+            )
+        };
+        [
+            line("1", &u64::MAX.to_string(), &u64::MAX.to_string()),
+            line("2", &u64::MAX.to_string(), "1"),
+            line("3", "-1", "0"),
+            line("4", "0.5", PAST_64_BITS),
+            line("5", "0", "0"),
+        ]
+        .concat()
+    } else if name == "HEAD" || name == "config" {
+        return project(name, word);
+    } else {
+        format!(
+            "TODO {word} {PAST_64_BITS} -1 0.5\nFIXME {word} {}\n{word}={PAST_64_BITS}\n",
+            u64::MAX
+        )
     };
     text.into_bytes()
 }
@@ -122,6 +165,18 @@ pub(super) fn hostile_json() -> String {
          \"published_at\":{word},\"by\":{word},\"score\":1,\"descendants\":1,\
          \"status\":{{\"indicator\":{word},\"description\":{word}}},\"items\":[{word},{word}],\
          \"kids\":[1,2,3],\"\u{202e}\":{word}}}"
+    )
+}
+
+pub(super) fn json_at_limits() -> String {
+    let word = escaped(READABLE);
+    let largest = u64::MAX;
+    format!(
+        "{{\"id\":{largest},\"name\":{word},\"title\":{word},\"version\":\"{PAST_64_BITS}.0.0\",\
+         \"tag_name\":\"v{PAST_64_BITS}\",\"published_at\":\"9999-12-31T23:59:59Z\",\"by\":{word},\
+         \"score\":-1,\"descendants\":{PAST_64_BITS},\"time\":-1,\"count\":1e308,\
+         \"status\":{{\"indicator\":\"none\",\"description\":{word}}},\"items\":[{largest},-1,0.5],\
+         \"kids\":[{PAST_64_BITS},-1,0],\"dist-tags\":{{\"latest\":\"{PAST_64_BITS}.0.0\"}}}}"
     )
 }
 
