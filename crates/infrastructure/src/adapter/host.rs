@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::io::{self, BufRead, BufReader, ErrorKind};
+use std::io::{BufRead, BufReader, ErrorKind};
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -89,15 +89,13 @@ impl AdapterHost for StdioAdapterHost {
                 ErrorKind::NotFound => StopReason::CommandNotFound,
                 _ => StopReason::LaunchFailed,
             })?;
-        let connection = Arc::new(Connection::new(child.stdin.take().expect("stdin is piped")));
+        let connection = Arc::new(Connection::open(
+            child.stdin.take().expect("stdin is piped"),
+        ));
         let output = child.stdout.take().expect("stdout is piped");
         let process = AdapterProcess::start(Arc::clone(&connection), child)
             .ok_or(StopReason::LaunchFailed)?;
-
-        if send_initialize(&connection).is_err() {
-            process.end();
-            return Err(StopReason::LaunchFailed);
-        }
+        send_initialize(&connection);
         lock(&self.processes).insert(launch_number, Arc::clone(&process));
 
         let adapter_identifier = adapter_identifier.clone();
@@ -151,7 +149,7 @@ impl AdapterHost for StdioAdapterHost {
         let Some(origin) = lock(&self.origins).take(request_identifier) else {
             return;
         };
-        let _ = origin.connection.send(&Response {
+        origin.connection.send(&Response {
             jsonrpc: JsonRpcVersion::Two,
             id: origin.wire_identifier,
             result: PermissionResult {
@@ -166,7 +164,7 @@ impl AdapterHost for StdioAdapterHost {
     }
 }
 
-fn send_initialize(connection: &Connection) -> io::Result<()> {
+fn send_initialize(connection: &Connection) {
     connection.send(&Request {
         jsonrpc: JsonRpcVersion::Two,
         id: INITIALIZE_REQUEST_IDENTIFIER,
