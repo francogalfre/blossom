@@ -75,6 +75,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::SessionUpdated {
             session_identifier,
             status,
+            reason,
+            at,
         } => {
             let session = state
                 .sessions
@@ -83,10 +85,26 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             let has_changed = session.is_some_and(|session| {
                 let has_changed = session.status != status;
                 session.status = status;
+                session.reason = reason;
+                if has_changed {
+                    session.since = at;
+                }
                 has_changed
             });
             if has_changed && let Some(kind) = ToastKind::of_status(status) {
                 queue_toast(&mut state, session_identifier, kind);
+            }
+        }
+        Event::SessionTitled {
+            session_identifier,
+            title,
+        } => {
+            let session = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier);
+            if let Some(session) = session {
+                session.title = Some(title);
             }
         }
         Event::SessionClosed(session_identifier) => {
@@ -182,6 +200,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 }
             }
         }
+        Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
+        Event::IntentReceived(Intent::SelectPreviousSession) => select_session(&mut state, -1),
         Event::SignalReceived(Signal::ToastElapsed(toast_identifier)) => {
             let is_first = state
                 .toasts
@@ -196,6 +216,22 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
     }
     state
+}
+
+fn select_session(state: &mut NotchState, step: isize) {
+    let Some(Panel::Peek(peek)) = Panel::open(state) else {
+        return;
+    };
+    let rows: Vec<_> = peek.groups.iter().flat_map(|group| &group.rows).collect();
+    let selected = rows.iter().position(|row| row.is_selected);
+    let next = match selected {
+        Some(index) => index
+            .saturating_add_signed(step)
+            .min(rows.len().saturating_sub(1)),
+        None if step > 0 => 0,
+        None => rows.len().saturating_sub(1),
+    };
+    state.selected_session = rows.get(next).map(|row| row.identifier.clone());
 }
 
 fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
@@ -241,6 +277,14 @@ fn settle(mut state: NotchState) -> NotchState {
     });
     state.has_panel_opened_by_itself =
         state.has_panel_opened_by_itself && state.panel == Some(PanelForm::Request);
+    let is_selection_listed = state.panel == Some(PanelForm::Peek)
+        && state
+            .selected_session
+            .as_ref()
+            .is_some_and(|session_identifier| state.session(session_identifier).is_some());
+    if !is_selection_listed {
+        state.selected_session = None;
+    }
     state
 }
 
@@ -265,6 +309,7 @@ mod tests {
         Request, RequestIdentifier, RequestKind,
     };
     use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
     use crate::outcome::{Outcome, outcomes};
@@ -295,6 +340,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         assert_eq!(Ear::from(&finished).priority, Priority::Done);
@@ -330,6 +377,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Failed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
             Event::IntentReceived(Intent::DismissFinishedSessions),
         ]);
@@ -349,6 +398,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Failed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         let dismissal = Event::IntentReceived(Intent::DismissFinishedSessions);
@@ -370,6 +421,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Waiting,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         assert_eq!(Ear::from(&waiting).priority, Priority::NeedsYou);
@@ -385,6 +438,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Working,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         );
         assert_eq!(Ear::from(&resumed).priority, Priority::Routine);
@@ -608,6 +663,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         );
         let done = Cue {
@@ -621,6 +678,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         );
         assert_eq!(reported_again.cue, Some(done));
@@ -650,6 +709,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Completed,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
             Event::RequestRaised(request("tests", "unknown")),
         ]);
@@ -665,6 +726,8 @@ mod tests {
             Event::SessionUpdated {
                 session_identifier: SessionIdentifier("first".to_owned()),
                 status: SessionStatus::Waiting,
+                reason: None,
+                at: EpochMilliseconds(0),
             },
         ]);
         let said = waiting.toasts[0].identifier;
@@ -731,6 +794,9 @@ mod tests {
             identifier: SessionIdentifier(identifier.to_owned()),
             agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
             status: SessionStatus::Working,
+            title: None,
+            reason: None,
+            since: EpochMilliseconds(0),
         }
     }
 

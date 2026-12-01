@@ -1,4 +1,5 @@
 mod panel;
+mod peek;
 mod request;
 mod toast;
 

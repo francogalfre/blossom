@@ -1,11 +1,13 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+use blossom_domain::priority::Priority;
 use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::time::EpochMilliseconds;
 
-use super::{LiveSession, Mode, Panel, ShownRequest, ShownToast};
+use super::{LiveSession, Mode, Panel, PeekGroup, SessionRow, ShownRequest, ShownToast};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::preferences::PreferenceChange;
@@ -371,14 +373,14 @@ fn a_panel_that_interrupts_a_toast_drops_it_only_when_it_says_done() {
 #[test]
 fn resting_on_the_ear_opens_peek_from_idle_and_from_live() {
     let live = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
-    assert_eq!(Mode::from(&live), Mode::Panel(Panel::Peek));
+    assert!(matches!(Mode::from(&live), Mode::Panel(Panel::Peek(_))));
 
     let idle = apply([
         started("first", "aurora"),
         started("second", "aurora"),
         intent(Intent::RestPointer),
     ]);
-    assert_eq!(Mode::from(&idle), Mode::Panel(Panel::Peek));
+    assert!(matches!(Mode::from(&idle), Mode::Panel(Panel::Peek(_))));
 }
 
 #[test]
@@ -409,6 +411,132 @@ fn resting_opens_nothing_without_an_ear_over_a_toast_or_with_a_request_pending()
 }
 
 #[test]
+fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
+    let state = apply([
+        started("first", "borealis"),
+        started("second", "aurora"),
+        started("third", "borealis"),
+        Event::SessionTitled {
+            session_identifier: SessionIdentifier("second".to_owned()),
+            title: "Refactor the reducer".to_owned(),
+        },
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier("third".to_owned()),
+            status: SessionStatus::Failed,
+            reason: Some("the build broke".to_owned()),
+            at: EpochMilliseconds(40),
+        },
+        elapsed(1),
+        intent(Intent::RestPointer),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+
+    let Mode::Panel(Panel::Peek(peek)) = Mode::from(&state) else {
+        panic!("peek is not open");
+    };
+
+    assert_eq!(
+        peek.groups,
+        [
+            PeekGroup {
+                agent: agent("aurora"),
+                rows: vec![row(
+                    "second",
+                    Some("Refactor the reducer"),
+                    Priority::Routine
+                )],
+            },
+            PeekGroup {
+                agent: agent("borealis"),
+                rows: vec![
+                    SessionRow {
+                        reason: Some("run the tests".to_owned()),
+                        ..row("first", None, Priority::NeedsYou)
+                    },
+                    SessionRow {
+                        reason: Some("the build broke".to_owned()),
+                        since: EpochMilliseconds(40),
+                        ..row("third", None, Priority::Failed)
+                    },
+                ],
+            },
+        ]
+    );
+}
+
+#[test]
+fn the_keys_move_the_selection_through_the_rows_and_stop_at_the_ends() {
+    let peeking = apply([
+        started("first", "borealis"),
+        started("second", "aurora"),
+        started("third", "borealis"),
+        intent(Intent::RestPointer),
+    ]);
+    assert_eq!(peeking.selected_session, None);
+
+    let down = |state| after(state, [intent(Intent::SelectNextSession)]);
+    let up = |state| after(state, [intent(Intent::SelectPreviousSession)]);
+    let selected = |state: &NotchState| state.selected_session.clone().map(|session| session.0);
+
+    let top = down(peeking.clone());
+    assert_eq!(selected(&top), Some("second".to_owned()));
+    assert_eq!(selected(&up(top.clone())), Some("second".to_owned()));
+
+    let bottom = down(down(down(top)));
+    assert_eq!(selected(&bottom), Some("third".to_owned()));
+    assert_eq!(selected(&up(bottom.clone())), Some("first".to_owned()));
+
+    assert_eq!(selected(&up(peeking)), Some("third".to_owned()));
+
+    let closed = after(bottom, [intent(Intent::MovePointerAway)]);
+    assert_eq!(closed.selected_session, None);
+}
+
+#[test]
+fn the_selection_leaves_with_its_session_and_does_nothing_while_peek_is_closed() {
+    let selected = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        intent(Intent::RestPointer),
+        intent(Intent::SelectNextSession),
+        Event::SessionClosed(SessionIdentifier("first".to_owned())),
+    ]);
+    assert_eq!(selected.selected_session, None);
+
+    let working = apply([started("first", "aurora")]);
+    let unchanged = after(working.clone(), [intent(Intent::SelectNextSession)]);
+    assert_eq!(unchanged, working);
+}
+
+#[test]
+fn a_status_keeps_its_moment_until_it_changes() {
+    let state = apply([
+        started("first", "aurora"),
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            status: SessionStatus::Working,
+            reason: None,
+            at: EpochMilliseconds(30),
+        },
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            status: SessionStatus::Waiting,
+            reason: Some("your review".to_owned()),
+            at: EpochMilliseconds(50),
+        },
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            status: SessionStatus::Waiting,
+            reason: None,
+            at: EpochMilliseconds(70),
+        },
+    ]);
+
+    assert_eq!(state.sessions[0].since, EpochMilliseconds(50));
+    assert_eq!(state.sessions[0].reason, None);
+}
+
+#[test]
 fn peek_closes_when_the_pointer_moves_away_and_when_the_ear_leaves() {
     let peeking = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
 
@@ -433,7 +561,7 @@ fn a_request_that_arrives_under_peek_opens_its_panel_when_peek_closes() {
         intent(Intent::RestPointer),
         Event::RequestRaised(request("tests", "first")),
     ]);
-    assert_eq!(Mode::from(&asked), Mode::Panel(Panel::Peek));
+    assert!(matches!(Mode::from(&asked), Mode::Panel(Panel::Peek(_))));
 
     let left = after(asked, [intent(Intent::MovePointerAway)]);
     assert_eq!(
@@ -466,7 +594,7 @@ fn opening_a_session_row_shows_its_detail() {
     );
 
     let gone = after(detailed.clone(), [Event::SessionClosed(second)]);
-    assert_eq!(Mode::from(&gone), Mode::Panel(Panel::Peek));
+    assert!(matches!(Mode::from(&gone), Mode::Panel(Panel::Peek(_))));
 
     let left = after(detailed, [intent(Intent::MovePointerAway)]);
     assert_eq!(Mode::from(&left), Mode::Idle);
@@ -622,6 +750,9 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         identifier: SessionIdentifier(identifier.to_owned()),
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
         status: SessionStatus::Working,
+        title: None,
+        reason: None,
+        since: EpochMilliseconds(0),
     })
 }
 
@@ -629,6 +760,8 @@ fn updated(session_identifier: &str, status: SessionStatus) -> Event {
     Event::SessionUpdated {
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         status,
+        reason: None,
+        at: EpochMilliseconds(0),
     }
 }
 
@@ -699,6 +832,17 @@ fn shown_by(
         next,
         has_opened_by_itself,
     })))
+}
+
+fn row(identifier: &str, title: Option<&str>, priority: Priority) -> SessionRow {
+    SessionRow {
+        identifier: SessionIdentifier(identifier.to_owned()),
+        title: title.map(str::to_owned),
+        priority,
+        reason: None,
+        since: EpochMilliseconds(0),
+        is_selected: false,
+    }
 }
 
 fn pending(identifier: &str, session_identifier: &str, agent_identifier: &str) -> PendingRequest {

@@ -1,5 +1,6 @@
 mod live;
 mod panel;
+mod peek;
 mod request;
 #[cfg(test)]
 mod tests;
@@ -7,6 +8,7 @@ mod toast;
 
 pub use live::LiveSession;
 pub use panel::Panel;
+pub use peek::{Peek, PeekGroup, SessionRow};
 pub use request::ShownRequest;
 pub use toast::ShownToast;
 
