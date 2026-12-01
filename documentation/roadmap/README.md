@@ -71,9 +71,9 @@ Only the owner answers these. Each one blocks the work named next to it.
 | How long may the description of a request grow before it scrolls, and what signals that there is more? | Nothing; the request panel |
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
+| Does `⌘Q` quit while the context menu of the ear is open? The design draws the key next to "Quit Blossom" in that menu, which opens on the notch, and the owner decided that `⌘Q` does not quit while the notch has the keyboard, see [../decisions/quit.md](../decisions/quit.md). | The key in the context menu, in phase 6; the item itself is not blocked |
 | Which panel of first launch offers opening at login, and with which control? The owner decided that it is offered there; the design of the three panels does not show it. | The offer, with first launch in phase 5 |
 | What do "the licenses" in the About pane link to? Today the link opens the `LICENSE` file of the repository; a page with the licenses of what Blossom ships does not exist. | Nothing; the About pane |
-| Does `⌘Q` quit Blossom while the settings window has the keyboard? And does "the menu" that quits mean the main menu, which has no Quit yet? Decided so far: `⌘Q` does not quit while the notch has the keyboard, and quitting is from the menu. | A Quit item in the main menu, in phase 5 |
 
 ## Decided while the owner was away
 
@@ -104,6 +104,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | A full screen app in front means the active app presents itself in native full screen. An app that only hides the menu bar does not count. | Counting every app that hides the menu bar. | `Frontmost` in the platform layer. |
 | Hiding in full screen follows the active app, not the display of the notch: with two displays it can hide for a full screen app on the other one, and stay for one on its own display while another app is active. | Looking at the Space of the notch's own display, which the system does not publish. | `Frontmost` in the platform layer. |
 | The menu bar that the pointer brings down in full screen does not bring the notch back. | Showing the notch with the menu bar. | `Frontmost` in the platform layer. |
+| `⌘Q` quits Blossom while the settings window is open and the notch does not have the keyboard. The owner decided that it does not quit while the notch has it, and that quitting is explicit; a `⌘Q` pressed in Blossom's own window is taken as explicit. This is not the most cautious option: it is what a Mac app does in its own window. | A "Quit Blossom" item without a key, reached only with a click, which is the most cautious. | The key equivalent of the item in `apps/macos/sources/platform/menu/application.swift`; see [../decisions/quit.md](../decisions/quit.md). |
 
 ## Known gaps
 

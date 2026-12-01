@@ -121,9 +121,9 @@ A command bar opened with a global shortcut, `⌥ Space` by default. It is the o
 
 ## Context menu
 
-Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the only way into settings and out of the app: Blossom has no Dock icon and no menu bar item.
+Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open.
 
-Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself.
+Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself. The way out is "Quit Blossom" in the main menu, which shows while the settings window is open. Its `⌘Q` quits while the settings window is open and does nothing while the notch has the keyboard, so a `⌘Q` meant for the app in front never quits Blossom. See [../decisions/quit.md](../decisions/quit.md).
 
 The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
 

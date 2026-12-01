@@ -26,7 +26,7 @@ Done. The preferences of the General pane came first; the command shortcut and c
 
 ### The window
 
-Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. Left: the Agents item of the sidebar, which arrives with its pane, and the entry in the context menu of phase 6.
+Built: the window, its sidebar with the General, Shortcuts and About items, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. The same menu holds "Quit Blossom", see [../decisions/quit.md](../decisions/quit.md). Left: the Agents item of the sidebar, which arrives with its pane, and the entry in the context menu of phase 6.
 
 - Layers: platform, presentation, theme.
 - A standard window with the sidebar and the four panes, in the light and dark window colors, following the system or the Theme preference. Opened from the context menu and with `⌘,`. Unlike the notch, this window takes focus: the user asked for it.
@@ -74,5 +74,5 @@ Answers the owner gave to open questions of this phase. What was decided for him
 | Question | Decision | State |
 |---|---|---|
 | Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, except the offer of first launch |
-| `⌘Q` | It does not quit Blossom while the notch has the keyboard. Quitting is from the menu. | Not built: no menu has a Quit item yet. What is left open is in [README.md](README.md) |
+| `⌘Q` | [../decisions/quit.md](../decisions/quit.md) | Built in the main menu. The context menu of phase 6 will offer it too |
 | The system's shortcuts while a shortcut is recorded | They are turned off only while the global shortcut is being recorded. | Not built |
