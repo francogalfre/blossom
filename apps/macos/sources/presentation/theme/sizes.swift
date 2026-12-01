@@ -2,7 +2,7 @@ import CoreGraphics
 
 public enum ThemeSizes {
   public static let virtualNotch = CGSize(width: 190, height: 32)
-  public static let canvas = CGSize(width: 480, height: 480)
+  public static let canvas = CGSize(width: 680, height: 480)
   public static let settingsWindow = CGSize(width: 880, height: 560)
   static let settingsSidebar: CGFloat = 208
   static let sidebarMark: CGFloat = 18
@@ -24,6 +24,9 @@ public enum ThemeSizes {
   static let row: CGFloat = 32
   static let tallRow: CGFloat = 42
   static let statusIcon: CGFloat = 14
+  static let liveRing: CGFloat = 14
+  static let ringStroke: CGFloat = 3
+  static let liveSideShare: CGFloat = 1 / 3
   static let statusDot: CGFloat = 8
   static let statusStroke: CGFloat = 2
   static let peekListLimit: CGFloat = 320

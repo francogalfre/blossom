@@ -4,7 +4,7 @@ use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Activity, Progress, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
@@ -35,6 +35,51 @@ fn exactly_one_working_session_is_live() {
         [updated("first", SessionStatus::Completed), elapsed(1)],
     );
     assert_eq!(Mode::from(&one_again), live("borealis"));
+}
+
+#[test]
+fn live_says_what_the_session_does_or_else_its_title() {
+    let first = SessionIdentifier("first".to_owned());
+    let titled = apply([
+        started("first", "aurora"),
+        Event::SessionTitled {
+            session_identifier: first.clone(),
+            title: "Refactor the reducer".to_owned(),
+        },
+    ]);
+    let Mode::Live(by_title) = Mode::from(&titled) else {
+        panic!("the session is not live");
+    };
+    assert_eq!(by_title.activity, Some("Refactor the reducer".to_owned()));
+    assert_eq!(by_title.progress, None);
+
+    let acting = after(
+        titled,
+        [Event::SessionActed {
+            session_identifier: first.clone(),
+            activity: Activity {
+                description: "Running the tests".to_owned(),
+                progress: Some(Progress {
+                    completed: 118,
+                    total: 240,
+                }),
+            },
+        }],
+    );
+    let Mode::Live(by_activity) = Mode::from(&acting) else {
+        panic!("the session is not live");
+    };
+    assert_eq!(by_activity.activity, Some("Running the tests".to_owned()));
+    assert_eq!(
+        by_activity.progress,
+        Some(Progress {
+            completed: 118,
+            total: 240
+        })
+    );
+
+    let done = after(acting, [updated("first", SessionStatus::Completed)]);
+    assert_eq!(done.sessions[0].activity, None);
 }
 
 #[test]
@@ -955,6 +1000,7 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         title: None,
         reason: None,
         since: EpochMilliseconds(0),
+        activity: None,
     })
 }
 
@@ -991,6 +1037,9 @@ fn resolve(request_identifier: &str) -> Intent {
 fn live(agent_identifier: &str) -> Mode {
     Mode::Live(LiveSession {
         agent: agent(agent_identifier),
+        activity: None,
+        progress: None,
+        since: EpochMilliseconds(0),
     })
 }
 
@@ -1056,6 +1105,7 @@ fn row(identifier: &str, title: Option<&str>, priority: Priority) -> SessionRow 
         priority,
         reason: None,
         since: EpochMilliseconds(0),
+        progress: None,
         is_selected: false,
     }
 }

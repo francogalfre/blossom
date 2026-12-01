@@ -17,6 +17,7 @@ struct NotchGeometryTests {
     )
 
     #expect(geometry.frame == CGRect(x: 663, y: 944, width: 186, height: 38))
+    #expect(geometry.sideSpace == 663)
   }
 
   @Test func centersAVirtualNotchOnScreensWithoutOne() {
@@ -29,5 +30,6 @@ struct NotchGeometryTests {
     )
 
     #expect(geometry.frame == CGRect(x: 661, y: 950, width: 190, height: 32))
+    #expect(geometry.sideSpace == 661)
   }
 }

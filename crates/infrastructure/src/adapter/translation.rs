@@ -4,7 +4,7 @@ use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{Activity, Progress, Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
@@ -32,6 +32,7 @@ pub(super) fn translate(
                 title: None,
                 reason: None,
                 since: now,
+                activity: None,
             })],
             AdapterNotification::SessionUpdate(update) => {
                 let session_identifier = SessionIdentifier(update.session_identifier);
@@ -44,6 +45,20 @@ pub(super) fn translate(
                             at: now,
                         }]
                     }
+                    SessionChange::ActivityUpdate { activity, progress } => Some(activity)
+                        .filter(|activity| !activity.trim().is_empty())
+                        .map(|description| Event::SessionActed {
+                            session_identifier,
+                            activity: Activity {
+                                description,
+                                progress: progress.map(|progress| Progress {
+                                    completed: progress.completed,
+                                    total: progress.total,
+                                }),
+                            },
+                        })
+                        .into_iter()
+                        .collect(),
                     SessionChange::SessionInfoUpdate { title } => title
                         .filter(|title| !title.trim().is_empty())
                         .map(|title| Event::SessionTitled {
@@ -203,6 +218,7 @@ mod tests {
                 title: None,
                 reason: None,
                 since: EpochMilliseconds(7),
+                activity: None,
             })]
         );
     }
@@ -244,6 +260,31 @@ mod tests {
             }]
         );
         assert!(untitled.is_empty());
+        assert!(blank.is_empty());
+    }
+
+    #[test]
+    fn an_activity_carries_its_progress_and_a_blank_one_says_nothing() {
+        let acting = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":"Running the tests","progress":{"completed":118,"total":240}}}"#,
+        );
+        let blank = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"activity_update","activity":" "}}"#,
+        );
+
+        assert_eq!(
+            acting,
+            [Event::SessionActed {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                activity: Activity {
+                    description: "Running the tests".to_owned(),
+                    progress: Some(Progress {
+                        completed: 118,
+                        total: 240,
+                    }),
+                },
+            }]
+        );
         assert!(blank.is_empty());
     }
 

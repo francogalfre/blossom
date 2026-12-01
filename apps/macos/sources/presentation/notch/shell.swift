@@ -71,6 +71,7 @@ public struct ShellView: View {
       value: toast
     )
     .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.visibleEar)
+    .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.shownLive)
     .animation(
       model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
       value: model.isHidden

@@ -98,6 +98,9 @@ function play(host: Host): void {
     }
   }
 
+  host.reportActivity("aurora-session", "Reading the reducer");
+  host.reportActivity("borealis-session", "Running the tests", { completed: 118, total: 240 });
+
   setTimeout(() => {
     host.updateSession("aurora-session", "completed");
   }, completionDelayMilliseconds);

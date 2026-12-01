@@ -52,6 +52,9 @@
     "%lld" : {
       "extractionState" : "manual"
     },
+    "%lld / %lld" : {
+      "extractionState" : "manual"
+    },
     "%lld more agents" : {
       "extractionState" : "manual",
       "localizations" : {

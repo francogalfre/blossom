@@ -19,7 +19,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status and the update `session_info_update` were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status and the updates `session_info_update` and `activity_update` were added within version `1`.
 
 ## Messages
 
@@ -127,6 +127,18 @@ The same notification names a session, with the update ACP calls `session_info_u
 }
 ```
 
+A session says what it is doing with a Blossom variant, `activity_update`:
+
+```json
+{
+  "sessionUpdate": "activity_update",
+  "activity": "Running the tests",
+  "progress": { "completed": 118, "total": 240 }
+}
+```
+
+`activity` is one short line in the agent's own words. `progress` is optional and only for a step that can be counted. A later update replaces both, a new status forgets them, and an activity that is blank changes nothing. Live shows them for the one working session.
+
 The title is what a list of sessions shows. A later one replaces it, and a session that never sends one is listed as untitled. An update without a title changes nothing.
 
 ### session/closed
@@ -218,6 +230,7 @@ await serve(manifest, (host) => {
 | `startSession(session)` | `session/started` |
 | `updateSession(sessionId, status, reason)` | `session/update` with `status_update`. `reason` is optional |
 | `nameSession(sessionId, title)` | `session/update` with `session_info_update` |
+| `reportActivity(sessionId, activity, progress)` | `session/update` with `activity_update`. `progress` is optional |
 | `closeSession(sessionId)` | `session/closed` |
 | `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
 

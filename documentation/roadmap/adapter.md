@@ -169,7 +169,7 @@ Two conventions, with no new field:
 
 Not built yet, on purpose:
 
-- The current activity of a session waits for live, in [modes.md](modes.md).
+- The current activity of a session exists in the protocol since live, in [modes.md](modes.md). The adapter does not send it yet: the name of the tool in use is the natural source.
 - The title of a session and the reason of a status exist since peek. The adapter sends the folder of a session as its title; it sends no reason yet, because the hooks say that a turn failed and not why.
 - A subagent needs no message, because it is never a session: its work is reported as its session working and its request as a request of its session, with the subagent named in `toolCall.title`.
 - How many subagents a session is running waits for peek, which shows it.

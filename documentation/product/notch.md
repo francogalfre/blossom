@@ -8,7 +8,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 |---|---|---|
 | `hidden` | Nothing, not even the ear. | built, see Hidden; a real full screen app is left for the owner to check |
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
-| `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
+| `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
 | `command` | A command bar. | specified, not built |
@@ -55,6 +55,16 @@ Built so far: the ear, its tiles, `+N`, the badge, and following the screen when
 ## Live
 
 One session is promoted: the notch grows to both sides, inside the menu bar, with the agent on one side and what it is doing and for how long on the other. When the agent reports a measurable step, its progress replaces the clock.
+
+Built. Its look is in [../design/notch.md](../design/notch.md), and when it appears is under Changing mode.
+
+- **What it says.** What the adapter reported the session is doing. *Built choice:* without an activity, the title of the session; without either, only the tile and the time.
+- **Time and progress.** The time counts from the moment the status became working. A reported progress replaces it, as two numbers and a ring, until the next activity or status.
+- **The badge.** *Built choice:* live keeps the badge of the ear after the time, so a session that failed or is done next to the working one is not hidden.
+- **Width.** Both sides are as wide as the wider one needs, and no wider than a third of the space beside the notch. *Built choice:* nor wider than the window Blossom draws in allows, 245 points a side beside a notch of 190.
+- **The pointer.** Resting on live opens peek, as on the ear. *Built choice:* the whole shape counts, the notch included, because the tile sits on its other side.
+- **Peek.** A working row shows the progress of its session in place of its time when there is one.
+- **Not built.** The Claude Code adapter reports no activity yet, so its live shows the folder of the session and the time.
 
 ## Toast
 

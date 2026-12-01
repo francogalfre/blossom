@@ -1,13 +1,17 @@
 import Bridge
 import SwiftUI
 
-extension SessionRow {
+extension Date {
   private static let millisecondsInASecond: TimeInterval = 1000
 
+  init(epochMilliseconds: UInt64) {
+    self.init(timeIntervalSince1970: TimeInterval(epochMilliseconds) / Self.millisecondsInASecond)
+  }
+}
+
+extension SessionRow {
   var statusBeginning: Date {
-    Date(
-      timeIntervalSince1970: TimeInterval(sinceEpochMilliseconds) / Self.millisecondsInASecond
-    )
+    Date(epochMilliseconds: sinceEpochMilliseconds)
   }
 
   var displayTitle: Text {

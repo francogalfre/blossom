@@ -265,6 +265,7 @@ mod tests {
             title: None,
             reason: None,
             since: EpochMilliseconds(0),
+            activity: None,
         }));
         (notch, host, sink)
     }

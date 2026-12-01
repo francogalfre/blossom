@@ -6,6 +6,7 @@ import Observation
 @Observable
 public final class NotchModel {
   public var notchSize = CGSize.zero
+  public var notchSideSpace: CGFloat = 0
   var peekHeight: CGFloat = 0
   private var mode = Mode.idle
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
@@ -51,6 +52,18 @@ public final class NotchModel {
     return peek
   }
 
+  var shownLive: LiveSession? {
+    guard case .live(let session) = mode else { return nil }
+    return session
+  }
+
+  var liveSideLimit: CGFloat {
+    min(
+      notchSideSpace * ThemeSizes.liveSideShare,
+      (ThemeSizes.canvas.width - notchSize.width) / 2
+    )
+  }
+
   var shownDetail: SessionDetail? {
     guard case .panel(.detail(let detail)) = mode else { return nil }
     return detail
@@ -58,7 +71,8 @@ public final class NotchModel {
 
   var form: ShellForm {
     switch mode {
-    case .hidden, .idle, .live: .ear
+    case .hidden, .idle: .ear
+    case .live: .live
     case .toast: .toast
     case .panel: .panel
     }

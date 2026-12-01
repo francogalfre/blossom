@@ -94,11 +94,24 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 session.reason = reason;
                 if has_changed {
                     session.since = at;
+                    session.activity = None;
                 }
                 has_changed
             });
             if has_changed && let Some(kind) = ToastKind::of_status(status) {
                 queue_toast(&mut state, session_identifier, kind);
+            }
+        }
+        Event::SessionActed {
+            session_identifier,
+            activity,
+        } => {
+            let session = state
+                .sessions
+                .iter_mut()
+                .find(|session| session.identifier == session_identifier);
+            if let Some(session) = session {
+                session.activity = Some(activity);
             }
         }
         Event::SessionTitled {
@@ -850,6 +863,7 @@ mod tests {
             title: None,
             reason: None,
             since: EpochMilliseconds(0),
+            activity: None,
         }
     }
 

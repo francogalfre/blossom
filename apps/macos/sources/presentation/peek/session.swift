@@ -51,9 +51,15 @@ struct SessionRowView: View {
   @ViewBuilder private var trailing: some View {
     switch row.badge {
     case nil:
-      Text(row.statusBeginning, style: .timer)
-        .font(ThemeTypography.caption)
-        .foregroundStyle(ThemeColors.textSecondary)
+      Group {
+        if let progress = row.progress {
+          Text("\(Int(progress.completed)) / \(Int(progress.total))")
+        } else {
+          Text(row.statusBeginning, style: .timer)
+        }
+      }
+      .font(ThemeTypography.caption)
+      .foregroundStyle(ThemeColors.textSecondary)
     case .needsYou:
       ChipView(
         label: "Needs you",

@@ -18,6 +18,7 @@ enum ThemeColors {
   static let done = Color(hexadecimal: 0x46C28A)
   static let doneChipBorder = done.opacity(0.5)
   static let statusTrack = Color.white.opacity(0.18)
+  static let ringTrack = Color.white.opacity(0.14)
 }
 
 extension Color {
