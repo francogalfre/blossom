@@ -40,11 +40,10 @@ export class SessionTracker {
       return;
     }
 
-    const known = this.#sessions.get(event.sessionIdentifier);
-    if (known === undefined && event.name === "SessionStart") {
+    const session = this.#sessions.get(event.sessionIdentifier) ?? this.#startedBy(event);
+    if (session === undefined) {
       return;
     }
-    const session = known ?? this.#start(event);
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
@@ -54,12 +53,15 @@ export class SessionTracker {
 
   decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
     this.observe(event);
-    return isQuestionTool(event.toolName)
-      ? Promise.resolve(undefined)
-      : this.#permissions.request(event, abandoned);
+    return raisesARequest(event)
+      ? this.#permissions.request(event, abandoned)
+      : Promise.resolve(undefined);
   }
 
-  #start(event: HookEvent): TrackedSession {
+  #startedBy(event: HookEvent): TrackedSession | undefined {
+    if (!startsASession(event)) {
+      return undefined;
+    }
     this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
     const title = folderTitle(event.workingDirectory);
     if (title !== undefined) {
@@ -81,6 +83,18 @@ function folderTitle(workingDirectory: string | undefined): string | undefined {
   }
   const folder = basename(resolve(workingDirectory));
   return folder === "" ? undefined : withEveryCharacterVisible(folder);
+}
+
+function startsASession(event: HookEvent): boolean {
+  return raisesARequest(event) || statusAfter(event, undefined) !== undefined;
+}
+
+function raisesARequest(event: HookEvent): boolean {
+  return (
+    event.name === "PermissionRequest" &&
+    event.toolName !== undefined &&
+    !isQuestionTool(event.toolName)
+  );
 }
 
 function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession {
@@ -116,7 +130,10 @@ function isFromAnotherThreadThanTheQuestion(event: HookEvent, session: TrackedSe
   );
 }
 
-function statusAfter(event: HookEvent, status: SessionStatus): SessionStatus {
+function statusAfter<Status extends SessionStatus | undefined>(
+  event: HookEvent,
+  status: Status,
+): SessionStatus | Status {
   switch (event.name) {
     case "UserPromptSubmit":
     case "PreToolUse":
@@ -138,16 +155,16 @@ function statusAfter(event: HookEvent, status: SessionStatus): SessionStatus {
   }
 }
 
-function statusAfterNotification(
+function statusAfterNotification<Status extends SessionStatus | undefined>(
   notificationType: string | undefined,
-  status: SessionStatus,
-): SessionStatus {
+  status: Status,
+): SessionStatus | Status {
   switch (notificationType) {
     case "permission_prompt":
     case "elicitation_dialog":
       return "requires_action";
     case "idle_prompt":
-      return status === "failed" ? status : "completed";
+      return status === "working" || status === "requires_action" ? "completed" : status;
     default:
       return status;
   }

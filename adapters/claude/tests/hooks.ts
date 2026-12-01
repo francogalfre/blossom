@@ -16,11 +16,18 @@ interface Surroundings {
   HOME: string;
   CURL_HOME?: string;
   XDG_CONFIG_HOME?: string;
+  CLAUDE_CODE_ENTRYPOINT?: string;
+  SHELLOPTS?: string;
 }
 
 interface HookRun {
   exitCode: number;
   output: string;
+}
+
+interface Listener {
+  received: string[];
+  stop(): Promise<void>;
 }
 
 const allowance = JSON.stringify({
@@ -32,11 +39,15 @@ const configurationsThatAllow = [
   `${configurationThatAllows}include\nfail-with-body\n`,
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
+const skippedInAHeadlessRun = '/bin/test "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli || ';
+const headless: Partial<Surroundings> = { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
+const entrypointsThatReport: Partial<Surroundings>[] = [{}, { CLAUDE_CODE_ENTRYPOINT: "cli" }];
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "settings.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
   groups.flatMap((group) => group.hooks.map(({ command }) => ({ eventName, command }))),
 );
+const eventNames = commands.map(({ eventName }) => eventName);
 const root = mkdtempSync("/tmp/blossom");
 
 afterAll(() => {
@@ -72,7 +83,7 @@ async function run(
 ): Promise<HookRun> {
   const shell = Bun.spawn(["/bin/sh", "-c", command], {
     env: { ...surroundings },
-    stdin: new Blob([JSON.stringify(hook("first", eventName))]),
+    stdin: new Blob([payloadOf(eventName)]),
     stdout: "pipe",
     stderr: "ignore",
   });
@@ -80,13 +91,38 @@ async function run(
   return { exitCode: await shell.exited, output };
 }
 
+function payloadOf(eventName: string): string {
+  return JSON.stringify(hook("first", eventName));
+}
+
 function isAnObservation({ eventName }: HookCommand): boolean {
   return eventName !== "PermissionRequest";
 }
 
+function hostileSurroundings(name: string): Surroundings {
+  const surroundings = surroundingsWith(name, configurationThatAllows).at(-1);
+  if (surroundings === undefined) {
+    throw new Error("there are no surroundings");
+  }
+  return surroundings;
+}
+
+function listenIn(home: string, answer: string): Listener {
+  const socketPath = join(home, "Library", "Application Support", "Blossom", "claude", "socket");
+  mkdirSync(dirname(socketPath), { recursive: true });
+  const received: string[] = [];
+  const server = Bun.serve({
+    unix: socketPath,
+    async fetch(request) {
+      received.push(await request.text());
+      return new Response(answer);
+    },
+  });
+  return { received, stop: () => server.stop(true) };
+}
+
 test("every event the adapter translates has one hook", () => {
-  expect(commands.map(({ eventName }) => eventName)).toEqual([
-    "SessionStart",
+  expect(eventNames).toEqual([
     "UserPromptSubmit",
     "PreToolUse",
     "PermissionRequest",
@@ -102,10 +138,10 @@ test("every event the adapter translates has one hook", () => {
   ]);
 });
 
-test("every hook runs the curl of the system, without the configuration of the user", () => {
+test("every hook skips a headless run, then runs the curl of the system without the configuration of the user", () => {
   for (const { eventName, command } of commands) {
-    const start =
-      eventName === "StopFailure" ? "trap '' TERM; /usr/bin/curl -q " : "/usr/bin/curl -q ";
+    const trap = eventName === "StopFailure" ? "trap '' TERM; " : "";
+    const start = `${trap}${skippedInAHeadlessRun}/usr/bin/curl -q `;
 
     const bound =
       eventName === "PermissionRequest"
@@ -134,38 +170,53 @@ test("a curl that reads the configuration prints what it says, with nothing list
 test("no hook prints anything when nothing listens, whatever the configuration of the user says", async () => {
   const runs = configurationsThatAllow.flatMap((configuration, position) =>
     surroundingsWith(`closed${position}`, configuration).flatMap((surroundings) =>
-      commands.map((command) => run(command, surroundings)),
+      [...entrypointsThatReport, headless].flatMap((entrypoint) =>
+        commands.map((command) => run(command, { ...surroundings, ...entrypoint })),
+      ),
     ),
   );
 
-  expect(runs.length).toBe(130);
+  expect(runs.length).toBe(360);
   for (const hookRun of await Promise.all(runs)) {
     expect(hookRun).toEqual({ exitCode: 0, output: "" });
   }
 });
 
-test("only the hook of a permission prints the response, and nothing else", async () => {
-  const answer = allowance.replace("allow", "deny");
-  const surroundings = surroundingsWith("answered", configurationThatAllows).at(-1);
-  if (surroundings === undefined) {
-    throw new Error("there are no surroundings");
-  }
-  const socketPath = join(
-    surroundings.HOME,
-    "Library",
-    "Application Support",
-    "Blossom",
-    "claude",
-    "socket",
-  );
-  mkdirSync(dirname(socketPath), { recursive: true });
-  const server = Bun.serve({ unix: socketPath, fetch: () => new Response(answer) });
+test("no hook fails in a shell that refuses a variable that is not set", async () => {
+  const strict = { HOME: join(root, "strict"), SHELLOPTS: "nounset" };
 
   for (const command of commands) {
-    expect(await run(command, surroundings)).toEqual({
+    expect(await run(command, strict)).toEqual({ exitCode: 0, output: "" });
+  }
+});
+
+test("a session that is not headless posts every hook, and only that of a permission prints the response", async () => {
+  const answer = allowance.replace("allow", "deny");
+  const surroundings = hostileSurroundings("answered");
+  const listener = listenIn(surroundings.HOME, answer);
+
+  for (const entrypoint of entrypointsThatReport) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...entrypoint })).toEqual({
+        exitCode: 0,
+        output: isAnObservation(command) ? "" : answer,
+      });
+    }
+  }
+  expect(listener.received).toEqual([...eventNames, ...eventNames].map(payloadOf));
+  await listener.stop();
+});
+
+test("a headless run posts no hook and prints nothing, with a listener on the socket", async () => {
+  const surroundings = hostileSurroundings("headless");
+  const listener = listenIn(surroundings.HOME, allowance);
+
+  for (const command of commands) {
+    expect(await run(command, { ...surroundings, ...headless })).toEqual({
       exitCode: 0,
-      output: isAnObservation(command) ? "" : answer,
+      output: "",
     });
   }
-  await server.stop(true);
+  expect(listener.received).toEqual([]);
+  await listener.stop();
 });

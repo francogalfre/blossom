@@ -110,6 +110,7 @@ test("a permission request starts a session the adapter does not know and change
     "started second claude",
     "completed second",
   ]);
+  expect(scene.host.raised.map((raised) => raised.sessionWasStarted)).toEqual([true, true]);
 });
 
 test("always is offered only when claude code suggests rules that allow, each with content", () => {
@@ -275,7 +276,7 @@ test("a request that is cancelled or answered with an option not offered gets no
   ).toBeUndefined();
 });
 
-test("a question claude code asks raises no request", async () => {
+test("a question claude code asks raises no request and starts no session", async () => {
   const scene = new Scene();
   const questions = { questions: [{ question: "Which color?", header: "Color" }] };
 
@@ -287,7 +288,7 @@ test("a question claude code asks raises no request", async () => {
   ).toBeUndefined();
   expect(await scene.ask("first", { tool_input: { command: "ls" } })).toBeUndefined();
   expect(scene.host.raised).toEqual([]);
-  expect(scene.host.calls).toEqual(["started first claude"]);
+  expect(scene.host.calls).toEqual([]);
 });
 
 test("a tool that ran withdraws the request for that tool call", () => {

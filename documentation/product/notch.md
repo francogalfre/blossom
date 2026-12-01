@@ -61,7 +61,7 @@ Built. Its look is in [../design/notch.md](../design/notch.md), and when it appe
 
 - **What it says.** What the adapter reported the session is doing. *Built choice:* without an activity, the title of the session; without either, only the tile and the time.
 - **Time and progress.** The time counts from the moment the status became working. A reported progress replaces it, as two numbers and a ring, until the next activity or status. *Built choice:* an activity is forgotten when the status changes or the adapter withdraws it with a blank one, and a progress that cannot be, a total of zero or more done than the total, is not shown.
-- **A session nobody prompted.** *Built choice:* the Claude Code adapter announces a session with its first event that is not its opening, so a `claude` that was just opened and waits for its first prompt is not in the notch, and is never promoted. This answers the open question about a session before its first prompt.
+- **A session nobody prompted.** The owner decided that a session appears when it starts working, not when it opens. The Claude Code adapter starts a session with its first event that gives it a status or raises a request, so a `claude` that was just opened and waits for its first prompt is not in the notch, and is never promoted.
 - **The badge.** *Built choice:* live keeps the badge of the ear after the time, so a session that failed or is done next to the working one is not hidden.
 - **Width.** Both sides are as wide as the wider one needs, and no wider than a third of the space beside the notch. *Built choice:* nor wider than the window Blossom draws in allows, 265 points a side beside a notch of 190.
 - **The pointer.** Resting on live opens peek, as on the ear. *Built choice:* the whole shape counts, the notch included, because the tile sits on its other side. Peek is narrower than a wide live, and the pointer that opened it from the far end of live still counts as inside it.
@@ -83,6 +83,8 @@ Built. The app holds a toast for the four seconds and reports it; the core takes
 - **Done.** The agent finished what it was asked and it is the user's turn. For an agent that works in turns, the end of each turn is done. A new prompt makes the session working again.
 - **Needs you.** The agent stopped to ask: a permission, a question, or anything it cannot continue without.
 - **Failed.** The agent stopped on an error.
+
+A session appears when its agent starts working, not when it opens.
 
 A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built: from the detail panel, one session at a time, and from the context menu, all at once. Until its adapter reports it working again, the status and the requests of a dismissed session are ignored. A dismissed session comes back if it starts working again.
 

@@ -15,7 +15,7 @@ The adapter listens on a Unix socket, `~/Library/Application Support/Blossom/cla
 - The folder `claude` has the mode `0700` and the socket `0600`. The adapter refuses to start when the folder is a symbolic link or belongs to another user, and closes it when its mode is wider.
 - A socket that answers belongs to a running adapter, and a second one exits. A socket nobody listens on is replaced. A symbolic link at the path is removed, never followed. Anything else at the path is left alone and refused.
 - A permission that got no answer never becomes allow. With Blossom closed, the adapter gone, a timeout or any other failure, the hook prints nothing and exits with 0, which Claude Code reads as no decision.
-- The hooks ignore the curl configuration of the user: every command starts with `/usr/bin/curl -q`. A `write-out` line in `~/.curlrc` or one of its siblings is printed even when the connection fails, so without `-q` a configuration file made the hook of a permission print allow with nothing listening.
+- The hooks ignore the curl configuration of the user: every command runs `/usr/bin/curl -q`. A `write-out` line in `~/.curlrc` or one of its siblings is printed even when the connection fails, so without `-q` a configuration file made the hook of a permission print allow with nothing listening.
 
 How it is built and what was tested is in [../roadmap/adapter.md](../roadmap/adapter.md).
 
