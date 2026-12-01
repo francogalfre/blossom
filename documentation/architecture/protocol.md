@@ -112,7 +112,7 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 | `completed` | The agent finished what it was asked and it is the user's turn: the end of a turn, `end_turn` in ACP. The session is still open. |
 | `failed` | The agent stopped on an error. |
 
-A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
+A later update replaces the status, whichever it was, also for a session the user dismissed: the notch keeps it and shows it when the session comes back, which `working` and `requires_action` make it do at once. The activity of a dismissed session is not kept; send it after the status that brings the session back. No status ends a session: `session/closed` does.
 
 A run of a CI/CD service is a session like any other, and its status means the same: `working` while it runs, `completed` when it passed, `failed` when it failed. A run that waits for a manual approval raises a `session/request_permission`, like an agent. A run cancelled in the service is closed with `session/closed`.
 
@@ -227,10 +227,9 @@ A request that stops being pending without the user resolving it gets the other 
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
 ```
 
-The host sends it in four cases:
+The host sends it in three cases:
 
-- The request names a session the host does not know: one the adapter never announced, one it closed, or one the user dismissed and that has not reported `working` since. The host answers at once and the request is never pending.
-- The user dismisses the session while the request is pending.
+- The request names a session the host does not know: one the adapter never announced or one it closed. The host answers at once and the request is never pending. A session the user dismissed is known: its request brings it back to the notch.
 - The adapter closes the session with `session/closed` while the request is pending.
 - The adapter cancels the request with `$/cancel_request`.
 

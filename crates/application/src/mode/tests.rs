@@ -922,7 +922,7 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
     assert_eq!(
         Mode::from(&open),
         Mode::Panel(Panel::Menu(Menu {
-            finished_count: 2,
+            dismissible_count: 2,
             hides_until_needed: false,
         }))
     );
@@ -931,7 +931,7 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
     assert_eq!(
         Mode::from(&dismissed),
         Mode::Panel(Panel::Menu(Menu {
-            finished_count: 0,
+            dismissible_count: 0,
             hides_until_needed: false,
         }))
     );
@@ -941,6 +941,136 @@ fn the_menu_opens_on_the_ear_and_counts_the_finished_sessions() {
 
     let left = after(open, [intent(Intent::MovePointerAway)]);
     assert_eq!(Mode::from(&left), live("borealis"));
+}
+
+#[test]
+fn a_dismissed_session_comes_back_with_its_title_when_it_waits_and_anew_when_it_starts() {
+    let first = SessionIdentifier("first".to_owned());
+    let dismissed = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+        intent(Intent::DismissFinishedSessions),
+        Event::SessionTitled {
+            session_identifier: first.clone(),
+            title: "Refactor the reducer".to_owned(),
+        },
+        updated("first", SessionStatus::Failed),
+    ]);
+    assert!(dismissed.sessions.is_empty());
+    assert_eq!(Mode::from(&dismissed), Mode::Idle);
+    assert!(dismissed.toasts.is_empty());
+
+    let waiting = after(
+        dismissed.clone(),
+        [updated("first", SessionStatus::Waiting)],
+    );
+    assert!(waiting.dismissed_sessions.is_empty());
+    assert_eq!(
+        waiting
+            .session(&first)
+            .and_then(|session| session.title.clone()),
+        Some("Refactor the reducer".to_owned())
+    );
+    assert!(matches!(Mode::from(&waiting), Mode::Toast(_)));
+
+    let started_again = after(dismissed, [started("first", "aurora")]);
+    assert!(started_again.dismissed_sessions.is_empty());
+    assert_eq!(started_again.sessions.len(), 1);
+    assert_eq!(
+        started_again.session(&first).map(|session| session.status),
+        Some(SessionStatus::Working)
+    );
+}
+
+#[test]
+fn a_dismissed_session_comes_back_when_it_asks_with_the_last_status_it_reported() {
+    let first = SessionIdentifier("first".to_owned());
+    let dismissed = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Failed),
+        intent(Intent::DismissFinishedSessions),
+        updated("first", SessionStatus::Completed),
+    ]);
+    assert!(dismissed.sessions.is_empty());
+    assert_eq!(dismissed.dismissed_sessions.len(), 1);
+    assert!(dismissed.toasts.is_empty());
+
+    let asked = after(dismissed, [Event::RequestRaised(request("tests", "first"))]);
+    assert!(asked.dismissed_sessions.is_empty());
+    assert_eq!(asked.requests.len(), 1);
+    assert_eq!(
+        asked.session(&first).map(|session| session.status),
+        Some(SessionStatus::Completed)
+    );
+    assert!(matches!(Mode::from(&asked), Mode::Panel(Panel::Request(_))));
+
+    let withdrawn = after(
+        asked,
+        [Event::RequestWithdrawn(RequestIdentifier(
+            "tests".to_owned(),
+        ))],
+    );
+    assert!(withdrawn.session(&first).is_some());
+    assert!(withdrawn.requests.is_empty());
+}
+
+#[test]
+fn a_session_dismissed_from_detail_comes_back_under_peek_and_its_request_waits() {
+    let first = SessionIdentifier("first".to_owned());
+    let dismissed = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(first.clone())),
+        intent(Intent::DismissSession(first.clone())),
+    ]);
+    assert_eq!(dismissed.dismissed_sessions.len(), 1);
+    assert!(matches!(
+        Mode::from(&dismissed),
+        Mode::Panel(Panel::Peek(_))
+    ));
+
+    let asked = after(dismissed, [Event::RequestRaised(request("tests", "first"))]);
+    assert!(asked.session(&first).is_some());
+    assert!(matches!(Mode::from(&asked), Mode::Panel(Panel::Peek(_))));
+
+    let away = after(asked, [intent(Intent::MovePointerAway)]);
+    assert!(matches!(Mode::from(&away), Mode::Panel(Panel::Request(_))));
+}
+
+#[test]
+fn the_menu_neither_counts_nor_dismisses_a_finished_session_that_still_asks() {
+    let open = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        updated("first", SessionStatus::Failed),
+        updated("second", SessionStatus::Completed),
+        elapsed(1),
+        elapsed(2),
+        intent(Intent::OpenMenu),
+    ]);
+    assert_eq!(
+        Mode::from(&open),
+        Mode::Panel(Panel::Menu(Menu {
+            dismissible_count: 1,
+            hides_until_needed: false,
+        }))
+    );
+
+    let dismissed = after(open, [intent(Intent::DismissFinishedSessions)]);
+    assert_eq!(dismissed.sessions.len(), 2);
+    assert_eq!(dismissed.requests.len(), 1);
+    assert!(
+        dismissed
+            .session(&SessionIdentifier("first".to_owned()))
+            .is_some()
+    );
 }
 
 #[test]

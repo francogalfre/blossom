@@ -60,6 +60,16 @@ impl NotchState {
             .find(|session| &session.identifier == session_identifier)
     }
 
+    pub fn known_session_mut(
+        &mut self,
+        session_identifier: &SessionIdentifier,
+    ) -> Option<&mut Session> {
+        self.sessions
+            .iter_mut()
+            .chain(&mut self.dismissed_sessions)
+            .find(|session| &session.identifier == session_identifier)
+    }
+
     pub fn agent_of(&self, session: &Session) -> Option<&AgentIdentity> {
         self.agents
             .iter()
@@ -70,6 +80,10 @@ impl NotchState {
         self.requests
             .iter()
             .any(|request| &request.session_identifier == session_identifier)
+    }
+
+    pub fn can_be_dismissed(&self, session: &Session) -> bool {
+        session.status.is_finished() && !self.asks(&session.identifier)
     }
 
     pub fn priority(&self) -> Priority {
