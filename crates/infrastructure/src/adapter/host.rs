@@ -24,6 +24,7 @@ use serde::de::IgnoredAny;
 
 use super::connection::Connection;
 use super::origins::Origins;
+use super::output::{AdapterOutput, OutputLine};
 use super::process::AdapterProcess;
 use super::search::SearchPath;
 use super::translation::translate;
@@ -182,12 +183,15 @@ fn forward_events(
     origins: &Mutex<Origins>,
     sink: &EventSink,
 ) -> StopReason {
-    for line in output.lines() {
-        let Ok(line) = line else {
-            return StopReason::Exited;
+    let mut output = AdapterOutput::new(output);
+    loop {
+        let line = match output.next_line() {
+            OutputLine::Readable(line) => line,
+            OutputLine::Unreadable => continue,
+            OutputLine::Ended => return StopReason::Exited,
         };
-        let Ok(message) = serde_json::from_str::<AdapterMessage>(&line) else {
-            match reason_to_stop_at(&line) {
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            match reason_to_stop_at(line) {
                 Some(reason) => return reason,
                 None => continue,
             }
@@ -199,7 +203,6 @@ fn forward_events(
             Err(reason) => return reason,
         }
     }
-    StopReason::Exited
 }
 
 fn now() -> EpochMilliseconds {
@@ -278,6 +281,12 @@ printf '%s' "$!" > "$2"
 printf '%s\n' "$1"
 [ -z "$3" ] || exit 0
 while read -r line; do :; done
+"#;
+
+    const UNREADABLE_ADAPTER: &str = r#"
+read -r initialize
+printf '\377\376\n'
+printf '%s\n' "$1"
 "#;
 
     const TWO_LINE_ADAPTER: &str = r#"
@@ -503,6 +512,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         ] {
             assert!(is_confirmed(&events_after(line)));
         }
+    }
+
+    #[test]
+    fn a_line_that_is_not_utf8_is_skipped_and_the_next_one_is_read() {
+        let events = start(&host(), FIRST, &script(UNREADABLE_ADAPTER, &[COMPLETED]));
+
+        assert!(is_confirmed(&events));
     }
 
     #[cfg(unix)]
