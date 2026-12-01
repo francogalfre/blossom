@@ -107,6 +107,7 @@ Eleven points is the floor.
 | Control | 28 |
 | Control, request | 32 |
 | Answers of a request in one row | 3 at most, when they fit |
+| Option of a question | 32, or 42 when its name takes the second of its two lines, with 6 above and below its name |
 | Panel width | 380 |
 | Command bar width | 440 |
 | Toast width | 360 |

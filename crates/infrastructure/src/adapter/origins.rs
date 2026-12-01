@@ -4,6 +4,7 @@ use std::sync::Arc;
 use blossom_domain::request::RequestIdentifier;
 
 use super::connection::Connection;
+use super::reply::Reply;
 
 #[derive(Default)]
 pub(super) struct Origins {
@@ -14,6 +15,7 @@ pub(super) struct Origins {
 pub(super) struct Origin {
     pub connection: Arc<Connection>,
     pub wire_identifier: u64,
+    pub reply: Reply,
 }
 
 impl Origins {
@@ -21,6 +23,7 @@ impl Origins {
         &mut self,
         connection: &Arc<Connection>,
         wire_identifier: u64,
+        reply: Reply,
     ) -> RequestIdentifier {
         self.minted_count += 1;
         let request_identifier = RequestIdentifier(self.minted_count.to_string());
@@ -29,6 +32,7 @@ impl Origins {
             Origin {
                 connection: Arc::clone(connection),
                 wire_identifier,
+                reply,
             },
         );
         request_identifier

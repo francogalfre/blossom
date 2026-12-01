@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 pub mod cancellation;
+pub mod elicitation;
 pub mod envelope;
 pub mod initialize;
 pub mod logo;

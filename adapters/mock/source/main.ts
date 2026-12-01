@@ -3,12 +3,15 @@ import {
   type Host,
   type PermissionRequest,
   type PlanEntryStatus,
+  type QuestionRequest,
   serve,
 } from "@blossom/adapter";
 import { type Turn, narrate } from "./turn.ts";
 
 const otherAgentsDelayMilliseconds = 2_000;
 const completionDelayMilliseconds = 4_000;
+const questionDelayMilliseconds = 6_000;
+const answeredQuestionWorkMilliseconds = 2_000;
 const permissionDelayMilliseconds = 8_000;
 const secondPermissionDelayMilliseconds = 10_000;
 const waitingDelayMilliseconds = 12_000;
@@ -74,6 +77,16 @@ const previewDeploymentPermission: PermissionRequest = {
     { optionId: "allow-always", name: "Always allow", kind: "allow_always" },
     { optionId: "reject", name: "Reject", kind: "reject_once" },
     { optionId: "reject-always", name: "Always reject", kind: "reject_always" },
+  ],
+};
+
+const databaseQuestion: QuestionRequest = {
+  sessionId: "aurora-session",
+  question: "Which database should I use?",
+  options: [
+    { optionId: "postgres", name: "Postgres" },
+    { optionId: "sqlite", name: "SQLite" },
+    { optionId: "files", name: "Keep the JSON files" },
   ],
 };
 
@@ -242,6 +255,10 @@ function play(host: Host): void {
 
   if (firstAgent !== undefined) {
     setTimeout(() => {
+      void askAQuestion(host, databaseQuestion);
+    }, questionDelayMilliseconds);
+
+    setTimeout(() => {
       narrate(host, auroraSecondTurn);
     }, secondTurnDelayMilliseconds);
   }
@@ -324,6 +341,22 @@ async function ask(
     } else {
       host.updateSession(permission.sessionId, "failed", "The request was rejected");
     }
+  }
+}
+
+async function askAQuestion(host: Host, question: QuestionRequest): Promise<void> {
+  const outcome = await host.askQuestion(question);
+  if (outcome.outcome !== "selected") {
+    return;
+  }
+
+  const chosen = question.options.find((option) => option.optionId === outcome.optionId);
+  if (chosen !== undefined) {
+    host.updateSession(question.sessionId, "working");
+    host.reportActivity(question.sessionId, `Setting up ${chosen.name}`);
+    setTimeout(() => {
+      host.updateSession(question.sessionId, "completed");
+    }, answeredQuestionWorkMilliseconds);
   }
 }
 

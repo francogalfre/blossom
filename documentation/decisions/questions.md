@@ -10,7 +10,7 @@ The teaser shows an agent asking "Which database should I use?" with numbered op
 
 - An adapter asks with `elicitation/create` in form mode, scoped to a session, with exactly one property that is a single choice of one to four options. Blossom answers `accept` with that property set to the value of the option the user chose, or `cancel` in every case where it answers a permission `cancelled`.
 - Blossom never answers `decline`. The panel offers no way to refuse a question; later keeps it pending.
-- Any other elicitation Blossom can read, a URL, a request outside a session, several properties, a property that is not a single choice, more than four options, two that look the same, or a blank question or name, is answered `cancel` at once and never shown. Blossom has no error responses to send `-32602` with.
+- Any other elicitation Blossom can read, a URL, a request outside a session, several properties, a property that is not a single choice, more than four options, two with the same value or with names that draw the same once what draws nothing is left out, or a blank question or name, is answered `cancel` at once and never shown. Blossom has no error responses to send `-32602` with.
 - Blossom does not advertise `clientCapabilities.elicitation` at initialization, which carries no client capabilities at all.
 - In the core a question is the second kind of request. It shares the identifier of an option, the intent that resolves a request, the outcome, withdrawal and the panel with a permission. Only how the adapter host answers differs: it remembers which kind of response each request takes.
 

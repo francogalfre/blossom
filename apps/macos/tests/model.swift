@@ -27,9 +27,8 @@ struct NotchModelTests {
     identifier: "first",
     agent: NotchModelTests.tile,
     description: "bun run test",
-    options: []
+    kind: .permission(options: [])
   )
-  private let allow = PermissionOption(identifier: "allow", name: "Allow once", kind: .allowOnce)
   private let toast = Toast(
     identifier: 7,
     agent: NotchModelTests.tile,
@@ -419,7 +418,7 @@ struct NotchModelTests {
       return false
     })
 
-    model.answer(request, with: allow)
+    model.answer(request, with: "allow")
 
     #expect(asked == ["first"])
   }
@@ -428,7 +427,7 @@ struct NotchModelTests {
     var sent: [Intent] = []
     let model = model(send: { sent.append($0) })
 
-    model.answer(request, with: allow)
+    model.answer(request, with: "allow")
 
     #expect(sent == [.resolveRequest(requestIdentifier: "first", optionIdentifier: "allow")])
   }
@@ -437,7 +436,7 @@ struct NotchModelTests {
     var sent: [Intent] = []
     let model = model(canAnswer: false, send: { sent.append($0) })
 
-    model.answer(request, with: allow)
+    model.answer(request, with: "allow")
 
     #expect(sent.isEmpty)
   }

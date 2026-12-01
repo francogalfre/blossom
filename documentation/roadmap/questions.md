@@ -86,7 +86,7 @@ The product specification is in [../product/notch.md](../product/notch.md) under
 - **Not like a permission.** There is no allow and no reject: the options are the agent's own, and none of them is the safe one. So no option is primary and none is chosen by default; `↩` chooses nothing. Answering is not an approval: it taps nothing.
 - **The panel.** The standard frame and the caption "Request 1 of N". A header with the agent's tile at 28, "<agent> asks" in secondary, the question at title size under it, wrapping, and the "Needs you" chip. Then one row per option, 32 tall, in the order the agent sent them, with the option's name and its keycap: `1` to `4`. The waiting strip and the footer of every request: "Keys answer only after you hover or click", `esc` later.
 - **Focus.** It does not change. No key answers until the pointer has hovered the panel for the dwell or clicked in it, or the user chose the request from the command bar, and nothing answers during the pause after the shown request changes. A held key answers once.
-- **What Blossom shows of the agent's text.** The question as one line, its breaks made spaces and what hides or reorders text dropped, cut to 240 characters; each name the same way, cut to 40, drawn on two lines at most. A question that is blank, has no option or more than four, two options with the same name or value, or a blank name, is not shown: the agent is answered `cancel` at once and asks in its own interface.
+- **What Blossom shows of the agent's text.** The question as one line, its breaks made spaces and what hides or reorders text dropped, cut to 240 characters; each name the same way, cut to 40, drawn on two lines at most. A question that is blank, has no option or more than four, two options with the same value or names that draw the same, or a blank name, is not shown: the agent is answered `cancel` at once and asks in its own interface.
 
 ## The protocol
 
@@ -96,7 +96,7 @@ The TypeScript SDK sends one with `askQuestion`, whose promise resolves with the
 
 ## Scope
 
-The question as a kind of request from the domain to the panel, its message in the protocol and the SDK, a question in the mock, and the Claude Code adapter answering a question of `AskUserQuestion` from Blossom.
+The question as a kind of request from the domain to the panel, its message in the protocol and the SDK, a question in the mock, and the Claude Code adapter answering a question of `AskUserQuestion` from Blossom. Each of the last two tasks below is a pull request of its own, in that order.
 
 ## Out of scope
 
@@ -109,6 +109,8 @@ A multiple choice, several questions at once, text the user types, the descripti
 Done: this file, and the specification in the product and design documents.
 
 ### The question in the core, the mock and the panel
+
+Done. How it was verified is in its pull request; what needs a real pointer or keyboard is listed there for the owner.
 
 - Layers: domain, application, protocol, infrastructure, bridge, SDK, mock, macOS app.
 - The domain has a question of one to four options, each with an identifier and a name, and refuses one it cannot show. The identifier of an option is shared by both kinds of request, so `ResolveRequest`, the outcome and the answer of the adapter host serve both. The pending request carries its kind, and the bridge passes it to the app.
