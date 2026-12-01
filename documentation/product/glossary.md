@@ -100,7 +100,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
-| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it did not introduce itself in time, or it stopped running. |
+| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it brought more than 16 agents, it did not introduce itself in time, it stopped running, it passed its sessions or its pending requests, or it stopped reading what Blossom sends it. |
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |

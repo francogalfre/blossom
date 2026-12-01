@@ -411,6 +411,9 @@
     "It did not introduce itself in time." : {
       "extractionState" : "manual"
     },
+    "It brought more agents than Blossom keeps for one adapter." : {
+      "extractionState" : "manual"
+    },
     "It described itself or answered in a way Blossom could not accept." : {
       "extractionState" : "manual"
     },

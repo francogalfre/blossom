@@ -14,6 +14,7 @@ mod tests;
 pub use activity::AdapterActivity;
 pub use identifier::AdapterIdentifier;
 pub use launch::{Launch, has_a_process, launches};
+pub use limits::MOST_AGENTS;
 pub use number::LaunchNumber;
 pub(crate) use ownership::owned_by;
 pub use reason::StopReason;
