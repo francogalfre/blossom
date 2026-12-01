@@ -71,6 +71,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_to_read_only_the_folders_of_the_logs_of_claude_code() {
     let home = Home::new("usage-describe");
     let usage = loaded(&home.path());

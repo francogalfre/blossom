@@ -18,6 +18,11 @@ const HOSTS: [&str; 3] = [
 const LARGE_BODY_SIZE: usize = 2 * 1024 * 1024;
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_for_exactly_the_three_status_pages_and_nothing_else() {
     let (_home, status, _network) = loaded(&[]);
     let description = status.description();

@@ -65,6 +65,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_for_one_file_and_the_registry_of_npm_and_nothing_else() {
     let home = Home::new("outdated-describe");
     let (outdated, _network) = loaded(&home.path(), &registry());
