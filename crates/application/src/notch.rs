@@ -554,7 +554,12 @@ mod tests {
     #[test]
     fn a_notch_without_a_configuration_introduces_itself_and_writes_one_at_once() {
         let store = RecordingStore::without_a_configuration(&[]);
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
 
         let state = lock(&notch.shared).state.clone();
         assert_eq!(state.introduction, Some(IntroductionStep::Welcome));
@@ -569,7 +574,12 @@ mod tests {
     #[test]
     fn a_notch_with_a_configuration_does_not_introduce_itself_and_writes_nothing() {
         let store = RecordingStore::with(&[]);
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
 
         assert_eq!(lock(&notch.shared).state.introduction, None);
         assert!(store.saved_preferences.lock().unwrap().is_empty());
@@ -578,7 +588,12 @@ mod tests {
     #[test]
     fn a_first_configuration_that_cannot_be_written_is_said_and_written_with_the_next_change() {
         let store = RecordingStore::without_a_configuration(&["preferences"]);
-        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+        )
+        .unwrap();
         assert!(lock(&notch.shared).state.has_unsaved_configuration());
 
         store.refuse(&[]);
