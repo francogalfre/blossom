@@ -11,7 +11,8 @@ pub(super) fn one_line(text: &str) -> Option<String> {
         .filter(|word| word.clone().next().is_some());
     let mut characters = words
         .enumerate()
-        .flat_map(|(position, word)| (position > 0).then_some(' ').into_iter().chain(word));
+        .flat_map(|(position, word)| (position > 0).then_some(' ').into_iter().chain(word))
+        .skip_while(|character| !is_drawn(*character));
     let mut line: String = characters.by_ref().take(LONGEST_LINE).collect();
     let is_cut = characters.next().is_some();
     if is_cut {
@@ -71,7 +72,9 @@ fn is_drawn(character: char) -> bool {
             | '\u{FFA0}'
             | '\u{1BCA0}'..='\u{1BCA3}'
             | '\u{1D173}'..='\u{1D17A}'
+            | '\u{E0080}'..='\u{E00FF}'
             | '\u{E0100}'..='\u{E01EF}'
+            | '\u{E01F0}'..='\u{E0FFF}'
     )
 }
 
@@ -130,6 +133,16 @@ mod tests {
         let cut = one_line(&long).unwrap_or_default();
         assert_eq!(cut.chars().count(), LONGEST_LINE);
         assert!(cut.ends_with(CUT_MARK));
+    }
+
+    #[test]
+    fn what_draws_nothing_at_the_start_of_a_line_goes_before_it_is_cut() {
+        let padded = format!("{}Deploy", "\u{3164}\u{200D}".repeat(LONGEST_LINE));
+        assert_eq!(one_line(&padded), Some("Deploy".to_owned()));
+        assert_eq!(
+            one_line("\u{FE0F} \u{2800} ready"),
+            Some("ready".to_owned())
+        );
     }
 
     #[test]
