@@ -27,7 +27,7 @@ function callsAfter(payloads: unknown[]): string[] {
 
 test("a session is named after the folder it runs in, once", () => {
   const host = new RecordingHost();
-  const tracker = new SessionTracker(host, "claude");
+  const tracker = new SessionTracker(host, "claude", () => true);
   const payloads = [
     hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/" }),
     hook("first", "PreToolUse", { cwd: "/Users/someone/projects/blossom/apps" }),
