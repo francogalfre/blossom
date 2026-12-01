@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Indicator, PluginFailure, PluginReport, PluginTask,
-    Question,
+    Question, TIME_LIMIT,
 };
 use blossom_application::ports::PluginHost;
 use blossom_protocol::plugin::{FileRequest, NetworkRequest, Refusal};
@@ -161,6 +161,36 @@ fn a_body_past_the_limit_and_a_server_that_never_answers_are_refused() {
 }
 
 #[test]
+fn a_call_that_waits_on_a_server_is_cut_off_at_its_time_limit() {
+    let server = Server::start();
+    let probing = Probing::start("silent", &server);
+    fs::write(
+        probing.folder.path().join("home/granted/endpoint.txt"),
+        server.url("/silent"),
+    )
+    .unwrap();
+    let access = Access {
+        hosts: scope([LOCAL_HOST]),
+        paths: scope(["~/granted"]),
+    };
+    assert!(probing.ask(Question::Indicator, &access).is_ok());
+    let asked = Instant::now();
+
+    probing.host.perform(PluginTask::Ask {
+        identifier: named("probe"),
+        generation: 1,
+        question: command("fetch"),
+        access,
+    });
+
+    assert!(
+        probing.reports.within(TIME_LIMIT * 2).is_some(),
+        "the call was not cut off"
+    );
+    assert!(asked.elapsed() >= TIME_LIMIT / 2);
+}
+
+#[test]
 fn a_host_that_was_not_granted_is_never_contacted() {
     let server = Server::start();
     let port = server.port();
@@ -304,7 +334,7 @@ fn nothing_is_read_without_a_home_or_a_grant() {
 struct Probing {
     host: ExtismPluginHost,
     reports: Reports,
-    _folder: TemporaryFolder,
+    folder: TemporaryFolder,
 }
 
 impl Probing {
@@ -322,7 +352,7 @@ impl Probing {
         Self {
             host,
             reports,
-            _folder: folder,
+            folder,
         }
     }
 
