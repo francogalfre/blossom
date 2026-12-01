@@ -122,6 +122,7 @@ pub(crate) fn remove(state: &mut NotchState, adapter_identifier: &AdapterIdentif
         let has_a_session = state
             .sessions
             .iter()
+            .chain(&state.dismissed_sessions)
             .any(|session| &session.agent_identifier == agent_identifier);
         is_announced_by_another || has_a_session
     };
