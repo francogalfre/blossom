@@ -59,6 +59,16 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "apps/catalog": {
+      "name": "@blossom/catalog",
+      "dependencies": {
+        "@blossom/application": "workspace:*",
+        "@blossom/domain": "workspace:*",
+        "@blossom/harness": "workspace:*",
+        "@blossom/infrastructure": "workspace:*",
+        "@blossom/protocol": "workspace:*",
+      },
+    },
     "apps/macos": {
       "name": "@blossom/macos",
       "dependencies": {
@@ -237,6 +247,8 @@
     "@blossom/branch": ["@blossom/branch@workspace:plugins/branch"],
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
+
+    "@blossom/catalog": ["@blossom/catalog@workspace:apps/catalog"],
 
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 

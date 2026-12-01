@@ -14,7 +14,12 @@ pub enum PluginReport {
         identifier: PluginIdentifier,
         description: PluginDescription,
     },
+    Admitted {
+        identifier: PluginIdentifier,
+        description: PluginDescription,
+    },
     Rejected(Rejection),
+    Unadmitted(Rejection),
     Answered {
         identifier: PluginIdentifier,
         generation: u64,

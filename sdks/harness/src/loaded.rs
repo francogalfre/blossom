@@ -122,7 +122,7 @@ impl LoadedPlugin {
     }
 }
 
-pub(crate) fn module(package: &str) -> Vec<u8> {
+pub fn module(package: &str) -> Vec<u8> {
     let mut modules = MODULES.lock().unwrap_or_else(PoisonError::into_inner);
     modules
         .entry(package.to_owned())

@@ -190,6 +190,46 @@ struct PluginsPaneTests {
     #expect(model.pluginUnkeptCredential == unkept)
   }
 
+  @Test func browsingAndAddingFromTheCatalogAreSentAndTheCatalogIsTheOneTheCoreSaidLast() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let status = CatalogPlugin(
+      identifier: "status",
+      tile: PluginTile(displayName: "Status", initials: "S", logo: nil),
+      version: "0.1.0",
+      description: "Whether the services work.",
+      network: ["www.githubstatus.com"],
+      sends: [],
+      tokens: [],
+      sendsWithToken: [],
+      files: [],
+      folders: [],
+      settings: [],
+      hidden: [],
+      hasIndicator: true,
+      commands: [],
+      hasPanel: false,
+      hasPassed: true,
+      size: 2048,
+      readme: "https://github.com/galfrevn/blossom/blob/main/plugins/status/README.md",
+      standing: .available
+    )
+    let listed = PluginCatalog(status: .listed, entries: [status], failure: nil, adding: nil)
+
+    model.show(catalog: PluginCatalog(status: .reading, entries: [], failure: nil, adding: nil))
+    model.show(catalog: listed)
+    model.browseCatalog()
+    model.add(status)
+
+    #expect(model.catalog == listed)
+    #expect(
+      sent == [
+        .manageCatalog(intent: .browse),
+        .manageCatalog(intent: .add(pluginIdentifier: "status")),
+      ]
+    )
+  }
+
   private func plugin(_ identifier: String, isEnabled: Bool) -> Plugin {
     Plugin(
       identifier: identifier,

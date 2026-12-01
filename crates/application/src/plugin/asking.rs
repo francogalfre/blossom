@@ -1077,6 +1077,7 @@ fn description(contributions: Contributions) -> PluginDescription {
     PluginDescription {
         display_name: "Plugin".to_owned(),
         logo: None,
+        digest: String::new(),
         contributions,
         asks: Access::default(),
         folders: Vec::new(),
