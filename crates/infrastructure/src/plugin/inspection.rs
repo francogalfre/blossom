@@ -1,10 +1,11 @@
 use blossom_application::plugin::PluginFailure;
 use wasmparser::{
-    BlockType, CompositeInnerType, ElementItems, FunctionBody, MemoryType, Operator, Parser,
-    Payload, TableType, TypeRef, TypeSectionReader, Validator, WasmFeatures,
+    BlockType, CompositeInnerType, ElementItems, FuncToValidate, FuncValidatorAllocations,
+    FunctionBody, MemoryType, Operator, Parser, Payload, TableType, TypeRef, TypeSectionReader,
+    ValidPayload, Validator, ValidatorResources, WasmFeatures,
 };
 
-use super::text::flattened;
+use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 
 const BINARY_MAGIC: &[u8] = b"\0asm";
 const MAXIMUM_TYPE_COUNT: u32 = 1_024;
@@ -22,7 +23,6 @@ const MAXIMUM_TABLE_COUNT: u32 = 4;
 const MAXIMUM_SEGMENT_COUNT: u32 = 1_024;
 const MAXIMUM_GLOBAL_COUNT: u32 = 1_024;
 const MAXIMUM_EXPORT_COUNT: u32 = 1_024;
-const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const STARTING_EXPORTS: [&str; 4] = ["_start", "_initialize", "__wasm_call_ctors", "hs_init"];
 
 #[derive(Default)]
@@ -34,20 +34,31 @@ struct Inspection {
 }
 
 pub(super) fn inspect(module: &[u8]) -> Result<(), PluginFailure> {
+    inspected(module).map(|_| ())
+}
+
+fn inspected(module: &[u8]) -> Result<Inspection, PluginFailure> {
     if !module.starts_with(BINARY_MAGIC) {
         return Err(PluginFailure::Unreadable(
             "it is not a WebAssembly module in its binary form".to_owned(),
         ));
     }
-    Validator::new_with_features(WasmFeatures::WASM2)
-        .validate_all(module)
-        .map_err(|error| unreadable(&error))?;
-
+    let mut validator = Validator::new_with_features(WasmFeatures::WASM2);
     let mut inspection = Inspection::default();
     for payload in Parser::new(0).parse_all(module) {
-        inspection.read(payload.map_err(|error| unreadable(&error))?)?;
+        let payload = payload.map_err(|error| unreadable(&error))?;
+        match validator
+            .payload(&payload)
+            .map_err(|error| unreadable(&error))?
+        {
+            ValidPayload::Func(function, body) => {
+                let height = highest_stack_of(function, &body)?;
+                inspection.read_function(&body, height)?;
+            }
+            _ => inspection.read(payload)?,
+        }
     }
-    Ok(())
+    Ok(inspection)
 }
 
 impl Inspection {
@@ -108,27 +119,34 @@ impl Inspection {
                     return Err(PluginFailure::TooLarge);
                 }
             }
-            Payload::CodeSectionStart { count, size, .. } => {
-                if count > MAXIMUM_FUNCTION_COUNT || size > MAXIMUM_CODE_SIZE {
-                    return Err(PluginFailure::TooLarge);
-                }
-            }
-            Payload::CodeSectionEntry(function) => {
-                let parameter_count = self
-                    .function_types
-                    .get(self.inspected_functions)
-                    .and_then(|kind| self.parameter_counts.get(*kind as usize))
-                    .copied()
-                    .unwrap_or(MAXIMUM_PARAMETER_COUNT);
-                self.inspected_functions += 1;
-                self.compilation_cost = self
-                    .compilation_cost
-                    .saturating_add(cost_of(&function, parameter_count)?);
-                if self.compilation_cost > MAXIMUM_COMPILATION_COST {
-                    return Err(PluginFailure::TooLarge);
-                }
+            Payload::CodeSectionStart { count, size, .. }
+                if count > MAXIMUM_FUNCTION_COUNT || size > MAXIMUM_CODE_SIZE =>
+            {
+                return Err(PluginFailure::TooLarge);
             }
             _ => {}
+        }
+        Ok(())
+    }
+
+    fn read_function(
+        &mut self,
+        function: &FunctionBody,
+        stack_height: u64,
+    ) -> Result<(), PluginFailure> {
+        let parameter_count = self
+            .function_types
+            .get(self.inspected_functions)
+            .and_then(|kind| self.parameter_counts.get(*kind as usize))
+            .copied()
+            .unwrap_or(MAXIMUM_PARAMETER_COUNT);
+        self.inspected_functions += 1;
+        let variables = parameter_count as u64 + stack_height;
+        self.compilation_cost = self
+            .compilation_cost
+            .saturating_add(cost_of(function, variables)?);
+        if self.compilation_cost > MAXIMUM_COMPILATION_COST {
+            return Err(PluginFailure::TooLarge);
         }
         Ok(())
     }
@@ -182,7 +200,32 @@ fn within_the_table(table: &TableType) -> Result<(), PluginFailure> {
     Ok(())
 }
 
-fn cost_of(function: &FunctionBody, parameter_count: usize) -> Result<u64, PluginFailure> {
+fn highest_stack_of(
+    function: FuncToValidate<ValidatorResources>,
+    body: &FunctionBody,
+) -> Result<u64, PluginFailure> {
+    let mut validator = function.into_validator(FuncValidatorAllocations::default());
+    let mut reader = body.get_binary_reader();
+    validator
+        .read_locals(&mut reader)
+        .map_err(|error| unreadable(&error))?;
+    let mut highest = 0;
+    while !reader.eof() {
+        let offset = reader.original_position();
+        reader
+            .visit_operator(&mut validator.visitor(offset))
+            .and_then(|visited| visited)
+            .map_err(|error| unreadable(&error))?;
+        highest = highest.max(validator.operand_stack_height());
+    }
+    let offset = reader.original_position();
+    reader
+        .finish_expression(&validator.visitor(offset))
+        .map_err(|error| unreadable(&error))?;
+    Ok(u64::from(highest))
+}
+
+fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginFailure> {
     let range = function.range();
     let size = range.end - range.start;
     let mut local_count: u32 = 0;
@@ -197,7 +240,7 @@ fn cost_of(function: &FunctionBody, parameter_count: usize) -> Result<u64, Plugi
         return Err(PluginFailure::TooLarge);
     }
     let nesting = nesting_of(function)?;
-    let variables = u64::from(local_count) + parameter_count as u64 + 1;
+    let variables = u64::from(local_count) + other_variables + 1;
     Ok(size * variables + nesting.pow(3))
 }
 
@@ -245,13 +288,8 @@ mod tests {
 
     #[test]
     fn the_sample_plugin_is_within_every_limit_several_times_over() {
-        let module = tally();
-        let mut inspection = Inspection::default();
-        for payload in Parser::new(0).parse_all(&module) {
-            inspection.read(payload.unwrap()).unwrap();
-        }
+        let inspection = inspected(&tally()).unwrap();
 
-        assert_eq!(inspect(&module), Ok(()));
         assert!(inspection.compilation_cost < MAXIMUM_COMPILATION_COST / 4);
     }
 
@@ -397,6 +435,18 @@ mod tests {
     }
 
     #[test]
+    fn values_left_on_the_stack_count_as_variables_to_compile() {
+        let shallow = inspected(&assembled(&summing(10, 1))).unwrap();
+        let deep = inspected(&assembled(&summing(1_000, 1))).unwrap();
+
+        assert!(deep.compilation_cost > shallow.compilation_cost * 1_000);
+        assert_eq!(
+            sandbox::describe(assembled(&summing(8_000, 1))),
+            Err(PluginFailure::TooLarge)
+        );
+    }
+
+    #[test]
     fn a_module_with_more_entries_than_a_table_holds_is_refused() {
         let with_entries = |count: usize| {
             format!(
@@ -415,9 +465,14 @@ mod tests {
     #[test]
     fn the_costliest_modules_a_plugin_may_be_compile_and_one_step_further_does_not() {
         let asked = Instant::now();
+        let cost_of_summing = inspected(&assembled(&summing(2_000, 1)))
+            .unwrap()
+            .compilation_cost;
+        let summing_count = usize::try_from(MAXIMUM_COMPILATION_COST / cost_of_summing).unwrap();
         for costly in [
             branching_on_every_local(MAXIMUM_COMPILATION_COST),
             assembled(&nested_loops(MAXIMUM_NESTING, 3)),
+            assembled(&summing(2_000, summing_count)),
         ] {
             assert_eq!(inspect(&costly), Ok(()));
             assert!(matches!(
@@ -468,6 +523,17 @@ mod tests {
             "(func (param i32) {} {})",
             "loop ".repeat(depth),
             "local.get 0 br_if 0 end ".repeat(depth)
+        );
+        format!("(module {})", function.repeat(count))
+    }
+
+    fn summing(values: usize, count: usize) -> String {
+        let pushed: String = (0..values)
+            .map(|value| format!("(i32.mul (local.get 0) (i32.const {value}))"))
+            .collect();
+        let function = format!(
+            "(func (param i32) (result i32) {pushed} {})",
+            "i32.add ".repeat(values - 1)
         );
         format!("(module {})", function.repeat(count))
     }

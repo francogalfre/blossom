@@ -14,7 +14,7 @@ use blossom_application::ports::{EventSink, PluginHost};
 use blossom_domain::logo::Logo;
 
 use super::fixture::{self, TemporaryFolder};
-use super::text::is_plain_line;
+use super::text::{MAXIMUM_DETAIL_LENGTH, is_plain_line};
 use super::{ExtismPluginHost, sandbox};
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -57,10 +57,7 @@ fn a_module_that_cannot_be_described_says_why() {
         let Err(PluginFailure::Unreadable(detail)) = describe(module.as_bytes()) else {
             panic!("{module:?} was not unreadable");
         };
-        assert!(
-            is_plain_line(&detail, sandbox::MAXIMUM_DETAIL_LENGTH),
-            "{detail:?}"
-        );
+        assert!(is_plain_line(&detail, MAXIMUM_DETAIL_LENGTH), "{detail:?}");
     }
 }
 

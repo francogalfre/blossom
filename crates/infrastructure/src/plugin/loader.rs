@@ -11,12 +11,11 @@ use blossom_application::ports::EventSink;
 
 use super::folder::PluginFolder;
 use super::naming::identifier_for;
-use super::text::flattened;
+use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use super::{module, sandbox};
 
 const DEADLINE: Duration = Duration::from_secs(30);
 const MAXIMUM_FILE_NAME_LENGTH: usize = 255;
-const MAXIMUM_DETAIL_LENGTH: usize = 256;
 const NAMELESS_FILE: &str = "the name of the file has no letter or digit to call the plugin by";
 const ABANDONED: &str = "the runtime gave up on the module";
 
