@@ -58,7 +58,7 @@ The documentation of Claude Code says the hooks of a settings file do not run un
 What you should see:
 
 - Nothing when the session opens. The Claude Code tile appears next to the notch with the first prompt. After `/clear` the tile is gone until the next prompt.
-- No badge while it works.
+- No badge while it works. While it is the only session working the notch is wider, and it says the tool in use, such as `Bash`, for as long as that tool runs; between tools it says the folder.
 - The green badge when a turn ends.
 - A permission request in the request panel when Claude Code asks before using a tool: what it wants to run, with Allow, Reject and, when Claude Code suggests a rule for it, Always. Control characters, line breaks and reordering characters are shown as their escapes, such as `\n`. Blank-looking characters and a literal backslash are not, and a long command can end below what the panel shows.
 - The tile gone when the session closes.
