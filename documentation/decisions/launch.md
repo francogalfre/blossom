@@ -12,6 +12,8 @@ There is no onboarding window. On first launch Blossom opens three panels from t
 
 [login.md](login.md) replaces the part about opening at login: it starts off and first launch offers it.
 
+[introduction.md](introduction.md) says what is built: when a launch is the first, how it happens once, and which three steps there are. The step about the global shortcut is not one of them yet.
+
 ## Consequences
 
 - The user learns the place and the shortcut by using them.

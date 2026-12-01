@@ -1,4 +1,4 @@
-use super::{Menu, Peek, SessionDetail, ShownRequest};
+use super::{Introduction, Menu, Peek, SessionDetail, ShownRequest};
 use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -7,11 +7,15 @@ pub enum Panel {
     Request(Box<ShownRequest>),
     Detail(Box<SessionDetail>),
     Menu(Menu),
+    Introduction(Introduction),
 }
 
 impl Panel {
     pub fn open(state: &NotchState) -> Option<Self> {
-        match state.panel.as_ref()? {
+        let Some(form) = state.panel.as_ref() else {
+            return Introduction::project(state).map(Self::Introduction);
+        };
+        match form {
             PanelForm::Peek => Some(Self::Peek(Peek::project(state))),
             PanelForm::Request => {
                 ShownRequest::project(state).map(|request| Self::Request(Box::new(request)))

@@ -20,6 +20,7 @@ public enum ThemeSizes {
   static let pressedToggleBorder: CGFloat = 1.5
   static let focusRing: CGFloat = 2
   static let aboutMark: CGFloat = 44
+  static let introductionMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
   static let toastWidth: CGFloat = 360
   static let menuWidth: CGFloat = 240
@@ -39,6 +40,7 @@ public enum ThemeSizes {
   static let stepDot: CGFloat = 6
   static let peekListLimit: CGFloat = 320
   static let detailStepsLimit: CGFloat = 224
+  static let introductionListLimit: CGFloat = 160
   static let detailReasonLineLimit = 6
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28

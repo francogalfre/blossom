@@ -8,14 +8,19 @@ use blossom_domain::session::{Activity, Progress, Session, SessionIdentifier, Se
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail, SessionRow, ShownRequest, ShownToast,
+    Introduction, LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail, SessionRow,
+    ShownRequest, ShownToast,
 };
+use crate::adapter::{Adapter, AdapterSummary};
+use crate::configuration::{AdapterCommand, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::preferences::PreferenceChange;
 use crate::reducer::reduce;
 use crate::signal::Signal;
-use crate::state::{NotchState, PanelForm, PendingRequest, ToastIdentifier, ToastKind};
+use crate::state::{
+    IntroductionStep, NotchState, PanelForm, PendingRequest, ToastIdentifier, ToastKind,
+};
 
 #[test]
 fn nothing_running_is_idle() {
@@ -1463,6 +1468,205 @@ fn a_full_screen_application_in_front_hides_the_notch_while_the_preference_is_on
         in_front,
     ]);
     assert_eq!(Mode::from(&shown_in_full_screen), live("aurora"));
+}
+
+#[test]
+fn a_new_notch_introduces_itself_one_step_at_a_time_and_only_once() {
+    let welcome = introducing();
+    assert_eq!(
+        Mode::from(&welcome),
+        introduction(IntroductionStep::Welcome, 1)
+    );
+
+    let agents = reduce(welcome, intent(Intent::ContinueIntroduction));
+    assert_eq!(
+        Mode::from(&agents),
+        introduction(IntroductionStep::Agents, 2)
+    );
+
+    let login = reduce(agents, intent(Intent::ContinueIntroduction));
+    assert_eq!(Mode::from(&login), introduction(IntroductionStep::Login, 3));
+
+    let ended = reduce(login, intent(Intent::ContinueIntroduction));
+    assert_eq!(ended.introduction, None);
+    assert_eq!(Mode::from(&ended), Mode::Idle);
+
+    let still_ended = reduce(ended, intent(Intent::ContinueIntroduction));
+    assert_eq!(still_ended.introduction, None);
+}
+
+#[test]
+fn the_introduction_closes_at_any_step_and_does_not_come_back() {
+    for step in IntroductionStep::ALL {
+        let shown = NotchState {
+            introduction: Some(step),
+            ..NotchState::default()
+        };
+
+        let closed = reduce(shown, intent(Intent::CloseIntroduction));
+
+        assert_eq!(closed.introduction, None);
+        assert_eq!(Mode::from(&closed), Mode::Idle);
+        assert_eq!(
+            Mode::from(&after(closed, [started("first", "aurora")])),
+            Mode::Idle
+        );
+    }
+}
+
+#[test]
+fn the_introduction_says_which_adapters_there_are_and_whether_blossom_opens_at_login() {
+    let adapter = Adapter::new(
+        1,
+        ConfiguredAdapter {
+            command: AdapterCommand::parse("bun run mock.ts").unwrap(),
+            is_enabled: true,
+        },
+    );
+    let state = NotchState {
+        adapters: vec![adapter],
+        ..introducing()
+    };
+    let accepted = reduce(
+        state.clone(),
+        intent(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
+            true,
+        ))),
+    );
+
+    let Mode::Panel(Panel::Introduction(shown)) = Mode::from(&state) else {
+        panic!("the introduction is not shown");
+    };
+    assert_eq!(shown.adapters, AdapterSummary::all(&state));
+    assert_eq!(shown.adapters.len(), 1);
+    assert!(!shown.opens_at_login);
+    assert!(matches!(
+        Mode::from(&accepted),
+        Mode::Panel(Panel::Introduction(Introduction {
+            opens_at_login: true,
+            ..
+        }))
+    ));
+}
+
+#[test]
+fn a_request_is_shown_over_the_introduction_which_waits_at_its_step() {
+    let asked = after(
+        introducing(),
+        [
+            intent(Intent::ContinueIntroduction),
+            started("first", "aurora"),
+            Event::RequestRaised(request("tests", "first")),
+        ],
+    );
+    assert_eq!(
+        Mode::from(&asked),
+        shown(pending("tests", "first", "aurora"), 1, 1, None)
+    );
+
+    let untouched = after(
+        asked.clone(),
+        [
+            intent(Intent::ContinueIntroduction),
+            intent(Intent::CloseIntroduction),
+        ],
+    );
+    assert_eq!(untouched.introduction, Some(IntroductionStep::Agents));
+
+    let answered = reduce(asked, intent(resolve("tests")));
+    assert_eq!(
+        Mode::from(&answered),
+        introduction(IntroductionStep::Agents, 2)
+    );
+}
+
+#[test]
+fn a_request_put_off_over_the_introduction_waits_on_the_ear_until_it_ends() {
+    let put_off = after(
+        introducing(),
+        [
+            intent(Intent::ContinueIntroduction),
+            started("first", "aurora"),
+            Event::RequestRaised(request("tests", "first")),
+            intent(Intent::PutOffRequest),
+        ],
+    );
+    assert_eq!(
+        Mode::from(&put_off),
+        introduction(IntroductionStep::Agents, 2)
+    );
+
+    let engaged = reduce(put_off, intent(Intent::EngagePointer));
+    assert_eq!(
+        Mode::from(&engaged),
+        introduction(IntroductionStep::Agents, 2)
+    );
+
+    let continued = reduce(engaged, intent(Intent::ContinueIntroduction));
+    assert_eq!(continued.introduction, Some(IntroductionStep::Login));
+
+    let reopened = after(
+        continued,
+        [
+            intent(Intent::CloseIntroduction),
+            intent(Intent::EngagePointer),
+        ],
+    );
+    assert!(matches!(
+        Mode::from(&reopened),
+        Mode::Panel(Panel::Request(shown)) if !shown.has_opened_by_itself
+    ));
+}
+
+#[test]
+fn the_introduction_waits_while_the_notch_hides_and_opens_no_peek_or_menu() {
+    let hidden = reduce(introducing(), hiding_until_needed());
+    assert_eq!(Mode::from(&hidden), Mode::Hidden);
+
+    let untouched = reduce(hidden.clone(), intent(Intent::ContinueIntroduction));
+    assert_eq!(untouched.introduction, Some(IntroductionStep::Welcome));
+
+    let shown_again = reduce(
+        hidden,
+        intent(Intent::ChangePreference(
+            PreferenceChange::HidesUntilNeeded(false),
+        )),
+    );
+    assert_eq!(
+        Mode::from(&shown_again),
+        introduction(IntroductionStep::Welcome, 1)
+    );
+
+    let with_an_ear = after(
+        shown_again,
+        [
+            started("first", "aurora"),
+            intent(Intent::RestPointer),
+            intent(Intent::OpenMenu),
+        ],
+    );
+    assert_eq!(with_an_ear.panel, None);
+    assert_eq!(
+        Mode::from(&with_an_ear),
+        introduction(IntroductionStep::Welcome, 1)
+    );
+}
+
+fn introducing() -> NotchState {
+    NotchState {
+        introduction: Some(IntroductionStep::Welcome),
+        ..apply([])
+    }
+}
+
+fn introduction(step: IntroductionStep, position: usize) -> Mode {
+    Mode::Panel(Panel::Introduction(Introduction {
+        step,
+        position,
+        count: 3,
+        adapters: Vec::new(),
+        opens_at_login: false,
+    }))
 }
 
 fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {

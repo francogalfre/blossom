@@ -93,6 +93,15 @@ public final class NotchModel {
     return detail
   }
 
+  var shownIntroduction: Introduction? {
+    guard case .panel(.introduction(let introduction)) = mode else { return nil }
+    return introduction
+  }
+
+  var introductionSubject: String? {
+    shownIntroduction.map { "introduction \($0.position)" }
+  }
+
   var form: ShellForm {
     switch mode {
     case .hidden, .idle: .ear
@@ -205,6 +214,20 @@ public final class NotchModel {
 
   func putOff() {
     send(.putOffRequest)
+  }
+
+  func continueIntroduction() {
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
+    send(.continueIntroduction)
+  }
+
+  func closeIntroduction() {
+    send(.closeIntroduction)
+  }
+
+  func openAtLogin(_ opensAtLogin: Bool) {
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
+    send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
   }
 
   public func toggleCommandBar() {

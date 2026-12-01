@@ -15,6 +15,13 @@ struct NotchModelTests {
     foreground: TileColor(red: 255, green: 255, blue: 255),
     logo: nil
   )
+  private static let welcome = Introduction(
+    step: .welcome,
+    position: 1,
+    count: 3,
+    adapters: [],
+    opensAtLogin: false
+  )
   private let ear = Ear(tiles: [NotchModelTests.tile], overflowCount: 0, badge: .needsYou)
   private let request = PendingRequest(
     identifier: "first",
@@ -282,6 +289,61 @@ struct NotchModelTests {
     )
     #expect(settingsOpenings == 1)
     #expect(terminations == 1)
+  }
+
+  @Test func theIntroductionOfTheModeIsShownAsAPanel() {
+    let model = model()
+    let introduction = Introduction(
+      step: .agents,
+      position: 2,
+      count: 3,
+      adapters: [],
+      opensAtLogin: false
+    )
+
+    model.show(snapshot(in: .panel(panel: .introduction(introduction: introduction))))
+
+    #expect(model.shownIntroduction == introduction)
+    #expect(model.shownRequest == nil)
+    #expect(model.form == .panel)
+  }
+
+  @Test func theIntroductionIsMovedAcceptedAndClosedWithIntents() {
+    var sent: [Intent] = []
+    var asked: [String] = []
+    let model = model(
+      answers: { subject in
+        asked.append(subject)
+        return true
+      },
+      send: { sent.append($0) }
+    )
+    model.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
+
+    model.continueIntroduction()
+    model.openAtLogin(true)
+    model.closeIntroduction()
+
+    #expect(
+      sent == [
+        .continueIntroduction,
+        .changePreference(change: .opensAtLogin(opensAtLogin: true)),
+        .closeIntroduction,
+      ]
+    )
+    #expect(asked == ["introduction 1", "introduction 1"])
+  }
+
+  @Test func duringThePauseAStepIsNotPassedAndTheOfferIsNotAccepted() {
+    var sent: [Intent] = []
+    let model = model(canAnswer: false, send: { sent.append($0) })
+    model.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
+
+    model.continueIntroduction()
+    model.openAtLogin(true)
+    model.closeIntroduction()
+
+    #expect(sent == [.closeIntroduction])
   }
 
   @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {

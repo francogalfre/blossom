@@ -40,6 +40,11 @@ public struct ShellView: View {
           .id(detail.row.identifier)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let introduction = model.shownIntroduction {
+        IntroductionView(model: model, introduction: introduction)
+          .id(introduction.position)
+          .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
+      }
       if let menu = model.shownMenu {
         MenuView(model: model, menu: menu)
           .padding(.leading, model.notchSize.width)
@@ -90,6 +95,10 @@ public struct ShellView: View {
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownMenu != nil)
     .animation(ThemeMotion.command(reduceMotion: reduceMotion), value: model.shownCommandBar)
     .animation(
+      ThemeMotion.request(reduceMotion: reduceMotion),
+      value: model.shownIntroduction?.position
+    )
+    .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast
     )
@@ -120,6 +129,7 @@ public struct ShellView: View {
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
+    let introduction = model.shownIntroduction
     let isAPanel = model.form == .panel || model.form == .command
     guard model.form != .toast, model.visibleEar != nil || isAPanel else { return nil }
     let earFrame = measure.frame.divided(atDistance: model.notchSize.width, from: .minXEdge)
@@ -129,8 +139,9 @@ public struct ShellView: View {
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
-        ?? model.shownPeek?.hasOpenedByItself ?? false,
+        ?? model.shownPeek?.hasOpenedByItself ?? (introduction != nil),
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
+        ?? model.introductionSubject
     )
   }
 }
