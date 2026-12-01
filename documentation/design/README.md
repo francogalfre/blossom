@@ -25,4 +25,4 @@ Every number and color here is a theme token. None of them appears as a literal 
 
 ## What is not designed
 
-Pipelines and plugins have no product specification, so they have no design. Do not invent one. The question is specified and drawn in the frame of the request panel; see [panels.md](panels.md).
+Pipelines and plugins have no product specification, so they have no design. Do not invent one. What is built for them reuses parts of this design, and the values it had to choose are under "Built choices" in [tokens.md](tokens.md); the blocks of a plugin panel are weighed in [../roadmap/blocks.md](../roadmap/blocks.md). The question is specified and drawn in the frame of the request panel; see [panels.md](panels.md).

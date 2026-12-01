@@ -19,6 +19,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [contract.md](contract.md) | A plugin exports four functions and builds a panel from four kinds of block. |
+| [blocks.md](blocks.md) | A plugin panel says a state, an amount and a page to open, drawn by Blossom. |
 | [installation.md](installation.md) | Plugins are files in one folder, off until the user turns them on. |
 | [asking.md](asking.md) | The host asks a plugin only when the user does something, and cuts off one that is slow. |
 | [permissions.md](permissions.md) | A plugin reaches only the hosts and the paths its manifest asks for and the user granted. |
