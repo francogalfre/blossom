@@ -40,14 +40,14 @@ Today an agent announces a name and two colors.
 - Add the trademark notice to the About pane's licenses and to the repository.
 - Done when: every name in the specification resolves to a shape, an unknown name falls back to initials, and nothing that is not in the tables ships.
 
-Done, except for the About pane. What was found and decided while building:
+Built, and waiting for the owner: whether marks whose owners ask for permission may ship is a question in [README.md](README.md), and the pull request of the catalog is not merged until it is answered. The About pane is not done either. What was found and decided while building:
 
 - **Amp is not in the catalog.** The entry `amp` of Simple Icons is the logo of AMP, the web framework, so it would have shown the wrong brand. It moved to the products without a source, and it is a question for the owner.
-- **Codex is the logo of OpenAI.** The official logo kit holds the Blossom and the wordmark, and no mark of Codex alone. Its path was scaled as a whole to fill the 24 box, which is the only change any shape went through.
-- **The catalog is one file**, `apps/macos/resources/logos/catalog.json`: a name and its path data per entry, copied character for character from the pinned package. A test fails when the names differ from the tables of the specification.
-- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo, linked from the README of the repository, and it ships in the app as `trademarks.txt`.
-- **The About pane does not show it.** Its Licenses link opens the `LICENSE` file, and what that link should open is already a question for the owner. The notice is ready for whatever page answers it.
-- An unknown name falls back to initials because no tile draws a logo yet; the next task keeps that true when it does.
+- **Codex is the logo of OpenAI.** The official logo kit holds OpenAI's Blossom logo and its wordmark, and no mark of Codex alone. Its path was scaled as a whole to fill the 24 box, which drops the margin the file leaves around the mark. No other shape was changed at all.
+- **The catalog is one file**, `apps/macos/resources/logos/catalog.json`: a name and its path data per entry. All but Codex are copied character for character from the pinned package. A test holds the list of names, which mirrors the tables of the specification, and fails when the file has another set; it does not read the tables.
+- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo and what is known about the terms of their owners. The README of the repository links it. A shorter form ships in the app as `trademarks.txt`, with the full text of the one license that asks for it.
+- **The About pane does not show it.** Its Licenses link opens the `LICENSE` file, and what that link should open is already a question for the owner. Until then no user sees the notice without opening the app bundle.
+- An unknown name falls back to initials because no tile draws a logo from the catalog yet. The type that looks a name up, and a test that every entry is a shape the app can draw, come with it.
 
 ### The tile draws it
 

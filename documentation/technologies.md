@@ -25,7 +25,6 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 | Sparkle | Updates outside the App Store | The standard for Mac apps | `apps/macos/project.yml` |
 | String Catalog | Every user-facing string | Localization-ready from day one | `apps/macos/resources/Localizable.xcstrings` |
 | Geist Mono | Font for code | Open Font License, bundled with its license | `apps/macos/resources/fonts` |
-| Simple Icons | The shapes of the logo catalog, copied from one pinned version | CC0, and one place to look for the mark of a product; see [trademarks.md](trademarks.md) | `apps/macos/resources/logos` |
 | Swift Testing | Tests | Ships with Xcode | `apps/macos/tests` |
 
 The app targets macOS 14 Sonoma or later.

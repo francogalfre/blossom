@@ -45,7 +45,7 @@ The two colors of the tile always come from the manifest. The catalog holds shap
 
 The logos Blossom ships. A name is one lowercase word and never changes once published, because adapters refer to it.
 
-Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, which publishes them under CC0, unless the Source column names another origin. They are in `apps/macos/resources/logos/catalog.json`, one entry per name. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
+Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, unless the Source column names another origin. Simple Icons releases its collection under CC0; two shapes carry a license of their own and every mark stays a trademark of its owner, as [../trademarks.md](../trademarks.md) says. They are in `apps/macos/resources/logos/catalog.json`, one entry per name. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
 
 ### Agents
 
@@ -96,7 +96,7 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 
 These products matter and Simple Icons does not carry them at the pinned version. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
 
-Codex was in this table. The owner decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. Those assets hold the logo of OpenAI and no mark of Codex alone, so `codex` is the logo of OpenAI. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
+Codex was in this table. The owner decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. Those assets hold the logo of OpenAI and no mark of Codex alone, so `codex` is the logo of OpenAI. Its outline is unaltered; it is scaled to fill the box like every other shape, without the margin of the official file, and drawn in the foreground color its adapter declares. OpenAI's terms say not to add colors to its logo, so only black or white respects them; [../trademarks.md](../trademarks.md) quotes them. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
 
 | Product | Note |
 |---|---|

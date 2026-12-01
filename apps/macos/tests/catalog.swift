@@ -12,7 +12,7 @@ struct LogoCatalogTests {
     "fastlane", "xcode", "docker",
   ]
 
-  @Test func theCatalogShipsTheLogosOfTheSpecificationAndNoOther() throws {
+  @Test func theCatalogShipsTheseLogosAndNoOther() throws {
     let names = try Self.catalog().keys.sorted()
 
     #expect(names == (Self.agents + Self.pipelines).sorted())
