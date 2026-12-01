@@ -73,6 +73,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: infrastructure, plugin SDK.
 - An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
 - Built: `sdks/harness`, and the host takes its network as a value. `Recorded::waiting` answers after a wait, to test a slow server. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+- Every plugin passes one battery of rules, `blossom_harness::conforms`, in one test: it answers without a grant and says something, every answer is accepted with hostile files and servers and within the time of a call, it asks no host its manifest does not list, it reads no hidden file or file outside its manifest, and it sends what it read only to the hosts it declares. Built, with three plugins that must fail it; see [../decisions/conformance.md](../decisions/conformance.md). It found that `plugins/usage` read a log in a hidden folder and could spend its call on a log of short lines; both are fixed.
 
 ### The first plugins
 
@@ -98,12 +99,40 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - A plugin reads the time with the host function `now`, which needs no permission: whole seconds since 1970 in UTC and the offset of the local time.
 - Built: `now`, `clock::now` in the SDK, a clock that stands still in `sdks/harness`, and `plugins/usage` counts today. The probe reads it without a grant. See [../decisions/clock.md](../decisions/clock.md).
 
+### Starting a plugin
+
+- Layers: plugin SDK, scripts.
+- `bun run plugin <name>` writes `plugins/<name>` from a template that builds, passes the lint and the battery, with its manifest, its README with every section and its tests.
+- Built: `scripts/plugin.ts` and `sdks/template`, a crate of the workspace so its build, lint and battery run with the plugins. The guide starts there.
+
 ### The guide
 
 - Layers: documentation.
 - How to write a plugin from start to end with the SDK, with `plugins/status` as the example: the crate, the manifest, the contributions and their blocks, text, permissions, limits, testing through the host and installing from settings.
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
 - It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, how to ask for the headers of an answer, how to budget requests, that a grant makes a chip stale, how the harness answers and tests a slow server, and how to write a hostile character in a test.
+
+### The index of the plugins
+
+- Layers: plugin SDK, scripts.
+- One file says what every plugin of the repository is and asks for, written from the plugins themselves, so a reader and a future store never trust a list kept by hand.
+- Built: `bun run index` loads each plugin under `plugins/` that has a README through the harness and writes `plugins/index.json`, with its name, its description, the hosts its manifest asks for and those it sends to, the paths, the folders it asks the user to choose and the keys of its settings, the hidden paths it declares it reads, its indicator, commands and panel, and whether its tests run the battery; `scripts/index.ts` writes the table of `plugins/README.md` from that file. The lint of each plugin fails when its entry is out of date, the lint of the repository when the table or the list of folders is, and `cargo run --package blossom-harness --bin index -- --check` checks every entry against the plugins, so an entry edited by hand is caught where it runs. Whether its tests run the battery means that a test of the plugin calls `blossom_harness::conforms`; that the battery passed is what the run of those tests says. `plugins/tally`, the sample of the contract, has no README and is not listed.
+
+### Contributing a plugin
+
+- Layers: documentation.
+- What the project accepts from a plugin, what a person checks that the battery cannot, and the description of its pull request.
+- Built: "Contributing a plugin" in [../plugins.md](../plugins.md), linked from `plugins/README.md` and from contributing.
+
+### Publishing the index
+
+- Layers: scripts, CI, infrastructure, bridge, presentation.
+- Specified, not built: it is distribution, and a registry or a store is out of scope of this phase. Today a user builds a plugin and adds the file.
+- **What is published.** For each release of the plugins, a workflow builds every module optimized for `wasm32-unknown-unknown` on Linux, runs the tests of each, the battery included, and publishes only the plugins that passed, beside one `index.json` with what `plugins/index.json` holds and, for each plugin, its `logo` as its manifest gives it, `version`, the `url` of its module, its `size` in bytes, its `sha256`, the hash of the module in hexadecimal, and `passed`, true only for a module whose battery passed in that run. The index carries a `sequence`, a number that grows with every publication, and `revoked`, the hashes of modules withdrawn. The file is signed with Ed25519: a detached signature of its bytes, `index.json.sig`. The key signs outside the automatic runs, in a job that waits for a person of the project to approve it, and its public half ships inside Blossom. A module is trusted only through the index that names its hash, and an index only through its signature.
+- **What Blossom checks.** It reads the index only when the user opens a list of plugins to add, checks the signature against the key it ships and refuses the whole index otherwise, and refuses an index whose `sequence` is lower than the highest it has accepted, so an older index cannot be served again; downloads a module only when the user picks it; and refuses it unless its size and its hash are those of the index and not revoked, before the host inspects it as it inspects any file. Nothing is downloaded or updated by itself. An installed plugin whose hash an accepted index revokes is said to be withdrawn in the Plugins pane, and left to the user to remove.
+- **What the user sees before adding.** The name, the tile and the description of the index, the hosts and the paths it will ask for, written out as the Plugins pane writes them, what it declares it reads hidden and sends and to whom, its contributions, whether it passed the battery, the size of the module and a link to its README; and after adding, the plugin off and every capability off, as for a file added by hand. A plugin whose manifest, once loaded, asks for more than its entry of the index said is refused.
+- **Open.** Who holds the key, who approves a publication and how the key is rotated; whether a plugin from outside this repository can be listed, which needs a review of it by the project; how a version newer than the one installed is offered. These are questions for the maintainer.
+- Done when: a workflow publishes a signed index and its modules, Blossom lists them, refuses an index with a bad signature and a module with a bad hash, and the user adds one with nothing granted.
 
 ### Folders the user picks
 

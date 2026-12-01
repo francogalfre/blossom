@@ -17,3 +17,6 @@ blossom-plugin.workspace = true
 
 [dev-dependencies]
 blossom-harness.workspace = true
+
+[package.metadata.blossom]
+hidden = [".git", ".git/HEAD"]

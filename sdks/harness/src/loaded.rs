@@ -11,7 +11,7 @@ use blossom_application::plugin::{
     Question,
 };
 use blossom_application::ports::{EventSink, PluginHost};
-use blossom_infrastructure::plugin::ExtismPluginHost;
+use blossom_infrastructure::plugin::{ExtismPluginHost, Network};
 use blossom_protocol::plugin::Moment;
 
 use crate::module::built;
@@ -40,6 +40,10 @@ pub struct LoadedPlugin {
 
 impl LoadedPlugin {
     pub fn start(package: &str, home: &Path, network: Arc<Recorded>) -> Self {
+        Self::reaching(package, home, network)
+    }
+
+    pub(crate) fn reaching(package: &str, home: &Path, network: Arc<dyn Network>) -> Self {
         let folder = TemporaryFolder::new(package);
         let plugins = folder.path().join("plugins");
         fs::create_dir(&plugins).expect("the folder of plugins could not be made");
@@ -108,7 +112,7 @@ impl LoadedPlugin {
     }
 }
 
-fn module(package: &str) -> Vec<u8> {
+pub(crate) fn module(package: &str) -> Vec<u8> {
     let mut modules = MODULES.lock().unwrap_or_else(PoisonError::into_inner);
     modules
         .entry(package.to_owned())

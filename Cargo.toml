@@ -1,6 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "crates/infrastructure/fixtures/*", "sdks/harness", "sdks/plugin", "plugins/*"]
+members = [
+    "crates/*",
+    "crates/infrastructure/fixtures/*",
+    "sdks/harness",
+    "sdks/harness/fixtures/*",
+    "sdks/plugin",
+    "sdks/template",
+    "plugins/*",
+]
 
 [workspace.package]
 version = "0.1.0"

@@ -71,6 +71,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_to_read_only_the_folders_of_the_logs_of_claude_code() {
     let home = Home::new("usage-describe");
     let usage = loaded(&home.path());
@@ -228,6 +233,41 @@ fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
 
     let value = value(&home.path(), &granted());
     assert!(value.ends_with("+ today"), "{value}");
+}
+
+#[test]
+fn logs_of_short_lines_built_to_spend_the_call_are_read_in_part() {
+    let short = "\"usage\"\"timestamp\":\"2026-12-01T09:00:00\n".repeat(4 * 1024 * 1024 / 40);
+    let mut home = Home::new("usage-short");
+    for index in 0..2 {
+        let mut log = line("2026-12-01T09:00:00.000Z", "msg_short", "/a/short", 1);
+        log.extend(short.as_bytes());
+        home = home.log(
+            &format!(".claude/projects/{BLOSSOM}/{index}.jsonl"),
+            &log,
+            0,
+        );
+    }
+
+    let value = value(&home.path(), &granted());
+    assert!(value.ends_with("+ today"), "{value}");
+}
+
+#[test]
+fn a_hidden_folder_or_log_is_never_read() {
+    let home = Home::new("usage-hidden")
+        .log(
+            &format!(".claude/projects/.{BLOSSOM}/0a1b2c3d.jsonl"),
+            &line("2026-12-01T09:00:00.000Z", "msg_hidden", "/a/hidden", 7),
+            0,
+        )
+        .log(
+            &format!(".claude/projects/{BLOSSOM}/.hidden.jsonl"),
+            &line("2026-12-01T09:00:00.000Z", "msg_dot", "/a/dot", 7),
+            0,
+        );
+
+    assert_eq!(value(&home.path(), &granted()), "No logs");
 }
 
 #[test]

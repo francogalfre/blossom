@@ -49,6 +49,11 @@ impl Home {
 }
 
 #[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
 fn it_asks_to_read_one_folder_and_only_contributes_an_indicator() {
     let home = Home::new("branch-describe");
     let branch = loaded(&home.path());

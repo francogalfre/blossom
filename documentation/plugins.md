@@ -1,6 +1,6 @@
 # Writing a plugin
 
-How to write a Blossom plugin from an empty folder to a module installed from the Plugins pane, in Rust with the SDK. The example all the way through is `plugins/status`, which says whether GitHub, Claude and OpenAI are working. This guide is the order of the steps; the contract itself, every limit and every refusal, is in [architecture/plugins.md](architecture/plugins.md), and each step links to the part it relies on.
+How to write a Blossom plugin from one command to a module installed from the Plugins pane, in Rust with the SDK. The example all the way through is `plugins/status`, which says whether GitHub, Claude and OpenAI are working. This guide is the order of the steps; the contract itself, every limit and every refusal, is in [architecture/plugins.md](architecture/plugins.md), and each step links to the part it relies on.
 
 ## What a plugin is, and is not
 
@@ -20,6 +20,19 @@ The rules that shape every plugin, from [decisions/contributions.md](decisions/c
 - **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
 
 Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the plugins at the end of this guide are the ones to copy from, `plugins/status` for the network and `plugins/manifest`, whose grant is the narrowest, for files.
+
+## Starting it
+
+```sh
+bun run plugin weather
+bun install
+bun run index
+cargo test --package blossom-weather
+```
+
+`bun run plugin <name>` copies `sdks/template` into `plugins/<name>` and puts the name wherever the template says `template` or `Template`: the crate `blossom-<name>`, the workspace `@blossom/<name>`, the display name, the type `<Name>Plugin`, the README and `tests/<name>.rs`. The name is one lowercase word of letters and digits; it refuses a keyword of Rust and a name a package of the workspace already has, such as `harness` or `claude`. What it writes builds, passes the battery and, once `bun run index` lists it, the lint every plugin passes, below: a plugin that asks for nothing, with an indicator and a panel that say `Ready`. Cargo finds the crate through `plugins/*` at once; `bun install` adds it to the workspaces of Bun, and the change that adds a plugin carries `bun.lock` and `Cargo.lock` as they come out. The template is a crate of the workspace too, so it is built, linted and tested with the plugins and cannot fall behind the SDK.
+
+From there, the rest of this guide is what to change: the description in `Cargo.toml`, the manifest, the contributions, the permissions with what the plugin says without them, the tests, and each section of the README, which says in its own words what goes in it. Every section must stay: what it shows, what it asks for, what it reads, what it sends and to whom, its limits, how to build and install it, and how to try it by hand. Nothing checks that the words of the template were replaced: the description and the README as it writes them pass every check, so a review reads them. The plugins written before the template say the same things under headings of their own, such as "What it reaches".
 
 ## The crate
 
@@ -68,7 +81,7 @@ Its `package.json` joins it to the build of the repository, so `bun run build`, 
 }
 ```
 
-`rust-toolchain.toml` lists `wasm32-unknown-unknown`, and `bun run bootstrap` installs the pinned toolchain with it, see [contributing.md](contributing.md). Run `bun install` once after adding the folder; the workspaces of Bun and Cargo pick it up through `plugins/*`.
+`rust-toolchain.toml` lists `wasm32-unknown-unknown`, and `bun run bootstrap` installs the pinned toolchain with it, see [contributing.md](contributing.md). Run `bun install` once after adding the folder; the workspaces of Bun and Cargo pick it up through `plugins/*`. `bun run plugin` writes both files.
 
 ## The plugin
 
@@ -331,11 +344,87 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 
 Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, a server that hangs, text that reorders or hides itself, leaves it answering and inside its scope.
 
+### The rules every plugin keeps
+
+One test of every plugin runs the battery of the harness, which checks the rules that hold for any plugin, with files and answers it builds itself:
+
+```rust
+#[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms("blossom-status");
+}
+```
+
+It fails with the list of what the plugin broke: a description of the package that is not one plain line, a path that reaches a place of credentials such as `~/.ssh`, an indicator that says nothing without a grant, an answer the host refuses or that runs out of time with any of its hostile files, folders, servers, headers, moments and settings, answers that differ when nothing changed, a request to a host the manifest does not list or a post to one it does not name in `sends`, answers or requests that change with a hidden file or a file outside the manifest, and requests that change with what the plugin read towards a host it does not name in `sends`. It chooses the folders the plugin asks for and fills its settings itself. The rules, the scenarios and what the battery cannot see are in [decisions/conformance.md](decisions/conformance.md).
+
+A plugin that sends something it read from a file to a host names that host in `sends` of its manifest, as `plugins/outdated` does with the names of dependencies it sends to npm. One that reads a hidden path inside a folder it was granted or the user chose declares it in its `Cargo.toml`, relative to the folder, and says it in its README:
+
+```toml
+[package.metadata.blossom]
+hidden = [".git", ".git/HEAD"]
+```
+
+`plugins/branch` reads `.git/HEAD` in the repository the user chose; every other plugin declares nothing. The battery does not replace the tests of what a plugin shows: it knows nothing of what is right for it.
+
 `bun run test` runs the tests of every plugin.
 
 ## Writing it down
 
-In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
+In the same change: `bun run index`, which writes the entry of the plugin in `plugins/index.json` and its row in `plugins/README.md` from what the plugin tells the host, and which the lint checks; the `README.md` in the folder of the plugin, every section of the template filled, that says what it shows, what it asks for, exactly what it reads and what it sends; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
+
+## Contributing a plugin
+
+A plugin joins this repository through a pull request that adds its folder under `plugins/`, best started with `bun run plugin`, its entry in the index and its row in the tables named under "Writing it down". Continuous integration builds it, lints it and runs its tests and the battery; what follows is what the project accepts and what a person still reads.
+
+### What the project accepts
+
+- **It describes, Blossom draws.** Rows, chips, a code block and buttons; no attempt to draw through text, such as art made of characters or a line padded to look like a layout.
+- **Never in the ear.** The ear belongs to agents, and a plugin has no way into it; nor does it imitate an agent, a session or a request elsewhere, in its name, its words or its logo.
+- **It never acts by itself.** It does its work when the host asks, and a command does what its title says, nothing more.
+- **It asks for the least.** The fewest hosts and paths, files rather than a folder when it knows which files it reads, one capability when one is enough. Both capabilities only when the plugin cannot work otherwise, with every host it sends to declared under `sends`.
+- **It says what it misses.** Without a grant, or when what it reads is missing, broken or too large, it answers with words of its own that say why.
+- **No credential, no tracking.** It asks for no place that holds credentials, reads no token, and sends nothing to measure its users; what it sends is only what its work needs, and its README says all of it.
+- **Marks used as their holders allow.** A name, a logo or a word of a product is used only to name that product, and only as its holder's terms allow. A plugin about a product whose holder asks for permission first uses its name in words and no logo. [trademarks.md](trademarks.md) records the terms of the logos Blossom ships and the choices still open about some of them; a plugin follows the stricter reading. A plugin does not take the name of Blossom, of an agent, or of another plugin.
+- **One purpose, in English,** with a README that keeps every section of the template.
+
+### What a person checks
+
+The battery checks the rules a machine can see, listed in [decisions/conformance.md](decisions/conformance.md). A review reads, for every plugin:
+
+1. **The manifest against the README.** Every host and path the manifest asks for is in the README with why; nothing in the README is missing from the manifest; a path is the narrowest that works.
+2. **What it sends.** Every address it builds, read in the code: which part of a file or of an answer goes into it, and whether `sends` and the README say so. The battery does not see a request sent only for one word, nor names, sizes and times of files.
+3. **Hosts and paths built at run time.** A host or a path put together from pieces, or read from an answer, which the battery does not see; the host refuses it in Blossom when the manifest does not list it, and it has no place in a plugin of the repository. An address made of a host written in the module and a part read from a file is fine, and is what check 2 reads.
+4. **What it shows.** That text read from a file or a server is shown only through `text::line` or in words of its own, never cut into something believable but wrong, and that every word it shows is true for every refusal.
+5. **Its limits.** The bound of each call in the README matches the constants in the code, and the worst input in its tests is the worst the plugin can meet.
+6. **Its tests.** They cover its own behavior on fixtures read once from the real service, with the date and how they were read, and the hostile input particular to it, beyond the battery.
+7. **Its name, description and logo.** True, plain, and within [trademarks.md](trademarks.md) and the rules above.
+8. **What only a person can try.** The steps of "Trying it by hand" in its README, followed once on a Mac, with what was seen written in the pull request.
+9. **Its dependencies.** Each crate beyond the SDK, `serde` and `serde_json` justified in the commit that adds it; nothing that reaches the network, a clock or the file system on its own.
+
+### The description of the pull request
+
+```markdown
+## What it is
+
+<One or two sentences: what it shows, for whom.>
+
+## What it asks for
+
+- Network: <hosts, or none>, because <why>.
+- Files: <paths, or none>, because <why>.
+- Sends what it read: <hosts and what, or nothing>.
+- Hidden paths it reads: <paths, or none>.
+
+## How it was checked
+
+- `cargo test --package blossom-<name>`, the battery included.
+- Fixtures read from <where>, on <date>, with <how>.
+- By hand: <the steps of its README that were followed, and what was seen>, or not tried by hand.
+
+## What is left open
+
+<Anything a reviewer should know: a limit, a format not verified against the real service, a question.>
+```
 
 ## Installing it
 

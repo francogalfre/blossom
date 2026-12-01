@@ -48,7 +48,7 @@ Any other agent needs an adapter. [documentation/architecture/protocol.md](docum
 
 ## Writing a plugin
 
-A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, or a module in any language that Extism supports. The guide, from an empty folder to a module installed from settings, is [documentation/plugins.md](documentation/plugins.md); the contract, the limits and the permissions are in [documentation/architecture/plugins.md](documentation/architecture/plugins.md), and `sdks/harness` tests a plugin through the real host. `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
+A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, or a module in any language that Extism supports. `bun run plugin <name>` starts one in `plugins/<name>` from `sdks/template`. The guide, from that command to a module installed from settings, is [documentation/plugins.md](documentation/plugins.md); the contract, the limits and the permissions are in [documentation/architecture/plugins.md](documentation/architecture/plugins.md), and `sdks/harness` tests a plugin through the real host. `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
 
 ## Commands
 
@@ -59,6 +59,7 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `bun run lint` | Linters, unused-code checks and the naming check |
 | `bun run format` | Formats Rust, TypeScript and Swift |
 | `bun run test` | Rust, Swift and adapter tests |
+| `bun run plugin <name>` | Starts a plugin in `plugins/<name>` from the template |
 
 ## Layout
 
@@ -73,6 +74,7 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `sdks/adapter` | TypeScript SDK to write adapters |
 | `sdks/plugin` | Rust SDK to write WASM plugins |
 | `sdks/harness` | Rust crate that runs a plugin through the real host in its tests |
+| `sdks/template` | The plugin `bun run plugin` copies to start a new one |
 | `adapters/mock` | Adapter that fakes agents, and a fake pipeline |
 | `adapters/claude` | Adapter for Claude Code |
 | `adapters/codex` | Adapter for Codex |

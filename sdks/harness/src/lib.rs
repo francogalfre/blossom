@@ -1,6 +1,9 @@
 #![deny(unused, dead_code)]
 
+pub mod catalog;
+mod conformance;
 mod loaded;
+mod member;
 mod module;
 mod recorded;
 mod sent;
@@ -12,6 +15,7 @@ pub use blossom_application::plugin::{
     SettingKey,
 };
 pub use blossom_protocol::plugin::{Moment, NetworkResponse};
+pub use conformance::{Breach, Rule, breaches, conforms};
 pub use loaded::LoadedPlugin;
 pub use recorded::Recorded;
 pub use sent::Sent;

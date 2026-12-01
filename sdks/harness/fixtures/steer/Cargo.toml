@@ -1,0 +1,16 @@
+[package]
+name = "blossom-steer"
+description = "Plugin that asks the host a setting names. Only the tests of the harness load it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
