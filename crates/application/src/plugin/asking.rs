@@ -1,5 +1,6 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::time::EpochMilliseconds;
 
 use super::*;
 use crate::event::Event;
@@ -43,6 +44,8 @@ fn nothing_is_asked_of_a_plugin_by_itself() {
         Event::SessionUpdated {
             session_identifier: SessionIdentifier("session".to_owned()),
             status: SessionStatus::Completed,
+            reason: None,
+            at: EpochMilliseconds(0),
         },
         Event::IntentReceived(Intent::EngagePointer),
         Event::IntentReceived(Intent::DismissFinishedSessions),
@@ -67,6 +70,12 @@ fn peek_that_opens_without_the_user_asks_nothing() {
         identifier: SessionIdentifier("second".to_owned()),
         agent_identifier: AgentIdentifier("agent".to_owned()),
         status: SessionStatus::Working,
+        title: None,
+        reason: None,
+        since: EpochMilliseconds(0),
+        activity: None,
+        stages: Vec::new(),
+        web_address: None,
     });
     let (state, _) = step(with_plugins(), second);
     let (state, _) = step(state, rest_pointer());
@@ -493,6 +502,12 @@ fn with_plugins() -> NotchState {
             identifier: SessionIdentifier("session".to_owned()),
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
+            title: None,
+            reason: None,
+            since: EpochMilliseconds(0),
+            activity: None,
+            stages: Vec::new(),
+            web_address: None,
         }),
         Event::PluginReported(PluginReport::Found(
             ["tally", "silent", "off", "broken"]
