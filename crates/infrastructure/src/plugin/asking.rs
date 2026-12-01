@@ -143,6 +143,7 @@ fn a_script_that_never_answers_is_cut_off_and_holds_nobody_back() {
     let (host, reports, folder) = hosting("script-hanging", &[("tally", fixture::tally())]);
     let endless = COUNTING.replace("count += 1;", "for (;;) {}");
     fs::write(folder.path().join("endless.js"), &endless).unwrap();
+    asked(&host, &reports, "tally", Question::Indicator).unwrap();
 
     ask(&host, "endless", Question::Indicator);
     ask(&host, "tally", Question::Indicator);
