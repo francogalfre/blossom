@@ -25,7 +25,7 @@ Each line of a log is one JSON object. The plugin keeps only the lines that carr
 - `message.id` and `requestId`, to count once a response Claude Code writes on several lines;
 - the last folder of `cwd`, as the name of the project, or the last word of the name of the folder of the log when there is none.
 
-It never keeps or shows what was said: no prompt, no answer, no tool, no path but the last folder of a project.
+It never keeps or shows what was said: no prompt, no answer, no tool, no path but the last folder of a project. A name is shown in printable ASCII only, every other character a space: `café` shows as `caf`, and a name with no ASCII at all as "A project with no readable name".
 
 **Which day.** A plugin has no clock. The day is the day, in UTC, of the log written last, so it is today while you use Claude Code today; on a day you have not used it, it is the last day you did, and the indicator says which day it is. A line counts for that day when its `timestamp` starts with it.
 

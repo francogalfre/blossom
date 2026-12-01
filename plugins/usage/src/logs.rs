@@ -66,7 +66,11 @@ impl Logs {
                         modified_seconds: entry.modified_seconds,
                     }),
                     EntryKind::Folder if depth < MAXIMUM_DEPTH => {
-                        waiting.push_back((path, project.clone(), depth + 1));
+                        if self.folders_listed + waiting.len() < MAXIMUM_FOLDERS {
+                            waiting.push_back((path, project.clone(), depth + 1));
+                        } else {
+                            self.is_partial = true;
+                        }
                     }
                     _ => {}
                 }
