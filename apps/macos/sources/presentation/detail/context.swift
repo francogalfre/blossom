@@ -15,6 +15,7 @@ struct ContextView: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .clipped()
     .accessibilityElement(children: .combine)
     .accessibilityLabel(Text("Context"))
     .accessibilityValue(Text(verbatim: labels.joined(separator: ", ")))

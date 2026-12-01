@@ -19,6 +19,7 @@ struct StepRowView: View {
         .foregroundStyle(ThemeColors.textSecondary)
     }
     .frame(height: ThemeSizes.stepRow)
+    .clipped()
     .accessibilityElement(children: .combine)
   }
 
