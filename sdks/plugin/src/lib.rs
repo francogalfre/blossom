@@ -4,14 +4,16 @@
 pub mod export;
 pub mod files;
 pub mod network;
+pub mod text;
 
 mod plugin;
 mod reply;
 
 pub use blossom_protocol::logo::Logo;
 pub use blossom_protocol::plugin::{
-    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, FilesPermission, Indicator,
-    NetworkPermission, NetworkResponse, Panel, Permissions, PluginManifest, Refusal, Row,
+    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, EntryKind, FilesPermission,
+    FolderEntry, Indicator, MAXIMUM_TEXT_LENGTH, NetworkPermission, NetworkResponse, Panel,
+    Permissions, PluginManifest, Refusal, Row,
 };
 pub use plugin::Plugin;
 

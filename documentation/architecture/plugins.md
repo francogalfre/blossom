@@ -13,6 +13,7 @@ The contract exists, and the core finds, describes, installs and removes plugins
 | SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them |
 | Sample | `plugins/tally` | a count: an indicator, two commands and a panel |
 | Fixture | `crates/infrastructure/fixtures/probe` | a plugin that tries everything a permission should stop; only tests load it |
+| Harness | `sdks/harness` | loads a plugin through the real host, with a home folder of the test and recorded answers for the network, for the tests of a plugin |
 | Rules | `crates/application/src/plugin` | the registry of plugins in the notch state, what a report and an intent change, when the host is told to ask a plugin |
 | Port | `PluginHost` in `crates/application/src/ports` | start, and perform a task |
 | Host | `ExtismPluginHost` in `crates/infrastructure/src/plugin` | lists the folder, describes each module inside its limits, installs and removes, and asks a plugin on a thread of its own |
@@ -239,7 +240,7 @@ A plugin starts with nothing: it computes. What it may reach is what its manifes
 | Capability | The manifest asks with | The host function | A granted plugin can |
 |---|---|---|---|
 | network | `hosts`: names of hosts, lowercase, with no scheme, port or wildcard | `fetch` | send a `GET` over `https` to one of those hosts and read the answer |
-| files | `paths`: files or folders under the home folder, written `~/…` | `read` | read a text file at one of those paths, or under one of those folders |
+| files | `paths`: files or folders under the home folder, written `~/…` | `read` and `list` | read a text file at one of those paths, or under one of those folders, and list what such a folder holds |
 
 There is no clipboard and no way to write a file. A manifest that asks for a host or a path that is not written this way is refused whole.
 
@@ -249,27 +250,30 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }
 ```
 
-**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits.
+**Linking.** The host links a module with three functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin and throws its thread away at once, so a question that was waiting under the old scope is not asked; only a call already running finishes, within its limits.
 
-**The functions.** Both take and return JSON, and both answer instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
+**The functions.** Each takes and returns JSON, and each answers instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
 
 | Function | Takes | Answers with |
 |---|---|---|
 | `fetch` | `{ "url": "https://api.example.com/usage", "headers": { "accept": "application/json" } }` | `{ "status": 200, "body": "…" }` |
 | `read` | `{ "path": "~/.config/weather/place.json" }` | `{ "text": "…" }` |
+| `list` | `{ "path": "~/.config/weather" }` | `{ "entries": [{ "name": "place.json", "kind": "file", "size": 120, "modifiedSeconds": 1764583200 }] }` |
 
 | Refusal | Means |
 |---|---|
 | `not_granted` | The plugin does not have the capability. |
 | `not_allowed` | The address or the path is outside what was granted, or is not written the way the function takes it. |
-| `too_large` | The body or the file is past 1 MiB. |
+| `too_large` | The body or the file is past 1 MiB, or the folder holds more than 4 096 entries. |
 | `failed` | The request or the read did not work. |
 
 **What `fetch` reaches.** The host of the address must be one that was granted, exactly as written. The address is `https` on port 443 and names no user, and the request carries no header that changes the host or how it is framed: `Host`, `Connection`, `Content-Length`, `Expect`, `Keep-Alive`, `Proxy-Authorization`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade` or `Via`. A redirect is returned as it is, with its status, and never followed. No proxy is used. Every address the name resolves to must be public, so a granted name cannot lead to the machine or to its network; a private address is refused even when it was asked for by number, and so is an IPv6 address that carries or tunnels to an IPv4 one. Exactly `localhost` and `127.0.0.1` are the exception once granted: plain `http`, any port, and only the machine itself. The request gets the time the call has left. The body is text of 1 MiB at most.
 
 **What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed, also a link at the granted path or above it, and the file they lead to must still be inside what that path leads to. A file outside it and a file that does not exist get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most.
 
-In Rust the SDK wraps both: `blossom_plugin::network::get(url, headers)` and `blossom_plugin::files::read_text(path)` return the answer or the refusal.
+**What `list` reaches.** The same paths as `read`, checked the same way, when they lead to a folder: a path that is not a folder is `failed`. It answers with one level of the folder, sorted by name: each entry has its `name`, its `kind`, `file`, `folder` or `other`, the `size` of a file in bytes, and `modifiedSeconds`, when it last changed, in seconds since 1970. A link is `other` and is not followed. A name that is not UTF-8 is left out, and a folder of more than 4 096 entries is `too_large`. The decision is in [../decisions/listing.md](../decisions/listing.md).
+
+In Rust the SDK wraps the three: `blossom_plugin::network::get(url, headers)`, `blossom_plugin::files::read_text(path)` and `blossom_plugin::files::entries(path)` return the answer or the refusal. `blossom_plugin::text::line(text, length)` turns text a plugin read into one line the host accepts, or nothing: it keeps letters, digits and ASCII punctuation, makes everything else a space, joins the spaces and cuts it to the length; it is stricter than the check of the host, so a line it makes is never refused.
 
 ## Writing a plugin
 
@@ -317,7 +321,7 @@ A plugin in another language exports the same four functions through the Extism 
 
 ## Sandbox
 
-The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the two functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
+The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the three functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
 
 Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
@@ -360,3 +364,5 @@ A plugin is tested by loading it through the host. The tests of `crates/infrastr
 Two tests in `crates/infrastructure/src/plugin/journey.rs` take a plugin through the running notch, with the real host and configuration store and a fake adapter: the sample from a file the user picks to its indicator in peek, asked again only once the app reports that it aged or a command ran, its commands and its panel, turned off and removed; and the probe, granted its folder, which fetches from a server of the test only between a grant of the network and its revocation.
 
 The tests of the permissions load `crates/infrastructure/fixtures/probe` the same way, with a home folder they make under the temporary folder and a server of their own on `127.0.0.1`. No test reaches the network or the real home folder.
+
+A plugin of its own is tested the same way with `sdks/harness`, from the tests of its crate: `LoadedPlugin::start` builds the package optimized for `wasm32-unknown-unknown`, puts it in a folder of plugins under the temporary folder and starts the real host with a home folder the test made and a `Recorded` network; `ask` puts a question to it with the scope the test grants and returns the answer as the core reads it. The host takes the network as a value, `ExtismPluginHost::reaching`: Blossom passes the internet, through the vetting above, and the harness passes recorded answers, which the host reaches only after the same check of the address against the grant and the same limit of 1 MiB. So the checks of the host run in the test of a plugin, and no test reaches the network.

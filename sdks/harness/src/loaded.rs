@@ -1,0 +1,102 @@
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use blossom_application::event::Event;
+use blossom_application::plugin::{
+    Access, Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, PluginTask,
+    Question,
+};
+use blossom_application::ports::{EventSink, PluginHost};
+use blossom_infrastructure::plugin::ExtismPluginHost;
+
+use crate::module::built;
+use crate::recorded::Recorded;
+use crate::temporary::TemporaryFolder;
+
+const IDENTIFIER: &str = "plugin";
+const GENERATION: u64 = 1;
+const PATIENCE: Duration = Duration::from_secs(60);
+
+static MODULES: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
+
+pub struct LoadedPlugin {
+    host: ExtismPluginHost,
+    reports: Receiver<PluginReport>,
+    description: PluginDescription,
+    _folder: TemporaryFolder,
+}
+
+impl LoadedPlugin {
+    pub fn start(package: &str, home: &Path, network: Arc<Recorded>) -> Self {
+        let folder = TemporaryFolder::new(package);
+        let plugins = folder.path().join("plugins");
+        fs::create_dir(&plugins).expect("the folder of plugins could not be made");
+        fs::write(plugins.join(format!("{IDENTIFIER}.wasm")), module(package))
+            .expect("the module could not be written");
+        let (sender, reports) = mpsc::channel();
+        let sink: EventSink = Arc::new(move |events| {
+            for event in events {
+                if let Event::PluginReported(report) = event {
+                    let _ = sender.send(report);
+                }
+            }
+        });
+        let host = ExtismPluginHost::reaching(plugins, Some(home.to_path_buf()), network);
+        host.start(sink);
+        let description = loop {
+            match next(&reports) {
+                PluginReport::Described {
+                    outcome: Ok(description),
+                    ..
+                } => break description,
+                PluginReport::Described {
+                    outcome: Err(failure),
+                    ..
+                } => panic!("{package} could not be described: {failure:?}"),
+                _ => {}
+            }
+        };
+        Self {
+            host,
+            reports,
+            description,
+            _folder: folder,
+        }
+    }
+
+    pub fn description(&self) -> &PluginDescription {
+        &self.description
+    }
+
+    pub fn ask(&self, question: Question, access: &Access) -> Result<Answer, PluginFailure> {
+        self.host.perform(PluginTask::Ask {
+            identifier: PluginIdentifier(IDENTIFIER.to_owned()),
+            generation: GENERATION,
+            question,
+            access: access.clone(),
+        });
+        loop {
+            if let PluginReport::Answered { outcome, .. } = next(&self.reports) {
+                return outcome;
+            }
+        }
+    }
+}
+
+fn module(package: &str) -> Vec<u8> {
+    let mut modules = MODULES.lock().unwrap_or_else(PoisonError::into_inner);
+    modules
+        .entry(package.to_owned())
+        .or_insert_with(|| built(package))
+        .clone()
+}
+
+fn next(reports: &Receiver<PluginReport>) -> PluginReport {
+    reports
+        .recv_timeout(PATIENCE)
+        .expect("the host reported nothing")
+}

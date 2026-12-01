@@ -1,39 +1,60 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use blossom_application::plugin::Access;
 use blossom_protocol::plugin::{
-    FileContent, FileRequest, HostReply, NetworkRequest, NetworkResponse, Refusal,
+    FileContent, FileRequest, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
 };
 use extism::convert::Json;
 use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val};
 use serde::Serialize;
 
+use super::network::Network;
+use super::surroundings::Surroundings;
 use super::{files, network};
 
 const FETCH_FUNCTION: &str = "fetch";
 const READ_FUNCTION: &str = "read";
+const LIST_FUNCTION: &str = "list";
+
+struct Hosts {
+    hosts: BTreeSet<String>,
+    network: Arc<dyn Network>,
+}
 
 struct Reach {
     paths: BTreeSet<String>,
     home: Option<PathBuf>,
 }
 
-pub(super) fn functions(access: &Access, home: Option<&Path>) -> [Function; 2] {
+type Visit<Answer> = fn(&FileRequest, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
+
+pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 3] {
     let fetch = if access.hosts.is_empty() {
         refusing::<NetworkResponse>(FETCH_FUNCTION)
     } else {
-        fetching(access.hosts.clone())
-    };
-    let read = if access.paths.is_empty() {
-        refusing::<FileContent>(READ_FUNCTION)
-    } else {
-        reading(Reach {
-            paths: access.paths.clone(),
-            home: home.map(Path::to_path_buf),
+        fetching(Hosts {
+            hosts: access.hosts.clone(),
+            network: Arc::clone(&surroundings.network),
         })
     };
-    [fetch, read]
+    let reach = || Reach {
+        paths: access.paths.clone(),
+        home: surroundings.home.clone(),
+    };
+    let (read, list) = if access.paths.is_empty() {
+        (
+            refusing::<FileContent>(READ_FUNCTION),
+            refusing::<FolderContent>(LIST_FUNCTION),
+        )
+    } else {
+        (
+            visiting(READ_FUNCTION, reach(), files::read),
+            visiting(LIST_FUNCTION, reach(), files::list),
+        )
+    };
+    [fetch, read, list]
 }
 
 fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
@@ -52,7 +73,7 @@ fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
     )
 }
 
-fn fetching(hosts: BTreeSet<String>) -> Function {
+fn fetching(hosts: Hosts) -> Function {
     Function::new(
         FETCH_FUNCTION,
         [PTR],
@@ -63,24 +84,28 @@ fn fetching(hosts: BTreeSet<String>) -> Function {
             let hosts = hosts.get()?;
             let hosts = hosts.lock().map_err(|_| Error::msg("the hosts are gone"))?;
             let time_left = plugin.time_remaining();
-            let fetched = network::get(&request, &hosts, time_left);
+            let fetched = network::get(&request, &hosts.hosts, time_left, &*hosts.network);
             reply(plugin, outputs, &settled(fetched))
         },
     )
 }
 
-fn reading(reach: Reach) -> Function {
+fn visiting<Answer: Serialize + 'static>(
+    name: &str,
+    reach: Reach,
+    visit: Visit<Answer>,
+) -> Function {
     Function::new(
-        READ_FUNCTION,
+        name,
         [PTR],
         [PTR],
         UserData::new(reach),
-        |plugin, inputs, outputs, reach| {
+        move |plugin, inputs, outputs, reach| {
             let Json(request): Json<FileRequest> = plugin.memory_get_val(&inputs[0])?;
             let reach = reach.get()?;
             let reach = reach.lock().map_err(|_| Error::msg("the paths are gone"))?;
-            let read = files::read(&request, &reach.paths, reach.home.as_deref());
-            reply(plugin, outputs, &settled(read))
+            let visited = visit(&request, &reach.paths, reach.home.as_deref());
+            reply(plugin, outputs, &settled(visited))
         },
     )
 }
