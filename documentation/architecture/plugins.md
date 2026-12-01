@@ -38,7 +38,7 @@ The manifest is JSON with `camelCase` keys: `displayName`, and `logo`.
 `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`.
 
 ```json
-{ "displayName": "Vercel", "logo": { "catalog": "vercel" } }
+{ "displayName": "Netlify", "logo": { "catalog": "netlify" } }
 ```
 
 ```json

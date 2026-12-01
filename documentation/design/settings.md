@@ -56,4 +56,4 @@ A second group lists the request keys from [panels.md](panels.md) with the note 
 
 ## About
 
-The app icon, the name, the version and "Open source, MIT". A secondary button "Check for Updates…", a switch "Check for updates automatically" that is off by default, and links to GitHub, the licenses and the adapter protocol.
+The app icon, the name, the version and "Open source, MIT". A secondary button "Check for Updates…", a switch "Check for updates automatically" that is off by default, and links to GitHub, the licenses and the adapter protocol. The licenses link opens `documentation/licenses.md` of the repository.

@@ -4,6 +4,7 @@ import SwiftUI
 struct TileView: View {
   let tile: Tile
   let size: TileSize
+  @Environment(\.logoCatalog) private var catalog
 
   var body: some View {
     mark
@@ -29,8 +30,11 @@ struct TileView: View {
   }
 
   private var outline: LogoOutline? {
-    guard case .path(let data) = tile.logo else { return nil }
-    return LogoOutline(pathData: data)
+    switch tile.logo {
+    case .path(let data): LogoOutline(pathData: data)
+    case .catalog(let name): catalog.pathData(named: name).flatMap(LogoOutline.init)
+    case nil: nil
+    }
   }
 }
 

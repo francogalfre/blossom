@@ -51,7 +51,7 @@ An addition does not change the version. The status `requires_action`, `session/
           "agentId": "aurora",
           "displayName": "Aurora Code",
           "colors": { "background": "#d97757", "foreground": "#ffffff" },
-          "logo": { "catalog": "claude" }
+          "logo": { "catalog": "jenkins" }
         }
       ]
     }
@@ -65,7 +65,7 @@ One adapter may bring several agents. Colors are `#rrggbb` and identify the agen
 
 | Form | Meaning |
 |---|---|
-| `{ "catalog": "claude" }` | A logo Blossom ships, by its name: one lowercase word of letters and digits, 32 characters at most. A name the catalog does not have is not an error; the tile shows initials. |
+| `{ "catalog": "jenkins" }` | A logo Blossom ships, by its name: one lowercase word of letters and digits, 32 characters at most. A name the catalog does not have is not an error; the tile shows initials. |
 | `{ "path": "M12 2a10 10 0 1 0 0 20z" }` | A logo the adapter sends: path data for a 24 by 24 box, as SVG writes the `d` attribute of a path. |
 
 Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. The radius of an arc is zero or at least 0.000001. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.

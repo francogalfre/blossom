@@ -16,7 +16,7 @@ const agents: AgentManifest[] = [
     agentId: "aurora",
     displayName: "Aurora Code",
     colors: { background: "#d97757", foreground: "#ffffff" },
-    logo: { catalog: "claude" },
+    logo: { catalog: "jenkins" },
   },
   {
     agentId: "borealis",

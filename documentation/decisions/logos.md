@@ -14,5 +14,5 @@ A logo is path data for a 24 by 24 box, drawn in one color inside the agent's ti
 
 - Accepting only a shape means there is nothing to load, run or fetch.
 - A logo in several colors cannot be shown. At 12 points it would be noise next to the badge.
-- A logo enters the catalog only when its license allows shipping it. Otherwise its adapter sends it.
+- A logo enters the catalog only when its license allows shipping it. Otherwise its adapter sends it. The owner made one exception, Codex, whose logo ships although OpenAI's terms are no more open than those of the logos left out; [../trademarks.md](../trademarks.md) has the terms.
 - Rejected: whole SVG files, image files, and full-color logos.

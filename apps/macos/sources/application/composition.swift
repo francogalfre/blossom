@@ -14,6 +14,7 @@ final class Composition {
   private var preferences: Preferences?
 
   init() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(configurationPath: Self.configurationPath)
     weak var answeringPanel: NotchPanel?
     let feedbackPlayer = FeedbackPlayer()
@@ -52,6 +53,7 @@ final class Composition {
           showing: region?.subject
         )
       }
+      .environment(\.logoCatalog, catalog)
     )
     let settingsWindow = SettingsWindow(
       title: String(localized: "Blossom Settings"),
@@ -167,6 +169,10 @@ final class Composition {
 
   private static var version: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+  }
+
+  private static var catalogLocation: URL {
+    Bundle.main.bundleURL.appending(path: "Contents/Resources/catalog.json")
   }
 
   private static var configurationPath: String {

@@ -1,0 +1,22 @@
+Trademarks
+
+Blossom shows the logo of a product only to identify that product, next to
+the sessions of that product. Every logo, and the name it stands for, is a
+trademark of its owner. Showing it implies no endorsement by that owner and
+no affiliation with it. The MIT license of Blossom covers the code of
+Blossom; it grants no right to any of these marks.
+
+The shapes come from Simple Icons 16.39.0 (https://simpleicons.org), which
+releases its collection under CC0 1.0. CC0 waives copyright and no
+trademark right. Two logos have another origin or a license of their own:
+
+- Codex: the logo of OpenAI, from the logo kit of https://openai.com/brand/.
+  It is a trademark of OpenAI and has no open license.
+
+- Jenkins: adapted to one color by Simple Icons from the Jenkins logo, by
+  the Jenkins project (https://jenkins.io), under CC BY-SA 3.0
+  (https://creativecommons.org/licenses/by-sa/3.0/). This shape stays under
+  that license.
+
+The source and the license on record of every logo are listed in
+https://github.com/galfrevn/blossom/blob/main/documentation/trademarks.md

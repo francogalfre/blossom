@@ -49,3 +49,7 @@ bun run dev
 ## Documentation
 
 Everything is in [documentation/](documentation/README.md): vision, architecture, decisions, roadmap and how to contribute.
+
+## Trademarks
+
+Blossom ships the logos of other products to identify their sessions. Each one is a trademark of its owner and implies no endorsement. The notice and the source of every logo are in [documentation/trademarks.md](documentation/trademarks.md).

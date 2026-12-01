@@ -1,0 +1,48 @@
+import Foundation
+import Testing
+
+@testable import Presentation
+
+struct LogoCatalogTests {
+  private static let agents = [
+    "cursor", "windsurf", "cline", "zed", "jetbrains", "replit", "opencode", "warp", "qwen",
+    "mistral", "v0", "codex",
+  ]
+  private static let pipelines = [
+    "gitlab", "circleci", "jenkins", "buildkite", "travis", "teamcity", "drone", "argo", "netlify",
+    "railway", "render", "codemagic", "bitrise", "fastlane",
+  ]
+  private static let location = URL(filePath: #filePath)
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appending(path: "resources/logos/catalog.json")
+
+  @Test func theCatalogShipsTheseLogosAndNoOther() throws {
+    let shipped = try JSONDecoder().decode(
+      [String: String].self,
+      from: Data(contentsOf: Self.location)
+    )
+
+    #expect(shipped.keys.sorted() == (Self.agents + Self.pipelines).sorted())
+  }
+
+  @Test func everyLogoIsAShapeTheAppCanDrawInsideItsBox() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.location)
+
+    for name in Self.agents + Self.pipelines {
+      let pathData = try #require(catalog.pathData(named: name), "\(name)")
+      let outline = try #require(LogoOutline(pathData: pathData), "\(name)")
+      let bounds = outline.path.boundingRect
+      let isInsideItsBox = LogoOutline.box.insetBy(dx: -0.05, dy: -0.05).contains(bounds)
+      let reachesAcrossItsBox = max(bounds.width, bounds.height) > 23.9
+      #expect(isInsideItsBox && reachesAcrossItsBox, "\(name) spans \(bounds)")
+    }
+  }
+
+  @Test func aNameTheCatalogDoesNotHaveIsNoShape() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.location)
+
+    #expect(catalog.pathData(named: "absent") == nil)
+    #expect(catalog.pathData(named: "") == nil)
+  }
+}
