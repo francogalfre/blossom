@@ -214,7 +214,7 @@ files: Some(FilesPermission {
 }),
 ```
 
-The Plugins pane shows "Choose…" next to the title, and the folder the user picks there is the grant: until then `files::read_text("@repository/.git/HEAD")` answers `NotGranted`, so say what is missing, as branch does with "Choose a repository". The host keeps the plugin inside the folder, follows no `..`, refuses a link that leads out of it, and never tells the plugin where the folder is. A folder grants every file in it. See [decisions/folders.md](decisions/folders.md).
+The Plugins pane shows "Choose…" next to the title, and the folder the user picks there is the grant: until then `files::read_text("@repository/.git/HEAD")` answers `NotGranted`, so say what is missing, as branch does with "Choose a repository". The host keeps the plugin inside the folder, follows no `..`, refuses a link that leads out of it, and never tells the plugin where the folder is, though a file inside may. A folder grants every file in it. See [decisions/folders.md](decisions/folders.md).
 
 **The time** needs no permission: `blossom_plugin::clock::now()` answers with the seconds since 1970 in UTC and `offset_seconds`, the offset of the local time of the Mac, so a plugin can say "today" or "2 days ago" in the user's time; `plugins/usage` counts the tokens of the local day this way. It is whole seconds and nothing finer, see [decisions/clock.md](decisions/clock.md).
 

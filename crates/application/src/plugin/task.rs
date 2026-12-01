@@ -85,9 +85,12 @@ fn asked_by(
             folder: folder.clone(),
             path: path.clone(),
         }],
-        PluginIntent::Grant { plugin, .. }
-        | PluginIntent::Revoke { plugin, .. }
-        | PluginIntent::ForgetFolder { plugin, .. }
+        PluginIntent::ForgetFolder { plugin, folder }
+            if previous.access(plugin).folders.contains_key(folder) =>
+        {
+            vec![unload(current, plugin)]
+        }
+        PluginIntent::Grant { plugin, .. } | PluginIntent::Revoke { plugin, .. }
             if previous.is_installed(plugin) =>
         {
             vec![unload(current, plugin)]

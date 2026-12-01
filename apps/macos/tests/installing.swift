@@ -30,7 +30,8 @@ struct PluginsThroughTheCoreTests {
         send: { core.send(intent: $0) },
         record: { _ in },
         revealConfiguration: {},
-        pickPlugin: { $0(picked.path) }
+        pickPlugin: { $0(picked.path) },
+        pickFolder: { _ in }
       )
     }
     var snapshots = core.snapshots().makeAsyncIterator()

@@ -152,7 +152,8 @@ struct PluginsPaneTests {
       send: send,
       record: { _ in },
       revealConfiguration: {},
-      pickPlugin: pickPlugin
+      pickPlugin: pickPlugin,
+      pickFolder: { _ in }
     )
   }
 }

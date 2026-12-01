@@ -94,11 +94,27 @@ fn granted(path: &str, access: &Access, home: Option<&Path>) -> Result<PathBuf, 
         .folders
         .get(&FolderName(name.to_owned()))
         .ok_or(Refusal::NotGranted)?;
+    if !is_where_it_was_kept(folder, home) {
+        return Err(Refusal::NotAllowed);
+    }
     let within = match rest {
         "" => folder.clone(),
         rest => format!("{folder}/{rest}"),
     };
     inside(&within, &BTreeSet::from([folder.clone()]), home)
+}
+
+fn is_where_it_was_kept(folder: &str, home: Option<&Path>) -> bool {
+    let (Some(home), Some(relative)) = (home, relative_to_home(folder)) else {
+        return false;
+    };
+    match (
+        fs::canonicalize(home.join(relative)),
+        fs::canonicalize(home),
+    ) {
+        (Ok(resolved), Ok(home)) => resolved == home.join(relative),
+        _ => false,
+    }
 }
 
 fn inside(path: &str, paths: &BTreeSet<String>, home: Option<&Path>) -> Result<PathBuf, Refusal> {

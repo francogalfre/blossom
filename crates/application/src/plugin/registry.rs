@@ -194,6 +194,13 @@ impl PluginRegistry {
             PluginIntent::Install(_) => self.rejection = None,
             PluginIntent::Remove(identifier) => {
                 self.forget_the_answers_of(&identifier);
+                if self
+                    .refused_folder
+                    .as_ref()
+                    .is_some_and(|refused| refused.plugin == identifier)
+                {
+                    self.refused_folder = None;
+                }
                 self.installed
                     .retain(|plugin| plugin.identifier != identifier);
                 self.settings.remove(&identifier);

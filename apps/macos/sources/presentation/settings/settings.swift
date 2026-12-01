@@ -31,7 +31,7 @@ public final class SettingsModel {
     record: @escaping (Bool) -> Void,
     revealConfiguration: @escaping () -> Void,
     pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
-    pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void = { _ in }
+    pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void
   ) {
     self.version = version
     self.send = send

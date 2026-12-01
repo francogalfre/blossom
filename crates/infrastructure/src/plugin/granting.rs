@@ -593,6 +593,16 @@ fn a_folder_the_user_chose_is_read_by_its_name_and_nothing_around_it() {
         Err(Refusal::NotAllowed)
     );
     assert_eq!(read("@work/large.txt", &chosen), Err(Refusal::TooLarge));
+
+    fs::rename(home.join("granted"), home.join("moved")).unwrap();
+    std::os::unix::fs::symlink(home.join("moved"), home.join("granted")).unwrap();
+    assert_eq!(
+        read("@work/endpoint.txt", &chosen),
+        Err(Refusal::NotAllowed)
+    );
+    fs::remove_file(home.join("granted")).unwrap();
+    std::os::unix::fs::symlink(temporary.path().join("elsewhere"), home.join("granted")).unwrap();
+    assert_eq!(read("@work/secret.txt", &chosen), Err(Refusal::NotAllowed));
 }
 
 #[test]
