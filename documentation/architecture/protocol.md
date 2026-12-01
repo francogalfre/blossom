@@ -104,7 +104,7 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 | `completed` | The agent finished what it was asked and it is the user's turn: the end of a turn, `end_turn` in ACP. The session is still open. |
 | `failed` | The agent stopped on an error. |
 
-A later update replaces the status, whichever it was, also for a session the user dismissed: the notch keeps it and shows it when the session comes back. No status ends a session: `session/closed` does.
+A later update replaces the status, whichever it was, also for a session the user dismissed: the notch keeps it and shows it when the session comes back, which `working` and `requires_action` make it do at once. The activity of a dismissed session is not kept; send it after the status that brings the session back. No status ends a session: `session/closed` does.
 
 A status may say why, in the agent's own words:
 

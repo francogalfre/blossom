@@ -1,5 +1,5 @@
 use blossom_domain::request::Request;
-use blossom_domain::session::{SessionIdentifier, SessionStatus};
+use blossom_domain::session::SessionIdentifier;
 
 use crate::event::Event;
 use crate::intent::Intent;
@@ -93,7 +93,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             reason,
             at,
         } => {
-            if status == SessionStatus::Working {
+            if !status.is_finished() {
                 bring_back(&mut state, &session_identifier);
             }
             let session = state.known_session_mut(&session_identifier);
