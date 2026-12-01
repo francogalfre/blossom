@@ -108,7 +108,7 @@ impl CommandBar {
                 });
                 let panel = description.contributions.has_panel.then(|| {
                     Candidate::of_plugin(
-                        format!("{name} open panel"),
+                        format!("{name} open its panel"),
                         Command::OpenPluginPanel(plugin.identifier.clone()),
                         None,
                     )

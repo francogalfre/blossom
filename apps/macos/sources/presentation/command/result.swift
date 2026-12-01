@@ -45,7 +45,6 @@ struct CommandResultView: View {
       TileView(tile: agent, size: .regular)
     } else if let pluginTile {
       PluginTileView(tile: pluginTile, size: .regular)
-        .accessibilityHidden(true)
     } else if let symbol {
       Image(systemName: symbol)
         .font(ThemeTypography.body)

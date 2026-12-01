@@ -35,6 +35,6 @@ Commands contributed by plugins, which are not specified. Commands that drive an
 What the bar offers is a business rule, so the core produces it.
 
 - Layers: application, bridge.
-- For a query, the core returns results in three groups: pending requests first, then sessions, then Blossom's own actions (dismiss finished sessions, open settings, hide, quit). Running a result sends an intent.
+- For a query, the core returns results in three groups: pending requests first, then sessions, then Blossom's own actions (dismiss finished sessions, open settings, hide, quit). Running a result sends an intent. Phase 9 adds a group per plugin after the requests, see [plugins.md](plugins.md).
 - Done when: reducer or projection tests cover the grouping, the order and the filtering; answering a request from the bar has the same effect as answering it in the request panel.
 - Built: `CommandBar` in `crates/application/src/mode/command`, the intents of the bar and their arms in the reducer, and the records of the bridge. What it lists and does is under Command in [../product/notch.md](../product/notch.md).

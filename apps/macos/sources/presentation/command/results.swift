@@ -8,6 +8,7 @@ struct CommandResultsView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.listRow) {
       caption
+        .lineLimit(1)
         .font(ThemeTypography.caption)
         .foregroundStyle(ThemeColors.textTertiary)
         .padding(.horizontal, ThemeSpacing.listRowEdge)

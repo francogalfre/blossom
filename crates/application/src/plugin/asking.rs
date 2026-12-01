@@ -794,6 +794,67 @@ fn the_bar_opens_the_panel_of_a_plugin_and_keeps_the_keyboard_for_it() {
     assert_eq!(asked, [ask(&opened, "tally", Question::Panel)]);
 }
 
+#[test]
+fn a_plugin_that_is_off_or_still_loading_has_no_group_and_is_not_asked() {
+    let (open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let Mode::Command(bar) = Mode::from(&open) else {
+        panic!("the command bar is not open");
+    };
+    let listed: Vec<_> = bar.commands().cloned().collect();
+    for plugin in ["off", "broken", "silent"] {
+        assert!(
+            listed
+                .iter()
+                .all(
+                    |command| command.plugin_intent().is_none_or(|intent| match intent {
+                        PluginIntent::RunCommand { plugin: listed, .. }
+                        | PluginIntent::OpenPanel(listed) => {
+                            listed != named(plugin)
+                        }
+                        _ => true,
+                    })
+                ),
+            "{plugin}"
+        );
+    }
+    let (_, asked) = step(
+        open,
+        Event::IntentReceived(Intent::RunCommand(crate::command::Command::AskPlugin {
+            plugin: named("off"),
+            command: command("add"),
+        })),
+    );
+    assert_eq!(asked, []);
+}
+
+#[test]
+fn a_request_that_arrives_in_the_bar_opens_when_the_panel_it_opened_closes() {
+    let (bar_open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let (in_the_bar, _) = step(bar_open, Event::RequestRaised(request()));
+    let Mode::Command(bar) = Mode::from(&in_the_bar) else {
+        panic!("the command bar is not open");
+    };
+    assert!(matches!(
+        bar.groups.get(1).map(|group| &group.kind),
+        Some(mode::CommandGroupKind::Plugin(_))
+    ));
+    let (opened, _) = step(
+        in_the_bar,
+        Event::IntentReceived(Intent::RunCommand(
+            crate::command::Command::OpenPluginPanel(named("tally")),
+        )),
+    );
+    assert_eq!(opened.panel, Some(PanelForm::Plugin(named("tally"))));
+    let (closed, _) = step(opened, manage(PluginIntent::ClosePanel));
+    assert_eq!(closed.panel, Some(PanelForm::Request));
+}
+
 fn step(state: NotchState, event: Event) -> (NotchState, Vec<PluginTask>) {
     let previous = state.clone();
     let next = reduce(state, event.clone());
