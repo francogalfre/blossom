@@ -46,7 +46,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
 | **Identity** | Who an agent is: its identifier, display name, appearance and logo. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
-| **Look-alike** | Said of an agent that shares, with an agent of another adapter, its name read loosely, its logo or two colors within a few steps of its own, or whose adapter is named like another adapter. Both are look-alikes, and the request panel says so. |
+| **Look-alike** | Said of an agent of an adapter that is not off when an agent of another adapter that is not off could be taken for it: a name that reads like it, read loosely or one letter off or inside it; a logo that draws the same, the same catalog name or path data that rounds to the same; or close colors together with the same initials, or with two logos of path data; or when its adapter has the same name as another, read loosely. Both are look-alikes, and the request panel says so. |
 | **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
 | **Dismissed** | Said of a finished session the user took out of the notch. The core remembers the hundred dismissed last and brings one back when it works, waits or asks again. Dismissing never cancels a request. |
 | **Status** | Where a session stands: working, waiting, completed or failed. |

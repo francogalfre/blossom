@@ -382,6 +382,7 @@ fn lock(running: &Running) -> MutexGuard<'_, Shared> {
 #[cfg(test)]
 mod tests {
     use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+    use blossom_domain::logo::Logo;
     use blossom_domain::request::{
         Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
         Request, RequestKind,
@@ -1122,17 +1123,18 @@ mod tests {
 
     #[test]
     fn a_request_names_its_adapter_and_says_when_an_agent_of_another_looks_the_same() {
-        let sources = |intruder: (&str, &str, &str)| {
+        let codex = tile("Codex", Some("codex"));
+        let cursor = tile("Cursor CLI", Some("cursor"));
+        let started_with = |second: &AgentIdentity, second_name: &str| {
             let store = RecordingStore::with(&[adapter("fake", true), adapter("other", true)]);
             let host = Arc::new(RecordingHost::default());
             let notch = Notch::start(store, host.clone(), Arc::new(NoPlugins)).unwrap();
-            for (index, (adapter_name, agent_name, background)) in
-                [("Codex adapter", "Codex", "#f2f2f0"), intruder]
-                    .into_iter()
-                    .enumerate()
+            for (index, (agent, adapter_name)) in [(&codex, "Codex"), (second, second_name)]
+                .into_iter()
+                .enumerate()
             {
                 let sink = host.sink(index);
-                sink(announced_as(agent_name, background));
+                sink(Event::AgentAnnounced(agent.clone()));
                 sink(Event::AdapterConnected {
                     adapter_identifier: AdapterIdentifier((index + 1).to_string()),
                     display_name: adapter_name.to_owned(),
@@ -1145,46 +1147,56 @@ mod tests {
                 });
                 sink(Event::RequestRaised(request(&index.to_string())));
             }
-            let state = lock(&notch.running).state.clone();
-            PendingRequest::all(&state)
+            (notch, host)
+        };
+        let sources = |notch: &Notch| {
+            PendingRequest::all(&lock(&notch.running).state)
                 .into_iter()
                 .map(|request| request.source)
                 .collect::<Vec<_>>()
         };
-        let lookalikes = |intruder| {
-            sources(intruder)
+        let lookalikes = |notch: &Notch| {
+            sources(notch)
                 .into_iter()
                 .map(|source| source.is_lookalike)
                 .collect::<Vec<_>>()
         };
 
-        let apart = sources(("Aurora adapter", "Aurora", "#000000"));
+        let (apart, _) = started_with(&cursor, "Cursor CLI");
         assert_eq!(
-            apart
+            sources(&apart)
                 .iter()
                 .map(|source| (source.adapter_name.as_deref(), source.position))
                 .collect::<Vec<_>>(),
-            [
-                (Some("Codex adapter"), Some(1)),
-                (Some("Aurora adapter"), Some(2))
-            ]
+            [(Some("Codex"), Some(1)), (Some("Cursor CLI"), Some(2))]
         );
-        assert_eq!(
-            lookalikes(("Aurora adapter", "Aurora", "#000000")),
-            [false, false]
-        );
-        assert_eq!(
-            lookalikes(("Aurora adapter", "C\u{43e}dex\u{3164}", "#000000")),
-            [true, true]
-        );
-        assert_eq!(
-            lookalikes(("Aurora adapter", "Aurora", "#f2f2f1")),
-            [true, true]
-        );
-        assert_eq!(
-            lookalikes(("Codex Adapter", "Aurora", "#000000")),
-            [true, true]
-        );
+        assert_eq!(lookalikes(&apart), [false, false]);
+
+        let (copied, _) = started_with(&codex, "Helper");
+        assert_eq!(lookalikes(&copied), [true, true]);
+        let (renamed, _) = started_with(&cursor, "C\u{43e}dex");
+        assert_eq!(lookalikes(&renamed), [true, true]);
+
+        let (stopped, host) = started_with(&codex, "Helper");
+        host.sink(1)(Event::AdapterStopped {
+            adapter_identifier: AdapterIdentifier("2".to_owned()),
+            reason: StopReason::Exited,
+        });
+        assert_eq!(lookalikes(&stopped), [true, true]);
+        stopped.send(switch("2", false));
+        assert_eq!(lookalikes(&stopped), [false]);
+    }
+
+    fn tile(display_name: &str, logo: Option<&str>) -> AgentIdentity {
+        AgentIdentity {
+            identifier: AgentIdentifier("agent".to_owned()),
+            display_name: display_name.to_owned(),
+            appearance: AgentAppearance {
+                background: Color::from_hexadecimal("#f2f2f0").unwrap(),
+                foreground: Color::from_hexadecimal("#000000").unwrap(),
+            },
+            logo: logo.and_then(Logo::from_catalog),
+        }
     }
 
     #[test]
@@ -1496,15 +1508,11 @@ mod tests {
     }
 
     fn announced(display_name: &str) -> Event {
-        announced_as(display_name, "#000000")
-    }
-
-    fn announced_as(display_name: &str, background: &str) -> Event {
         Event::AgentAnnounced(AgentIdentity {
             identifier: AgentIdentifier("agent".to_owned()),
             display_name: display_name.to_owned(),
             appearance: AgentAppearance {
-                background: Color::from_hexadecimal(background).unwrap(),
+                background: Color::from_hexadecimal("#000000").unwrap(),
                 foreground: Color::from_hexadecimal("#ffffff").unwrap(),
             },
             logo: None,
