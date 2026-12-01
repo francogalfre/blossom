@@ -99,7 +99,7 @@ Four targets, declared in `apps/macos/project.yml`:
 5. The reducer produces the next state; observers are called with it.
 6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
 7. The composition root hands each snapshot to the notch model and its preferences to the settings model, and the views render them.
-8. The views report the frame of the visible shape, which request it shows and whether its panel opened by itself. The composition root passes them to the panel, which watches the pointer inside that frame and tells the model when the user engages. The model sends that as an intent, and the core decides what it opens.
+8. The views report the frame the pointer can act on, the ear or the whole panel, which request it shows and whether the panel opened without a click inside it. The composition root passes them to the panel, which watches the pointer inside that frame and tells the model when the user engages. The model sends that as an intent, and the core decides what it opens.
 9. A view sends an intent through a closure the composition root injected into its model. A control of the settings window sends `ChangePreference` and draws nothing new by itself: it shows the preference again when the next snapshot says so. Before the model sends an answer it asks the panel, through another injected closure, whether answers are paused. The intent travels through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
 
 ## Composition roots
