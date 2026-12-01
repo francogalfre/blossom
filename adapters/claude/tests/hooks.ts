@@ -45,7 +45,7 @@ const configurationsThatAllow = [
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
 const processThatIsOnlyDigits =
-  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; ";
+  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*|???????????*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; ";
 const processOfClaudeCode = '--header "Blossom-Process: $process"';
 const forgedPayload = JSON.stringify({ session_id: "forged", hook_event_name: "SessionEnd" });
 const bodyInTheProcess = `4821\r\nContent-Length: ${forgedPayload.length}\r\n\r\n${forgedPayload}`;
@@ -239,6 +239,7 @@ test("every hook names the process claude code gives, or else the parent of its 
     [{ CLAUDE_PID: "evil" }, processThatRunsTheHooks],
     [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, processThatRunsTheHooks],
     [{ CLAUDE_PID: bodyInTheProcess }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "48214821482" }, processThatRunsTheHooks],
   ];
 
   for (const [environment] of namedIn) {
