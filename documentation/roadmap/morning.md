@@ -40,7 +40,7 @@ In order of value.
 
 | Order | Surface | Value | Checks |
 |---|---|---|---|
-| 1 | Requests and the keyboard | high | The focus rule, `⌘Q` over a panel, the keyboard lent back to settings |
+| 1 | Requests and the keyboard | high | The focus rule, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
 | 2 | Claude Code | high | The fifteen checks of its guide, the tool in use in live |
 | 3 | First launch | high | The three steps with a pointer and keys, the offer to open at login |
 | 4 | Peek, detail and the context menu | high | Opening, keys, dismissing, the menu, a request never cancelled by a dismissal |
@@ -59,7 +59,7 @@ In order of value.
 
 ### 1. Requests and the keyboard
 
-**The keys go only to who asked.** Pull request #71. With five agents:
+**The keys go only to who asked.** Pull request #71. With five agents. Since the questions, the first request to open is a question, at 6 seconds, which answers to `1`, `2` and `3` and not to `A`; answer it first with its key, or read "its key" for `A` below:
 
 1. Park the pointer on the ear before a request opens by itself. `A` does nothing. Move out and back in and wait, or click the panel: after half a second `A` answers.
 2. Arm a request with the pointer and let the mock withdraw it, the fifth agent at 20 seconds. The next request shows, and `A` does nothing until you click it or the pointer enters again.
@@ -90,7 +90,7 @@ The command bar lends the keyboard the same way since the integration, so closin
 
 1. Wait for the question, at 6 seconds. Type in another app: nothing reaches the panel, and the letters stay in that app.
 2. Press `1` without touching the panel: nothing is answered.
-3. Move the pointer across the panel quickly and out: nothing arms. Rest it inside for half a second and press `2`: the session of Aurora works, "Setting up SQLite", and the permission of Borealis is shown; pressing `2` again during the next half second answers nothing.
+3. Move the pointer across the panel quickly and out: nothing arms. Rest it inside for half a second and press `2`: the session of Aurora works, "Setting up SQLite", and at 8 seconds the permission of Borealis is shown; pressing `2` again during the next half second answers nothing.
 4. Start again; when the question shows, hover and press `esc`: the panel closes and the badge stays amber. Hover the ear: the question is back. Click "Keep the JSON files": it answers.
 5. With VoiceOver on, the question is announced as "Aurora Code asks. Which database should I use?" when it appears, and each option is read by its name.
 6. On a French keyboard layout, check whether the digits answer without `⇧`, a known gap.
@@ -137,7 +137,7 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 4. Wait a moment, then press `↓` and `↑`: the accent border moves and stops at the ends. `↩` opens the row.
 5. Move away: peek closes after a moment. Coming straight back keeps it open.
 
-**Detail.** Pull requests #47 and #92. With dev, after the first session completed:
+**Detail.** Pull requests #47 and #92. With dev, after the first session completed. From 6 seconds that session asks a question, which keeps it from being dismissed and opens in place of its detail and of peek; answer it first, then it works two more seconds and completes:
 
 1. Rest on the ear and click the last row. Detail opens and stays, although it is shorter than peek, while the pointer stays where peek was.
 2. Press `←`: peek comes back with that row selected. Open the row again and click "all sessions": the same.
@@ -146,7 +146,7 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 5. Before 4 seconds, open Aurora Code: chips of context, the steps scrolled to the one in progress and counting, and the output at its newest line. Scroll steps and output with the trackpad: nothing draws outside its block. At about 10 seconds open it again: one step, the last lines of six thousand, then "the review asks for one more test".
 6. In the first seconds, rest on the ear: Borealis shows "2 subagents", then "1 subagent", then none at about 7.5 seconds.
 
-**The context menu.** Pull request #52 and "Context menu" in [modes.md](modes.md). With dev, after the first session completed:
+**The context menu.** Pull request #52 and "Context menu" in [modes.md](modes.md). With dev, after the first session completed and its question, at 6 seconds, was answered:
 
 1. Rest on the ear until peek opens, then right click without moving: the menu takes the place of peek. A control click does the same.
 2. Hover the items: they take the raised fill. Click "Dismiss finished sessions": the done session leaves the ear and the menu closes.
@@ -171,7 +171,7 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 1. In TextEdit, type a few letters and press `⌥ Space`: the caret is in the field of the bar, and TextEdit keeps its menu bar.
 2. Type `aur`: the list filters. `↓ ↓ ↑` moves the accent and stops at the ends.
 3. `esc`: the bar closes and typing goes on in TextEdit without a click. The same with `⌥ Space` twice, and with a click on TextEdit.
-4. Wait for the request, then `⌥ Space`, `↓`, `↩`: the request panel opens. After half a second `A` answers it, and the keyboard is back in TextEdit.
+4. Wait for the requests, the question at 6 seconds and the permission at 8, then `⌥ Space`, `↓`, `↩`: the request panel opens on the first, the question. After half a second `1` answers it, and the keyboard is back in TextEdit.
 5. Open the bar, type `set`, `↓`, `↩`: settings opens.
 
 ### 6. Starting from Finder
@@ -237,7 +237,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 ### 13. Toast, sound and tap
 
-1. **The cues.** Pull request #36. With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 8 with the request.
+1. **The cues.** Pull request #36. With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Pull request #62. Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** Pull request #63. On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
 4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step predates the toast, which now shows at 4 seconds.
