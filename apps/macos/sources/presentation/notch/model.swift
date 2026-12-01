@@ -78,6 +78,11 @@ public final class NotchModel {
     min(ThemeSizes.menuWidth, (ThemeSizes.canvas.width - notchSize.width) / 2)
   }
 
+  var shownCommandBar: CommandBar? {
+    guard case .command(let bar) = mode else { return nil }
+    return bar
+  }
+
   var shownDetail: SessionDetail? {
     guard case .panel(.detail(let detail)) = mode else { return nil }
     return detail
@@ -85,7 +90,8 @@ public final class NotchModel {
 
   var form: ShellForm {
     switch mode {
-    case .hidden, .idle, .command: .ear
+    case .hidden, .idle: .ear
+    case .command: .command
     case .live: .live
     case .toast: .toast
     case .panel(.menu): .menu
@@ -180,6 +186,40 @@ public final class NotchModel {
 
   func putOff() {
     send(.putOffRequest)
+  }
+
+  func search(_ query: String) {
+    send(.searchCommands(query: query))
+  }
+
+  func selectNextCommand() {
+    send(.selectNextCommand)
+  }
+
+  func selectPreviousCommand() {
+    send(.selectPreviousCommand)
+  }
+
+  func runSelectedCommand() {
+    let results = shownCommandBar?.groups.flatMap(\.results) ?? []
+    if let selected = results.first(where: \.isSelected) {
+      run(selected.command)
+    }
+  }
+
+  func run(_ command: Command) {
+    let results = shownCommandBar?.groups.flatMap(\.results) ?? []
+    guard results.contains(where: { $0.command == command }) else { return }
+    send(.runCommand(command: command))
+    switch command {
+    case .openSettings: showSettings()
+    case .quit: terminate()
+    case .showRequest, .openSession, .dismissFinishedSessions, .hideUntilNeeded: break
+    }
+  }
+
+  public func closeCommandBar() {
+    send(.closeCommandBar)
   }
 
   func toastHeld(_ toast: Toast) {

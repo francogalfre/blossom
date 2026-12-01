@@ -23,6 +23,9 @@ public enum ThemeSizes {
   static let panelWidth: CGFloat = 380
   static let toastWidth: CGFloat = 360
   static let menuWidth: CGFloat = 240
+  static let commandBarWidth: CGFloat = 440
+  static let commandInput: CGFloat = 40
+  static let commandListLimit: CGFloat = 320
   static let row: CGFloat = 32
   static let tallRow: CGFloat = 42
   static let statusIcon: CGFloat = 14

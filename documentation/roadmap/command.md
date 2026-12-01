@@ -27,6 +27,7 @@ Commands contributed by plugins, which are not specified. Commands that drive an
 - Layers: platform, presentation, theme.
 - Opens from the notch and takes the keyboard, because the user asked for it. `esc` or clicking elsewhere closes it and returns focus to the app that had it.
 - Done when: focus returns to the previous app in every way of closing; typing filters at once; arrow keys move the selection, which shows the accent border.
+- Built: `CommandBarView` and its query field in `apps/macos/sources/presentation/command`, and `KeyboardHold` in the platform layer, see [../decisions/keys.md](../decisions/keys.md). What needs a real keyboard was not seen and is left for the owner, with a script in the pull request.
 
 ### Results
 

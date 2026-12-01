@@ -42,6 +42,14 @@ public enum ThemeMotion {
     content(settlingAfter: peekResponse, reduceMotion: reduceMotion)
   }
 
+  static func command(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .spring(response: commandResponse, dampingFraction: 0.9)
+  }
+
+  static func commandContent(reduceMotion: Bool) -> AnyTransition {
+    content(settlingAfter: commandResponse, reduceMotion: reduceMotion)
+  }
+
   static var crossFadeFill: AnyTransition {
     .asymmetric(insertion: .identity, removal: .opacity.animation(crossFade))
   }
@@ -61,6 +69,7 @@ public enum ThemeMotion {
   private static let requestResponse: TimeInterval = 0.4
   private static let toastResponse: TimeInterval = 0.4
   private static let peekResponse: TimeInterval = 0.35
+  private static let commandResponse: TimeInterval = 0.3
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
 

@@ -27,7 +27,8 @@ struct StripView: View {
     let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
     let toastContent = ThemeMotion.toastContent(reduceMotion: reduceMotion)
     let earContent =
-      model.form == .panel ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
+      model.form == .panel || model.form == .command
+      ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
 
     return HStack(spacing: 0) {
       ZStack {
@@ -75,6 +76,7 @@ struct StripView: View {
           .transition(earContent)
       }
     }
+    .frame(width: model.form.width, alignment: .leading)
     .frame(height: model.notchSize.height)
   }
 
@@ -84,6 +86,9 @@ struct StripView: View {
     }
     if let peek = model.shownPeek {
       return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
+    }
+    if model.shownCommandBar != nil {
+      return Text("Command")
     }
     return nil
   }

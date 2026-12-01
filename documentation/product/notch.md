@@ -11,7 +11,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `live` | Ongoing activity of a session shown in the notch. | built, see Live |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | built, see Requests, Peek and Detail; detail shows its header and the reason of its session |
-| `command` | A command bar. | the core decides it, see Command; not drawn yet |
+| `command` | A command bar. | built, see Command; the global shortcut is not registered yet |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
 
@@ -86,7 +86,7 @@ Built. The app holds a toast for the four seconds and reports it; the core takes
 
 A session appears when its agent starts working, not when it opens.
 
-A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built: from the detail panel, one session at a time, and from the context menu, all at once. The core also dismisses them all from the command bar, which is not drawn yet. Until its adapter reports it working again, the status and the requests of a dismissed session are ignored. A dismissed session comes back if it starts working again.
+A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. Built: from the detail panel, one session at a time, and from the context menu, all at once. The command bar dismisses them all too. Until its adapter reports it working again, the status and the requests of a dismissed session are ignored. A dismissed session comes back if it starts working again.
 
 A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.
 
@@ -155,15 +155,17 @@ Built as far as the data goes. Its look is in [../design/panels.md](../design/pa
 
 A command bar opened with a global shortcut, `⌥ Space` by default. It is the one shortcut the user can change. Because the user asked for it, it may take the keyboard. Pending requests come first in its results.
 
-Built in the core: what the bar lists, in which order, and what running a result does. Its view and the shortcut are the other two tasks of [../roadmap/command.md](../roadmap/command.md).
+Built: what the bar lists, in which order, and what running a result does, in the core, and the bar that draws it and takes the keyboard. Its look is in [../design/panels.md](../design/panels.md). Registering the shortcut is the third task of [../roadmap/command.md](../roadmap/command.md); until it is built nothing opens the bar.
 
 - **Opening.** The shortcut opens it from any mode, and closes it while it is open. *Built choice:* it takes the place of any panel, and a request panel it replaces is put off, as with later; that request is listed under "Waiting for you". *Built choice:* it opens while the notch is concealed too, by the setting or behind a full screen app, because the user asked for it.
 - **Results.** Three groups, in order: "Waiting for you", the pending requests in the order they were raised; "Sessions", every session in the order of peek; "Blossom", dismiss finished sessions, settings, hide until something needs you, and quit. A group without results is not listed. *Built choice:* dismiss finished sessions is listed only while there is a finished session, with their number. Hide until something needs you says whether it is on.
 - **Typing.** *Built choice:* a result is listed when every word typed appears in its words, whatever the case: the agent and what it asks for a request, the agent and the title for a session, the name of the action for Blossom, and "preferences" too for settings.
 - **Selection.** *Built choice:* nothing is selected until an arrow is pressed; the first arrow, whichever it is, selects the first result, and the selection stops at the ends, as in the context menu. Typing drops it, and so does a result that leaves.
-- **Running.** The selected result runs with `↩`, and a click runs the result under the pointer. A request opens its request panel, as the user asked for it: the bar never answers it. A session opens its detail, or its request when it asks, as from peek. Dismiss, hide, settings and quit do what the context menu does and close the bar. *Built choice:* a result that the query does not list does nothing. *Built choice:* a panel opened from the bar stays while the notch is concealed, and so does the panel the user moves to from it, such as peek after back from detail; once it closes, the notch is hidden again.
+- **Running.** The selected result runs with `↩`, and a click runs the result under the pointer. A request opens its request panel, as the user asked for it: the bar never answers it. A session opens its detail, or its request when it asks, as from peek. Dismiss, hide, settings and quit do what the context menu does and close the bar. *Built choice:* a result that the query does not list does nothing. The app runs a result, and opens settings or quits for one, only while the bar it last drew lists it. *Built choice:* a panel opened from the bar stays while the notch is concealed, and so does the panel the user moves to from it, such as peek after back from detail; once it closes, the notch is hidden again.
 - **Closing.** `esc`, the shortcut again, or running a result. A request that arrives while the bar is open is listed in it and waits, and its panel opens by itself when the bar closes, as under peek.
 - **The pointer.** *Built choice:* resting on the ear or moving away neither closes the bar nor opens peek, and a right click opens no menu over it.
+- **The keyboard.** The bar takes the keyboard when it opens, with no hover and no click, because the user asked for it; Blossom does not become the active app, so the app in front keeps its menu bar and gets the keyboard back when the bar closes, in every way it closes. A panel the bar opens, a request or a detail, keeps the keyboard, and so does peek after back from that detail; the request still waits the pause of 500 ms before a key answers. The keyboard goes back when that panel closes. *Built choice:* a click anywhere outside Blossom, or the keyboard moving to another window, closes the bar, and gives up the keyboard of a panel it opened, which then waits for the pointer like any other.
+- **Typing.** *Built choice:* a key that is held types once, as everywhere in the notch: its repeats are dropped. `⌘X`, `⌘C`, `⌘V` and `⌘A` work in the query, since Blossom has no Edit menu to give them.
 
 ## Context menu
 
@@ -199,8 +201,8 @@ There is no onboarding window. Blossom introduces itself from the notch in three
 
 A panel that opens by itself never takes keyboard focus. The user is typing somewhere else, and a stolen keystroke could approve something.
 
-- The window is an `NSPanel` with `.nonactivatingPanel`. It never becomes main, and it becomes key only while armed; see [../decisions/keys.md](../decisions/keys.md).
-- Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut. A hover is the pointer entering the panel and staying inside it for a short dwell; a pointer that only crosses the panel on its way elsewhere arms nothing. A click inside the panel arms at once. Both are built; the global shortcut is not.
+- The window is an `NSPanel` with `.nonactivatingPanel`. It never becomes main, and it becomes key only while armed, or while the command bar holds the keyboard; see [../decisions/keys.md](../decisions/keys.md).
+- Single-letter shortcuts work only after an explicit interaction: a hover, a click or a global shortcut. A hover is the pointer entering the panel and staying inside it for a short dwell; a pointer that only crosses the panel on its way elsewhere arms nothing. A click inside the panel arms at once. Both are built. The global shortcut arms the command bar, which is built; registering the shortcut is not.
 - A panel that opens or grows under a resting pointer is not a hover, and it takes no click until the pointer moves inside it. The user moves and clicks, or leaves and enters again.
 - When the pointer leaves, the keys stop and the keyboard goes back to the window that had it. They also stop when the user moves the keyboard to another window, until the next entry or click.
 - Nothing destructive or irreversible is one accidental keystroke away.

@@ -58,11 +58,15 @@ final class Composition {
       }
     }
     answeringPanel = panel
+    panel.onKeyboardLost = {
+      model.closeCommandBar()
+    }
     panel.show(
       ShellView(model: model) { [weak panel] region in
         panel?.interact(
           within: region?.frame,
           canTakeKeys: region?.canTakeKeys ?? false,
+          takesTheKeyboard: region?.takesTheKeyboard ?? false,
           hasOpenedWithoutAClick: region?.hasOpenedWithoutAClick ?? false,
           showing: region?.subject
         )
