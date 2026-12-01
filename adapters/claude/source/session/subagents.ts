@@ -15,7 +15,7 @@ export function subagentsAfter(
         ? new Set([...running].filter((identifier) => identifier !== subagentIdentifier))
         : running;
     case "Stop":
-      return event.hasRunningSubagent || subagentIdentifier !== undefined ? running : new Set();
+      return event.hasRunningSubagent ? running : new Set();
     case "StopFailure":
       return new Set();
     default:

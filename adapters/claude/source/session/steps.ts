@@ -8,19 +8,24 @@ export interface ToolStep {
 }
 
 const keptStepCount = 50;
+const longestToolName = 240;
 const eventsThatEndEveryCall = new Set(["PostToolBatch", "Stop", "StopFailure"]);
 
-export function stepsAfter(event: HookEvent, steps: readonly ToolStep[]): readonly ToolStep[] {
+export function stepsAfter(
+  event: HookEvent,
+  steps: readonly ToolStep[],
+  isANewTurn: boolean,
+): readonly ToolStep[] {
   if (event.subagentIdentifier !== undefined) {
     return steps;
   }
   if (event.name === "UserPromptSubmit") {
-    return [];
+    return isANewTurn ? [] : steps;
   }
   if (event.name === "PreToolUse" && event.toolName !== undefined) {
     const started: ToolStep = {
       toolUseIdentifier: event.toolUseIdentifier,
-      toolName: event.toolName,
+      toolName: Array.from(event.toolName).slice(0, longestToolName).join(""),
       status: "in_progress",
     };
     return [...steps, started].slice(-keptStepCount);
@@ -31,7 +36,7 @@ export function stepsAfter(event: HookEvent, steps: readonly ToolStep[]): readon
   if (event.name === "PostToolUseFailure") {
     return withCallEnded(steps, event, "failed");
   }
-  if (eventsThatEndEveryCall.has(event.name)) {
+  if (eventsThatEndEveryCall.has(event.name) || isIdle(event)) {
     return steps.map((step) =>
       step.status === "in_progress" ? { ...step, status: "failed" } : step,
     );
@@ -43,22 +48,33 @@ export function planOf(steps: readonly ToolStep[]): PlanEntry[] {
   return steps.map((step) => ({ content: step.toolName, status: step.status }));
 }
 
+function isIdle(event: HookEvent): boolean {
+  return event.name === "Notification" && event.notificationType === "idle_prompt";
+}
+
 function withCallEnded(
   steps: readonly ToolStep[],
   event: HookEvent,
   status: PlanEntryStatus,
 ): readonly ToolStep[] {
-  const position = steps.findIndex(
-    (step) => step.status === "in_progress" && isTheCallOf(event, step),
+  const isRunning = (step: ToolStep): boolean => step.status === "in_progress";
+  const exactly = steps.findIndex(
+    (step) =>
+      isRunning(step) &&
+      event.toolUseIdentifier !== undefined &&
+      step.toolUseIdentifier === event.toolUseIdentifier,
   );
+  const position =
+    exactly !== -1
+      ? exactly
+      : steps.findIndex(
+          (step) =>
+            isRunning(step) &&
+            (step.toolUseIdentifier === undefined || event.toolUseIdentifier === undefined) &&
+            step.toolName === event.toolName,
+        );
   if (position === -1) {
     return steps;
   }
   return steps.map((step, index) => (index === position ? { ...step, status } : step));
-}
-
-function isTheCallOf(event: HookEvent, step: ToolStep): boolean {
-  return event.toolUseIdentifier !== undefined && step.toolUseIdentifier !== undefined
-    ? event.toolUseIdentifier === step.toolUseIdentifier
-    : event.toolName === step.toolName;
 }

@@ -17,19 +17,17 @@ function workAfter(payloads: unknown[]): string[] {
   return host.work;
 }
 
-test("the folder of a session is its context, and a new folder replaces it", () => {
+test("the folder of a session is its context, like its title, once", () => {
   expect(
     workAfter([
       hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom" }),
-      hook("first", "PreToolUse", { cwd: "/Users/someone/projects/blossom", tool_name: "Bash" }),
-      hook("first", "PostToolUse", {
+      hook("first", "PreToolUse", {
         cwd: "/Users/someone/projects/blossom/apps",
         tool_name: "Bash",
-        agent_id: "a1",
       }),
-      hook("first", "PostToolUse", { cwd: "/Users/someone/projects/notch", tool_name: "Bash" }),
+      hook("second", "UserPromptSubmit", { cwd: "/projects/left\u202eright" }),
     ]).filter((line) => line.includes(" in ")),
-  ).toEqual(["first in blossom", "first in notch"]);
+  ).toEqual(["first in blossom", "second in left\\u202eright"]);
 });
 
 test("each tool call of the session is a step that ends as it ran", () => {
@@ -64,18 +62,54 @@ test("a call without an identifier ends the oldest call of its tool that runs", 
   expect(work.at(-1)).toBe("first plans Edit:completed Edit:in_progress");
 });
 
-test("a new prompt starts the steps again and only the last fifty are kept", () => {
+test("a prompt after the turn ended starts the steps again and fifty are kept", () => {
   const calls = Array.from({ length: 60 }, (_, index) =>
     hook("first", "PreToolUse", { tool_name: `Tool${index}`, tool_use_id: `${index}` }),
   );
-  const work = workAfter([...calls, hook("first", "UserPromptSubmit")]).filter((line) =>
-    line.includes(" plans "),
-  );
-  const longest = work.at(-2)?.split(" ").slice(2) ?? [];
+  const work = workAfter([
+    ...calls,
+    hook("first", "Stop", { background_tasks: [] }),
+    hook("first", "UserPromptSubmit"),
+  ]).filter((line) => line.includes(" plans "));
+  const longest = work.at(-3)?.split(" ").slice(2) ?? [];
 
   expect(longest.length).toBe(50);
   expect(longest[0]).toBe("Tool10:in_progress");
   expect(work.at(-1)).toBe("first plans ");
+});
+
+test("the prompt a session starts by itself after a subagent keeps the steps of the turn", () => {
+  const work = workAfter([
+    hook("first", "UserPromptSubmit"),
+    hook("first", "PreToolUse", { tool_name: "Agent", tool_use_id: "one" }),
+    hook("first", "PostToolUse", { tool_name: "Agent", tool_use_id: "one" }),
+    hook("first", "SubagentStart", { agent_id: "a1", agent_type: "general-purpose" }),
+    hook("first", "SubagentStop", { agent_id: "a1", agent_type: "general-purpose" }),
+    hook("first", "Stop", { background_tasks: [] }),
+    hook("first", "UserPromptSubmit"),
+    hook("first", "PreToolUse", { tool_name: "Read", tool_use_id: "two" }),
+  ]).filter((line) => line.includes(" plans "));
+
+  expect(work.at(-1)).toBe("first plans Agent:completed Read:in_progress");
+});
+
+test("a session that goes idle fails the calls that never reported", () => {
+  const work = workAfter([
+    hook("first", "PreToolUse", { tool_name: "Bash", tool_use_id: "one" }),
+    hook("first", "Notification", { notification_type: "idle_prompt" }),
+  ]).filter((line) => line.includes(" plans "));
+
+  expect(work.at(-1)).toBe("first plans Bash:failed");
+});
+
+test("a call with an identifier ends its own call before an older one of its tool", () => {
+  const work = workAfter([
+    hook("first", "PreToolUse", { tool_name: "Read" }),
+    hook("first", "PreToolUse", { tool_name: "Read", tool_use_id: "two" }),
+    hook("first", "PostToolUse", { tool_name: "Read", tool_use_id: "two" }),
+  ]).filter((line) => line.includes(" plans "));
+
+  expect(work.at(-1)).toBe("first plans Read:in_progress Read:completed");
 });
 
 test("the subagents of a session are counted from their start to their stop", () => {

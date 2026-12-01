@@ -14,7 +14,6 @@ interface TrackedSession {
   openQuestion: { subagentIdentifier: string | undefined } | undefined;
   processIdentifier: number | undefined;
   hasASubagentStoppedSinceThePrompt: boolean;
-  folder: string | undefined;
   steps: readonly ToolStep[];
   runningSubagents: ReadonlySet<string>;
 }
@@ -119,19 +118,14 @@ export class SessionTracker {
       openQuestion: undefined,
       processIdentifier: undefined,
       hasASubagentStoppedSinceThePrompt: false,
-      folder,
       steps: [],
       runningSubagents: new Set(),
     };
   }
 
   #reportWork(sessionIdentifier: string, before: TrackedSession, after: TrackedSession): void {
-    if (after.folder !== before.folder) {
-      this.#host.reportContext(sessionIdentifier, after.folder === undefined ? [] : [after.folder]);
-    }
-    const plan = planOf(after.steps);
-    if (JSON.stringify(plan) !== JSON.stringify(planOf(before.steps))) {
-      this.#host.reportPlan(sessionIdentifier, plan);
+    if (after.steps !== before.steps) {
+      this.#host.reportPlan(sessionIdentifier, planOf(after.steps));
     }
     if (after.runningSubagents.size !== before.runningSubagents.size) {
       this.#host.reportSubagents(sessionIdentifier, after.runningSubagents.size);
@@ -175,11 +169,8 @@ function folderTitle(workingDirectory: string | undefined): string | undefined {
   return folder === "" ? undefined : withEveryCharacterVisible(folder);
 }
 
-function folderAfter(event: HookEvent, folder: string | undefined): string | undefined {
-  if (event.subagentIdentifier !== undefined || event.workingDirectory === undefined) {
-    return folder;
-  }
-  return folderTitle(event.workingDirectory);
+function isFinished(status: SessionStatus): boolean {
+  return status === "completed" || status === "failed";
 }
 
 function startsASession(event: HookEvent): boolean {
@@ -208,8 +199,7 @@ function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession
     ...statusAndQuestionAfter(event, session),
     processIdentifier: event.processIdentifier ?? session.processIdentifier,
     hasASubagentStoppedSinceThePrompt: hasASubagentStoppedSinceThePromptAfter(event, session),
-    folder: folderAfter(event, session.folder),
-    steps: stepsAfter(event, session.steps),
+    steps: stepsAfter(event, session.steps, isFinished(session.reportedStatus)),
     runningSubagents: subagentsAfter(event, session.runningSubagents),
   };
 }
