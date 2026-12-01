@@ -1,5 +1,5 @@
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::session::{SessionIdentifier, SessionStatus};
+use blossom_domain::session::SessionStatus;
 
 use crate::state::NotchState;
 
@@ -11,7 +11,7 @@ pub struct LiveSession {
 impl LiveSession {
     pub fn promoted(state: &NotchState) -> Option<Self> {
         let mut working_sessions = state.sessions.iter().filter(|session| {
-            session.status == SessionStatus::Working && !asks(state, &session.identifier)
+            session.status == SessionStatus::Working && !state.asks(&session.identifier)
         });
         let session = working_sessions.next()?;
         if working_sessions.next().is_some() {
@@ -22,11 +22,4 @@ impl LiveSession {
             agent: state.agent_of(session)?.clone(),
         })
     }
-}
-
-fn asks(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    state
-        .requests
-        .iter()
-        .any(|request| &request.session_identifier == session_identifier)
 }

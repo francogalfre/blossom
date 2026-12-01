@@ -19,11 +19,7 @@ impl SessionRow {
         let request = pending
             .iter()
             .find(|request| request.session_identifier == session.identifier);
-        let asks = state
-            .requests
-            .iter()
-            .any(|request| request.session_identifier == session.identifier);
-        let priority = if asks {
+        let priority = if state.asks(&session.identifier) {
             Priority::NeedsYou
         } else {
             session.status.priority()

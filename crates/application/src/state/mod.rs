@@ -53,6 +53,12 @@ impl NotchState {
             .find(|agent| agent.identifier == session.agent_identifier)
     }
 
+    pub fn asks(&self, session_identifier: &SessionIdentifier) -> bool {
+        self.requests
+            .iter()
+            .any(|request| &request.session_identifier == session_identifier)
+    }
+
     pub fn priority(&self) -> Priority {
         if !self.requests.is_empty() {
             return Priority::NeedsYou;
