@@ -10,7 +10,7 @@ What Blossom is licensed under, and what it ships that belongs to someone else. 
 
 ## Trademarks
 
-Blossom shows the logo of a product only to identify that product, next to the sessions of that product. Every logo, and the name it stands for, is a trademark of its owner. Showing it implies no endorsement by that owner and no affiliation with it. The MIT license of Blossom covers the code of Blossom; it grants no right to any of these marks. The source and the license on record of every logo are in [trademarks.md](trademarks.md).
+Every logo is a trademark of its owner, and the license of Blossom grants no right to it. The notice, and the source and the license on record of every logo, are in [trademarks.md](trademarks.md).
 
 ## Not listed yet
 

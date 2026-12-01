@@ -14,8 +14,8 @@ final class Composition {
   private var preferences: Preferences?
 
   init() throws {
-    let core = try Core.start(configurationPath: Self.configurationPath)
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
+    let core = try Core.start(configurationPath: Self.configurationPath)
     weak var answeringPanel: NotchPanel?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(

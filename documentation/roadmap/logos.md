@@ -35,8 +35,8 @@ Done. What the specification left open and was decided while building, each of t
 - A catalog name is one lowercase word of letters and digits, 32 characters at most. A name of that form that the catalog does not have still reaches the app, which shows initials.
 - A `logo` in a form the host does not know is dropped like an invalid one, so a later form does not cost an older Blossom the agent. A `logo` with both forms at once is dropped too: the task gives two forms, and the adapter SDK does not let both be written.
 - The check does not look at where the shape is. Path data that draws outside the 24 by 24 box, or draws nothing, passes; what the tile does with it belongs to the task that draws it.
-- The mock gives its first agent the `claude` logo of the catalog, its second a mark of its own in dark on a light tile, and the others none, so `overflow.json` shows the three cases side by side.
-- The Claude Code adapter names the `claude` logo.
+- The mock gives its first agent a logo of the catalog, `jenkins` since the catalog was settled, its second a mark of its own in dark on a light tile, and the others none, so `overflow.json` shows the three cases side by side.
+- The Claude Code adapter names the `claude` logo. The catalog does not ship it, so its tile shows initials until it does.
 
 ### The same field for plugins
 
@@ -59,7 +59,7 @@ Done. Several things were decided while the owner was away and are listed in [RE
 - **Codex is the logo of OpenAI.** The official logo kit holds OpenAI's Blossom logo and its wordmark, and no mark of Codex alone. Its path was scaled as a whole to fill the 24 box, which drops the margin the file leaves around the mark. No other shape was changed at all.
 - **The catalog is one file**, `apps/macos/resources/logos/catalog.json`: a name and its path data per entry. All but Codex are copied character for character from the pinned package. A test holds the list of names, which mirrors the tables of the specification, and fails when the file has another set; it does not read the tables.
 - **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo and what is known about the terms of their owners. The README of the repository links it. A shorter form ships in the app as `trademarks.txt`, with the full text of the one license that asks for it.
-- **Cloudflare and Xcode are not in the catalog.** Their owners ask for permission before their logos are used, and [../decisions/logos.md](../decisions/logos.md) keeps such a logo out. They joined the products without a logo to ship.
+- **Seven logos of the approved list are not in the catalog**: Claude, Gemini, Bitbucket, Vercel, Cloudflare, Docker and Xcode. Their owners ask for permission before their marks are used, and [../decisions/logos.md](../decisions/logos.md) keeps such a logo out. They joined the products without a logo to ship, and [../trademarks.md](../trademarks.md) quotes the terms. The catalog holds 28 logos.
 - **The About pane reaches the notice.** Its Licenses link opens [../licenses.md](../licenses.md), which names the license of Blossom, of its font and of its logos and links the notice.
 - **A name is looked up when a tile is drawn.** `LogoCatalog` reads the file once at launch and the composition root hands it to the views. A name it does not have shows initials. A test reads every entry through it and holds each to a shape the app can draw inside its box.
 

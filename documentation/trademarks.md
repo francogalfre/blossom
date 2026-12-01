@@ -10,7 +10,7 @@ Blossom shows the logo of a product only to identify that product, next to the s
 
 ## Where the shapes come from
 
-Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 24 by 24 box.
+Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 24 by 24 box. The SHA-256 of that file is `065e2f4fe5ac0df789abf781caee6a3efe44c4ddd97e220bb7c51d0e65fdf287`; a change to the catalog changes it here too.
 
 **Simple Icons.** All but one are copied, character for character, from [Simple Icons](https://simpleicons.org) version 16.39.0, the package `simple-icons-16.39.0.tgz` of the npm registry, whose SHA-256 is `8100207849683a5f4f7ae633283a67c4f8117a0810cda58492752f17d3b78234`. Simple Icons releases its collection under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). That is not a permission to use the marks:
 
@@ -18,18 +18,18 @@ Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 
 - The disclaimer of the package says its license does not make every icon CC0, that Simple Icons "cannot be held responsible for any legal activity raised by a brand", and: "We ask that our users seek the correct permissions to use the icons relevant to their project."
 - Where an icon has a license of its own, or its brand publishes guidelines, the data file of the package records it. The table below repeats what that file records at the pinned version. "none" means the file records nothing, not that the brand has no terms.
 
-**Codex.** Simple Icons carried the logo of OpenAI and took it out on purpose, in November 2025 ([its pull request 13944](https://github.com/simple-icons/simple-icons/pull/13944)). A maintainer had written that OpenAI's terms "state the permission granted is non-transferrable. We would need to seek permission to share the icon" ([12765](https://github.com/simple-icons/simple-icons/pull/12765)), and a later request to add it again was closed for the same reason ([14096](https://github.com/simple-icons/simple-icons/pull/14096)). The owner of Blossom decided to ship a logo for Codex, as [design/logos.md](design/logos.md) says; whether that decision took this into account is a question in [roadmap/README.md](roadmap/README.md).
+**Codex.** Simple Icons carried the logo of OpenAI and took it out on purpose, in November 2025 ([its pull request 13944](https://github.com/simple-icons/simple-icons/pull/13944)). A maintainer had written that OpenAI's terms "state the permission granted is non-transferrable. We would need to seek permission to share the icon" ([12765](https://github.com/simple-icons/simple-icons/pull/12765)), and a later request to add it again was closed for the same reason ([14096](https://github.com/simple-icons/simple-icons/pull/14096)). The owner of Blossom decided to ship a logo for Codex, as [design/logos.md](design/logos.md) says; whether that decision took this into account is his to say, and it is listed with the decisions taken while he was away in [roadmap/README.md](roadmap/README.md).
 
 The shape is OpenAI's Blossom logo, from the logo kit OpenAI links on its brand page, <https://openai.com/brand/>: the file `OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg` of <https://cdn.openai.com/brand/openai-logos.zip>, downloaded on 30 November 2026, with SHA-256 `c54e85ab5884228f89f0230dd8effa8d588cad78166fe954135f4afa553222db` for the archive. That kit holds the Blossom logo and the wordmark, and no separate mark for Codex.
 
-The file draws the mark in the middle of a box of 716, about half as wide as the box. Its one path was scaled as a whole, by 24 / 354.674 = 0.06766778, and moved by -12.21401 and -12.21403, so that the mark fills the 24 box as every other shape of the catalog does; coordinates were rounded to four decimals. No point moved relative to another. The margin the file leaves around the mark is not kept, and a tile draws the mark in the foreground color its adapter declares.
+The file draws the mark in the middle of a box of 716, about half as wide as the box. Its one path was scaled as a whole, by about 0.0676678, which is 24 over the extent of the mark, and moved by about -12.214 on both axes, so that the mark fills the 24 box as every other shape of the catalog does; coordinates were rounded to four decimals. No point moved relative to another. The margin the file leaves around the mark is not kept, and a tile draws the mark in the foreground color its adapter declares.
 
 It has no open license. It is a trademark of OpenAI, and that brand page is the only permission there is. Among what it says:
 
 - "By using our logos, you agree to our Marks usage terms."
 - "Use the logo only when it directly relates to OpenAI services."
 - "Use the logo exactly as provided and acknowledge that it belongs to OpenAI."
-- Do not "use the logo without permission or outside OpenAI's terms", "misrepresent your relationship with OpenAI, imply endorsement", "use the logo more prominently than your own", or "modify it in any way".
+- Under what not to do: "Use the logo without permission or outside OpenAI's terms.", "Misrepresent your relationship with OpenAI, imply endorsement, or confuse users about sponsorship.", "Use the logo more prominently than your own or in unrelated contexts." and "Place the logo on tangible merchandise, promotional items, or modify it in any way."
 - Of the Blossom logo: "DON'T add any colors to the Blossom" and "DO use the established spacing rules".
 - "The permission we grant is non-exclusive (we can give it to others) and non-transferrable (you cannot give it to others)."
 - "We may terminate permission to use our Marks at any time, and usage must stop promptly."
@@ -38,8 +38,6 @@ It has no open license. It is a trademark of OpenAI, and that brand page is the 
 
 | Name | Product | Simple Icons entry | Where Simple Icons took it | License it records | Guidelines it records |
 |---|---|---|---|---|---|
-| `claude` | Claude Code | `claude`, Claude | <https://claude.ai> | none | none |
-| `gemini` | Gemini CLI | `googlegemini`, Google Gemini | <https://gemini.google.com> | none | none |
 | `cursor` | Cursor | `cursor`, Cursor | <https://cursor.com/brand> | none | none |
 | `copilot` | GitHub Copilot | `githubcopilot`, GitHub Copilot | <https://primer.style/foundations/icons/copilot-24> | MIT | none |
 | `windsurf` | Windsurf | `windsurf`, Windsurf | <https://windsurf.com/brand> | none | <https://windsurf.com/brand> |
@@ -57,19 +55,16 @@ It has no open license. It is a trademark of OpenAI, and that brand page is the 
 | `circleci` | CircleCI | `circleci`, CircleCI | <https://circleci.com/press> | none | none |
 | `jenkins` | Jenkins | `jenkins`, Jenkins | <https://get.jenkins.io/art/> | CC BY-SA 3.0 | <https://www.jenkins.io/press/> |
 | `buildkite` | Buildkite | `buildkite`, Buildkite | <https://buildkite.com/brand-assets> | none | <https://buildkite.com/brand-assets> |
-| `bitbucket` | Bitbucket Pipelines | `bitbucket`, Bitbucket | <https://atlassian.design/resources/logo-library> | none | <https://atlassian.design/foundations/logos> |
 | `travis` | Travis CI | `travisci`, Travis CI | <https://travis-ci.com/logo> | none | none |
 | `teamcity` | TeamCity | `teamcity`, TeamCity | <https://www.jetbrains.com/company/brand/logos> | none | <https://www.jetbrains.com/company/brand> |
 | `drone` | Drone | `drone`, Drone | <https://github.com/drone/brand/tree/f3ba7a1ad3c35abfe9571ea9c3ea93dff9912955> | none | none |
 | `argo` | Argo | `argo`, Argo | <https://github.com/cncf/artwork/blob/c2e619cdf85e8bac090ceca7c0834c5cfedf9426/projects/argo/icon/black/argo-icon-black.svg> | none | none |
-| `vercel` | Vercel | `vercel`, Vercel | <https://vercel.com/geist/brands> | none | <https://vercel.com/geist/brands> |
 | `netlify` | Netlify | `netlify`, Netlify | <https://www.netlify.com/about/#brand-assets> | none | <https://www.netlify.com/about/#brand-assets> |
 | `railway` | Railway | `railway`, Railway | <https://railway.app> | none | none |
 | `render` | Render | `render`, Render | <https://render.com> | none | none |
 | `codemagic` | Codemagic | `codemagic`, Codemagic | <https://codemagic.io> | none | none |
 | `bitrise` | Bitrise | `bitrise`, Bitrise | <https://www.bitrise.io/presskit> | none | none |
 | `fastlane` | fastlane | `fastlane`, Fastlane | <https://github.com/fastlane/fastlane.tools/blob/19ff41a6c0f27510a7a7879e6944809d40ab382e/assets/img/logo-mobile.svg> | none | none |
-| `docker` | Docker | `docker`, Docker | <https://www.docker.com/company/newsroom/media-resources/> | none | <https://www.docker.com/company/newsroom/media-resources/> |
 | `codex` | Codex | taken out of Simple Icons in 2025 | <https://openai.com/brand/> | none; a trademark of OpenAI | <https://openai.com/brand/> |
 
 Two of them carry a license that asks for credit:
@@ -79,11 +74,18 @@ Two of them carry a license that asks for credit:
 
 ## What was left out, and what was not checked
 
-[decisions/logos.md](decisions/logos.md) says a logo enters the catalog only when its terms allow shipping it. Two logos of the approved list are known not to meet that, and they are not in the catalog; an adapter of those products may send the logo itself:
+[decisions/logos.md](decisions/logos.md) says a logo enters the catalog only when its terms allow shipping it. Seven logos of the list the owner approved are known not to meet that, and they are not in the catalog. Simple Icons carries all seven; the words are those of each owner's own page, read on 30 November and 1 December 2026:
 
-- **Cloudflare.** Its trademark guidelines say: "Use of the Cloudflare logos (other than the use of Web Badges described below) requires our written permission."
+- **Claude.** Anthropic's trademark guidelines: "You may only use our trademarks as specifically permitted by us and only in materials we approve beforehand." and "No alterations of our trademarks (changes to color, font, proportion, or otherwise) are permitted."
+- **Gemini.** Google's brand guidance lists product icons under "Ask first": "You may be able to use our brand elements for the following uses, but you'll need to submit a request first."
+- **Bitbucket.** Atlassian's trademark page, after the uses it allows without asking: "All other usages of the Atlassian logos require the written approval of Atlassian."
+- **Vercel.** Its brand page: "All other uses of Vercel marks, including in connection with our vendors and products, software, or applications that utilize our open source code, require prior written permission from us."
+- **Cloudflare.** Its trademark guidelines: "Use of the Cloudflare logos (other than the use of Web Badges described below) requires our written permission."
+- **Docker.** Its trademark guidelines, after the uses it allows without asking: "All other uses are prohibited except by express written permission, requested in advance, which we may grant or deny in our sole discretion."
 - **Xcode.** Apple's guidelines for third parties allow its word marks in a phrase that says what a product is compatible with, "but not the Apple Logo or other Apple-owned graphic symbol/logo".
 
-Codex is in the catalog although its terms, quoted above, are no more open: the owner of Blossom decided that before this was written, and it is his to confirm.
+Leaving them out is the cautious reading, taken while the owner was away, and his to change: each can come back by copying its path from the pinned package. Until then the tile of such a product shows initials, also the tile of the Claude Code adapter of this repository.
 
-The guidelines behind the other logos were not read one by one. They ship as the list the owner approved in [design/logos.md](design/logos.md) has them. Nobody has asked any owner for permission. When the terms of an owner turn out not to allow it, the logo leaves the catalog.
+Codex is in the catalog although its terms, quoted above, are no more open: the owner of Blossom decided that before any of this was written, and it is his to confirm.
+
+The terms behind the other logos were not read one by one, and some of their pages gave nothing to read. They ship as the list the owner approved in [design/logos.md](design/logos.md) has them. Nobody has asked any owner for permission. When the terms of an owner turn out not to allow it, the logo leaves the catalog.

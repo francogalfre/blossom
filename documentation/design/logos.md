@@ -36,7 +36,7 @@ Path data, rather than a whole SVG file, is deliberate: Blossom renders somethin
 Blossom looks in this order and uses the first it finds.
 
 1. **Sent by the adapter or the plugin.** Its manifest carries the path data. This is how a private agent, a new product or a plugin brings its own mark.
-2. **The catalog.** The manifest names a logo Blossom ships, such as `claude`. This is how the adapter of a well-known product stays small.
+2. **The catalog.** The manifest names a logo Blossom ships, such as `cursor`. This is how the adapter of a well-known product stays small.
 3. **Initials.** Up to two letters from the display name. Nothing breaks without a logo.
 
 The two colors of the tile always come from the manifest. The catalog holds shapes only.
@@ -51,8 +51,6 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 
 | Name | Product | Source | Suggested background |
 |---|---|---|---|
-| `claude` | Claude Code | `claude` | `#D97757` |
-| `gemini` | Gemini CLI | `googlegemini` | `#8E75B2` |
 | `cursor` | Cursor | `cursor` | `#F2F2F0` |
 | `copilot` | GitHub Copilot | `githubcopilot` | `#F2F2F0` |
 | `windsurf` | Windsurf | `windsurf` | `#F2F2F0` |
@@ -76,19 +74,16 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `circleci` | CircleCI | `circleci` | `#F2F2F0` |
 | `jenkins` | Jenkins | `jenkins` | `#D24939` |
 | `buildkite` | Buildkite | `buildkite` | `#14CC80` |
-| `bitbucket` | Bitbucket Pipelines | `bitbucket` | `#0052CC` |
 | `travis` | Travis CI | `travisci` | `#3EAAAF` |
 | `teamcity` | TeamCity | `teamcity` | `#F2F2F0` |
 | `drone` | Drone | `drone` | `#F2F2F0` |
 | `argo` | Argo | `argo` | `#EF7B4D` |
-| `vercel` | Vercel | `vercel` | `#F2F2F0` |
 | `netlify` | Netlify | `netlify` | `#F2F2F0` |
 | `railway` | Railway | `railway` | `#F2F2F0` |
 | `render` | Render | `render` | `#F2F2F0` |
 | `codemagic` | Codemagic | `codemagic` | `#F45E3F` |
 | `bitrise` | Bitrise | `bitrise` | `#683D87` |
 | `fastlane` | fastlane | `fastlane` | `#00F200` |
-| `docker` | Docker | `docker` | `#6172FF` |
 
 ### Wanted, without a source
 
@@ -101,8 +96,7 @@ Codex was in this table. The owner decided Blossom ships its logo: the shape is 
 | Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok | No entry |
 | Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |
 | Azure DevOps, AWS CodeBuild | No entry |
-| Cloudflare | Simple Icons has it, and Cloudflare asks for written permission before its logo is used |
-| Xcode Cloud | Simple Icons has the Xcode icon, and Apple does not let others use its icons without a license |
+| Claude Code, Gemini CLI, Bitbucket Pipelines, Vercel, Cloudflare, Docker, Xcode Cloud | Simple Icons has each of them, and its owner asks for permission before the mark is used; [../trademarks.md](../trademarks.md) quotes the terms |
 
 ## Adding a logo to the catalog
 
