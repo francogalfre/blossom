@@ -98,6 +98,11 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, plugin SDK, infrastructure, harness.
 - A plugin reads the time with the host function `now`, which needs no permission: whole seconds since 1970 in UTC and the offset of the local time.
 - Built: `now`, `clock::now` in the SDK, a clock that stands still in `sdks/harness`, and `plugins/usage` counts today. The probe reads it without a grant. See [../decisions/clock.md](../decisions/clock.md).
+### Starting a plugin
+
+- Layers: plugin SDK, scripts.
+- `bun run plugin <name>` writes `plugins/<name>` from a template that builds, passes the lint and the battery, with its manifest, its README with every section and its tests.
+- Built: `scripts/plugin.ts` and `sdks/template`, a crate of the workspace so its build, lint and battery run with the plugins. The guide starts there.
 
 ### The guide
 

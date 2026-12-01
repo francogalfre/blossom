@@ -320,6 +320,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-template"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-todos"
 version = "0.1.0"
 dependencies = [

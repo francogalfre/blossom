@@ -1,6 +1,6 @@
 # Build pipeline
 
-One monorepo, three languages, one entry point. Every workspace has a `package.json` whose scripts turbo runs. The root `package.json` only delegates to `turbo run <task>`.
+One monorepo, three languages, one entry point. Every workspace has a `package.json` whose scripts turbo runs. The root `package.json` delegates to `turbo run <task>`, except `plugin`, which runs `scripts/plugin.ts` once to start a plugin and is no task of the graph.
 
 ## Workspaces
 
