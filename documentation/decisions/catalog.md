@@ -1,0 +1,47 @@
+# The catalog is static files signed by the maintainer, away from any automatic run
+
+**Status:** accepted
+
+## Context
+
+Until now a user added a plugin by building it and picking its `.wasm` file. A catalog lets a user add a plugin of this repository from the Plugins pane of settings, which means Blossom runs code it downloaded. That is the point where a project of this kind is compromised: the sandbox and the permissions, off until the user grants them, bound what a bad plugin does once it runs, but whoever controls the host of the catalog, its name in the DNS, the repository or the account that publishes must not be able to change what users add. "Publishing the index" in [../roadmap/plugins.md](../roadmap/plugins.md) specified the outline; [../roadmap/catalog.md](../roadmap/catalog.md) completes it, with the format, the commands, what Blossom checks, the threats with their tests and the steps only the maintainer can take. Each choice below is the most conservative option. They are provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
+
+## Decision
+
+**What is trusted.** A module is trusted only through an index that names its hash, and an index only through an Ed25519 signature of its exact bytes by a key whose public half is compiled into Blossom. Nothing else is trusted: not the host that serves the files, not `https`, not the DNS, not the repository, not continuous integration.
+
+**Where plugins come from.** A plugin enters the catalog only through a pull request that adds its folder under `plugins/` of this repository: its source, its README with every section, the battery of rules every plugin passes and a review by the maintainer, as "Contributing a plugin" in [../plugins.md](../plugins.md) says. There are no submissions by any other way, no accounts and no upload of a binary: the module published is always built from the code merged in `main`.
+
+**What is published.** Static files, and nothing that runs on a server:
+
+- `index.json`, the index: the version of its format, a `sequence` that grows with every publication, the commit it was built from, one entry per plugin, and `revoked`, every module withdrawn.
+- `index.sig`, 128 lowercase hexadecimal characters: the Ed25519 signature of the bytes of `index.json`. The roadmap named it `index.json.sig`; one dot keeps the copy of the record in the repository within the rule of names.
+- `modules/<identifier>/<version>.wasm`, one module per plugin and version. A version once published never changes.
+
+**Where it is served.** A static project on Vercel with no function, no build on Vercel and no database: the folder the maintainer signed is uploaded with the command line of Vercel. Modules are cached for a year as immutable, the index and its signature for one minute. The root of the site answers 404: there is no page to browse; plugins are browsed and added only in settings. No API and no separate storage of objects are needed: the whole catalog is a few megabytes that change only when the maintainer publishes, every file is either signed or named by a signed hash, and a static host can be replaced by any other without changing what Blossom trusts.
+
+**Built in the open, signed by hand.** `bun run catalog build` builds every plugin listed in `plugins/index.json` from a clean checkout, optimized for `wasm32-unknown-unknown` with the paths of the machine taken out, runs its tests and the battery on the exact bytes it publishes, computes the size and the SHA-256 of each module and writes the folder with no signature. A workflow runs it with no secret and keeps the folder as an artifact; it never signs and never deploys. `bun run catalog sign` runs on the maintainer's Mac, with a private key that lives outside the repository and outside continuous integration: it shows what changes since the last publication, waits for the maintainer to type the new `sequence`, signs, and checks the signature with the key Blossom ships. `bun run catalog verify` checks the folder again before it is uploaded and refuses while Blossom ships the marker in place of a key.
+
+**The record.** The signed index and its signature of each publication are committed under `apps/catalog/published`, so the history of what was published is public, the next build continues its `sequence` and refuses to give a published version other bytes, and a revocation is never dropped. The modules are not committed: they are built again from the commit the index names.
+
+**What Blossom does.** It reads the index only when the user opens the catalog in the Plugins pane or presses Refresh, from the one host compiled into it, over `https` with the usual validation, with no redirect, no cookie, no identifier and a fixed user agent; checks the signature, refuses an index whose `sequence` is lower than the highest it accepted and keeps that number in the configuration file; downloads a module only when the user adds it, refuses it unless its size and its hash are those of the index, puts it through the same inspection and description as a file, refuses it unless its manifest is the one the index described, and installs it off with nothing granted. Nothing happens in the background. An installed module whose hash an accepted index revokes is turned off, cannot be turned on, and says why.
+
+**The keys.** The public key is a constant in `crates/infrastructure/src/catalog/keys.rs`, a list so that two keys are accepted while one replaces the other. Until the maintainer fills it, it holds a marker, Blossom says the catalog is not set up and reads nothing, and the check before publishing fails.
+
+## Consequences
+
+- The host, the DNS, the repository and continuous integration can make the catalog unavailable, or serve the last index the user already accepted again, but cannot make Blossom install a module the maintainer did not sign, nor an index older than one it accepted, nor bring back a revoked module.
+- A stolen private key can sign anything until a release of Blossom stops accepting it. The key is the maintainer's alone, kept off the repository and off every runner, and rotated as [../roadmap/catalog.md](../roadmap/catalog.md) describes.
+- An index served again and again, the same the user already has, hides what was published after it. Blossom cannot tell without a date in the index and a clock it trusts; a date of expiry is specified and not built.
+- A rebuild that gives a published version other bytes, after a change of the toolchain or of a dependency, fails the build: the plugin takes a new version.
+- Updating a plugin from the catalog replaces it like adding a file over it, off and with nothing granted, after the user saw what the new version asks for beyond the old.
+- The catalog is browsed only in settings. Vercel shows nothing at the root.
+- Rejected: a server with an API, a database or storage of objects, which would add something to run, to secure and to pay for, and trust nothing more.
+- Rejected: signing in continuous integration with a key in its secrets, which would let anyone who controls the repository or a runner publish.
+- Rejected: `https` alone as the guarantee, which trusts whoever controls the host or its certificate.
+- Rejected: deploying from the repository through the integration of Vercel with GitHub, which would let a merge publish files; the deployment is the maintainer's, from the folder he checked.
+- Rejected: an address for each module in the index; Blossom builds it from the identifier and the version it checked, so the index cannot point anywhere else.
+
+## If the catalog ever accepts plugins built outside this repository
+
+Not built, and not planned. It would need: a place to receive binaries and their source, which is storage of objects and accounts; a build by the project from the submitted source, reproducible so a reviewer can rebuild it, before anything is listed; a name space per author, so one author cannot take the identifier of another; the source repository and the commit of each entry in the index; a review of each version by the project; and probably a signature by the author under the maintainer's, so a compromise of either alone publishes nothing.
