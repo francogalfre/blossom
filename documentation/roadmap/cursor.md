@@ -106,7 +106,7 @@ Answering an approval or a question from Blossom, which Cursor does not allow fr
 
 ### The adapter
 
-Built in `adapters/cursor`, with the commit scope `adapter`: the list of scopes is the maintainer's to extend.
+Built in `adapters/cursor`, with the commit scope `cursor`.
 
 | Event | The adapter sends |
 |---|---|

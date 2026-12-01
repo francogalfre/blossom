@@ -108,7 +108,7 @@ OpenCode 1.x. A plugin. Always for a permission. Several questions, a multiple c
 
 ### The adapter
 
-Built in `adapters/opencode`, with the commit scope `adapter`: the list of scopes is the maintainer's to extend.
+Built in `adapters/opencode`, with the commit scope `opencode`.
 
 - Done when the tests cover every row of the table with events written from the schemas, the registration file in its hostile forms, the stream with events split across chunks, broken, unknown and too large, a reply to a permission and to a question, a request withdrawn from the other side, a stream that ends, and a service that does not listen; and `bun run lint`, `build` and `test` pass.
 

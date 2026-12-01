@@ -419,7 +419,6 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | The Cursor CLI adapter keeps sixty-four sessions at most: a sixty-fifth closes the one heard from least recently. The host stops an adapter that lists more than 128, and a session whose `cursor-agent` was killed while its process identifier was taken again would otherwise stay. | Starting every session, which lets anything that posts to the socket get the adapter stopped. | `mostSessionsKept` in `adapters/cursor/source/session/tracker.ts`. |
 | The Cursor CLI adapter watches the process of a session only once two events in a row name it. That `PPID` of a hook is `cursor-agent` was read, not seen. | Watching the process of every event, which would close a session within five seconds of each event if the shell of a hook were started by a process that lives as briefly. | `lastReportedProcess` in `adapters/cursor/source/session/tracker.ts`. |
 | The end of a tool that arrives after the end of the turn leaves a Cursor CLI session done or failed. A tool that starts after it, with no prompt, makes it working again with the steps started again. | Every tool event making the session working. | `statusAfter` and `stepsAfter` in the adapter. |
-| The commits of the Cursor CLI adapter use the scope `adapter`. A scope of its own is for the maintainer to add to the list of `CLAUDE.md` and commitlint. | A new scope. | Add `cursor` to both lists. |
 
 ### OpenCode adapter
 
@@ -435,7 +434,6 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | An OpenCode turn is followed through `session.execution.started` and its end, `succeeded`, `failed` or `interrupted`, and the sessions that already run are read from `GET /api/session/active` when the adapter connects. | `session.status`, which the schema defines and nothing in 2.4.3 publishes. | `typesOfTheEventsRead` in `adapters/opencode/source/service/payload.ts`. |
 | The OpenCode adapter keeps sixty-four sessions and sixteen pending requests at most: a sixty-fifth session closes the one heard from least recently, and a seventeenth request leaves its session needing you. The host stops an adapter past 128 sessions or 32 requests. | Raising everything. | `mostSessionsKept` and `mostRequestsPending` in the tracker. |
 | The OpenCode tile names the logo `opencode` of the catalog on `#f2f2f0`, the light neutral the catalog suggests, with a black mark. The brand page of OpenCode forbids suggesting endorsement and altering the logo, and allows neither more nor less for a tile in so many words. | Initials. | The manifest in `adapters/opencode/source/main.ts`. |
-| The commits of the OpenCode adapter use the scope `adapter`. A scope of its own is for the maintainer to add to the list of `CLAUDE.md` and commitlint. | A new scope. | Add `opencode` to both lists. |
 
 ### Accessibility
 
