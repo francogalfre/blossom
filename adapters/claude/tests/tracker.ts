@@ -15,7 +15,7 @@ const runningSubagent = {
 
 function callsAfter(payloads: unknown[]): string[] {
   const host = new RecordingHost();
-  const tracker = new SessionTracker(host, "claude");
+  const tracker = new SessionTracker(host, "claude", () => true);
   for (const payload of payloads) {
     const event = readHookEvent(payload);
     if (event !== undefined) {

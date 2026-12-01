@@ -20,7 +20,7 @@ interface BackgroundTask {
   status?: unknown;
 }
 
-export function readHookEvent(body: unknown): HookEvent | undefined {
+export function readHookEvent(body: unknown, processIdentifier?: number): HookEvent | undefined {
   if (!isHookPayload(body)) {
     return undefined;
   }
@@ -35,6 +35,7 @@ export function readHookEvent(body: unknown): HookEvent | undefined {
     agentType: textOrNothing(body.agent_type),
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
     workingDirectory: textOrNothing(body.cwd),
+    processIdentifier,
   };
 }
 

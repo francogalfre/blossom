@@ -3,6 +3,9 @@ import type { HookEvent } from "./event.ts";
 import { readHookEvent } from "./payload.ts";
 import { claimSocketPath, createdForTheUserOnly, ownershipOf } from "./socket.ts";
 
+const headerOfTheProcess = "Blossom-Process";
+const positiveInteger = /^[1-9]\d*$/;
+
 interface HookListener {
   observe(event: HookEvent): void;
   decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined>;
@@ -18,7 +21,7 @@ export async function listenForHooks(
     Bun.serve({
       unix: socketPath,
       async fetch(request) {
-        const event = readHookEvent(parse(await request.text()));
+        const event = readHookEvent(parse(await request.text()), processIdentifierOf(request));
         if (event === undefined) {
           return new Response();
         }
@@ -55,6 +58,15 @@ export async function listenForHooks(
 
 function report(error: unknown): void {
   console.error(`claude adapter: a hook could not be handled. ${String(error)}`);
+}
+
+function processIdentifierOf(request: Request): number | undefined {
+  const text = request.headers.get(headerOfTheProcess);
+  if (text === null || !positiveInteger.test(text)) {
+    return undefined;
+  }
+  const processIdentifier = Number(text);
+  return Number.isSafeInteger(processIdentifier) ? processIdentifier : undefined;
 }
 
 function parse(body: string): unknown {

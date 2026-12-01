@@ -58,6 +58,14 @@ export class PendingPermissions {
       }
     }
   }
+
+  withdrawEveryRequestOf(sessionIdentifier: string): void {
+    for (const permission of this.#permissions) {
+      if (permission.sessionIdentifier === sessionIdentifier) {
+        permission.withdrawal.abort();
+      }
+    }
+  }
 }
 
 function noDecisionOnce(withdrawn: AbortSignal): Promise<undefined> {

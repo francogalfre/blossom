@@ -27,7 +27,7 @@ class Scene {
 
   async listen(socketPath = this.socketPath): Promise<() => void> {
     const stopListening = await listenForHooks(
-      new SessionTracker(this.host, "claude"),
+      new SessionTracker(this.host, "claude", () => true),
       socketPath,
       millisecondsAHookIsHeld,
     );
