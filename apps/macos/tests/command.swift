@@ -24,8 +24,34 @@ struct CommandBarModelTests {
   private let bar = CommandBar(
     query: "",
     groups: [
-      CommandGroup(
+      Bridge.CommandGroup(
         kind: .blossom, results: [CommandBarModelTests.settings, CommandBarModelTests.quit])
+    ]
+  )
+
+  private let unselected = CommandBar(
+    query: "set",
+    groups: [Bridge.CommandGroup(kind: .blossom, results: [CommandBarModelTests.settings])]
+  )
+  private let everything = CommandBar(
+    query: "",
+    groups: [
+      Bridge.CommandGroup(
+        kind: .waitingForYou,
+        results: [CommandBarModelTests.result(.showRequest(requestIdentifier: "tests"))]
+      ),
+      Bridge.CommandGroup(
+        kind: .sessions,
+        results: [CommandBarModelTests.result(.openSession(sessionIdentifier: "first"))]
+      ),
+      Bridge.CommandGroup(
+        kind: .blossom,
+        results: [
+          CommandBarModelTests.result(.dismissFinishedSessions),
+          CommandBarModelTests.settings,
+          CommandBarModelTests.result(.hideUntilNeeded),
+        ]
+      ),
     ]
   )
 
@@ -47,14 +73,12 @@ struct CommandBarModelTests {
     model.selectNextCommand()
     model.selectPreviousCommand()
     model.closeCommandBar()
-    model.keyboardLost()
 
     #expect(
       sent == [
         .searchCommands(query: "aurora"),
         .selectNextCommand,
         .selectPreviousCommand,
-        .closeCommandBar,
         .closeCommandBar,
       ]
     )
@@ -67,8 +91,11 @@ struct CommandBarModelTests {
 
     model.show(snapshot(in: .idle))
     model.runSelectedCommand()
+    model.show(snapshot(in: .command(bar: unselected)))
+    model.runSelectedCommand()
 
     #expect(sent.isEmpty)
+    #expect(quits == 0)
 
     model.show(snapshot(in: .command(bar: bar)))
     model.runSelectedCommand()
@@ -87,6 +114,7 @@ struct CommandBarModelTests {
       terminate: { quits += 1 }
     )
 
+    model.show(snapshot(in: .command(bar: everything)))
     model.run(.openSettings)
     model.run(.showRequest(requestIdentifier: "tests"))
     model.run(.openSession(sessionIdentifier: "first"))
@@ -106,6 +134,19 @@ struct CommandBarModelTests {
     #expect(quits == 0)
   }
 
+  @Test func aCommandTheBarNoLongerListsDoesNothing() {
+    var sent: [Intent] = []
+    var openings = 0
+    let model = model(send: { sent.append($0) }, showSettings: { openings += 1 })
+
+    model.run(.openSettings)
+    model.show(snapshot(in: .command(bar: unselected)))
+    model.run(.hideUntilNeeded)
+
+    #expect(sent.isEmpty)
+    #expect(openings == 0)
+  }
+
   private func model(
     send: @escaping (Intent) -> Void = { _ in },
     showSettings: @escaping () -> Void = {},
@@ -118,6 +159,17 @@ struct CommandBarModelTests {
       play: { _ in },
       showSettings: showSettings,
       terminate: terminate
+    )
+  }
+
+  private static func result(_ command: Command) -> CommandResult {
+    CommandResult(
+      command: command,
+      agent: nil,
+      title: nil,
+      count: nil,
+      isOn: false,
+      isSelected: false
     )
   }
 

@@ -58,7 +58,7 @@ final class Composition {
     }
     answeringPanel = panel
     panel.onKeyboardLost = {
-      model.keyboardLost()
+      model.closeCommandBar()
     }
     panel.show(
       ShellView(model: model) { [weak panel] region in

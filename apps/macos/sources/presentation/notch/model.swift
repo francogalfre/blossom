@@ -188,10 +188,6 @@ public final class NotchModel {
     send(.putOffRequest)
   }
 
-  public func keyboardLost() {
-    send(.closeCommandBar)
-  }
-
   func search(_ query: String) {
     send(.searchCommands(query: query))
   }
@@ -212,6 +208,8 @@ public final class NotchModel {
   }
 
   func run(_ command: Command) {
+    let results = shownCommandBar?.groups.flatMap(\.results) ?? []
+    guard results.contains(where: { $0.command == command }) else { return }
     send(.runCommand(command: command))
     switch command {
     case .openSettings: showSettings()
@@ -220,7 +218,7 @@ public final class NotchModel {
     }
   }
 
-  func closeCommandBar() {
+  public func closeCommandBar() {
     send(.closeCommandBar)
   }
 
