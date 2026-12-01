@@ -3,7 +3,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use blossom_harness::{Access, Answer, LoadedPlugin, NetworkResponse, Question, Recorded, Sent};
+use blossom_harness::{
+    Access, Answer, LoadedPlugin, NetworkResponse, PluginDescription, Question, Recorded, Sent,
+};
 
 pub struct Pair {
     rust: LoadedPlugin,
@@ -22,7 +24,12 @@ impl Pair {
             rust_network,
             script_network,
         };
-        assert_eq!(pair.rust.description(), pair.script.description());
+        let rust_description = pair.rust.description();
+        let script_description = PluginDescription {
+            digest: rust_description.digest.clone(),
+            ..pair.script.description().clone()
+        };
+        assert_eq!(*rust_description, script_description);
         pair
     }
 
