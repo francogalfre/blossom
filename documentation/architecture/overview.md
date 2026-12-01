@@ -41,7 +41,7 @@ Views do not receive the whole state. The application projects it into a shape m
 
 ### The running notch
 
-`Notch` owns the state behind a lock. `Notch::start` loads the configuration, puts its preferences and its adapters in the state and launches every adapter that is on; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state at once and after every change. Observers run while the state is locked, which keeps notifications in order; an observer must not call back into the notch.
+`Notch` owns the state behind a lock. `Notch::start` loads the configuration, puts its preferences and its adapters in the state and launches every adapter that is on; each adapter pushes events into the notch from its own thread. `subscribe` registers an observer, which is called with the current state as soon as the thread that notifies gets to it, and after every change; a new observer also gives the others the current state again. Observers run after the state is released and after the thread that changed it did what the change asked of the hosts, one notification at a time and in order: a thread that changes the state while another thread is notifying leaves the newest state for that thread to deliver and goes on. The thread that notifies is whichever changed the state first, an adapter's or the one of the app that sent an intent. So a slow observer holds only the thread that notifies, never the state, and an observer may send an intent back into the notch; an observer that falls behind sees the newest state, not every one between.
 
 `send` passes an intent through the reducer, the same way the events of an adapter go.
 
