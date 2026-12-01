@@ -83,7 +83,7 @@
       "package": "blossom-releases",
       "displayName": "Releases",
       "description": "Blossom plugin: the latest release of a few tools a developer of agents uses, from GitHub.",
-      "network": ["api.github.com"],
+      "network": ["api.github.com", "github.com"],
       "sends": [],
       "files": [],
       "folders": [],

@@ -6,7 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Moment, Panel, Question, Recorded, TemporaryFolder,
+    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
+    TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-usage";
@@ -112,15 +113,26 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
         panel.subtitle.as_deref(),
         Some("Claude Code today, 1 December 2026")
     );
-    let [Block::Rows(rows), Block::Chips(chips)] = panel.blocks.as_slice() else {
-        panic!("the panel is not rows and chips: {panel:?}");
+    let [Block::Meters(meters), Block::Chips(chips)] = panel.blocks.as_slice() else {
+        panic!("the panel is not meters and chips: {panel:?}");
     };
     assert_eq!(
-        rows.iter()
-            .map(|row| (row.title.as_str(), row.value.as_deref().unwrap_or_default()))
+        meters
+            .iter()
+            .map(|meter| (
+                meter.label.as_str(),
+                meter.value.as_deref().unwrap_or_default()
+            ))
             .collect::<Vec<_>>(),
         [("notch", "1.0M"), ("blossom", "4.5k")]
     );
+    let progresses: Vec<Progress> = meters.iter().filter_map(|meter| meter.progress).collect();
+    let [notch, blossom] = progresses.as_slice() else {
+        panic!("every meter has no progress: {meters:?}");
+    };
+    assert_eq!(notch.total(), blossom.total());
+    assert_eq!(notch.completed() + blossom.completed(), notch.total());
+    assert!(notch.completed() > blossom.completed());
     assert_eq!(
         chips,
         &[
@@ -202,10 +214,10 @@ fn hostile_logs_are_shown_plain_skipped_or_counted_as_read_in_part() {
 
     assert_eq!(value(&home.path(), &granted()), "5+ today");
     let panel = panel(&home.path(), &granted());
-    let Block::Rows(rows) = &panel.blocks[0] else {
-        panic!("the panel has no rows: {panel:?}");
+    let Block::Meters(meters) = &panel.blocks[0] else {
+        panic!("the panel has no meters: {panel:?}");
     };
-    assert_eq!(rows[0].title, "ev il");
+    assert_eq!(meters[0].label, "ev il");
 }
 
 #[test]
@@ -304,10 +316,10 @@ fn a_project_without_its_folder_in_the_log_is_named_by_the_last_word_of_its_fold
     );
 
     let panel = panel(&home.path(), &granted());
-    let Block::Rows(rows) = &panel.blocks[0] else {
-        panic!("the panel has no rows: {panel:?}");
+    let Block::Meters(meters) = &panel.blocks[0] else {
+        panic!("the panel has no meters: {panel:?}");
     };
-    assert_eq!(rows[0].title, "notch");
+    assert_eq!(meters[0].label, "notch");
 }
 
 #[test]

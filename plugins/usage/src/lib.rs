@@ -9,7 +9,7 @@ mod tokens;
 
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, Indicator, MAXIMUM_TEXT_LENGTH,
-    Panel, Permissions, Plugin, PluginManifest, Refusal, Row, clock, text,
+    Meter, Panel, Permissions, Plugin, PluginManifest, Progress, Refusal, clock, text,
 };
 
 use count::Count;
@@ -111,14 +111,17 @@ fn reading() -> Reading {
 fn counted(count: &Count) -> Vec<Block> {
     let mut projects: Vec<(&String, &u64)> = count.projects.iter().collect();
     projects.sort_by_key(|(_, used)| std::cmp::Reverse(**used));
-    let rows: Vec<Row> = projects
+    let total = count.total.total();
+    let meters: Vec<Meter> = projects
         .into_iter()
         .take(SHOWN_PROJECTS)
-        .map(|(project, used)| Row {
-            title: text::line(project, MAXIMUM_TEXT_LENGTH).unwrap_or_else(|| UNNAMED.to_owned()),
-            subtitle: None,
+        .map(|(project, used)| Meter {
+            label: text::line(project, MAXIMUM_TEXT_LENGTH).unwrap_or_else(|| UNNAMED.to_owned()),
             value: Some(shortened(*used)),
-            status: None,
+            progress: Some(Progress {
+                completed: (*used).min(total),
+                total: total.max(1),
+            }),
         })
         .collect();
     let mut labels = vec![
@@ -131,8 +134,8 @@ fn counted(count: &Count) -> Vec<Block> {
         labels.push("Some logs read in part".to_owned());
     }
     let mut blocks = Vec::new();
-    if !rows.is_empty() {
-        blocks.push(Block::Rows { rows });
+    if !meters.is_empty() {
+        blocks.push(Block::Meters { meters });
     }
     blocks.push(chips(labels));
     blocks

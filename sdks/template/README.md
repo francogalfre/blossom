@@ -5,7 +5,7 @@ A Blossom plugin that says it is ready. Say here, in one or two sentences, what 
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Template` and `Ready` |
-| Panel | One chip, `Ready` |
+| Panel | One row, `Ready`, with the state of a stage that completed |
 
 It has no command.
 
@@ -37,4 +37,4 @@ The tests load the plugin through the real host and run the battery every plugin
 ## Trying it by hand
 
 1. Add the plugin and hover the ear: the chip says `Template` and `Ready`.
-2. Open the command bar, type `template` and pick "Open its panel": the panel shows `Ready`.
+2. Open the command bar, type `template` and pick "Open its panel": the panel shows `Ready` with a green check.
