@@ -96,6 +96,33 @@ fn peek_that_opens_without_the_user_asks_nothing() {
 }
 
 #[test]
+fn peek_the_user_goes_back_to_from_detail_asks_stale_indicators() {
+    let second = Event::SessionStarted(Session {
+        identifier: SessionIdentifier("second".to_owned()),
+        agent_identifier: AgentIdentifier("agent".to_owned()),
+        status: SessionStatus::Working,
+        title: None,
+        reason: None,
+        since: EpochMilliseconds(0),
+        activity: None,
+        stages: Vec::new(),
+        web_address: None,
+    });
+    let (state, _) = step(with_plugins(), second);
+    let (state, _) = step(state, rest_pointer());
+    let (detail, _) = step(
+        state,
+        Event::IntentReceived(Intent::OpenSession(SessionIdentifier("second".to_owned()))),
+    );
+    let (stale, _) = step(detail, aged(1));
+
+    let (back, asked) = step(stale, Event::IntentReceived(Intent::ShowSessions));
+
+    assert_eq!(back.panel, Some(PanelForm::Peek));
+    assert_eq!(asked, [ask(&back, "tally", Question::Indicator)]);
+}
+
+#[test]
 fn an_indicator_that_failed_is_asked_again_when_peek_opens_again() {
     let (opened, _) = step(with_plugins(), rest_pointer());
     let (cut_off, _) = step(
