@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 pub mod adapter;
+pub mod catalog;
 pub mod plugin;
 pub mod storage;
 

@@ -28,6 +28,7 @@ extism = { version = "1", default-features = false, features = ["wasmtime-defaul
 extism-pdk = "1"
 icu_properties = "2"
 libc = "0.2"
+ring = { version = "0.17", default-features = false }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

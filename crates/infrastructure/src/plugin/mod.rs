@@ -1,5 +1,5 @@
 mod clock;
-mod files;
+pub(crate) mod files;
 mod folder;
 mod host;
 mod inspection;
@@ -7,12 +7,12 @@ mod internet;
 mod linking;
 mod loader;
 mod local;
-mod module;
-mod naming;
+pub(crate) mod module;
+pub(crate) mod naming;
 mod network;
 mod sandbox;
 mod surroundings;
-mod text;
+pub(crate) mod text;
 mod translation;
 mod worker;
 
