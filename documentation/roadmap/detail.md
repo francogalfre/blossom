@@ -1,89 +1,39 @@
 # Specification: what detail and peek still need from the protocol
 
-Not a phase. This is the contract to add before the rest of the detail panel can be built, written so that the task after it needs no more decisions than the ones listed at the end. Nothing here is built.
+Not a phase. This is the contract to add before the rest of the detail panel can be built. Nothing here is built. It separates what is specified, and can be built as written, from what only the owner can decide; the decisions are at the end, and each task says which of them it waits for.
 
 ## Goal
 
-The detail panel of [../design/panels.md](../design/panels.md) shows four things. The header is built. The other three, and one number in peek, need data no message carries:
+The detail panel of [../design/panels.md](../design/panels.md) shows four things. The header is built. The other three, and one chip in peek, need data no message carries:
 
 | Where | What it shows | What is missing |
 |---|---|---|
+| Peek, a row | A neutral chip before the trailing value, such as "3 subagents" | That number |
 | Detail, context | Neutral chips in Geist Mono, such as the folder and the branch | The chips of a session |
-| Detail, steps | Rows with a status icon, what happened, and its time | The steps of a session and when each began |
+| Detail, steps | Rows with a status icon, what happened, and its time | The steps of a turn and when each began and ended |
 | Detail, output | The latest lines in a code block, the newest in primary | The latest lines a session printed |
-| Peek, a row | How many subagents the session is running | That number |
 
 ## Scope
 
-Four additions to `session/update`, each a variant of `sessionUpdate`, within protocol version `1`: an addition does not change the version. Each follows the recipe that `activity_update` followed: the protocol crate, the translation in the adapter host, the domain, the reducer, the projection, the bridge record, the SDK, the mock, the view, the documentation.
+Four additions to `session/update`, each a variant of `sessionUpdate`, within protocol version `1`: an addition does not change the version. Each follows the recipes of [../architecture/overview.md](../architecture/overview.md), as `activity_update` did: the protocol crate, the translation in the adapter host, the domain, the reducer, the projection, the bridge record, the SDK, the mock, the view, the documentation.
 
 ## Out of scope
 
 - The whole tool call of the Agent Client Protocol, with its content, its locations and its raw input. Detail shows a line per step, and the input of a tool may hold a secret.
 - Anything the user can do to a step. Detail stays read-only apart from back and dismiss.
-- Pipelines. Their stages are steps and will use the same message; the rest is phase 8.
+- Pipelines. Their stages could travel as steps; phase 8 decides that in [pipelines.md](pipelines.md), and nothing here settles it.
 
 ## Rules that hold for all four
 
-- **Untrusted.** Every string an adapter sends is cleaned by the host as a line, the way a title is: what cannot be seen is dropped, control characters become spaces, it is trimmed and cut. Every list is cut to its limit by the host; a longer one is not an error. The limits below are the ones to build, and they are theme-independent numbers of the core.
-- **Whole state, not deltas.** Each message carries the whole of what it describes, so a message that is lost, or an app that starts late, cannot leave the notch out of step. The exception is output, which is appended, because sending the last lines again on every line is the cost the limit is there to avoid.
-- **Forgotten with the session.** `session/closed` forgets all of it. A new status forgets none of it: steps and output are what the user reads after a session failed.
-- **A dismissed session keeps receiving.** The notch stores what a dismissed session reports and shows it when the session comes back, as it does for the status.
-- **Time comes from the host.** No message carries a time. The host stamps what it needs when the message arrives, as it does for a status.
-- **Invalid is dropped whole.** A message whose shape is wrong is dropped like any invalid message, and what was shown stays.
+- **Untrusted.** Every string is cleaned by the host as a line, with `one_line` in the adapter host, the way a title is. Every list is cut to its limit by the host; a longer one is not an error. The SDK cuts to the same limits before it sends, so an adapter does not pay for what the host would drop.
+- **Whole state, not deltas.** Each message carries the whole of what it describes, so a lost message or an app that starts late cannot leave the notch out of step. The exception is output, which is appended.
+- **What forgets what.** `session/closed` forgets all of it, and so does a second `session/started` for the same session, which replaces the session. A new turn, a session that becomes working after it was done or failed, forgets the steps and the output: the product text calls them "the steps of a turn". It keeps the context and the number of subagents. No other status forgets anything, so the steps and the output of a turn that failed can still be read.
+- **A dismissed session keeps receiving.** The reducer applies these updates to a dismissed session as it does a status, through the lookup that finds both lists, and shows none of it until the session comes back.
+- **Time comes from the host.** No message carries a time. The adapter host stamps the event when the message arrives, as it does for a status.
+- **Invalid is dropped whole.** A message whose shape is wrong, a member missing or of the wrong type, a number outside its range, an unknown status of a step, is dropped like any invalid message, and what was shown stays.
+- **Cost.** Every event builds a snapshot for the app. The SDK therefore sends at most four output messages a second for a session, joining what was printed in between, and sends a plan only when it changed. The host does not rely on that: it is a courtesy that keeps a noisy tool cheap.
 
 ## The four messages
-
-### `context_update`
-
-```json
-{ "sessionUpdate": "context_update", "context": ["blossom", "macos/detail"] }
-```
-
-- `context` is a list of short labels, in the order to draw them. Empty withdraws them.
-- Limits: 4 labels, 40 characters each. A blank label is skipped.
-- The labels are opaque: the host does not know which one is a folder. The adapter chooses what places a session.
-- Domain: `Session.context: Vec<String>`. Projection: `SessionDetail.context`. The view draws chips; a label that does not fit is truncated in the middle, so the end of a branch name stays.
-- SDK: `describeSession(sessionId, context)`.
-- Claude Code adapter: the name of the folder in `cwd`, which today is the title, and the branch when a hook carries it. Whether the folder stays the title as well is a decision below.
-
-### `plan`
-
-The update the Agent Client Protocol calls `plan`, with its shape:
-
-```json
-{
-  "sessionUpdate": "plan",
-  "entries": [
-    { "content": "Read the reducer", "status": "completed" },
-    { "content": "Write the tests", "status": "in_progress" },
-    { "content": "Run them", "status": "pending" }
-  ]
-}
-```
-
-- `status` is `pending`, `in_progress`, `completed`, and one Blossom adds, `failed`. `priority`, which the Agent Client Protocol also carries, is accepted and ignored.
-- The message replaces the whole list. An empty list withdraws it.
-- Limits: 50 entries, the last 50 when more arrive; 240 characters each.
-- **Time.** The host keeps, for each entry, the moment its status last changed. Entries are matched to the ones before by position and content: an entry that keeps both keeps its moment, any other gets the moment of the message. So the time of a step is how long it has been in its status, counted by the host.
-- Domain: `Session.steps: Vec<Step>`, a step being its content, its status and that moment. Projection: `SessionDetail.steps`, each with the icon of its status. Detail shows the last entries that fit and scrolls like a list of peek; finished steps are secondary and the one in progress is primary, as the design says.
-- SDK: `planSession(sessionId, entries)`.
-- Claude Code adapter: the list its todo tool maintains, when a hook carries it; otherwise one entry per tool call of the session, in progress at `PreToolUse` and completed or failed at the matching event after it. The second is a decision below.
-- A pipeline sends its stages as entries. A stage that has not started is `pending`, which the design draws as a dot and "waiting".
-
-### `output_update`
-
-```json
-{ "sessionUpdate": "output_update", "text": "running 62 tests\ntest result: ok\n" }
-```
-
-- `text` is appended to what the session printed. The host splits it into lines and keeps the last ones. A blank `text` adds nothing; there is no way to clear the output but `session/closed`.
-- Limits: the last 12 lines, 240 characters each, and a message of more than 64 KiB is cut to its end before it is split, so a flood costs one message of work.
-- Lines are cleaned as lines, with one difference: leading spaces stay, because output is drawn in a code block and indentation means something.
-- An unfinished last line, one with no line break after it, is kept and completed by the next message.
-- Domain: `Session.output: Vec<String>`. Projection: `SessionDetail.output`. The view draws the lines in Geist Mono, the newest in primary, and never scrolls: it shows what fits, newest last.
-- SDK: `appendOutput(sessionId, text)`.
-- Claude Code adapter: nothing at first. Its hooks carry the result of a tool, which is not what the user reads in the terminal, and may hold what the command printed about a secret. See the decisions below.
 
 ### `subagents_update`
 
@@ -91,27 +41,77 @@ The update the Agent Client Protocol calls `plan`, with its shape:
 { "sessionUpdate": "subagents_update", "running": 2 }
 ```
 
-- `running` is an unsigned integer: how many subagents of the session work now. Zero withdraws the number.
-- Limit: shown as it is up to 99, and as "99+" above.
+- `running` is an unsigned integer of 32 bits: how many subagents of the session work now. Zero withdraws the number. A number outside that range makes the message invalid.
 - A subagent is never a session and never a tile, see [../product/notch.md](../product/notch.md) under Subagents. This number is all the notch knows of them.
-- Domain: `Session.running_subagents: u32`. Projection: `SessionRow.subagents`, present only above zero, drawn in the row of peek after the title, and in the header of detail.
-- SDK: `countSubagents(sessionId, running)`.
-- Claude Code adapter: the count it already keeps to know whether a session still works after a stop.
+- Domain: `Session.running_subagents: u32`. Projection: `SessionRow.subagents`, present only above zero and only while the session is working; a row that is done, failed or needs you shows no chip even if the adapter never sent zero.
+- View: the neutral chip of the design, before the trailing value of the row, with the text from the String Catalog in singular and plural. Nowhere else.
+- SDK: `reportSubagents(sessionId, running)`.
+
+### `context_update`
+
+```json
+{ "sessionUpdate": "context_update", "context": ["blossom", "macos/detail"] }
+```
+
+- `context` is a list of short labels, in the order to draw them. An empty list withdraws them. A label that is blank after cleaning is skipped.
+- Limits: the first 4 labels, each cut as a line to 40 characters.
+- The labels are opaque: the host does not know which one is a folder.
+- Domain: `Session.context: Vec<String>`. Projection: `SessionDetail.context`. View: chips under the header, each on one line; a session without context draws no row for them.
+- SDK: `reportContext(sessionId, context)`.
+
+### `plan`
+
+The update the Agent Client Protocol calls `plan`:
+
+```json
+{
+  "sessionUpdate": "plan",
+  "entries": [
+    { "content": "Read the reducer", "priority": "medium", "status": "completed" },
+    { "content": "Write the tests", "priority": "medium", "status": "in_progress" },
+    { "content": "Run them", "priority": "medium", "status": "pending" }
+  ]
+}
+```
+
+- `status` is `pending`, `in_progress` or `completed`, as in the Agent Client Protocol, and `failed`, which Blossom adds and which is decision 4. Any other status makes the message invalid. `priority` may be missing and may be any string: the host does not read it.
+- The message replaces the whole list. An empty list withdraws it. An entry whose content is blank after cleaning is skipped, before anything else.
+- Limits: the last 50 entries, each cut as a line to 240 characters. The cut to 50 happens first.
+- **Time.** A step has two moments, both optional: when it began, the first message in which it was `in_progress`, and when it ended, the first message in which it was `completed` or `failed`. An entry of the new list inherits the moments of an entry of the list before when both have the same content; when several have the same content they are paired in order. Position does not count, so an entry inserted in the middle changes nothing for the others. An entry that goes back to `pending` loses both moments. A step that arrives already `completed` has no beginning and shows no time.
+- **What the time of a step shows.** In progress: the time since it began, counting. Completed or failed: how long it took, from its beginning to its end, fixed. Pending: nothing; the design draws a small dot and "waiting" for it.
+- Domain: `Session.steps: Vec<Step>`, a step being its content, its status and its two moments. Projection: `SessionDetail.steps`. View: rows 28 tall with the icon of the status, in a list no taller than the list of peek, which opens scrolled so that the step in progress is in view; finished steps are secondary and the one in progress is primary, as the design says.
+- SDK: `reportPlan(sessionId, entries)`.
+
+### `output_update`
+
+```json
+{ "sessionUpdate": "output_update", "text": "running 62 tests\ntest result: ok\n" }
+```
+
+- `text` is appended to what the session printed in this turn. An empty `text` adds nothing.
+- **In the adapter host,** before the event is made: a `text` longer than 64 KiB is cut to its last 64 KiB, at a character boundary, and marked as cut; the escape sequences of a terminal, an escape character and what follows it up to the letter that ends the sequence, are removed.
+- **In the reducer.** A session keeps its finished lines and one unfinished line. The text is read in order: a line feed finishes the unfinished line; a carriage return followed by a line feed is a line feed; a carriage return alone empties the unfinished line, so a progress bar that redraws itself shows its last state; anything else is added to the unfinished line, up to 240 characters, and what does not fit is dropped until the line ends. A text that was marked as cut first finishes the unfinished line, and its own first line, which may be half a line, is dropped.
+- A finished line is kept unless it is blank. Its trailing spaces go and its leading ones stay, because indentation means something in a code block; what hides or reorders text is dropped as in any line.
+- Limits: the last 12 finished lines. The unfinished line is drawn after them, as the newest, and does not count among the 12.
+- Domain: `Session.output: Vec<String>` and `Session.unfinished_output: String`. Projection: `SessionDetail.output`, the finished lines and then the unfinished one if it is not blank. View: the code block of the request panel, Geist Mono with ligatures off, each line truncated at its end and never wrapped, the newest in primary.
+- SDK: `reportOutput(sessionId, text)`.
 
 ## Tasks, in the order to build them
 
-Each is one pull request and follows the recipes in [../architecture/overview.md](../architecture/overview.md).
+Each is one pull request. The first four include the mock; none of them needs the Claude Code adapter.
 
-1. **Subagents.** The smallest, and peek already has the place for it. Done when: the mock shows a number in a row of peek, zero removes it, and a number that is not an unsigned integer drops the message.
-2. **Context.** Done when: detail shows the chips of the mock under the header, a fifth label is not drawn, and a session without context draws no empty row.
-3. **Steps.** Done when: detail shows the steps of the mock with the time each has been in its status, a step that changes status starts its time again and the others keep theirs, and the list scrolls when it is taller than the limit of a list.
-4. **Output.** Done when: detail shows the last lines of the mock, a line completed by a second message is drawn once, and a message far above the limit does not slow the notch.
-5. **Claude Code.** What its adapter sends for each, after the decisions below.
+1. **Subagents.** Layers: protocol, infrastructure, domain, application, bridge, SDK, mock, presentation. Waits for no decision. Done when: the mock shows the chip in a working row of peek, zero removes it, a row that completes loses it, and a number that is not an unsigned integer of 32 bits drops the message.
+2. **Context.** Same layers. Waits for no decision. Done when: detail shows the chips of the mock under the header, a fifth label is not drawn, a blank one is skipped, and a session without context draws no empty row.
+3. **Steps.** Same layers. Waits for decisions 3 and 4. Done when: detail shows the steps of the mock; a step in progress counts and a finished one shows how long it took; inserting an entry changes no other time; a new turn empties the list; the list opens with the step in progress in view.
+4. **Output.** Same layers. Waits for decisions 2 and 3. Done when: detail shows the last lines of the mock; a line completed by a second message is drawn once; a carriage return redraws the line; a colored line shows no codes; a text far above the limit does not slow the notch; a new turn empties it.
+5. **Claude Code, subagents.** Layers: the Claude Code adapter. A count has to be designed: today the adapter knows only whether a stop left a subagent running. [adapter.md](adapter.md) records the traps, a stop without a start and a subagent that is killed and never stops. Done when: the row of a session shows the subagents that run and none after they end, checked against a real session.
+6. **Claude Code, context.** Waits for decision 1. No hook carries the branch, so the adapter would have to read the repository. Done when: what decision 1 says is drawn.
+7. **Claude Code, steps and output.** Waits for decisions 2 and 5.
 
 ## Decisions the owner has to take first
 
-1. Does the folder of a Claude Code session stay its title once it is also a chip, or does the title become the first prompt, or nothing?
-2. Steps for Claude Code: its own todo list only, or one step per tool call when there is no list? The second fills detail for every session and repeats what live says.
-3. Output for Claude Code: nothing, the last message of the agent, or the result of the last tool? The last two may show what a command printed.
-4. Are 12 lines of output and 50 steps the right limits? They are guesses made from the height of the panel.
-5. `failed` as a status of a step is not in the Agent Client Protocol. Is it wanted, or does a failed step stay `completed` with the reason in its content?
+1. **Context of a Claude Code session.** Is the folder a chip, and if so does it stay the title too? Without a title every row says "Untitled session", and live and the toast lose what they fall back on. The first prompt as title was already discarded for privacy. And may the adapter read the repository to find the branch?
+2. **What may be shown on a screen someone else can see.** Steps and output put the words of the agent and what its commands printed in the notch. Is that always on, or behind a preference?
+3. **The limits.** 50 steps and 12 lines of output are guesses made from the height of the panel.
+4. **A step that fails.** `failed` is not a status of a plan entry in the Agent Client Protocol; it is one of its tool calls. Is it wanted here, or does a failed step stay `completed`?
+5. **Steps and output for Claude Code.** Steps: its own todo list only, which needs research into which hook carries it, or one step per tool call with the name of the tool as its content, which repeats what live says? Output: nothing, the last message of the agent, or what the last tool printed?
