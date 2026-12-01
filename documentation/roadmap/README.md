@@ -82,6 +82,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 
 | Decided | Discarded | To revert |
 |---|---|---|
+| While GitHub Actions does not start, a pull request is merged on the same pipeline run locally: main merged in, `bun run generate`, then format, lint, build and test with the turbo cache off, a fresh reviewer, and a "Verified locally" section in the pull request. Main is checked whole in a clean worktree from time to time. | Waiting for Actions, which stopped starting jobs on 1 December because of the billing of the account. | Fix the billing or the spending limit, then run the workflow on main once; from then on wait for it again. |
 | The toast for "needs you" is raised by a session that waits without a request, and it leaves after its time like the others. A request never raises one: its panel opens by itself. | A toast for a request that arrives while another panel is open. | In the reducer, queue a toast in the `RequestRaised` arm when the panel does not open. |
 | A toast says "<agent> is done", "<agent> failed" or "<agent> needs you", and then "It is your turn", "It stopped on an error" or "It is waiting for you". | Only a title, until sessions have one of their own. | The strings of `ToastMessageView` and the String Catalog. |
 | The sounds are the system's Tink, Basso and Pop, for needs you, failed and done. | Sound files of Blossom's own, which do not exist. | `ThemeSounds`. |
@@ -116,6 +117,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 
 Not phases, but things a task nearby should fix or at least not make worse.
 
+- GitHub Actions does not start jobs: the account reports failed payments or a spending limit. The repository is private and its workflow runs on macOS. Nothing merged since then has run in CI.
 - The app reads the newest snapshot only, and a snapshot carries the latest cue. Two cues raised before the app reads one play as the later one, so a failure followed at once by a completion can play no sound.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap goes with a request that arrives and also with a toast, and the tap on approving a request is not built.
 
