@@ -18,10 +18,11 @@ mod reply;
 
 pub use blossom_protocol::logo::Logo;
 pub use blossom_protocol::plugin::{
-    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, EntryKind, FilesPermission,
-    FolderEntry, FolderPermission, Indicator, Link, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_LINK_LENGTH,
-    MAXIMUM_TEXT_LENGTH, Meter, Moment, NetworkPermission, NetworkResponse, Panel, Permissions,
-    PluginManifest, Progress, Refusal, Row, Setting,
+    Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, CredentialKind,
+    CredentialPermission, EntryKind, FilesPermission, FolderEntry, FolderPermission, Indicator,
+    Link, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_LINK_LENGTH, MAXIMUM_TEXT_LENGTH, Meter, Moment,
+    NetworkPermission, NetworkResponse, Panel, Permissions, PluginManifest, Progress, Refusal, Row,
+    Setting,
 };
 pub use blossom_protocol::session::StageStatus;
 pub use plugin::Plugin;

@@ -43,6 +43,8 @@ impl Plugin for Status {
                         .map(|service| service.host.to_owned())
                         .collect(),
                     sends: Vec::new(),
+                    credentials: Vec::new(),
+                    sends_with_credential: Vec::new(),
                 }),
                 files: None,
             },

@@ -188,6 +188,13 @@ name = "blossom-domain"
 version = "0.1.0"
 
 [[package]]
+name = "blossom-forward"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-harness"
 version = "0.1.0"
 dependencies = [
@@ -218,10 +225,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-keyed"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-leak"
 version = "0.1.0"
 dependencies = [
  "blossom-plugin",
+]
+
+[[package]]
+name = "blossom-linear"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -284,6 +308,13 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "blossom-relay"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
 ]
 
 [[package]]
@@ -354,6 +385,13 @@ name = "blossom-todos"
 version = "0.1.0"
 dependencies = [
  "blossom-harness",
+ "blossom-plugin",
+]
+
+[[package]]
+name = "blossom-twist"
+version = "0.1.0"
+dependencies = [
  "blossom-plugin",
 ]
 

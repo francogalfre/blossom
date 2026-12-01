@@ -116,6 +116,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Chosen folder** | A folder a plugin names in its manifest and the user picks in settings. Picking it is its grant; the plugin reads inside it by its name, and the host never tells it where the folder is. |
 | **Setting** | A line of text a plugin declares and the user fills in, in settings. It is not a grant: it never widens what the plugin may reach. |
 | **Sending host** | A host a plugin declares it posts data to, granted with the network. A plugin only reads from the others. |
+| **Credential** | A token a plugin declares for one host and the user keeps in the Keychain; Blossom adds it to the requests of that plugin to that host, and the plugin never sees it. |
+| **Sending with its token** | The grant that lets a credential go in a `POST`, off until the user turns it on. Without it a credential only goes in a `GET`. |
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |

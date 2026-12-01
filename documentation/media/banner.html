@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Blossom banner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ground: #fbe4f0;
+        --ink: #1f0f18;
+        --quiet: #7a5a6c;
+        --accent: #e0489e;
+        --corner: 28px;
+      }
+      :root[data-variant="dark"] {
+        --ground: #000000;
+        --ink: #f5f5f7;
+        --quiet: #a1a1a6;
+        --accent: #f59bd2;
+      }
+      :root[data-variant="social"] {
+        --corner: 0;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        background: transparent;
+        overflow: hidden;
+      }
+      main {
+        width: 1280px;
+        height: 640px;
+        box-sizing: border-box;
+        border-radius: var(--corner);
+        background: var(--ground);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 56px;
+        font-family: "Outfit", sans-serif;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      svg {
+        width: 232px;
+        height: 232px;
+        flex: none;
+      }
+      h1 {
+        margin: 0;
+        font-size: 128px;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        font-weight: 600;
+      }
+      p {
+        margin: 18px 0 0 6px;
+        font-size: 46px;
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+      }
+      p span {
+        color: var(--accent);
+      }
+      small {
+        display: block;
+        margin: 26px 0 0 6px;
+        font-size: 24px;
+        letter-spacing: 0;
+        color: var(--quiet);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="8 8 184 184" aria-hidden="true">
+        <defs>
+          <radialGradient id="ground" cx="50%" cy="30%" r="85%">
+            <stop offset="0" stop-color="#FFC2E8" />
+            <stop offset="0.55" stop-color="#F488CB" />
+            <stop offset="1" stop-color="#E05CB0" />
+          </radialGradient>
+          <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2" />
+            <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0" />
+          </linearGradient>
+          <radialGradient id="petal" cx="50%" cy="92%" r="95%">
+            <stop offset="0" stop-color="#FFFFFF" />
+            <stop offset="0.5" stop-color="#FFF3FA" />
+            <stop offset="1" stop-color="#FBC4E4" />
+          </radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="14" />
+          </filter>
+          <filter id="lift" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="5"
+              flood-color="#C93F97"
+              flood-opacity="0.3"
+            />
+          </filter>
+          <filter id="soft" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="6" />
+          </filter>
+          <clipPath id="tile">
+            <rect x="8" y="8" width="184" height="184" rx="42" />
+          </clipPath>
+          <path
+            id="shape"
+            d="M100 106C83 94 69 66 78 42C82 31 93 36 100 36C107 36 118 31 122 42C131 66 117 94 100 106Z"
+          />
+        </defs>
+        <g clip-path="url(#tile)">
+          <rect x="8" y="8" width="184" height="184" fill="url(#ground)" />
+          <rect x="8" y="8" width="184" height="184" fill="url(#gloss)" />
+          <circle cx="100" cy="100" r="62" fill="#FFFFFF" opacity="0.4" filter="url(#glow)" />
+          <g transform="rotate(36 100 100)" filter="url(#lift)">
+            <use href="#shape" fill="url(#petal)" />
+            <use href="#shape" fill="url(#petal)" transform="rotate(72 100 100)" />
+            <use href="#shape" fill="url(#petal)" transform="rotate(144 100 100)" />
+            <use href="#shape" fill="url(#petal)" transform="rotate(216 100 100)" />
+            <use href="#shape" fill="url(#petal)" transform="rotate(288 100 100)" />
+          </g>
+          <circle cx="100" cy="100" r="13" fill="#F59BD2" opacity="0.6" filter="url(#soft)" />
+        </g>
+      </svg>
+      <div>
+        <h1>Blossom</h1>
+        <p>The ultimate <span>notch</span> for devs</p>
+        <small>Agents, pipelines and plugins in the MacBook notch</small>
+      </div>
+    </main>
+    <script>
+      document.documentElement.dataset.variant = location.hash.slice(1) || "light";
+    </script>
+  </body>
+</html>

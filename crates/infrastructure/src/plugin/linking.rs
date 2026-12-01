@@ -1,8 +1,9 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use blossom_application::plugin::Access;
+use blossom_application::plugin::{Access, CredentialKind, PluginIdentifier};
+use blossom_application::ports::CredentialStore;
 use blossom_protocol::plugin::{
     FileContent, FolderContent, HostReply, Moment, NetworkRequest, NetworkResponse, Refusal,
     SettingValues,
@@ -11,7 +12,9 @@ use extism::convert::Json;
 use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val, ValType};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use ureq::http::Uri;
 
+use super::credentialed::Credentialed;
 use super::network::Network;
 use super::surroundings::Surroundings;
 use super::{files, network};
@@ -26,6 +29,10 @@ struct Fetching {
     hosts: BTreeSet<String>,
     sends: BTreeSet<String>,
     network: Arc<dyn Network>,
+    credentials: BTreeMap<String, CredentialKind>,
+    sends_with_credential: BTreeSet<String>,
+    store: Arc<dyn CredentialStore>,
+    plugin: Option<PluginIdentifier>,
 }
 
 struct Reach {
@@ -49,6 +56,10 @@ pub(super) fn functions(
             hosts: access.hosts.clone(),
             sends: access.sends.clone(),
             network: Arc::clone(&surroundings.network),
+            credentials: access.credentials.clone(),
+            sends_with_credential: access.sends_with_credential.clone(),
+            store: Arc::clone(&surroundings.credentials),
+            plugin: surroundings.plugin.clone(),
         })
     };
     let reach = || Reach {
@@ -129,16 +140,32 @@ fn fetching(fetching: Fetching) -> Function {
                 .lock()
                 .map_err(|_| Error::msg("the hosts are gone"))?;
             let time_left = plugin.time_remaining();
+            let header = || credential(&request, &fetching);
+            let credentialed = Credentialed {
+                network: &*fetching.network,
+                header: &header,
+            };
             let fetched = network::fetch(
                 &request,
                 &fetching.hosts,
                 &fetching.sends,
                 time_left,
-                &*fetching.network,
+                &credentialed,
             );
             reply(plugin, outputs, &settled(fetched))
         },
     )
+}
+
+fn credential(request: &NetworkRequest, fetching: &Fetching) -> Option<(String, String)> {
+    let uri: Uri = request.url.parse().ok()?;
+    let host = uri.host()?.to_ascii_lowercase();
+    let kind = fetching.credentials.get(&host)?;
+    if request.post.is_some() && !fetching.sends_with_credential.contains(&host) {
+        return None;
+    }
+    let secret = fetching.store.read(fetching.plugin.as_ref()?, &host)?;
+    Some(kind.header(&secret))
 }
 
 fn telling(call_time: CallTime) -> Function {

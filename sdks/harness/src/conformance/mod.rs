@@ -4,6 +4,7 @@ mod candidates;
 mod content;
 mod credentials;
 mod declaration;
+mod decoy;
 mod home;
 mod hostile;
 mod layout;

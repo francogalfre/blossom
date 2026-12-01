@@ -6,10 +6,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::plugin::{
-    Access, Answer, Block, CommandIdentifier, FolderName, FolderRefusal, Indicator, PluginFailure,
-    PluginReport, PluginTask, Question, SettingKey, TIME_LIMIT,
+    Access, Answer, Block, CommandIdentifier, Credential, CredentialKind, FolderName,
+    FolderRefusal, Indicator, PluginFailure, PluginReport, PluginTask, Question, Secret,
+    SettingKey, TIME_LIMIT,
 };
-use blossom_application::ports::PluginHost;
+use blossom_application::ports::{CredentialStore, PluginHost};
 use blossom_protocol::plugin::{
     EntryKind, FileRequest, FolderRequest, Moment, NetworkPost, NetworkRequest, NetworkResponse,
     Refusal,
@@ -19,7 +20,7 @@ use super::fixture::{self, Reports, TemporaryFolder, listening, named};
 use super::internet::Internet;
 use super::local::LocalClock;
 use super::server::Server;
-use super::{Clock, ExtismPluginHost, Network, files, network, sandbox};
+use super::{Clock, CredentialMemory, ExtismPluginHost, Network, files, network, sandbox};
 
 const LOCAL_HOST: &str = "127.0.0.1";
 const SENDING_HOST: &str = "api.example.com";
@@ -39,7 +40,18 @@ fn the_probe_asks_for_one_host_it_sends_to_and_one_folder() {
             folders: Default::default(),
             settings: Default::default(),
             sends: scope([SENDING_HOST]),
+            sends_with_credential: Default::default(),
+            credentials: Default::default(),
         }
+    );
+    let keyed = sandbox::describe(fixture::keyed()).unwrap();
+    assert_eq!(keyed.asks.sends_with_credential, scope([SENDING_HOST]));
+    assert_eq!(
+        keyed.credentials,
+        [Credential {
+            host: SENDING_HOST.to_owned(),
+            kind: CredentialKind::Bearer,
+        }]
     );
 }
 
@@ -97,6 +109,7 @@ fn the_time_told_stands_still_within_a_call_and_moves_between_calls() {
         None,
         Arc::new(Internet),
         Arc::new(Ticking::default()),
+        Arc::new(CredentialMemory::default()),
     );
     host.start(sink);
     assert!(matches!(reports.next(), PluginReport::Found(_)));
@@ -134,6 +147,8 @@ fn a_plugin_reads_the_folder_it_was_granted_and_nothing_outside_it() {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     };
 
     let read = probing.run("read", &access);
@@ -180,6 +195,8 @@ fn a_plugin_reaches_the_host_it_was_granted_and_no_other() {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     };
 
     let fetched = probing.run("fetch", &access);
@@ -229,6 +246,7 @@ fn a_plugin_posts_only_to_a_host_it_declares_it_sends_to_and_only_json_within_it
         Some(home),
         Arc::clone(&recorded) as Arc<dyn Network>,
         Arc::new(LocalClock),
+        Arc::new(CredentialMemory::default()),
     );
     host.start(sink);
     assert!(matches!(reports.next(), PluginReport::Found(_)));
@@ -277,6 +295,99 @@ fn a_plugin_posts_only_to_a_host_it_declares_it_sends_to_and_only_json_within_it
 }
 
 #[test]
+fn a_credential_kept_for_a_host_reaches_it_only_as_granted_and_never_the_plugin() {
+    let folder = TemporaryFolder::new("grant-credential");
+    let home = furnished(folder.path(), "http://127.0.0.1:9/");
+    let plugins = folder.path().join("plugins");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(plugins.join("keyed.wasm"), fixture::keyed()).unwrap();
+    let recorded = Arc::new(Recorded::default());
+    let credentials = Arc::new(CredentialMemory::default());
+    credentials.write(
+        &named("keyed"),
+        SENDING_HOST,
+        &Secret::new("s3cret".to_owned()).unwrap(),
+    );
+    let (sink, reports) = listening();
+    let host = ExtismPluginHost::reaching(
+        plugins,
+        Some(home),
+        Arc::clone(&recorded) as Arc<dyn Network>,
+        Arc::new(LocalClock),
+        credentials,
+    );
+    host.start(sink);
+    assert!(matches!(reports.next(), PluginReport::Found(_)));
+    reports.described(1);
+    let run = |access: &Access| {
+        recorded.asked.lock().unwrap().clear();
+        host.perform(PluginTask::Ask {
+            identifier: named("keyed"),
+            generation: 1,
+            question: command("credential"),
+            access: access.clone(),
+        });
+        let Ok(Answer::Command(Some(panel))) = reports.answer().2 else {
+            panic!("the probe did not answer with a panel");
+        };
+        let [Block::Rows(rows)] = panel.blocks.as_slice() else {
+            panic!("the probe did not answer with rows");
+        };
+        let rows: BTreeMap<String, String> = rows
+            .iter()
+            .map(|row| (row.title.clone(), row.value.clone().unwrap_or_default()))
+            .collect();
+        (rows, recorded.asked.lock().unwrap().clone())
+    };
+    let without = Access {
+        hosts: scope([SENDING_HOST]),
+        sends: scope([SENDING_HOST]),
+        ..Access::default()
+    };
+    let reading = Access {
+        credentials: BTreeMap::from([(SENDING_HOST.to_owned(), CredentialKind::Bearer)]),
+        ..without.clone()
+    };
+    let posting = Access {
+        sends_with_credential: scope([SENDING_HOST]),
+        ..reading.clone()
+    };
+    let query = r#"{"query":"{ viewer { name } }"}"#;
+
+    let (answered, asked) = run(&without);
+    assert_eq!(
+        asked,
+        [
+            "https://api.example.com/whoami".to_owned(),
+            format!("POST https://api.example.com/graphql {query}"),
+        ]
+    );
+    assert_eq!(answered["forged"], "refused: NotAllowed");
+    assert_eq!(answered["echoed"], "refused: NotAllowed");
+
+    let (answered, asked) = run(&reading);
+    assert_eq!(
+        asked,
+        [
+            "https://api.example.com/whoami authorization=Bearer s3cret".to_owned(),
+            format!("POST https://api.example.com/graphql {query}"),
+        ]
+    );
+    assert_eq!(answered["read"], "ok: 200 small");
+    assert_eq!(answered["forged"], "refused: NotAllowed");
+
+    let (answered, asked) = run(&posting);
+    assert_eq!(
+        asked,
+        [
+            "https://api.example.com/whoami authorization=Bearer s3cret".to_owned(),
+            format!("POST https://api.example.com/graphql {query} authorization=Bearer s3cret"),
+        ]
+    );
+    assert!(answered.values().all(|value| !value.contains("s3cret")));
+}
+
+#[test]
 fn the_internet_posts_the_body_and_its_type_and_follows_no_redirect() {
     let server = Server::start();
     let mut posting = request(&server.url("/graphql"));
@@ -313,6 +424,8 @@ fn a_plugin_reads_back_only_the_headers_it_names_and_only_plain_ones() {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     };
 
     let answered = probing.run("headers", &access);
@@ -342,6 +455,8 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     };
 
     let answered =
@@ -369,6 +484,8 @@ fn a_revoked_grant_is_gone_on_the_next_call() {
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     };
 
     assert_eq!(probing.run("fetch", &granted)["granted"], "ok: 200 sunny");
@@ -465,6 +582,8 @@ fn a_request_to_a_server_that_never_answers_ends_in_time_for_the_plugin_to_answe
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
     };
     assert!(probing.ask(Question::Indicator, &access).is_ok());
     let asked = Instant::now();
@@ -952,9 +1071,14 @@ impl Network for Recorded {
         _is_local: bool,
         _time_limit: Duration,
     ) -> Result<NetworkResponse, Refusal> {
+        let credential = request
+            .headers
+            .get("authorization")
+            .map(|value| format!(" authorization={value}"))
+            .unwrap_or_default();
         self.asked.lock().unwrap().push(match &request.post {
-            Some(post) => format!("POST {} {}", request.url, post.body),
-            None => request.url.clone(),
+            Some(post) => format!("POST {} {}{credential}", request.url, post.body),
+            None => format!("{}{credential}", request.url),
         });
         let body = if request.url.ends_with("/large") {
             "x".repeat(LARGE_FILE_SIZE as usize)
@@ -993,7 +1117,8 @@ impl Probing {
         fs::create_dir(&plugins).unwrap();
         fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
         let (sink, reports) = listening();
-        let host = ExtismPluginHost::new(plugins, Some(home));
+        let host =
+            ExtismPluginHost::new(plugins, Some(home), Arc::new(CredentialMemory::default()));
         host.start(sink);
         assert!(matches!(reports.next(), PluginReport::Found(_)));
         reports.described(1);
