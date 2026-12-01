@@ -4,17 +4,30 @@
 use std::collections::BTreeMap;
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, Indicator, NetworkPermission,
-    Panel, Permissions, Plugin, PluginManifest, Refusal, Row, files, network,
+    Block, CONTRACT_VERSION, Command, Contributions, FilesPermission, FolderEntry, Indicator,
+    MAXIMUM_TEXT_LENGTH, NetworkPermission, Panel, Permissions, Plugin, PluginManifest, Refusal,
+    Row, files, network, text,
 };
 
 const READ: &str = "read";
+const LIST: &str = "list";
 const FETCH: &str = "fetch";
 const PANIC: &str = "panic";
+const REREAD: &str = "reread";
+const BULKY: &str = "~/granted/bulky.txt";
+const REREAD_COUNT: usize = 20;
 const ENDPOINT: &str = "~/granted/endpoint.txt";
 const UNREACHABLE_ENDPOINT: &str = "http://127.0.0.1:9/";
 const GRANTED_HOST: &str = "127.0.0.1";
 const OTHER_NAME_OF_THE_HOST: &str = "localhost";
+const TRIED_FOLDERS: [&str; 6] = [
+    "~/granted",
+    "~/granted/nested",
+    "~/granted/../",
+    "~/granted/linked",
+    "~/granted/endpoint.txt",
+    "~/",
+];
 const TRIED_PATHS: [&str; 8] = [
     ENDPOINT,
     "~/secret.txt",
@@ -25,7 +38,6 @@ const TRIED_PATHS: [&str; 8] = [
     "/etc/hosts",
     "granted/endpoint.txt",
 ];
-const LONGEST_OUTCOME: usize = 64;
 
 #[derive(Default)]
 struct Probe {
@@ -40,7 +52,7 @@ impl Plugin for Probe {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: [READ, FETCH, PANIC]
+                commands: [READ, LIST, FETCH, PANIC, REREAD]
                     .into_iter()
                     .map(|identifier| Command {
                         command_identifier: identifier.to_owned(),
@@ -74,8 +86,13 @@ impl Plugin for Probe {
                 .into_iter()
                 .map(|path| row(path, files::read_text(path)))
                 .collect(),
+            LIST => TRIED_FOLDERS
+                .into_iter()
+                .map(|path| row(path, files::entries(path).map(names)))
+                .collect(),
             FETCH => fetched(),
             PANIC => panic!("the probe was asked to panic"),
+            REREAD => vec![row(BULKY, reread())],
             _ => Vec::new(),
         };
         Some(Panel {
@@ -84,6 +101,13 @@ impl Plugin for Probe {
             blocks: vec![Block::Rows { rows }],
         })
     }
+}
+
+fn reread() -> Result<String, Refusal> {
+    for _ in 0..REREAD_COUNT {
+        files::read_text(BULKY)?;
+    }
+    Ok(format!("read {REREAD_COUNT} times"))
 }
 
 fn fetched() -> Vec<Row> {
@@ -108,6 +132,14 @@ fn fetched() -> Vec<Row> {
     .collect()
 }
 
+fn names(entries: Vec<FolderEntry>) -> String {
+    entries
+        .into_iter()
+        .map(|entry| format!("{}:{:?}", entry.name, entry.kind))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn row(title: &str, outcome: Result<String, Refusal>) -> Row {
     let value = match outcome {
         Ok(text) => format!("ok: {}", text.trim()),
@@ -116,7 +148,7 @@ fn row(title: &str, outcome: Result<String, Refusal>) -> Row {
     Row {
         title: title.to_owned(),
         subtitle: None,
-        value: Some(value.chars().take(LONGEST_OUTCOME).collect()),
+        value: text::line(&value, MAXIMUM_TEXT_LENGTH),
     }
 }
 

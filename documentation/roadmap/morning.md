@@ -50,7 +50,7 @@ In order of value.
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
 | 9 | VoiceOver | high | The pass of [../quality.md](../quality.md), which nobody has done |
 | 10 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 11 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar |
+| 11 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the four plugins of use |
 | 12 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 13 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 14 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
@@ -223,6 +223,15 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 1. **The chip.** Run "Add one" once. Hover the ear: a chip "Tally 1" under the sessions. Click it: the panel of Tally opens. Within a minute peek does not ask again; after a minute it does.
 2. **The panel.** Click a button. A double click on the chip that opened it does not also press a button. Once the pointer armed it, `↓` selects a button, `↩` runs it and `esc` closes the panel. Leaving with the pointer closes it.
 3. **The command bar.** `⌥ Space`: a group "Tally" after the requests. Type "tally add" and `↩`: the bar closes. Open it again and choose "Open its panel" with the arrows: the panel opens with the count gone up. `↓` and `↩` run "Add one" without the pointer. `esc` closes it and the keyboard goes back to the app in front.
+
+**The four plugins.** Pull requests #112 to #115, each with "Build, test and install" in its README under `plugins/`. Build each with `cargo build --package blossom-<name> --target wasm32-unknown-unknown --release` and add `target/wasm32-unknown-unknown/release/blossom_<name>.wasm` with "Add plugin" in the Plugins pane.
+
+1. **Status**, #112. Before turning on its network, open peek: the chip says "Needs the network". Turn on its network, pick Refresh from the command bar and open peek again: the chip says "All operational" or what is wrong, and "Open its panel" shows the three rows.
+2. **Branch**, #113. `mkdir -p ~/.config/blossom && ln -s <a repository> ~/.config/blossom/branch`. Open peek: "Not granted". Turn on its files and open peek after a command or a minute: the branch. `git switch` to another branch and look again.
+3. **Todos**, #114. `ln -s <a project> ~/.config/blossom/todos`, turn on its files, open peek and its panel from the command bar; add a `// TODO` to a file and open the panel again.
+4. **Usage**, #115, not checked against real logs. Open peek: "Not granted". Turn on its files and open peek after a command or a minute: "Usage" and a total on today's date in UTC. Open its panel: your projects. Compare with the row of that day in `bunx ccusage daily --timezone UTC`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
+
+Remove the links under `~/.config/blossom` afterwards.
 
 ### 12. Login item and opening again
 

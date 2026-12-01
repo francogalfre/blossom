@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/todos",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-todos --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-todos --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-todos --tests -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-todos",
+    "test": "cargo test --package blossom-todos"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}
