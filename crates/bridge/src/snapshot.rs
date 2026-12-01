@@ -32,12 +32,16 @@ pub struct Snapshot {
     pub plugin_refused_setting: Option<PluginRefusedSetting>,
     #[uniffi(default = None)]
     pub plugin_unkept_credential: Option<PluginUnkeptCredential>,
+    #[uniffi(default = false)]
+    pub keeps_the_keys_where_the_panel_was: bool,
 }
 
 impl From<&NotchState> for Snapshot {
     fn from(notch_state: &NotchState) -> Self {
+        let mode = mode::Mode::from(notch_state);
+        let keeps_the_keys_where_the_panel_was = mode.keeps_the_keys_where_the_panel_was();
         Self {
-            mode: mode::Mode::from(notch_state).into(),
+            mode: mode.into(),
             ear: state::Ear::from(notch_state).into(),
             cue: Cue::latest(notch_state),
             approval: Cue::of_the_latest_approval(notch_state),
@@ -69,6 +73,7 @@ impl From<&NotchState> for Snapshot {
                 .unkept_credential
                 .clone()
                 .map(PluginUnkeptCredential::from),
+            keeps_the_keys_where_the_panel_was,
         }
     }
 }

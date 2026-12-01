@@ -677,6 +677,7 @@ fn a_command_that_answers_with_a_panel_opens_it_only_over_nothing() {
     );
     assert_eq!(opened.panel, Some(PanelForm::Plugin(named("tally"))));
     assert!(opened.has_panel_opened_by_itself);
+    assert!(!Mode::from(&opened).keeps_the_keys_where_the_panel_was());
 
     let (peeking, _) = step(picked.clone(), rest_pointer());
     let (still_peeking, _) = step(
@@ -978,6 +979,11 @@ fn esc_closes_the_plugin_panel_as_close_does_wherever_it_was_opened_from() {
         assert_eq!(
             opened.panel,
             Some(PanelForm::Plugin(named("tally"))),
+            "{origin}"
+        );
+
+        assert!(
+            Mode::from(&opened).keeps_the_keys_where_the_panel_was(),
             "{origin}"
         );
 

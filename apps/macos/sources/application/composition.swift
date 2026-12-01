@@ -92,6 +92,7 @@ final class Composition {
           canTakeKeys: region?.canTakeKeys ?? false,
           takesTheKeyboard: region?.takesTheKeyboard ?? false,
           hasOpenedWithoutAClick: region?.hasOpenedWithoutAClick ?? false,
+          keepsTheKeysWhereItWas: region?.keepsTheKeysWhereItWas ?? false,
           showing: region?.subject
         )
       }

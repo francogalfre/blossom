@@ -9,6 +9,7 @@ public final class NotchModel {
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
   private var mode = Mode.idle
+  private(set) var keepsTheKeysWhereThePanelWas = false
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
@@ -131,6 +132,7 @@ public final class NotchModel {
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
+    keepsTheKeysWhereThePanelWas = snapshot.keepsTheKeysWhereThePanelWas
     ear = snapshot.ear
     accent = snapshot.preferences.accent
     if snapshot.plugins != plugins {

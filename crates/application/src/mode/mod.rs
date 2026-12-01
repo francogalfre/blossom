@@ -53,3 +53,14 @@ impl From<&NotchState> for Mode {
         LiveSession::promoted(state).map_or(Self::Idle, Self::Live)
     }
 }
+
+impl Mode {
+    pub fn keeps_the_keys_where_the_panel_was(&self) -> bool {
+        match self {
+            Self::Panel(Panel::Detail(_)) => true,
+            Self::Panel(Panel::Peek(peek)) => !peek.has_opened_by_itself,
+            Self::Panel(Panel::Plugin(panel)) => !panel.has_opened_by_itself,
+            _ => false,
+        }
+    }
+}

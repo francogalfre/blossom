@@ -1002,6 +1002,70 @@ fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
 }
 
 #[test]
+fn only_detail_and_peek_after_back_keep_the_keys_where_the_panel_they_came_from_was() {
+    for (situation, state) in panels_that_take_keys() {
+        assert_eq!(
+            Mode::from(&state).keeps_the_keys_where_the_panel_was(),
+            situation == "detail",
+            "{situation}"
+        );
+        let back = reduce(state, intent(Intent::ShowSessions));
+        assert_eq!(
+            Mode::from(&back).keeps_the_keys_where_the_panel_was(),
+            situation == "detail",
+            "{situation}"
+        );
+    }
+}
+
+#[test]
+fn a_request_never_keeps_the_keys_where_a_detail_was() {
+    let first = SessionIdentifier("first".to_owned());
+    let detailed = apply([
+        started("first", "aurora"),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(first.clone())),
+    ]);
+    let asked = after(detailed, [Event::RequestRaised(request("tests", "first"))]);
+    assert!(Mode::from(&asked).keeps_the_keys_where_the_panel_was());
+
+    for opening in [
+        intent(Intent::MovePointerAway),
+        intent(Intent::StepBack),
+        intent(Intent::ShowSessions),
+    ] {
+        let opened = after(asked.clone(), [opening.clone()]);
+        let reached = if opened.panel == Some(PanelForm::Peek) {
+            after(opened, [intent(Intent::OpenSession(first.clone()))])
+        } else {
+            opened
+        };
+        assert!(
+            matches!(Mode::from(&reached), Mode::Panel(Panel::Request(_))),
+            "{opening:?}"
+        );
+        assert!(
+            !Mode::from(&reached).keeps_the_keys_where_the_panel_was(),
+            "{opening:?}"
+        );
+    }
+    let from_the_bar = after(
+        asked,
+        [
+            intent(Intent::ToggleCommandBar),
+            intent(Intent::RunCommand(crate::command::Command::ShowRequest(
+                RequestIdentifier("tests".to_owned()),
+            ))),
+        ],
+    );
+    assert!(matches!(
+        Mode::from(&from_the_bar),
+        Mode::Panel(Panel::Request(_))
+    ));
+    assert!(!Mode::from(&from_the_bar).keeps_the_keys_where_the_panel_was());
+}
+
+#[test]
 fn esc_changes_nothing_while_no_panel_is_open() {
     for state in [
         apply([started("first", "aurora")]),
