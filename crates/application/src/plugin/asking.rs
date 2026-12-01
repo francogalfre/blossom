@@ -399,7 +399,7 @@ fn turning_a_plugin_off_unloads_it_and_forgets_what_it_said() {
 
     let (off, asked) = step(on.clone(), manage(PluginIntent::Disable(named("tally"))));
 
-    assert_eq!(asked, [PluginTask::Unload(named("tally"))]);
+    assert_eq!(asked, [unload(&off, "tally")]);
     assert_eq!(plugin(&off, "tally").indicator, None);
     assert!(!plugin(&off, "tally").is_indicator_fresh);
     assert_eq!(off.plugins.panel, None);
@@ -443,9 +443,11 @@ fn a_module_that_replaces_a_plugin_unloads_the_one_it_replaces() {
         description: description(Contributions::default()),
     });
 
-    assert_eq!(
-        step(with_plugins(), replaced).1,
-        [PluginTask::Unload(named("tally"))]
+    let (state, asked) = step(with_plugins(), replaced);
+    assert_eq!(asked, [unload(&state, "tally")]);
+    assert_ne!(
+        state.plugins.generation_of(&named("tally")),
+        with_plugins().plugins.generation_of(&named("tally"))
     );
     assert_eq!(step(with_plugins(), added).1, []);
 }
@@ -566,6 +568,13 @@ fn ask(state: &NotchState, name: &str, question: Question) -> PluginTask {
         identifier: named(name),
         generation: state.plugins.generation_of(&named(name)),
         question,
+    }
+}
+
+fn unload(state: &NotchState, name: &str) -> PluginTask {
+    PluginTask::Unload {
+        identifier: named(name),
+        generation: state.plugins.generation_of(&named(name)),
     }
 }
 

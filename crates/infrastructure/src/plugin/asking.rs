@@ -64,7 +64,7 @@ fn a_plugin_that_is_unloaded_starts_again_from_nothing() {
         Ok(Answer::Indicator(Some(_)))
     ));
 
-    host.perform(PluginTask::Unload(named("tally")));
+    unload(&host, "tally");
 
     assert_eq!(
         asked(&host, &reports, "tally", Question::Indicator),
@@ -133,7 +133,7 @@ fn a_plugin_thrown_away_answers_none_of_the_questions_it_had_waiting() {
         ask(&host, "stalling", Question::Indicator);
     }
 
-    host.perform(PluginTask::Unload(named("stalling")));
+    unload(&host, "stalling");
 
     let mut answered = 0;
     while reports.within(PAST_A_CUT_OFF * 2).is_some() {
@@ -156,6 +156,15 @@ fn a_question_of_an_older_generation_is_not_asked_and_a_newer_one_starts_afresh(
 
     ask_in(&host, 3, "tally", Question::Indicator);
     assert_eq!(reports.answer().2, Ok(Answer::Indicator(None)));
+
+    ask_in(&host, 3, "tally", command("add"));
+    assert_eq!(reports.answer().2, Ok(Answer::Command(None)));
+    host.perform(PluginTask::Unload {
+        identifier: named("tally"),
+        generation: 3,
+    });
+    ask_in(&host, 3, "tally", Question::Indicator);
+    assert!(matches!(reports.answer().2, Ok(Answer::Indicator(Some(_)))));
 }
 
 #[test]
@@ -176,7 +185,7 @@ fn questions_past_what_a_plugin_may_have_waiting_fail_at_once() {
         };
         assert_eq!(outcome, Err(PluginFailure::Exhausted));
     }
-    host.perform(PluginTask::Unload(named("hanging")));
+    unload(&host, "hanging");
 }
 
 #[test]
@@ -289,6 +298,13 @@ fn hosting(
     assert!(matches!(reports.next(), PluginReport::Found(_)));
     reports.described(modules.len());
     (host, reports, temporary)
+}
+
+fn unload(host: &ExtismPluginHost, name: &str) {
+    host.perform(PluginTask::Unload {
+        identifier: named(name),
+        generation: FIRST_GENERATION + 1,
+    });
 }
 
 fn ask(host: &ExtismPluginHost, name: &str, question: Question) {
