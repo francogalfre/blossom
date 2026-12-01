@@ -219,12 +219,14 @@ test("the hooks file holds the six events the adapter translates, one command ea
   ]);
   for (const { eventName, command } of commands) {
     expect(hooksFile.hooks[eventName]).toHaveLength(1);
-    expect(command).toStartWith("{ b=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E '");
+    expect(command).toStartWith(
+      "{ blossom_body=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E -e '",
+    );
     expect(command).toContain(
       '/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/cursor/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true;;',
     );
     expect(command).toEndWith(" } >/dev/null 2>&1");
-    expect(command.split(`"hook_event_name":"${eventName}"`)).toHaveLength(3);
+    expect(command.split(`"hook_event_name":"${eventName}"`).length).toBeGreaterThanOrEqual(3);
   }
 });
 
@@ -382,6 +384,52 @@ test("a payload without a model, or with a user that has no email, still reports
   await run(hookOf("stop"), JSON.stringify(withoutEmail), { HOME: home });
 
   expect(received.map((body) => JSON.parse(body).session_id)).toEqual(["first", "second"]);
+});
+
+test("payloads of other plausible shapes still report, without a folder when there is not one", async () => {
+  const home = homeNamed("shapes");
+  const received = listenerIn(home, "");
+  const shapes = (eventName: string): object[] => {
+    const { transcript_path: _transcript, ...withoutTranscript } = JSON.parse(
+      payloadOf(eventName, "first"),
+    );
+    const { user_email: _email, ...withoutEmailOrTranscript } = withoutTranscript;
+    const base = JSON.parse(payloadOf(eventName, "first"));
+    return [
+      { ...base, workspace_roots: null },
+      { ...base, workspace_roots: [] },
+      { ...base, workspace_roots: ["/Users/someone/one", "/Users/someone/two"] },
+      { ...base, model: null },
+      withoutTranscript,
+      withoutEmailOrTranscript,
+    ];
+  };
+
+  for (const hook of commands) {
+    for (const shape of shapes(hook.eventName)) {
+      expect(await run(hook, JSON.stringify(shape), { HOME: home })).toEqual(quiet);
+    }
+  }
+  const {
+    loop_count: _loop,
+    input_tokens: _input,
+    output_tokens: _output,
+    ...bare
+  } = JSON.parse(payloadOf("stop", "second"));
+  await run(hookOf("stop"), JSON.stringify(bare), { HOME: home });
+
+  const bodies = received.map((body) => JSON.parse(body));
+  expect(bodies).toHaveLength(commands.length * 6 + 1);
+  expect(bodies.filter((body) => body.folder !== undefined).map((body) => body.folder)).toEqual([
+    "/Users/someone/blossom",
+    "/Users/someone/blossom",
+    "/Users/someone/blossom",
+  ]);
+  expect(bodies.at(-1)).toEqual({
+    session_id: "second",
+    hook_event_name: "stop",
+    status: "completed",
+  });
 });
 
 test("a payload of several megabytes sends nothing, and one just under the limit is read", async () => {

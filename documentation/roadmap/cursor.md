@@ -4,11 +4,11 @@
 
 The command line agent of Cursor, `cursor-agent`, also started as `agent`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its folder as context, its tool calls as steps and how many subagents run. Its approvals are answered where Cursor lets a program outside it answer them.
 
-The adapter was asked for to make "bring your own agent" true beyond Claude Code, Codex and Gemini CLI. Its decisions were taken provisionally, with the most conservative option, and are listed in [README.md](README.md) under "Cursor CLI adapter".
+It takes "bring your own agent" beyond Claude Code, Codex and Gemini CLI. Its decisions are provisional, each the most conservative option found, and are listed in [README.md](README.md) under "Cursor CLI adapter".
 
 ## How it was researched
 
-`cursor-agent` 2026.03.30-a5d3e17 is installed on the Mac where this was written, under `~/.local/share/cursor-agent/versions/`. It was not run: running it needs a home folder of its own so that nothing is written to the user's `~/.cursor`, and starting it with a temporary `HOME` was not possible in the environment the work was done in. No account was used. Every statement below comes from reading:
+The release read is `cursor-agent` 2026.03.30-a5d3e17, as its installer lays it out in the home folder of a user. It was not run: running it needs a home folder of its own, so that nothing is written to the user's `~/.cursor`, and a session signed in to an account. Every statement below comes from reading:
 
 - the JavaScript bundle of that installed version, searched with `grep` and read around each match, never executed. A statement marked *bundle* names the file of the bundle, such as `357.index.js`, and the function or the object it was read in;
 - the documentation of hooks and of the command line agent. Since late 2026 the pages of `cursor.com/docs` redirect to `docs.grok.com/build/...`, and [cursor.com/brand](https://cursor.com/brand) says "Cursor is now Grok Build". The hooks page there describes the hooks of the Grok Build Agents Window, which keep the names, the files and the variables of Cursor. A statement marked *documented* names the page;
@@ -88,10 +88,11 @@ Every payload carries `conversation_id`, `generation_id` and `model` first, then
 
 1. The adapter is a process Blossom launches. It listens on `~/Library/Application Support/Blossom/cursor/socket`, claimed with the code of the SDK and the rules of [../decisions/socket.md](../decisions/socket.md).
 2. Six command hooks: `beforeSubmitPrompt`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `stop` and `sessionEnd`.
-3. A hook passes on nothing of the payload but what the adapter needs, read with one `sed` expression per event and the C locale: the identifier of the session, the name of its own event, the name of the tool, the status of `stop`, and for `beforeSubmitPrompt` the folder of the workspace. The expression is anchored at both ends of the payload: the fields `cursor-agent` puts first, and the fields its executor puts last. A string of JSON cannot hold an unescaped quote, so no prompt, input or output can be taken for one of those fields. Every value but the folder must be letters, digits and a few signs, 64 characters at most; the folder is passed on as the JSON string it was. A payload that does not match, because it is longer than 1 MiB or because a later version reorders its fields, sends nothing.
-4. The hook builds its own body from those fields and posts it with `/usr/bin/curl -q`, and everything it runs writes to `/dev/null`. It always exits with 0.
-5. Every hook names its process in the header `Blossom-Process: ${PPID-}`. The shell that evaluates the command is started by `cursor-agent` itself (*bundle*: `index.js`, the class `Ge` spawns it), so `PPID` is that process (*supposed*: the spawn was read, not run). The adapter closes a session whose process is gone, every five seconds.
-6. The adapter never sends `session/request_permission` or `elicitation/create`.
+3. A hook passes on nothing of the payload but what the adapter needs, read with one `sed` expression per event and the C locale: the identifier of the session, the name of its own event, the name of the tool, the status of `stop`, and for `beforeSubmitPrompt` the folder of the workspace. The expression is anchored at both ends of the payload: the fields `cursor-agent` puts first, and the fields its executor puts last. A string of JSON cannot hold an unescaped quote, so no prompt, input or output can be taken for one of those fields. Every value but the folder must be letters, digits and a few signs, 64 characters at most; the folder is passed on as the JSON string it was. A payload that does not match, because it is longer than 1 MiB or because a later version reorders its fields, sends nothing. `workspace_roots` may be empty, `null` or hold several folders, and `model`, `user_email` and `transcript_path` may be `null` or missing; only `beforeSubmitPrompt` with exactly one folder sends a folder.
+4. The hook builds its own body from those fields and posts it with `/usr/bin/curl -q`, everything it runs writes to `/dev/null`, and it ends with `|| /usr/bin/true`. That holds against the configuration of `curl` and whatever answers on the socket, not against the user's own shell state, which `cursor-agent` restores first: a function named with a full path, an exit trap or an alias can still make the hook print or exit with 2.
+5. Every hook names its process in the header `Blossom-Process: ${PPID-}`. The shell that evaluates the command is started by `cursor-agent` itself (*bundle*: `index.js`, the class `Ge` spawns it), so `PPID` is that process (*supposed*: the spawn was read, not run). The adapter watches a process once two events in a row name it, and closes a session whose watched process is gone, every five seconds.
+6. The payload is passed to the shell among its arguments (*bundle*: the class `Ge` passes the command as `$1`), so an event larger than what macOS allows the arguments and the environment of a process, about a mebibyte, runs no hook (*supposed*).
+7. The adapter never sends `session/request_permission` or `elicitation/create`.
 
 ## Scope
 
@@ -111,8 +112,8 @@ Built in `adapters/cursor`, with the commit scope `adapter`: the list of scopes 
 |---|---|
 | `beforeSubmitPrompt` of a session it does not know | `session/started`, the name of the folder as title and as context, and nothing else; a started session is working |
 | `beforeSubmitPrompt` | `working`; after a turn that ended, the steps start again |
-| `preToolUse` | `working`, the tool as the activity and as a step in progress; `Task` counts a running subagent |
-| `postToolUse`, `postToolUseFailure` | The oldest running step of that tool completed or failed; the activity withdrawn when no step runs; `Task` stops counting |
+| `preToolUse` | `working`, the tool as the activity and as a step in progress; after a turn that ended, the steps start again; `Task` counts a running subagent |
+| `postToolUse`, `postToolUseFailure` | The oldest running step of that tool completed or failed; the activity withdrawn when no step runs; `Task` stops counting. After the turn ended, the status stays |
 | `stop` | `completed` for `completed` and `aborted`, `failed` for `error`; the steps still running fail and the subagents stop counting |
 | `sessionEnd` | `session/closed`; nothing for a session it does not know |
 | Any event but `beforeSubmitPrompt` of a session it does not know | Nothing |

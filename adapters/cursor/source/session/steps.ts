@@ -14,28 +14,32 @@ export function stepsAfter(
   steps: readonly ToolStep[],
   isANewTurn: boolean,
 ): readonly ToolStep[] {
+  const stepsOfTheTurn = isANewTurn && startsWork(event) ? [] : steps;
   switch (event.name) {
-    case "beforeSubmitPrompt":
-      return isANewTurn ? [] : steps;
     case "preToolUse":
       return event.toolName === undefined
-        ? steps
-        : [...steps, { toolName: event.toolName, status: "in_progress" as const }].slice(
-            -keptStepCount,
-          );
+        ? stepsOfTheTurn
+        : withinTheLimit([
+            ...stepsOfTheTurn,
+            { toolName: event.toolName, status: "in_progress" as const },
+          ]);
     case "postToolUse":
-      return withCallEnded(steps, event.toolName, "completed");
+      return withCallEnded(stepsOfTheTurn, event.toolName, "completed");
     case "postToolUseFailure":
-      return withCallEnded(steps, event.toolName, "failed");
+      return withCallEnded(stepsOfTheTurn, event.toolName, "failed");
     case "stop":
-      return steps.some((step) => step.status === "in_progress")
-        ? steps.map((step) =>
+      return stepsOfTheTurn.some((step) => step.status === "in_progress")
+        ? stepsOfTheTurn.map((step) =>
             step.status === "in_progress" ? { ...step, status: "failed" as const } : step,
           )
-        : steps;
+        : stepsOfTheTurn;
     default:
-      return steps;
+      return stepsOfTheTurn;
   }
+}
+
+function startsWork(event: HookEvent): boolean {
+  return event.name === "beforeSubmitPrompt" || event.name === "preToolUse";
 }
 
 export function planOf(steps: readonly ToolStep[]): PlanEntry[] {
@@ -50,6 +54,15 @@ export function runningSubagentsOf(steps: readonly ToolStep[]): number {
   return steps.filter(
     (step) => step.status === "in_progress" && step.toolName === toolThatRunsASubagent,
   ).length;
+}
+
+function withinTheLimit(steps: readonly ToolStep[]): readonly ToolStep[] {
+  const kept = [...steps];
+  while (kept.length > keptStepCount) {
+    const finished = kept.findIndex((step) => step.status !== "in_progress");
+    kept.splice(finished === -1 ? 0 : finished, 1);
+  }
+  return kept;
 }
 
 function withCallEnded(

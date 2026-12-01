@@ -31,6 +31,7 @@ test("a session whose process is gone closes, once", () => {
   const { host, processes, tracker } = scene();
   processes.start(4821);
   tracker.observe(eventOf(hookBody("first", "beforeSubmitPrompt"), 4821));
+  tracker.observe(eventOf(hookBody("first", "preToolUse", { tool_name: "Shell" }), 4821));
 
   tracker.closeSessionsWhoseProcessIsGone();
   processes.end(4821);
@@ -38,6 +39,18 @@ test("a session whose process is gone closes, once", () => {
   tracker.closeSessionsWhoseProcessIsGone();
 
   expect(host.calls).toEqual(["started first cursor", "closed first"]);
+});
+
+test("a process is watched only once two events in a row name it", () => {
+  const { host, processes, tracker } = scene();
+  tracker.observe(eventOf(hookBody("first", "beforeSubmitPrompt"), 4821));
+  tracker.observe(eventOf(hookBody("first", "preToolUse", { tool_name: "Shell" }), 4822));
+  tracker.observe(eventOf(hookBody("first", "postToolUse", { tool_name: "Shell" }), 4823));
+
+  tracker.closeSessionsWhoseProcessIsGone();
+
+  expect(host.calls).toEqual(["started first cursor"]);
+  expect(processes.asked).toEqual([]);
 });
 
 test("a session with no known process is left alone", () => {
@@ -55,6 +68,8 @@ test("the last process that reported for a session is the one watched", () => {
   processes.start(4821);
   processes.start(4822);
   tracker.observe(eventOf(hookBody("first", "beforeSubmitPrompt"), 4821));
+  tracker.observe(eventOf(hookBody("first", "preToolUse", { tool_name: "Shell" }), 4821));
+  tracker.observe(eventOf(hookBody("first", "postToolUse", { tool_name: "Shell" }), 4822));
   tracker.observe(eventOf(hookBody("first", "stop", { status: "completed" }), 4822));
   tracker.observe(eventOf(hookBody("first", "preToolUse", { tool_name: "Shell" })));
   processes.end(4821);

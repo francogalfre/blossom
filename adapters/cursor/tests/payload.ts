@@ -35,3 +35,21 @@ test("a body without a session or an event name is no event", () => {
   expect(readHookEvent(null, undefined)).toBeUndefined();
   expect(readHookEvent("stop", undefined)).toBeUndefined();
 });
+
+test("a field the hooks could not have sent is no field, and an odd session is no event", () => {
+  const body = {
+    ...hookBody("first", "preToolUse"),
+    tool_name: "a tool",
+    status: "finished",
+    folder: "x".repeat(4097),
+  };
+
+  expect(readHookEvent(body, undefined)).toMatchObject({
+    toolName: undefined,
+    status: undefined,
+    folder: undefined,
+  });
+  for (const sessionIdentifier of ["", "a b", "a".repeat(65), "café", "a\nb"]) {
+    expect(readHookEvent(hookBody(sessionIdentifier, "stop"), undefined)).toBeUndefined();
+  }
+});

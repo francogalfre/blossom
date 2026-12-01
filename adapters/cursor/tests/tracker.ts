@@ -206,3 +206,43 @@ test("past sixty-four sessions the one heard from least recently closes, so the 
   ]);
   expect(host.calls.filter((call) => call.startsWith("started"))).toHaveLength(66);
 });
+
+test("a tool that ends after the turn stopped leaves the session done", () => {
+  const { host, tracker } = scene();
+
+  tracker.observe(eventOf(prompt("first")));
+  tracker.observe(eventOf(tool("first", "preToolUse", "Shell")));
+  tracker.observe(eventOf(hookBody("first", "stop", { status: "aborted" })));
+  tracker.observe(eventOf(tool("first", "postToolUseFailure", "Shell")));
+
+  expect(host.calls).toEqual(["started first cursor", "completed first"]);
+});
+
+test("a tool after the turn stopped, with no prompt, works again with the steps started again", () => {
+  const { host, tracker } = scene();
+
+  tracker.observe(eventOf(prompt("first")));
+  tracker.observe(eventOf(tool("first", "preToolUse", "Read")));
+  tracker.observe(eventOf(tool("first", "postToolUse", "Read")));
+  tracker.observe(eventOf(hookBody("first", "stop", { status: "completed" })));
+  tracker.observe(eventOf(tool("first", "preToolUse", "Shell")));
+
+  expect(host.calls).toEqual(["started first cursor", "completed first", "working first"]);
+  expect(host.work.at(-2)).toBe("first plans Shell:in_progress");
+});
+
+test("a step that still runs is kept when fifty later ones push the list past its limit", () => {
+  const { host, tracker } = scene();
+
+  tracker.observe(eventOf(prompt("first")));
+  tracker.observe(eventOf(tool("first", "preToolUse", "Task")));
+  for (let index = 0; index < 60; index += 1) {
+    tracker.observe(eventOf(tool("first", "preToolUse", "Read")));
+    tracker.observe(eventOf(tool("first", "postToolUse", "Read")));
+  }
+
+  const plan = host.work.filter((line) => line.includes(" plans ")).at(-1) ?? "";
+  expect(plan.split(" ").filter((step) => step.includes(":"))).toHaveLength(50);
+  expect(plan).toContain("Task:in_progress");
+  expect(host.work.filter((line) => line.includes(" runs "))).toEqual(["first runs 1"]);
+});

@@ -7,6 +7,7 @@ import { planOf, runningSubagentsOf, type ToolStep, stepsAfter, toolInUseOf } fr
 interface TrackedSession {
   status: SessionStatus;
   processIdentifier: number | undefined;
+  lastReportedProcess: number | undefined;
   steps: readonly ToolStep[];
 }
 
@@ -43,7 +44,12 @@ export class SessionTracker {
     this.#sessions.delete(event.sessionIdentifier);
     this.#sessions.set(event.sessionIdentifier, {
       status,
-      processIdentifier: event.processIdentifier ?? session.processIdentifier,
+      processIdentifier:
+        event.processIdentifier !== undefined &&
+        event.processIdentifier === session.lastReportedProcess
+          ? event.processIdentifier
+          : session.processIdentifier,
+      lastReportedProcess: event.processIdentifier ?? session.lastReportedProcess,
       steps,
     });
     if (status !== session.status) {
@@ -79,7 +85,12 @@ export class SessionTracker {
       this.#host.nameSession(event.sessionIdentifier, folder);
       this.#host.reportContext(event.sessionIdentifier, [folder]);
     }
-    return { status: "working", processIdentifier: undefined, steps: [] };
+    return {
+      status: "working",
+      processIdentifier: undefined,
+      lastReportedProcess: undefined,
+      steps: [],
+    };
   }
 
   #reportWork(
@@ -123,9 +134,10 @@ function statusAfter(event: HookEvent, status: SessionStatus): SessionStatus {
   switch (event.name) {
     case "beforeSubmitPrompt":
     case "preToolUse":
+      return "working";
     case "postToolUse":
     case "postToolUseFailure":
-      return "working";
+      return isFinished(status) ? status : "working";
     case "stop":
       return event.status === "error" ? "failed" : "completed";
     default:

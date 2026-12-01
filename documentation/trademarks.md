@@ -102,8 +102,10 @@ Several of these pages allow some uses without asking, such as saying that a pro
 
 Codex is in the catalog although its terms, quoted above, are no more open: the maintainer decided that before these terms were read, and it is the maintainer's to confirm.
 
-## What was not checked
+## Read for an adapter
 
 The page of Cursor was read on 1 December 2026, for the adapter that names its logo. [cursor.com/brand](https://cursor.com/brand) offers the logos of Cursor and states no terms for their use; its only rule is "Refer to us as Cursor. Not Cursor AI or Cursor Code.", and it says "Cursor is now Grok Build". It neither forbids a tile that identifies Cursor next to its own sessions nor grants it in so many words.
+
+## What was not checked
 
 The terms behind the other logos were not read with the same care: a few pages were fetched and searched, some gave nothing to read, and most were not opened. They ship as the list the maintainer approved in [design/logos.md](design/logos.md) has them. No trademark holder has been asked for permission. When the terms of a holder turn out not to allow it, the logo is held back too.
