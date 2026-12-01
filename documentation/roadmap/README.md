@@ -38,6 +38,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 10. Distribution | Ad hoc signed builds, Sparkle feed, a Homebrew tap | ready; updates after phase 5 | [distribution.md](distribution.md) |
 | 11. Windows and Linux | Native apps on the same core | later | none yet |
 | 12. Logos | Agents and plugins show their own logo | built; what was decided while the owner was away is listed below for him to confirm, and the checks left to him close the file of the phase | [logos.md](logos.md) |
+| 13. Second real adapter | Connect Codex | researched from its source and documentation; Codex could not be run here | [codex.md](codex.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -195,6 +196,12 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | Adding a file checks it first and copies it only if it describes itself; adding over a plugin replaces it and starts its settings again; removing deletes the module. | Keeping a file that failed; keeping the settings of the replaced plugin. | `install` in `crates/infrastructure/src/plugin/host.rs` and `record` in the registry. |
 | The folder is read once, at start, and never watched. | Watching the folder. | `start` in `crates/infrastructure/src/plugin/host.rs`. |
 | Why a plugin failed is one of seven kinds that the app words, four of them with a detail in English for its author. | A sentence written by the core. | `PluginFailure` in `crates/application/src/plugin/failure.rs`. |
+| Codex reaches the adapter through its hooks, posted to a socket in the user's folder like Claude Code's. | The app server of Codex, which can answer approvals too but sees only the sessions started with `--remote` against it, and is experimental. | Build an adapter on the app server and have users start `codex --remote`; see [codex.md](codex.md). |
+| Blossom holds a Codex approval for sixty seconds at most. Codex runs the hook before it shows its own approval, so for that time the terminal shows the hook's status message and no approval of its own. When the time is over, the session waits for the user and Codex asks in the terminal. | Not holding it at all, which shows the request in Blossom as a session that waits, with nothing to answer. | Change `--max-time` and `timeout` of the `PermissionRequest` hook in `adapters/codex/hooks.json` and the time `adapters/codex/source/main.ts` holds. |
+| A run of `codex exec` shows in the notch while it runs. Its hooks carry nothing that tells it from a session in the terminal. | Hiding every session whose approval policy is `never`, which also hides terminal sessions run that way. | Nothing to revert; a test in the hook commands would need a signal Codex does not give. |
+| An interrupted turn of Codex is done: it is the user's turn. | Leaving it working until the next prompt, as Claude Code's is today. | The `Interrupt` arm of `statusAfter` in `adapters/codex/source/session/tracker.ts`. |
+| A Codex session fails when a model request of the session itself fails and no other event of the session arrives within sixty-five seconds. Codex runs no hook when a turn ends on an error, and retries a failed request after waiting up to sixty seconds. | Failing at once, which would flash a failure on every retry, and never failing, which leaves a dead turn working until the next prompt. | The wait in `adapters/codex/source/main.ts`, or the `PostModelRequest` arm of the tracker. |
+| The Codex tile takes the logo `codex` of the catalog, the light neutral `#f2f2f0` and a black mark, as the catalog suggests. | Codex's own colors, which the catalog does not give. | The manifest in `adapters/codex/source/main.ts`. |
 
 ## Known gaps
 
