@@ -12,6 +12,8 @@ pub use panel::PanelForm;
 pub use pending::PendingRequest;
 pub use toast::{Toast, ToastIdentifier, ToastKind};
 
+use std::sync::Arc;
+
 use blossom_domain::agent::AgentIdentity;
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
@@ -24,8 +26,8 @@ use crate::preferences::Preferences;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NotchState {
     pub agents: Vec<AgentIdentity>,
-    pub sessions: Vec<Session>,
-    pub dismissed_sessions: Vec<Session>,
+    pub sessions: Vec<Arc<Session>>,
+    pub dismissed_sessions: Vec<Arc<Session>>,
     pub requests: Vec<Request>,
     pub preferences: Preferences,
     pub adapters: Vec<Adapter>,
@@ -64,6 +66,7 @@ impl NotchState {
         self.sessions
             .iter()
             .find(|session| &session.identifier == session_identifier)
+            .map(Arc::as_ref)
     }
 
     pub fn known_session_mut(
@@ -74,6 +77,7 @@ impl NotchState {
             .iter_mut()
             .chain(&mut self.dismissed_sessions)
             .find(|session| &session.identifier == session_identifier)
+            .map(Arc::make_mut)
     }
 
     pub fn agent_of(&self, session: &Session) -> Option<&AgentIdentity> {
