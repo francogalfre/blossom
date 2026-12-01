@@ -8,6 +8,7 @@ const PROFILE: &str = "release";
 const FLAG_SEPARATOR: char = '\u{1f}';
 const WORKSPACE_IN_THE_MODULE: &str = "/blossom";
 const CARGO_IN_THE_MODULE: &str = "/cargo";
+const TOOLCHAIN_IN_THE_MODULE: &str = "/rust";
 
 pub(crate) fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -50,10 +51,21 @@ fn without_the_paths_of_this_machine(workspace: &Path) -> String {
         .unwrap_or_default();
     [
         (cargo_home, CARGO_IN_THE_MODULE),
+        (sysroot(&workspace), TOOLCHAIN_IN_THE_MODULE),
         (workspace, WORKSPACE_IN_THE_MODULE),
     ]
     .iter()
     .map(|(path, written)| format!("--remap-path-prefix={}={written}", path.display()))
     .collect::<Vec<_>>()
     .join(&FLAG_SEPARATOR.to_string())
+}
+
+fn sysroot(workspace: &Path) -> PathBuf {
+    let output = Command::new(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
+        .args(["--print", "sysroot"])
+        .current_dir(workspace)
+        .output()
+        .expect("rustc could not be started");
+    assert!(output.status.success(), "rustc did not print its sysroot");
+    PathBuf::from(String::from_utf8_lossy(&output.stdout).trim())
 }
