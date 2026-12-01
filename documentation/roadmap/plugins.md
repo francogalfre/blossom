@@ -169,6 +169,11 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
 - Specified, not built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads. The decisions, the tasks, the threats and the open questions are in [credentials.md](credentials.md).
 
+### Plugins in TypeScript
+
+- Layers: plugin SDK, harness.
+- Studied, not built: what a plugin written in TypeScript needs from the host, measured for JavaScript run by an interpreter, for AssemblyScript and for other compilers, with the relaxations the first would need. See [typescript.md](typescript.md).
+
 ## Open questions
 
 | Question | Why it matters |

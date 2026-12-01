@@ -32,6 +32,7 @@ Read the rest when the task touches it.
 | [roadmap/README.md](roadmap/README.md) | What is done, what is next, and what is undecided? |
 | [roadmap/checks.md](roadmap/checks.md) | What is left to check by hand, and how? |
 | [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
+| [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |
