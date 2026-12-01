@@ -2,6 +2,7 @@
 
 Shows the sessions of Claude Code in the notch and lets you answer its permission requests from Blossom.
 Claude Code reports through hooks: each hook posts its event with `curl` to a Unix socket in your own folder, `~/Library/Application Support/Blossom/claude/socket`, where this adapter listens. Blossom launches the adapter.
+A headless run, such as `claude -p`, does not report: its hooks end before they post anything.
 The hooks are an entry in a Claude Code settings file. You can pass that file to one session, or install its hooks for every session.
 
 You need:
@@ -56,7 +57,7 @@ The documentation of Claude Code says the hooks of a settings file do not run un
 
 What you should see:
 
-- The Claude Code tile next to the notch when the session starts.
+- Nothing when the session opens. The Claude Code tile appears next to the notch with the first prompt.
 - No badge while it works.
 - The green badge when a turn ends.
 - A permission request in the request panel when Claude Code asks before using a tool: what it wants to run, with Allow, Reject and, when Claude Code suggests a rule for it, Always. Control characters, line breaks and reordering characters are shown as their escapes, such as `\n`. Blank-looking characters and a literal backslash are not, and a long command can end below what the panel shows.
@@ -94,9 +95,9 @@ cp -n ~/.claude/settings.json ~/.claude/settings.backup.json
 jq -e . ~/.claude/settings.merged.json > /dev/null && cp ~/.claude/settings.merged.json ~/.claude/settings.json && rm ~/.claude/settings.merged.json
 ```
 
-Install once. Running the commands again adds every hook a second time; remove first.
+Install once. Running the commands again adds every hook a second time; remove first. Remove first too when the hooks of an earlier version of this file are installed: they stay next to the new ones, and they still report headless runs.
 
-A session started after that reports to Blossom. The documentation of Claude Code says a session that is already running picks up hooks added to a settings file; that is not verified.
+A session started after that reports to Blossom, from its first prompt on. The documentation of Claude Code says a session that is already running picks up hooks added to a settings file; that is not verified.
 
 ## Remove
 
@@ -127,7 +128,7 @@ Check that nothing is left. This prints `0`:
 grep -c 'Blossom/claude/socket' ~/.claude/settings.json
 ```
 
-The command above removes the hooks as the adapter ships them. With any other count, a hook that names the socket was changed by hand and stayed: take it out yourself.
+The command above removes the hooks as the adapter ships them, and as it shipped them before, when a session reported as soon as it opened and headless runs reported too. With any other count, a hook that names the socket was changed by hand and stayed: take it out yourself.
 
 A session that got the hooks from `--settings` has nothing to remove.
 
@@ -137,16 +138,17 @@ Hooks installed from the earlier version of the adapter, which listened on port 
 
 - **Auto mode shows no request.** In the auto permission mode Claude Code decides by itself and asks nothing, so Blossom has nothing to show. The same holds whenever a rule or the mode already settles a call. Start a session with `--permission-mode default` to see a request.
 - **Always is for the session.** It adds the rule Claude Code suggested, for that session only. The panel shows the command, not the rule, and the rule may be a pattern wider than that one command. The option is there only when every rule Claude Code suggests names one tool and says what it allows, with more than wildcards. Nothing is written to any settings file, and the next session asks again.
-- **A minute to answer.** A request not answered in Blossom within sixty seconds is withdrawn, and Claude Code then decides by itself. A headless run denies the call. The dialog of the terminal is expected to take over; that is not verified.
+- **A minute to answer.** A request not answered in Blossom within sixty seconds is withdrawn, and Claude Code then decides by itself. The dialog of the terminal is expected to take over; that is not verified.
 - **Answering in the terminal.** Claude Code may not tell the adapter that you answered there. The request leaves the panel when the tool finishes or its batch ends, or after sixty seconds at the latest, when the hook gives up. A request you deny in the terminal may stay in the panel until then.
 - **Questions stay in Claude Code.** When Claude Code asks a question or proposes a plan, the session shows that it needs you, and you answer in Claude Code.
 - **Without Blossom, Claude Code works as before.** With Blossom closed nothing listens on the socket. Each hook gives up at once, prints nothing and ends without an error, so the session goes on and Claude Code decides every permission by itself. That holds too when a Blossom that was killed left its socket behind.
-- **A permission is never allowed by default.** The hook of a permission request prints what the adapter answered and nothing else. With Blossom closed, the adapter gone, no answer within the minute or any other failure, it prints nothing, which Claude Code reads as no decision. The commands name `/usr/bin/curl` and `/usr/bin/true` in full and ignore the curl configuration of the user. They still trust the environment Claude Code was started in: whoever sets that can already run anything in a hook.
-- **The hooks ignore your curl configuration.** Every command starts with `/usr/bin/curl -q`, and `-q` keeps `curl` from reading `~/.curlrc`, `~/.config/curlrc` and the files that `CURL_HOME` and `XDG_CONFIG_HOME` point at. Without it a line of such a file, a `write-out` for example, is printed by every hook, also with nothing listening, and Claude Code reads what a hook prints as its decision: a configuration file could allow a tool. Nothing you set there applies to the hooks, which only talk to the socket.
+- **A permission is never allowed by default.** The hook of a permission request prints what the adapter answered and nothing else. With Blossom closed, the adapter gone, no answer within the minute or any other failure, it prints nothing, which Claude Code reads as no decision. The commands name `/bin/test`, `/usr/bin/curl` and `/usr/bin/true` in full, so neither a program earlier in the `PATH` nor a shell function of the same name runs in their place, and ignore the curl configuration of the user. They still trust the environment Claude Code was started in: whoever sets that can already run anything in a hook.
+- **The hooks ignore your curl configuration.** Every command runs `/usr/bin/curl -q`, and `-q` keeps `curl` from reading `~/.curlrc`, `~/.config/curlrc` and the files that `CURL_HOME` and `XDG_CONFIG_HOME` point at. Without it a line of such a file, a `write-out` for example, is printed by every hook, also with nothing listening, and Claude Code reads what a hook prints as its decision: a configuration file could allow a tool. Nothing you set there applies to the hooks, which only talk to the socket.
 - **A Blossom that does not answer costs time.** When the adapter is alive but does not answer, with Blossom suspended for example, every event waits one second and a permission request sixty, and none ends in a decision. Those are the bounds of the hooks.
 - **Every event runs `curl`.** A hook is a short process, and Claude Code waits for it: about 8 milliseconds per event on the Mac it was measured on, and about 27 while that Mac was busy.
-- **Every session shows up.** Once installed, every Claude Code session on the Mac reports, runs of `claude -p` included.
-- **Headless runs wait for you.** Once installed, a call that `claude -p` would have denied at once shows a request in Blossom, and the run waits for it for up to a minute.
+- **Headless runs do not report.** A run of `claude -p` never reaches Blossom: it shows no tile, raises no request, and a call it would deny is denied at once, as without Blossom. Every command starts with `/bin/test "$CLAUDE_CODE_ENTRYPOINT" = sdk-cli ||`, and Claude Code sets that variable to `sdk-cli` for the hooks of a headless run, so the hook ends there, before `curl` starts. It still costs a short process per event: 5 to 12 milliseconds in the run it was measured in.
+- **The desktop app and the IDE extensions are not verified.** A session in the terminal reported `cli`, the one time that was looked at. The documentation of Claude Code lists `claude-desktop` and `claude-vscode` for the other two, and neither was tried. If one of them reports `sdk-cli`, its sessions do not show. Check 11 below finds out.
+- **A session shows up when it starts working.** An open session with nothing typed shows nothing. After `/clear` the tile leaves and comes back with the next prompt. A resumed session comes back with its next prompt, and a session that was already working when Blossom started with its next event.
 - **The socket is yours alone.** It lives in a folder only your user can open, and the adapter refuses to start when that folder is a symbolic link or belongs to someone else. Another user of the Mac can neither post events nor take the place of the adapter. A process that runs as you still can: it can show a request that no session raised, withdraw a real one or, by listening on the socket while Blossom is closed, read every hook payload and answer a permission request with allow. That is the trust your own Claude Code settings file already has: such a process can also rewrite `~/.claude/settings.json`. See the known gaps in [../../documentation/roadmap/README.md](../../documentation/roadmap/README.md#known-gaps) and the decision in [../../documentation/decisions/socket.md](../../documentation/decisions/socket.md).
 - **The hooks find the socket through `$HOME`.** The adapter derives the same path from the home folder of the user. A session started with another `HOME` does not report, and works as without Blossom.
 
@@ -161,7 +163,7 @@ cd "$(mktemp -d)"
 claude --settings "<absolute path of the clone>/adapters/claude/settings.json" --permission-mode default --model haiku
 ```
 
-Accept the trust dialog. In each check, "ask" means type the prompt.
+Accept the trust dialog. The notch shows nothing yet: the tile appears with the first prompt. In each check, "ask" means type the prompt.
 
 1. **Who shows the request.** Ask `run the bash command touch probe.txt`. *Does the request panel open at the same moment as the dialog in the terminal, or does the terminal show no dialog and wait?*
 2. **Allow.** Answer Allow in Blossom. *Does `probe.txt` exist, and did the dialog in the terminal close by itself?*
@@ -172,4 +174,5 @@ Accept the trust dialog. In each check, "ask" means type the prompt.
 7. **Answering nowhere.** Ask `run the bash command touch late.txt` and wait more than a minute. *Does the request leave the panel after a minute, and does the dialog in the terminal still take an answer?*
 8. **A slow command.** Ask `run the bash command sleep 30`, wait ten seconds and answer Allow in Blossom. *Does the amber badge leave at once, or only when the command ends?*
 9. **Quitting Blossom.** Quit Blossom and ask `run the bash command touch alone.txt`. *Does Claude Code keep working and show its own dialog, with no hook error in the terminal?*
-10. **A failed turn.** With Blossom running, start another session with the same command and `--model nonexistent-model-xyz` in place of `--model haiku`, and ask `hi`. It costs nothing: the model does not exist. *Does the tile show the failed badge?* In a headless run the adapter reports the failure.
+10. **A failed turn.** With Blossom running, start another session with the same command and `--model nonexistent-model-xyz` in place of `--model haiku`, and ask `hi`. It costs nothing: the model does not exist. *Does the tile show the failed badge?* A headless run reported the failure, with a copy of the hooks that did not skip headless runs.
+11. **The desktop app and the IDE extension.** Neither takes `--settings`, so the hooks go in the settings of a temporary project folder, never in your own settings: run `mkdir -p <folder>/.claude && cp "<absolute path of the clone>/adapters/claude/settings.json" <folder>/.claude/settings.json` with a new, empty folder. Open that folder in the desktop app, or in the editor with the extension, trust it if it asks, and ask `hi`. *Does the session show up in the notch?* If it does not, that app reports the entrypoint `sdk-cli` and the hooks take its sessions for headless runs. Delete the folder afterwards.

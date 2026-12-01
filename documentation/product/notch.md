@@ -71,6 +71,8 @@ Built. The app holds a toast for the four seconds and reports it; the core takes
 - **Needs you.** The agent stopped to ask: a permission, a question, or anything it cannot continue without.
 - **Failed.** The agent stopped on an error.
 
+A session appears when its agent starts working, not when it opens.
+
 A session that is done or failed stays in the ear, with its badge, until the user dismisses it. Dismissing is available from the context menu, the command bar and the detail panel. A dismissed session comes back if it starts working again.
 
 A session the user closes in the agent's own interface leaves the ear at once: there is nothing left to act on.

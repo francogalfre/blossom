@@ -83,8 +83,8 @@ test("the agent that compacts a session does not make it work", () => {
 
 test("two sessions stay separate", () => {
   const calls = callsAfter([
-    hook("first", "SessionStart"),
-    hook("second", "SessionStart"),
+    hook("first", "UserPromptSubmit"),
+    hook("second", "UserPromptSubmit"),
     hook("first", "Stop"),
     hook("second", "StopFailure"),
     hook("first", "SessionEnd", { reason: "other" }),
@@ -99,11 +99,51 @@ test("two sessions stay separate", () => {
   ]);
 });
 
-test("a session that never announced itself starts with its first event", () => {
-  expect(callsAfter([hook("first", "PreToolUse", { tool_name: "Bash" })])).toEqual([
-    "started first claude",
+test("a session starts with the first event that gives it a status", () => {
+  const subagent = { agent_id: "a62919d4b020c04a9", agent_type: "general-purpose" };
+  const started = ["started first claude"];
+  const startedAndWaiting = [...started, "requires_action first"];
+
+  for (const payload of [
+    hook("first", "UserPromptSubmit"),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+    hook("first", "PostToolUseFailure", { tool_name: "Bash" }),
+    hook("first", "PostToolBatch"),
+    hook("first", "SubagentStart", subagent),
+    hook("first", "SubagentStop", subagent),
+    hook("first", "Stop", { background_tasks: [runningSubagent] }),
+  ]) {
+    expect(callsAfter([payload])).toEqual(started);
+  }
+  expect(callsAfter([hook("first", "Stop")])).toEqual([...started, "completed first"]);
+  expect(callsAfter([hook("first", "StopFailure")])).toEqual([...started, "failed first"]);
+  expect(callsAfter([hook("first", "PreToolUse", { tool_name: "AskUserQuestion" })])).toEqual(
+    startedAndWaiting,
+  );
+  for (const notificationType of ["permission_prompt", "elicitation_dialog"]) {
+    expect(
+      callsAfter([hook("first", "Notification", { notification_type: notificationType })]),
+    ).toEqual(startedAndWaiting);
+  }
+});
+
+test("a session that opens shows nothing until an event gives it a status", () => {
+  const calls = callsAfter([
+    hook("first", "SessionStart", { source: "startup" }),
+    hook("first", "SessionStart", { source: "resume" }),
+    hook("first", "Notification", { notification_type: "idle_prompt" }),
+    hook("first", "Notification", { notification_type: "auth_success" }),
+    hook("first", "Notification"),
+    hook("first", "SubagentStart", { agent_id: "ac05c06c8616e9e95", agent_type: "" }),
+    hook("first", "SubagentStop", { agent_id: "ac05c06c8616e9e95" }),
+    hook("first", "PreModelSwitch"),
+    hook("first", "SessionEnd", { reason: "other" }),
+    hook("second", "SessionStart", { source: "startup" }),
+    hook("second", "UserPromptSubmit"),
   ]);
-  expect(callsAfter([hook("first", "Stop")])).toEqual(["started first claude", "completed first"]);
+
+  expect(calls).toEqual(["started second claude"]);
 });
 
 test("the end of a session closes it and forgets it", () => {
@@ -194,17 +234,17 @@ test("a question stays open while another thread of the session works", () => {
   ]);
 });
 
-test("a cleared session closes and another one starts", () => {
-  const calls = callsAfter([
+test("a cleared session closes and the next one starts with its first prompt", () => {
+  const cleared = [
     hook("first", "Stop"),
     hook("first", "SessionEnd", { reason: "clear" }),
     hook("second", "SessionStart", { source: "clear" }),
-  ]);
+  ];
+  const callsUntilCleared = ["started first claude", "completed first", "closed first"];
 
-  expect(calls).toEqual([
-    "started first claude",
-    "completed first",
-    "closed first",
+  expect(callsAfter(cleared)).toEqual(callsUntilCleared);
+  expect(callsAfter([...cleared, hook("second", "UserPromptSubmit")])).toEqual([
+    ...callsUntilCleared,
     "started second claude",
   ]);
 });
