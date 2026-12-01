@@ -141,6 +141,7 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 3. Hover a row: it takes the raised fill. A click opens its detail, or its request when it has one.
 4. Wait a moment, then press `↓` and `↑`: the accent border moves and stops at the ends. `↩` opens the row.
 5. Move away: peek closes after a moment. Coming straight back keeps it open.
+6. Rest on the ear: as peek opens, the stack of agents and its badge slide to the right end of the first strip, 12 from its edge. Move away: while peek closes, no gap shows between the ear and the panel; they shrink as one shape. The same with the command bar, and with right clicking peek into the menu and closing it.
 
 **Detail.** With dev, after the first session completed. From 6 seconds that session asks a question, which keeps it from being dismissed and opens in place of its detail and of peek; answer it first, then it works two more seconds and completes:
 
