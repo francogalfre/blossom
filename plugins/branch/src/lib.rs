@@ -54,7 +54,7 @@ fn current() -> String {
         Ok(head) => named(head.trim()),
         Err(Refusal::NotGranted) => "Not granted".to_owned(),
         Err(Refusal::NotAllowed) => match files::read_text(GIT) {
-            Ok(link) if link.starts_with(LINKED_GIT) => "Linked worktree".to_owned(),
+            Ok(link) if link.starts_with(LINKED_GIT) => "Linked worktree or submodule".to_owned(),
             _ => "No repository".to_owned(),
         },
         Err(_) => UNREADABLE.to_owned(),

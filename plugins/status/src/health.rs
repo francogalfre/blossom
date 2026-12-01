@@ -51,7 +51,7 @@ impl Health {
     pub(crate) fn has_an_incident(self) -> bool {
         matches!(
             self,
-            Self::Degraded | Self::PartialOutage | Self::MajorOutage | Self::Maintenance
+            Self::Degraded | Self::PartialOutage | Self::MajorOutage
         )
     }
 

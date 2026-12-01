@@ -9,7 +9,7 @@ use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 use ureq::{Agent, Error};
 
-use super::network::{MAXIMUM_BODY_SIZE, Network, is_local};
+use super::network::{MAXIMUM_BODY_SIZE, Network};
 
 const USER_AGENT: &str = "blossom-plugin";
 
@@ -24,9 +24,9 @@ impl Network for Internet {
     fn get(
         &self,
         request: &NetworkRequest,
+        is_local: bool,
         time_limit: Duration,
     ) -> Result<NetworkResponse, Refusal> {
-        let is_local = is_local(request);
         let configuration = Agent::config_builder()
             .max_redirects(0)
             .proxy(None)
