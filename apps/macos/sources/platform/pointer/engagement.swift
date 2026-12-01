@@ -5,9 +5,9 @@ struct PointerEngagement {
   private(set) var hasPointerMovedInside = false
   private(set) var isEngaged = false
   private(set) var isArmed = false
+  private(set) var isPointerInside = false
   private let armingDwell: TimeInterval
   private let answerPause: TimeInterval
-  private var isPointerInside = false
   private var region: CGRect?
   private var canTakeKeys = false
   private var subject: String?
@@ -30,13 +30,13 @@ struct PointerEngagement {
   mutating func regionChanged(
     to region: CGRect?,
     canTakeKeys: Bool,
-    hasOpenedByItself: Bool,
+    hasOpenedWithoutAClick: Bool,
     showing subject: String?,
     pointerAt location: CGPoint,
     at instant: TimeInterval
   ) {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
-    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedByItself
+    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedWithoutAClick
     if subject != self.subject {
       answeringInstant = instant + answerPause
     }

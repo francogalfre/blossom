@@ -36,7 +36,7 @@ Done, except the row for `command`, which arrives with phase 7. The decision is 
 - Plays the sound and the haptic of its kind when the preference allows, once phase 5 has stored it.
 - Done when: the mock shows a done toast and then the request panel of its request; two events in a row queue instead of overlapping; a toast never takes focus.
 
-Done. The words of a toast, its padding, its curve and the sounds are built choices in [../design/tokens.md](../design/tokens.md), and what it does next to a panel, to the pointer and to a request is in [../product/notch.md](../product/notch.md) under Toast. The ones that are product decisions are listed in [README.md](README.md) under "Decided while the owner was away". The second line is a fixed sentence until sessions have a title, which arrives with peek. A toast takes no key and no click: the window has no interactive region while one is shown. Not checked: the sounds and the tap, which were kept off while the app ran on the owner's machine.
+Done. The words of a toast, its padding, its curve and the sounds are built choices in [../design/tokens.md](../design/tokens.md), and what it does next to a panel, to the pointer and to a request is in [../product/notch.md](../product/notch.md) under Toast. The ones that are product decisions are listed in [README.md](README.md) under "Decided while the owner was away". The second line was a fixed sentence until peek gave sessions a title and statuses a reason; it is one of those when the adapter sent it. A toast takes no key and no click: the window has no interactive region while one is shown. Not checked: the sounds and the tap, which were kept off while the app ran on the owner's machine.
 
 ### Hidden
 
@@ -52,6 +52,8 @@ Done. The rule is in the core since the first task; this one adds the platform h
 - Opens when the pointer rests on the ear, lists sessions grouped by agent, and closes after the pointer leaves, with the delays of the specification. The panel must accept the pointer without taking focus.
 - Sessions need a title to list: the protocol carries none today. Add it following the recipe for a new message, in the same change.
 - Done when: the mock's sessions appear grouped under their agents with the right status icon; moving through the menu bar does not open it by accident.
+
+Done. The protocol gained two additions, the title of a session, as the update ACP calls `session_info_update`, and an optional reason on a status; the host also stamps the moment of each status, so a row can say how long its session has been working. The Claude Code adapter names a session after the folder it runs in. What the specification does not give is in [../product/notch.md](../product/notch.md) under Peek and in the built choices of [../design/tokens.md](../design/tokens.md). Checked with reducer tests, tests of the resting pointer and off-screen renders against the design. Not checked: anything with a real pointer or key. Hovering, the highlight of the row under the pointer, clicking a row and the arrows are left for the owner, with the script in the pull request.
 
 ### Context menu
 

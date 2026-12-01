@@ -5,6 +5,7 @@ use blossom_domain::request::{
     RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
@@ -19,6 +20,7 @@ pub(super) fn translate(
     message: AdapterMessage,
     remember: impl FnOnce(u64) -> RequestIdentifier,
     find: impl FnOnce(u64) -> Option<RequestIdentifier>,
+    now: EpochMilliseconds,
 ) -> Result<Vec<Event>, Incompatible> {
     match message {
         AdapterMessage::Response(response) => announce(response.result),
@@ -27,13 +29,30 @@ pub(super) fn translate(
                 identifier: SessionIdentifier(started.session_identifier),
                 agent_identifier: AgentIdentifier(started.agent_identifier),
                 status: SessionStatus::Working,
+                title: None,
+                reason: None,
+                since: now,
             })],
             AdapterNotification::SessionUpdate(update) => {
-                let SessionChange::StatusUpdate { status } = update.update;
-                vec![Event::SessionUpdated {
-                    session_identifier: SessionIdentifier(update.session_identifier),
-                    status: session_status(status),
-                }]
+                let session_identifier = SessionIdentifier(update.session_identifier);
+                match update.update {
+                    SessionChange::StatusUpdate { status, reason } => {
+                        vec![Event::SessionUpdated {
+                            session_identifier,
+                            status: session_status(status),
+                            reason: reason.filter(|reason| !reason.trim().is_empty()),
+                            at: now,
+                        }]
+                    }
+                    SessionChange::SessionInfoUpdate { title } => title
+                        .filter(|title| !title.trim().is_empty())
+                        .map(|title| Event::SessionTitled {
+                            session_identifier,
+                            title,
+                        })
+                        .into_iter()
+                        .collect(),
+                }
             }
             AdapterNotification::SessionClosed(closed) => vec![Event::SessionClosed(
                 SessionIdentifier(closed.session_identifier),
@@ -169,6 +188,81 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_session_starts_working_at_the_moment_the_host_hears_of_it() {
+        let events = notify(
+            r#""method":"session/started","params":{"sessionId":"first","agentId":"aurora"}"#,
+        );
+
+        assert_eq!(
+            events,
+            [Event::SessionStarted(Session {
+                identifier: SessionIdentifier("first".to_owned()),
+                agent_identifier: AgentIdentifier("aurora".to_owned()),
+                status: SessionStatus::Working,
+                title: None,
+                reason: None,
+                since: EpochMilliseconds(7),
+            })]
+        );
+    }
+
+    #[test]
+    fn a_status_carries_its_reason_and_its_moment() {
+        let events = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"failed","reason":"the build broke"}}"#,
+        );
+
+        assert_eq!(
+            events,
+            [Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Failed,
+                reason: Some("the build broke".to_owned()),
+                at: EpochMilliseconds(7),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_session_is_titled_only_when_the_update_carries_a_title() {
+        let titled = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"Refactor the reducer"}}"#,
+        );
+        let untitled = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update"}}"#,
+        );
+        let blank = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"  "}}"#,
+        );
+
+        assert_eq!(
+            titled,
+            [Event::SessionTitled {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                title: "Refactor the reducer".to_owned(),
+            }]
+        );
+        assert!(untitled.is_empty());
+        assert!(blank.is_empty());
+    }
+
+    fn notify(call: &str) -> Vec<Event> {
+        let notification = format!(r#"{{"jsonrpc":"2.0",{call}}}"#);
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(&notification) else {
+            panic!("the host could not read {notification}");
+        };
+        let Ok(events) = translate(
+            message,
+            |_| RequestIdentifier(String::new()),
+            |_| None,
+            EpochMilliseconds(7),
+        ) else {
+            panic!("the host dropped the adapter");
+        };
+        events
+    }
+
     fn announced_logo(logo: &str) -> Option<Logo> {
         logo_of(&announce_agent(&format!(r#","logo":{logo}"#)))
     }
@@ -188,7 +282,12 @@ mod tests {
         let Ok(message) = serde_json::from_str::<AdapterMessage>(&response) else {
             panic!("the host could not read {response}");
         };
-        let Ok(events) = translate(message, |_| RequestIdentifier(String::new()), |_| None) else {
+        let Ok(events) = translate(
+            message,
+            |_| RequestIdentifier(String::new()),
+            |_| None,
+            EpochMilliseconds(0),
+        ) else {
             panic!("the host dropped the adapter");
         };
         events

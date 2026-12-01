@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { homedir } from "node:os";
 import { readHookEvent } from "../source/hook/payload.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { RecordingHost } from "./host.ts";
@@ -23,6 +24,27 @@ function callsAfter(payloads: unknown[]): string[] {
   }
   return host.calls;
 }
+
+test("a session is named after the folder it runs in, once", () => {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "claude");
+  const payloads = [
+    hook("first", "SessionStart", { cwd: "/Users/someone/projects/blossom/" }),
+    hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/apps" }),
+    hook("second", "SessionStart", { cwd: undefined }),
+    hook("third", "SessionStart", { cwd: homedir() }),
+    hook("fourth", "SessionStart", { cwd: "/projects/left\u202eright" }),
+  ];
+
+  for (const payload of payloads) {
+    const event = readHookEvent(payload);
+    if (event !== undefined) {
+      tracker.observe(event);
+    }
+  }
+
+  expect(host.titles).toEqual(["first blossom", "fourth left\\u202eright"]);
+});
 
 test("a turn ends completed and the next prompt makes the session work again", () => {
   const calls = callsAfter([

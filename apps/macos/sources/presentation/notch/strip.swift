@@ -5,18 +5,17 @@ struct StripView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let request = model.shownRequest
     let toast = model.shownToast
     let side = model.form.width.map { ($0 - model.notchSize.width) / 2 }
     let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
     let toastContent = ThemeMotion.toastContent(reduceMotion: reduceMotion)
     let earContent =
-      request == nil ? ThemeMotion.earContent(reduceMotion: reduceMotion) : requestContent
+      model.form == .panel ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
 
     HStack(spacing: 0) {
       ZStack {
-        if let request {
-          Text("Request \(Int(request.position)) of \(Int(request.count))")
+        if let caption {
+          caption
             .font(ThemeTypography.caption)
             .foregroundStyle(ThemeColors.textSecondary)
             .lineLimit(1)
@@ -41,5 +40,15 @@ struct StripView: View {
       }
     }
     .frame(height: model.notchSize.height)
+  }
+
+  private var caption: Text? {
+    if let request = model.shownRequest {
+      return Text("Request \(Int(request.position)) of \(Int(request.count))")
+    }
+    if let peek = model.shownPeek {
+      return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
+    }
+    return nil
   }
 }

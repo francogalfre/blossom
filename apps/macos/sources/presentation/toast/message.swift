@@ -36,7 +36,10 @@ struct ToastMessageView: View {
   }
 
   private var line: Text {
-    switch toast.badge {
+    if let line = toast.line {
+      return Text(verbatim: line)
+    }
+    return switch toast.badge {
     case .needsYou: Text("It is waiting for you")
     case .failed: Text("It stopped on an error")
     case .done: Text("It is your turn")

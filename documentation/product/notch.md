@@ -10,7 +10,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
-| `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail decided by the core, not drawn |
+| `panel` | A surface below the notch, in three forms: peek, request and detail. | request and peek built, see Requests and Peek; detail decided by the core, not drawn |
 | `command` | A command bar. | specified, not built |
 
 Every mode is specified below. Build what is written; where something is missing, ask the owner instead of inventing it.
@@ -61,7 +61,7 @@ The notch drops one message, holds it for four seconds and takes it back. It nev
 
 Built. The app holds a toast for the four seconds and reports it; the core takes it back, see [../decisions/modes.md](../decisions/modes.md). *Built choice:* the four seconds count from the moment the toast starts to grow. *Built choice:* a toast for a session that is done is not shown again once a panel interrupts it, however briefly it was up. One for a failure or for a session that waits is held again, for its whole time, when the panel closes: a failure is never lost behind a request. *Built choice:* a toast takes neither the mouse nor the keys: while it is shown the window has no interactive region, so a click on it reaches the app below.
 
-- **What it says.** *Built choice:* the title names the agent and what happened, "Aurora Code is done", "Aurora Code failed" or "Aurora Code needs you", and the second line says it in a sentence, "It is your turn", "It stopped on an error" or "It is waiting for you". What the agent wants is not known for a session that waits without a request: the protocol carries no reason.
+- **What it says.** *Built choice:* the title names the agent and what happened, "Aurora Code is done", "Aurora Code failed" or "Aurora Code needs you". The second line is the reason the adapter gave with the status, which for a session that waits is what the agent wants; without one, the title of the session; without either, a sentence: "It is your turn", "It stopped on an error" or "It is waiting for you".
 - **Cue.** A toast plays the sound of its kind and a trackpad tap, each only while its preference is on. *Built choice:* the cue plays when the toast is raised, also when the toast has to wait behind a panel. *Built choice:* a request that can be shown plays the cue of "needs you" when it arrives, although it raises no toast; a session whose toast for "needs you" still waits or shows said it once and plays nothing more when it asks. *Built choice:* what raises no toast plays nothing, such as a session that completes while the notch is concealed. *Built choice:* the tap is the same for every kind, and the sounds are the system's: Tink for needs you, Basso for failed, Pop for done. The tap on approving a request is not built.
 
 ## Sessions
@@ -110,6 +110,17 @@ None of this was seen with a real full screen app: it would have taken over the 
 ## Peek
 
 Opens when the pointer rests on the ear, after a short delay so it does not trigger on the way to the menu bar. It lists every session grouped by agent. It closes shortly after the pointer leaves.
+
+Built. Its look is in [../design/panels.md](../design/panels.md), and when it opens and closes is under Changing mode.
+
+- **Resting.** The pointer entered the ear from outside and stayed for 150 ms. The ear is the part to the right of the notch: a pointer parked under the notch itself opens nothing. A pointer that crosses the ear does not open it, and neither does an ear that appears under a pointer that was already there. *Built choice:* a click on the ear rests like a hover, so it opens peek after the same delay. Peek closes 300 ms after the pointer left the panel; coming back sooner keeps it open.
+- **Rows.** Agents in the order they were announced, and under each its sessions in the order they started. A row shows the title of the session, or "Untitled session" until its adapter names it.
+- **Trailing value.** *Built choice:* a working session shows how long it has been working, counting up; one that needs you, failed or is done shows the chip of its state.
+- **Second line.** A session that needs you or failed has one when there is something to say: what its pending request asks, or the reason its adapter gave. *Built choice:* without either it stays a row of one line.
+- **Keys.** Peek opens under a pointer that is resting, and Focus says that is not a hover: it takes no click until the pointer moves inside it and no key until a click lands in it, or the pointer leaves and enters again and stays for the dwell. So a pointer parked on the ear opens peek and never takes the keyboard, and the arrows answer only after a click inside peek, on its header or its footer if no row is to be opened, or after leaving and entering again. Once armed, `↓` and `↑` move a selection through the rows and stop at the ends; `↩` opens the selected row, and a click opens the row under the pointer. *Built choice:* nothing is selected until an arrow is pressed, and an arrow that is held moves one row.
+- **Time.** *Built choice:* the time of a working session counts from the moment its status became working, and keeps counting while one of its requests is pending.
+- **Long lists.** *Built choice:* past 320 points the list scrolls inside the panel and follows the selection.
+- **Not built.** The number of subagents of a session and its progress: the protocol carries neither.
 
 ## Detail
 

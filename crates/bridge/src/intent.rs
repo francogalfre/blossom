@@ -1,5 +1,6 @@
 use blossom_application::intent;
 use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
+use blossom_domain::session::SessionIdentifier;
 
 use crate::preferences::PreferenceChange;
 
@@ -16,6 +17,14 @@ pub enum Intent {
     EngagePointer,
     ShowNextRequest,
     PutOffRequest,
+    RestPointer,
+    MovePointerAway,
+    OpenSession {
+        session_identifier: String,
+    },
+    OpenSelectedSession,
+    SelectNextSession,
+    SelectPreviousSession,
 }
 
 impl From<Intent> for intent::Intent {
@@ -33,6 +42,14 @@ impl From<Intent> for intent::Intent {
             Intent::EngagePointer => Self::EngagePointer,
             Intent::ShowNextRequest => Self::ShowNextRequest,
             Intent::PutOffRequest => Self::PutOffRequest,
+            Intent::RestPointer => Self::RestPointer,
+            Intent::MovePointerAway => Self::MovePointerAway,
+            Intent::OpenSession { session_identifier } => {
+                Self::OpenSession(SessionIdentifier(session_identifier))
+            }
+            Intent::OpenSelectedSession => Self::OpenSelectedSession,
+            Intent::SelectNextSession => Self::SelectNextSession,
+            Intent::SelectPreviousSession => Self::SelectPreviousSession,
         }
     }
 }

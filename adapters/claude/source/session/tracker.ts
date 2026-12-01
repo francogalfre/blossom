@@ -1,6 +1,9 @@
+import { homedir } from "node:os";
+import { basename, resolve } from "node:path";
 import type { Host, SessionStatus } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
+import { withEveryCharacterVisible } from "../hook/visible.ts";
 import { PendingPermissions } from "../permission/pending.ts";
 
 interface TrackedSession {
@@ -37,8 +40,7 @@ export class SessionTracker {
       return;
     }
 
-    const session =
-      this.#sessions.get(event.sessionIdentifier) ?? this.#start(event.sessionIdentifier);
+    const session = this.#sessions.get(event.sessionIdentifier) ?? this.#start(event);
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
@@ -53,8 +55,12 @@ export class SessionTracker {
       : this.#permissions.request(event, abandoned);
   }
 
-  #start(sessionIdentifier: string): TrackedSession {
-    this.#host.startSession({ sessionId: sessionIdentifier, agentId: this.#agentIdentifier });
+  #start(event: HookEvent): TrackedSession {
+    this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
+    const title = folderTitle(event.workingDirectory);
+    if (title !== undefined) {
+      this.#host.nameSession(event.sessionIdentifier, title);
+    }
     return { status: "working", openQuestion: undefined };
   }
 
@@ -63,6 +69,14 @@ export class SessionTracker {
       this.#host.closeSession(sessionIdentifier);
     }
   }
+}
+
+function folderTitle(workingDirectory: string | undefined): string | undefined {
+  if (workingDirectory === undefined || resolve(workingDirectory) === homedir()) {
+    return undefined;
+  }
+  const folder = basename(resolve(workingDirectory));
+  return folder === "" ? undefined : withEveryCharacterVisible(folder);
 }
 
 function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession {

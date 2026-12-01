@@ -10,6 +10,12 @@
     "⇧D" : {
       "extractionState" : "manual"
     },
+    "↑↓" : {
+      "extractionState" : "manual"
+    },
+    "↩" : {
+      "extractionState" : "manual"
+    },
     "⌃" : {
       "extractionState" : "manual"
     },
@@ -34,6 +40,9 @@
     "%@ needs you" : {
       "extractionState" : "manual"
     },
+    "%lld" : {
+      "extractionState" : "manual"
+    },
     "%lld more agents" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50,6 +59,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld more agents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions"
                 }
               }
             }
@@ -120,7 +152,13 @@
     "Dark" : {
       "extractionState" : "manual"
     },
+    "Done" : {
+      "extractionState" : "manual"
+    },
     "esc" : {
+      "extractionState" : "manual"
+    },
+    "Failed" : {
       "extractionState" : "manual"
     },
     "fails" : {
@@ -186,16 +224,28 @@
     "needs you" : {
       "extractionState" : "manual"
     },
+    "move" : {
+      "extractionState" : "manual"
+    },
     "Next request" : {
       "extractionState" : "manual"
     },
     "Notch" : {
       "extractionState" : "manual"
     },
+    "open" : {
+      "extractionState" : "manual"
+    },
     "Open Blossom at login" : {
       "extractionState" : "manual"
     },
+    "Open the selected session" : {
+      "extractionState" : "manual"
+    },
     "Open source, MIT" : {
+      "extractionState" : "manual"
+    },
+    "Opened by hovering the ear" : {
       "extractionState" : "manual"
     },
     "Open the command bar" : {
@@ -231,6 +281,12 @@
     "Requests" : {
       "extractionState" : "manual"
     },
+    "Select the next session" : {
+      "extractionState" : "manual"
+    },
+    "Select the previous session" : {
+      "extractionState" : "manual"
+    },
     "Settings…" : {
       "extractionState" : "manual"
     },
@@ -264,6 +320,9 @@
     "Type a shortcut" : {
       "extractionState" : "manual"
     },
+    "Untitled session" : {
+      "extractionState" : "manual"
+    },
     "Updates" : {
       "extractionState" : "manual"
     },
@@ -271,6 +330,9 @@
       "extractionState" : "manual"
     },
     "Violet" : {
+      "extractionState" : "manual"
+    },
+    "Working" : {
       "extractionState" : "manual"
     },
     "Window" : {

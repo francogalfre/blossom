@@ -20,11 +20,19 @@ export class Connection implements Host {
     });
   }
 
-  updateSession(sessionId: string, status: SessionStatus): void {
+  updateSession(sessionId: string, status: SessionStatus, reason?: string): void {
     this.#transport.send({
       jsonrpc: "2.0",
       method: "session/update",
-      params: { sessionId, update: { sessionUpdate: "status_update", status } },
+      params: { sessionId, update: { sessionUpdate: "status_update", status, reason } },
+    });
+  }
+
+  nameSession(sessionId: string, title: string): void {
+    this.#transport.send({
+      jsonrpc: "2.0",
+      method: "session/update",
+      params: { sessionId, update: { sessionUpdate: "session_info_update", title } },
     });
   }
 

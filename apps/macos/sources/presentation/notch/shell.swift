@@ -31,6 +31,10 @@ public struct ShellView: View {
         .id(request.identifier)
         .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
       }
+      if let peek = model.shownPeek {
+        PeekView(model: model, peek: peek)
+          .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
+      }
       if let toast {
         ToastMessageView(model: model, toast: toast)
           .id(toast.identifier)
@@ -55,6 +59,7 @@ public struct ShellView: View {
       ThemeMotion.request(reduceMotion: reduceMotion),
       value: model.shownRequest?.nextAgent
     )
+    .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownPeek)
     .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast
@@ -71,11 +76,12 @@ public struct ShellView: View {
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
-    guard model.form != .toast, model.visibleEar != nil || request != nil else { return nil }
+    guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
+    let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
-      frame: shapeFrame,
-      canTakeKeys: request != nil,
-      hasOpenedByItself: request?.hasOpenedByItself ?? false,
+      frame: model.form == .ear ? earFrame : shapeFrame,
+      canTakeKeys: model.form == .panel,
+      hasOpenedWithoutAClick: request?.hasOpenedByItself ?? (model.shownPeek != nil),
       subject: request?.request.identifier
     )
   }

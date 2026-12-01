@@ -39,9 +39,15 @@ final class Composition {
     )
     let panel = NotchPanel(
       armingDwell: ThemeMotion.requestArmingDwell,
-      answerPause: ThemeMotion.requestAnswerPause
-    ) {
-      model.pointerEngaged()
+      answerPause: ThemeMotion.requestAnswerPause,
+      restDelay: ThemeMotion.peekRestDelay,
+      leaveDelay: ThemeMotion.peekLeaveDelay
+    ) { change in
+      switch change {
+      case .engaged: model.pointerEngaged()
+      case .rested: model.pointerRested()
+      case .left: model.pointerLeft()
+      }
     }
     answeringPanel = panel
     panel.show(
@@ -49,7 +55,7 @@ final class Composition {
         panel?.interact(
           within: region?.frame,
           canTakeKeys: region?.canTakeKeys ?? false,
-          hasOpenedByItself: region?.hasOpenedByItself ?? false,
+          hasOpenedWithoutAClick: region?.hasOpenedWithoutAClick ?? false,
           showing: region?.subject
         )
       }

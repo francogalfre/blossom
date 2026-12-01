@@ -109,7 +109,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: start
@@ -139,7 +139,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: alsoInside,
       at: start
@@ -160,7 +160,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -226,7 +226,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.offsetBy(dx: 1000, dy: 0),
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -241,7 +241,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: nil,
       pointerAt: outside,
       at: start
@@ -256,7 +256,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -275,7 +275,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: nil,
       pointerAt: inside,
       at: afterTheDwell
@@ -283,7 +283,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -333,7 +333,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: nil,
       pointerAt: outside,
       at: start
@@ -344,7 +344,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: start
@@ -363,7 +363,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: nil,
       pointerAt: outside,
       at: start
@@ -373,7 +373,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: true,
+      hasOpenedWithoutAClick: true,
       showing: "first",
       pointerAt: inside,
       at: start
@@ -400,7 +400,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: true,
+      hasOpenedWithoutAClick: true,
       showing: "first",
       pointerAt: outside,
       at: start
@@ -410,7 +410,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      hasOpenedByItself: true,
+      hasOpenedWithoutAClick: true,
       showing: "second",
       pointerAt: inside,
       at: beforeTheDwell
@@ -427,7 +427,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: beforeTheDwell
@@ -444,7 +444,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "second",
       pointerAt: inside,
       at: beforeTheDwell
@@ -462,7 +462,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "second",
       pointerAt: inside,
       at: afterTheDwell
@@ -480,7 +480,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "second",
       pointerAt: inside,
       at: afterTheDwell
@@ -489,7 +489,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell + answerPause / 2
@@ -504,7 +504,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: nil,
       pointerAt: inside,
       at: afterTheDwell
@@ -513,7 +513,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell + answerPause
@@ -531,7 +531,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: outside,
       at: start
@@ -547,7 +547,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: start + answerPause
@@ -571,7 +571,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: outside,
       at: start
@@ -584,7 +584,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
-      hasOpenedByItself: false,
+      hasOpenedWithoutAClick: false,
       showing: "first",
       pointerAt: inside,
       at: start

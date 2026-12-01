@@ -17,4 +17,7 @@ pub enum Intent {
     ShowNextRequest,
     PutOffRequest,
     OpenSession(SessionIdentifier),
+    OpenSelectedSession,
+    SelectNextSession,
+    SelectPreviousSession,
 }

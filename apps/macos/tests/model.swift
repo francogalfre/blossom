@@ -21,7 +21,23 @@ struct NotchModelTests {
     options: []
   )
   private let allow = PermissionOption(identifier: "allow", name: "Allow once", kind: .allowOnce)
-  private let toast = Toast(identifier: 7, agent: NotchModelTests.tile, badge: .done)
+  private let toast = Toast(
+    identifier: 7,
+    agent: NotchModelTests.tile,
+    badge: .done,
+    line: nil
+  )
+  private let peek = Peek(
+    groups: [
+      PeekGroup(
+        agent: NotchModelTests.tile,
+        rows: [
+          NotchModelTests.row("first", isSelected: false),
+          NotchModelTests.row("second", isSelected: true),
+        ]
+      )
+    ]
+  )
 
   @Test func theRequestOfTheModeIsTheOneShown() {
     let model = model()
@@ -54,7 +70,7 @@ struct NotchModelTests {
   @Test func theOtherModesDrawTheEar() {
     let model = model()
 
-    for mode in [Mode.idle, .live(agent: Self.tile), .panel(panel: .peek), .panel(panel: .detail)] {
+    for mode in [Mode.idle, .live(agent: Self.tile), .panel(panel: .detail)] {
       model.show(snapshot(in: mode))
 
       #expect(model.shownRequest == nil)
@@ -62,6 +78,48 @@ struct NotchModelTests {
       #expect(model.form == .ear)
       #expect(model.visibleEar == ear)
     }
+  }
+
+  @Test func peekOfTheModeIsShownAsAPanel() {
+    let model = model()
+
+    model.show(snapshot(in: .panel(panel: .peek(peek: peek))))
+
+    #expect(model.shownPeek == peek)
+    #expect(model.shownRequest == nil)
+    #expect(model.form == .panel)
+  }
+
+  @Test func theRestingPointerTheRowsAndTheSelectionAreSentAsIntents() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    model.show(snapshot(in: .panel(panel: .peek(peek: peek))))
+
+    model.pointerRested()
+    model.selectNextSession()
+    model.selectPreviousSession()
+    model.open(Self.row("first", isSelected: false))
+    model.openSelectedSession()
+    model.pointerLeft()
+
+    #expect(
+      sent == [
+        .restPointer,
+        .selectNextSession,
+        .selectPreviousSession,
+        .openSession(sessionIdentifier: "first"),
+        .openSelectedSession,
+        .movePointerAway,
+      ]
+    )
+  }
+
+  @Test func theAccentFollowsThePreferences() {
+    let model = model()
+
+    model.show(snapshot(in: .idle))
+
+    #expect(model.accent == .sky)
   }
 
   @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {
@@ -152,6 +210,17 @@ struct NotchModelTests {
     NotchModel(canAnswer: { canAnswer }, send: send, report: report, play: play)
   }
 
+  private static func row(_ identifier: String, isSelected: Bool) -> SessionRow {
+    SessionRow(
+      identifier: identifier,
+      title: nil,
+      badge: nil,
+      reason: nil,
+      sinceEpochMilliseconds: 0,
+      isSelected: isSelected
+    )
+  }
+
   private func snapshot(in mode: Mode, cue: Cue? = nil) -> Snapshot {
     Snapshot(mode: mode, ear: ear, cue: cue, preferences: preferences)
   }
@@ -163,7 +232,7 @@ struct NotchModelTests {
       hidesInFullScreen: true,
       hidesUntilNeeded: false,
       scheme: .system,
-      accent: .bloom,
+      accent: .sky,
       playsNeedsYouSound: true,
       playsFailedSound: true,
       playsDoneSound: false,

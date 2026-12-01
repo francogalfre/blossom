@@ -19,7 +19,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host closes the connection.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request` and the `logo` of an agent were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status and the update `session_info_update` were added within version `1`.
 
 ## Messages
 
@@ -105,6 +105,29 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 | `failed` | The agent stopped on an error. |
 
 A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
+
+A status may say why, in the agent's own words:
+
+```json
+{ "sessionUpdate": "status_update", "status": "failed", "reason": "The build broke" }
+```
+
+`reason` is optional. The host shows it next to a session that waits or failed, and forgets it with the next status. The host also notes the moment each status arrives, with its own clock: that is where the time a session has been working comes from.
+
+The same notification names a session, with the update ACP calls `session_info_update`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "session/update",
+  "params": {
+    "sessionId": "aurora-refactor",
+    "update": { "sessionUpdate": "session_info_update", "title": "Refactor the reducer" }
+  }
+}
+```
+
+The title is what a list of sessions shows. A later one replaces it, and a session that never sends one is listed as untitled. An update without a title changes nothing.
 
 ### session/closed
 
@@ -193,7 +216,8 @@ await serve(manifest, (host) => {
 | Method of `host` | Sends |
 |---|---|
 | `startSession(session)` | `session/started` |
-| `updateSession(sessionId, status)` | `session/update` |
+| `updateSession(sessionId, status, reason)` | `session/update` with `status_update`. `reason` is optional |
+| `nameSession(sessionId, title)` | `session/update` with `session_info_update` |
 | `closeSession(sessionId)` | `session/closed` |
 | `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
 

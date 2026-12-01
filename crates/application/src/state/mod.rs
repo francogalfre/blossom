@@ -29,6 +29,7 @@ pub struct NotchState {
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub shown_request: Option<RequestIdentifier>,
+    pub selected_session: Option<SessionIdentifier>,
     pub is_full_screen_application_in_front: bool,
 }
 

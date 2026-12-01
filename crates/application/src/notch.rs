@@ -120,6 +120,7 @@ mod tests {
         Request, RequestKind,
     };
     use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
     use crate::configuration::{AdapterCommand, Configuration};
@@ -197,6 +198,8 @@ mod tests {
         sink(Event::SessionUpdated {
             session_identifier: SessionIdentifier("session".to_owned()),
             status: SessionStatus::Failed,
+            reason: None,
+            at: EpochMilliseconds(0),
         });
         assert!(host.answers.lock().unwrap().is_empty());
 
@@ -259,6 +262,9 @@ mod tests {
             identifier: SessionIdentifier("session".to_owned()),
             agent_identifier: AgentIdentifier("agent".to_owned()),
             status: SessionStatus::Working,
+            title: None,
+            reason: None,
+            since: EpochMilliseconds(0),
         }));
         (notch, host, sink)
     }
