@@ -72,6 +72,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Should Blossom sit above other notch apps? Today it is one level above the menu bar. | Nothing; visible when another notch app runs |
 | How are adapter commands resolved for an app launched from Finder? | Phase 5 |
 | Does `⌘Q` quit while the context menu of the ear is open? The design draws the key next to "Quit Blossom" in that menu, which opens on the notch, and the owner decided that `⌘Q` does not quit while the notch has the keyboard, see [../decisions/quit.md](../decisions/quit.md). | The key in the context menu, in phase 6; the item itself is not blocked |
+| May Blossom use a private call of the window server, `CGSSetGlobalHotKeyOperatingMode`, to turn the system's shortcuts off while a shortcut is recorded? The public call needs the Accessibility permission; the private one may not, and can break with any release of macOS. See [../decisions/recording.md](../decisions/recording.md). | Nothing; refusing a system shortcut with a reason, in the Shortcuts pane |
 | Which panel of first launch offers opening at login, and with which control? The owner decided that it is offered there; the design of the three panels does not show it. | The offer, with first launch in phase 5 |
 | What do "the licenses" in the About pane link to? Today the link opens the `LICENSE` file of the repository; a page with the licenses of what Blossom ships does not exist. | Nothing; the About pane |
 
@@ -105,6 +106,7 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | Hiding in full screen follows the active app, not the display of the notch: with two displays it can hide for a full screen app on the other one, and stay for one on its own display while another app is active. | Looking at the Space of the notch's own display, which the system does not publish. | `Frontmost` in the platform layer. |
 | The menu bar that the pointer brings down in full screen does not bring the notch back. | Showing the notch with the menu bar. | `Frontmost` in the platform layer. |
 | `⌘Q` quits Blossom while the settings window is open and the notch does not have the keyboard. The owner decided that it does not quit while the notch has it, and that quitting is explicit; a `⌘Q` pressed in Blossom's own window is taken as explicit. This is not the most cautious option: it is what a Mac app does in its own window. | A "Quit Blossom" item without a key, reached only with a click, which is the most cautious. | The key equivalent of the item in `apps/macos/sources/platform/menu/application.swift`; see [../decisions/quit.md](../decisions/quit.md). |
+| The system's shortcuts are not turned off while a shortcut is recorded. The owner asked for it unless the only way needs a permission that raises a dialog. The public call needs the Accessibility permission by its header and by a reading of its code; that was taken as true without running it. A private call of the window server may work without the permission, and it was left out. | Calling the public one anyway; asking for the permission; the private call, which is an open question above. | Build it as [../decisions/recording.md](../decisions/recording.md) describes, in `apps/macos/sources/platform/shortcut/recorder.swift`. |
 
 ## Known gaps
 
@@ -123,6 +125,7 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
 - While the settings window has the keyboard, a pointer that armed a request panel and left does not give the keyboard back to the settings window: it takes a click. [../decisions/keys.md](../decisions/keys.md) only covers an app that is not active.
+- While a shortcut is being recorded the system's own shortcuts still work, so pressing one the system acts on first triggers it and shows no reason. See [../decisions/recording.md](../decisions/recording.md).
 - The command shortcut is recorded and stored, and nothing registers it with the system yet: that arrives with the command bar in phase 7. Until then only the system's own shortcuts refuse a recording; one that another app holds, or that Blossom's own menu uses, such as `⌘,`, is accepted.
 - When the system refuses to add or remove Blossom as a login item, the switch still shows what the user chose, and the user is not told.
 - A preference that cannot be written to the configuration file holds until the app quits, and the user is not told.
