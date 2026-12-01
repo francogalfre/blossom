@@ -90,7 +90,7 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 | `repository` | Linux | always | `@blossom/scripts#lint`: naming, oxlint, oxfmt, knip and `tsc` of the scripts, over the whole repository. |
 | `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`. |
 | `rust` | Linux | a crate in `crates/` or an app in `apps/` other than `apps/macos` is affected | `lint`, `build` and `test` of every crate and of those apps, such as `apps/catalog`; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
-| `plugins` | Linux | a plugin or a Rust SDK in `sdks/` is affected | `lint`, `build` and `test` of `plugins/*` and of every workspace in `sdks/` but `sdks/adapter`. |
+| `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`. |
 | `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json` or `scripts/bootstrap.sh` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the app, its tests, swift-format and periphery. |
 | `verify` | Linux | always | Fails if any job above failed or was cancelled. A job skipped because the change cannot break it counts as passed. This is the one check a pull request needs. |
 

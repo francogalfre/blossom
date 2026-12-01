@@ -156,7 +156,7 @@ jobs:
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
       - name: verify
-        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./plugins/*' --filter='./sdks/*' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./plugins/*' --filter='./sdks/**' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
 
   macos:
     needs: changes
