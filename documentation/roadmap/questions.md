@@ -120,7 +120,15 @@ Done. How it was verified is in its pull request; what needs a real pointer or k
 
 ### Claude Code answers a question
 
+Done. Verified on Claude Code 2.1.333 on 1 December 2026 the way the research was, with the stand-in for the model, a temporary home folder and, in the place of Blossom, a program that launched the adapter, spoke the protocol to it and answered its question:
+
+- Headless, with a copy of the settings without the test that skips headless runs: the adapter sent `elicitation/create` with the three labels as options `1` to `3`, the program answered `2` three seconds later, and the tool result Claude read was that the question had been answered with SQLite. The session went `requires_action`, `working`, `completed` and closed.
+- Interactive, in a pseudo-terminal, with `adapters/claude/settings.json` as shipped: the program answered `1` four seconds after the question, and the terminal closed its dialog and printed `Answered Claude's questions: · Which database should I use? → Postgres` and `Allowed by PermissionRequest hook`.
+- Interactive, with the key `2` written to the terminal while the program waited twenty seconds: the terminal answered SQLite, the adapter sent `$/cancel_request` for the question at the end of the batch, 20 milliseconds after the session worked again, and the late answer of the program changed nothing.
+
+Not verified: the question in the real panel, answered with a real pointer and keyboard; check 15 of "Checks by hand" in `adapters/claude/README.md` does it.
+
 - Layers: the Claude Code adapter.
-- A `PermissionRequest` for `AskUserQuestion` with one question that is not a multiple choice, and one to four options with a label each, raises a question; the answer allows the call with the input Claude Code sent plus `answers`, and anything else answers nothing, which leaves the terminal asking. Every other `AskUserQuestion` and `ExitPlanMode` stay as they were: the session needs you and you answer in Claude Code.
+- A `PermissionRequest` for `AskUserQuestion` with one question that is not a multiple choice, and options with a label each, raises a question, which the host refuses when it cannot show it, such as with more than four options; the answer allows the call with the input Claude Code sent plus `answers`, and anything else answers nothing, which leaves the terminal asking. Every other `AskUserQuestion` and `ExitPlanMode` stay as they were: the session needs you and you answer in Claude Code.
 - A question is withdrawn like a permission. A question answered in the terminal fires `PostToolUse` with `answers` in its input, which does not match the request, and `PostToolBatch` withdraws it.
 - Done when: tests cover the request, the answer, a question that is not raised, and a withdrawal, and a headless run against the stand-in for the model shows the answer of Blossom reaching Claude Code.

@@ -2,12 +2,20 @@ import type {
   Host,
   PermissionOutcome,
   PermissionRequest,
-  QuestionOutcome,
   PlanEntry,
+  QuestionOutcome,
+  QuestionRequest,
   SessionStarted,
   SessionStatus,
   Stage,
 } from "@blossom/adapter";
+
+interface RaisedQuestion {
+  question: QuestionRequest;
+  sessionWasStarted: boolean;
+  withdrawal: AbortSignal | undefined;
+  answer: (outcome: QuestionOutcome) => void;
+}
 
 interface RaisedRequest {
   request: PermissionRequest;
@@ -22,6 +30,7 @@ export class RecordingHost implements Host {
   readonly journal: string[] = [];
   readonly work: string[] = [];
   readonly raised: RaisedRequest[] = [];
+  readonly asked: RaisedQuestion[] = [];
 
   startSession(session: SessionStarted): void {
     this.calls.push(`started ${session.sessionId} ${session.agentId}`);
@@ -85,7 +94,14 @@ export class RecordingHost implements Host {
     return this.raised.map((raised) => raised.withdrawal?.aborted === true);
   }
 
-  askQuestion(): Promise<QuestionOutcome> {
-    return Promise.resolve({ outcome: "cancelled" });
+  askQuestion(question: QuestionRequest, withdrawal?: AbortSignal): Promise<QuestionOutcome> {
+    return new Promise((answer) => {
+      this.asked.push({
+        question,
+        sessionWasStarted: this.calls.includes(`started ${question.sessionId} claude`),
+        withdrawal,
+        answer,
+      });
+    });
   }
 }
