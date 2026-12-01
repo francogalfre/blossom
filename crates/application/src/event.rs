@@ -31,7 +31,8 @@ pub enum Event {
         reason: StopReason,
     },
     ConfigurationSaveEnded {
-        has_succeeded: bool,
+        has_unsaved_preferences: bool,
+        has_unsaved_adapters: bool,
     },
     IntentReceived(Intent),
     SignalReceived(Signal),

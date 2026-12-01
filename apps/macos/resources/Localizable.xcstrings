@@ -137,7 +137,7 @@
     "Blossom could not find its command in the folders it searches." : {
       "extractionState" : "manual"
     },
-    "Blossom could not write its configuration file. What you change lasts until it quits." : {
+    "Blossom could not save to its configuration file. What you change lasts until it quits." : {
       "extractionState" : "manual"
     },
     "Blossom runs the adapter of each agent and shows what it is doing." : {
@@ -248,7 +248,7 @@
     "macOS already uses that shortcut. Record another one." : {
       "extractionState" : "manual"
     },
-    "macOS did not let Blossom change its login item, so it may not open at login as the switch says." : {
+    "macOS did not let Blossom change its login item. \"Open Blossom at login\" may not say what happens." : {
       "extractionState" : "manual"
     },
     "Main display" : {

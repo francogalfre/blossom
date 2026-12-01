@@ -38,7 +38,7 @@ public final class LoginItem {
       try opensAtLogin ? register() : unregister()
       wasRefused = false
     } catch {
-      wasRefused = true
+      wasRefused = isRegistered() != opensAtLogin
     }
   }
 

@@ -2,6 +2,9 @@ import Bridge
 import SwiftUI
 
 struct GeneralPaneView: View {
+  private static let refusedLoginItem: LocalizedStringResource =
+    "macOS did not let Blossom change its login item. \"Open Blossom at login\" may not say what happens."
+
   let model: SettingsModel
   let preferences: Preferences
 
@@ -9,9 +12,7 @@ struct GeneralPaneView: View {
     SettingsPaneView(title: "General") {
       SettingsGroupView(
         caption: "Notch",
-        note: model.isLoginItemRefused
-          ? "macOS did not let Blossom change its login item, so it may not open at login as the switch says."
-          : nil
+        note: model.isLoginItemRefused ? Self.refusedLoginItem : nil
       ) {
         SettingsRowView(label: "Open Blossom at login") {
           SwitchView(
@@ -95,6 +96,11 @@ struct GeneralPaneView: View {
             isOn: binding(preferences.playsHaptics) { .playsHaptics(playsHaptics: $0) }
           )
         }
+      }
+    }
+    .onChange(of: model.isLoginItemRefused) { _, isRefused in
+      if isRefused {
+        AccessibilityNotification.Announcement(String(localized: Self.refusedLoginItem)).post()
       }
     }
   }

@@ -75,10 +75,10 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 
 Built, for two things that used to fail without a word.
 
-- **A change that cannot be written.** The configuration store reports a write that failed. The notch puts that in the state, the snapshot carries it, and the sidebar shows a "Not saved" chip with one sentence above About, in every pane. The change itself stays in force until Blossom quits. The next change writes the preferences and the list of adapters again, and the notice leaves when a write succeeds.
-- **A login item the system refuses.** The login item of the platform layer remembers whether its last request was refused, and the General pane says so under the Notch group. The switch stays as the user set it.
+- **A change that cannot be written.** The configuration store reports a write that failed. The notch puts that in the state, the snapshot carries it, and the sidebar shows a "Not saved" chip with one sentence above About, in every pane. The change itself stays in force until Blossom quits. The next change writes again the part that is behind, the preferences or the list of adapters, and the notice leaves once neither is. VoiceOver is told when it appears.
+- **A login item the system refuses.** The login item of the platform layer remembers whether its last request was refused: the request failed and the system does not have what the switch says. The General pane says so under the Notch group, and VoiceOver is told. The switch stays as the user set it.
 
-Both were rendered off screen in light and dark, and have tests: the reducer, the running notch with a store that refuses, the file store with a file it cannot read, the login item with a system that refuses, and the model. Nobody has seen either happen in the app: that takes a configuration file that cannot be written and a system that refuses a login item.
+Both were rendered off screen in light and dark, and have tests: the reducer, the running notch with a store that refuses one part or the other, seen through an observer, the file store with a folder it cannot create and with a file that is not JSON, the login item with a system that refuses and with one that already agrees, and the model. Nobody has seen either happen in the app: that takes a configuration file that cannot be written and a system that refuses a login item. Which errors `SMAppService` throws, and when, was read in its header and not seen.
 
 ## Decided by the owner
 

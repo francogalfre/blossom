@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct UnsavedNoticeView: View {
+  private static let sentence: LocalizedStringResource =
+    "Blossom could not save to its configuration file. What you change lasts until it quits."
+
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.sidebarCaption) {
       ChipView(
@@ -8,12 +11,15 @@ struct UnsavedNoticeView: View {
         color: ThemeColors.failed,
         border: ThemeColors.failedChipBorder
       )
-      Text("Blossom could not write its configuration file. What you change lasts until it quits.")
+      Text(Self.sentence)
         .font(ThemeTypography.caption)
         .foregroundStyle(ThemeWindowColors.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.horizontal, ThemeSpacing.sidebarItemEdge)
     .accessibilityElement(children: .combine)
+    .onAppear {
+      AccessibilityNotification.Announcement(String(localized: Self.sentence)).post()
+    }
   }
 }

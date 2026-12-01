@@ -475,7 +475,22 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_cannot_be_read_as_json_is_left_alone() {
+    fn a_write_that_fails_is_reported() {
+        let folder = TemporaryFolder::new("blocked");
+        fs::write(folder.0.join("nested"), "a file where the folder goes").unwrap();
+
+        assert_eq!(
+            folder.store().save_preferences(&Preferences::default()),
+            Err(NotSaved)
+        );
+        assert_eq!(
+            folder.store().save_adapters(&[adapter("bun", true)]),
+            Err(NotSaved)
+        );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_as_json_is_left_alone_and_reported() {
         let folder = TemporaryFolder::new("broken");
         folder.write("{ not json");
 

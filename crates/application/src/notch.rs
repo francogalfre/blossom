@@ -131,20 +131,23 @@ impl Shared {
         if !have_preferences_changed && !have_adapters_changed {
             return;
         }
-        let is_behind = self.state.has_unsaved_configuration;
-        let mut has_succeeded = true;
-        if have_preferences_changed || is_behind {
-            has_succeeded &= self
+        let mut has_unsaved_preferences = self.state.has_unsaved_preferences;
+        let mut has_unsaved_adapters = self.state.has_unsaved_adapters;
+        if have_preferences_changed || has_unsaved_preferences {
+            has_unsaved_preferences = self
                 .configuration_store
                 .save_preferences(&self.state.preferences)
-                .is_ok();
+                .is_err();
         }
-        if have_adapters_changed || is_behind {
-            has_succeeded &= self.configuration_store.save_adapters(&configured).is_ok();
+        if have_adapters_changed || has_unsaved_adapters {
+            has_unsaved_adapters = self.configuration_store.save_adapters(&configured).is_err();
         }
         self.state = reduce(
             std::mem::take(&mut self.state),
-            Event::ConfigurationSaveEnded { has_succeeded },
+            Event::ConfigurationSaveEnded {
+                has_unsaved_preferences,
+                has_unsaved_adapters,
+            },
         );
     }
 
@@ -292,7 +295,7 @@ mod tests {
         adapters: Vec<ConfiguredAdapter>,
         saved_preferences: Mutex<Vec<Preferences>>,
         saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
-        refuses: Mutex<bool>,
+        refused: Mutex<Vec<&'static str>>,
     }
 
     impl RecordingStore {
@@ -301,14 +304,16 @@ mod tests {
                 adapters: adapters.to_vec(),
                 saved_preferences: Mutex::default(),
                 saved_adapters: Mutex::default(),
-                refuses: Mutex::default(),
+                refused: Mutex::default(),
             })
         }
-    }
 
-    impl RecordingStore {
-        fn saved(&self) -> Result<(), NotSaved> {
-            if *self.refuses.lock().unwrap() {
+        fn refuse(&self, parts: &[&'static str]) {
+            *self.refused.lock().unwrap() = parts.to_vec();
+        }
+
+        fn saved(&self, part: &str) -> Result<(), NotSaved> {
+            if self.refused.lock().unwrap().contains(&part) {
                 Err(NotSaved)
             } else {
                 Ok(())
@@ -325,7 +330,7 @@ mod tests {
         }
 
         fn save_preferences(&self, preferences: &Preferences) -> Result<(), NotSaved> {
-            self.saved()?;
+            self.saved("preferences")?;
             self.saved_preferences
                 .lock()
                 .unwrap()
@@ -334,7 +339,7 @@ mod tests {
         }
 
         fn save_adapters(&self, adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved> {
-            self.saved()?;
+            self.saved("adapters")?;
             self.saved_adapters.lock().unwrap().push(adapters.to_vec());
             Ok(())
         }
@@ -472,30 +477,71 @@ mod tests {
     }
 
     #[test]
-    fn a_change_that_cannot_be_saved_is_said_and_saved_whole_with_the_next_one() {
+    fn a_change_that_cannot_be_saved_is_said_with_it_and_saved_with_the_next_one() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
-        let is_unsaved = || lock(&notch.shared).state.has_unsaved_configuration;
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observations = observed.clone();
+        notch.subscribe(Box::new(move |state| {
+            observations
+                .lock()
+                .unwrap()
+                .push((state.preferences.accent, state.has_unsaved_configuration()));
+        }));
         let sky = PreferenceChange::Accent(Accent::Sky);
 
-        *store.refuses.lock().unwrap() = true;
+        store.refuse(&["preferences"]);
         notch.send(Intent::ChangePreference(sky.clone()));
-        assert!(is_unsaved());
         notch.send(Intent::ChangePreference(sky));
         notch.send(Intent::DismissFinishedSessions);
-        assert!(is_unsaved());
+        store.refuse(&[]);
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Violet,
+        )));
 
-        *store.refuses.lock().unwrap() = false;
-        notch.send(switch("1", false));
-
-        assert!(!is_unsaved());
+        assert_eq!(
+            *observed.lock().unwrap(),
+            [
+                (Accent::Bloom, false),
+                (Accent::Sky, true),
+                (Accent::Sky, true),
+                (Accent::Sky, true),
+                (Accent::Violet, false)
+            ]
+        );
         assert_eq!(
             *store.saved_preferences.lock().unwrap(),
             [Preferences {
-                accent: Accent::Sky,
+                accent: Accent::Violet,
                 ..dark_preferences()
             }]
         );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn only_the_part_that_was_not_saved_is_written_again() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let is_unsaved = || lock(&notch.shared).state.has_unsaved_configuration();
+        assert!(!is_unsaved());
+
+        store.refuse(&["adapters"]);
+        notch.send(switch("1", false));
+        assert!(is_unsaved());
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Sky,
+        )));
+        assert!(is_unsaved());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 1);
+
+        store.refuse(&[]);
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Violet,
+        )));
+
+        assert!(!is_unsaved());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 2);
         assert_eq!(
             *store.saved_adapters.lock().unwrap(),
             [vec![adapter("fake", false)]]

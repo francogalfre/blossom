@@ -41,11 +41,15 @@ public final class SettingsModel {
   }
 
   public func show(hasUnsavedConfiguration: Bool) {
-    self.hasUnsavedConfiguration = hasUnsavedConfiguration
+    if hasUnsavedConfiguration != self.hasUnsavedConfiguration {
+      self.hasUnsavedConfiguration = hasUnsavedConfiguration
+    }
   }
 
   public func show(isLoginItemRefused: Bool) {
-    self.isLoginItemRefused = isLoginItemRefused
+    if isLoginItemRefused != self.isLoginItemRefused {
+      self.isLoginItemRefused = isLoginItemRefused
+    }
   }
 
   public func shortcutRecorded(_ shortcut: Shortcut) {

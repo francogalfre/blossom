@@ -2,12 +2,12 @@ import SwiftUI
 
 struct SettingsGroupView<Rows: View>: View {
   private let caption: LocalizedStringKey
-  private let note: LocalizedStringKey?
+  private let note: LocalizedStringResource?
   private let rows: Rows
 
   init(
     caption: LocalizedStringKey,
-    note: LocalizedStringKey? = nil,
+    note: LocalizedStringResource? = nil,
     @ViewBuilder rows: () -> Rows
   ) {
     self.caption = caption

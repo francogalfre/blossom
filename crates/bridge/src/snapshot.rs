@@ -29,7 +29,7 @@ impl From<&NotchState> for Snapshot {
                 .into_iter()
                 .map(Adapter::from)
                 .collect(),
-            has_unsaved_configuration: notch_state.has_unsaved_configuration,
+            has_unsaved_configuration: notch_state.has_unsaved_configuration(),
         }
     }
 }

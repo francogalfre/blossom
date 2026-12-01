@@ -9,7 +9,7 @@ struct LoginItemTests {
 
   @MainActor
   private final class System {
-    let isRegistered: Bool
+    var isRegistered: Bool
     var calls: [String] = []
 
     init(isRegistered: Bool = false) {
@@ -42,8 +42,8 @@ struct LoginItemTests {
     #expect(system.calls == ["unregister", "register"])
   }
 
-  @Test func aSystemThatRefusesDoesNotStopTheNextChange() {
-    let system = System()
+  @Test func aRefusalIsRememberedUntilARequestIsAcceptedAndDoesNotStopTheNextChange() {
+    let system = System(isRegistered: true)
     let item = LoginItem(
       reconcilesAtLaunch: false,
       isRegistered: { system.isRegistered },
@@ -93,7 +93,28 @@ struct LoginItemTests {
     #expect(absent.calls.isEmpty)
   }
 
-  @Test func aRefusalAtLaunchDoesNotStopTheNextChange() {
+  @Test func aRequestThatFailsWhileTheSystemAlreadyAgreesIsNotARefusal() {
+    let system = System(isRegistered: false)
+    let item = LoginItem(
+      reconcilesAtLaunch: false,
+      isRegistered: { system.isRegistered },
+      register: { throw Refusal() },
+      unregister: { throw Refusal() }
+    )
+    item.follow(true)
+
+    item.follow(false)
+    #expect(!item.wasRefused)
+
+    system.isRegistered = true
+    item.follow(true)
+    #expect(!item.wasRefused)
+
+    item.follow(false)
+    #expect(item.wasRefused)
+  }
+
+  @Test func aRefusalAtLaunchIsRememberedAndDoesNotStopTheNextChange() {
     let system = System(isRegistered: false)
     let item = LoginItem(
       reconcilesAtLaunch: true,
