@@ -5,39 +5,131 @@
         "hooks": [
           {
             "type": "command",
-            "command": "curl --silent --output /dev/null --max-time 1 --header 'Content-Type: application/json' --data-binary @- http://127.0.0.1:47821/ || true"
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
           }
         ]
       }
     ],
     "UserPromptSubmit": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
     "PreToolUse": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --fail --max-time 60 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true",
+            "timeout": 65
+          }
+        ]
+      }
     ],
     "PostToolUse": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
     "PostToolUseFailure": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
     "PostToolBatch": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
     "Notification": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
     "SubagentStart": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
     "SubagentStop": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
-    "Stop": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ],
     "StopFailure": [
-      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "trap '' TERM; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
     ],
-    "SessionEnd": [{ "hooks": [{ "type": "http", "url": "http://127.0.0.1:47821/" }] }]
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --json @- http://localhost/ || /usr/bin/true"
+          }
+        ]
+      }
+    ]
   }
 }

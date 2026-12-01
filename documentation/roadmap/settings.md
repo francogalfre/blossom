@@ -36,8 +36,8 @@ Built: the window, its sidebar with the General, Shortcuts and About items, the 
 
 Built. Every row of the table sends `ChangePreference` and shows what the core answers.
 
-- **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes, and only then: see the open question in [README.md](README.md).
-- **Stored only:** hiding in full screen apps and hiding until something needs you, whose effect is the hidden mode of phase 6, and sounds and haptics, which the phase that builds each mode plays.
+- **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes. The switch starts off, and what a release build does when it starts is in [../decisions/login.md](../decisions/login.md).
+- **Stored only:** hiding in full screen apps, whose effect is the hidden mode of phase 6. Hiding until something needs you and the sounds and the trackpad tap of a cue take effect since phase 6 built the mode of the notch and the toast; the tap on approving a request is not built.
 
 - Layers: presentation, platform.
 - Each row changes its preference through an intent and takes effect at once: opening at login, the screen the notch lives on, hiding in full screen apps, hiding until something needs you, the theme and the accent. Sounds and haptics store their preference; playing them belongs to the phase that builds each mode.
@@ -54,7 +54,7 @@ Built. Every row of the table sends `ChangePreference` and shows what the core a
 
 Built, with two preferences more in the core: the command shortcut, `⌥ Space` by default, and checking for updates automatically, off by default.
 
-- **Shortcuts.** Clicking the keycaps records the next key pressed with `⌘`, `⌃` or `⌥`; `esc` or leaving the window cancels. A shortcut the system already uses is refused with a sentence under the group, when the key press reaches Blossom at all. This part is reasoned from how macOS delivers keys and nobody has pressed it yet: the system should act on most of its own shortcuts, such as Spotlight's, before any app sees them, so those would simply not be recorded and no sentence would show. The "done when" below is met only for the system shortcuts that do reach the app, and the owner has to confirm both halves by hand. Turning the system's shortcuts off while recording would close that; it changes how the Mac behaves meanwhile, so it is an open question in [README.md](README.md). A key that has no name to show, such as Home, keeps the recorder waiting. The recorded shortcut is stored and shown, and nothing registers it with the system: nothing answers to it until the command bar of [command.md](command.md) exists, and a registered `⌥ Space` would only swallow that key in every app. Registering it, and refusing one that another app holds, belongs to that phase.
+- **Shortcuts.** Clicking the keycaps records the next key pressed with `⌘`, `⌃` or `⌥`; `esc` or leaving the window cancels. A shortcut the system already uses is refused with a sentence under the group, when the key press reaches Blossom at all. This part is reasoned from how macOS delivers keys and nobody has pressed it yet: the system should act on most of its own shortcuts, such as Spotlight's, before any app sees them, so those would simply not be recorded and no sentence would show. The "done when" below is met only for the system shortcuts that do reach the app, and the owner has to confirm both halves by hand. Turning the system's shortcuts off while recording would close that. The owner decided for it, only while the global shortcut is being recorded; it is not built yet, see "Decided by the owner" below. A key that has no name to show, such as Home, keeps the recorder waiting. The recorded shortcut is stored and shown, and nothing registers it with the system: nothing answers to it until the command bar of [command.md](command.md) exists, and a registered `⌥ Space` would only swallow that key in every app. Registering it, and refusing one that another app holds, belongs to that phase.
 - **About.** The version, "Open source, MIT", the three links, the switch, which stores its preference, and "Check for Updates…", which is disabled until distribution. The mark stands in for the app icon, which is not in the bundle yet.
 
 - Layers: application, infrastructure, bridge, platform, presentation.
@@ -64,5 +64,15 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 ### First launch
 
 - Layers: application, presentation.
-- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips.
-- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app.
+- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
+- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
+
+## Decided by the owner
+
+Answers the owner gave to open questions of this phase. What was decided for him while he was away is in [README.md](README.md).
+
+| Question | Decision | State |
+|---|---|---|
+| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, except the offer of first launch |
+| `⌘Q` | It does not quit Blossom while the notch has the keyboard. Quitting is from the menu. | Not built: no menu has a Quit item yet. What is left open is in [README.md](README.md) |
+| The system's shortcuts while a shortcut is recorded | They are turned off only while the global shortcut is being recorded. | Not built |

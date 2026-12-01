@@ -1,0 +1,35 @@
+# Claude Code hooks reach the adapter over a socket in the user's folder
+
+**Status:** accepted
+
+## Context
+
+The Claude Code adapter was first built with HTTP hooks that posted to port `47821` of `127.0.0.1`. Loopback is shared by every user of the Mac, and nothing on the port told one caller from another. Any process of any user could post events, which shows a request no session raised or withdraws a real one. A process that took the port while Blossom was closed received every hook payload, with the prompts, commands and paths in it, and could answer a permission request with allow.
+
+Blossom answers permission requests, so who may speak to the adapter, and who may stand in its place, is part of what the user trusts.
+
+## Decision
+
+The adapter listens on a Unix socket, `~/Library/Application Support/Blossom/claude/socket`, and every hook is a command hook that posts its payload there with `curl --unix-socket`.
+
+- The folder `claude` has the mode `0700` and the socket `0600`. The adapter refuses to start when the folder is a symbolic link or belongs to another user, and closes it when its mode is wider.
+- A socket that answers belongs to a running adapter, and a second one exits. A socket nobody listens on is replaced. A symbolic link at the path is removed, never followed. Anything else at the path is left alone and refused.
+- A permission that got no answer never becomes allow. With Blossom closed, the adapter gone, a timeout or any other failure, the hook prints nothing and exits with 0, which Claude Code reads as no decision.
+- The hooks ignore the curl configuration of the user: every command starts with `/usr/bin/curl -q`. A `write-out` line in `~/.curlrc` or one of its siblings is printed even when the connection fails, so without `-q` a configuration file made the hook of a permission print allow with nothing listening.
+
+How it is built and what was tested is in [../roadmap/adapter.md](../roadmap/adapter.md).
+
+## Consequences
+
+- Another user of the Mac can neither reach the socket nor put one in its place.
+- A process that runs as the user still can. That is the trust the user's own Claude Code settings file has: such a process can also rewrite the hooks.
+- The guarantee rests on the folders above `claude` being the user's own. macOS creates `~/Library/Application Support` with the mode `0700`; the adapter does not check it.
+- A command hook runs a program, where an HTTP hook ran none. The hooks name `/usr/bin/curl` in full, so a `curl` earlier in the `PATH` of a session cannot answer a permission.
+- An option the user set for `curl`, a proxy for example, does not apply to the hooks.
+- An adapter that is alive but does not answer, with Blossom suspended for example, costs every event one second and a permission request sixty, with no decision at the end.
+- Every event starts a `curl`: a median of 8 milliseconds per hook on an idle Apple M3 Pro and 27 on a busy one, where an HTTP hook starts no process.
+- The path of a socket holds 103 bytes at most. A home folder with a longer path makes the adapter exit with an error that says so.
+- The hooks find the socket through `$HOME` and the adapter through the home folder of the user. A session started with another `HOME` does not report.
+- The rule that answered `403` to a request with an `Origin` header or another content type is gone with the port. It existed because a web page can post to a TCP port; a browser cannot reach a Unix socket.
+- Hooks installed from the earlier version still post to the port, where Blossom no longer listens. A process of any user that takes the port receives them and can answer them, the decision of a `PreToolUse` hook included. They must be removed; `adapters/claude/README.md` says how.
+- Rejected: HTTP hooks on a loopback port. They are simpler and start no process, but any user of the Mac could read the payloads and answer a permission.

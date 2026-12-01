@@ -51,19 +51,19 @@ A `PermissionRequest` hook decides by returning a decision: allow, or deny with 
 - The payload has `tool_name`, `tool_input` and `permission_suggestions`. It has no `tool_use_id`; the `PreToolUse` that precedes it carries one for the same tool and input (*tested*).
 - "Always allow" is the decision allow with `updatedPermissions`. Returning the `addRules` entry of `permission_suggestions` with its `destination` changed to `session` adds the rule in memory: the same command ran again without asking, also inside a subagent, and no file was written. Returned unchanged, the entry keeps its destination `localSettings` and Claude Code writes `.claude/settings.local.json` in the project (*tested*). The adapter always sends `session`.
 - A suggested rule is the exact command. A different command asks again (*tested*).
-- `permission_suggestions` can be empty or hold no `addRules` entry: for a file created in the project it only suggested adding the folder and changing the mode of the session (*tested*). What "always allow" means then is not decided.
+- `permission_suggestions` can be empty or hold no `addRules` entry: for a file created in the project it only suggested adding the folder and changing the mode of the session (*tested*). The adapter then offers no "always allow"; whether it should, and what it would add, is an open question.
 - After a permission is denied, neither `PostToolUse` nor `PostToolUseFailure` fires for that tool. `PostToolBatch` does (*tested*).
 - `PermissionRequest` also fires for `AskUserQuestion` (*tested*, with a program answering permissions; plain `claude -p` does not offer that tool) and for `ExitPlanMode` (*documented*). Allowing those needs the answers in `updatedInput` (*documented*), so Blossom leaves them to Claude Code.
 - No `PermissionRequest` fired in auto mode: Claude Code decided by itself (*tested* with one command). Nor does one fire when a rule or the mode already settles the call; what auto mode refuses fires `PermissionDenied` instead (*documented*). A user whose default mode is auto rarely sees a request in Blossom.
 - When a program runs Claude Code and answers permissions itself, the request to that program and the hooks start at the same instant and the first answer wins. The documentation says the desktop app and the VS Code extension work that way. When the program answered first, the hook was left running, and its HTTP request open, until the session ended (*tested* with the control protocol of `claude -p`). A request shown in Blossom can therefore already be answered elsewhere: the adapter withdraws it when a later event of the session shows the tool ran or the turn moved on.
-- A hook that reaches its `timeout` is cancelled and counts as no decision; Claude Code closes the connection of an HTTP hook at that moment (*tested* with three seconds). The default is ten minutes (*documented*). In `claude -p`, with nothing else to answer, the call was then denied (*tested*). What the dialog of the terminal does is not verified, see below.
+- A hook that reaches its `timeout` is cancelled and counts as no decision; Claude Code closes the connection of an HTTP hook at that moment and sends `SIGTERM` to a command hook (*tested* with three seconds). The default is ten minutes (*documented*). In `claude -p`, with nothing else to answer, the call was then denied (*tested*). What the dialog of the terminal does is not verified, see below.
 
 ### What does not work
 
 - The Agent SDK and headless mode only see sessions they start themselves (*documented*).
 - Transcript files are an internal format (*documented*).
-- Nothing replays `SessionStart`. A refused call does not stop the session (*tested*), so a session that started while nothing listened on the port is expected to send its later events, and the adapter starts a session from whichever event it sees first. The documentation says a running session also picks up hooks added to a settings file later, while a plugin needs a restart or `/reload-plugins` (*documented*, not verified, see below).
-- A managed policy can keep the hooks from running: `allowManagedHooksOnly`, or an `allowedHttpHookUrls` list without the address of the adapter (*documented*).
+- Nothing replays `SessionStart`. A hook that fails does not stop the session (*tested*), so a session that started while Blossom was closed is expected to send its later events, and the adapter starts a session from whichever event it sees first. The documentation says a running session also picks up hooks added to a settings file later, while a plugin needs a restart or `/reload-plugins` (*documented*, not verified, see below).
+- A managed policy can keep the hooks from running: `allowManagedHooksOnly` (*documented*). An `allowedHttpHookUrls` list limits HTTP hooks only, which the adapter does not use.
 
 ### Confirmed
 
@@ -72,16 +72,19 @@ Tested on Claude Code 2.1.332, unless a row says *documented*.
 | Question | Answer |
 |---|---|
 | May an HTTP hook answer a `PermissionRequest`? | Yes. Allow, allow with a session rule, deny with a message, and deny with `interrupt` all took effect. The body of the request is the JSON a command hook reads. Nothing in the headers names the session; a header can carry a value from the environment of Claude Code when the hook lists it in `allowedEnvVars`. |
-| Do HTTP hooks run in the background? | No. `async` only exists for command hooks; on an HTTP hook it is ignored and Claude Code waits for the response. The adapter must answer an observation at once. |
+| Do HTTP hooks run in the background? | No. `async` only exists for command hooks; on an HTTP hook it is ignored and Claude Code waits for the response. |
+| Do command hooks run in the background? | Only with `async`. Claude Code then does not wait, so the work of the hook can land after a later event, and the hook decides nothing (*documented*). Without it Claude Code waits for the hook to end, so the adapter must answer an observation at once. |
 | Which events take an HTTP hook? | All the ones above except `SessionStart`, which takes a command hook (*documented*). |
-| What happens when nothing listens on the port? | The connection is refused within milliseconds, the hook counts as a non-blocking error and the session goes on. Whether the terminal shows a notice for it is not verified. |
+| What happens to an HTTP hook when nothing listens on its port? | The connection is refused within milliseconds, the hook counts as a non-blocking error and the session goes on. Whether the terminal shows a notice for it is not verified. |
+| What does a command hook that prints nothing and exits with 0 decide? | Nothing, and it is not an error. A `PermissionRequest` hook that could not connect ended that way within 12 to 19 milliseconds, and `claude -p` then denied the call, as it does with no hook. Tested on 2.1.333. |
+| Can an HTTP hook reach a Unix socket? | Nothing in the documentation says so, and it was not tried. A command hook reaches one with `curl --unix-socket`. |
 | The payload of `Stop` | The common fields, `permission_mode`, `stop_hook_active`, `last_assistant_message`, `background_tasks` and `session_crons`. |
 | The payload of `StopFailure` | The common fields, `error` and `last_assistant_message`. `error` was `model_not_found`; the documentation lists `rate_limit`, `authentication_failed`, `billing_error`, `invalid_request`, `server_error`, `max_output_tokens` and `unknown` among others. |
 | The payload of `SessionEnd` | The common fields and `reason`: `other` for every headless exit, `clear` after `/clear`. The documentation adds `resume`, `logout` and `prompt_input_exit`. |
 | The payload of `Notification` | The common fields, `message` and `notification_type`. `permission_prompt` arrived six seconds after an unanswered request and not at all when it was answered in two. |
 | The payload of the subagent events | `SubagentStart`: the common fields, `agent_id` and `agent_type`. `SubagentStop` adds `agent_transcript_path`, `last_assistant_message` and `background_tasks`. |
 | Do hooks fire for `claude -p`? | Yes, from settings files and from `--settings`. A prompt with no tool fired `SessionStart`, `UserPromptSubmit`, `Stop` and `SessionEnd`, in that order. `PermissionRequest` fires too in the default mode, and a hook that allows is obeyed. |
-| A `StopFailure` command hook | Claude Code sent it `SIGTERM` within milliseconds in `claude -p`, before it could do its work. An HTTP hook for the same event was delivered. |
+| A `StopFailure` command hook | Claude Code sent it `SIGTERM` within milliseconds in `claude -p`, before it could do its work. A hook that ignored `TERM` ran to its end, and a `curl` that took about ten milliseconds was delivered. An HTTP hook for the same event was delivered. On 2.1.333 the `curl` of the adapter was delivered in four runs out of four, three of them without ignoring `TERM`. |
 
 Most payloads also carry `prompt_id` and `effort`, which the adapter does not need.
 
@@ -90,6 +93,7 @@ For installing the hooks (*documented*):
 - The same hook in a plugin and in a settings file runs twice, so the adapter is installed one way only.
 - The hooks of `SessionEnd` share a second and a half.
 - An HTTP hook gets no environment. Only a command hook can tell the terminal from the desktop app, through `CLAUDE_CODE_ENTRYPOINT`.
+- A command hook runs in the folder of the session, with the environment of Claude Code, so `$HOME` in its command is the home folder Claude Code was started with (*tested* in `claude -p`).
 
 ### Not verified
 
@@ -104,7 +108,7 @@ jq -n --arg log "$T/events.jsonl" '{hooks: (["SessionStart", "UserPromptSubmit",
 
 Unless a check says otherwise, start a session in that folder with `claude --settings "$T/observe.json" --setting-sources project,local --permission-mode default --model haiku`, accept the trust dialog, and read `events.jsonl` afterwards. Every line is one payload with the time it was logged. Delete the folder when done.
 
-**What the dialog of the terminal does while a permission hook is running, and when the hook times out.** The documentation only describes the race for a program that answers permissions itself.
+**What the dialog of the terminal does while a permission hook is running, and when the hook times out.** The documentation only describes the race for a program that answers permissions itself. The steps below use a hook that answers by itself; "Checks by hand" in [`adapters/claude/README.md`](../../adapters/claude/README.md) asks the same of the adapter, with Blossom answering.
 
 1. Add a slow hook that allows after twenty seconds: `jq '.hooks.PermissionRequest[0].hooks += [{type: "command", command: "cat > /dev/null; sleep 20; echo \"{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PermissionRequest\\\",\\\"decision\\\":{\\\"behavior\\\":\\\"allow\\\"}}}\"", timeout: 60}]' observe.json > slow.json`, and start the session with `slow.json` instead of `observe.json`.
 2. Ask for `run the bash command touch first.txt`. Note whether the dialog appears at once or only after twenty seconds. If it appears at once, choose the plain yes and note whether the file exists right away.
@@ -117,20 +121,21 @@ Unless a check says otherwise, start a session in that folder with `claude --set
 
 **The session identifiers of the desktop app and the IDE extensions.** The documentation says both share the conversation history of the terminal, which implies the same identifiers. Run `mkdir -p .claude && cp observe.json .claude/settings.json` in the folder, open the folder in the desktop app and in the IDE extension, and send a prompt in each. Then run `claude --resume <session_id>` in a terminal in that folder with a `session_id` from the log: it should continue that conversation. In the default permission mode, ask each for a command that needs permission and note whether `PermissionRequest` is logged; in auto mode it is not, whatever the app.
 
-**Whether the terminal shows a notice for every event while nothing listens on the port.** Add a hook nothing answers: `jq '.hooks.PreToolUse[0].hooks += [{type: "http", url: "http://127.0.0.1:9/"}]' observe.json > refused.json`. Start the session with `refused.json`, ask for `run the bash command ls`, and look for a hook error in the terminal.
+**Whether the terminal shows a notice for every event while Blossom is closed.** None is expected: the hooks of the adapter end with `|| /usr/bin/true`, so one that cannot connect is a success with no output, and the headless runs showed exactly that. The terminal itself was not looked at; step 9 of "Checks by hand" in [`adapters/claude/README.md`](../../adapters/claude/README.md) does.
 
-**Whether `StopFailure` reaches a command hook in the terminal.** No check: the adapter uses an HTTP hook for it.
+**Whether `StopFailure` reaches a command hook in the terminal.** In `claude -p` the hook of the adapter was delivered. Step 10 of "Checks by hand" asks it of an interactive session: a session whose model does not exist fails its first turn at no cost.
 
 ## Shape of the adapter
 
-1. The adapter is the long-lived process Blossom launches, like any other. It listens on a local port, on the loopback interface only.
-2. Claude Code sends each event to that port with an HTTP hook. An HTTP hook always makes Claude Code wait, so the adapter answers an observation at once, with an empty response.
-3. `SessionStart` takes no HTTP hook. A command hook posts its payload to the same port with `curl`, and Claude Code waits for it, so the payload cannot arrive after a later event.
-4. The permission hook is the same HTTP call, held open: the adapter answers it with the decision when Blossom answers. An empty response, or the timeout of the hook, means no decision. The dialog of the terminal is expected to decide then; that is not verified, see above.
-5. The adapter translates events into protocol messages.
-6. The user installs the hooks once, as a Claude Code plugin or as an entry in their Claude Code settings.
+1. The adapter is the long-lived process Blossom launches, like any other. It listens on a Unix socket in a folder of the user that nobody else can open: `~/Library/Application Support/Blossom/claude/socket`.
+2. Claude Code sends each event to that socket with a command hook that runs `curl --unix-socket`. Claude Code waits for the hook, so a payload cannot arrive after a later event, and the adapter answers an observation at once, with an empty response.
+3. The permission hook is the same call, held open, and what it prints is the answer: the adapter responds with the decision when Blossom answers. An empty response, a `curl` that gives up after sixty seconds and a `curl` that cannot connect all print nothing, which means no decision. The command ignores the curl configuration of the user, which could otherwise print something of its own; see "The adapter" below. The dialog of the terminal is expected to decide then; that is not verified, see above.
+4. The adapter translates events into protocol messages.
+5. The user installs the hooks once, as an entry in their Claude Code settings.
 
-HTTP hooks were preferred if they could answer a permission, and the test showed they can.
+The adapter was first built with HTTP hooks on port `47821` of `127.0.0.1`. The research preferred them if they could answer a permission, the test showed they can, and they start no process. They were dropped for the port they need. Loopback is shared by every user of the Mac and nothing told one caller from another, so any process of any user could post events, and one that took the port while Blossom was closed received every hook payload and could answer a permission request with allow. A socket in a folder of the user closes both, and only a command hook reaches a socket. The decision is in [../decisions/socket.md](../decisions/socket.md).
+
+The price is a process per event. Twenty posts with the hook of the adapter took a median of 8 milliseconds each on an idle Apple M3 Pro, between 8 and 12, and the same with nothing listening or with a socket left behind. While the same machine was busy with builds the median was 27, between 20 and 63. In the real runs Claude Code logged 10 to 45 milliseconds per hook. An HTTP hook starts no process. What was tested about HTTP hooks above is still true; the adapter just does not use them.
 
 ## Scope
 
@@ -173,19 +178,27 @@ Not built yet, on purpose:
 
 ### The adapter
 
-Built in `adapters/claude`, a workspace with the commit scope `claude`. It reports sessions and their status. Requests are the next task.
+Built in `adapters/claude`, a workspace with the commit scope `claude`. It reports sessions and their status. Its requests are under "Permissions" below.
 
-- The process listens on `127.0.0.1`, port `47821`, and answers every hook at once with an empty response. Then it translates the payload. When it cannot take the port it says so on standard error and exits with a failure.
-- A request with an `Origin` header, or whose content type is not `application/json`, is answered `403` and translates nothing. A web page can post to `127.0.0.1`, but it cannot leave out the first nor send the second. The HTTP hooks of Claude Code send that content type and no `Origin`, and the `curl` of `SessionStart` does the same.
-- `adapters/claude/settings.json` is a Claude Code settings file that holds only the hooks: an HTTP hook per event, with a timeout of five seconds, and for `SessionStart` a command hook that posts the payload with `curl`. `claude --settings` takes it as it is. The hook of `SessionEnd` sets no timeout: one would raise the time that every `SessionEnd` hook of the user shares (*documented*).
+- The process listens on the Unix socket `Library/Application Support/Blossom/claude/socket` under the home folder of the user, never under the working directory. It reads the payload of a hook, answers at once with an empty response, and translates the payload afterwards. Only the hook of `PermissionRequest` is held; see "Permissions". A hook it fails to handle still gets an empty response, never an error page, and the failure goes to standard error. When it cannot listen it says why on standard error and exits with a failure.
+- Before it listens it makes the place its own, in this order:
+  1. A path longer than 103 bytes is refused. Bun would listen on it, but `curl` cannot reach a socket whose path does not fit in a `sockaddr`, which holds 104 bytes on macOS.
+  2. The folder `claude` is created with the mode `0700`. It must be a folder of its own, not a symbolic link, and belong to the user, or the adapter refuses it. Any other mode it has is set to `0700`.
+  3. A symbolic link at the path of the socket is removed without being followed: a link to another listener would otherwise make the adapter exit as if it were already running, while the hooks talked to that listener. If anything else is at the path, the adapter connects to it. An answer means another adapter is alive, and this one exits: one Blossom at a time. A refused connection means a socket nobody listens on, left by an adapter that was killed, and the file is removed. Anything else, such as a file that is not a socket, is refused and left in place.
+  4. The socket is created under a umask of `0177` and then set to `0600`, so it never exists with a wider mode. macOS checks that mode on every connection (*tested*: a socket of mode `000` refused its own user).
+- The socket is removed when the adapter ends because its standard input closed, and only while the file at the path is still the one it created. Bun removes whatever is at the path when its server stops (*tested* on Bun 1.4.5), so the adapter stops the server only then. An adapter that is killed leaves its socket behind, and the next one replaces it.
+- `adapters/claude/settings.json` is a Claude Code settings file that holds only the hooks: a command hook per event, each the same `curl` that posts the payload from its standard input to the socket, which it finds through `$HOME`. The command names `/usr/bin/curl` in full, so nothing earlier in the `PATH` of the session, such as a folder of the project, can run in its place and answer a permission. Its first argument is `-q`, the only place where `curl` obeys it, which keeps `curl` from reading the configuration of the user: `~/.curlrc`, `~/.config/curlrc` and the files `CURL_HOME` and `XDG_CONFIG_HOME` point at. A `write-out` line in one of them is printed even when the connection fails, and `--output /dev/null` does not cover it. Without `-q` every hook printed what the file said, with nothing listening, and that could be an allow decision (*tested* with curl 8.7.1, for each of the four places). `claude --settings` takes it as it is. The command is repeated in every hook, so the file can be merged into the settings of the user as it is.
+- The hook of an observation is quiet and short: `--silent`; `--output /dev/null`, because Claude Code reads what the hook of some events prints; `--max-time 1`; and `|| /usr/bin/true`, so that a closed Blossom is never an error. `true` is named in full, like `curl`: a shell function of that name, exported into the environment of the session, would otherwise run and could print a decision. With no socket, or with one nobody listens on, `curl` fails at once. With an adapter that is alive and does not answer, as when Blossom is suspended, every event waits that second and a permission request its sixty, with no decision at the end (*tested* with a stopped adapter: 1.05 and 60.04 seconds). That is the bound. None is `async`: Claude Code does not wait for an asynchronous hook, so its payload could arrive after that of a later event. None sets a `timeout`: `curl` ends by itself within a second, inside the second and a half the `SessionEnd` hooks of the user share (*documented*).
+- The hook of `StopFailure` starts with `trap '' TERM;`. Claude Code terminates a command hook of that event at once in `claude -p`, and a hook that ignores the signal finishes.
 - The adapter keeps one entry per `session_id`: the last status it reported and, while a question is open, the thread that asked it. It reports a status only when it changes.
-- It reads `session_id`, `hook_event_name`, `tool_name`, `notification_type`, `agent_id`, `agent_type` and `background_tasks`. A payload without the first two is dropped. Every other field is ignored. An event it does not know changes no status; like any other, it starts a session the adapter did not know.
+- It reads `session_id`, `hook_event_name`, `tool_name`, `tool_input`, `permission_suggestions`, `notification_type`, `agent_id`, `agent_type` and `background_tasks`. A payload without the first two is dropped. Every other field is ignored. An event it does not know changes no status; like any other, it starts a session the adapter did not know.
 
 | Claude Code event | The adapter sends |
 |---|---|
 | Any event but `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else. A started session is working |
 | `SessionStart` | Nothing more |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `SubagentStop` | `working` |
+| `PermissionRequest` | `session/request_permission`, and no status: a pending request already makes the session need you. Nothing for `AskUserQuestion` and `ExitPlanMode`. See "Permissions" |
 | `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` | `requires_action`. While that question is open, the tool, subagent and stop events of the other threads of the session send nothing. A thread is the session itself or one subagent, told apart by `agent_id` |
 | `SubagentStart` or `SubagentStop` with an empty or missing `agent_type` | Nothing. It is an agent of Claude Code itself, such as the one that compacts, and no `Stop` follows it |
 | `Stop` | `completed`, or `working` while `background_tasks` lists a subagent with the status `running` |
@@ -195,7 +208,7 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 
 A `requires_action` that came from a `Notification` names no thread. Unless a question is open as well, the next prompt, tool, subagent or stop event of the session ends it, also one of a subagent that works while the dialog is still open.
 
-Verified on Claude Code 2.1.333 on 30 November 2026, with headless runs in a temporary folder, the hooks passed by `--settings`, and a program in the place of Blossom that printed what the adapter wrote:
+Verified on Claude Code 2.1.333 on 30 November 2026, when the hooks were HTTP hooks on the port, with headless runs in a temporary folder, the hooks passed by `--settings`, and a program in the place of Blossom that printed what the adapter wrote:
 
 - `claude --init-only`: `session/started`, then `session/closed`.
 - A prompt with no tool: `session/started`, `completed` when the turn ended, `session/closed` when the process exited.
@@ -205,19 +218,108 @@ Verified on Claude Code 2.1.333 on 30 November 2026, with headless runs in a tem
 - Closing the standard input of the adapter ended the process and freed the port. So did terminating the app that had launched it.
 - A second adapter, started while the first held the port, logged the failure and exited with code 1.
 
-Not verified against a real session, because each needs an interactive one: `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones. Two things were added after those runs. The open question that outlives the events of other threads has a test and no real run. The `403` was checked with `curl`, where a request with an `Origin` or another content type got `403`, and with one more `claude --init-only` on 2.1.333, where the `curl` of `SessionStart` and the HTTP hook of `SessionEnd` both got through. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
+Verified again over the socket, on Claude Code 2.1.333 on 30 November 2026, the same way, with a copy of the settings whose hooks named a socket in a scratch home folder instead of `$HOME`:
+
+- `claude --init-only`: `session/started`, then `session/closed`.
+- A prompt with no tool: `session/started`, `completed` when the turn ended, `session/closed` when the process exited.
+- A model that does not exist: `session/started`, `failed`, `session/closed`. The hook of `StopFailure` reached the adapter, and it did in three more runs with the `trap` taken out of the copy.
+- With Blossom closed, once with no socket and once with the socket of an adapter killed with `SIGKILL`: every hook ended as a success with no output within 12 to 45 milliseconds, and the run finished as it does without hooks.
+
+Without Claude Code, on the same day:
+
+- The folder showed `drwx------` and the socket `srw-------`.
+- A second adapter, started while the first listened, logged `another adapter is listening on` and the path, and exited with code 1. The first kept answering.
+- An adapter killed with `SIGKILL` left its socket. Hooks posted to it ended at once with success, and the next adapter replaced it and listened.
+- Closing the standard input of the adapter ended the process with code 0 and removed the socket.
+- A folder that was a symbolic link, and a home folder that made the path 128 bytes long, each made the adapter log why and exit with code 1. The long path created nothing.
+- The program in the place of Blossom read nothing but protocol messages from the standard output of the adapter in any of these runs.
+
+Not run again over the socket: two sessions at once and the two subagent runs. They exercise the translation, which did not change.
+
+Not verified against a real session, because each needs an interactive one: `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones, and the tests of the socket cover the folder, the modes and the socket left behind. The open question that outlives the events of other threads has a test and no real run. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
 
 - Done when: a real session shows the Claude Code tile; a prompt turns it to working and the end of the turn to done; closing the session removes it at once; a subagent adds no session; several sessions at once stay separate; closing Blossom ends the adapter.
 
 ### Permissions
 
-- Answering from Blossom allows or denies the tool in Claude Code. "Always allow" adds the rule for the session only, never to a settings file.
-- The adapter clears a pending request when its hook times out or the user answers in the terminal.
+Built in `adapters/claude`. Answering from Blossom allows or denies the tool in Claude Code, and "always allow" adds the rule for the session only, never to a settings file.
+
+- The hook of `PermissionRequest` in `adapters/claude/settings.json` is the same `curl` without `--output`: what the adapter responds is what the hook prints, with nothing else, and that is the decision. It has `--fail`, so a response with an error status prints nothing, and `--max-time 60` under a `timeout` of sixty-five seconds, so `curl` ends by itself before Claude Code cancels the hook, and the adapter sees the connection close.
+- A permission that got no answer never becomes allow. With Blossom closed, the adapter gone, the sixty seconds over or any other failure, the hook prints nothing, whatever the curl configuration of the user says, and exits with 0, which Claude Code reads as no decision. Whether the terminal shows its own dialog while the hook is pending is not verified; if it does not, sixty seconds is the longest the terminal waits for Blossom.
+- The adapter holds the response of that hook until there is a decision, for seventy-five seconds at most, above both limits of the hook. It keeps that time itself, and `main.ts` gives it to the listener, so a test can give a shorter one. On the port `server.timeout` of Bun closed the request; over a Unix socket Bun 1.4.5 ignores it and never closes a held request that carried a body (*tested*: with seventy-five seconds set, a request nobody answered was still open after a hundred). A request that nobody closes, such as a forged one, gets an empty response then and is withdrawn.
+- A `PermissionRequest` becomes a `session/request_permission` of its session, and changes no status. `AskUserQuestion` and `ExitPlanMode` raise no request and get an empty response at once: the session already waits for the user since their `PreToolUse`. So does a payload without a `tool_name`, which has nothing to show.
+- `toolCall.title` is the command for `Bash`, after the other fields of its input as compact JSON when it has any besides `description`: `dangerouslyDisableSandbox`, `run_in_background` and `timeout` are part of what is approved, as in `{"dangerouslyDisableSandbox":true} rm -rf build`. They come first so that a long command cannot push them out of sight. The description stays out: it is the agent's own summary and could contradict the command. For any other tool it is the name of the tool followed by the first of `file_path`, `notebook_path`, `path`, `url`, `query` and `pattern` its input has, or else by the input as compact JSON, or by nothing when there is no input. A tool of an MCP server, whose name starts with `mcp__`, always shows its whole input as compact JSON: the title is the one text the user approves, and the short form could hide the rest of the input of a tool Blossom does not know. The request of a subagent starts with its `agent_type`: `general-purpose: touch sub.txt`.
+- In the whole title, the name of the subagent included, every control character, format character and line or paragraph separator of Unicode is replaced by its escape: `\n`, `\t`, `\r`, or the code point, as in `\u202e`. Forty line breaks, a right-to-left override or an escape sequence would otherwise push the command out of sight or make it read as another, and an `agent_type` with line breaks could pass for an answer. A joiner inside an emoji is one of them and shows as `\u200d`. It is not every character that hides text: blank characters that are letters or spaces to Unicode pass, a backslash is not escaped, so a line break and the two characters `\n` look the same, and a long or padded command can still end below what the panel shows. The title has no length limit. One with half of a surrogate pair is not valid text: the host drops the request, nobody answers, and the hook ends without a decision at its time limit (read from the code of the host, not tried).
+- The options are Allow, Reject and, only when `permission_suggestions` holds an `addRules` entry that allows, Always. The adapter reads the `rules` of the first such entry, each a `toolName` that names one tool and a `ruleContent` with more than wildcards, colons and blanks; with no rule, or one without such content, with a pattern for a tool name, of another shape or with any other field, there is no suggested rule and no Always. A rule without content allows the whole tool for the session, and the panel shows the command, not the rule. A rule with content can still be a pattern wider than the command shown. There is no "always reject".
+
+| Answer in Blossom | The hook answers |
+|---|---|
+| Allow | `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}` |
+| Always | The same, and in the decision `"updatedPermissions"` with one entry built from the suggested one: `"type": "addRules"`, its `rules`, `"behavior": "allow"` and `"destination": "session"`. Every other key of the suggestion is dropped |
+| Reject | The decision `{"behavior":"deny","message":"Rejected in Blossom."}`. Claude Code gives the message to the agent |
+| `cancelled`, an option the adapter did not offer, or an outcome of another shape | An empty response: no decision, and Claude Code decides by itself |
+
+The adapter withdraws a pending request with `$/cancel_request` and, if its hook is still open, answers it with an empty response:
+
+| When | Which requests |
+|---|---|
+| The hook closes its connection: `curl` gave up after sixty seconds, or Claude Code ended the hook or the session | That request |
+| Seventy-five seconds pass | That request |
+| `PostToolUse` or `PostToolUseFailure` with the same `tool_name` and an equal `tool_input` | Every pending request of the same thread for that tool and input: the tool ran, so it was answered elsewhere. Of two identical calls that wait at once both leave, and Claude Code then decides the second by itself |
+| `PostToolBatch` | Every request of the same thread. A tool denied in the terminal fires only this |
+| `Stop` or `UserPromptSubmit` | Every request of the session itself |
+| `SubagentStop` | Every request of that subagent |
+| `StopFailure` or `SessionEnd` | Every request of the session |
+
+A thread is the session itself or one subagent, told apart by `agent_id`. An answer in Blossom that crosses a withdrawal does no harm: the SDK sends no cancellation after the answer, and Claude Code ignores a decision that comes late (*documented*).
+
+Verified on Claude Code 2.1.333 on 30 November 2026, when the hooks were HTTP hooks on the port, with five headless runs of `claude -p` in the default permission mode, the hooks passed by `--settings`, and a program in the place of Blossom that answered each request:
+
+- Allow: `touch allowed.txt` raised a request with that command as its title and the options Allow and Reject, and the file was created.
+- Reject: no file, and the result of the tool was `Rejected in Blossom.`
+- `cancelled`: the adapter returned no decision, and `claude -p`, with nobody else to ask, denied the call.
+- Always: `node -e 'console.log("same")'` twice in one prompt. The first raised a request that offered Always; the second raised none and ran. No `.claude` folder appeared in the project.
+- A copy of the settings with a timeout of three seconds and nobody answering: the adapter sent `$/cancel_request` three seconds after the request, and `claude -p` denied the call.
+- A subagent: its request had the title `general-purpose: touch sub.txt` and the `sessionId` of the session that started it. The file was created.
+- An answer that came after twelve seconds, longer than Bun leaves an idle connection open: the hook got it and the command ran. No `permission_prompt` notification arrived while the hook waited.
+- A command that creates a file in the project came with no rule to add, so it offered no Always, as the research found.
+
+With `curl` in the place of Claude Code, on the port: a held hook got its decision after 65 seconds, and one that nobody answered was closed after 76, with its request withdrawn; an outcome of another shape from the host, and a handler that threw, each got an empty response with the status 200; a `PostToolUse` with the same tool and an equal input, its keys in another order, withdrew the request and the hook got an empty response, while one with another input and one of another thread did not; a client that gave up after two seconds withdrew its request.
+
+Verified again over the socket, on Claude Code 2.1.333 on 30 November 2026, with three headless runs of `claude -p` and the same program:
+
+- Allow, Reject and Always in one run: `touch allowed.txt` raised a request with that command as its title and the file was created; `touch rejected.txt` created no file and the result of the tool was `Rejected in Blossom.`; `node -e 'console.log("same")'` twice raised one request, which offered Always, and both ran. No `.claude` folder appeared in the project.
+- A copy of the settings with `--max-time 3` and a `timeout` of five seconds, and nobody answering: the adapter sent `$/cancel_request` three seconds after the request, the hook ended as a success that printed nothing, and `claude -p` denied the call.
+- Blossom closed, once with no socket and once with the socket of a killed adapter: the hook of `PermissionRequest` ended in 19 and in 12 milliseconds with nothing printed, and `claude -p` denied the call as it does without the hook. Nothing waited.
+
+With `curl` in the place of Claude Code, over the socket: a held hook got its decision after 65 seconds; one that nobody answered got an empty response after 75, with its request withdrawn; a client that gave up after two seconds withdrew its request; a `PostToolUse` with the same tool and an equal input, its keys in another order, withdrew the request and the hook got an empty response, while one with another input did not; a body that is not JSON got an empty response.
+
+Not run again over the socket: `cancelled`, the subagent, the answer after twelve seconds and the command with no rule to add.
+
+Hardened after a security review, and verified on 1 December 2026 without Claude Code, with the commands of `adapters/claude/settings.json` run by `sh` in a scratch home folder. By hand it was the hooks of `PermissionRequest`, `PreToolUse` and `StopFailure`; the tests run all thirteen:
+
+- A `write-out` that prints an allow decision, in `~/.curlrc`, in `~/.config/curlrc` and in the files of `CURL_HOME` and `XDG_CONFIG_HOME`, each alone: with `-q` taken out, the hooks printed the decision with no socket anywhere. With `-q` they printed nothing and exited with 0.
+- With an adapter listening in that home folder and the same files in place: the hook of `PermissionRequest` printed exactly the decision the adapter responded, and the other two printed nothing.
+- A symbolic link at the path of the socket that led to another listener, which answered the hook with allow: the adapter removed the link, listened on a socket of its own with the mode `0600`, and the hook got the answer of the adapter. The socket of the other listener was left alone.
+- An adapter stopped with `SIGSTOP`: the hook of an observation ended after 1.05 seconds and the hook of `PermissionRequest` after 60.04, both with nothing printed.
+
+The tests in `adapters/claude/tests` now run every command of the settings file against those configuration files, and cover through the real listener what had no test: a client that closes its connection, an observation answered with nothing whatever the listener would decide, a listener that fails, and the time a request is held.
+
+Not verified, because each needs an interactive session: whether the terminal shows its dialog while Blossom shows the request, that an answer in the terminal takes the request out of the panel, what the dialog does after the sixty seconds, a request denied in the terminal with `esc` and an Allow given in Blossom after it, which must run nothing, and how the request looks in the panel. One more depends on the first: if the terminal shows its dialog, its `permission_prompt` notification makes the session wait for the user after six seconds, and an answer given in Blossom after that changes no status, so the session would still count as waiting until the tool ends. The steps are under "Checks by hand" in [`adapters/claude/README.md`](../../adapters/claude/README.md). The tests in `adapters/claude/tests` cover every withdrawal with payloads shaped like the captured ones.
+
 - Done when: allow, always allow and deny each have the effect they name in a real session; ignoring the request leaves Claude Code's own dialog working.
 
 ### Installing the hooks
 
-- The simplest way for a user to install and remove the hooks, documented, and offered from first launch once phase 5 exists.
+Documented in [`adapters/claude/README.md`](../../adapters/claude/README.md): running Blossom with the adapter, trying it in one session with `claude --settings`, installing the hooks for every session, removing them, what to know and the checks left to do by hand. Offering it from first launch waits for phase 5.
+
+- The hooks are installed as an entry in the user's `~/.claude/settings.json`, not as a plugin. A plugin needs a folder named `.claude-plugin`, which breaks the naming rule of this repository, and the same hook installed as a plugin and in the settings runs twice (*documented*), so there is one way only.
+- Blossom writes nothing. A `jq` command merges the hooks of `adapters/claude/settings.json` into a new file, after the hooks the user already has for each event, and the user reviews it and puts its content in place: after a backup that is never overwritten, only when the new file is valid JSON, and by replacing the content of the settings file, so a symbolic link and the mode of the file survive. Another drops the hooks whose command names the socket, and what they leave empty, and nothing else. The hooks of the earlier version name `127.0.0.1:47821` instead, and the same command removes them with that address in its filter.
+
+Verified on copies in a scratch folder, with `HOME` pointing at it, never on the user's files, and run again with the hooks of the socket. Install and then remove gave back the original, compared with `jq -S`, for an empty object, for settings with no hooks, and for settings with the user's own hooks on the same events. A file of zero bytes comes back as `{}`, and an event the user had with an empty list comes back without that key. A file that does not exist makes `jq` fail, and the README says to copy the file of the adapter then, with a copy that overwrites nothing. Settings that are not valid JSON are left untouched. Installing twice and removing once gave back the original. A file of mode `600` kept its mode, and a symbolic link stayed a link while its target changed. The user's own hooks that post to another socket or to another port stayed. Settings with the hooks of the earlier version kept them through the command, and lost them, and nothing else, with the address of the port in its filter. The built app, started with nothing in its environment but a scratch `HOME` and a configuration that names `bun` and `source/main.ts` by absolute path, as the README gives it for a launch from Finder, launched the adapter, which listened on the socket under that home folder, with the folder `drwx------` and the socket `srw-------`. Terminating the app ended the adapter and removed the socket. Checked with the earlier version and not again: a `claude --init-only` on Claude Code 2.1.333 whose configuration folder was a scratch one with the merged file ran the user's own `SessionStart` hook and reported to the adapter.
+
+Not verified: that a session already running picks up the installed hooks (*documented*), and a launch from Finder itself with the configuration in Application Support, which was not created: the path of the configuration was given by `BLOSSOM_CONFIGURATION`.
+
 - Done when: a user with Claude Code installed gets from nothing to a tile in the notch by following the documentation.
 
 ## Decided by the owner
@@ -228,4 +330,5 @@ Not verified against a real session, because each needs an interactive one: `Ask
 | The agent stops mid-task to ask something that is not a permission | The session needs you: amber, like a request. |
 | The user closes a Claude Code session | It leaves the ear at once. A closed session has nothing left to act on. |
 | "Always allow" | Adds the rule for the session only. Blossom never writes to the user's Claude Code settings. |
+| "Always allow" when Claude Code suggests no rule to add | The option is not offered. |
 | Subagents | Never a session of their own. A subagent belongs to the session that started it: its work counts as that session working, its request is shown as that session's request and names the subagent, and peek shows how many are running. |

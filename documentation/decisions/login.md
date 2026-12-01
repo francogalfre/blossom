@@ -1,0 +1,30 @@
+# Blossom opens at login only after the user says so
+
+**Status:** accepted
+
+## Context
+
+Opening at login was on by default and never asked, and the app told the system only when the switch changed. So a fresh install showed the switch on without being a login item. Closing that gap by registering at the first launch would put an app the user just met among the things the Mac starts by itself.
+
+A development run is also a launch. `bun run dev`, a test or an agent that starts the app must never change the login items of the Mac it runs on.
+
+## Decision
+
+The owner decided it.
+
+- **Off by default.** The preference starts off. It turns on when the user turns the switch on in settings, or accepts the offer of first launch.
+- **A release build reconciles at launch.** When it starts, it makes the login items say what the switch says: it adds Blossom when the switch is on and the system does not have it, and takes it out when the switch is off and the system has it.
+- **Only a release build reconciles.** Every other build tells the system only when the switch changes while it runs. A build is a release build when it is compiled with the `RELEASE` condition, which `apps/macos/project.yml` sets for the Release configuration and for nothing else. `bun run build`, `bun run dev` and the tests use Debug, so a build that lacks the condition, for whatever reason, does not reconcile.
+
+## Consequences
+
+- A fresh install is never a login item until the user says so.
+- This replaces one clause of [launch.md](launch.md): opening at login is offered at first launch. Where the three panels offer it is not designed, and first launch is not built.
+- The switch wins when the two disagree. A user who takes Blossom out in the login items of System Settings while the switch is on gets it back at the next launch of a release build; turning the switch off keeps it out. The owner said to reconcile; which side wins was decided while he was away and is listed in [../roadmap/README.md](../roadmap/README.md).
+- An item the system holds for the user to approve counts as there, so Blossom does not ask again at every launch.
+- The two lines above are reasoned from the documentation of `SMAppService`, and nobody has seen them happen: the repository builds no release yet, so the reconciling path has only run in tests, with the system behind closures. Which status the system reports after the user removes the item, and for an ad hoc signed app, is checked by hand with the first release build; the check is in [../roadmap/distribution.md](../roadmap/distribution.md).
+- A release build reconciles whoever starts it, also an agent that builds one to try it. Nothing but the build configuration tells the two apart.
+- A configuration file written before this decision may say `"opensAtLogin": true` without the user having chosen it, because the file stores every preference once one changes. No release was published before it, so nobody has such a file from a release.
+- Rejected: registering at the first launch, which is what on by default would need to be true.
+- Rejected: reconciling in every build. A debug build run by a developer or an agent would register itself.
+- Rejected: reconciling unless the build says `DEBUG`. A build that lost that condition would reconcile without anyone having asked for it.

@@ -1,32 +1,60 @@
+import type { HookDecision } from "./decision.ts";
 import type { HookEvent } from "./event.ts";
 import { readHookEvent } from "./payload.ts";
+import { claimSocketPath, createdForTheUserOnly, ownershipOf } from "./socket.ts";
 
-const loopbackAddress = "127.0.0.1";
-const hookPort = 47_821;
-
-export function listenForHooks(onEvent: (event: HookEvent) => void): void {
-  Bun.serve({
-    hostname: loopbackAddress,
-    port: hookPort,
-    async fetch(request) {
-      if (!isSentByAHook(request)) {
-        return new Response(null, { status: 403 });
-      }
-      const body = await request.text();
-      setImmediate(() => {
-        const event = readHookEvent(parse(body));
-        if (event !== undefined) {
-          onEvent(event);
-        }
-      });
-      return new Response();
-    },
-  });
+interface HookListener {
+  observe(event: HookEvent): void;
+  decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined>;
 }
 
-function isSentByAHook(request: Request): boolean {
-  const mediaType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-  return mediaType === "application/json" && !request.headers.has("origin");
+export async function listenForHooks(
+  listener: HookListener,
+  socketPath: string,
+  millisecondsAHookIsHeld: number,
+): Promise<() => void> {
+  await claimSocketPath(socketPath);
+  const server = createdForTheUserOnly(socketPath, () =>
+    Bun.serve({
+      unix: socketPath,
+      async fetch(request) {
+        const event = readHookEvent(parse(await request.text()));
+        if (event === undefined) {
+          return new Response();
+        }
+        if (event.name !== "PermissionRequest") {
+          setImmediate(() => {
+            try {
+              listener.observe(event);
+            } catch (error) {
+              report(error);
+            }
+          });
+          return new Response();
+        }
+        const abandoned = AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(millisecondsAHookIsHeld),
+        ]);
+        const decision = await listener.decide(event, abandoned);
+        return decision === undefined ? new Response() : Response.json(decision);
+      },
+      error(error) {
+        report(error);
+        return new Response();
+      },
+    }),
+  );
+  const stillOwnsTheSocket = ownershipOf(socketPath);
+  return () => {
+    if (stillOwnsTheSocket()) {
+      void server.stop(true);
+    }
+  };
+}
+
+function report(error: unknown): void {
+  console.error(`claude adapter: a hook could not be handled. ${String(error)}`);
 }
 
 function parse(body: string): unknown {

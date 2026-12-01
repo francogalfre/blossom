@@ -32,6 +32,11 @@ struct LogoArc {
     let centerY = -side * distance * radiusY * turnedX / radiusX
     let startAngle = atan2((turnedY - centerY) / radiusY, (turnedX - centerX) / radiusX)
     let endAngle = atan2((-turnedY - centerY) / radiusY, (-turnedX - centerX) / radiusX)
+    let ellipseValues = [radiusX, radiusY, centerX, centerY, startAngle, endAngle]
+    guard ellipseValues.allSatisfy(\.isFinite) else {
+      path.addLine(to: end)
+      return
+    }
     var sweep = endAngle - startAngle
     if isSweeping, sweep < 0 {
       sweep += 2 * .pi

@@ -13,18 +13,12 @@ struct LogoPathReader {
   }
 
   var isAtEnd: Bool {
-    mutating get {
-      skipSeparators()
-      return position == scalars.count
-    }
+    upcoming == nil
   }
 
   var startsWithNumber: Bool {
-    mutating get {
-      skipSeparators()
-      guard let scalar = peek() else { return false }
-      return Self.digits.contains(scalar) || scalar == "." || scalar == "-" || scalar == "+"
-    }
+    guard let upcoming else { return false }
+    return Self.digits.contains(upcoming) || upcoming == "." || upcoming == "-" || upcoming == "+"
   }
 
   mutating func command() -> Character? {
@@ -66,6 +60,10 @@ struct LogoPathReader {
       return nil
     }
     return value
+  }
+
+  private var upcoming: Unicode.Scalar? {
+    scalars[position...].first { !Self.separators.contains($0) }
   }
 
   private func peek() -> Unicode.Scalar? {

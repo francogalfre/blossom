@@ -5,170 +5,175 @@ import Testing
 
 @MainActor
 struct NotchModelTests {
-  private let first = NotchModelTests.request("first")
-  private let second = NotchModelTests.request("second")
-  private let third = NotchModelTests.request("third")
+  private static let tile = Tile(
+    identifier: "aurora",
+    displayName: "Aurora Code",
+    initials: "AC",
+    background: TileColor(red: 0, green: 0, blue: 0),
+    foreground: TileColor(red: 255, green: 255, blue: 255),
+    logo: nil
+  )
+  private let ear = Ear(tiles: [NotchModelTests.tile], overflowCount: 0, badge: .needsYou)
+  private let request = PendingRequest(
+    identifier: "first",
+    agent: NotchModelTests.tile,
+    description: "bun run test",
+    options: []
+  )
   private let allow = PermissionOption(identifier: "allow", name: "Allow once", kind: .allowOnce)
+  private let toast = Toast(identifier: 7, agent: NotchModelTests.tile, badge: .done)
 
-  @Test func aRequestThatArrivesOpensThePanelOnIt() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
+  @Test func theRequestOfTheModeIsTheOneShown() {
+    let model = model()
+    let shown = ShownRequest(
+      request: request,
+      position: 2,
+      count: 3,
+      nextAgent: Self.tile,
+      hasOpenedByItself: true
+    )
 
-    model.show(snapshot(of: [first]))
+    model.show(snapshot(in: .panel(panel: .request(request: shown))))
 
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == nil)
+    #expect(model.shownRequest == shown)
+    #expect(model.shownToast == nil)
+    #expect(model.form == .panel)
+    #expect(model.visibleEar == ear)
   }
 
-  @Test func aRequestThatArrivesWhileThePanelIsOpenLeavesTheShownOne() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
+  @Test func theToastOfTheModeIsTheOneShown() {
+    let model = model()
 
-    model.show(snapshot(of: [first, second]))
+    model.show(snapshot(in: .toast(toast: toast)))
 
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == second)
-  }
-
-  @Test func aRequestThatArrivesAfterLaterIsTheOneShown() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-
-    model.show(snapshot(of: [first, second]))
-
-    #expect(model.shownRequest == second)
-    #expect(model.shownRequestPosition == 2)
-    #expect(model.nextRequest == first)
-  }
-
-  @Test func theRequestPutOffIsReachedWithTheNextOne() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-    model.show(snapshot(of: [first, second]))
-
-    model.showNextRequest()
-
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == second)
-  }
-
-  @Test func theFirstOfSeveralRequestsThatArriveAfterLaterIsShown() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-
-    model.show(snapshot(of: [first, second, third]))
-
-    #expect(model.shownRequest == second)
-  }
-
-  @Test func laterKeepsThePanelClosedUntilARequestArrives() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first]))
-    model.putOff()
-
-    model.show(snapshot(of: [first]))
-
+    #expect(model.shownToast == toast)
     #expect(model.shownRequest == nil)
+    #expect(model.form == .toast)
   }
 
-  @Test func openingThePanelAgainShowsTheRequestItShowed() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first, second]))
-    model.showNextRequest()
-    model.putOff()
+  @Test func theOtherModesDrawTheEar() {
+    let model = model()
+
+    for mode in [Mode.idle, .live(agent: Self.tile), .panel(panel: .peek), .panel(panel: .detail)] {
+      model.show(snapshot(in: mode))
+
+      #expect(model.shownRequest == nil)
+      #expect(model.shownToast == nil)
+      #expect(model.form == .ear)
+      #expect(model.visibleEar == ear)
+    }
+  }
+
+  @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {
+    let model = model()
+
+    model.show(snapshot(in: .hidden))
+
+    #expect(model.visibleEar == nil)
+
+    model.show(
+      Snapshot(
+        mode: .idle,
+        ear: Ear(tiles: [], overflowCount: 0, badge: nil),
+        cue: nil,
+        preferences: preferences
+      )
+    )
+
+    #expect(model.visibleEar == nil)
+  }
+
+  @Test func thePointerTheNextRequestAndLaterAreSentAsIntents() {
+    var sent: [Intent] = []
+    let model = model(canAnswer: false, send: { sent.append($0) })
 
     model.pointerEngaged()
-
-    #expect(model.shownRequest == second)
-  }
-
-  @Test func theFirstPendingRequestFollowsTheOneAnswered() {
-    let model = NotchModel(canAnswer: { true }, send: { _ in })
-    model.show(snapshot(of: [first, second, third]))
     model.showNextRequest()
+    model.putOff()
 
-    model.show(snapshot(of: [first, third]))
-
-    #expect(model.shownRequest == first)
-    #expect(model.nextRequest == third)
+    #expect(sent == [.engagePointer, .showNextRequest, .putOffRequest])
   }
 
   @Test func anAnswerSendsTheOptionWhileAnswersAreNotPaused() {
     var sent: [Intent] = []
-    let model = NotchModel(canAnswer: { true }, send: { sent.append($0) })
-    model.show(snapshot(of: [first]))
+    let model = model(send: { sent.append($0) })
 
-    model.answer(first, with: allow)
+    model.answer(request, with: allow)
 
     #expect(sent == [.resolveRequest(requestIdentifier: "first", optionIdentifier: "allow")])
   }
 
   @Test func anAnswerDuringThePauseSendsNothing() {
     var sent: [Intent] = []
-    let model = NotchModel(canAnswer: { false }, send: { sent.append($0) })
-    model.show(snapshot(of: [first, second]))
+    let model = model(canAnswer: false, send: { sent.append($0) })
 
-    model.answer(first, with: allow)
+    model.answer(request, with: allow)
 
     #expect(sent.isEmpty)
   }
 
-  @Test func thePauseStopsNeitherTheNextRequestNorLater() {
-    let model = NotchModel(canAnswer: { false }, send: { _ in })
-    model.show(snapshot(of: [first, second]))
+  @Test func aToastThatWasHeldIsReportedWithItsIdentifier() {
+    var reported: [Signal] = []
+    let model = model(report: { reported.append($0) })
 
-    model.showNextRequest()
+    model.toastHeld(toast)
 
-    #expect(model.shownRequest == second)
-
-    model.putOff()
-
-    #expect(model.shownRequest == nil)
+    #expect(reported == [.toastElapsed(toastIdentifier: 7)])
   }
 
-  private func snapshot(of requests: [PendingRequest]) -> Snapshot {
-    Snapshot(
-      ear: Ear(tiles: [], overflowCount: 0, badge: .needsYou),
-      requests: requests,
-      preferences: Preferences(
-        opensAtLogin: true,
-        screen: .builtIn,
-        hidesInFullScreen: true,
-        hidesUntilNeeded: false,
-        scheme: .system,
-        accent: .bloom,
-        playsNeedsYouSound: true,
-        playsFailedSound: true,
-        playsDoneSound: false,
-        playsHaptics: true,
-        commandShortcut: Shortcut(
-          key: "Space",
-          holdsCommand: false,
-          holdsControl: false,
-          holdsOption: true,
-          holdsShift: false
-        ),
-        checksForUpdates: false
-      )
-    )
+  @Test func aCueIsPlayedOnceHoweverManySnapshotsCarryIt() {
+    var played: [Cue] = []
+    let model = model(play: { played.append($0) })
+    let first = Cue(number: 1, badge: .done, playsSound: false, playsHaptic: true)
+    let second = Cue(number: 2, badge: .needsYou, playsSound: true, playsHaptic: true)
+
+    model.show(snapshot(in: .idle))
+
+    #expect(played.isEmpty)
+
+    model.show(snapshot(in: .toast(toast: toast), cue: first))
+    model.show(snapshot(in: .idle, cue: first))
+
+    #expect(played == [first])
+
+    model.show(snapshot(in: .idle, cue: second))
+
+    #expect(played == [first, second])
   }
 
-  private static func request(_ identifier: String) -> PendingRequest {
-    let color = TileColor(red: 0, green: 0, blue: 0)
-    return PendingRequest(
-      identifier: identifier,
-      agent: Tile(
-        identifier: identifier,
-        displayName: identifier,
-        initials: identifier,
-        background: color,
-        foreground: color,
-        logo: nil
+  private func model(
+    canAnswer: Bool = true,
+    send: @escaping (Intent) -> Void = { _ in },
+    report: @escaping (Signal) -> Void = { _ in },
+    play: @escaping (Cue) -> Void = { _ in }
+  ) -> NotchModel {
+    NotchModel(canAnswer: { canAnswer }, send: send, report: report, play: play)
+  }
+
+  private func snapshot(in mode: Mode, cue: Cue? = nil) -> Snapshot {
+    Snapshot(mode: mode, ear: ear, cue: cue, preferences: preferences)
+  }
+
+  private var preferences: Preferences {
+    Preferences(
+      opensAtLogin: true,
+      screen: .builtIn,
+      hidesInFullScreen: true,
+      hidesUntilNeeded: false,
+      scheme: .system,
+      accent: .bloom,
+      playsNeedsYouSound: true,
+      playsFailedSound: true,
+      playsDoneSound: false,
+      playsHaptics: true,
+      commandShortcut: Shortcut(
+        key: "Space",
+        holdsCommand: false,
+        holdsControl: false,
+        holdsOption: true,
+        holdsShift: false
       ),
-      description: identifier,
-      options: []
+      checksForUpdates: false
     )
   }
 }

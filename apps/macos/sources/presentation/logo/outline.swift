@@ -22,7 +22,6 @@ struct LogoOutline {
         command = next
       }
     }
-    guard !pen.path.boundingRect.intersection(Self.box).isEmpty else { return nil }
     path = pen.path
   }
 

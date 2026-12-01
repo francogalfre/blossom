@@ -1,12 +1,10 @@
-import CoreGraphics
+import Foundation
+import SwiftUI
 import Testing
 
 @testable import Presentation
 
 struct LogoOutlineTests {
-  private static let ringWithADot =
-    "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
-
   @Test func aSquareIsDrawnWhereItsPathDataSays() throws {
     let outline = try #require(LogoOutline(pathData: "M2 2h20v20H2z"))
 
@@ -15,57 +13,113 @@ struct LogoOutlineTests {
     #expect(!outline.path.contains(CGPoint(x: 1, y: 12)))
   }
 
-  @Test func relativeAndAbsoluteCommandsDrawTheSameShape() throws {
-    let absolute = try #require(LogoOutline(pathData: "M4 4L20 4L20 20L4 20Z"))
-    let relative = try #require(LogoOutline(pathData: "m4 4 16 0 0 16-16 0z"))
+  @Test func relativeCommandsDrawWhatAbsoluteOnesDraw() throws {
+    let relative = try #require(LogoOutline(pathData: "m4 4 16 0 0 16-16 0zm2 2h4v4h-4z"))
+    let absolute = try #require(LogoOutline(pathData: "M4 4L20 4L20 20L4 20ZM6 6H10V10H6Z"))
 
-    #expect(absolute.path.boundingRect == relative.path.boundingRect)
-    #expect(relative.path.contains(CGPoint(x: 19, y: 19)))
+    #expect(relative.path == absolute.path)
   }
 
-  @Test func arcsAreDrawnAndHolesStayHoles() throws {
-    let outline = try #require(LogoOutline(pathData: Self.ringWithADot))
+  @Test func aSmallArcTurnsTheWayItsSweepSays() throws {
+    let turningRight = try #require(LogoOutline(pathData: "M2 12a10 10 0 0 1 10-10L12 12z"))
+    let turningLeft = try #require(LogoOutline(pathData: "M2 12a10 10 0 0 0 10-10L12 12z"))
+
+    #expect(turningRight.path.contains(CGPoint(x: 7, y: 7)))
+    #expect(!turningLeft.path.contains(CGPoint(x: 7, y: 7)))
+    #expect(turningLeft.path.contains(CGPoint(x: 10.5, y: 10.5)))
+  }
+
+  @Test func aLargeArcTakesTheLongWayRound() throws {
+    let outline = try #require(LogoOutline(pathData: "M2 12a10 10 0 1 1 10-10L12 12z"))
     let bounds = outline.path.boundingRect
 
-    #expect(abs(bounds.minX - 2) < 0.01 && abs(bounds.maxX - 22) < 0.01)
-    #expect(abs(bounds.minY - 2) < 0.01 && abs(bounds.maxY - 22) < 0.01)
-    #expect(outline.path.contains(CGPoint(x: 12, y: 12)))
-    #expect(outline.path.contains(CGPoint(x: 12, y: 4)))
-    #expect(!outline.path.contains(CGPoint(x: 12, y: 7.5)))
-    #expect(!outline.path.contains(CGPoint(x: 3, y: 3)))
+    #expect(abs(bounds.minX + 8) < 0.01 && abs(bounds.minY + 8) < 0.01)
+    #expect(outline.path.contains(CGPoint(x: -3, y: -3)))
+    #expect(outline.path.contains(CGPoint(x: 2, y: 2)))
   }
 
-  @Test func curvesAndTheirShortFormsAreDrawn() throws {
+  @Test func anEllipseIsTurnedByItsRotationInDegrees() throws {
     let outline = try #require(
-      LogoOutline(pathData: "M2 12C2 6 6 2 12 2s10 4 10 10q0 10-10 10t-10-10z")
+      LogoOutline(pathData: "M12 4a8 4 90 1 0 0 16 8 4 90 1 0 0-16z")
+    )
+    let bounds = outline.path.boundingRect
+
+    #expect(abs(bounds.minX - 8) < 0.01 && abs(bounds.maxX - 16) < 0.01)
+    #expect(abs(bounds.minY - 4) < 0.01 && abs(bounds.maxY - 20) < 0.01)
+  }
+
+  @Test func radiiTooSmallForTheirArcGrowUntilTheyReach() throws {
+    let outline = try #require(LogoOutline(pathData: "M2 12a1 1 0 0 1 20 0z"))
+    let bounds = outline.path.boundingRect
+
+    #expect(abs(bounds.minY - 2) < 0.01 && abs(bounds.maxY - 12) < 0.01)
+    #expect(outline.path.contains(CGPoint(x: 12, y: 6)))
+  }
+
+  @Test func anArcWithoutARadiusIsALine() throws {
+    let outline = try #require(LogoOutline(pathData: "M2 2a0 5 0 0 1 20 0v20h-20z"))
+
+    #expect(outline.path.boundingRect == CGRect(x: 2, y: 2, width: 20, height: 20))
+    #expect(outline.path.contains(CGPoint(x: 12, y: 12)))
+  }
+
+  @Test func holesStayHoles() throws {
+    let ring = try #require(
+      LogoOutline(
+        pathData: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12z")
     )
 
-    #expect(outline.path.contains(CGPoint(x: 12, y: 12)))
-    #expect(!outline.path.contains(CGPoint(x: 2.5, y: 2.5)))
+    #expect(ring.path.contains(CGPoint(x: 12, y: 4)))
+    #expect(!ring.path.contains(CGPoint(x: 12, y: 12)))
   }
 
-  @Test func everythingTheCheckOfTheCoreAcceptsIsRead() {
-    let accepted = [
-      "M0 0L24 24L0 24z",
-      "m1 2 3 4 5 0z",
-      "M8.144 19.182a1.445 1.445 0 00-1.237-.868l-1.615-4.976z",
-      "M1e1-2.5E-1.5.5h3v3t1 1q1 1 2 2s1 1 2 2c1 1 2 2 3 3Z",
-      " M 0,0 \n L 9,9 0 9 ",
-      "M0,0 1 , 1,2,0",
-      "M0 0a1 1 0 0,1,1,1z",
-      "M0 0h5v5zM9 9h5v5z",
-      "M+1 +1L5. 1.5 1 5z",
-    ]
+  @Test func aShortCurveMirrorsTheControlOfTheCurveBeforeIt() throws {
+    let short = try #require(
+      LogoOutline(pathData: "M2 12C2 6 6 2 12 2S22 6 22 12Q22 22 12 22T2 12z")
+    )
+    let whole = try #require(
+      LogoOutline(pathData: "M2 12C2 6 6 2 12 2C18 2 22 6 22 12Q22 22 12 22Q2 22 2 12z")
+    )
 
-    for pathData in accepted {
-      #expect(LogoOutline(pathData: pathData) != nil, "\(pathData)")
+    #expect(short.path == whole.path)
+  }
+
+  @Test func aShortCurveAfterAnotherCommandStartsFromThePoint() throws {
+    let short = try #require(
+      LogoOutline(pathData: "M2 12C2 6 6 2 12 2L16 2S22 6 22 12Q22 22 12 22L8 22T2 12z")
+    )
+    let whole = try #require(
+      LogoOutline(pathData: "M2 12C2 6 6 2 12 2L16 2C16 2 22 6 22 12Q22 22 12 22L8 22Q8 22 2 12z")
+    )
+
+    #expect(short.path == whole.path)
+  }
+
+  @Test func afterAClosedShapeDrawingGoesOnFromItsStart() throws {
+    let implied = try #require(LogoOutline(pathData: "M4 4h8v8zl-2 6h8z"))
+    let written = try #require(LogoOutline(pathData: "M4 4H12V12ZM4 4L2 10H10Z"))
+
+    #expect(implied.path == written.path)
+  }
+
+  @Test func everythingTheCheckOfTheCoreAcceptsIsRead() throws {
+    let accepted = try String(
+      contentsOf: URL(filePath: #filePath)
+        .deletingLastPathComponent()
+        .appending(path: "../../../crates/domain/src/logo/accepted.txt"),
+      encoding: .utf8
+    )
+
+    for pathData in accepted.split(separator: "\n") {
+      #expect(LogoOutline(pathData: String(pathData)) != nil, "\(pathData)")
     }
   }
 
   @Test func textThatIsNotPathDataIsNoOutline() {
     let refused = [
-      "", " ", "L0 0", "0 0", "M0", "M0 0 1", "M0 0L", "M0 0z1 1", "M0 0a1 1 0 2 0 1 1",
-      "M0 0 url(#shape)", "M0 0<script>", "M0 0L1e 0", "M0 0L- 0", "M0 0L1e999 5 5 0",
+      "", " ", "L0 0h5v5z", "0 0h5v5z", "M0", "M0 0h5l5 1 2", "M0 0h5v5L", "M0 0h5v5z1 1",
+      "M0 0a1 1 0 2 0 1 1h5v5z", "M0 0h5v5z url(#shape)", "M0 0h5v5z<script>", "M0 0L1e 0h5v5z",
+      "M0 0L- 0h5v5z", "M0 0L1e999 5 5 0z", "M0 0h5v5zX", "M0 0h5v5z\u{e9}",
     ]
 
     for pathData in refused {
@@ -73,10 +127,42 @@ struct LogoOutlineTests {
     }
   }
 
-  @Test func aShapeWithNothingInsideItsBoxIsNoOutline() {
-    #expect(LogoOutline(pathData: "M0 0") == nil)
-    #expect(LogoOutline(pathData: "M0 12h24") == nil)
-    #expect(LogoOutline(pathData: "M30 30h10v10h-10z") == nil)
-    #expect(LogoOutline(pathData: "M-9 -9h10v10h-10z") != nil)
+  @Test func numbersTooSmallForAnArcNeverReachTheShape() throws {
+    let tinyArcs = [
+      "M0 0a1 1 0 0 1 1e-200 0h5v5z",
+      "M0 0a1e-300 1e-300 0 0 1 5 5v5z",
+      "M0 0a1e6 1e-300 0 0 1 5 5v5z",
+    ]
+
+    for pathData in tinyArcs {
+      let outline = try #require(LogoOutline(pathData: pathData))
+      var coordinates: [CGFloat] = []
+      func collect(_ element: Path.Element) {
+        switch element {
+        case .move(let point), .line(let point):
+          coordinates += [point.x, point.y]
+        case .quadCurve(let point, let control):
+          coordinates += [point.x, point.y, control.x, control.y]
+        case .curve(let point, let first, let second):
+          coordinates += [point.x, point.y, first.x, first.y, second.x, second.y]
+        case .closeSubpath:
+          break
+        }
+      }
+      outline.path.forEach(collect)
+      let areFinite = coordinates.allSatisfy { $0.isFinite }
+      #expect(areFinite, "\(pathData)")
+    }
+  }
+
+  @Test func theBoxOfAShapeIsLaidOverTheRectangleItIsGiven() throws {
+    let outline = try #require(LogoOutline(pathData: "M0 0h24v24H0zM6 6v12h12V6z"))
+    let rectangle = CGRect(x: 10, y: 20, width: 12, height: 12)
+
+    let path = LogoShape(outline: outline).path(in: rectangle)
+
+    #expect(path.boundingRect == rectangle)
+    #expect(path.contains(CGPoint(x: 11, y: 21)))
+    #expect(!path.contains(CGPoint(x: 16, y: 26)))
   }
 }

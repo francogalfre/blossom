@@ -6,11 +6,17 @@ struct LogoPen {
   private var start = CGPoint.zero
   private var cubicControl: CGPoint?
   private var quadraticControl: CGPoint?
+  private var isClosed = false
 
   mutating func draw(_ command: Character, reading reader: inout LogoPathReader) -> Bool {
     let origin = command.isLowercase ? current : .zero
     var nextCubicControl: CGPoint?
     var nextQuadraticControl: CGPoint?
+    let wasClosed = isClosed
+    isClosed = false
+    if wasClosed, command != "M", command != "m", command != "Z", command != "z" {
+      path.move(to: start)
+    }
     switch command {
     case "M", "m":
       guard let point = reader.point(from: origin) else { return false }
@@ -74,9 +80,12 @@ struct LogoPen {
       )
       arc.add(to: &path, from: current, to: end)
       current = end
-    default:
+    case "Z", "z":
       path.closeSubpath()
       current = start
+      isClosed = true
+    default:
+      return false
     }
     cubicControl = nextCubicControl
     quadraticControl = nextQuadraticControl

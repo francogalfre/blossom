@@ -29,11 +29,15 @@ A rule of thumb for any new line of code: if another platform would need the sam
 
 ### State and reducer
 
-`NotchState` in `crates/application` is the single source of truth. It changes in exactly one place: `reduce(state, event) -> state`, a pure function with no I/O and no clock. Everything that can happen is an `Event`. A user `Intent` enters the reducer wrapped in an event, so there is one path for every change.
+`NotchState` in `crates/application` is the single source of truth. It changes in exactly one place: `reduce(state, event) -> state`, a pure function with no I/O and no clock. Everything that can happen is an `Event`. A user `Intent` enters the reducer wrapped in an event, so there is one path for every change. So does a `Signal`: what the app observed and the user did not ask for, such as a toast that was held for its duration.
+
+After every event the reducer settles the state: a toast that stopped being true leaves the queue, and a panel whose subject is gone closes or falls back. See [../decisions/modes.md](../decisions/modes.md).
 
 ### Projections
 
 Views do not receive the whole state. The application projects it into a shape made for rendering. `Ear` is the projection for idle mode: which tiles to show, how many agents did not fit, and the highest priority. The rule "three tiles, then `+N`" lives there, not in Swift. `PendingRequest` is the projection of a permission request that waits for an answer: the agent that asked, what it wants to do and the options it offered.
+
+`Mode` is the projection that says what the notch shows: hidden, idle, live, a toast or a panel, each with what it needs to render. The table "Changing mode" of [../product/notch.md](../product/notch.md) lives there and in the reducer, not in Swift. The state holds what it follows from: the toasts that wait, which form of panel is open and whether it opened by itself, and which pending request the request panel shows.
 
 ### The running notch
 
@@ -61,7 +65,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with three operations: start, subscribe and send. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the ear and the pending requests, and the preferences, delivered together.
+`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, and the preferences, delivered together. The request panel reads its request from the mode.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -77,10 +81,11 @@ Four targets, declared in `apps/macos/project.yml`:
 | `Blossom` | `sources/application`, `resources` | all of the above |
 
 - `Bridge` adds what the generated bindings lack. Today that is an `AsyncStream` of snapshots over the callback interface.
-- `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme. It also turns the path data of a logo into the shape a tile fills: the core decides whether path data is a logo, and drawing it is the app's. The model keeps what the snapshot said. For now it also holds whether the request panel is open or was put off and which pending request is shown. That is a stopgap until phase 6 moves the mode of the notch into the core, see [../roadmap/modes.md](../roadmap/modes.md); it is not a rule that view state lives in Swift.
+- `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme. It also turns the path data of a logo into the shape a tile fills: the core decides whether path data is a logo, and drawing it is the app's. The model keeps what the snapshot said, the mode and the ear, and nothing of its own: the next request, later and the pointer that engaged leave it as intents. The view of a toast holds it for the duration of the theme and the model reports that as a signal. The model also remembers the number of the last cue it played, so a cue that several snapshots carry is played once.
 - `Presentation` also holds the settings: a second observable model that keeps the preferences the snapshot said, which pane is shown and whether a shortcut is being recorded or was refused, and the views of the window.
 - `Platform` holds the non-activating panel, the measurement of the notch, and the rule for when the pointer gives the panel the mouse and the keys. See [../decisions/keys.md](../decisions/keys.md). It holds the recorder of a shortcut too: while it records, it takes the next key pressed in the settings window with `⌘`, `⌃` or `⌥`, refuses one that the system's own shortcuts already use, and stops on `esc` or when the window loses the keyboard. What a key press becomes is a pure value with tests. It also holds the settings window, a standard window that takes the keyboard because the user opens it and gives it back to the app that had it when it closes, and the main menu, whose `⌘,` opens it. While that window is open Blossom is the active app, which it never is otherwise, so the window asks for mouse-moved events: the notch panel watches the pointer through a local monitor then, and would see nothing without them.
-- `Blossom` creates the core, the models, the views, the windows and the menu, and connects them. Nothing else does. It also applies the preferences that the system or a window must be told, each time a snapshot brings them: the scheme becomes the appearance of the settings window, and without one the window follows the system; the screen decides which display the notch is measured on; and a change of opening at login is passed to the login item of the platform layer, which registers the app with the system or takes it out. The first value a launch brings is not a change, so starting Blossom never touches the login items.
+- `Platform` also plays a sound by name and a trackpad tap. Which sound goes with which cue is a theme token, and the composition root puts the two together.
+- `Blossom` creates the core, the models, the views, the windows and the menu, and connects them. Nothing else does. It also applies the preferences that the system or a window must be told, each time a snapshot brings them: the scheme becomes the appearance of the settings window, and without one the window follows the system; the screen decides which display the notch is measured on; and a change of opening at login is passed to the login item of the platform layer, which registers the app with the system or takes it out. The first value a launch brings is not a change, so starting Blossom never touches the login items, except in a release build: see [../decisions/login.md](../decisions/login.md).
 
 ## Data flow
 
@@ -91,7 +96,7 @@ Four targets, declared in `apps/macos/project.yml`:
 5. The reducer produces the next state; observers are called with it.
 6. The bridge projects the state into a snapshot of FFI records; the Swift wrapper exposes the snapshots as an `AsyncStream`.
 7. The composition root hands each snapshot to the notch model and its preferences to the settings model, and the views render them.
-8. The views report the frame of the visible shape and which request it shows. The composition root passes both to the panel, which watches the pointer inside that frame and tells the model when the user engages.
+8. The views report the frame of the visible shape, which request it shows and whether its panel opened by itself. The composition root passes them to the panel, which watches the pointer inside that frame and tells the model when the user engages. The model sends that as an intent, and the core decides what it opens.
 9. A view sends an intent through a closure the composition root injected into its model. A control of the settings window sends `ChangePreference` and draws nothing new by itself: it shows the preference again when the next snapshot says so. Before the model sends an answer it asks the panel, through another injected closure, whether answers are paused. The intent travels through `Core.send(intent:)` into the reducer. Whenever a request stops being pending, the adapter host writes its outcome to the adapter that asked, unless that adapter is gone.
 
 ## Composition roots
@@ -112,7 +117,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 {
   "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"] }],
   "preferences": {
-    "opensAtLogin": true,
+    "opensAtLogin": false,
     "screen": "builtIn",
     "hidesInFullScreen": true,
     "hidesUntilNeeded": false,

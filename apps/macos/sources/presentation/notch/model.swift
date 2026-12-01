@@ -6,47 +6,59 @@ import Observation
 @Observable
 public final class NotchModel {
   public var notchSize = CGSize.zero
-  private(set) var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
-  private(set) var requests: [PendingRequest] = []
-  private var shownRequestIdentifier: String?
-  private var isRequestPanelOpen = false
+  private var mode = Mode.idle
+  private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
+  private var playedCueNumber: UInt64?
   private let canAnswer: () -> Bool
   private let send: (Intent) -> Void
+  private let report: (Signal) -> Void
+  private let play: (Cue) -> Void
 
-  public init(canAnswer: @escaping () -> Bool, send: @escaping (Intent) -> Void) {
+  public init(
+    canAnswer: @escaping () -> Bool,
+    send: @escaping (Intent) -> Void,
+    report: @escaping (Signal) -> Void,
+    play: @escaping (Cue) -> Void
+  ) {
     self.canAnswer = canAnswer
     self.send = send
+    self.report = report
+    self.play = play
   }
 
-  var shownRequest: PendingRequest? {
-    shownRequestIndex.map { requests[$0] }
+  var visibleEar: Ear? {
+    mode == .hidden || ear.tiles.isEmpty ? nil : ear
   }
 
-  var shownRequestPosition: Int? {
-    shownRequestIndex.map { $0 + 1 }
+  var shownRequest: ShownRequest? {
+    guard case .panel(.request(let request)) = mode else { return nil }
+    return request
   }
 
-  var nextRequest: PendingRequest? {
-    guard let shownRequestIndex, requests.count > 1 else { return nil }
-    return requests[(shownRequestIndex + 1) % requests.count]
+  var shownToast: Toast? {
+    guard case .toast(let toast) = mode else { return nil }
+    return toast
+  }
+
+  var form: ShellForm {
+    switch mode {
+    case .hidden, .idle, .live, .panel(.peek), .panel(.detail): .ear
+    case .toast: .toast
+    case .panel(.request): .panel
+    }
   }
 
   public func show(_ snapshot: Snapshot) {
-    let arrivedRequest = snapshot.requests.first { request in
-      !requests.contains { $0.identifier == request.identifier }
-    }
+    mode = snapshot.mode
     ear = snapshot.ear
-    requests = snapshot.requests
-    if let arrivedRequest, !isRequestPanelOpen {
-      shownRequestIdentifier = arrivedRequest.identifier
-    } else if !requests.contains(where: { $0.identifier == shownRequestIdentifier }) {
-      shownRequestIdentifier = requests.first?.identifier
+    if let cue = snapshot.cue, cue.number != playedCueNumber {
+      playedCueNumber = cue.number
+      play(cue)
     }
-    isRequestPanelOpen = !requests.isEmpty && (isRequestPanelOpen || arrivedRequest != nil)
   }
 
   public func pointerEngaged() {
-    isRequestPanelOpen = !requests.isEmpty
+    send(.engagePointer)
   }
 
   func answer(_ request: PendingRequest, with option: PermissionOption) {
@@ -60,15 +72,14 @@ public final class NotchModel {
   }
 
   func showNextRequest() {
-    shownRequestIdentifier = nextRequest?.identifier ?? shownRequestIdentifier
+    send(.showNextRequest)
   }
 
   func putOff() {
-    isRequestPanelOpen = false
+    send(.putOffRequest)
   }
 
-  private var shownRequestIndex: Int? {
-    guard isRequestPanelOpen else { return nil }
-    return requests.firstIndex { $0.identifier == shownRequestIdentifier }
+  func toastHeld(_ toast: Toast) {
+    report(.toastElapsed(toastIdentifier: toast.identifier))
   }
 }

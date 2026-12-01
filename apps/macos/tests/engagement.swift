@@ -109,6 +109,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: start
@@ -138,6 +139,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: alsoInside,
       at: start
@@ -158,6 +160,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -223,6 +226,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.offsetBy(dx: 1000, dy: 0),
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -237,6 +241,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
+      hasOpenedByItself: false,
       showing: nil,
       pointerAt: outside,
       at: start
@@ -251,6 +256,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -269,6 +275,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
+      hasOpenedByItself: false,
       showing: nil,
       pointerAt: inside,
       at: afterTheDwell
@@ -276,6 +283,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell
@@ -325,6 +333,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
+      hasOpenedByItself: false,
       showing: nil,
       pointerAt: outside,
       at: start
@@ -335,6 +344,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: start
@@ -348,6 +358,68 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
+  @Test func aPanelThatOpensByItselfUnderAnEngagedPointerNeitherArmsNorTakesTheMouse() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: false,
+      hasOpenedByItself: false,
+      showing: nil,
+      pointerAt: outside,
+      at: start
+    )
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedByItself: true,
+      showing: "first",
+      pointerAt: inside,
+      at: start
+    )
+
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
+    #expect(engagement.pendingArmingInstant == nil)
+
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+    engagement.pointerMoved(to: alsoInside, at: afterTheDwell)
+
+    #expect(engagement.hasPointerMovedInside)
+    #expect(!engagement.isEngaged)
+    #expect(!engagement.isArmed)
+
+    engagement.pointerPressed(on: alsoInside, at: afterTheDwell)
+
+    #expect(engagement.isArmed)
+  }
+
+  @Test func aPanelThatOpenedByItselfKeepsAPointerThatEnteredItLater() {
+    var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedByItself: true,
+      showing: "first",
+      pointerAt: outside,
+      at: start
+    )
+    engagement.pointerMoved(to: inside, at: start)
+
+    engagement.regionChanged(
+      to: region.insetBy(dx: 0, dy: -40),
+      canTakeKeys: true,
+      hasOpenedByItself: true,
+      showing: "second",
+      pointerAt: inside,
+      at: beforeTheDwell
+    )
+    engagement.timePassed(until: afterTheDwell, pointerAt: inside)
+
+    #expect(engagement.isArmed)
+  }
+
   @Test func aRegionThatGrowsDuringTheDwellNeitherArmsNorRestartsIt() {
     var engagement = engagementOutsideTheRegion()
     engagement.pointerMoved(to: inside, at: start)
@@ -355,6 +427,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: beforeTheDwell
@@ -371,6 +444,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "second",
       pointerAt: inside,
       at: beforeTheDwell
@@ -388,6 +462,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "second",
       pointerAt: inside,
       at: afterTheDwell
@@ -405,6 +480,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "second",
       pointerAt: inside,
       at: afterTheDwell
@@ -413,6 +489,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell + answerPause / 2
@@ -427,6 +504,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: false,
+      hasOpenedByItself: false,
       showing: nil,
       pointerAt: inside,
       at: afterTheDwell
@@ -435,6 +513,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: afterTheDwell + answerPause
@@ -452,6 +531,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: outside,
       at: start
@@ -467,6 +547,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region.insetBy(dx: 0, dy: -40),
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: start + answerPause
@@ -490,6 +571,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: outside,
       at: start
@@ -502,6 +584,7 @@ struct PointerEngagementTests {
     engagement.regionChanged(
       to: region,
       canTakeKeys: true,
+      hasOpenedByItself: false,
       showing: "first",
       pointerAt: inside,
       at: start

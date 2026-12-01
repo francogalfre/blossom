@@ -93,4 +93,4 @@ There is no onboarding window. Blossom introduces itself from the notch, in thre
 2. **Agents, 2 of 3.** One two-line row per known agent: tile, name, "Found on this Mac" or "Not installed", and a checkbox. Tiles appear in the first strip as agents are turned on. Footer: a link "Bring your own agent" and a primary "Continue".
 3. **Keyboard, 3 of 3.** "Press" followed by the shortcut in large keycaps, one sentence explaining that Blossom never takes the keyboard by itself, and a row with the accent border and a ring: "Waiting for you to press it". Pressing the shortcut finishes. Footer: links "Use another shortcut" and "Skip".
 
-Sound, haptics and opening at login are not asked here. They keep their defaults and live in settings.
+Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is off until the user accepts it here or turns it on in settings; which of the three panels offers it is not designed yet, see [../decisions/login.md](../decisions/login.md).

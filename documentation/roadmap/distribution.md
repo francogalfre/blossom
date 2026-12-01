@@ -35,7 +35,8 @@ Notarization, the Mac App Store, and the official Homebrew cask repository. Wind
 
 - Layers: the repository workflows, the macOS app.
 - A workflow builds the app in release mode for Apple silicon and Intel when a version tag is pushed, signs it ad hoc, packs it and attaches it to a GitHub release. The version comes from one place and reaches the bundle and the release name.
-- Done when: pushing a tag produces a release with one download that launches on a clean Mac after the approval step, and the workflow needs no secret other than the update key below.
+- A release build is the first one that reconciles the login items when it starts, see [../decisions/login.md](../decisions/login.md). That path has only run in tests. Check it by hand with the first build: with the switch "Open Blossom at login" on, Blossom appears in the login items of System Settings after a launch; removed there, it is back after the next launch; with the switch off it leaves and stays out. Note which status the system reports for an ad hoc signed app, and correct the decision if it is not what it assumes.
+- Done when: pushing a tag produces a release with one download that launches on a clean Mac after the approval step, and the workflow needs no secret other than the update key below; the check of the login items above was done.
 
 ### Updates
 

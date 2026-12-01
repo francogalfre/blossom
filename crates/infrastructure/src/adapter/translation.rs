@@ -1,6 +1,5 @@
 use blossom_application::event::Event;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color, InvalidColor};
-use blossom_domain::logo::Logo;
 use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
@@ -8,10 +7,11 @@ use blossom_domain::request::{
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
-use blossom_protocol::logo;
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
+
+use crate::logo::drawable;
 
 pub(super) struct Incompatible;
 
@@ -88,13 +88,6 @@ fn agent_identity(agent: AgentManifest) -> Result<AgentIdentity, InvalidColor> {
     })
 }
 
-fn drawable(logo: logo::Logo) -> Option<Logo> {
-    match logo {
-        logo::Logo::Catalog(name) => Logo::from_catalog(&name),
-        logo::Logo::Path(data) => Logo::from_path(&data),
-    }
-}
-
 fn session_status(status: session::SessionStatus) -> SessionStatus {
     match status {
         session::SessionStatus::Working => SessionStatus::Working,
@@ -119,6 +112,8 @@ fn permission_option(option: permission::PermissionOption) -> PermissionOption {
 
 #[cfg(test)]
 mod tests {
+    use blossom_domain::logo::Logo;
+
     use super::*;
 
     #[test]

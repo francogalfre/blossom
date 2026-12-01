@@ -9,18 +9,30 @@ final class Composition {
   private let panel: NotchPanel
   private let settings: SettingsModel
   private let settingsWindow: SettingsWindow
-  private let loginItem = LoginItem()
+  private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
     weak var answeringPanel: NotchPanel?
+    let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       canAnswer: {
         answeringPanel?.canAnswer ?? false
       },
       send: { intent in
         core.send(intent: intent)
+      },
+      report: { signal in
+        core.report(signal: signal)
+      },
+      play: { cue in
+        if cue.playsSound {
+          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: cue.badge))
+        }
+        if cue.playsHaptic {
+          feedbackPlayer.tap()
+        }
       }
     )
     let panel = NotchPanel(
@@ -35,6 +47,7 @@ final class Composition {
         panel?.interact(
           within: region?.frame,
           canTakeKeys: region?.canTakeKeys ?? false,
+          hasOpenedByItself: region?.hasOpenedByItself ?? false,
           showing: region?.subject
         )
       }
@@ -127,6 +140,14 @@ final class Composition {
     )
     model.notchSize = geometry.frame.size
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
+  }
+
+  private static var isReleaseBuild: Bool {
+    #if RELEASE
+      true
+    #else
+      false
+    #endif
   }
 
   private static var version: String {

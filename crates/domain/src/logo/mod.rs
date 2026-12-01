@@ -50,19 +50,16 @@ mod tests {
 
     #[test]
     fn path_data_is_a_logo() {
-        for data in [
-            "M0 0L24 24",
-            "m1 2 3 4z",
-            "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12",
-            "M8.144 19.182a1.445 1.445 0 00-1.237-.868l-1.615-4.976",
-            "M1e1-2.5E-1.5.5h3v-3t1 1q1 1 2 2s1 1 2 2c1 1 2 2 3 3Z",
-            " M 0,0 \n L 1,1 ",
-            "M0,0 1 , 1,2,2",
-            "M0 0a1 1 0 0,1,1,1",
-            "M0 0zM1 1z",
-        ] {
+        for data in include_str!("accepted.txt").lines() {
             assert_eq!(Logo::from_path(data), Some(Logo::Path(data.to_owned())));
         }
+    }
+
+    #[test]
+    fn path_data_may_break_its_lines_anywhere_white_space_may_be() {
+        let data = " M 0,0 \n L 9,9\t0 9 \r\n z \u{c}";
+
+        assert_eq!(Logo::from_path(data), Some(Logo::Path(data.to_owned())));
     }
 
     #[test]
@@ -98,10 +95,20 @@ mod tests {
     }
 
     #[test]
-    fn a_number_too_large_to_draw_is_no_logo() {
-        assert_eq!(Logo::from_path("M0 0L1e999 0"), None);
-        assert_eq!(Logo::from_path("M0 0L1000001 0"), None);
-        assert!(Logo::from_path("M0 0L1000000 0").is_some());
+    fn a_number_too_large_or_too_small_to_draw_is_no_logo() {
+        for data in [
+            "M0 0L1e999 0",
+            "M0 0L1000001 0",
+            "M0 0a1 1 0 0 1 1e-200 0h5v5z",
+            "M0 0a1e-300 1e-300 0 0 1 5 5v5z",
+            "M0 0L0.0000009 5 5 5z",
+            "M0 0L-1e-7 5 5 5z",
+        ] {
+            assert_eq!(Logo::from_path(data), None, "{data:?}");
+        }
+        assert!(Logo::from_path("M0 0L1000000 0 0 5z").is_some());
+        assert!(Logo::from_path("M0 0L0.000001 5 5 5z").is_some());
+        assert!(Logo::from_path("M0 0L0e0 5 -0 5 0.000 5z").is_some());
     }
 
     #[test]

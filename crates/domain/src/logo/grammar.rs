@@ -1,4 +1,5 @@
 const MAXIMUM_MAGNITUDE: f64 = 1_000_000.0;
+const MINIMUM_MAGNITUDE: f64 = 0.000_001;
 
 #[derive(Clone, Copy)]
 enum Argument {
@@ -128,7 +129,10 @@ impl Reader<'_> {
         std::str::from_utf8(&self.bytes[start..self.position])
             .ok()
             .and_then(|number| number.parse::<f64>().ok())
-            .is_some_and(|value| value.abs() <= MAXIMUM_MAGNITUDE)
+            .is_some_and(|value| {
+                let magnitude = value.abs();
+                magnitude == 0.0 || (MINIMUM_MAGNITUDE..=MAXIMUM_MAGNITUDE).contains(&magnitude)
+            })
     }
 
     fn peek(&self) -> Option<u8> {

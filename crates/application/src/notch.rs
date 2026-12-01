@@ -8,6 +8,7 @@ use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
 use crate::ports::{AdapterError, AdapterHost, ConfigurationStore, StorageError};
 use crate::reducer::reduce;
+use crate::signal::Signal;
 use crate::state::NotchState;
 
 pub type Observer = Box<dyn Fn(&NotchState) + Send + Sync>;
@@ -71,6 +72,14 @@ impl Notch {
             &self.shared,
             self.adapter_host.as_ref(),
             Event::IntentReceived(intent),
+        );
+    }
+
+    pub fn report(&self, signal: Signal) {
+        handle(
+            &self.shared,
+            self.adapter_host.as_ref(),
+            Event::SignalReceived(signal),
         );
     }
 }

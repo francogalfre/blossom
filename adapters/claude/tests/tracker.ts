@@ -1,27 +1,8 @@
 import { expect, test } from "bun:test";
-import type { Host, PermissionOutcome, SessionStarted, SessionStatus } from "@blossom/adapter";
 import { readHookEvent } from "../source/hook/payload.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
-
-class RecordingHost implements Host {
-  readonly calls: string[] = [];
-
-  startSession(session: SessionStarted): void {
-    this.calls.push(`started ${session.sessionId} ${session.agentId}`);
-  }
-
-  updateSession(sessionIdentifier: string, status: SessionStatus): void {
-    this.calls.push(`${status} ${sessionIdentifier}`);
-  }
-
-  closeSession(sessionIdentifier: string): void {
-    this.calls.push(`closed ${sessionIdentifier}`);
-  }
-
-  requestPermission(): Promise<PermissionOutcome> {
-    return Promise.resolve({ outcome: "cancelled" });
-  }
-}
+import { RecordingHost } from "./host.ts";
+import { hook } from "./payload.ts";
 
 const runningSubagent = {
   id: "a62919d4b020c04a9",
@@ -30,16 +11,6 @@ const runningSubagent = {
   description: "Run two commands",
   agent_type: "general-purpose",
 };
-
-function hook(sessionIdentifier: string, eventName: string, fields: object = {}): object {
-  return {
-    session_id: sessionIdentifier,
-    transcript_path: `/transcripts/${sessionIdentifier}.jsonl`,
-    cwd: "/project",
-    hook_event_name: eventName,
-    ...fields,
-  };
-}
 
 function callsAfter(payloads: unknown[]): string[] {
   const host = new RecordingHost();

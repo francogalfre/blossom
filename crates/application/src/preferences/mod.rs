@@ -10,6 +10,8 @@ pub use scheme::Scheme;
 pub use screen::Screen;
 pub use shortcut::Shortcut;
 
+use crate::state::ToastKind;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preferences {
     pub opens_at_login: bool,
@@ -29,7 +31,7 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
-            opens_at_login: true,
+            opens_at_login: false,
             screen: Screen::default(),
             hides_in_full_screen: true,
             hides_until_needed: false,
@@ -46,6 +48,14 @@ impl Default for Preferences {
 }
 
 impl Preferences {
+    pub fn plays_sound_of(&self, kind: ToastKind) -> bool {
+        match kind {
+            ToastKind::NeedsYou => self.plays_needs_you_sound,
+            ToastKind::Failed => self.plays_failed_sound,
+            ToastKind::Done => self.plays_done_sound,
+        }
+    }
+
     pub fn apply(&mut self, change: PreferenceChange) {
         match change {
             PreferenceChange::OpensAtLogin(opens_at_login) => self.opens_at_login = opens_at_login,
@@ -75,5 +85,19 @@ impl Preferences {
                 self.checks_for_updates = checks_for_updates;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_kind_of_cue_follows_its_own_sound_preference() {
+        let preferences = Preferences::default();
+
+        assert!(preferences.plays_sound_of(ToastKind::NeedsYou));
+        assert!(preferences.plays_sound_of(ToastKind::Failed));
+        assert!(!preferences.plays_sound_of(ToastKind::Done));
     }
 }

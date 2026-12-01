@@ -31,7 +31,7 @@ Done. What the specification left open and was decided while building, each of t
 
 - The Agent Client Protocol has no logo for an agent. Its second version has an `Icon` for resource links, a URI to an image, which [../decisions/logos.md](../decisions/logos.md) rules out, so the two forms above are Blossom's own.
 - The check lives in the domain, next to the check of a color, and infrastructure applies it. Path data must follow the grammar of an SVG path, not only its alphabet.
-- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, so that drawing it never meets a value that is not finite.
+- A sensible length is 8192 characters, a little under twice the longest shape of the catalog. No number may be above 1 000 000 in size, and none other than zero below 0.000001, so that drawing it never meets a value that is not finite.
 - A catalog name is one lowercase word of letters and digits, 32 characters at most. A name of that form that the catalog does not have still reaches the app, which shows initials.
 - A `logo` in a form the host does not know is dropped like an invalid one, so a later form does not cost an older Blossom the agent. A `logo` with both forms at once is dropped too: the task gives two forms, and the adapter SDK does not let both be written.
 - The check does not look at where the shape is. Path data that draws outside the 24 by 24 box, or draws nothing, passes; what the tile does with it belongs to the task that draws it.
@@ -43,6 +43,8 @@ Done. What the specification left open and was decided while building, each of t
 - Layers: protocol, plugin SDK, infrastructure.
 - The plugin manifest gains the same optional `logo`, with the same validation.
 - Done when: the plugin host returns the logo with the description, and [../architecture/plugins.md](../architecture/plugins.md) describes it. No interface work: plugins have no surface yet.
+
+Done. The check and the translation are the ones of an agent, shared in infrastructure, and a logo the host cannot use is dropped while the plugin stays. Tests cover the description built from a manifest; no test loads a WASM module, as before, so the path through Extism is read and not run.
 
 ### The catalog
 
@@ -58,10 +60,11 @@ Done. What the specification left open and was decided while building, each of t
 - Handed over by the first task: the shape is filled with the nonzero rule; whatever reads path data in the app reads everything the check of the core accepts; a shape that draws outside its box, or draws nothing, must not leave its tile or cover anything else; and [../troubleshooting.md](../troubleshooting.md) gains an entry for a tile that shows initials although its manifest has a logo.
 - Done when: with the mock, the ear shows a catalog logo, a sent logo and initials side by side, at 20 points; a dark logo on a light tile stays visible on the notch; no literal value appears outside the theme.
 
-Done for a logo the adapter sends. The catalog waits for an answer from the owner, so a name from the catalog keeps showing initials; the type that looks a name up, and the mock showing all three cases, come with the catalog. What was decided while building, each the owner's to change:
+Done for a logo the adapter sends. A name from the catalog keeps showing initials until the catalog is merged, with the type that looks a name up and the mock showing all three cases. What was decided while building; the ones taken while the owner was away are also listed in [README.md](README.md):
 
-- **The app reads path data into a shape.** There is no system call for it, so `Presentation` has a small reader for the grammar the core checks. It reads everything that check accepts, and a test holds it to that. The core stays the one that decides what a logo is.
+- **The app reads path data into a shape.** There is no system call for it, so `Presentation` has a small reader for the grammar the core checks. The core stays the one that decides what a logo is. One file of path data, `crates/domain/src/logo/accepted.txt`, is read by the tests of both: the core must accept every line and the app must read every line.
 - **Nonzero fill**, the default of SVG, so a hole stays a hole.
-- **A shape outside its box is cut at the edge of its tile.** Nothing an adapter sends can cover its neighbours.
-- **A shape with nothing to draw inside its box shows initials**, so no tile is left empty.
-- **In a stack the mark is centered in the whole tile**, like initials, and the tile above covers its trailing edge. Whether a covered tile should center its mark in the part that shows is a question for the owner.
+- **A shape outside its box is cut at the edge of the box**, 60% of the tile. The color of the tile always shows around the mark and nothing an adapter sends can cover its neighbours.
+- **A shape that fills nothing leaves its tile without a mark.** Path data drawn to be stroked is the usual cause. The app does not judge what an adapter sends.
+- **In a stack the mark is centered in the whole tile**, like initials, and the tile above covers its trailing edge.
+- **The check of the core gained a floor.** A number other than zero below 0.000001 is refused: an arc with such a radius made the reader produce coordinates that were not numbers. The reader also draws a line where an arc cannot be computed.

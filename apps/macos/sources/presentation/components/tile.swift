@@ -6,13 +6,12 @@ struct TileView: View {
   let size: TileSize
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
-
     mark
       .frame(width: size.side, height: size.side)
-      .clipShape(shape)
-      .background(Color(tile.background), in: shape)
-      .accessibilityElement()
+      .background(
+        Color(tile.background),
+        in: RoundedRectangle(cornerRadius: size.radius, style: .continuous)
+      )
       .accessibilityLabel(Text(verbatim: tile.displayName))
   }
 
@@ -21,6 +20,7 @@ struct TileView: View {
       LogoShape(outline: outline)
         .fill(Color(tile.foreground))
         .frame(width: size.logo, height: size.logo)
+        .clipped()
     } else {
       Text(verbatim: tile.initials)
         .font(size.initials)

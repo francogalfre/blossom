@@ -1,5 +1,7 @@
 import type { Host, SessionStatus } from "@blossom/adapter";
+import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
+import { PendingPermissions } from "../permission/pending.ts";
 
 interface TrackedSession {
   status: SessionStatus;
@@ -20,13 +22,16 @@ export class SessionTracker {
   readonly #host: Host;
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
+  readonly #permissions: PendingPermissions;
 
   constructor(host: Host, agentIdentifier: string) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
+    this.#permissions = new PendingPermissions(host);
   }
 
   observe(event: HookEvent): void {
+    this.#permissions.withdrawSettledBy(event);
     if (event.name === "SessionEnd") {
       this.#close(event.sessionIdentifier);
       return;
@@ -39,6 +44,13 @@ export class SessionTracker {
     if (nextSession.status !== session.status) {
       this.#host.updateSession(event.sessionIdentifier, nextSession.status);
     }
+  }
+
+  decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
+    this.observe(event);
+    return isQuestionTool(event.toolName)
+      ? Promise.resolve(undefined)
+      : this.#permissions.request(event, abandoned);
   }
 
   #start(sessionIdentifier: string): TrackedSession {
@@ -71,10 +83,11 @@ function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession
 }
 
 function isQuestion(event: HookEvent): boolean {
-  return (
-    event.name === "PreToolUse" &&
-    (event.toolName === "AskUserQuestion" || event.toolName === "ExitPlanMode")
-  );
+  return event.name === "PreToolUse" && isQuestionTool(event.toolName);
+}
+
+function isQuestionTool(toolName: string | undefined): boolean {
+  return toolName === "AskUserQuestion" || toolName === "ExitPlanMode";
 }
 
 function isFromAnotherThreadThanTheQuestion(event: HookEvent, session: TrackedSession): boolean {
