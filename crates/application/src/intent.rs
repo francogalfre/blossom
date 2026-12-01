@@ -36,6 +36,8 @@ pub enum Intent {
     },
     RemoveAdapter(AdapterIdentifier),
     RestartAdapter(AdapterIdentifier),
+    ContinueIntroduction,
+    CloseIntroduction,
     ToggleCommandBar,
     CloseCommandBar,
     SearchCommands(String),

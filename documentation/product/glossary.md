@@ -15,7 +15,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Path data** | The shape of a logo: the commands and numbers SVG writes in the `d` attribute of a path, for a 24 by 24 box. |
 | **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
-| **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered. |
+| **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered, and the introduction a fifth. |
+| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and opening at login. "First launch" names the occasion, the introduction what is shown. |
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
@@ -54,6 +55,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Stage** | One step of a pipeline, in order, with its own status: pending, working, completed, failed or skipped. |
 | **Current stage** | The stage a run is at: the first that works, or else the first that has not started. |
 | **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent, and is announced like one. |
+| **Branch** | The branch of a repository a session works on, or a run runs for. An adapter may send it next to the title; peek shows it after the title. |
 | **Web address** | The page of a session in its own service, such as the page of a pipeline. Blossom opens it in the browser and never loads it. Only an `https:` address is kept. |
 
 ## Application

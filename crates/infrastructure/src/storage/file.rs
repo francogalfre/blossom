@@ -44,7 +44,10 @@ impl ConfigurationStore for FileConfigurationStore {
         };
 
         let Some(text) = self.read().map_err(|error| failure(error.to_string()))? else {
-            return Ok(Configuration::default());
+            return Ok(Configuration {
+                is_new: true,
+                ..Configuration::default()
+            });
         };
         let document: ConfigurationDocument =
             serde_json::from_str(&text).map_err(|error| failure(error.to_string()))?;
@@ -56,6 +59,7 @@ impl ConfigurationStore for FileConfigurationStore {
                 .map(ConfiguredAdapter::from)
                 .collect(),
             preferences: document.preferences.into(),
+            is_new: false,
             plugins: plugins::settings(document.plugins),
         })
     }
@@ -199,8 +203,19 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_file_yields_the_defaults() {
+    fn a_missing_file_yields_the_defaults_and_says_it_is_new_until_it_is_written() {
         let folder = TemporaryFolder::new("missing");
+        let defaults = Configuration {
+            is_new: true,
+            ..Configuration::default()
+        };
+
+        assert_eq!(folder.store().load().unwrap(), defaults);
+
+        folder
+            .store()
+            .save_preferences(&defaults.preferences)
+            .unwrap();
 
         assert_eq!(folder.store().load().unwrap(), Configuration::default());
     }
@@ -230,6 +245,7 @@ mod tests {
                     plays_done_sound: true,
                     ..Preferences::default()
                 },
+                is_new: false,
                 plugins: BTreeMap::new(),
             }
         );
@@ -262,6 +278,7 @@ mod tests {
                     },
                     ..Preferences::default()
                 },
+                is_new: false,
                 plugins: BTreeMap::new(),
             }
         );
@@ -298,6 +315,7 @@ mod tests {
             Configuration {
                 adapters: Vec::new(),
                 preferences,
+                is_new: false,
                 plugins: BTreeMap::new(),
             }
         );
@@ -383,6 +401,7 @@ mod tests {
             Configuration {
                 adapters: adapters.to_vec(),
                 preferences: Preferences::default(),
+                is_new: false,
                 plugins: BTreeMap::new(),
             }
         );

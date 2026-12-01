@@ -19,7 +19,15 @@ The mock announces two agents, the first under the `jenkins` logo of the catalog
 BLOSSOM_CONFIGURATION=adapters/mock/overflow.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
-The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
+To see the first launch, build and then start the app with a configuration that does not exist yet, in a folder you can throw away. Blossom writes the file when it starts, so the second run with the same path shows nothing:
+
+```sh
+BLOSSOM_CONFIGURATION="$(mktemp -d)/configuration.json" apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
+```
+
+Its last step offers "Open Blossom at login". Taking it is real in a Debug build too, see [troubleshooting.md](troubleshooting.md).
+
+The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its runs are named `CI`, on `main` and then on `feature/stages`. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
 
 ```sh
 BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom

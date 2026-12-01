@@ -1,17 +1,21 @@
 use blossom_domain::priority::Priority;
-use blossom_domain::session::{Progress, Session, SessionIdentifier};
+use blossom_domain::session::{Progress, Session, SessionIdentifier, Stage};
 use blossom_domain::time::EpochMilliseconds;
 
+use crate::mode::CurrentStage;
 use crate::state::{NotchState, PendingRequest};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionRow {
     pub identifier: SessionIdentifier,
     pub title: Option<String>,
+    pub branch: Option<String>,
     pub priority: Priority,
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
     pub progress: Option<Progress>,
+    pub stages: Vec<Stage>,
+    pub stage: Option<CurrentStage>,
     pub is_selected: bool,
 }
 
@@ -32,6 +36,7 @@ impl SessionRow {
         Self {
             identifier: session.identifier.clone(),
             title: session.title.clone(),
+            branch: session.branch.clone(),
             priority,
             reason: reason.filter(|_| matches!(priority, Priority::NeedsYou | Priority::Failed)),
             since: session.since,
@@ -40,6 +45,12 @@ impl SessionRow {
                 .as_ref()
                 .and_then(|activity| activity.progress)
                 .filter(|_| priority == Priority::Routine),
+            stages: session.stages.clone(),
+            stage: match priority {
+                Priority::Failed => CurrentStage::stopped(session),
+                Priority::Done => None,
+                Priority::Routine | Priority::NeedsYou => CurrentStage::of(session),
+            },
             is_selected: state.selected_session.as_ref() == Some(&session.identifier),
         }
     }

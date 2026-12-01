@@ -19,7 +19,7 @@ The owner decided it.
 ## Consequences
 
 - A fresh install is never a login item until the user says so.
-- This replaces one clause of [launch.md](launch.md): opening at login is offered at first launch. Where the three panels offer it is not designed, and first launch is not built.
+- This replaces one clause of [launch.md](launch.md): opening at login is offered at first launch. The last step of first launch offers it, see [introduction.md](introduction.md); where the design of the three panels puts it is still the owner's to say.
 - The switch wins when the two disagree. A user who takes Blossom out in the login items of System Settings while the switch is on gets it back at the next launch of a release build; turning the switch off keeps it out. The owner said to reconcile; which side wins was decided while he was away and is listed in [../roadmap/README.md](../roadmap/README.md).
 - An item the system holds for the user to approve counts as there, so Blossom does not ask again at every launch.
 - The two lines above are reasoned from the documentation of `SMAppService`, and nobody has seen them happen: the repository builds no release yet, so the reconciling path has only run in tests, with the system behind closures. Which status the system reports after the user removes the item, and for an ad hoc signed app, is checked by hand with the first release build; the check is in [../roadmap/distribution.md](../roadmap/distribution.md).

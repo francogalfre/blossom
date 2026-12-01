@@ -19,6 +19,8 @@ pub enum SessionChange {
     SessionInfoUpdate {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        branch: Option<String>,
     },
     StagesUpdate {
         stages: Vec<Stage>,

@@ -64,7 +64,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 
 Footer: "Opened from a row in peek", then `←` back and `⌫` dismiss.
 
-Steps, context and output need data the protocol does not carry yet. Build the header first.
+Steps, context and output need data the protocol does not carry yet. Build the header first. The steps of a run are built from its stages, without their time.
 
 For a pipeline, the steps are its stages, each with its time; a stage that has not started shows a small tertiary dot and "waiting". The footer offers `↩` to open the run in the browser.
 
@@ -89,8 +89,10 @@ A header with the plugin's tile at 28, a title and one secondary line. Then bloc
 
 There is no onboarding window. Blossom introduces itself from the notch, in three panels with the standard frame.
 
+Built, with differences from the three panels below, each a choice made while the owner was away and listed in [../roadmap/README.md](../roadmap/README.md). The caption is "Step 1 of 3". The welcome is as drawn. The agents panel lists the adapters that are configured, one row of 32 each with the tile at 20, the name and what it is doing, under a title and one sentence, and an entry "Open Settings" with the `⌘,` keycap; it has no checkboxes and no "Bring your own agent", and the list scrolls past 160. The third panel is not the keyboard one: it offers opening at login, with a title, one sentence and an entry "Open Blossom at login" that shows a check when it is on and the `O` keycap. Every panel ends in its primary button with the `↩` keycap, "Find my agents", "Continue" and "Done", and the footer "Keys work only after you hover or click" with `esc` close.
+
 1. **Welcome, 1 of 3.** The mark at 44, "Blossom lives up here" at the welcome title size, three short sentences in secondary, and a primary button "Find my agents" with the `↩` keycap.
 2. **Agents, 2 of 3.** One two-line row per known agent: tile, name, "Found on this Mac" or "Not installed", and a checkbox. Tiles appear in the first strip as agents are turned on. Footer: a link "Bring your own agent" and a primary "Continue".
 3. **Keyboard, 3 of 3.** "Press" followed by the shortcut in large keycaps, one sentence explaining that Blossom never takes the keyboard by itself, and a row with the accent border and a ring: "Waiting for you to press it". Pressing the shortcut finishes. Footer: links "Use another shortcut" and "Skip".
 
-Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is off until the user accepts it here or turns it on in settings; which of the three panels offers it is not designed yet, see [../decisions/login.md](../decisions/login.md).
+Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is off until the user accepts it here or turns it on in settings; the design of the three panels does not place it yet; what is built offers it in the last step, a choice made while the owner was away, see [../decisions/login.md](../decisions/login.md).

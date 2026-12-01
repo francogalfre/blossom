@@ -45,6 +45,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [accent.md](accent.md) | The accent marks focus and selection, nothing else. |
 | [density.md](density.md) | Compact density, with a floor of eleven points. |
 | [launch.md](launch.md) | First launch happens in the notch, without a window. |
+| [introduction.md](introduction.md) | The core introduces Blossom once, and writes the first configuration to know it did. |
 | [logos.md](logos.md) | A logo is a one-color shape, sent by the adapter or named from the catalog. |
 | [monorepo.md](monorepo.md) | Bun workspaces and Turborepo drive all three languages. |
 | [project.md](project.md) | The Xcode project is generated and never committed. |

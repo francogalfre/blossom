@@ -13,7 +13,7 @@ struct LiveView: View {
         .padding(.leading, ThemeSpacing.earTrailing)
         .padding(.trailing, ThemeSpacing.earLeading)
       HStack(spacing: ThemeSpacing.earItem) {
-        if let activity = session.activity {
+        if let activity = what {
           Text(verbatim: activity)
             .font(ThemeTypography.live)
             .foregroundStyle(ThemeColors.text)
@@ -36,8 +36,15 @@ struct LiveView: View {
     .accessibilityElement(children: .combine)
   }
 
+  private var what: String? {
+    session.stage?.name ?? session.activity
+  }
+
   @ViewBuilder private var measure: some View {
-    if let progress = session.progress {
+    if let stage = session.stage {
+      Text("\(Int(stage.position)) of \(Int(stage.count))")
+        .accessibilityLabel(Text("Stage \(Int(stage.position)) of \(Int(stage.count))"))
+    } else if let progress = session.progress {
       HStack(spacing: ThemeSpacing.earItem) {
         ProgressCountView(progress: progress)
         RingView(fraction: progress.fraction)

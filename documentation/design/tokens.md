@@ -18,6 +18,11 @@ Used by everything that grows from the notch: the ear, toasts, panels, the comma
 | Text, tertiary | `#7D7D85` | Hints and footers |
 | Primary fill | `#F5F5F7` | The one primary button of a surface |
 | On primary | `#0E0E10` | Text on the primary button |
+| Stage, finished | the text color | A segment of the stage bar whose stage completed or failed |
+| Stage, running | the text color at 50% | The segment of a stage that works |
+| Stage, waiting | white at 16% | The segment of a stage that has not started or was skipped |
+
+The stage bar never takes a state color: only the status icon of its row carries the state.
 
 ### State
 
@@ -83,7 +88,7 @@ Eleven points is the floor.
 
 ## Spacing
 
-`4 · 6 · 8 · 12 · 16`. Twelve is the inner margin of a panel. Eight separates groups. Six separates items in the ear.
+`4 · 6 · 8 · 12 · 16`. Twelve is the inner margin of a panel. Eight separates groups. Six separates items in the ear. Three, off the scale, separates the segments of a stage bar.
 
 ## Sizes
 
@@ -98,6 +103,7 @@ Eleven points is the floor.
 | Badge | 7 |
 | Row | 32 |
 | Row, two lines | 42 |
+| Stage segment | 30 × 3 |
 | Control | 28 |
 | Control, request | 32 |
 | Answers of a request in one row | 3 at most, when they fit |
@@ -119,6 +125,7 @@ The first strip of every panel is as tall as the notch, whatever the notch measu
 | Tile, 28 | 8 |
 | Control, row | 6 |
 | Chip, keycap | 5 |
+| Stage segment | 2 |
 | Card, code block, list container | 10 |
 | Notch, ear | 10 |
 | Toast | 16 |
@@ -188,6 +195,10 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing where it is one straight line and an unintended shape elsewhere. The app does not judge what an adapter sends; the tile keeps its color and its name |
 | A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge, 3.5 of its 12 points | The design centers the mark and overlaps the tiles; it does not say which wins |
 | Peek, list at its tallest | 320 | Past it the list scrolls. The design draws a short list |
+| First launch, list of agents at its tallest | 160 | Past it the list scrolls, so the panel stays inside the canvas |
+| First launch, caption | "Step 1 of 3" | The design names the panels "Welcome, 1 of 3", which truncates beside a notch of 190 |
+| First launch, mark to text | 8; the mark at the top of the text | The design gives the mark and the title, not how they sit |
+| First launch, what it says | "Your coding agents show up next to the notch."; "When one of them needs you, a panel opens here."; "Blossom never takes the keyboard by itself."; "Your agents"; "Open Blossom at login?" | The design asks for three short sentences and gives none |
 | Peek, rows of one group apart, and the lines of a two-line row | 2 | The design gives 8 between groups |
 | Peek, group header | aligned with its rows, 8 from the edge of the list; tile to name and name to count 8 | |
 | Status icon, stroke of the working ring | 2, like the check and the cross | The design gives the track and the arc, not their thickness |
@@ -196,6 +207,16 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Detail, header | title and second line 2 apart; agent, a middle dot and the state on the second line, 4 apart, at caption size | The design lists what the header holds |
 | Detail, reason | body size in secondary, 12 below the header, wrapping, six lines at most | The design has no place for it; it stands where context will |
 | Detail, motion | the spring and the content fade of peek | The design gives none for detail |
+| Peek, the branch of a session | after its title, at body size in secondary, 6 apart; the title keeps its room first | The design says the name with the branch in secondary |
+| Peek, a stage bar that does not fit its line | its segments and the gaps between them shrink alike, so the bar never leaves the row | The design draws four stages; a run of GitHub Actions can have sixteen jobs or more |
+| Stage bar, a stage that failed or was skipped | a failed stage is finished, in the text color; a skipped stage waits, at white 16% | The design names three kinds of segment, for five statuses |
+| Peek, trailing edge of a working run | its current stage, a middle dot and its position, `Test · 3 of 4`, at caption size in secondary, in place of its time | |
+| Peek, second line of a run that failed or needs you | after the bar, 8 apart, at caption size in secondary: "Stopped at <stage>" for a failed run, what its request asks for a run that needs you | The design says a failed run says where it stopped on its second line |
+| Detail, the steps of a run | rows of 28 with no gap: the status icon of the stage, its name at body size, primary for the stage the run is at or stopped at and secondary for the others; "waiting" or "skipped" at caption size in tertiary at the trailing edge, with a 6 point tertiary dot for icon; 12 below the header | The design gives the row and the dot. The time of a stage is not in the protocol, see [../roadmap/pipelines.md](../roadmap/pipelines.md) |
+| Detail, steps at their tallest | 224, eight steps | Past it the steps scroll and follow the current one, as peek does past 320 |
+| Detail, opening the run | `↩` and "open" in the footer, after back and dismiss, only for a session with a web address, and after the pause of dismiss | The design says `↩` opens the run in the browser |
+| Toast, a run | a failed run says "Stopped at <stage>" in its second line; a run that is done and has no title says "The run finished" | "It is your turn" is said to the user of an agent, not of a run |
+| Live, a run | the name of its current stage at live size, then its position, `2 of 4`, as the time is drawn | The design says a run shows its stage and its count |
 | Detail, back in the first strip | the `chevron.left` symbol at caption size, 4 before "All sessions" | The design says a back chevron |
 | Live, tile | 3 from the notch and 10 from the edge of the shape, the paddings of the ear mirrored | The design says against the notch |
 | Live, right side | 3 from the notch, 6 between the text, the time and the badge, 10 to the edge | The paddings and the gap of the ear |

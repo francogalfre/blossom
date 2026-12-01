@@ -1,5 +1,6 @@
 import Bridge
 import CoreGraphics
+import Foundation
 import Observation
 
 @MainActor
@@ -92,6 +93,15 @@ public final class NotchModel {
     return detail
   }
 
+  var shownIntroduction: Introduction? {
+    guard case .panel(.introduction(let introduction)) = mode else { return nil }
+    return introduction
+  }
+
+  var introductionSubject: String? {
+    shownIntroduction.map { "introduction \($0.position)" }
+  }
+
   var form: ShellForm {
     switch mode {
     case .hidden, .idle: .ear
@@ -170,6 +180,15 @@ public final class NotchModel {
     send(.dismissSession(sessionIdentifier: detail.row.identifier))
   }
 
+  func openInBrowser(_ detail: SessionDetail, with open: (URL) -> Void) {
+    guard canAnswer(detail.row.identifier),
+      let address = detail.webAddress.flatMap(URL.init(string:))
+    else {
+      return
+    }
+    open(address)
+  }
+
   func selectNextSession() {
     send(.selectNextSession)
   }
@@ -195,6 +214,20 @@ public final class NotchModel {
 
   func putOff() {
     send(.putOffRequest)
+  }
+
+  func continueIntroduction() {
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
+    send(.continueIntroduction)
+  }
+
+  func closeIntroduction() {
+    send(.closeIntroduction)
+  }
+
+  func openAtLogin(_ opensAtLogin: Bool) {
+    guard let subject = introductionSubject, canAnswer(subject) else { return }
+    send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
   }
 
   public func toggleCommandBar() {

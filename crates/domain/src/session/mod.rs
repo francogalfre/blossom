@@ -20,6 +20,7 @@ pub struct Session {
     pub agent_identifier: AgentIdentifier,
     pub status: SessionStatus,
     pub title: Option<String>,
+    pub branch: Option<String>,
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
     pub activity: Option<Activity>,
@@ -33,9 +34,8 @@ impl Session {
             .or_else(|| self.first_stage(StageStatus::Pending))
     }
 
-    pub fn failed_stage(&self) -> Option<&Stage> {
+    pub fn failed_stage(&self) -> Option<(usize, &Stage)> {
         self.first_stage(StageStatus::Failed)
-            .map(|(_, stage)| stage)
     }
 
     fn first_stage(&self, status: StageStatus) -> Option<(usize, &Stage)> {
@@ -91,7 +91,7 @@ mod tests {
             StageStatus::Skipped,
         ]);
 
-        assert_eq!(session.failed_stage(), Some(&session.stages[1]));
+        assert_eq!(session.failed_stage(), Some((1, &session.stages[1])));
         assert_eq!(run(&[StageStatus::Completed]).failed_stage(), None);
     }
 
@@ -101,6 +101,7 @@ mod tests {
             agent_identifier: AgentIdentifier("service".to_owned()),
             status: SessionStatus::Working,
             title: None,
+            branch: None,
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,

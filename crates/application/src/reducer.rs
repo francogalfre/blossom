@@ -9,7 +9,8 @@ use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
 use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
+    Cue, Ear, IntroductionStep, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier,
+    ToastKind,
 };
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
@@ -169,6 +170,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 session.title = Some(title);
             }
         }
+        Event::SessionBranched {
+            session_identifier,
+            branch,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.branch = Some(branch);
+            }
+        }
         Event::StagesUpdated {
             session_identifier,
             stages,
@@ -266,7 +275,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state.preferences.apply(change);
         }
         Event::IntentReceived(Intent::EngagePointer) => {
-            if state.panel.is_none() && state.shown_request.is_some() {
+            if state.panel.is_none() && state.shown_request.is_some() && !is_introducing(&state) {
                 state.panel = Some(PanelForm::Request);
             }
         }
@@ -302,6 +311,16 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
             if state.panel == Some(PanelForm::Peek) {
                 open_session(&mut state, session_identifier);
+            }
+        }
+        Event::IntentReceived(Intent::ContinueIntroduction) => {
+            if is_introducing(&state) {
+                state.introduction = state.introduction.and_then(IntroductionStep::next);
+            }
+        }
+        Event::IntentReceived(Intent::CloseIntroduction) => {
+            if is_introducing(&state) {
+                state.introduction = None;
             }
         }
         Event::IntentReceived(Intent::OpenMenu) => {
@@ -399,6 +418,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
     }
     state
+}
+
+fn is_introducing(state: &NotchState) -> bool {
+    matches!(Panel::open(state), Some(Panel::Introduction(_)))
 }
 
 fn bring_back(state: &mut NotchState, session_identifier: &SessionIdentifier) {
@@ -1368,6 +1391,7 @@ mod tests {
             agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
             status: SessionStatus::Working,
             title: None,
+            branch: None,
             reason: None,
             since: EpochMilliseconds(0),
             activity: None,

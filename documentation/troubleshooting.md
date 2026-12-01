@@ -50,7 +50,7 @@ This was measured on macOS 26 only.
 
 **The app runs and nothing shows.** Check, in order:
 
-1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.
+1. No adapters. The first time Blossom starts without a configuration it introduces itself and writes one with the default preferences; from then on, without adapters in it, the notch correctly looks like hardware. Use `bun run dev`, or add an agent in the Agents pane of settings.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`, and its command may be in a folder Blossom does not search; see below.
 4. "Hide until something needs you" is on. The notch then shows nothing until a session needs you or fails, and the preference survives a restart. Open Blossom again while it runs, from Spotlight or Finder: that is meant to open the settings window, whose General pane has the switch. It was not seen yet on a running app; if it does nothing, quit Blossom from Activity Monitor or with `killall Blossom` in a terminal, since nothing of Blossom is on screen to quit it from, set `hidesUntilNeeded` to `false` in the configuration file and start it again. Blossom writes that file, so edit it only while Blossom is not running. For a development run the app to open again is `apps/macos/build/Build/Products/Debug/Blossom.app`.

@@ -9,6 +9,7 @@ pub struct ShownToast {
     pub kind: ToastKind,
     pub line: Option<String>,
     pub stage: Option<String>,
+    pub is_run: bool,
 }
 
 impl ShownToast {
@@ -17,14 +18,16 @@ impl ShownToast {
         let session = state.session(&toast.session_identifier)?;
         let failed_stage = session
             .failed_stage()
-            .filter(|_| toast.kind == ToastKind::Failed);
+            .filter(|_| toast.kind == ToastKind::Failed)
+            .map(|(_, stage)| stage.name.clone());
 
         Some(Self {
             identifier: toast.identifier,
             agent: state.agent_of(session)?.clone(),
             kind: toast.kind,
             line: session.reason.clone().or_else(|| session.title.clone()),
-            stage: failed_stage.map(|stage| stage.name.clone()),
+            stage: failed_stage,
+            is_run: !session.stages.is_empty(),
         })
     }
 }

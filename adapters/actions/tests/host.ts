@@ -16,6 +16,7 @@ interface RaisedRequest {
 export class RecordingHost implements Host {
   readonly calls: string[] = [];
   readonly raised: RaisedRequest[] = [];
+  readonly names: string[] = [];
 
   startSession(session: SessionStarted): void {
     this.calls.push(`started ${session.sessionId} ${session.agentId} ${session.url ?? ""}`);
@@ -25,7 +26,9 @@ export class RecordingHost implements Host {
     this.calls.push(`${status} ${sessionId}`);
   }
 
-  nameSession(): void {}
+  nameSession(sessionId: string, title: string, branch?: string): void {
+    this.names.push(`${sessionId} ${title} ${branch ?? ""}`);
+  }
 
   reportActivity(): void {}
 

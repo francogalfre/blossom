@@ -37,6 +37,9 @@
     "·" : {
       "extractionState" : "manual"
     },
+    "%@ · %lld of %lld" : {
+      "extractionState" : "manual"
+    },
     "%@ could not be added" : {
       "extractionState" : "manual"
     },
@@ -106,6 +109,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld sessions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stage"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stages"
                 }
               }
             }
@@ -209,10 +235,22 @@
     "Blossom draws what each plugin describes, and asks it only when you do something." : {
       "extractionState" : "manual"
     },
+    "Blossom is not watching any agent yet. Add one in Settings, under Agents." : {
+      "extractionState" : "manual"
+    },
+    "Blossom lives up here" : {
+      "extractionState" : "manual"
+    },
+    "Blossom never takes the keyboard by itself." : {
+      "extractionState" : "manual"
+    },
     "Blossom runs the adapter of each agent and shows what it is doing." : {
       "extractionState" : "manual"
     },
     "Blossom Settings" : {
+      "extractionState" : "manual"
+    },
+    "Blossom starts with your Mac only if you turn this on. You can change it in Settings." : {
       "extractionState" : "manual"
     },
     "Built-in display" : {
@@ -246,6 +284,9 @@
       "extractionState" : "manual"
     },
     "Command, such as bun run adapter.ts" : {
+      "extractionState" : "manual"
+    },
+    "Continue" : {
       "extractionState" : "manual"
     },
     "D" : {
@@ -282,6 +323,9 @@
       "extractionState" : "manual"
     },
     "Files, to read these paths" : {
+      "extractionState" : "manual"
+    },
+    "Find my agents" : {
       "extractionState" : "manual"
     },
     "General" : {
@@ -350,6 +394,9 @@
     "Keys answer only after you hover or click" : {
       "extractionState" : "manual"
     },
+    "Keys work only after you hover or click" : {
+      "extractionState" : "manual"
+    },
     "Later" : {
       "extractionState" : "manual"
     },
@@ -410,6 +457,9 @@
     "Nothing matches" : {
       "extractionState" : "manual"
     },
+    "O" : {
+      "extractionState" : "manual"
+    },
     "Off" : {
       "extractionState" : "manual"
     },
@@ -420,6 +470,15 @@
       "extractionState" : "manual"
     },
     "Open Blossom at login" : {
+      "extractionState" : "manual"
+    },
+    "Open Blossom at login?" : {
+      "extractionState" : "manual"
+    },
+    "Open Settings" : {
+      "extractionState" : "manual"
+    },
+    "Open in the browser" : {
       "extractionState" : "manual"
     },
     "Open the selected session" : {
@@ -515,7 +574,13 @@
     "Show the request of %@" : {
       "extractionState" : "manual"
     },
+    "skipped" : {
+      "extractionState" : "manual"
+    },
     "Sky" : {
+      "extractionState" : "manual"
+    },
+    "Stage %lld of %lld" : {
       "extractionState" : "manual"
     },
     "Start %@ again" : {
@@ -527,7 +592,13 @@
     "Starting" : {
       "extractionState" : "manual"
     },
+    "Step %lld of %lld" : {
+      "extractionState" : "manual"
+    },
     "Stopped" : {
+      "extractionState" : "manual"
+    },
+    "Stopped at %@" : {
       "extractionState" : "manual"
     },
     "System" : {
@@ -536,7 +607,13 @@
     "Tab" : {
       "extractionState" : "manual"
     },
+    "The run finished" : {
+      "extractionState" : "manual"
+    },
     "Theme" : {
+      "extractionState" : "manual"
+    },
+    "These are the agents Blossom watches. Add or remove one in Settings, under Agents." : {
       "extractionState" : "manual"
     },
     "These keys are fixed. They work only after you hover or click." : {
@@ -563,7 +640,13 @@
     "Violet" : {
       "extractionState" : "manual"
     },
+    "waiting" : {
+      "extractionState" : "manual"
+    },
     "Waiting for you" : {
+      "extractionState" : "manual"
+    },
+    "When one of them needs you, a panel opens here." : {
       "extractionState" : "manual"
     },
     "With both, %@ can send what it reads to these hosts." : {
@@ -582,6 +665,12 @@
       "extractionState" : "manual"
     },
     "Write your own plugin" : {
+      "extractionState" : "manual"
+    },
+    "Your agents" : {
+      "extractionState" : "manual"
+    },
+    "Your coding agents show up next to the notch." : {
       "extractionState" : "manual"
     }
   },

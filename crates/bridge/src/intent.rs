@@ -49,6 +49,8 @@ pub enum Intent {
     RestartAdapter {
         adapter_identifier: String,
     },
+    ContinueIntroduction,
+    CloseIntroduction,
     ToggleCommandBar,
     CloseCommandBar,
     SearchCommands {
@@ -109,6 +111,8 @@ impl From<Intent> for intent::Intent {
             Intent::RestartAdapter { adapter_identifier } => {
                 Self::RestartAdapter(AdapterIdentifier(adapter_identifier))
             }
+            Intent::ContinueIntroduction => Self::ContinueIntroduction,
+            Intent::CloseIntroduction => Self::CloseIntroduction,
             Intent::ToggleCommandBar => Self::ToggleCommandBar,
             Intent::CloseCommandBar => Self::CloseCommandBar,
             Intent::SearchCommands { query } => Self::SearchCommands(query),
