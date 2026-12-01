@@ -99,6 +99,15 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/manifest": {
+      "name": "@blossom/manifest",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/status": {
       "name": "@blossom/status",
       "dependencies": {
@@ -185,6 +194,8 @@
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
+
+    "@blossom/manifest": ["@blossom/manifest@workspace:plugins/manifest"],
 
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
 

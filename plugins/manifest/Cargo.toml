@@ -1,0 +1,21 @@
+[package]
+name = "blossom-manifest"
+description = "Blossom plugin: the kind, the name and the version of the project the user chose, read from its manifest."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+blossom-harness.workspace = true

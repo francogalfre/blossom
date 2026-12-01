@@ -19,7 +19,7 @@ The rules that shape every plugin, from [decisions/contributions.md](decisions/c
 - **It never acts by itself.** It has no timer and cannot start a call or wake the host: the host calls it when the user opens peek, picks a command or opens its panel, and only during such a call can it use the network or files. See [decisions/asking.md](decisions/asking.md).
 - **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
 
-Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the four plugins at the end of this guide are the ones to copy from.
+Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the plugins at the end of this guide are the ones to copy from.
 
 ## The crate
 
@@ -270,7 +270,7 @@ In Blossom, open settings with `⌘,`, choose Plugins, then "Add plugin", and pi
 
 A module that cannot be added stays under the list with why, one of the failures of "Loading" in [architecture/plugins.md](architecture/plugins.md); [troubleshooting.md](troubleshooting.md) covers the most common ones.
 
-## The four plugins
+## The plugins
 
 | Plugin | Asks for | Shows |
 |---|---|---|
@@ -278,3 +278,4 @@ A module that cannot be added stays under the list with why, one of the failures
 | [`plugins/branch`](../plugins/branch/README.md) | Files, one linked repository | Its branch, from `.git/HEAD` |
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one linked folder | Its `TODO` and `FIXME` marks |
 | [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of its latest day, by project |
+| [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |

@@ -215,6 +215,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-manifest"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "blossom-plugin"
 version = "0.1.0"
 dependencies = [
