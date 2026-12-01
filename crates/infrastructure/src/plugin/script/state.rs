@@ -8,7 +8,7 @@ use super::super::capabilities::{CallTime, Capabilities};
 use super::super::wasm::MAXIMUM_MEMORY_PAGES;
 use super::exports::Exports;
 
-const PAGE_SIZE: usize = 64 * 1024;
+const MAXIMUM_MEMORY: usize = MAXIMUM_MEMORY_PAGES as usize * 64 * 1024;
 const MAXIMUM_TABLE_ENTRIES: usize = 65_536;
 
 pub(super) struct State {
@@ -18,7 +18,6 @@ pub(super) struct State {
     call_time: CallTime,
     memory: Option<Memory>,
     exports: Option<Exports>,
-    bytes_left: usize,
 }
 
 impl State {
@@ -30,17 +29,12 @@ impl State {
             call_time: Arc::clone(call_time),
             memory: None,
             exports: None,
-            bytes_left: budget(),
         }
     }
 
     pub(super) fn found(&mut self, memory: Memory, exports: Exports) {
         self.memory = Some(memory);
         self.exports = Some(exports);
-    }
-
-    pub(super) fn count_memory_again(&mut self) {
-        self.bytes_left = budget();
     }
 
     pub(super) fn memory(&self) -> Result<Memory> {
@@ -66,16 +60,14 @@ impl State {
 impl ResourceLimiter for State {
     fn memory_growing(
         &mut self,
-        current: usize,
+        _current: usize,
         desired: usize,
         _maximum: Option<usize>,
     ) -> Result<bool> {
-        let growth = desired.saturating_sub(current);
-        if growth > self.bytes_left {
+        if desired > MAXIMUM_MEMORY {
             self.is_out_of_memory = true;
             return Ok(false);
         }
-        self.bytes_left -= growth;
         Ok(true)
     }
 
@@ -87,8 +79,4 @@ impl ResourceLimiter for State {
     ) -> Result<bool> {
         Ok(desired <= MAXIMUM_TABLE_ENTRIES)
     }
-}
-
-fn budget() -> usize {
-    MAXIMUM_MEMORY_PAGES as usize * PAGE_SIZE
 }

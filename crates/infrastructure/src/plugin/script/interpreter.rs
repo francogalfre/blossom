@@ -35,6 +35,7 @@ pub(in crate::plugin) struct ScriptRuntime {
     store: Store<State>,
     script: Option<Vec<u8>>,
     namespace: Option<i32>,
+    is_broken: bool,
 }
 
 impl ScriptRuntime {
@@ -58,12 +59,12 @@ impl ScriptRuntime {
             store,
             script: Some(script),
             namespace: None,
+            is_broken: false,
         };
         let watchdog = runtime.limited()?;
         let outcome = started(compiled, &mut runtime.store);
         drop(watchdog);
         runtime.settled(outcome)?;
-        runtime.store.data_mut().count_memory_again();
         Ok(runtime)
     }
 
@@ -77,12 +78,14 @@ impl ScriptRuntime {
         Ok(Watchdog::start(self.store.engine().clone(), deadline))
     }
 
-    fn settled<Value>(&self, attempt: Attempt<Value>) -> Result<Value, PluginFailure> {
-        match attempt {
-            Ok(outcome) if !self.store.data().is_out_of_memory => outcome,
+    fn settled<Value>(&mut self, attempt: Attempt<Value>) -> Result<Value, PluginFailure> {
+        let settled = match attempt {
+            Ok(outcome) if !self.store.data().is_out_of_memory => return outcome,
             Ok(_) => Err(PluginFailure::Exhausted),
             Err(error) => Err(failure(&error, self.store.data())),
-        }
+        };
+        self.is_broken = true;
+        settled
     }
 
     fn answer(&mut self, export: &str, input: &[u8]) -> Attempt<Vec<u8>> {
@@ -104,6 +107,11 @@ impl ScriptRuntime {
 
 impl Runtime for ScriptRuntime {
     fn call(&mut self, export: &str, input: &[u8]) -> Result<Vec<u8>, PluginFailure> {
+        if self.is_broken {
+            return Err(PluginFailure::Unreadable(
+                "an earlier call was cut off, so it has to be loaded again".to_owned(),
+            ));
+        }
         let watchdog = self.limited()?;
         let attempt = self.answer(export, input);
         drop(watchdog);

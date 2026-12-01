@@ -309,6 +309,26 @@ fn going_deeper_than_the_stack_of_the_engine_throws_an_error_the_script_can_catc
 }
 
 #[test]
+fn a_script_holds_no_more_memory_than_a_module_and_is_not_asked_again_once_cut_off() {
+    let script = "let calls = 0;\nexport function probe(input) { calls += 1; const kept = []; for (let index = 0; index < Number(input); index += 1) kept.push(new ArrayBuffer(1 << 20)); return String(calls); }";
+    let mut holding = runtime(script, Access::default());
+    assert_eq!(holding.call("probe", b"14").unwrap(), b"1");
+    assert_eq!(holding.call("probe", b"16"), Err(PluginFailure::Exhausted));
+    assert!(matches!(
+        holding.call("probe", b"0"),
+        Err(PluginFailure::Unreadable(detail)) if detail.contains("cut off")
+    ));
+
+    let looping = "let calls = 0;\nexport function probe() { calls += 1; if (calls === 1) for (;;) {} return String(calls); }";
+    let mut looping = runtime(looping, Access::default());
+    assert_eq!(looping.call("probe", b""), Err(PluginFailure::Exhausted));
+    assert!(matches!(
+        looping.call("probe", b""),
+        Err(PluginFailure::Unreadable(_))
+    ));
+}
+
+#[test]
 fn an_answer_past_its_size_is_refused_without_being_read() {
     let script =
         format!("{DESCRIBED}export function indicator() {{ return ' '.repeat(1 << 22); }}");
