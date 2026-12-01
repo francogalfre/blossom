@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
@@ -39,15 +41,16 @@ pub(crate) fn claim(
 }
 
 pub(crate) fn forget_sessions_that_left(state: &mut NotchState) {
-    let sessions = &state.sessions;
-    let dismissed_sessions = &state.dismissed_sessions;
+    let known_session_identifiers: HashSet<&SessionIdentifier> = state
+        .sessions
+        .iter()
+        .chain(&state.dismissed_sessions)
+        .map(|session| &session.identifier)
+        .collect();
     for adapter in &mut state.adapters {
-        adapter.session_identifiers.retain(|claimed| {
-            sessions
-                .iter()
-                .chain(dismissed_sessions)
-                .any(|session| &session.identifier == claimed)
-        });
+        adapter
+            .session_identifiers
+            .retain(|claimed| known_session_identifiers.contains(claimed));
     }
 }
 

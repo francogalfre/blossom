@@ -4,7 +4,7 @@
 
 ## Context
 
-The notch shows one thing at a time: the ear, a live session, a toast, a panel, or nothing. Which one is a rule of the product, the table "Changing mode" of [../product/notch.md](../product/notch.md), and Windows and Linux will need the same rule. Until phase 6 the presentation model of the macOS app held part of it: whether the request panel was open and which request it showed.
+The notch shows one thing at a time: the ear, a live session, a toast, a panel, or nothing. Which one is a rule of the product, the table "Changing mode" of [../product/notch.md](../product/notch.md), and Windows and Linux will need the same rule. The presentation model of the macOS app could hold part of it: whether the request panel is open and which request it shows.
 
 Two things the rule depends on do not come from an adapter or from an intent: time, because a toast leaves after a while, and what only the platform can see, such as a full screen app in front. The reducer has no clock and no window server.
 

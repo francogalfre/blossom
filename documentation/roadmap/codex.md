@@ -4,11 +4,11 @@
 
 Codex, the coding agent of OpenAI, shows up in the notch next to Claude Code: its sessions with their status, and its approval requests, answered from Blossom where Codex lets a program outside it answer them.
 
-The owner asked for a second real adapter and delegated the decisions while he was away. They are listed in [README.md](README.md) under "Decided while the owner was away".
+The maintainer asked for a second real adapter. Its provisional decisions are listed in [README.md](README.md#provisional-decisions) under "Provisional decisions".
 
 ## How it was researched
 
-Nothing was run. The Codex on this Mac could not start: `codex` 0.118.0 was installed through Bun, and its native binary is missing, so every command fails with `spawn ... ENOENT`. There is no `~/.codex`, so it never had a session either. Installing or repairing it was out of bounds, and so was signing in. So every statement below comes from reading, and none from a run:
+Not run against a real Codex. Every statement below comes from reading, and none from a run:
 
 - the source of Codex at the tag `rust-v0.172.0`, the latest stable release on 1 December 2026 (published 24 November), read with `gh api` and `curl` from `github.com/openai/codex`;
 - the documentation at `learn.chatgpt.com/docs`, which `developers.openai.com/codex` redirects to, read on 1 December 2026. Its hooks page says it is "the release behavior reference" and that the schemas of `main` may hold fields a release does not.
@@ -61,7 +61,7 @@ Every payload carries `session_id`, `cwd`, `transcript_path` and `hook_event_nam
 
 | Event | When (*documented*, unless marked) | The adapter reports |
 |---|---|---|
-| `SessionStart` | A session starts, resumes, is cleared, compacted or forked; `source` says which | Nothing: a session shows when it starts working, as the owner decided for Claude Code |
+| `SessionStart` | A session starts, resumes, is cleared, compacted or forked; `source` says which | Nothing: a session shows when it starts working, as the maintainer decided for Claude Code |
 | `UserPromptSubmit` | A prompt is about to be sent | Working, and the session started if it was unknown |
 | `PreToolUse`, `PostToolUse` | Before and after most local tools: `Bash` for shell commands, `apply_patch`, MCP tools as `mcp__server__tool`, and other function tools. Not hosted tools such as web search | Working. `PreToolUse` of `request_user_input` makes the session wait for the user (*supposed*: that tool is a local function tool and does not opt out in `core/src/tools/handlers/request_user_input.rs`) |
 | `PermissionRequest` | Codex is about to ask for approval: a command that needs it, a patch, an MCP tool, network access, more permissions. Not for a command that needs none | A permission request. See below |
@@ -72,7 +72,7 @@ Every payload carries `session_id`, `cwd`, `transcript_path` and `hook_event_nam
 | `PreCompact`, `PostCompact` | Around compaction | Nothing |
 | `SessionEnd` | The session ended: Codex closed normally, or the conversation was archived, deleted, or idle for thirty minutes in no client. Not for subagents. `reason` is always `other` | The session closed |
 
-**A failed turn has no event.** A turn that ends on an error sends an error to the interface and ends without running `Stop` (*source*: `core/src/session/turn.rs`, the arm `Err(e)` of the turn loop, which breaks out without `completion_hooks.finish`). Hooks see it only as a `PostModelRequest` with `status: failed`, and that is not proof: Codex retries a failed attempt, each retry with its own `PreModelRequest` and `PostModelRequest` (*source*: `core/src/hook_runtime/sampling.rs`), up to five times with a backoff that starts at 200 milliseconds, and without limit after a lost connection, waiting up to sixty seconds between two tries (*source*: `core/src/responses_retry.rs`, `MAX_CONNECTION_RETRY_DELAY`; `features/src/lib.rs`, `unbounded_connection_retries` on by default). A server may also ask it to wait longer. So the adapter reports a failure only once Codex has not tried again for longer than it waits between tries; see "Decided while the owner was away".
+**A failed turn has no event.** A turn that ends on an error sends an error to the interface and ends without running `Stop` (*source*: `core/src/session/turn.rs`, the arm `Err(e)` of the turn loop, which breaks out without `completion_hooks.finish`). Hooks see it only as a `PostModelRequest` with `status: failed`, and that is not proof: Codex retries a failed attempt, each retry with its own `PreModelRequest` and `PostModelRequest` (*source*: `core/src/hook_runtime/sampling.rs`), up to five times with a backoff that starts at 200 milliseconds, and without limit after a lost connection, waiting up to sixty seconds between two tries (*source*: `core/src/responses_retry.rs`, `MAX_CONNECTION_RETRY_DELAY`; `features/src/lib.rs`, `unbounded_connection_retries` on by default). A server may also ask it to wait longer. So the adapter reports a failure only once Codex has not tried again for longer than it waits between tries; see "Provisional decisions" in [README.md](README.md#provisional-decisions).
 
 **What a session identifier means.** Not confirmed by a run. *Supposed* from the documentation: a resumed session keeps its identifier (`source: resume`) and a forked one gets a new one. Whether `/new` or `/clear` in the terminal ends the old session with `SessionEnd` is not said; if it does not, the old session stays in the notch, done, until the user dismisses it.
 
@@ -101,7 +101,7 @@ The same as the Claude Code adapter, [adapter.md](adapter.md), whose security de
 3. An observation is answered at once with nothing. The permission hook is held until Blossom answers, sixty seconds at most, and prints what the adapter responds. With Blossom closed, the adapter gone, a timeout or any failure it prints nothing, which Codex reads as no decision. A permission without an answer never becomes allow.
 4. The user installs the hooks once, as an entry in `~/.codex/hooks.json`, and trusts them in `/hooks`.
 
-The code the two adapters share, claiming the socket, holding a hook for a decision, escaping a title and asking whether a process exists, moves to the TypeScript SDK in the same change, so neither copy can drift from the other.
+The code the two adapters share, claiming the socket, holding a hook for a decision, escaping a title and asking whether a process exists, lives in the TypeScript SDK, so neither copy can drift from the other.
 
 ### Security
 
@@ -112,7 +112,7 @@ The hooks keep every rule of the Claude Code adapter: `/usr/bin/curl -q`, `/usr/
 
 ## Scope
 
-The adapter in `adapters/codex`, written with the TypeScript SDK; the code it shares with `adapters/claude` moved into the SDK; its hooks and their installation in `adapters/codex/README.md`. No protocol change: the messages of [../architecture/protocol.md](../architecture/protocol.md) cover it.
+The adapter in `adapters/codex`, written with the TypeScript SDK; the code it shares with `adapters/claude`, in the SDK; its hooks and their installation in `adapters/codex/README.md`. No protocol change: the messages of [../architecture/protocol.md](../architecture/protocol.md) cover it.
 
 ## Out of scope
 
@@ -126,7 +126,7 @@ This file. Done when every question of the goal has an answer with its source, o
 
 ### The adapter
 
-Built in `adapters/codex`, with the commit scope `codex`. Its tests pass; nothing was run against a real Codex.
+Built in `adapters/codex`, with the commit scope `codex`. Its tests pass. Not run against a real Codex.
 
 - Its manifest names one agent, `codex`, display name Codex, with the logo `codex` of the catalog and the suggested colors of [../design/logos.md](../design/logos.md): background `#f2f2f0`, foreground `#000000`. Until the catalog ships the shape, the tile shows initials, as for every agent.
 - It reports sessions and their status as the table above says, closes a session on `SessionEnd` and when its process is gone, and raises a permission request with Allow and Reject.

@@ -1,6 +1,6 @@
 # The number of subagents shows only while its session works
 
-**Status:** accepted. Decided while the owner was away; his to confirm. It answers decision 6 of [../roadmap/detail.md](../roadmap/detail.md).
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions). It answers decision 6 of [../roadmap/detail.md](../roadmap/detail.md).
 
 ## Context
 

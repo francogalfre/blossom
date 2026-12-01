@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
     OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
@@ -104,7 +106,10 @@ fn a_session_that_left_is_nobodys_when_its_identifier_comes_back() {
 
     assert_eq!(
         reused.sessions,
-        [session("third", "aurora"), session("first", "stranger")]
+        [
+            Arc::new(session("third", "aurora")),
+            Arc::new(session("first", "stranger"))
+        ]
     );
 }
 
@@ -115,7 +120,7 @@ fn turning_an_adapter_off_removes_its_sessions_and_cancels_their_requests() {
 
     let off = reduce(working.clone(), switching.clone());
 
-    assert_eq!(off.sessions, [session("third", "aurora")]);
+    assert_eq!(off.sessions, [Arc::new(session("third", "aurora"))]);
     assert_eq!(off.requests, [request("deploy", "third")]);
     assert_eq!(
         outcomes(&working.requests, &switching, &off),
@@ -223,7 +228,7 @@ fn a_stopped_adapter_stays_enabled_and_starts_again_without_its_old_sessions() {
     );
 
     assert_eq!(activities(&restarted)[0], AdapterActivity::Starting);
-    assert_eq!(restarted.sessions, [session("third", "aurora")]);
+    assert_eq!(restarted.sessions, [Arc::new(session("third", "aurora"))]);
     assert_eq!(
         launches(&stopped.adapters, &restarted.adapters),
         [start("1", "bun run mock.ts")]
@@ -245,7 +250,7 @@ fn a_stopped_adapter_that_is_turned_off_loses_its_sessions_and_ends_nothing() {
     let off = after(stopped.clone(), [switch("1", false)]);
     let on = after(off.clone(), [switch("1", true)]);
 
-    assert_eq!(off.sessions, [session("third", "aurora")]);
+    assert_eq!(off.sessions, [Arc::new(session("third", "aurora"))]);
     assert!(launches(&stopped.adapters, &off.adapters).is_empty());
     assert_eq!(
         launches(&off.adapters, &on.adapters),
@@ -272,7 +277,7 @@ fn an_adapter_only_takes_the_sessions_it_claimed_also_from_an_agent_it_shares() 
 
     let removed = reduce(shared.clone(), removal.clone());
 
-    assert_eq!(removed.sessions, [session("third", "aurora")]);
+    assert_eq!(removed.sessions, [Arc::new(session("third", "aurora"))]);
     assert_eq!(removed.requests, [request("deploy", "third")]);
     assert_eq!(
         outcomes(&shared.requests, &removal, &removed),
@@ -307,7 +312,10 @@ fn a_session_belongs_to_the_adapter_that_claimed_it_last() {
 
     assert_eq!(
         state.sessions,
-        [session("first", "aurora"), session("third", "aurora")]
+        [
+            Arc::new(session("first", "aurora")),
+            Arc::new(session("third", "aurora"))
+        ]
     );
 }
 
@@ -345,7 +353,7 @@ fn removing_an_adapter_takes_its_sessions_and_the_agents_only_it_announced() {
         [intent(Intent::RemoveAdapter(identifier("1")))],
     );
 
-    assert_eq!(removed.sessions, [session("third", "aurora")]);
+    assert_eq!(removed.sessions, [Arc::new(session("third", "aurora"))]);
     assert_eq!(removed.agents, [agent("aurora"), agent("stranger")]);
     assert_eq!(activities(&removed), [AdapterActivity::Off]);
     assert_eq!(
@@ -369,7 +377,7 @@ fn an_agent_with_a_dismissed_session_stays_when_the_adapter_that_announced_it_is
     assert_eq!(removed.agents, [agent("aurora"), agent("stranger")]);
 
     let back = reduce(removed, updated("third", SessionStatus::Working));
-    assert_eq!(back.sessions, [session("third", "aurora")]);
+    assert_eq!(back.sessions, [Arc::new(session("third", "aurora"))]);
 }
 
 #[test]

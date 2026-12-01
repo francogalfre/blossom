@@ -4,7 +4,7 @@
 
 ## Context
 
-[contributions.md](contributions.md) says a plugin never does anything by itself: the user asks, the plugin answers. That leaves when exactly the host calls each export, what happens to a plugin that does not answer, and where time comes from, since [modes.md](modes.md) keeps the clock out of the core. The owner delegated these choices while he was away; each is the most conservative option and they are listed for him in [../roadmap/README.md](../roadmap/README.md).
+[contributions.md](contributions.md) says a plugin never does anything by itself: the user asks, the plugin answers. That leaves when exactly the host calls each export, what happens to a plugin that does not answer, and where time comes from, since [modes.md](modes.md) keeps the clock out of the core. Each choice below is the most conservative option. They are provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # Design
 
-The rules that always hold. The values, components and layouts the owner approved are in [../design/](../design/README.md), and behavior is in [notch.md](notch.md).
+The rules that always hold. The values, components and layouts the maintainer approved are in [../design/](../design/README.md), and behavior is in [notch.md](notch.md).
 
 ## Rules
 

@@ -4,7 +4,7 @@
 
 ## Context
 
-A plugin has to come from somewhere, and the core has to know which ones to run without the app deciding. A module is code somebody else wrote: reading its name already means running it. The owner delegated these choices while he was away; each is the most conservative option and they are listed for him in [../roadmap/README.md](../roadmap/README.md).
+A plugin has to come from somewhere, and the core has to know which ones to run without the app deciding. A module is code somebody else wrote: reading its name already means running it. Each choice below is the most conservative option. They are provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Decision
 

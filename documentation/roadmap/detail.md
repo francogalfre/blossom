@@ -1,8 +1,8 @@
 # Specification: what detail and peek still need from the protocol
 
-Not a phase. This is the contract to add before the rest of the detail panel can be built. It separates what is specified, and can be built as written, from what only the owner can decide; the decisions are at the end, and each task says which of them it waits for.
+Not a phase. This is the contract to add before the rest of the detail panel can be built. It separates what is specified, and can be built as written, from what the maintainer decides; the decisions are at the end, and each task says which of them it waits for.
 
-**State.** The owner delegated the decisions while he was away, and each was taken with the option that changes least; they are listed at the end, with where each is recorded, for him to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise; the mock sends them, and peek and detail draw them. Tasks 1 to 4 are built. Tasks 5, 6 and 7 are built in the Claude Code adapter as [../decisions/hooks.md](../decisions/hooks.md) says, tested against payloads and not against a real session, which is left to the owner as check 14 of `adapters/claude/README.md`.
+**State.** Each decision was taken provisionally, with the option that changes least; they are listed at the end, with where each is recorded, for the maintainer to confirm. The four messages are built in the protocol, the core, the bridge and the SDK, as written below except where a decision says otherwise; the mock sends them, and peek and detail draw them. Tasks 1 to 4 are built. Tasks 5, 6 and 7 are built in the Claude Code adapter as [../decisions/hooks.md](../decisions/hooks.md) says, tested against payloads and not run against a real Claude Code; check 14 of `adapters/claude/README.md` does that.
 
 ## Goal
 
@@ -46,7 +46,7 @@ Four additions to `session/update`, each a variant of `sessionUpdate`, within pr
 
 - `running` is an unsigned integer of 32 bits: how many subagents of the session work now. Zero withdraws the number. A number outside that range makes the message invalid.
 - A subagent is never a session and never a tile, see [../product/notch.md](../product/notch.md) under Subagents. This number is all the notch knows of them.
-- Domain: `Session.running_subagents: u32`. Projection: `SessionRow.subagents`, present only above zero and only while the session is working; a row that is done, failed or needs you shows no chip even if the adapter never sent zero. The design shows the number with no condition on the status; hiding it unless the session works is decision 6, and task 1 builds it this way until the owner says otherwise.
+- Domain: `Session.running_subagents: u32`. Projection: `SessionRow.subagents`, present only above zero and only while the session is working; a row that is done, failed or needs you shows no chip even if the adapter never sent zero. The design shows the number with no condition on the status; hiding it unless the session works is decision 6, and task 1 builds it this way until the maintainer says otherwise.
 - View: the neutral chip of the design, before the trailing value of the row, with the text from the String Catalog in singular and plural. Nowhere else.
 - SDK: `reportSubagents(sessionId, running)`.
 
@@ -101,7 +101,7 @@ The update the Agent Client Protocol calls `plan`:
 
 ## Tasks, in the order to build them
 
-Each is one pull request. The first four include the mock; none of them needs the Claude Code adapter.
+The first four include the mock; none of them needs the Claude Code adapter.
 
 1. **Subagents.** Layers: protocol, infrastructure, domain, application, bridge, SDK, mock, presentation. Waits for no decision; decision 6 may change when the chip shows. Done when: the mock shows the chip in a working row of peek, zero removes it, a row that completes loses it, and a number that is not an unsigned integer of 32 bits drops the message.
 2. **Context.** Same layers. Waits for no decision; decision 3 may change its limits. Done when: detail shows the chips of the mock under the header, a fifth label is not drawn, a blank one is skipped, and a session without context draws no empty row.
@@ -111,9 +111,9 @@ Each is one pull request. The first four include the mock; none of them needs th
 6. **Claude Code, context.** Waits for decision 1. No hook carries the branch, so the adapter would have to read the repository. Done when: what decision 1 says is drawn.
 7. **Claude Code, steps and output.** Waits for decisions 2 and 5.
 
-## Decisions the owner has to take first
+## Decisions to take first
 
-Taken while the owner was away, his to confirm or change: 2, 3 and 4 in [../decisions/detail.md](../decisions/detail.md), 6 in [../decisions/subagents.md](../decisions/subagents.md), 1 and 5 in [../decisions/hooks.md](../decisions/hooks.md).
+Taken provisionally, for the maintainer to confirm or change: 2, 3 and 4 in [../decisions/detail.md](../decisions/detail.md), 6 in [../decisions/subagents.md](../decisions/subagents.md), 1 and 5 in [../decisions/hooks.md](../decisions/hooks.md).
 
 1. **Context of a Claude Code session.** Is the folder a chip, and if so does it stay the title too? Without a title every row says "Untitled session", and live and the toast lose what they fall back on. The first prompt as title was already discarded for privacy. And may the adapter read the repository to find the branch?
 2. **What may be shown on a screen someone else can see.** Steps and output put the words of the agent and what its commands printed in the notch. Is that always on, or behind a preference?

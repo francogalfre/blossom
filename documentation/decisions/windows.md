@@ -4,7 +4,7 @@
 
 ## Context
 
-[permissions.md](permissions.md) lets `read` return a file of 1 MiB at most, and refuses a larger one as `too_large`. The logs an agent writes grow far past that in a day, and what a plugin wants of them is usually the end. One call has two seconds and a memory of 16 MiB, so reading a whole large file into a plugin is not an option either. The owner delegated this choice while he was away; it is listed for him in [../roadmap/README.md](../roadmap/README.md).
+[permissions.md](permissions.md) lets `read` return a file of 1 MiB at most, and refuses a larger one as `too_large`. The logs an agent writes grow far past that in a day, and what a plugin wants of them is usually the end. One call has two seconds and a memory of 16 MiB, so reading a whole large file into a plugin is not an option either. This choice is provisional, for the maintainer to confirm, and listed in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
 ## Decision
 

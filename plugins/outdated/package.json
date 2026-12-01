@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/outdated",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-outdated --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-outdated --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-outdated --tests -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-outdated",
+    "test": "cargo test --package blossom-outdated"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}

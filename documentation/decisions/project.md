@@ -4,7 +4,7 @@
 
 ## Context
 
-An `.xcodeproj` is an opaque file that conflicts on almost every parallel change. A swarm would break it daily.
+An `.xcodeproj` is an opaque file that conflicts on almost every parallel change. Many contributors working at once would break it daily.
 
 ## Decision
 
