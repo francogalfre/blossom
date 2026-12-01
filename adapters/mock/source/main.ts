@@ -1,4 +1,5 @@
 import { type AgentManifest, type Host, type PermissionRequest, serve } from "@blossom/adapter";
+import { type Turn, narrate } from "./turn.ts";
 
 const otherAgentsDelayMilliseconds = 2_000;
 const completionDelayMilliseconds = 4_000;
@@ -82,6 +83,64 @@ const migrationPermission: PermissionRequest = {
   ],
 };
 
+const escape = String.fromCharCode(0x1b);
+const bold = `${escape}[1m`;
+const green = `${escape}[32m`;
+const plain = `${escape}[0m`;
+const millisecondsBetweenRuns = 400;
+const runsShown = 14;
+
+const auroraTurn: Turn = {
+  sessionId: "aurora-session",
+  context: ["blossom", "macos/detail"],
+  steps: ["Read the reducer", "Write the tests", "Run them"],
+  beats: [
+    {
+      afterMilliseconds: 0,
+      statuses: ["in_progress", "pending", "pending"],
+      output: "reading crates/application/src/reducer.rs\n",
+    },
+    {
+      afterMilliseconds: 1_300,
+      statuses: ["completed", "in_progress", "pending"],
+      output: "writing three tests in crates/application/src/turns.rs\n",
+    },
+    {
+      afterMilliseconds: 2_600,
+      statuses: ["completed", "completed", "in_progress"],
+      output: `${bold}running 62 tests${plain}\n`,
+    },
+    { afterMilliseconds: 2_900, output: "test 20/62\r" },
+    { afterMilliseconds: 3_200, output: "test 41/62\r" },
+    { afterMilliseconds: 3_500, output: "test 62/62\r" },
+    {
+      afterMilliseconds: 3_600,
+      output: `\n${green}test result: ok${plain}. 62 passed; 0 failed\n`,
+    },
+    { afterMilliseconds: 3_800, statuses: ["completed", "completed", "completed"] },
+  ],
+};
+
+const borealisTurn: Turn = {
+  sessionId: "borealis-session",
+  context: ["blossom", "fix/flaky-notch"],
+  steps: ["Find the flaky test", "Run it fifty times", "Fix the race"],
+  beats: [
+    {
+      afterMilliseconds: 0,
+      statuses: ["completed", "in_progress", "pending"],
+      output: "the flaky test is in apps/macos/tests/engagement.swift\n",
+      subagents: 2,
+    },
+    ...Array.from({ length: runsShown }, (_, index) => ({
+      afterMilliseconds: (index + 1) * millisecondsBetweenRuns,
+      output: `    run ${index + 1}/50 ${green}ok${plain}\n`,
+    })),
+    { afterMilliseconds: 3_500, subagents: 1 },
+    { afterMilliseconds: 5_500, subagents: 0 },
+  ],
+};
+
 const sessionTitles: Record<string, string> = {
   aurora: "Refactor the reducer",
   borealis: "Fix the flaky notch tests",
@@ -95,6 +154,7 @@ function play(host: Host): void {
   if (firstAgent !== undefined) {
     start(host, firstAgent);
     host.reportActivity("aurora-session", "Reading the reducer");
+    narrate(host, auroraTurn);
   }
 
   setTimeout(() => {
@@ -103,6 +163,7 @@ function play(host: Host): void {
     }
     if (isAnnounced("borealis")) {
       host.reportActivity("borealis-session", "Running the tests", { completed: 118, total: 240 });
+      narrate(host, borealisTurn);
     }
   }, otherAgentsDelayMilliseconds);
 
