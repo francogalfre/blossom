@@ -221,6 +221,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 - **Manifest.** `ln -s <a project> ~/.config/blossom/manifest`. Open peek: "Not granted". Turn on its files, wait a minute, since it has no command, and open peek: the kind as the label, and the name and version of the project.
 - **Releases.** Open peek: "Needs the network". Turn on its network and pick Refresh: three rows with a version and a date that match the releases pages on GitHub; the chip names the newest.
 - **News.** Turn on its network and pick Refresh three times: the five headlines of `news.ycombinator.com` with their points; the chip shows the top one, cut.
+- **Outdated.** `ln -s <a project with a package.json> ~/.config/blossom/outdated`. Turn on its files: "7 direct, needs the network" or its own count. Turn on its network and pick Check again, three names a look: the dependencies a major version behind, which `bun outdated` in the project should agree with. Settings names one file and one host and says it could send what it reads.
 
 Remove the links under `~/.config/blossom` afterwards.
 
@@ -265,4 +266,4 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos` and `~/.config/blossom/manifest`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
+Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/branch`, `~/.config/blossom/todos`, `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
