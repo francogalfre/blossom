@@ -24,7 +24,7 @@ struct LiveView: View {
           .font(ThemeTypography.liveMeasure)
           .foregroundStyle(ThemeColors.textSecondary)
           .lineLimit(1)
-          .fixedSize()
+          .layoutPriority(1)
         if let badge {
           BadgeView(badge: badge)
         }

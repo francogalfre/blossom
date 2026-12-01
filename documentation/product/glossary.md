@@ -19,13 +19,13 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
-| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. |
+| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request taps too, but that tap is counted apart and is not a cue: no hold applies to it. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
-| **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, or a panel with every place it has covered since it opened. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
+| **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, the column of the context menu, or the rectangle of a panel as it is drawn. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |
 | **Rested** | Said of the pointer once it has stayed on the ear, or on live, for the hover delay. Resting opens peek. |
-| **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek and detail close. |
+| **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek, detail and the context menu close. A pointer that was inside when a panel became smaller is not away while it stays where it was. |
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
 | **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |

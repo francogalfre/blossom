@@ -12,4 +12,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
       NSApplication.shared.terminate(nil)
     }
   }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    composition?.openSettings()
+    return false
+  }
 }

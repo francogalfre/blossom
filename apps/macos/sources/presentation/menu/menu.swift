@@ -8,26 +8,26 @@ struct MenuView: View {
 
   var body: some View {
     VStack(spacing: ThemeSpacing.listRow) {
-      MenuEntryView(label: "Settings", accent: selection == .settings ? model.accent : nil) {
+      MenuEntryView(label: "Settings", accent: shownSelection == .settings ? model.accent : nil) {
         choose(.settings)
       } trailing: {
         KeycapView(key: "⌘,", isOnPrimary: false)
       }
       MenuEntryView(
         label: "Dismiss finished sessions",
-        accent: selection == .dismissal ? model.accent : nil
+        accent: shownSelection == .dismissal ? model.accent : nil
       ) {
         choose(.dismissal)
       } trailing: {
-        Text("\(Int(menu.finishedCount))")
+        Text("\(Int(menu.dismissibleCount))")
           .font(ThemeTypography.label)
           .foregroundStyle(ThemeColors.textSecondary)
       }
-      .disabled(menu.finishedCount == 0)
-      .opacity(menu.finishedCount == 0 ? ThemeOpacity.disabled : ThemeOpacity.shown)
+      .disabled(menu.dismissibleCount == 0)
+      .opacity(menu.dismissibleCount == 0 ? ThemeOpacity.disabled : ThemeOpacity.shown)
       MenuEntryView(
         label: "Hide until something needs you",
-        accent: selection == .hiding ? model.accent : nil
+        accent: shownSelection == .hiding ? model.accent : nil
       ) {
         choose(.hiding)
       } trailing: {
@@ -40,7 +40,8 @@ struct MenuView: View {
       }
       HairlineView()
         .padding(.vertical, ThemeSpacing.listRow)
-      MenuEntryView(label: "Quit Blossom", accent: selection == .quitting ? model.accent : nil) {
+      MenuEntryView(label: "Quit Blossom", accent: shownSelection == .quitting ? model.accent : nil)
+      {
         choose(.quitting)
       } trailing: {
         EmptyView()
@@ -53,8 +54,12 @@ struct MenuView: View {
     }
   }
 
+  private var shownSelection: MenuChoice? {
+    selection.flatMap { choices.contains($0) ? $0 : nil }
+  }
+
   private var choices: [MenuChoice] {
-    MenuChoice.allCases.filter { $0 != .dismissal || menu.finishedCount > 0 }
+    MenuChoice.allCases.filter { $0 != .dismissal || menu.dismissibleCount > 0 }
   }
 
   private var keys: some View {

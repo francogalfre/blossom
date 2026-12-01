@@ -9,9 +9,12 @@ pub struct PermissionRequest {
 }
 
 impl PermissionRequest {
-    pub fn offers(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
+    pub fn option(
+        &self,
+        option_identifier: &PermissionOptionIdentifier,
+    ) -> Option<&PermissionOption> {
         self.options
             .iter()
-            .any(|option| &option.identifier == option_identifier)
+            .find(|option| &option.identifier == option_identifier)
     }
 }

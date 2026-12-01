@@ -88,7 +88,7 @@ struct NotchModelTests {
     let session = LiveSession(
       agent: Self.tile,
       activity: "Running the tests",
-      progress: SessionProgress(completed: 118, total: 240, fraction: 0.5),
+      progress: SessionProgress(completed: 118, total: 240, fraction: 118.0 / 240.0),
       sinceEpochMilliseconds: 0,
       stage: nil
     )
@@ -110,6 +110,18 @@ struct NotchModelTests {
     model.notchSideSpace = 3000
 
     #expect(model.liveSideLimit == (ThemeSizes.canvas.width - 180) / 2)
+  }
+
+  @Test func theMenuIsNoWiderThanTheCanvasLeavesBesideTheNotch() {
+    let model = model()
+
+    model.notchSize = CGSize(width: 190, height: 32)
+
+    #expect(model.menuWidth == ThemeSizes.menuWidth)
+
+    model.notchSize = CGSize(width: 300, height: 32)
+
+    #expect(model.menuWidth == (ThemeSizes.canvas.width - 300) / 2)
   }
 
   @Test func peekOfTheModeIsShownAsAPanel() {
@@ -156,10 +168,17 @@ struct NotchModelTests {
 
   @Test func aDismissalDuringThePauseSendsNothing() {
     var sent: [Intent] = []
-    let model = model(canAnswer: false, send: { sent.append($0) })
+    var asked: [String] = []
+    let model = model(
+      answers: { subject in
+        asked.append(subject)
+        return false
+      },
+      send: { sent.append($0) }
+    )
     let detail = SessionDetail(
       agent: Self.tile,
-      row: Self.row("first", isSelected: false),
+      row: Self.row("second", isSelected: false),
       canBeDismissed: true,
       webAddress: nil
     )
@@ -167,6 +186,7 @@ struct NotchModelTests {
     model.dismiss(detail)
 
     #expect(sent.isEmpty)
+    #expect(asked == ["second"])
   }
 
   @Test func theRestingPointerTheRowsAndTheSelectionAreSentAsIntents() {
@@ -203,7 +223,7 @@ struct NotchModelTests {
 
   @Test func theMenuOfTheModeHasItsOwnForm() {
     let model = model()
-    let menu = EarMenu(finishedCount: 2, hidesUntilNeeded: true)
+    let menu = EarMenu(dismissibleCount: 2, hidesUntilNeeded: true)
 
     model.show(snapshot(in: .panel(panel: .menu(menu: menu))))
 
@@ -253,6 +273,7 @@ struct NotchModelTests {
         mode: .idle,
         ear: Ear(tiles: [], overflowCount: 0, badge: nil),
         cue: nil,
+        approval: nil,
         preferences: preferences,
         adapters: [],
         hasUnsavedConfiguration: false
@@ -268,10 +289,41 @@ struct NotchModelTests {
     let model = model(canAnswer: false, send: { sent.append($0) })
 
     model.pointerEngaged()
-    model.showNextRequest()
+    model.showNextRequest(after: request)
     model.putOff()
 
-    #expect(sent == [.engagePointer, .showNextRequest, .putOffRequest])
+    #expect(
+      sent == [.engagePointer, .showNextRequest(requestIdentifier: "first"), .putOffRequest]
+    )
+  }
+
+  @Test func theNextRequestIsShownOnlyWhileTheKeysAreArmedForTheShownOne() {
+    var sent: [Intent] = []
+    var asked: [String] = []
+    let model = model(
+      isArmed: { subject in
+        asked.append(subject)
+        return false
+      },
+      send: { sent.append($0) }
+    )
+
+    model.showNextRequest(after: request)
+
+    #expect(sent.isEmpty)
+    #expect(asked == ["first"])
+  }
+
+  @Test func anAnswerAsksWithTheRequestItAnswers() {
+    var asked: [String] = []
+    let model = model(answers: { subject in
+      asked.append(subject)
+      return false
+    })
+
+    model.answer(request, with: allow)
+
+    #expect(asked == ["first"])
   }
 
   @Test func anAnswerSendsTheOptionWhileAnswersAreNotPaused() {
@@ -301,11 +353,33 @@ struct NotchModelTests {
     #expect(reported == [.toastElapsed(toastIdentifier: 7)])
   }
 
+  @Test func anApprovalIsPlayedOnceAndDoesNotTakeThePlaceOfACue() {
+    var played: [Cue] = []
+    let model = model(play: { played.append($0) })
+    let failure = Cue(number: 4, sound: .failed, playsHaptic: true)
+    let approval = Cue(number: 1, sound: nil, playsHaptic: true)
+
+    model.show(snapshot(in: .idle, cue: failure, approval: approval))
+    model.show(snapshot(in: .idle, cue: failure, approval: approval))
+
+    #expect(played == [failure, approval])
+    #expect(model.playedCueNumber == 4)
+  }
+
+  @Test func aCueThatWasHeldIsReportedWithItsNumber() {
+    var reported: [Signal] = []
+    let model = model(report: { reported.append($0) })
+
+    model.cueHeld(3)
+
+    #expect(reported == [.cueElapsed(number: 3)])
+  }
+
   @Test func aCueIsPlayedOnceHoweverManySnapshotsCarryIt() {
     var played: [Cue] = []
     let model = model(play: { played.append($0) })
-    let first = Cue(number: 1, badge: .done, playsSound: false, playsHaptic: true)
-    let second = Cue(number: 2, badge: .needsYou, playsSound: true, playsHaptic: true)
+    let first = Cue(number: 1, sound: nil, playsHaptic: true)
+    let second = Cue(number: 2, sound: .needsYou, playsHaptic: true)
 
     model.show(snapshot(in: .idle))
 
@@ -319,10 +393,13 @@ struct NotchModelTests {
     model.show(snapshot(in: .idle, cue: second))
 
     #expect(played == [first, second])
+    #expect(model.playedCueNumber == 2)
   }
 
   private func model(
     canAnswer: Bool = true,
+    isArmed: @escaping (String) -> Bool = { _ in true },
+    answers: ((String) -> Bool)? = nil,
     send: @escaping (Intent) -> Void = { _ in },
     report: @escaping (Signal) -> Void = { _ in },
     play: @escaping (Cue) -> Void = { _ in },
@@ -330,7 +407,8 @@ struct NotchModelTests {
     terminate: @escaping () -> Void = {}
   ) -> NotchModel {
     NotchModel(
-      canAnswer: { canAnswer },
+      isArmed: isArmed,
+      canAnswer: answers ?? { _ in canAnswer },
       send: send,
       report: report,
       play: play,
@@ -354,11 +432,12 @@ struct NotchModelTests {
     )
   }
 
-  private func snapshot(in mode: Mode, cue: Cue? = nil) -> Snapshot {
+  private func snapshot(in mode: Mode, cue: Cue? = nil, approval: Cue? = nil) -> Snapshot {
     Snapshot(
       mode: mode,
       ear: ear,
       cue: cue,
+      approval: approval,
       preferences: preferences,
       adapters: [],
       hasUnsavedConfiguration: false

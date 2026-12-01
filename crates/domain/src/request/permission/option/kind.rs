@@ -5,3 +5,9 @@ pub enum PermissionOptionKind {
     RejectOnce,
     RejectAlways,
 }
+
+impl PermissionOptionKind {
+    pub fn is_approval(self) -> bool {
+        matches!(self, Self::AllowOnce | Self::AllowAlways)
+    }
+}

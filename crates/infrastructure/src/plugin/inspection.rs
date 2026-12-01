@@ -23,7 +23,15 @@ const MAXIMUM_TABLE_COUNT: u32 = 4;
 const MAXIMUM_SEGMENT_COUNT: u32 = 1_024;
 const MAXIMUM_GLOBAL_COUNT: u32 = 1_024;
 const MAXIMUM_EXPORT_COUNT: u32 = 1_024;
+const BRANCH_COST: u64 = 200;
+const CALL_COST: u64 = 40;
 const STARTING_EXPORTS: [&str; 4] = ["_start", "_initialize", "__wasm_call_ctors", "hs_init"];
+
+struct Shape {
+    nesting: u64,
+    branches: u64,
+    calls: u64,
+}
 
 #[derive(Default)]
 struct Inspection {
@@ -239,14 +247,20 @@ fn cost_of(function: &FunctionBody, other_variables: u64) -> Result<u64, PluginF
     if size > MAXIMUM_FUNCTION_SIZE || local_count > MAXIMUM_LOCAL_COUNT {
         return Err(PluginFailure::TooLarge);
     }
-    let nesting = nesting_of(function)?;
+    let shape = shape_of(function)?;
     let variables = u64::from(local_count) + other_variables + 1;
-    Ok(size * variables + nesting.pow(3))
+    Ok(size * variables
+        + shape.nesting.pow(3)
+        + shape.branches.pow(2)
+        + shape.branches * BRANCH_COST
+        + shape.calls * CALL_COST)
 }
 
-fn nesting_of(function: &FunctionBody) -> Result<u64, PluginFailure> {
+fn shape_of(function: &FunctionBody) -> Result<Shape, PluginFailure> {
     let mut depth: u64 = 0;
     let mut deepest: u64 = 0;
+    let mut branches: u64 = 0;
+    let mut calls: u64 = 0;
     for operator in function
         .get_operators_reader()
         .map_err(|error| unreadable(&error))?
@@ -258,15 +272,47 @@ fn nesting_of(function: &FunctionBody) -> Result<u64, PluginFailure> {
                 }
                 depth += 1;
                 deepest = deepest.max(depth);
+                branches += 1;
             }
             Operator::End => depth = depth.saturating_sub(1),
+            Operator::Else
+            | Operator::BrIf { .. }
+            | Operator::CallIndirect { .. }
+            | Operator::MemoryGrow { .. }
+            | Operator::MemoryFill { .. }
+            | Operator::MemoryCopy { .. }
+            | Operator::MemoryInit { .. } => branches += 1,
+            Operator::Call { .. }
+            | Operator::I32TruncF32S
+            | Operator::I32TruncF32U
+            | Operator::I32TruncF64S
+            | Operator::I32TruncF64U
+            | Operator::I64TruncF32S
+            | Operator::I64TruncF32U
+            | Operator::I64TruncF64S
+            | Operator::I64TruncF64U => calls += 1,
+            Operator::TableGet { .. }
+            | Operator::TableSet { .. }
+            | Operator::TableGrow { .. }
+            | Operator::TableSize { .. }
+            | Operator::TableFill { .. }
+            | Operator::TableCopy { .. }
+            | Operator::TableInit { .. }
+            | Operator::ElemDrop { .. } => {
+                return Err(unsupported("an instruction that works on a table"));
+            }
+            Operator::BrTable { targets } => branches += u64::from(targets.len()) + 1,
             _ => {}
         }
     }
     if deepest > MAXIMUM_NESTING {
         return Err(PluginFailure::TooLarge);
     }
-    Ok(deepest)
+    Ok(Shape {
+        nesting: deepest,
+        branches,
+        calls,
+    })
 }
 
 fn unsupported(what: &str) -> PluginFailure {
@@ -447,6 +493,69 @@ mod tests {
     }
 
     #[test]
+    fn branches_cost_their_square_to_compile() {
+        let checking = |shape: String| inspect(&assembled(&shape));
+
+        assert_eq!(checking(calling_indirectly(6_000, 1)), Ok(()));
+        assert_eq!(
+            checking(calling_indirectly(12_000, 1)),
+            Err(PluginFailure::TooLarge)
+        );
+        assert_eq!(
+            checking(calling_indirectly(3_000, 8)),
+            Err(PluginFailure::TooLarge)
+        );
+        assert_eq!(checking(branching(6_000)), Ok(()));
+        assert_eq!(checking(branching(10_500)), Err(PluginFailure::TooLarge));
+    }
+
+    #[test]
+    fn branches_and_calls_across_the_whole_module_add_up() {
+        let checking = |shape: String| inspect(&assembled(&shape));
+        let calling = |calls: usize, count: usize| {
+            format!(
+                "(module (func $callee) {})",
+                format!("(func {})", "(call $callee)".repeat(calls)).repeat(count)
+            )
+        };
+
+        assert_eq!(checking(calling_indirectly(20, 1_000)), Ok(()));
+        for module in [
+            calling_indirectly(45, 16_000),
+            calling_indirectly(20, 16_000),
+            calling_indirectly(100, 5_000),
+            calling(20_000, 100),
+        ] {
+            assert_eq!(checking(module), Err(PluginFailure::TooLarge));
+        }
+    }
+
+    #[test]
+    fn a_module_that_works_on_its_tables_is_refused() {
+        for instruction in [
+            "(drop (table.get 0 (local.get 0)))",
+            "(table.set 0 (local.get 0) (ref.null func))",
+            "(drop (table.grow 0 (ref.null func) (local.get 0)))",
+            "(drop (table.size 0))",
+            "(table.fill 0 (local.get 0) (ref.null func) (local.get 0))",
+            "(table.copy (local.get 0) (local.get 0) (local.get 0))",
+            "(table.init 0 (local.get 0) (local.get 0) (local.get 0))",
+            "(elem.drop 0)",
+        ] {
+            let module = format!(
+                "(module (table 8 8 funcref) (elem func) (func (param i32) {instruction}))"
+            );
+            assert!(
+                matches!(
+                    inspect(&assembled(&module)),
+                    Err(PluginFailure::Unsupported(_))
+                ),
+                "{instruction}"
+            );
+        }
+    }
+
+    #[test]
     fn a_module_with_more_entries_than_a_table_holds_is_refused() {
         let with_entries = |count: usize| {
             format!(
@@ -473,6 +582,7 @@ mod tests {
             branching_on_every_local(MAXIMUM_COMPILATION_COST),
             assembled(&nested_loops(MAXIMUM_NESTING, 3)),
             assembled(&summing(2_000, summing_count)),
+            assembled(&calling_indirectly(7_900, 1)),
         ] {
             assert_eq!(inspect(&costly), Ok(()));
             assert!(matches!(
@@ -536,6 +646,24 @@ mod tests {
             "i32.add ".repeat(values - 1)
         );
         format!("(module {})", function.repeat(count))
+    }
+
+    fn calling_indirectly(calls: usize, count: usize) -> String {
+        let function = format!(
+            "(func (param i32) {})",
+            "(call_indirect (type $kind) (local.get 0))".repeat(calls)
+        );
+        format!(
+            "(module (type $kind (func)) (table 8 8 funcref) {})",
+            function.repeat(count)
+        )
+    }
+
+    fn branching(branches: usize) -> String {
+        format!(
+            "(module (func (param i32) {}))",
+            "(if (local.get 0) (then (nop)))".repeat(branches)
+        )
     }
 
     fn with_parameters(count: usize) -> String {

@@ -178,7 +178,11 @@ fn running_a_request_shows_it_as_asked_for_and_answering_it_is_the_same() {
         option_identifier: PermissionOptionIdentifier("allow".to_owned()),
     });
     let from_the_bar = reduce(running.clone(), answer.clone());
-    let from_the_panel = after(waiting, [intent(Intent::ShowNextRequest), answer.clone()]);
+    let seen = waiting.shown_request.clone().unwrap();
+    let from_the_panel = after(
+        waiting,
+        [intent(Intent::ShowNextRequest(seen)), answer.clone()],
+    );
     assert_eq!(from_the_bar.requests, from_the_panel.requests);
     assert_eq!(
         outcomes(&running.requests, &answer, &from_the_bar),

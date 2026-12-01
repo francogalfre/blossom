@@ -112,7 +112,7 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 | `completed` | The agent finished what it was asked and it is the user's turn: the end of a turn, `end_turn` in ACP. The session is still open. |
 | `failed` | The agent stopped on an error. |
 
-A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
+A later update replaces the status, whichever it was, also for a session the user dismissed: the notch keeps it and shows it when the session comes back, which `working` and `requires_action` make it do at once. The activity of a dismissed session is not kept; send it after the status that brings the session back. No status ends a session: `session/closed` does.
 
 A run of a CI/CD service is a session like any other, and its status means the same: `working` while it runs, `completed` when it passed, `failed` when it failed. A run that waits for a manual approval raises a `session/request_permission`, like an agent. A run cancelled in the service is closed with `session/closed`.
 
@@ -153,7 +153,7 @@ A session says what it is doing with a Blossom variant, `activity_update`:
 }
 ```
 
-`activity` is one short line in the agent's own words. `progress` is optional and only for a step that can be counted: two unsigned integers, a `total` above zero and a `completed` that does not pass it. A progress that is anything else is ignored and the activity stays. A later update replaces both, and an update whose activity is blank withdraws them, for an agent that is thinking again. A status that differs from the one before forgets them too; repeating the same status does not, so send the status first and the activity after it. Live shows them for the one working session, and peek shows the progress of a working row.
+`activity` is one short line in the agent's own words. The host treats it, like the title and the reason of a session, as a line. White space, line and paragraph separators and control characters separate words, and the words are joined by single spaces. The characters that hide or reorder text are dropped: the soft hyphen, the zero width space, the direction marks, embeddings, overrides and isolates, the invisible operators and the tag characters. The joiners that shape an emoji or a script are kept; the flag of a region, such as the one of Scotland, is drawn without its tags, as a plain black flag. What draws nothing at the start of a line is dropped before the line is cut. A line longer than 240 Unicode scalar values is cut to at most 239, without the spaces, fillers and joiners at the end of the cut, and ends in an ellipsis. A line with nothing to draw, only spaces, fillers such as the braille blank, joiners, variation selectors or characters the system ignores, counts as blank, also when it is long enough to be cut. The codes of a terminal, such as the ones that color text, are not understood: their escape character separates words like any control character, so `build\u{1b}[31mfailed` reads `build [31mfailed`. `progress` is optional and only for a step that can be counted: two unsigned integers, a `total` above zero and a `completed` that does not pass it. A progress of two unsigned integers that do not make sense together, a total of zero or a completed above the total, is ignored and the activity stays. A progress that is not two unsigned integers of 64 bits, a negative number, a fraction, a string, a missing member or a number above that range, makes the message invalid, and the host drops the whole message like any other invalid one: the activity before it stays on screen. A later update replaces both, and an update whose activity is blank withdraws them, for an agent that is thinking again. A status that differs from the one before forgets them too; repeating the same status does not, so send the status first and the activity after it. Live shows them for the one working session, and peek shows the progress of a working row.
 
 The title is what a list of sessions shows. A later one replaces it, and a session that never sends one is listed as untitled. An update without a title changes nothing.
 
@@ -217,7 +217,7 @@ The host removes the session at once, with nothing left for the user to dismiss,
 }
 ```
 
-`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path.
+`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path. It is what the user approves, so the host shows it whole, line breaks included, and writes the characters that hide or reorder text as their escapes, `\u{202e}` for a right-to-left override, so no control character reorders what is shown. Letters of a right-to-left script still order themselves and the digits and punctuation next to them as such scripts do. Nothing else is escaped: blank lines, fillers, joiners and a literal backslash are shown as they are, and the block scrolls, so a long title can still keep part of a command below the fold. Write the command first. The names of the options and the name of an agent are not treated yet.
 
 The host keeps the request pending until the user resolves it with one of the options it offered. Then it answers the adapter that asked, with the `id` of the request and the chosen option:
 
@@ -233,10 +233,9 @@ A request that stops being pending without the user resolving it gets the other 
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "cancelled" } } }
 ```
 
-The host sends it in four cases:
+The host sends it in three cases:
 
-- The request names a session the host does not know: one the adapter never announced, one it closed, or one the user dismissed and that has not reported `working` since. The host answers at once and the request is never pending.
-- The user dismisses the session while the request is pending.
+- The request names a session the host does not know: one the adapter never announced or one it closed. The host answers at once and the request is never pending. A session the user dismissed is known: its request brings it back to the notch.
 - The adapter closes the session with `session/closed` while the request is pending.
 - The adapter cancels the request with `$/cancel_request`.
 

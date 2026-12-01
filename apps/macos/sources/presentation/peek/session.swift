@@ -99,6 +99,7 @@ struct SessionRowView: View {
       }
       .font(ThemeTypography.caption)
       .foregroundStyle(ThemeColors.textSecondary)
+      .lineLimit(1)
     case .needsYou:
       ChipView(
         label: "Needs you",

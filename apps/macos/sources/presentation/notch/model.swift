@@ -10,8 +10,10 @@ public final class NotchModel {
   private var mode = Mode.idle
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
-  private var playedCueNumber: UInt64?
-  private let canAnswer: () -> Bool
+  private(set) var playedCueNumber: UInt64?
+  private var playedApprovalNumber: UInt64?
+  private let isArmed: (String) -> Bool
+  private let canAnswer: (String) -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
   private let play: (Cue) -> Void
@@ -19,13 +21,15 @@ public final class NotchModel {
   private let terminate: () -> Void
 
   public init(
-    canAnswer: @escaping () -> Bool,
+    isArmed: @escaping (String) -> Bool,
+    canAnswer: @escaping (String) -> Bool,
     send: @escaping (Intent) -> Void,
     report: @escaping (Signal) -> Void,
     play: @escaping (Cue) -> Void,
     showSettings: @escaping () -> Void,
     terminate: @escaping () -> Void
   ) {
+    self.isArmed = isArmed
     self.canAnswer = canAnswer
     self.send = send
     self.report = report
@@ -107,6 +111,10 @@ public final class NotchModel {
       playedCueNumber = cue.number
       play(cue)
     }
+    if let approval = snapshot.approval, approval.number != playedApprovalNumber {
+      playedApprovalNumber = approval.number
+      play(approval)
+    }
   }
 
   public func pointerEngaged() {
@@ -158,7 +166,7 @@ public final class NotchModel {
   }
 
   func dismiss(_ detail: SessionDetail) {
-    guard canAnswer() else { return }
+    guard canAnswer(detail.row.identifier) else { return }
     send(.dismissSession(sessionIdentifier: detail.row.identifier))
   }
 
@@ -171,7 +179,7 @@ public final class NotchModel {
   }
 
   func answer(_ request: PendingRequest, with option: PermissionOption) {
-    guard canAnswer() else { return }
+    guard canAnswer(request.identifier) else { return }
     send(
       .resolveRequest(
         requestIdentifier: request.identifier,
@@ -180,8 +188,9 @@ public final class NotchModel {
     )
   }
 
-  func showNextRequest() {
-    send(.showNextRequest)
+  func showNextRequest(after request: PendingRequest) {
+    guard isArmed(request.identifier) else { return }
+    send(.showNextRequest(requestIdentifier: request.identifier))
   }
 
   func putOff() {
@@ -228,5 +237,9 @@ public final class NotchModel {
 
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
+  }
+
+  func cueHeld(_ number: UInt64) {
+    report(.cueElapsed(number: number))
   }
 }

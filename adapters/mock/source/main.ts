@@ -1,6 +1,6 @@
 import { type AgentManifest, type Host, type PermissionRequest, serve } from "@blossom/adapter";
 
-const companyDelayMilliseconds = 2_000;
+const otherAgentsDelayMilliseconds = 2_000;
 const completionDelayMilliseconds = 4_000;
 const permissionDelayMilliseconds = 8_000;
 const secondPermissionDelayMilliseconds = 10_000;
@@ -104,7 +104,7 @@ function play(host: Host): void {
     if (isAnnounced("borealis")) {
       host.reportActivity("borealis-session", "Running the tests", { completed: 118, total: 240 });
     }
-  }, companyDelayMilliseconds);
+  }, otherAgentsDelayMilliseconds);
 
   setTimeout(() => {
     host.updateSession("aurora-session", "completed");
