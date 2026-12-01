@@ -5,13 +5,14 @@ use std::sync::{Arc, Mutex};
 use blossom_domain::request::RequestIdentifier;
 
 use super::*;
-use crate::configuration::{AdapterCommand, Configuration};
+use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
+use crate::configuration::{AdapterCommand, Configuration, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::notch::Notch;
 use crate::outcome::Outcome;
 use crate::ports::{
-    AdapterError, AdapterHost, ConfigurationStore, EventSink, PluginHost, StorageError,
+    AdapterHost, ConfigurationStore, EventSink, NotSaved, PluginHost, StorageError,
 };
 use crate::preferences::Preferences;
 use crate::reducer::reduce;
@@ -263,7 +264,13 @@ impl ConfigurationStore for Store {
         })
     }
 
-    fn save(&self, _preferences: &Preferences) {}
+    fn save_preferences(&self, _preferences: &Preferences) -> Result<(), NotSaved> {
+        Ok(())
+    }
+
+    fn save_adapters(&self, _adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved> {
+        Ok(())
+    }
 
     fn save_plugins(&self, settings: &Settings) {
         self.saved.lock().unwrap().push(settings.clone());
@@ -273,9 +280,17 @@ impl ConfigurationStore for Store {
 struct NoAdapters;
 
 impl AdapterHost for NoAdapters {
-    fn launch(&self, _command: &AdapterCommand, _sink: EventSink) -> Result<(), AdapterError> {
+    fn launch(
+        &self,
+        _launch_number: LaunchNumber,
+        _adapter_identifier: &AdapterIdentifier,
+        _command: &AdapterCommand,
+        _sink: EventSink,
+    ) -> Result<(), StopReason> {
         Ok(())
     }
+
+    fn end(&self, _launch_number: LaunchNumber) {}
 
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 }
@@ -289,7 +304,7 @@ struct RecordingHost {
 impl RecordingHost {
     fn report(&self, event: Event) {
         let sink = self.sink.lock().unwrap().clone().unwrap();
-        sink(event);
+        sink(vec![event]);
     }
 }
 

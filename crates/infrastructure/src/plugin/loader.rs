@@ -37,9 +37,9 @@ fn discover(folder: &PluginFolder, sink: &EventSink) {
     let Ok(identifiers) = folder.list() else {
         return;
     };
-    sink(Event::PluginReported(PluginReport::Found(
+    sink(vec![Event::PluginReported(PluginReport::Found(
         identifiers.clone(),
-    )));
+    ))]);
     for identifier in identifiers {
         let Some(module) = folder.module(&identifier) else {
             continue;
@@ -47,10 +47,10 @@ fn discover(folder: &PluginFolder, sink: &EventSink) {
         within_the_deadline(
             move || load(&module),
             |outcome| {
-                sink(Event::PluginReported(PluginReport::Described {
+                sink(vec![Event::PluginReported(PluginReport::Described {
                     identifier,
                     outcome: outcome.map(|(_, description)| description),
-                }));
+                })]);
             },
         );
     }
@@ -70,7 +70,7 @@ fn install(folder: &PluginFolder, source: PathBuf, sink: &EventSink) {
                 })?;
                 Ok((identifier, description))
             });
-            sink(report(installed, file_name));
+            sink(vec![report(installed, file_name)]);
         },
     );
 }
