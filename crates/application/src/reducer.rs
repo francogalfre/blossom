@@ -174,6 +174,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             adapter_identifier,
             reason,
         } => changes::stop(&mut state, &adapter_identifier, reason),
+        Event::ConfigurationSaveEnded {
+            has_unsaved_preferences,
+            has_unsaved_adapters,
+        } => {
+            state.has_unsaved_preferences = has_unsaved_preferences;
+            state.has_unsaved_adapters = has_unsaved_adapters;
+        }
         Event::IntentReceived(Intent::SwitchAdapter {
             adapter_identifier,
             is_on,
@@ -684,6 +691,29 @@ mod tests {
     }
 
     #[test]
+    fn a_save_that_ended_says_what_is_left_unsaved_and_changes_nothing_else() {
+        let working = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+        assert!(!working.has_unsaved_configuration());
+
+        let behind = reduce(working.clone(), save_ended(true, false));
+
+        assert_eq!(
+            behind,
+            NotchState {
+                has_unsaved_preferences: true,
+                ..working.clone()
+            }
+        );
+        assert!(behind.has_unsaved_configuration());
+        assert!(reduce(behind.clone(), save_ended(false, true)).has_unsaved_configuration());
+        assert_eq!(reduce(behind, save_ended(false, false)), working);
+    }
+
+    #[test]
     fn the_preferences_start_at_the_defaults_of_the_specification() {
         assert_eq!(
             NotchState::default().preferences,
@@ -891,6 +921,13 @@ mod tests {
             holds_control: false,
             holds_option: false,
             holds_shift: true,
+        }
+    }
+
+    fn save_ended(has_unsaved_preferences: bool, has_unsaved_adapters: bool) -> Event {
+        Event::ConfigurationSaveEnded {
+            has_unsaved_preferences,
+            has_unsaved_adapters,
         }
     }
 

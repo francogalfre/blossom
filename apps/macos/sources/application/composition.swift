@@ -132,6 +132,7 @@ final class Composition {
       for await snapshot in core.snapshots() {
         model.show(snapshot)
         settings.show(snapshot.adapters)
+        settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }
     }
@@ -163,6 +164,7 @@ final class Composition {
       case .dark: NSAppearance(named: .darkAqua)
       }
     loginItem.follow(preferences.opensAtLogin)
+    settings.show(isLoginItemRefused: loginItem.wasRefused)
     if preferences.screen != previousScreen {
       placeOverTheNotch()
     }

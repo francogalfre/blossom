@@ -26,7 +26,7 @@ Only in badges, chips and status icons.
 | Token | Value | Meaning |
 |---|---|---|
 | Needs you | `#F5B544` | A request is pending |
-| Failed | `#F0685C` | A session failed, or an adapter stopped |
+| Failed | `#F0685C` | A session failed, an adapter stopped, or the configuration could not be saved |
 | Done | `#46C28A` | A session completed |
 
 A state chip uses the state color for its text and the same color at 50% for its border.
@@ -236,7 +236,8 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Settings sidebar, version next to About | caption size, tertiary | The design says where it goes |
 | About, name, version and license line | title; body in secondary; caption in tertiary | |
 | Shortcut being recorded | "Type a shortcut" in tertiary, in place of the keycaps | The design says the keycaps record a new one when clicked, not what they show meanwhile |
-| A refused shortcut, and the note on the request keys | caption size, tertiary, under their group | State colors stay in badges, chips and borders |
+| A refused shortcut, the note on the request keys and a login item the system refused, which reads "macOS did not let Blossom change its login item. "Open Blossom at login" may not say what happens." | caption size, tertiary, under their group, 6 from it | State colors stay in badges, chips and borders |
+| A configuration that could not be saved | a "Not saved" chip in the failed color and the sentence "Blossom could not save to its configuration file. What you change lasts until it quits." at caption size in tertiary, 6 apart, in the sidebar above About | The design has no place for something that failed in settings. A chip may carry a state color, and the sidebar is in sight from every pane |
 | About, the mark in place of the app icon | 44, in the accent | The icon is not in the bundle yet, see [icon.md](icon.md). 44 is the size of the mark in first launch |
 | About, mark to text, between its lines, between links | 12, 4, 16 | The design lists what the pane holds, not how it is laid out |
 | About, "Check for Updates…" | at the trailing edge of the name, drawn as a toggle button that is not pressed, disabled at half strength | It does nothing until distribution. Half strength is how the design draws an agent that is off |
@@ -258,7 +259,7 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Agent row, a command that does not fit | truncated in the middle | The program and the file it runs are at the two ends |
 | Agent row, "Remove" | a secondary button before the switch, only while the agent is off | The design draws no way to remove an agent |
 | Stopped block | the fill of a toggle button that is not pressed, radius 6, 8 by 12 padding, right under the 50 points of the row and 12 from its sides and its end; the sentence at body size in secondary; a secondary button "Start again" | The design says an inset block with a faint fill, one sentence and one action |
-| "Stopped" chip on the light window | the failed color of the notch, as on dark | The design gives the state colors for the notch, which is always dark. On white the red reads at about three to one, which is low for 11 points; a darker red for the light window is the owner's to give |
+| "Stopped" chip on the light window | the failed color of the notch, as on dark | The design gives the state colors for the notch, which is always dark. On white the red reads at about three to one, which is low for 11 points, and "Not saved" on the light sidebar a little lower; a darker red for the light window is the owner's to give |
 | Adding an agent | a container of its own under the list, one row of 50: a field in Geist Mono at code size with the fill and border of a secondary button and the focus ring inside it, 6 from the secondary buttons "Cancel" and "Add"; "Add agent" at half strength meanwhile. Its prompt is asked for in tertiary; the system draws it lighter than that on dark | The design draws the button, not what it opens. Settings stays the only window. Outside the list it stays in sight when the list scrolls |
 | Agents, an empty list | one row, 50 tall, with a tertiary sentence at body size | |
 | Agents footer | the sentence at caption size in tertiary, the links as the ones of About, 16 apart, at the bottom of the pane | The design lists what the footer holds |

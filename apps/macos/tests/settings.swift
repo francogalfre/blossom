@@ -94,6 +94,22 @@ struct SettingsModelTests {
     #expect(!model.isRecordingShortcut)
   }
 
+  @Test func whatCouldNotBeSavedOrAppliedIsWhatItWasToldLast() {
+    let model = model()
+    #expect(!model.hasUnsavedConfiguration)
+    #expect(!model.isLoginItemRefused)
+
+    model.show(hasUnsavedConfiguration: true)
+    model.show(isLoginItemRefused: true)
+    #expect(model.hasUnsavedConfiguration)
+    #expect(model.isLoginItemRefused)
+
+    model.show(hasUnsavedConfiguration: false)
+    model.show(isLoginItemRefused: false)
+    #expect(!model.hasUnsavedConfiguration)
+    #expect(!model.isLoginItemRefused)
+  }
+
   @Test func theAdaptersAreTheOnesTheCoreSaidLast() {
     let model = model()
 

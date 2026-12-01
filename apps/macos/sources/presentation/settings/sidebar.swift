@@ -34,6 +34,10 @@ struct SettingsSidebarView: View {
 
       Spacer(minLength: 0)
 
+      if model.hasUnsavedConfiguration {
+        UnsavedNoticeView()
+      }
+
       item("About", symbol: ThemeSymbols.about, detail: model.version, opening: .about)
     }
     .padding(.top, ThemeSpacing.sidebarTop)

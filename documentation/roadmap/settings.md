@@ -72,6 +72,15 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 - With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is an open question in [README.md](README.md).
 - Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
 
+### What settings could not do
+
+Built, for two things that used to fail without a word.
+
+- **A change that cannot be written.** The configuration store reports a write that failed. The notch puts that in the state, the snapshot carries it, and the sidebar shows a "Not saved" chip with one sentence above About, in every pane. The change itself stays in force until Blossom quits. The next change writes again the part that is behind, the preferences or the list of adapters, and the notice leaves once neither is. VoiceOver is told when it appears.
+- **A login item the system refuses.** The login item of the platform layer remembers whether its last request was refused: the request failed and the system does not have what the switch says. The General pane says so under the Notch group, and VoiceOver is told. The switch stays as the user set it.
+
+Both were rendered off screen in light and dark, and have tests: the reducer, the running notch with a store that refuses one part or the other, seen through an observer, the file store with a folder it cannot create and with a file that is not JSON, the login item with a system that refuses and with one that already agrees, and the model. Nobody has seen either happen in the app: that takes a configuration file that cannot be written and a system that refuses a login item. Which errors `SMAppService` throws, and when, was read in its header and not seen.
+
 ## Decided by the owner
 
 Answers the owner gave to open questions of this phase. What was decided for him while he was away is in [README.md](README.md).

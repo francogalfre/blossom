@@ -6,10 +6,13 @@ use crate::preferences::Preferences;
 pub trait ConfigurationStore: Send + Sync {
     fn load(&self) -> Result<Configuration, StorageError>;
 
-    fn save_preferences(&self, preferences: &Preferences);
+    fn save_preferences(&self, preferences: &Preferences) -> Result<(), NotSaved>;
 
-    fn save_adapters(&self, adapters: &[ConfiguredAdapter]);
+    fn save_adapters(&self, adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved>;
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NotSaved;
 
 #[derive(Debug, Error)]
 #[error("could not read the configuration at `{location}`: {reason}")]

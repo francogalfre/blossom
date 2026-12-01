@@ -41,6 +41,10 @@ pub enum Event {
         adapter_identifier: AdapterIdentifier,
         reason: StopReason,
     },
+    ConfigurationSaveEnded {
+        has_unsaved_preferences: bool,
+        has_unsaved_adapters: bool,
+    },
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

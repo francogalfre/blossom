@@ -9,6 +9,7 @@ use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
 use crate::ports::{AdapterHost, ConfigurationStore, EventSink, StorageError};
+use crate::preferences::Preferences;
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::NotchState;
@@ -109,14 +110,7 @@ impl Shared {
         let previous_preferences = self.state.preferences.clone();
         let previous_adapters = self.state.adapters.clone();
         self.state = reduce(std::mem::take(&mut self.state), event.clone());
-        if self.state.preferences != previous_preferences {
-            self.configuration_store
-                .save_preferences(&self.state.preferences);
-        }
-        let configured = configured(&self.state.adapters);
-        if configured != self::configured(&previous_adapters) {
-            self.configuration_store.save_adapters(&configured);
-        }
+        self.save_what_changed(&previous_preferences, &previous_adapters);
         for observer in &self.observers {
             observer(&self.state);
         }
@@ -124,6 +118,37 @@ impl Shared {
             outcomes: outcomes(&previously_pending, &event, &self.state),
             ..self.launch_what_changed(&previous_adapters)
         }
+    }
+
+    fn save_what_changed(
+        &mut self,
+        previous_preferences: &Preferences,
+        previous_adapters: &[Adapter],
+    ) {
+        let configured = configured(&self.state.adapters);
+        let have_preferences_changed = &self.state.preferences != previous_preferences;
+        let have_adapters_changed = configured != self::configured(previous_adapters);
+        if !have_preferences_changed && !have_adapters_changed {
+            return;
+        }
+        let mut has_unsaved_preferences = self.state.has_unsaved_preferences;
+        let mut has_unsaved_adapters = self.state.has_unsaved_adapters;
+        if have_preferences_changed || has_unsaved_preferences {
+            has_unsaved_preferences = self
+                .configuration_store
+                .save_preferences(&self.state.preferences)
+                .is_err();
+        }
+        if have_adapters_changed || has_unsaved_adapters {
+            has_unsaved_adapters = self.configuration_store.save_adapters(&configured).is_err();
+        }
+        self.state = reduce(
+            std::mem::take(&mut self.state),
+            Event::ConfigurationSaveEnded {
+                has_unsaved_preferences,
+                has_unsaved_adapters,
+            },
+        );
     }
 
     fn apply_from(
@@ -260,7 +285,8 @@ mod tests {
     use super::*;
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use crate::configuration::Configuration;
-    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
+    use crate::ports::NotSaved;
+    use crate::preferences::{Accent, PreferenceChange, Scheme};
 
     type Answer = (RequestIdentifier, Outcome);
 
@@ -270,6 +296,7 @@ mod tests {
         adapters: Vec<ConfiguredAdapter>,
         saved_preferences: Mutex<Vec<Preferences>>,
         saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
+        refused: Mutex<Vec<&'static str>>,
     }
 
     impl RecordingStore {
@@ -278,7 +305,20 @@ mod tests {
                 adapters: adapters.to_vec(),
                 saved_preferences: Mutex::default(),
                 saved_adapters: Mutex::default(),
+                refused: Mutex::default(),
             })
+        }
+
+        fn refuse(&self, parts: &[&'static str]) {
+            *self.refused.lock().unwrap() = parts.to_vec();
+        }
+
+        fn saved(&self, part: &str) -> Result<(), NotSaved> {
+            if self.refused.lock().unwrap().contains(&part) {
+                Err(NotSaved)
+            } else {
+                Ok(())
+            }
         }
     }
 
@@ -290,15 +330,19 @@ mod tests {
             })
         }
 
-        fn save_preferences(&self, preferences: &Preferences) {
+        fn save_preferences(&self, preferences: &Preferences) -> Result<(), NotSaved> {
+            self.saved("preferences")?;
             self.saved_preferences
                 .lock()
                 .unwrap()
                 .push(preferences.clone());
+            Ok(())
         }
 
-        fn save_adapters(&self, adapters: &[ConfiguredAdapter]) {
+        fn save_adapters(&self, adapters: &[ConfiguredAdapter]) -> Result<(), NotSaved> {
+            self.saved("adapters")?;
             self.saved_adapters.lock().unwrap().push(adapters.to_vec());
+            Ok(())
         }
     }
 
@@ -432,6 +476,78 @@ mod tests {
                 dark_and_sky.clone(),
                 dark_and_sky
             ]
+        );
+    }
+
+    #[test]
+    fn a_change_that_cannot_be_saved_is_said_with_it_and_saved_with_the_next_one() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observations = observed.clone();
+        notch.subscribe(Box::new(move |state| {
+            observations
+                .lock()
+                .unwrap()
+                .push((state.preferences.accent, state.has_unsaved_configuration()));
+        }));
+        let sky = PreferenceChange::Accent(Accent::Sky);
+
+        store.refuse(&["preferences"]);
+        notch.send(Intent::ChangePreference(sky.clone()));
+        notch.send(Intent::ChangePreference(sky));
+        notch.send(Intent::DismissFinishedSessions);
+        store.refuse(&[]);
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Violet,
+        )));
+
+        assert_eq!(
+            *observed.lock().unwrap(),
+            [
+                (Accent::Bloom, false),
+                (Accent::Sky, true),
+                (Accent::Sky, true),
+                (Accent::Sky, true),
+                (Accent::Violet, false)
+            ]
+        );
+        assert_eq!(
+            *store.saved_preferences.lock().unwrap(),
+            [Preferences {
+                accent: Accent::Violet,
+                ..dark_preferences()
+            }]
+        );
+        assert!(store.saved_adapters.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn only_the_part_that_was_not_saved_is_written_again() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let notch = Notch::start(store.clone(), Arc::new(RecordingHost::default())).unwrap();
+        let is_unsaved = || lock(&notch.shared).state.has_unsaved_configuration();
+        assert!(!is_unsaved());
+
+        store.refuse(&["adapters"]);
+        notch.send(switch("1", false));
+        assert!(is_unsaved());
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Sky,
+        )));
+        assert!(is_unsaved());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 1);
+
+        store.refuse(&[]);
+        notch.send(Intent::ChangePreference(PreferenceChange::Accent(
+            Accent::Violet,
+        )));
+
+        assert!(!is_unsaved());
+        assert_eq!(store.saved_preferences.lock().unwrap().len(), 2);
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [vec![adapter("fake", false)]]
         );
     }
 
