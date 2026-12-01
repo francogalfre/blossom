@@ -8,7 +8,7 @@ struct SettingsPaneView<Accessory: View, Groups: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.paneBlock) {
-      HStack(alignment: .top, spacing: ThemeSpacing.rowEdge) {
+      HStack(alignment: .center, spacing: ThemeSpacing.paneAccessory) {
         VStack(alignment: .leading, spacing: ThemeSpacing.paneSentence) {
           Text(title)
             .font(ThemeTypography.windowTitle)

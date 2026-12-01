@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SettingsLinkLabel: View {
+struct SettingsLinkView: View {
   let title: LocalizedStringKey
 
   var body: some View {

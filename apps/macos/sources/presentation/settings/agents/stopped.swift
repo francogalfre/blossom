@@ -1,13 +1,13 @@
 import Bridge
 import SwiftUI
 
-struct StoppedAgentView: View {
+struct StoppedAdapterView: View {
   let name: String
   let reason: StopReason
   let startAgain: () -> Void
 
   var body: some View {
-    HStack(spacing: ThemeSpacing.rowEdge) {
+    HStack(spacing: ThemeSpacing.adapterRowItem) {
       Text(sentence)
         .font(ThemeTypography.body)
         .foregroundStyle(ThemeWindowColors.textSecondary)
@@ -27,7 +27,7 @@ struct StoppedAgentView: View {
   private var sentence: LocalizedStringKey {
     switch reason {
     case .commandNotFound:
-      "Blossom could not find its command. Give the full path of the command."
+      "Blossom could not find its command in the folders it searches."
     case .launchFailed:
       "Its command was found and could not be started."
     case .incompatibleVersion:

@@ -37,7 +37,7 @@ struct AboutPaneView: View {
           )
         }
       }
-      HStack(spacing: ThemeSpacing.aboutLink) {
+      HStack(spacing: ThemeSpacing.link) {
         link("GitHub", to: SettingsLinks.repository)
         link("Licenses", to: SettingsLinks.licenses)
         link("Adapter protocol", to: SettingsLinks.adapterProtocol)
@@ -53,7 +53,7 @@ struct AboutPaneView: View {
 
   private func link(_ title: LocalizedStringKey, to destination: URL) -> some View {
     Link(destination: destination) {
-      SettingsLinkLabel(title: title)
+      SettingsLinkView(title: title)
     }
     .buttonStyle(.plain)
     .focusEffectDisabled()
