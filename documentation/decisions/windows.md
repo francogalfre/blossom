@@ -8,7 +8,7 @@
 
 ## Decision
 
-`read` takes an optional `from`, a byte of the file. Without it, `read` is what it was. With it, the host reads at most 1 MiB of the file from that byte, whatever the size of the file, and answers with the whole characters in it: it leaves out the bytes at the start that end a character begun before `from`, and a character the window cuts at its end. A window that starts past the end is empty. Bytes that are not UTF-8 inside the window fail the read, as they fail a whole file.
+`read` takes an optional `from`, a byte of the file. Without it, `read` is what it was. With it, the host reads at most 1 MiB of the file from that byte, whatever the size of the file, and answers with the whole characters in it: it leaves out the bytes at the start, three at most, that end a character begun before `from`, and a character a full window cuts at its end. A window that starts past the end is empty. Any other byte that is not UTF-8, an unfinished character at the end of the file among them, fails the read, as it fails a whole file.
 
 The path is checked exactly as for a whole file. Nothing else changes: no new function, no new permission.
 
