@@ -81,9 +81,21 @@ const migrationPermission: PermissionRequest = {
   ],
 };
 
+const sessionTitles: Record<string, string> = {
+  aurora: "Refactor the reducer",
+  borealis: "Fix the flaky notch tests",
+  cirrus: "Ship the preview",
+  dorado: "Review the pricing page",
+  equinox: "Migrate the staging database",
+};
+
 function play(host: Host): void {
   for (const agent of announcedAgents) {
     host.startSession({ sessionId: `${agent.agentId}-session`, agentId: agent.agentId });
+    const title = sessionTitles[agent.agentId];
+    if (title !== undefined) {
+      host.nameSession(`${agent.agentId}-session`, title);
+    }
   }
 
   setTimeout(() => {
@@ -102,7 +114,7 @@ function play(host: Host): void {
 
   if (isAnnounced("dorado")) {
     setTimeout(() => {
-      host.updateSession("dorado-session", "requires_action");
+      host.updateSession("dorado-session", "requires_action", "Which plan is the default?");
     }, waitingDelayMilliseconds);
   }
 
@@ -140,7 +152,11 @@ async function ask(
   const selected = permission.options.find((option) => option.optionId === outcome.optionId);
   if (selected !== undefined) {
     const isAllowed = selected.kind === "allow_once" || selected.kind === "allow_always";
-    host.updateSession(permission.sessionId, isAllowed ? "completed" : "failed");
+    if (isAllowed) {
+      host.updateSession(permission.sessionId, "completed");
+    } else {
+      host.updateSession(permission.sessionId, "failed", "The request was rejected");
+    }
   }
 }
 

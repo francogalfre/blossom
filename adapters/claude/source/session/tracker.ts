@@ -37,8 +37,7 @@ export class SessionTracker {
       return;
     }
 
-    const session =
-      this.#sessions.get(event.sessionIdentifier) ?? this.#start(event.sessionIdentifier);
+    const session = this.#sessions.get(event.sessionIdentifier) ?? this.#start(event);
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
@@ -53,8 +52,12 @@ export class SessionTracker {
       : this.#permissions.request(event, abandoned);
   }
 
-  #start(sessionIdentifier: string): TrackedSession {
-    this.#host.startSession({ sessionId: sessionIdentifier, agentId: this.#agentIdentifier });
+  #start(event: HookEvent): TrackedSession {
+    this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
+    const folder = event.workingDirectory?.split("/").findLast((part) => part !== "");
+    if (folder !== undefined) {
+      this.#host.nameSession(event.sessionIdentifier, folder);
+    }
     return { status: "working", openQuestion: undefined };
   }
 

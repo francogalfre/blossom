@@ -2,12 +2,14 @@ use std::io::{self, BufRead, BufReader};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use blossom_application::configuration::AdapterCommand;
 use blossom_application::event::Event;
 use blossom_application::outcome::Outcome;
 use blossom_application::ports::{AdapterError, AdapterHost, EventSink};
 use blossom_domain::request::RequestIdentifier;
+use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::envelope::{JsonRpcVersion, Request, Response};
 use blossom_protocol::initialize::InitializeParameters;
@@ -102,11 +104,18 @@ fn forward_events(
         };
         let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
-        let Ok(events) = translate(message, remember, find) else {
+        let Ok(events) = translate(message, remember, find, now()) else {
             return;
         };
         events.into_iter().for_each(|event| sink(event));
     }
+}
+
+fn now() -> EpochMilliseconds {
+    let elapsed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    EpochMilliseconds(u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
 }
 
 fn lock(origins: &Mutex<Origins>) -> MutexGuard<'_, Origins> {
@@ -155,7 +164,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             &Outcome::Selected(PermissionOptionIdentifier("allow".to_owned())),
         );
 
-        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+        assert!(is_confirmed(&events));
     }
 
     #[test]
@@ -165,7 +174,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
 
         host.answer(&first, &Outcome::Cancelled);
 
-        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+        assert!(is_confirmed(&events));
     }
 
     #[test]
@@ -179,7 +188,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
         host.answer(&first, &Outcome::Cancelled);
 
-        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+        assert!(is_confirmed(&events));
     }
 
     #[test]
@@ -189,7 +198,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
 
         host.answer(&answered, &Outcome::Cancelled);
 
-        assert_eq!(events.recv_timeout(PATIENCE), Ok(confirmation()));
+        assert!(is_confirmed(&events));
         assert_eq!(
             events.recv_timeout(PATIENCE),
             Ok(Event::RequestWithdrawn(pending))
@@ -232,10 +241,16 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         request.identifier
     }
 
-    fn confirmation() -> Event {
-        Event::SessionUpdated {
-            session_identifier: SessionIdentifier("first".to_owned()),
-            status: SessionStatus::Completed,
-        }
+    fn is_confirmed(events: &Receiver<Event>) -> bool {
+        let first = SessionIdentifier("first".to_owned());
+        matches!(
+            events.recv_timeout(PATIENCE),
+            Ok(Event::SessionUpdated {
+                session_identifier,
+                status: SessionStatus::Completed,
+                reason: None,
+                ..
+            }) if session_identifier == first
+        )
     }
 }

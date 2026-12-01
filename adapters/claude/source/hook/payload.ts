@@ -12,6 +12,7 @@ interface HookPayload {
   agent_id?: unknown;
   agent_type?: unknown;
   background_tasks?: unknown;
+  cwd?: unknown;
 }
 
 interface BackgroundTask {
@@ -33,6 +34,7 @@ export function readHookEvent(body: unknown): HookEvent | undefined {
     subagentIdentifier: textOrNothing(body.agent_id),
     agentType: textOrNothing(body.agent_type),
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
+    workingDirectory: textOrNothing(body.cwd),
   };
 }
 

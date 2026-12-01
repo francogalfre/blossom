@@ -24,6 +24,25 @@ function callsAfter(payloads: unknown[]): string[] {
   return host.calls;
 }
 
+test("a session is named after the folder it runs in, once", () => {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "claude");
+  const payloads = [
+    hook("first", "SessionStart", { cwd: "/Users/someone/projects/blossom/" }),
+    hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/apps" }),
+    hook("second", "SessionStart", { cwd: undefined }),
+  ];
+
+  for (const payload of payloads) {
+    const event = readHookEvent(payload);
+    if (event !== undefined) {
+      tracker.observe(event);
+    }
+  }
+
+  expect(host.titles).toEqual(["first blossom"]);
+});
+
 test("a turn ends completed and the next prompt makes the session work again", () => {
   const calls = callsAfter([
     hook("first", "SessionStart", { source: "startup" }),
