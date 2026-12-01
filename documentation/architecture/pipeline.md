@@ -58,6 +58,8 @@ After any change to the FFI surface of the bridge, run `bun run generate` before
 | Swift | periphery | unused declarations |
 | All | `scripts/naming.ts` | names that are not one lowercase word |
 
+periphery does not build. It reads the index that `@blossom/macos#test` writes while it builds for testing, in `apps/macos/build/Index.noindex/DataStore`, which is why `@blossom/macos#lint` depends on that task. Every checkout has its own `build/`, so worktrees that lint at the same time never see each other's declarations.
+
 ## Caching
 
 Turbo caches a task by hashing the files of its workspace, its workspace dependencies and the global files listed in `turbo.json`.
