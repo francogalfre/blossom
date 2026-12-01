@@ -1,0 +1,106 @@
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+interface Listed {
+  identifier: string;
+  title: string;
+}
+
+interface Entry {
+  identifier: string;
+  package: string;
+  displayName: string;
+  description: string;
+  network: string[];
+  files: string[];
+  sends: string[];
+  hidden: string[];
+  indicator: boolean;
+  commands: Listed[];
+  panel: boolean;
+  conformance: boolean;
+}
+
+const repositoryRoot = resolve(import.meta.dir, "..");
+const pluginsFolder = join(repositoryRoot, "plugins");
+const indexFile = join(pluginsFolder, "index.json");
+const readmeFile = join(pluginsFolder, "README.md");
+const descriptionPrefix = "Blossom plugin: ";
+
+function listed(values: string[]): string {
+  return values.length === 0 ? "none" : values.map((value) => `\`${value}\``).join(", ");
+}
+
+function shows(entry: Entry): string {
+  const description = entry.description.startsWith(descriptionPrefix)
+    ? entry.description.slice(descriptionPrefix.length)
+    : entry.description;
+  return description.charAt(0).toUpperCase() + description.slice(1);
+}
+
+function contributes(entry: Entry): string {
+  const contributions = [
+    entry.indicator ? "indicator" : undefined,
+    entry.panel ? "panel" : undefined,
+    ...entry.commands.map((command) => command.title),
+  ].filter((contribution) => contribution !== undefined);
+  return contributions.join(", ");
+}
+
+function row(entry: Entry): string {
+  return [
+    `[${entry.displayName}](${entry.identifier}/README.md)`,
+    shows(entry),
+    listed(entry.network),
+    listed(entry.files),
+    listed(entry.hidden),
+    listed(entry.sends),
+    contributes(entry),
+    entry.conformance ? "yes" : "no",
+  ].join(" | ");
+}
+
+function readme(entries: Entry[]): string {
+  return [
+    "# Plugins",
+    "",
+    "The plugins of this repository, one folder each, with its README. How to write one, and what a plugin must keep to be accepted, is in [the guide](../documentation/plugins.md).",
+    "",
+    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network and Files are the hosts and paths its manifest asks for; Hidden are the hidden paths it declares it reads inside its folders; Sends are the hosts it declares it sends something it read to; Battery says whether its tests run the battery every plugin passes.",
+    "",
+    "| Plugin | What it shows | Network | Files | Hidden | Sends | Contributes | Battery |",
+    "|---|---|---|---|---|---|---|---|",
+    ...entries.map((entry) => `| ${row(entry)} |`),
+    "",
+  ].join("\n");
+}
+
+function folders(): string[] {
+  return readdirSync(pluginsFolder, { withFileTypes: true })
+    .filter(
+      (entry) => entry.isDirectory() && existsSync(join(pluginsFolder, entry.name, "README.md")),
+    )
+    .map((entry) => entry.name)
+    .toSorted();
+}
+
+const entries = (JSON.parse(readFileSync(indexFile, "utf8")) as { plugins: Entry[] }).plugins;
+const indexed = entries.map((entry) => entry.identifier).join(", ");
+const found = folders().join(", ");
+const written = readme(entries);
+
+if (process.argv.includes("--check")) {
+  const problems = [
+    indexed === found
+      ? undefined
+      : `plugins/index.json lists ${indexed}, and plugins/ holds ${found}`,
+    readFileSync(readmeFile, "utf8") === written
+      ? undefined
+      : "plugins/README.md is not what plugins/index.json says",
+  ].filter((problem) => problem !== undefined);
+  for (const problem of problems) {
+    console.error(`index: ${problem}: run bun run index`);
+  }
+  process.exit(problems.length > 0 ? 1 : 0);
+}
+writeFileSync(readmeFile, written);

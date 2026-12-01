@@ -26,10 +26,11 @@ Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the 
 ```sh
 bun run plugin weather
 bun install
+bun run index
 cargo test --package blossom-weather
 ```
 
-`bun run plugin <name>` copies `sdks/template` into `plugins/<name>` and puts the name wherever the template says `template` or `Template`: the crate `blossom-<name>`, the workspace `@blossom/<name>`, the display name, the type `<Name>Plugin`, the README and `tests/<name>.rs`. The name is one lowercase word of letters and digits; it refuses a keyword of Rust and a name a package of the workspace already has, such as `harness` or `claude`. What it writes builds, passes the lint and passes the battery every plugin passes, below: a plugin that asks for nothing, with an indicator and a panel that say `Ready`. Cargo finds the crate through `plugins/*` at once; `bun install` adds it to the workspaces of Bun, and the change that adds a plugin carries `bun.lock` and `Cargo.lock` as they come out. The template is a crate of the workspace too, so it is built, linted and tested with the plugins and cannot fall behind the SDK.
+`bun run plugin <name>` copies `sdks/template` into `plugins/<name>` and puts the name wherever the template says `template` or `Template`: the crate `blossom-<name>`, the workspace `@blossom/<name>`, the display name, the type `<Name>Plugin`, the README and `tests/<name>.rs`. The name is one lowercase word of letters and digits; it refuses a keyword of Rust and a name a package of the workspace already has, such as `harness` or `claude`. What it writes builds, passes the battery and, once `bun run index` lists it, the lint every plugin passes, below: a plugin that asks for nothing, with an indicator and a panel that say `Ready`. Cargo finds the crate through `plugins/*` at once; `bun install` adds it to the workspaces of Bun, and the change that adds a plugin carries `bun.lock` and `Cargo.lock` as they come out. The template is a crate of the workspace too, so it is built, linted and tested with the plugins and cannot fall behind the SDK.
 
 From there, the rest of this guide is what to change: the description in `Cargo.toml`, the manifest, the contributions, the permissions with what the plugin says without them, the tests, and each section of the README, which says in its own words what goes in it. Every section must stay: what it shows, what it asks for, what it reads, what it sends and to whom, its limits, how to build and install it, and how to try it by hand. Nothing checks that the words of the template were replaced: the description and the README as it writes them pass every check, so a review reads them. The plugins written before the template say the same things under headings of their own, such as "What it reaches".
 
@@ -329,7 +330,7 @@ sends = ["registry.npmjs.org"]
 
 ## Writing it down
 
-In the same change: the `README.md` in the folder of the plugin, every section of the template filled, that says what it shows, what it asks for, exactly what it reads and what it sends; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
+In the same change: `bun run index`, which writes the entry of the plugin in `plugins/index.json` and its row in `plugins/README.md` from what the plugin tells the host, and which the lint checks; the `README.md` in the folder of the plugin, every section of the template filled, that says what it shows, what it asks for, exactly what it reads and what it sends; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
 
 ## Installing it
 

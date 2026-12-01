@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "cargo build --package blossom-template --target wasm32-unknown-unknown",
-    "lint": "cargo clippy --package blossom-template --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-template --tests -- -D warnings && cargo machete .",
+    "lint": "cargo clippy --package blossom-template --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-template --tests -- -D warnings && cargo machete . && cargo run --quiet --package blossom-harness --bin index -- blossom-template",
     "format": "cargo fmt --package blossom-template",
     "test": "cargo test --package blossom-template -- --test-threads=1"
   },

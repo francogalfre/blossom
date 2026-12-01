@@ -1,6 +1,6 @@
 # Build pipeline
 
-One monorepo, three languages, one entry point. Every workspace has a `package.json` whose scripts turbo runs. The root `package.json` delegates to `turbo run <task>`, except `plugin`, which runs `scripts/plugin.ts` once to start a plugin and is no task of the graph.
+One monorepo, three languages, one entry point. Every workspace has a `package.json` whose scripts turbo runs. The root `package.json` delegates to `turbo run <task>`, except `plugin`, which runs `scripts/plugin.ts` once to start a plugin, and `index`, which writes `plugins/index.json` and `plugins/README.md`; neither is a task of the graph.
 
 ## Workspaces
 
@@ -57,6 +57,8 @@ After any change to the FFI surface of the bridge, run `bun run generate` before
 | Swift | swift-format `--strict` | formatting and style |
 | Swift | periphery | unused declarations |
 | All | `scripts/naming.ts` | names that are not one lowercase word |
+| Plugins | `cargo run --package blossom-harness --bin index -- <package>` in the lint of each plugin | an entry of `plugins/index.json` that no longer says what the plugin asks for and contributes |
+| All | `scripts/index.ts --check` | a table of `plugins/README.md`, or a list of folders, that `plugins/index.json` does not match |
 
 periphery does not build. It reads the index that `@blossom/macos#test` writes while it builds for testing, in `apps/macos/build/Index.noindex/DataStore`, which is why `@blossom/macos#lint` depends on that task. Every checkout has its own `build/`, so worktrees that lint at the same time never see each other's declarations.
 

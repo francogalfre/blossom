@@ -1,10 +1,12 @@
 #![deny(unused, dead_code)]
 
+pub mod catalog;
 mod conformance;
 mod loaded;
 mod module;
 mod recorded;
 mod temporary;
+mod workspace;
 
 pub use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Indicator, Panel, Question, Row,

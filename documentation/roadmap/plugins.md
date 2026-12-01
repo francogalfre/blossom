@@ -106,6 +106,22 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Built: [../plugins.md](../plugins.md), linked from the map of the documentation, from contributing and from `sdks/plugin`.
 - It takes `plugins/manifest` as its second example, for files, and says to ask for the files rather than the folder when a plugin knows them, how a link at a granted file is followed, that an answer of the network has no headers, how to budget requests without a clock, that a grant leaves a chip as it was until it ages, how the harness answers and tests a slow server, and how to write a hostile character in a test.
 
+### The index of the plugins
+
+- Layers: plugin SDK, scripts.
+- One file says what every plugin of the repository is and asks for, written from the plugins themselves, so a reader and a future store never trust a list kept by hand.
+- Built: `bun run index` loads each plugin under `plugins/` that has a README through the harness and writes `plugins/index.json`, with its name, its description, the hosts and paths its manifest asks for, what it declares it reads hidden and sends, its indicator, commands and panel, and whether its tests run the battery; `scripts/index.ts` writes the table of `plugins/README.md` from that file. The lint of each plugin fails when its entry is out of date, and the lint of the repository fails when the table, or the list of folders, is. `plugins/tally`, the sample of the contract, has no README and is not listed.
+
+### Publishing the index
+
+- Layers: scripts, CI, infrastructure, bridge, presentation.
+- Specified, not built: it is distribution, and a registry or a store is out of scope of this phase. Today a user builds a plugin and adds the file.
+- **What is published.** For each release of the plugins, the workflow of the plugins builds every module optimized for `wasm32-unknown-unknown` on Linux and publishes, beside the modules, one `index.json` with what `plugins/index.json` holds and, for each plugin, `version`, the `url` of its module, its `size` in bytes and its `sha256`, the hash of the module in hexadecimal, and `published`, the date of the release. The file itself is signed: a detached signature of its bytes, `index.json.sig`, made with one key of the project kept as a secret of the workflow, whose public half ships inside Blossom. A module is trusted only through the index that names its hash, and an index only through its signature.
+- **What Blossom checks.** It reads the index only when the user opens a list of plugins to add, checks the signature against the key it ships and refuses the whole index otherwise; downloads a module only when the user picks it; and refuses it unless its size and its hash are those of the index, before the host inspects it as it inspects any file. Nothing is downloaded or updated by itself.
+- **What the user sees before adding.** The name, the tile and the description of the index, the hosts and the paths it will ask for, written out as the Plugins pane writes them, what it declares it reads hidden and sends and to whom, its contributions, whether it passed the battery, the size of the module and a link to its README; and after adding, the plugin off and every capability off, as for a file added by hand. A plugin whose manifest, once loaded, asks for more than its entry of the index said is refused.
+- **Open.** Who holds the key and how it is rotated; whether a plugin from outside this repository can be listed, which needs a review of it by the project; how a version newer than the one installed is offered. These are questions for the maintainer.
+- Done when: the workflow publishes a signed index and its modules, Blossom lists them, refuses an index with a bad signature and a module with a bad hash, and the user adds one with nothing granted.
+
 ### Folders the user picks
 
 - Layers: protocol, application, infrastructure, bridge, presentation.

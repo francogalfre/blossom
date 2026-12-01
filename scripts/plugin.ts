@@ -137,4 +137,4 @@ if (refused !== undefined) {
 for (const path of create(name)) {
   console.log(path);
 }
-console.log(`\nnext: bun install, then cargo test --package blossom-${name}`);
+console.log(`\nnext: bun install, bun run index, then cargo test --package blossom-${name}`);

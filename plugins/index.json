@@ -1,0 +1,140 @@
+{
+  "plugins": [
+    {
+      "identifier": "branch",
+      "package": "blossom-branch",
+      "displayName": "Branch",
+      "description": "Blossom plugin: the branch of the repository the user chose, read from its git metadata.",
+      "network": [],
+      "files": ["~/.config/blossom/branch"],
+      "sends": [],
+      "hidden": [".git", ".git/HEAD"],
+      "indicator": true,
+      "commands": [],
+      "panel": false,
+      "conformance": true
+    },
+    {
+      "identifier": "manifest",
+      "package": "blossom-manifest",
+      "displayName": "Manifest",
+      "description": "Blossom plugin: the kind, the name and the version of the project the user chose, read from its manifest.",
+      "network": [],
+      "files": [
+        "~/.config/blossom/manifest/Cargo.toml",
+        "~/.config/blossom/manifest/package.json",
+        "~/.config/blossom/manifest/pyproject.toml"
+      ],
+      "sends": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": false,
+      "conformance": true
+    },
+    {
+      "identifier": "news",
+      "package": "blossom-news",
+      "displayName": "News",
+      "description": "Blossom plugin: the headlines of the front page of Hacker News.",
+      "network": ["hacker-news.firebaseio.com"],
+      "files": [],
+      "sends": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "outdated",
+      "package": "blossom-outdated",
+      "displayName": "Outdated",
+      "description": "Blossom plugin: how many direct dependencies of the project the user chose have a newer major version on npm.",
+      "network": ["registry.npmjs.org"],
+      "files": ["~/.config/blossom/outdated/package.json"],
+      "sends": ["registry.npmjs.org"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "again",
+          "title": "Check again"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "releases",
+      "package": "blossom-releases",
+      "displayName": "Releases",
+      "description": "Blossom plugin: the latest release of a few tools a developer of agents uses, from GitHub.",
+      "network": ["api.github.com"],
+      "files": [],
+      "sends": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "status",
+      "package": "blossom-status",
+      "displayName": "Status",
+      "description": "Blossom plugin: the public status of the services a developer depends on.",
+      "network": ["status.claude.com", "status.openai.com", "www.githubstatus.com"],
+      "files": [],
+      "sends": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "todos",
+      "package": "blossom-todos",
+      "displayName": "Todos",
+      "description": "Blossom plugin: the TODO and FIXME marks of a folder the user chose.",
+      "network": [],
+      "files": ["~/.config/blossom/todos"],
+      "sends": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "usage",
+      "package": "blossom-usage",
+      "displayName": "Usage",
+      "description": "Blossom plugin: the tokens Claude Code used on its latest day, read from its local logs.",
+      "network": [],
+      "files": ["~/.claude/projects", "~/.config/claude/projects"],
+      "sends": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    }
+  ]
+}

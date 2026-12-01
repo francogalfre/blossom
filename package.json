@@ -18,7 +18,8 @@
     "format": "turbo run format",
     "test": "turbo run test",
     "dev": "turbo run dev",
-    "plugin": "bun scripts/plugin.ts"
+    "plugin": "bun scripts/plugin.ts",
+    "index": "cargo run --quiet --package blossom-harness --bin index && bun scripts/index.ts && oxfmt plugins/index.json"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
