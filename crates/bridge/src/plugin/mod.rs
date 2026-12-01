@@ -22,6 +22,7 @@ pub use panel::PluginPanel;
 use permission::PluginPermission;
 pub use rejection::PluginRejection;
 use status::PluginStatus;
+pub(crate) use tile::PluginTile;
 
 #[derive(uniffi::Record)]
 pub struct Plugin {

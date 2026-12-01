@@ -11,7 +11,7 @@ pub use result::CommandResult;
 
 use super::Menu;
 use crate::command::{Command, CommandSearch};
-use crate::state::{NotchState, PendingRequest};
+use crate::state::{NotchState, PanelForm, PendingRequest};
 use candidate::Candidate;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,30 +27,40 @@ impl CommandBar {
             .split_whitespace()
             .map(str::to_lowercase)
             .collect();
-        let groups = [
-            (CommandGroupKind::WaitingForYou, Self::requests(state)),
-            (CommandGroupKind::Sessions, Self::sessions(state)),
-            (CommandGroupKind::Blossom, Self::blossom(state)),
-        ]
-        .into_iter()
-        .map(|(kind, candidates)| CommandGroup {
-            kind,
-            results: candidates
-                .into_iter()
-                .filter(|candidate| candidate.answers(&query))
-                .map(|candidate| CommandResult {
-                    is_selected: search.selected.as_ref() == Some(&candidate.result.command),
-                    ..candidate.result
-                })
-                .collect(),
-        })
-        .filter(|group| !group.results.is_empty())
-        .collect();
+        let groups = [(CommandGroupKind::WaitingForYou, Self::requests(state))]
+            .into_iter()
+            .chain(Self::plugins(state))
+            .chain([
+                (CommandGroupKind::Sessions, Self::sessions(state)),
+                (CommandGroupKind::Blossom, Self::blossom(state)),
+            ])
+            .map(|(kind, candidates)| CommandGroup {
+                kind,
+                results: candidates
+                    .into_iter()
+                    .filter(|candidate| candidate.answers(&query))
+                    .map(|candidate| CommandResult {
+                        is_selected: search.selected.as_ref() == Some(&candidate.result.command),
+                        ..candidate.result
+                    })
+                    .collect(),
+            })
+            .filter(|group| !group.results.is_empty())
+            .collect();
 
         Self {
             query: search.query.clone(),
             groups,
         }
+    }
+
+    pub fn offers(state: &NotchState, command: &Command) -> bool {
+        let Some(PanelForm::Command(search)) = &state.panel else {
+            return false;
+        };
+        Self::project(state, search)
+            .commands()
+            .any(|offered| offered == command)
     }
 
     pub fn commands(&self) -> impl Iterator<Item = &Command> {
@@ -73,6 +83,41 @@ impl CommandBar {
                     is_on: false,
                     is_selected: false,
                 },
+            })
+            .collect()
+    }
+
+    fn plugins(state: &NotchState) -> Vec<(CommandGroupKind, Vec<Candidate>)> {
+        state
+            .plugins
+            .installed
+            .iter()
+            .filter(|plugin| state.plugins.is_enabled(&plugin.identifier))
+            .filter_map(|plugin| {
+                let description = state.plugins.description(&plugin.identifier)?;
+                let name = &description.display_name;
+                let commands = description.contributions.commands.iter().map(|command| {
+                    Candidate::of_plugin(
+                        format!("{name} {}", command.title),
+                        Command::AskPlugin {
+                            plugin: plugin.identifier.clone(),
+                            command: command.identifier.clone(),
+                        },
+                        Some(command.title.clone()),
+                    )
+                });
+                let panel = description.contributions.has_panel.then(|| {
+                    Candidate::of_plugin(
+                        format!("{name} open its panel"),
+                        Command::OpenPluginPanel(plugin.identifier.clone()),
+                        None,
+                    )
+                });
+                let candidates: Vec<Candidate> = commands.chain(panel).collect();
+                Some((
+                    CommandGroupKind::Plugin(Box::new(description.clone())),
+                    candidates,
+                ))
             })
             .collect()
     }

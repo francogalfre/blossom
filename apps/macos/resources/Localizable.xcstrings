@@ -513,6 +513,9 @@
     "Open Blossom at login?" : {
       "extractionState" : "manual"
     },
+    "Open its panel" : {
+      "extractionState" : "manual"
+    },
     "Open Settings" : {
       "extractionState" : "manual"
     },

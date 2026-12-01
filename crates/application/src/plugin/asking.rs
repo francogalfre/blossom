@@ -698,10 +698,175 @@ fn request() -> Request {
     }
 }
 
+#[test]
+fn the_command_bar_lists_each_plugin_that_is_on_after_the_requests() {
+    let (open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let Mode::Command(bar) = Mode::from(&open) else {
+        panic!("the command bar is not open");
+    };
+    let plugin_groups: Vec<_> = bar
+        .groups
+        .iter()
+        .filter_map(|group| match &group.kind {
+            mode::CommandGroupKind::Plugin(description) => Some((
+                description.display_name.clone(),
+                group
+                    .results
+                    .iter()
+                    .map(|result| result.command.clone())
+                    .collect::<Vec<_>>(),
+            )),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        plugin_groups,
+        [(
+            "Plugin".to_owned(),
+            vec![
+                crate::command::Command::AskPlugin {
+                    plugin: named("tally"),
+                    command: command("add"),
+                },
+                crate::command::Command::AskPlugin {
+                    plugin: named("tally"),
+                    command: command("reset"),
+                },
+                crate::command::Command::OpenPluginPanel(named("tally")),
+            ],
+        )]
+    );
+    assert!(matches!(
+        bar.groups.first().map(|group| &group.kind),
+        Some(mode::CommandGroupKind::Plugin(_))
+    ));
+}
+
+#[test]
+fn a_command_of_the_bar_asks_its_plugin_only_when_the_bar_offers_it() {
+    let picked = crate::command::Command::AskPlugin {
+        plugin: named("tally"),
+        command: command("add"),
+    };
+    let (open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let (ran, asked) = step(
+        open.clone(),
+        Event::IntentReceived(Intent::RunCommand(picked.clone())),
+    );
+    assert_eq!(
+        asked,
+        [ask(&ran, "tally", Question::Command(command("add")))]
+    );
+    assert_eq!(ran.panel, None);
+
+    let (searched, _) = step(
+        open,
+        Event::IntentReceived(Intent::SearchCommands("quit".to_owned())),
+    );
+    let (unlisted, asked) = step(
+        searched,
+        Event::IntentReceived(Intent::RunCommand(picked.clone())),
+    );
+    assert_eq!(asked, []);
+    assert!(matches!(unlisted.panel, Some(PanelForm::Command(_))));
+
+    let (closed, asked) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::RunCommand(picked)),
+    );
+    assert_eq!(asked, []);
+    assert_eq!(closed.panel, None);
+}
+
+#[test]
+fn the_bar_opens_the_panel_of_a_plugin_and_keeps_the_keyboard_for_it() {
+    let (open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let (opened, asked) = step(
+        open,
+        Event::IntentReceived(Intent::RunCommand(
+            crate::command::Command::OpenPluginPanel(named("tally")),
+        )),
+    );
+    assert_eq!(opened.panel, Some(PanelForm::Plugin(named("tally"))));
+    assert!(!opened.has_panel_opened_by_itself);
+    assert!(opened.has_panel_opened_from_the_command_bar);
+    assert_eq!(asked, [ask(&opened, "tally", Question::Panel)]);
+}
+
+#[test]
+fn a_plugin_that_is_off_or_still_loading_has_no_group_and_is_not_asked() {
+    let (open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let Mode::Command(bar) = Mode::from(&open) else {
+        panic!("the command bar is not open");
+    };
+    let listed: Vec<_> = bar.commands().cloned().collect();
+    for plugin in ["off", "broken", "silent"] {
+        assert!(
+            listed
+                .iter()
+                .all(
+                    |command| command.plugin_intent().is_none_or(|intent| match intent {
+                        PluginIntent::RunCommand { plugin: listed, .. }
+                        | PluginIntent::OpenPanel(listed) => {
+                            listed != named(plugin)
+                        }
+                        _ => true,
+                    })
+                ),
+            "{plugin}"
+        );
+    }
+    let (_, asked) = step(
+        open,
+        Event::IntentReceived(Intent::RunCommand(crate::command::Command::AskPlugin {
+            plugin: named("off"),
+            command: command("add"),
+        })),
+    );
+    assert_eq!(asked, []);
+}
+
+#[test]
+fn a_request_that_arrives_in_the_bar_opens_when_the_panel_it_opened_closes() {
+    let (bar_open, _) = step(
+        with_plugins(),
+        Event::IntentReceived(Intent::ToggleCommandBar),
+    );
+    let (in_the_bar, _) = step(bar_open, Event::RequestRaised(request()));
+    let Mode::Command(bar) = Mode::from(&in_the_bar) else {
+        panic!("the command bar is not open");
+    };
+    assert!(matches!(
+        bar.groups.get(1).map(|group| &group.kind),
+        Some(mode::CommandGroupKind::Plugin(_))
+    ));
+    let (opened, _) = step(
+        in_the_bar,
+        Event::IntentReceived(Intent::RunCommand(
+            crate::command::Command::OpenPluginPanel(named("tally")),
+        )),
+    );
+    assert_eq!(opened.panel, Some(PanelForm::Plugin(named("tally"))));
+    let (closed, _) = step(opened, manage(PluginIntent::ClosePanel));
+    assert_eq!(closed.panel, Some(PanelForm::Request));
+}
+
 fn step(state: NotchState, event: Event) -> (NotchState, Vec<PluginTask>) {
-    let previous = state.plugins.clone();
+    let previous = state.clone();
     let next = reduce(state, event.clone());
-    let asked = tasks(&previous, &event, &next.plugins);
+    let asked = tasks(&previous, &event, &next);
     (next, asked)
 }
 

@@ -45,7 +45,7 @@ fn a_grant_or_a_revocation_throws_away_the_thread_of_the_old_scope() {
     for event in [grant(Capability::Network), revoke(Capability::Network)] {
         let next = reduce(state.clone(), event.clone());
         assert_eq!(
-            tasks(&state.plugins, &event, &next.plugins),
+            tasks(&state, &event, &next),
             [PluginTask::Unload {
                 identifier: weather(),
                 generation: next.plugins.generation_of(&weather()),
@@ -188,7 +188,7 @@ fn asked_with(state: &NotchState) -> Access {
         command: CommandIdentifier("refresh".to_owned()),
     });
     let next = reduce(state.clone(), event.clone());
-    let asked = tasks(&state.plugins, &event, &next.plugins);
+    let asked = tasks(state, &event, &next);
     let [PluginTask::Ask { access, .. }] = asked.as_slice() else {
         panic!("the command was not asked for");
     };

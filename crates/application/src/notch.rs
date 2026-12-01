@@ -141,20 +141,17 @@ impl Notch {
 
 impl Shared {
     fn apply(&mut self, event: Event) -> Effects {
-        let previously_pending = self.state.requests.clone();
-        let previous_preferences = self.state.preferences.clone();
-        let previous_adapters = self.state.adapters.clone();
-        let previous_plugins = self.state.plugins.clone();
+        let previous_state = self.state.clone();
         self.advance(event.clone());
         self.save_what_changed(
-            &previous_preferences,
-            &previous_adapters,
-            &previous_plugins.settings,
+            &previous_state.preferences,
+            &previous_state.adapters,
+            &previous_state.plugins.settings,
         );
         Effects {
-            outcomes: outcomes(&previously_pending, &event, &self.state),
-            tasks: tasks(&previous_plugins, &event, &self.state.plugins),
-            ..self.launch_what_changed(&previous_adapters)
+            outcomes: outcomes(&previous_state.requests, &event, &self.state),
+            tasks: tasks(&previous_state, &event, &self.state),
+            ..self.launch_what_changed(&previous_state.adapters)
         }
     }
 

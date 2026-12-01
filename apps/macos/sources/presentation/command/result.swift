@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CommandResultView: View {
   let result: CommandResult
+  let pluginTile: PluginTile?
   let accent: Accent
   let run: () -> Void
   @State private var isUnderThePointer = false
@@ -42,6 +43,8 @@ struct CommandResultView: View {
   @ViewBuilder private var leading: some View {
     if let agent = result.agent {
       TileView(tile: agent, size: .regular)
+    } else if let pluginTile {
+      PluginTileView(tile: pluginTile, size: .regular)
     } else if let symbol {
       Image(systemName: symbol)
         .font(ThemeTypography.body)
@@ -55,6 +58,8 @@ struct CommandResultView: View {
     switch result.command {
     case .showRequest: Text(verbatim: result.title ?? "")
     case .openSession: result.title.map { Text(verbatim: $0) } ?? Text("Untitled session")
+    case .askPlugin: Text(verbatim: result.title ?? "")
+    case .openPluginPanel: Text("Open its panel")
     case .dismissFinishedSessions: Text("Dismiss finished sessions")
     case .openSettings: Text("Settings")
     case .hideUntilNeeded: Text("Hide until something needs you")
@@ -64,7 +69,7 @@ struct CommandResultView: View {
 
   private var symbol: String? {
     switch result.command {
-    case .showRequest, .openSession: nil
+    case .showRequest, .openSession, .askPlugin, .openPluginPanel: nil
     case .openSettings: ThemeSymbols.general
     case .dismissFinishedSessions: ThemeSymbols.dismissal
     case .hideUntilNeeded: ThemeSymbols.hiding

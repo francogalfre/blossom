@@ -314,7 +314,9 @@ public final class NotchModel {
     switch command {
     case .openSettings: showSettings()
     case .quit: terminate()
-    case .showRequest, .openSession, .dismissFinishedSessions, .hideUntilNeeded: break
+    case .showRequest, .openSession, .askPlugin, .openPluginPanel, .dismissFinishedSessions,
+      .hideUntilNeeded:
+      break
     }
   }
 

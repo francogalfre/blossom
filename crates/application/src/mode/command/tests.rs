@@ -436,7 +436,7 @@ fn bar(state: &NotchState) -> CommandBar {
 }
 
 fn kinds(bar: &CommandBar) -> Vec<CommandGroupKind> {
-    bar.groups.iter().map(|group| group.kind).collect()
+    bar.groups.iter().map(|group| group.kind.clone()).collect()
 }
 
 fn commands(bar: &CommandBar) -> Vec<Command> {
