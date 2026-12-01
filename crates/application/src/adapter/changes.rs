@@ -23,7 +23,9 @@ pub(crate) fn claim(
     adapter_identifier: &AdapterIdentifier,
     session_identifier: SessionIdentifier,
 ) {
-    if state.session(&session_identifier).is_none() {
+    let is_claimable = state.session(&session_identifier).is_some()
+        && with_a_process(state, adapter_identifier).is_some();
+    if !is_claimable {
         return;
     }
     for adapter in &mut state.adapters {
@@ -31,8 +33,19 @@ pub(crate) fn claim(
             .session_identifiers
             .retain(|claimed| claimed != &session_identifier);
     }
-    if let Some(adapter) = with_a_process(state, adapter_identifier) {
+    if let Some(adapter) = find(state, adapter_identifier) {
         adapter.session_identifiers.push(session_identifier);
+    }
+}
+
+pub(crate) fn forget_sessions_that_left(state: &mut NotchState) {
+    let sessions = &state.sessions;
+    for adapter in &mut state.adapters {
+        adapter.session_identifiers.retain(|claimed| {
+            sessions
+                .iter()
+                .any(|session| &session.identifier == claimed)
+        });
     }
 }
 

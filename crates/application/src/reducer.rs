@@ -245,6 +245,8 @@ fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, ki
 }
 
 fn settle(mut state: NotchState) -> NotchState {
+    changes::forget_sessions_that_left(&mut state);
+
     let pending = PendingRequest::all(&state);
     let is_shown_request_pending = pending
         .iter()

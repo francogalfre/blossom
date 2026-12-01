@@ -76,7 +76,7 @@ fn a_running_adapter_counts_the_sessions_it_claimed() {
 
 #[test]
 fn a_manifest_or_a_claim_for_an_adapter_that_is_off_changes_nothing() {
-    let state = after(configured(), [started("first", "cirrus")]);
+    let state = working();
 
     assert_eq!(
         after(
@@ -86,6 +86,22 @@ fn a_manifest_or_a_claim_for_an_adapter_that_is_off_changes_nothing() {
                 .chain([claimed("2", "first")])
         ),
         after(state, [Event::AgentAnnounced(agent("cirrus"))])
+    );
+}
+
+#[test]
+fn a_session_that_left_is_nobodys_when_its_identifier_comes_back() {
+    let closed = after(
+        working(),
+        [Event::SessionClosed(SessionIdentifier("first".to_owned()))],
+    );
+    assert!(closed.adapters[0].session_identifiers.is_empty());
+
+    let reused = after(closed, [started("first", "stranger"), switch("1", false)]);
+
+    assert_eq!(
+        reused.sessions,
+        [session("third", "aurora"), session("first", "stranger")]
     );
 }
 
