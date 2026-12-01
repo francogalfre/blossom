@@ -505,6 +505,9 @@
     "Opened with the global shortcut" : {
       "extractionState" : "manual"
     },
+    "Opens the panel of its plugin" : {
+      "extractionState" : "manual"
+    },
     "Play a sound when an agent" : {
       "extractionState" : "manual"
     },

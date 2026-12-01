@@ -12,7 +12,6 @@ enum ThemeSpacing {
   static let chipVertical: CGFloat = 1
   static let chipHorizontal: CGFloat = 6
   static let chipItem: CGFloat = 6
-  static let indicatorItem: CGFloat = 4
   static let indicatorStrip: CGFloat = 8
   static let keycapHorizontal: CGFloat = 5
   static let keycapMeaning: CGFloat = 4

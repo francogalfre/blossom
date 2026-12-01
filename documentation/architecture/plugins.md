@@ -337,7 +337,7 @@ The measures and the words are in "Built choices" of [../design/tokens.md](../de
 
 ## The strip of indicators
 
-Below the list of peek, under a hairline, one neutral chip per plugin that has an `indicator`: its label in secondary and its value in primary, at label size with tabular figures, wrapping onto more lines. A plugin with nothing to say, one that was not asked yet and one that is unavailable have no indicator in the snapshot, so they show no chip; without any chip there is no strip. A chip of a plugin that has a panel opens it with `openPanel`. The app starts the interval of its theme each time `pluginIndicatorRound` changes and reports `pluginIndicatorsAged` with that round when it ends; the core decides what that changes.
+Below the list of peek, under a hairline, one neutral chip per plugin that has an `indicator`: its label in secondary and its value in primary, at label size with tabular figures, wrapping onto more lines. A plugin with nothing to say, one that was not asked yet and one that is unavailable have no indicator in the snapshot, so they show no chip; without any chip there is no strip. A chip of a plugin that has a panel opens it with `openPanel`, with the pointer or VoiceOver; the keys of peek stay with its rows, so from the keyboard that panel opens from the command bar. The app starts the interval of its theme each time `pluginIndicatorRound` changes and reports `pluginIndicatorsAged` with that round when it ends; the core decides what that changes.
 
 ## What is missing
 
