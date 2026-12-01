@@ -103,8 +103,11 @@ impl ConfigurationStore for FileConfigurationStore {
         .map_err(|_| NotSaved)
     }
 
-    fn save_plugins(&self, settings: &BTreeMap<PluginIdentifier, PluginSettings>) {
-        let _ = self.update(|document| {
+    fn save_plugins(
+        &self,
+        settings: &BTreeMap<PluginIdentifier, PluginSettings>,
+    ) -> Result<(), NotSaved> {
+        self.update(|document| {
             let known = serde_json::to_value(plugins::document(settings))?;
             match document.get_mut(PLUGINS_KEY) {
                 Some(stored) => replace(stored, known),
@@ -113,7 +116,8 @@ impl ConfigurationStore for FileConfigurationStore {
                 }
             }
             Ok(())
-        });
+        })
+        .map_err(|_| NotSaved)
     }
 }
 
@@ -536,6 +540,12 @@ mod tests {
             folder.store().save_adapters(&[adapter("bun", true)]),
             Err(NotSaved)
         );
+        assert_eq!(
+            folder
+                .store()
+                .save_plugins(&plugin_settings([("tally", true)])),
+            Err(NotSaved)
+        );
     }
 
     #[test]
@@ -545,9 +555,13 @@ mod tests {
 
         let preferences = folder.store().save_preferences(&Preferences::default());
         let adapters = folder.store().save_adapters(&[adapter("bun", true)]);
+        let plugins = folder
+            .store()
+            .save_plugins(&plugin_settings([("tally", true)]));
 
         assert_eq!(preferences, Err(NotSaved));
         assert_eq!(adapters, Err(NotSaved));
+        assert_eq!(plugins, Err(NotSaved));
         assert_eq!(fs::read_to_string(folder.file()).unwrap(), "{ not json");
     }
 
@@ -593,7 +607,7 @@ mod tests {
         let store = folder.store();
         let settings = plugin_settings([("tally", true), ("weather", false)]);
 
-        store.save_plugins(&settings);
+        store.save_plugins(&settings).unwrap();
 
         let saved = store.load().unwrap();
         assert_eq!(saved.plugins, settings);
@@ -625,7 +639,7 @@ mod tests {
         weather.granted.hosts = ["api.example.com".to_owned()].into();
         weather.granted.paths = ["~/.config/weather".to_owned()].into();
 
-        store.save_plugins(&settings);
+        store.save_plugins(&settings).unwrap();
         assert_eq!(store.load().unwrap().plugins, settings);
         let document: Value =
             serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
@@ -638,7 +652,9 @@ mod tests {
             })
         );
 
-        store.save_plugins(&plugin_settings([("weather", true)]));
+        store
+            .save_plugins(&plugin_settings([("weather", true)]))
+            .unwrap();
         assert_eq!(
             store.load().unwrap().plugins,
             plugin_settings([("weather", true)])
