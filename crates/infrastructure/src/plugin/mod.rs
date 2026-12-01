@@ -19,6 +19,8 @@ mod fixture;
 #[cfg(test)]
 mod granting;
 #[cfg(test)]
+mod journey;
+#[cfg(test)]
 mod server;
 #[cfg(test)]
 mod tests;
