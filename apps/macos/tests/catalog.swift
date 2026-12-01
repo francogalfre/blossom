@@ -1,3 +1,4 @@
+import Bridge
 import Foundation
 import Testing
 
@@ -36,6 +37,21 @@ struct LogoCatalogTests {
       let isInsideItsBox = LogoOutline.box.insetBy(dx: -0.05, dy: -0.05).contains(bounds)
       let reachesAcrossItsBox = max(bounds.width, bounds.height) > 23.9
       #expect(isInsideItsBox && reachesAcrossItsBox, "\(name) spans \(bounds)")
+    }
+  }
+
+  @MainActor
+  @Test func aLogoIsTheSameShapeEveryTimeItIsDrawn() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.location)
+    let pathData = try #require(catalog.pathData(named: "jenkins"))
+    let jenkins = try #require(LogoOutline(pathData: pathData))
+    let mark = "M2 2h20v20H2z"
+
+    for _ in 0..<2 {
+      #expect(catalog.outline(of: .catalog(name: "jenkins"))?.path == jenkins.path)
+      #expect(catalog.outline(of: .path(data: mark))?.path == LogoOutline(pathData: mark)?.path)
+      #expect(catalog.outline(of: .path(data: "not a path")) == nil)
+      #expect(catalog.outline(of: .catalog(name: "absent")) == nil)
     }
   }
 
