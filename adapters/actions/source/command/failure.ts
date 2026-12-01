@@ -1,8 +1,12 @@
 const exitCodeOfMissingAuthentication = 4;
+const notFound = /\bHTTP 404\b/u;
 
 export class CommandFailure extends Error {
+  readonly isNotFound: boolean;
+
   constructor(exitCode: number, errors: string) {
     super(explanationOf(exitCode, errors));
+    this.isNotFound = notFound.test(errors);
   }
 }
 

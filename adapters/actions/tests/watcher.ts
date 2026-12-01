@@ -171,6 +171,37 @@ test("a followed run that leaves the list of the newest runs is still followed t
   expect(viewsOfThe(command)).toHaveLength(2);
 });
 
+test("a followed run that github no longer knows is closed and no longer viewed", async () => {
+  const { host, command, watcher } = watching("oven-sh/bun");
+  command.views.set(String(followedRun), await fixture("view/running"));
+  command.list = await inProgress();
+  await watcher.poll();
+
+  command.list = await fixture("list/empty");
+  command.deleted.add(String(followedRun));
+  await expect(watcher.poll()).rejects.toThrow("HTTP 404");
+  await watcher.poll();
+
+  expect(host.calls.slice(2)).toEqual([`closed ${followedSession}`]);
+  expect(viewsOfThe(command)).toHaveLength(2);
+});
+
+test("a new attempt cancelled before any poll saw it closes the attempt before", async () => {
+  const { host, command, watcher } = watching("oven-sh/bun");
+  command.views.set(String(followedRun), await fixture("view/running"));
+  command.list = await inProgress();
+  await watcher.poll();
+
+  command.list = changed(await fixture("list/rust"), followedRun, {
+    attempt: 2,
+    conclusion: "cancelled",
+  });
+  await watcher.poll();
+
+  expect(host.calls.slice(2)).toEqual([`closed ${followedSession}`]);
+  expect(viewsOfThe(command)).toHaveLength(1);
+});
+
 test("a run that finished before the adapter watched is shown when it runs again", async () => {
   const { host, command, watcher } = watching("oven-sh/bun");
   command.list = await fixture("list/rust");

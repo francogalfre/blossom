@@ -1,4 +1,5 @@
 import type { Host, SessionStatus } from "@blossom/adapter";
+import { CommandFailure } from "./command/failure.ts";
 import type { CommandRunner } from "./command/runner.ts";
 import { detailFields, readDetail, type RunDetail, stagesOf, waitingJobsOf } from "./run/detail.ts";
 import { isFinished, type RunState, stateOf } from "./run/state.ts";
@@ -83,13 +84,23 @@ export class RepositoryWatcher {
       listedState === undefined ||
       listedState === "dropped" ||
       this.#finished?.has(attemptOf(summary)) === true;
+    const sessionId = `${this.#repository}/runs/${summary.databaseId}`;
     if (isUnknown && isNotWorthShowing) {
+      if (followed !== undefined && listedState === "dropped") {
+        this.#forget(summary.databaseId);
+        this.#host.closeSession(sessionId);
+      }
       return;
     }
 
-    const detail = await this.#view(summary.databaseId);
+    const detail = await this.#view(summary.databaseId).catch((error: unknown) => {
+      if (error instanceof CommandFailure && error.isNotFound) {
+        this.#forget(summary.databaseId);
+        this.#host.closeSession(sessionId);
+      }
+      throw error;
+    });
     const state = stateOf(detail);
-    const sessionId = `${this.#repository}/runs/${summary.databaseId}`;
     if (state === "dropped") {
       this.#forget(summary.databaseId);
       if (followed !== undefined) {
