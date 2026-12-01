@@ -879,6 +879,32 @@ fn a_dismissed_session_comes_back_when_it_works_again() {
 }
 
 #[test]
+fn only_the_hundred_sessions_dismissed_last_are_remembered() {
+    let dismissed = apply((0..=100).flat_map(|number| {
+        let session_identifier = format!("session{number}");
+        [
+            started(&session_identifier, "aurora"),
+            updated(&session_identifier, SessionStatus::Completed),
+            intent(Intent::DismissFinishedSessions),
+        ]
+    }));
+    assert_eq!(dismissed.dismissed_sessions.len(), 100);
+
+    let oldest = after(
+        dismissed.clone(),
+        [
+            updated("session0", SessionStatus::Working),
+            Event::RequestRaised(request("tests", "session0")),
+        ],
+    );
+    assert!(oldest.sessions.is_empty());
+    assert!(oldest.requests.is_empty());
+
+    let next = after(dismissed, [updated("session1", SessionStatus::Working)]);
+    assert_eq!(next.sessions.len(), 1);
+}
+
+#[test]
 fn back_does_nothing_outside_detail() {
     let peeking = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
 
