@@ -10,6 +10,7 @@ export interface HookDecision {
 interface Allowance {
   behavior: "allow";
   updatedPermissions?: [RuleForTheSession];
+  updatedInput?: Record<string, unknown>;
 }
 
 interface RuleForTheSession extends SuggestedRule {
@@ -34,6 +35,10 @@ export function allowForTheSession(suggestedRule: SuggestedRule): HookDecision {
       { type: "addRules", rules: suggestedRule.rules, behavior: "allow", destination: "session" },
     ],
   });
+}
+
+export function allowWithInput(updatedInput: Record<string, unknown>): HookDecision {
+  return decide({ behavior: "allow", updatedInput });
 }
 
 export function deny(message: string): HookDecision {

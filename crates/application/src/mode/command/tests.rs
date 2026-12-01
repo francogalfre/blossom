@@ -1,6 +1,6 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
-    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
@@ -175,7 +175,7 @@ fn running_a_request_shows_it_as_asked_for_and_answering_it_is_the_same() {
 
     let answer = intent(Intent::ResolveRequest {
         request_identifier: RequestIdentifier("tests".to_owned()),
-        option_identifier: PermissionOptionIdentifier("allow".to_owned()),
+        option_identifier: OptionIdentifier("allow".to_owned()),
     });
     let from_the_bar = reduce(running.clone(), answer.clone());
     let seen = waiting.shown_request.clone().unwrap();
@@ -188,7 +188,7 @@ fn running_a_request_shows_it_as_asked_for_and_answering_it_is_the_same() {
         outcomes(&running.requests, &answer, &from_the_bar),
         [(
             RequestIdentifier("tests".to_owned()),
-            Outcome::Selected(PermissionOptionIdentifier("allow".to_owned()))
+            Outcome::Selected(OptionIdentifier("allow".to_owned()))
         )]
     );
 }
@@ -528,7 +528,7 @@ fn request(identifier: &str, session_identifier: &str, description: &str) -> Req
         kind: RequestKind::Permission(PermissionRequest {
             description: description.to_owned(),
             options: vec![PermissionOption {
-                identifier: PermissionOptionIdentifier("allow".to_owned()),
+                identifier: OptionIdentifier("allow".to_owned()),
                 name: "Allow".to_owned(),
                 kind: PermissionOptionKind::AllowOnce,
             }],

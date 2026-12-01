@@ -6,6 +6,7 @@ export type {
   PermissionOutcome,
   PermissionRequest,
 } from "./protocol/permission.ts";
+export type { QuestionOption, QuestionOutcome, QuestionRequest } from "./protocol/question.ts";
 export type {
   PlanEntry,
   PlanEntryStatus,

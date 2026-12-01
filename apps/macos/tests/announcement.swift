@@ -69,12 +69,30 @@ struct SpokenAnnouncementTests {
   }
 
   @Test func aRequestIsSaidWithWhatItAsks() {
-    let said = SpokenAnnouncement.sentence(
-      RequestHeaderView.title(of: Self.tile),
-      "bun run test"
+    let permission = PendingRequest(
+      identifier: "first",
+      agent: Self.tile,
+      description: "bun run test",
+      kind: .permission(options: [])
+    )
+    let question = PendingRequest(
+      identifier: "second",
+      agent: Self.tile,
+      description: "Which database should I use?",
+      kind: .question(options: [QuestionOption(identifier: "sqlite", name: "SQLite")])
     )
 
-    #expect(said == "Aurora Code needs permission. bun run test")
+    let saidPermission = SpokenAnnouncement.sentence(
+      RequestHeaderView.title(of: permission),
+      permission.description
+    )
+    let saidQuestion = SpokenAnnouncement.sentence(
+      RequestHeaderView.title(of: question),
+      question.description
+    )
+
+    #expect(saidPermission == "Aurora Code needs permission. bun run test")
+    #expect(saidQuestion == "Aurora Code asks. Which database should I use?")
   }
 
   private func said(_ toast: Toast) -> String {
