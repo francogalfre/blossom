@@ -8,6 +8,7 @@ use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 
 const OWNER_ONLY: u32 = 0o600;
+const SIGNED_EXTENSION: &str = "signed";
 const OTHERS: u32 = 0o077;
 
 pub(crate) fn generate(key: &Path, repository: &Path) -> Result<String, String> {
@@ -31,6 +32,10 @@ pub(crate) fn generate(key: &Path, repository: &Path) -> Result<String, String> 
         .and_then(|()| file.sync_all())
         .map_err(|error| format!("{}: {error}", key.display()))?;
     Ok(encoded(pair.public_key().as_ref()))
+}
+
+pub(crate) fn signed(key: &Path) -> PathBuf {
+    key.with_extension(SIGNED_EXTENSION)
 }
 
 pub(crate) fn is_kept_apart(key: &Path, repository: &Path) -> Result<(), String> {

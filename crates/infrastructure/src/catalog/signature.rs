@@ -5,6 +5,16 @@ use ring::signature::{ED25519, UnparsedPublicKey};
 use super::hexadecimal::decoded;
 
 const KEY_LENGTH: usize = 32;
+const SMALL_ORDER_POINTS: [&str; 7] = [
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+];
+const SIGN_BIT: u8 = 0x80;
 
 pub fn is_configured(keys: &[&str]) -> bool {
     !trusted(keys).is_empty()
@@ -34,15 +44,27 @@ pub(super) fn verify(index: &[u8], signature: &[u8], keys: &[&str]) -> Result<()
 fn trusted(keys: &[&str]) -> Vec<Vec<u8>> {
     keys.iter()
         .filter_map(|key| decoded(key))
-        .filter(|key| key.len() == KEY_LENGTH)
+        .filter(|key| key.len() == KEY_LENGTH && !is_of_small_order(key))
         .collect()
+}
+
+fn is_of_small_order(key: &[u8]) -> bool {
+    let mut point = key.to_vec();
+    if let Some(last) = point.last_mut() {
+        *last &= !SIGN_BIT;
+    }
+    SMALL_ORDER_POINTS
+        .iter()
+        .filter_map(|known| decoded(known))
+        .any(|known| known == point)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::catalog::fixture::Signer;
-    use crate::catalog::keys::KEYS;
+    use crate::catalog::hexadecimal::encoded;
+    use crate::catalog::keys::{KEYS, MARKER};
 
     #[test]
     fn an_index_signed_by_a_trusted_key_is_signed() {
@@ -107,6 +129,30 @@ mod tests {
                 Err(CatalogFailure::Unsigned),
                 "{written:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_key_of_small_order_trusts_nothing_and_a_forgery_with_it_is_refused() {
+        let identity = format!("01{}", "00".repeat(31));
+        let forged = format!("01{}", "00".repeat(63));
+
+        for weak in SMALL_ORDER_POINTS {
+            assert!(!is_configured(&[weak]), "{weak}");
+            let mut signed = decoded(weak).unwrap();
+            signed[KEY_LENGTH - 1] |= SIGN_BIT;
+            assert!(!is_configured(&[&encoded(&signed)]), "{weak}");
+        }
+        assert_eq!(
+            verify(b"any index", forged.as_bytes(), &[&identity]),
+            Err(CatalogFailure::Unconfigured)
+        );
+    }
+
+    #[test]
+    fn every_key_blossom_ships_is_the_marker_or_a_key_it_can_trust() {
+        for key in KEYS {
+            assert!(key == MARKER || is_configured(&[key]), "{key}");
         }
     }
 
