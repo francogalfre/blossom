@@ -8,6 +8,7 @@ struct QuestionOptionButton: View {
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
+    let key = key
 
     Button(action: answer) {
       HStack(spacing: ThemeSpacing.controlItem) {
@@ -16,8 +17,8 @@ struct QuestionOptionButton: View {
           .lineLimit(ThemeSizes.questionOptionLineLimit)
           .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
-        if let keycap {
-          KeycapView(key: keycap, isOnPrimary: false)
+        if let key {
+          KeycapView(key: key.keycap, isOnPrimary: false)
         }
       }
       .padding(.horizontal, ThemeSpacing.controlEdge)
@@ -29,21 +30,16 @@ struct QuestionOptionButton: View {
       .contentShape(shape)
     }
     .buttonStyle(.plain)
-    .keyboardShortcut(shortcut)
+    .keyboardShortcut(key.map { KeyboardShortcut($0.equivalent, modifiers: []) })
   }
 
-  private var keycap: LocalizedStringKey? {
+  private var key: (keycap: LocalizedStringKey, equivalent: KeyEquivalent)? {
     switch position {
-    case 1: "1"
-    case 2: "2"
-    case 3: "3"
-    case 4: "4"
+    case 1: ("1", "1")
+    case 2: ("2", "2")
+    case 3: ("3", "3")
+    case 4: ("4", "4")
     default: nil
     }
-  }
-
-  private var shortcut: KeyboardShortcut? {
-    guard keycap != nil else { return nil }
-    return KeyboardShortcut(KeyEquivalent(Character(String(position))), modifiers: [])
   }
 }

@@ -8,7 +8,7 @@ pub use identifier::RequestIdentifier;
 pub use kind::RequestKind;
 pub use option::OptionIdentifier;
 pub use permission::{PermissionOption, PermissionOptionKind, PermissionRequest};
-pub use question::{QuestionOption, QuestionRequest};
+pub use question::{MOST_OPTIONS, QuestionOption, QuestionRequest};
 
 use crate::session::SessionIdentifier;
 

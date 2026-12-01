@@ -3,9 +3,9 @@ mod option;
 pub use option::QuestionOption;
 
 use super::OptionIdentifier;
-use crate::text::is_blank;
+use crate::text::{hides_or_reorders, is_blank, is_drawn};
 
-const MOST_OPTIONS: usize = 4;
+pub const MOST_OPTIONS: usize = 4;
 const LONGEST_OPTION_IDENTIFIER: usize = 128;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,8 +49,17 @@ impl QuestionOption {
     }
 
     fn is_confused_with(&self, other: &Self) -> bool {
-        self.identifier == other.identifier || self.name == other.name
+        self.identifier == other.identifier || drawn(&self.name).eq(drawn(&other.name))
     }
+}
+
+fn drawn(name: &str) -> impl Iterator<Item = char> + '_ {
+    name.chars().filter(|character| {
+        is_drawn(*character)
+            && !hides_or_reorders(*character)
+            && !character.is_whitespace()
+            && !character.is_control()
+    })
 }
 
 #[cfg(test)]
@@ -84,6 +93,25 @@ mod tests {
             question_with(vec![option("first", "SQLite"), option("second", "SQLite")]),
             None
         );
+    }
+
+    #[test]
+    fn two_names_that_draw_the_same_cannot_be_told_apart() {
+        for look_alike in [
+            "Postgres\u{2800}",
+            "Post\u{200D}gres",
+            "Postgres\u{FE0F}",
+            "Post gres",
+        ] {
+            assert_eq!(
+                question_with(vec![
+                    option("first", "Postgres"),
+                    option("second", look_alike)
+                ]),
+                None,
+                "{look_alike:?}"
+            );
+        }
     }
 
     #[test]
