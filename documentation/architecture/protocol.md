@@ -6,7 +6,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 ## Transport
 
-- One message per line, UTF-8, no embedded newlines. A line is 1 MiB at most, without its end of line. The host skips a longer line, and one that is not UTF-8, like any message it does not know; an answer to `initialize` among them leaves the adapter starting.
+- One message per line, UTF-8, no embedded newlines. A line is 1 MiB at most, without its end of line. The host skips a longer line, and one that is not UTF-8, like any message it does not know; an answer to `initialize` among them leaves the adapter starting until thirty seconds from its launch pass, see Version.
 - Standard output carries protocol messages only. Adapters log to standard error.
 - Object keys are `camelCase`; discriminator values are `snake_case`.
 - Request identifiers are unsigned integers.
@@ -18,7 +18,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 `protocolVersion` is a single integer that only changes on breaking changes. The current version is `1`.
 
-The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason.
+The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
 An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update` and `stages_update`, the `branch` of `session_info_update`, and the `url` of a session were added within version `1`.
 

@@ -4,5 +4,6 @@ pub enum StopReason {
     LaunchFailed,
     IncompatibleVersion,
     InvalidManifest,
+    ManifestOverdue,
     Exited,
 }

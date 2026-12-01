@@ -313,6 +313,9 @@
     "is done" : {
       "extractionState" : "manual"
     },
+    "It did not introduce itself in time." : {
+      "extractionState" : "manual"
+    },
     "It introduced itself in a way Blossom could not read." : {
       "extractionState" : "manual"
     },
