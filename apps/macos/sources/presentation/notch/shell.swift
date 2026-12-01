@@ -40,6 +40,7 @@ public struct ShellView: View {
     .frame(width: form.width)
     .background(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeFill))
     .mask(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeMask))
+    .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
     .onGeometryChange(for: CGRect.self) { geometry in
       geometry.frame(in: .global)
     } action: { frame in
@@ -59,6 +60,10 @@ public struct ShellView: View {
       value: toast
     )
     .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.visibleEar)
+    .animation(
+      model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
+      value: model.isHidden
+    )
     .onChange(of: interactiveRegion, initial: true) { _, region in
       onInteractiveRegionChange(region)
     }

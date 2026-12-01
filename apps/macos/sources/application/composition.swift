@@ -1,5 +1,6 @@
 import AppKit
 import Bridge
+import Combine
 import Platform
 import Presentation
 
@@ -103,6 +104,12 @@ final class Composition {
       for await snapshot in core.snapshots() {
         model.show(snapshot)
         self?.follow(snapshot.preferences)
+      }
+    }
+
+    Task {
+      for await _ in Frontmost.presentationChanges.values {
+        core.report(signal: .fullScreenChanged(isInFront: Frontmost.isFullScreen))
       }
     }
 

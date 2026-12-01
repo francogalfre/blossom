@@ -37,7 +37,7 @@ Built: the window, its sidebar with the General, Shortcuts and About items, the 
 Built. Every row of the table sends `ChangePreference` and shows what the core answers.
 
 - **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes. The switch starts off, and what a release build does when it starts is in [../decisions/login.md](../decisions/login.md).
-- **Stored only:** hiding in full screen apps, whose effect is the hidden mode of phase 6. Hiding until something needs you and the sounds and the trackpad tap of a cue take effect since phase 6 built the mode of the notch and the toast; the tap on approving a request is not built.
+- **Since phase 6:** hiding in full screen apps, hiding until something needs you, and the sounds and the trackpad tap of a cue take effect. The tap on approving a request is not built.
 
 - Layers: presentation, platform.
 - Each row changes its preference through an intent and takes effect at once: opening at login, the screen the notch lives on, hiding in full screen apps, hiding until something needs you, the theme and the accent. Sounds and haptics store their preference; playing them belongs to the phase that builds each mode.
