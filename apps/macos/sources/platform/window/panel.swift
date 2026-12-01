@@ -135,7 +135,7 @@ public final class NotchPanel: NSPanel {
   }
 
   private func isHeld(for subject: String) -> Bool {
-    hold.isHeld && engagement.isShowing(subject)
+    hold.isHeld(for: subject) && engagement.isShowing(subject)
   }
 
   private var hasTheKeyboard: Bool {
@@ -192,6 +192,7 @@ public final class NotchPanel: NSPanel {
         takesTheKeyboard: takesTheKeyboard,
         hasOpenedWithoutAClick: hasOpenedWithoutAClick
       )
+      hold.subjectShown(subject)
       engagement.regionChanged(
         to: region,
         canTakeKeys: canTakeKeys,

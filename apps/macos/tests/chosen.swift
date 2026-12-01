@@ -29,6 +29,29 @@ struct ChosenRequestTests {
     #expect(!panel.canAnswer("second"))
   }
 
+  @Test func theRequestAfterTheChosenOneAnswersNoKeyWithoutThePointer() {
+    let panel = panel()
+    show(on: panel, takesTheKeyboard: true, hasOpenedWithoutAClick: false, subject: nil)
+    show(on: panel, takesTheKeyboard: false, hasOpenedWithoutAClick: false, subject: "first")
+
+    show(on: panel, takesTheKeyboard: false, hasOpenedWithoutAClick: false, subject: "second")
+
+    #expect(!panel.isArmed(for: "second"))
+    #expect(!panel.canAnswer("second"))
+  }
+
+  @Test func theBarOpenedAgainChoosesAgain() {
+    let panel = panel()
+    show(on: panel, takesTheKeyboard: true, hasOpenedWithoutAClick: false, subject: nil)
+    show(on: panel, takesTheKeyboard: false, hasOpenedWithoutAClick: false, subject: "first")
+
+    show(on: panel, takesTheKeyboard: true, hasOpenedWithoutAClick: false, subject: nil)
+    show(on: panel, takesTheKeyboard: false, hasOpenedWithoutAClick: false, subject: "second")
+
+    #expect(panel.canAnswer("second"))
+    #expect(!panel.canAnswer("first"))
+  }
+
   @Test func aRequestThatOpensByItselfWithoutTheBarAnswersNoKey() {
     let panel = panel()
 

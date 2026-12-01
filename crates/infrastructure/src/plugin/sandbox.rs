@@ -1,5 +1,6 @@
 use blossom_application::plugin::{PluginDescription, PluginFailure, TIME_LIMIT};
 use extism::{DebugOptions, Manifest, PluginBuilder, Wasm};
+use wasmtime::Config;
 
 use super::inspection;
 use super::text::{MAXIMUM_DETAIL_LENGTH, flattened};
@@ -22,6 +23,7 @@ pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailu
         .with_memory_max(MAXIMUM_MEMORY_PAGES)
         .with_timeout(TIME_LIMIT);
     let mut plugin = PluginBuilder::new(manifest)
+        .with_wasmtime_config(compiling_one_function_at_a_time())
         .with_cache_disabled()
         .with_fuel_limit(FUEL_LIMIT)
         .with_debug_options(DebugOptions {
@@ -42,6 +44,12 @@ pub(super) fn describe(module: Vec<u8>) -> Result<PluginDescription, PluginFailu
         )));
     }
     translation::read(answer)
+}
+
+fn compiling_one_function_at_a_time() -> Config {
+    let mut configuration = Config::new();
+    configuration.parallel_compilation(false);
+    configuration
 }
 
 fn failure(error: &extism::Error) -> PluginFailure {
