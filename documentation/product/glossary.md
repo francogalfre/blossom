@@ -19,7 +19,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
-| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives, and the tap alone that goes with approving a request. The core says when; the preferences say whether. |
+| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request taps too, but that tap is counted apart and is not a cue: no hold applies to it. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
 | **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, or a panel with every place it has covered since it opened. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
