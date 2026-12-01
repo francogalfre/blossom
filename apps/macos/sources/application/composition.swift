@@ -112,7 +112,7 @@ final class Composition {
         settingsWindow.open()
       },
       canQuit: {
-        NSApplication.shared.isActive && !panel.isKeyWindow
+        NSApplication.shared.isActive && settingsWindow.isVisible && !panel.isKeyWindow
       },
       quit: {
         NSApplication.shared.terminate(nil)

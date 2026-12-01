@@ -13,7 +13,7 @@ The owner decided two things: quitting is an explicit action, and `⌘Q` does no
 How that is built:
 
 - The main menu has "Quit Blossom". Its key is `⌘Q`; the owner did not say whether it has one, see the consequences.
-- The item is on only while Blossom is the active app and the notch panel is not the key window. Blossom is active only while the settings window is open. So the item is off in every other state, also the ones nobody thought of.
+- The item is on only while Blossom is the active app and the notch panel is not the key window. Blossom is active only while the settings window is open, and the item checks that too: it is on only while that window is open. So the item is off in every other state, also the ones nobody thought of, such as a Blossom that stayed active after its settings closed.
 - The platform layer does not know which window is the notch. The composition root tells the menu whether it may quit.
 
 | State | `⌘Q` |
