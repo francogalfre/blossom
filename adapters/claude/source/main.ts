@@ -9,6 +9,7 @@ const agentIdentifier = "claude";
 const socketPath = join(homedir(), "Library", "Application Support", "Blossom", "claude", "socket");
 const millisecondsAHookIsHeld = 75_000;
 const millisecondsBetweenChecksOfProcesses = 5_000;
+const millisecondsACompletionWaitsAfterASubagent = 1_000;
 
 const manifest: AdapterManifest = {
   displayName: "Claude Code",
@@ -23,7 +24,13 @@ const manifest: AdapterManifest = {
 };
 
 async function track(host: Host): Promise<void> {
-  const tracker = new SessionTracker(host, agentIdentifier, processExists);
+  const tracker = new SessionTracker(
+    host,
+    agentIdentifier,
+    processExists,
+    millisecondsACompletionWaitsAfterASubagent,
+    runAfter,
+  );
   try {
     const stopListening = await listenForHooks(tracker, socketPath, millisecondsAHookIsHeld);
     process.on("exit", stopListening);
@@ -35,6 +42,11 @@ async function track(host: Host): Promise<void> {
     () => tracker.closeSessionsWhoseProcessIsGone(),
     millisecondsBetweenChecksOfProcesses,
   );
+}
+
+function runAfter(milliseconds: number, callback: () => void): () => void {
+  const timer = setTimeout(callback, milliseconds);
+  return () => clearTimeout(timer);
 }
 
 await serve(manifest, (host) => void track(host));

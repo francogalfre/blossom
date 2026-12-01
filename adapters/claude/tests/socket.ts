@@ -13,6 +13,7 @@ import {
 import { join } from "node:path";
 import { listenForHooks } from "../source/hook/server.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { hook } from "./payload.ts";
 
@@ -27,7 +28,7 @@ class Scene {
 
   async listen(socketPath = this.socketPath): Promise<() => void> {
     const stopListening = await listenForHooks(
-      new SessionTracker(this.host, "claude", () => true),
+      new SessionTracker(this.host, "claude", () => true, 1_000, new Clock().runAfter),
       socketPath,
       millisecondsAHookIsHeld,
     );

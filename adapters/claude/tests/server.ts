@@ -5,6 +5,7 @@ import { allow, type HookDecision } from "../source/hook/decision.ts";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForHooks } from "../source/hook/server.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
+import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
 import { hook } from "./payload.ts";
 
@@ -207,7 +208,10 @@ test("a request nobody answers gets no decision and is withdrawn once the adapte
   const scene = openScene();
   const host = new RecordingHost();
   let withdrawals = 0;
-  await scene.listen(new SessionTracker(host, "claude", () => true), 50);
+  await scene.listen(
+    new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter),
+    50,
+  );
   const sent = performance.now();
   const response = scene.post(JSON.stringify(permission));
   await until(() => host.raised.length === 1);
