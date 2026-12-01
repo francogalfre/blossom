@@ -4,7 +4,7 @@ public struct ShellView: View {
   private let model: NotchModel
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var shapeFrame = CGRect.zero
+  @State private var measure = ShapeMeasure(form: .ear, frame: .zero)
 
   public init(
     model: NotchModel,
@@ -61,10 +61,10 @@ public struct ShellView: View {
         radius: form.radius, notch: notchInTheOutline, crossFade: ThemeMotion.crossFadeMask)
     )
     .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
-    .onGeometryChange(for: CGRect.self) { geometry in
-      geometry.frame(in: .global)
-    } action: { frame in
-      shapeFrame = frame
+    .onGeometryChange(for: ShapeMeasure.self) { geometry in
+      ShapeMeasure(form: form, frame: geometry.frame(in: .global))
+    } action: { measure in
+      self.measure = measure
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
@@ -94,8 +94,10 @@ public struct ShellView: View {
       model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
       value: model.isHidden
     )
-    .onChange(of: interactiveRegion, initial: true) { _, region in
-      onInteractiveRegionChange(region)
+    .onChange(of: regionReport, initial: true) { _, report in
+      if report.isOfTheShapeThatIsDrawn {
+        onInteractiveRegionChange(report.region)
+      }
     }
   }
 
@@ -107,12 +109,17 @@ public struct ShellView: View {
     model.form == .panel || model.form == .menu
   }
 
+  private var regionReport: RegionReport {
+    RegionReport(region: interactiveRegion, isOfTheShapeThatIsDrawn: measure.form == model.form)
+  }
+
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
-    let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
+    let earFrame = measure.frame.divided(atDistance: model.notchSize.width, from: .minXEdge)
+      .remainder
     return InteractiveRegion(
-      frame: model.form == .ear || model.form == .menu ? earFrame : shapeFrame,
+      frame: model.form == .ear || model.form == .menu ? earFrame : measure.frame,
       canTakeKeys: isOpen,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? false,

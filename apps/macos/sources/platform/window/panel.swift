@@ -129,7 +129,7 @@ public final class NotchPanel: NSPanel {
       } else {
         self?.pointerMoved()
       }
-      return event
+      return isSecondary && event.type == .leftMouseDown ? nil : event
     }
     pointerMonitors = [global, local].compactMap { $0 }
   }
@@ -199,7 +199,7 @@ public final class NotchPanel: NSPanel {
     let wasResting = rest.isResting
     rest.follow(
       isEngaged: engagement.isEngaged,
-      isInside: engagement.isPointerStaying,
+      isStaying: engagement.isPointerStaying,
       at: instant
     )
     if reportsEngagement, engagement.isEngaged, !wasEngaged {

@@ -20,8 +20,8 @@ struct PointerRest {
     turningInstant = nil
   }
 
-  mutating func follow(isEngaged: Bool, isInside: Bool, at instant: TimeInterval) {
-    let isTurning = isResting ? !isInside : isEngaged
+  mutating func follow(isEngaged: Bool, isStaying: Bool, at instant: TimeInterval) {
+    let isTurning = isResting ? !isStaying : isEngaged
     guard isTurning else {
       turningInstant = nil
       return
