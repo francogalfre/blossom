@@ -6,6 +6,10 @@
     "apps/*",
     "crates/*",
     "sdks/*",
+    "sdks/assemblyscript/examples/*",
+    "sdks/assemblyscript/fixtures/*",
+    "sdks/assemblyscript/parity",
+    "sdks/assemblyscript/template",
     "adapters/*",
     "plugins/*",
     "scripts"

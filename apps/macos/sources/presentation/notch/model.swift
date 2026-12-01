@@ -9,9 +9,11 @@ public final class NotchModel {
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
   private var mode = Mode.idle
+  private(set) var keepsTheKeysWhereThePanelWas = false
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
+  private(set) var heldBackApprovalCount = 0
   private var playedApprovalNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
@@ -131,6 +133,7 @@ public final class NotchModel {
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
+    keepsTheKeysWhereThePanelWas = snapshot.keepsTheKeysWhereThePanelWas
     ear = snapshot.ear
     accent = snapshot.preferences.accent
     if snapshot.plugins != plugins {
@@ -245,9 +248,11 @@ public final class NotchModel {
     }
     switch request.kind {
     case .permission(_, let options):
-      guard let option = options.first(where: { $0.key == key }),
-        !option.isApproval || letsKeysApprove(request)
-      else { return false }
+      guard let option = options.first(where: { $0.key == key }) else { return false }
+      guard !option.isApproval || letsKeysApprove(request) else {
+        heldBackApprovalCount += 1
+        return true
+      }
       answer(request, with: option.identifier)
     case .question(let options):
       guard let option = options.first(where: { $0.key == key }) else { return false }

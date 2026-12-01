@@ -13,6 +13,7 @@ struct PointerEngagement {
   private var regionThePointerStaysIn: CGRect?
   private var canTakeKeys = false
   private var hasOpenedWithoutAClick = false
+  private var keepsTheKeysWhereItWas = false
   private var subject: String?
   private var armingInstant: TimeInterval?
   private var answeringInstant = -TimeInterval.infinity
@@ -26,8 +27,12 @@ struct PointerEngagement {
     isArmed ? nil : armingInstant
   }
 
+  var isKeepingTheKeysWhereThePanelWas: Bool {
+    isEngaged && isStayingWhereAPanelThatKeepsTheKeysWas
+  }
+
   func isArmed(for subject: String) -> Bool {
-    isArmed && subject == self.subject
+    isArmed && subject == self.subject && !isKeepingTheKeysWhereThePanelWas
   }
 
   func canAnswer(_ subject: String, at instant: TimeInterval) -> Bool {
@@ -46,6 +51,7 @@ struct PointerEngagement {
     to region: CGRect?,
     canTakeKeys: Bool,
     hasOpenedWithoutAClick: Bool,
+    keepsTheKeysWhereItWas: Bool = false,
     showing subject: String?,
     pointerAt location: CGPoint,
     at instant: TimeInterval
@@ -64,6 +70,7 @@ struct PointerEngagement {
     self.region = region
     self.canTakeKeys = canTakeKeys
     self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
+    self.keepsTheKeysWhereItWas = keepsTheKeysWhereItWas
     self.subject = subject
     isPointerInside = Self.isInside(region, location)
     if !canTakeKeys {
@@ -72,7 +79,9 @@ struct PointerEngagement {
       regionThePointerStaysIn = previousRegion
     }
     updateStaying(at: location)
-    isEngaged = isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasBecomeUnasked
+    let keepsTheKeys = isArmed && isStayingWhereAPanelThatKeepsTheKeysWas
+    isEngaged =
+      isEngaged && (isPointerInside || keepsTheKeys) && !hasStoppedTakingKeys && !hasBecomeUnasked
     hasPointerMovedInside = isPointerInside && (isEngaged || keepsTheMouse)
     updateArming(at: instant, after: armingDwell)
   }
@@ -82,7 +91,9 @@ struct PointerEngagement {
     isPointerInside = Self.isInside(region, location)
     updateStaying(at: location)
     hasPointerMovedInside = isPointerInside
-    isEngaged = isPointerInside && (isEngaged || !wasInside)
+    isEngaged =
+      isPointerInside
+      ? isEngaged || !wasInside : isEngaged && isStayingWhereAPanelThatKeepsTheKeysWas
     updateArming(at: instant, after: armingDwell)
   }
 
@@ -98,13 +109,17 @@ struct PointerEngagement {
     isPointerInside = Self.isInside(region, location)
     updateStaying(at: location)
     hasPointerMovedInside = hasPointerMovedInside && isPointerInside
-    isEngaged = isEngaged && isPointerInside
+    isEngaged = isEngaged && (isPointerInside || isStayingWhereAPanelThatKeepsTheKeysWas)
     updateArming(at: instant, after: armingDwell)
   }
 
   mutating func keyboardLost() {
     isEngaged = false
     disarm()
+  }
+
+  private var isStayingWhereAPanelThatKeepsTheKeysWas: Bool {
+    keepsTheKeysWhereItWas && !isPointerInside && regionThePointerStaysIn != nil
   }
 
   private mutating func updateStaying(at location: CGPoint) {

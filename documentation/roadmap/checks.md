@@ -164,11 +164,13 @@ Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up 
 
 1. Click inside peek and press `←`: nothing happens. Press `esc`: peek closes.
 2. Click a row: detail opens. `esc` and `←` at once, before it settles: peek is back with that row selected.
-3. Click the last row of a long peek, whose detail is shorter, and press `←` without moving: the keys went back to the app in front, as "Where a panel was" in [../decisions/keys.md](../decisions/keys.md) says, and any sound is that app's. Move into detail, wait, and press `←`: peek is back.
+3. Click the last row of a long peek, whose detail is shorter, and press `←` without moving: peek is back. Click the row again and press `⌫` or `↩` without moving: nothing happens and nothing beeps; move into detail and they answer. Click the row again, move the pointer out of where peek was and press `←`: it goes to the app in front.
 4. Right click, wait, and press `←`, then `esc`: the menu closes.
 5. Hover a request and press `esc` at once, within the pause: it is put off and the badge stays amber, also with a second request pending. `←` on a request does nothing.
 6. `⌥ Space`, type `aur` and press `←`: the caret moves. `esc`: the bar closes. `⌥ Space`, open a session with `↓` and `↩`, and press `←` and `esc`: peek, then nothing open.
 7. In first launch and in the panel of a plugin, from peek and from the bar: `←` does nothing and `esc` closes.
+
+**A key that does nothing makes no sound.** With dev and the alert sound audible. Arm each panel and press `X`, `→` and `Tab` where nothing waits: peek, detail, a request with nothing else pending, the context menu, a plugin panel without buttons, first launch. Nothing beeps and nothing happens. In the command bar `⌘A`, `⌘C`, `⌘V`, `←` and `→` still edit the query, and an input method composes as usual. On a request whose description scrolls, press `A` before scrolling to the end: no sound, the line "More below" turns primary for a moment, and with VoiceOver on it is said.
 
 **Dismissing never cancels a request.** With five agents, let the first session complete and dismiss it from the context menu. In the log of the mock, in the terminal, the session whose request comes later is not answered `cancelled`.
 
@@ -274,6 +276,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **A setting.** With Releases added: its Repositories field shows the three defaults as its placeholder. Reach it with `Tab`, check that VoiceOver reads "Repositories of Releases" and the hint, type `openai/codex` and press return: open peek, and the chip names Codex alone. Type a repository with a tab pasted inside, or a reordering character: "Not saved" shows under the field and the chip does not change. Empty the field and leave it with `Tab`: the three defaults are back.
 
 **A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
+
+**In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 

@@ -1,0 +1,19 @@
+{
+  "name": "@blossom/template-assemblyscript",
+  "private": true,
+  "description": "Blossom plugin: say in one plain line what it shows.",
+  "scripts": {
+    "build": "blossom-assemblyscript",
+    "lint": "cargo run --quiet --package blossom-harness --bin index -- @blossom/template-assemblyscript",
+    "test": "blossom-assemblyscript && cargo run --quiet --package blossom-harness --bin conform -- @blossom/template-assemblyscript"
+  },
+  "dependencies": {
+    "@blossom/assemblyscript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/template.wasm"
+  }
+}

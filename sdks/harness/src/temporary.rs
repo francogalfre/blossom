@@ -9,6 +9,13 @@ pub struct TemporaryFolder(PathBuf);
 impl TemporaryFolder {
     pub fn new(name: &str) -> Self {
         let count = MADE.fetch_add(1, Ordering::Relaxed);
+        let name: String = name
+            .chars()
+            .map(|character| match character.is_ascii_alphanumeric() {
+                true => character,
+                false => '-',
+            })
+            .collect();
         let folder = std::env::temp_dir().join(format!(
             "blossom-harness-{}-{count}-{name}",
             std::process::id()

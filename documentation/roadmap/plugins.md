@@ -174,6 +174,12 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
 - Built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads, with sending it in a `POST` as a grant of its own; and `plugins/linear`, the first plugin with a token. See [credentials.md](credentials.md) and [../decisions/credentials.md](../decisions/credentials.md). The Keychain itself was never written by a test: the tests of Rust keep tokens in memory, those of Swift in a double, and the steps with a real key are in the README of `plugins/linear` and in [checks.md](checks.md).
 
+### Plugins in TypeScript
+
+- Layers: plugin SDK, harness.
+- Studied: what a plugin written in TypeScript needs from the host, measured for JavaScript run by an interpreter, for AssemblyScript and for other compilers, with the relaxations the first would need. See [typescript.md](typescript.md).
+- Built: `sdks/assemblyscript`, its template for `bun run plugin <name> assemblyscript`, `plugins/status` and `plugins/manifest` written again in it and compared with their Rust through the host, and the harness loading a module built by Bun and running the battery as the binary `conform`. Not tried by hand.
+
 ## Open questions
 
 | Question | Why it matters |

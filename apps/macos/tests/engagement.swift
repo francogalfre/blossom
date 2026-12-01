@@ -518,6 +518,103 @@ struct PointerEngagementTests {
     #expect(!engagement.isPointerStaying)
   }
 
+  @Test func aDetailKeepsTheKeysWhereThePeekItCameFromWasAndAnswersNothingThere() {
+    var engagement = armedEngagement()
+    let shorter = CGRect(x: 100, y: 240, width: 380, height: 100)
+    let below = CGPoint(x: 200, y: 150)
+    let alsoBelow = CGPoint(x: 201, y: 150)
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+
+    engagement.regionChanged(
+      to: shorter,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
+      keepsTheKeysWhereItWas: true,
+      showing: "session",
+      pointerAt: below,
+      at: afterTheDwell
+    )
+
+    #expect(engagement.isArmed)
+    #expect(engagement.isKeepingTheKeysWhereThePanelWas)
+    #expect(!engagement.hasPointerMovedInside)
+    #expect(!engagement.isArmed(for: "session"))
+
+    engagement.pointerMoved(to: alsoBelow, at: afterTheDwell)
+    engagement.timePassed(
+      until: afterTheDwell + armingDwell + answerPause, pointerAt: alsoBelow)
+
+    #expect(engagement.isArmed)
+    #expect(engagement.isKeepingTheKeysWhereThePanelWas)
+    #expect(!engagement.canAnswer("session", at: afterTheDwell + armingDwell + answerPause))
+
+    engagement.pointerMoved(to: CGPoint(x: 200, y: 300), at: afterTheDwell + armingDwell)
+
+    #expect(engagement.isArmed)
+    #expect(!engagement.isKeepingTheKeysWhereThePanelWas)
+    #expect(engagement.isArmed(for: "session"))
+  }
+
+  @Test func theKeysKeptWhereAPanelWasGoOnceThePointerLeavesThatPlace() {
+    var engagement = armedEngagement()
+    let shorter = CGRect(x: 100, y: 240, width: 380, height: 100)
+    let below = CGPoint(x: 200, y: 150)
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+    engagement.regionChanged(
+      to: shorter,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: false,
+      keepsTheKeysWhereItWas: true,
+      showing: "session",
+      pointerAt: below,
+      at: afterTheDwell
+    )
+
+    engagement.pointerMoved(to: outside, at: afterTheDwell)
+
+    #expect(!engagement.isArmed)
+    #expect(!engagement.isEngaged)
+
+    engagement.pointerMoved(to: below, at: afterTheDwell)
+    engagement.timePassed(until: afterTheDwell + armingDwell, pointerAt: below)
+
+    #expect(!engagement.isArmed)
+  }
+
+  @Test func aRequestThatTakesThePlaceOfAKeepingDetailTakesNoKey() {
+    let shorter = CGRect(x: 100, y: 240, width: 380, height: 100)
+    let request = CGRect(x: 100, y: 200, width: 380, height: 140)
+    let below = CGPoint(x: 200, y: 150)
+    for hasOpenedWithoutAClick in [false, true] {
+      var engagement = armedEngagement()
+      engagement.pointerMoved(to: below, at: afterTheDwell)
+      engagement.regionChanged(
+        to: shorter,
+        canTakeKeys: true,
+        hasOpenedWithoutAClick: false,
+        keepsTheKeysWhereItWas: true,
+        showing: "session",
+        pointerAt: below,
+        at: afterTheDwell
+      )
+
+      engagement.regionChanged(
+        to: request,
+        canTakeKeys: true,
+        hasOpenedWithoutAClick: hasOpenedWithoutAClick,
+        showing: "request",
+        pointerAt: below,
+        at: afterTheDwell
+      )
+      let afterThePause = afterTheDwell + armingDwell + answerPause
+      engagement.timePassed(until: afterThePause, pointerAt: below)
+
+      #expect(!engagement.isArmed)
+      #expect(!engagement.isKeepingTheKeysWhereThePanelWas)
+      #expect(!engagement.canAnswer("request", at: afterThePause))
+    }
+  }
+
   @Test func aDwellThatStartedWhereAPanelWasArmsNothing() {
     var engagement = engagementOnTheEar()
     let panel = CGRect(x: 300, y: 100, width: 100, height: 240)

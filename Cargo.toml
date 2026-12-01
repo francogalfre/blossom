@@ -4,6 +4,7 @@ members = [
     "apps/catalog",
     "crates/*",
     "crates/infrastructure/fixtures/*",
+    "sdks/assemblyscript/parity",
     "sdks/harness",
     "sdks/harness/fixtures/*",
     "sdks/plugin",
@@ -41,4 +42,10 @@ wasmtime = { version = "49", default-features = false }
 wat = "1"
 
 [profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.blossom-infrastructure]
+opt-level = 2
+
+[profile.dev.package.blossom-application]
 opt-level = 2

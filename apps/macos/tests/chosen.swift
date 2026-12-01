@@ -86,6 +86,7 @@ struct ChosenRequestTests {
       canTakeKeys: true,
       takesTheKeyboard: takesTheKeyboard,
       hasOpenedWithoutAClick: hasOpenedWithoutAClick,
+      keepsTheKeysWhereItWas: false,
       showing: subject
     )
   }

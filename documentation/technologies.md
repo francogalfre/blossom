@@ -41,6 +41,8 @@ The app targets macOS 14 Sonoma or later.
 |---|---|---|---|
 | Bun | Package manager and TypeScript runtime | Runs TypeScript directly, one tool for install and run | `package.json` (`packageManager`), `bun.lock` |
 | TypeScript | Adapter SDK, adapters, scripts | Types for the protocol on the adapter side | `tsconfig.json` |
+| AssemblyScript | The SDK for plugins written with the syntax of TypeScript, and its compiler | Compiles to small WebAssembly with no interpreter, so a module passes the inspection of the host as it is; see [roadmap/typescript.md](roadmap/typescript.md) | `sdks/assemblyscript` |
+| Binaryen | Moves the start function of a plugin in AssemblyScript into its exports and names its imports | The library the compiler of AssemblyScript already uses | `sdks/assemblyscript/tools/build.ts` |
 
 Use `bun install`, `bun run` and `bunx`. Never npm, npx, pnpm or yarn.
 

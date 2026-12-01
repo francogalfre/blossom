@@ -3,6 +3,10 @@
   "ignoreWorkspaces": [
     "apps/*",
     "crates/*",
+    "sdks/assemblyscript/examples/*",
+    "sdks/assemblyscript/fixtures/*",
+    "sdks/assemblyscript/parity",
+    "sdks/assemblyscript/template",
     "sdks/harness",
     "sdks/plugin",
     "sdks/template",
@@ -11,6 +15,10 @@
   "workspaces": {
     ".": {
       "entry": [".claude/hooks/*.ts"]
+    },
+    "sdks/assemblyscript": {
+      "project": ["tools/**/*.ts"],
+      "ignoreDependencies": ["@blossom/protocol"]
     },
     "adapters/mock": {
       "entry": ["source/main.ts", "source/pipeline.ts"]

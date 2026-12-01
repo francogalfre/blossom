@@ -13,7 +13,7 @@ Bun workspaces are declared in the root `package.json`. A Rust crate or the Swif
 | Task | What it does |
 |---|---|
 | `bootstrap` | Installs the pinned Rust toolchain, xcodegen, periphery, cargo-machete and the git hooks. |
-| `generate` | Writes everything that is derived: Swift bindings, the protocol JSON Schema, the Xcode project. |
+| `generate` | Writes everything that is derived: Swift bindings, the protocol JSON Schema, the types of the AssemblyScript SDK from it, the Xcode project. |
 | `build` | Compiles every workspace, the xcframework and the app. |
 | `lint` | Linters, format checks, unused-code checks, type checks and the naming check. |
 | `format` | Rewrites files with rustfmt, oxfmt and swift-format. |
@@ -90,7 +90,7 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 | `repository` | Linux | always | `@blossom/scripts#lint`: naming, oxlint, oxfmt, knip and `tsc` of the scripts, over the whole repository. |
 | `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`. |
 | `rust` | Linux | a crate in `crates/` or an app in `apps/` other than `apps/macos` is affected | `lint`, `build` and `test` of every crate and of those apps, such as `apps/catalog`; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
-| `plugins` | Linux | a plugin or a Rust SDK in `sdks/` is affected | `lint`, `build` and `test` of `plugins/*` and of every workspace in `sdks/` but `sdks/adapter`. |
+| `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected, or `plugins/index.json` changed | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`, then the index of the plugins checked against every manifest. |
 | `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json` or `scripts/bootstrap.sh` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the app, its tests, swift-format and periphery. |
 | `verify` | Linux | always | Fails if any job above failed or was cancelled. A job skipped because the change cannot break it counts as passed. This is the one check a pull request needs. |
 
@@ -105,4 +105,3 @@ Two caches keep repeated work out:
 - **Cargo.** `Swatinem/rust-cache` keeps the compiled dependencies and `~/.cargo`, one cache per job, keyed by the toolchain and the lockfiles. It is saved only by a job that passed, and only when no cache with that key exists, so `main` seeds it and pull requests read it; a pull request that changes `Cargo.lock` saves one of its own. A cancelled or failed job saves nothing, because a cache with an exact key is never saved again and a half-built one would stay until the lockfile changes. The crates of the workspace are always compiled.
 - **Turbo.** `.turbo/cache` is kept with `actions/cache` in the Rust, plugin and macOS jobs, so a task whose inputs did not change replays its log instead of running. That is what spares a pull request that does not touch the bridge the release build of the xcframework. Entries older than seven days are evicted. The app's own build, tests and lint are never cached, as on a laptop; Xcode's derived data is not cached either, since building the app takes well under a minute.
 
-`plugins` is the job a workflow of its own for the plugins replaces: once that workflow checks `plugins/*` and the Rust SDKs, the job and its entry in the `needs` of `verify` go, and `changes` keeps counting those workspaces as checked.

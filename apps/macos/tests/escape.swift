@@ -88,6 +88,7 @@ struct EscapeTests {
       canTakeKeys: true,
       takesTheKeyboard: false,
       hasOpenedWithoutAClick: true,
+      keepsTheKeysWhereItWas: false,
       showing: "request"
     )
 
@@ -137,6 +138,7 @@ struct EscapeTests {
         canTakeKeys: true,
         takesTheKeyboard: index == 0,
         hasOpenedWithoutAClick: false,
+        keepsTheKeysWhereItWas: false,
         showing: subject
       )
     }

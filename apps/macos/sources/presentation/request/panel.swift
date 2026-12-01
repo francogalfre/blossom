@@ -29,7 +29,8 @@ struct RequestPanelView: View {
             }
             RequestNotesView(
               description: description,
-              asksToScroll: model.asksToScroll(request)
+              asksToScroll: model.asksToScroll(request),
+              heldBackApprovalCount: model.heldBackApprovalCount
             )
           }
           RequestAnswersView(

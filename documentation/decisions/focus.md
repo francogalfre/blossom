@@ -14,4 +14,5 @@ The notch window is a borderless `NSPanel` with `.nonactivatingPanel` that never
 
 - Typing elsewhere is never interrupted.
 - Keyboard access to the notch needs an explicit entry point, such as a global shortcut.
+- A panel the user opened with a click keeps the keys that click armed while the pointer stays where the panel it came from was, but only to go back or close; it never answers there. See "Keeping the keys where a panel was" in [keys.md](keys.md).
 - Any new window or panel must keep this rule.

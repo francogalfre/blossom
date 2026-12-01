@@ -1,0 +1,12 @@
+export declare function alloc(length: u64): u64;
+export declare function free(offset: u64): void;
+export declare function length(offset: u64): u64;
+export declare function load_u8(offset: u64): u8;
+export declare function load_u64(offset: u64): u64;
+export declare function store_u8(offset: u64, value: u8): void;
+export declare function store_u64(offset: u64, value: u64): void;
+export declare function input_length(): u64;
+export declare function input_load_u8(offset: u64): u8;
+export declare function input_load_u64(offset: u64): u64;
+export declare function output_set(offset: u64, length: u64): void;
+export declare function error_set(offset: u64): void;

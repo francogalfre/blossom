@@ -28,6 +28,7 @@ public final class NotchPanel: NSPanel {
   private var canTakeKeys = false
   private var takesTheKeyboard = false
   private var hasOpenedWithoutAClick = false
+  private var keepsTheKeysWhereItWas = false
   private var subject: String?
   private var pointerMonitors: [Any] = []
   private var pendingDwell: Task<Void, Never>?
@@ -102,6 +103,15 @@ public final class NotchPanel: NSPanel {
     super.sendEvent(event)
   }
 
+  public override func noResponder(for eventSelector: Selector) {
+    guard !Self.isQuiet(eventSelector) else { return }
+    super.noResponder(for: eventSelector)
+  }
+
+  static func isQuiet(_ eventSelector: Selector) -> Bool {
+    eventSelector == #selector(NSResponder.keyDown(with:))
+  }
+
   func takes(_ keyDown: NSEvent) -> Bool {
     guard hasTheKeyboard, !keyDown.isARepeat else { return true }
     switch Int(keyDown.keyCode) {
@@ -113,6 +123,7 @@ public final class NotchPanel: NSPanel {
     case kVK_LeftArrow:
       return onLeftArrowPressed()
     default:
+      guard hold.isHeld || !engagement.isKeepingTheKeysWhereThePanelWas else { return true }
       return onKeyPressed(PressedKey.of(keyDown))
     }
   }
@@ -138,12 +149,14 @@ public final class NotchPanel: NSPanel {
     canTakeKeys: Bool,
     takesTheKeyboard: Bool,
     hasOpenedWithoutAClick: Bool,
+    keepsTheKeysWhereItWas: Bool,
     showing subject: String?
   ) {
     interactiveRegion = region
     self.canTakeKeys = canTakeKeys
     self.takesTheKeyboard = takesTheKeyboard
     self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
+    self.keepsTheKeysWhereItWas = keepsTheKeysWhereItWas
     self.subject = subject
     if region == nil {
       stopWatchingThePointer()
@@ -220,6 +233,7 @@ public final class NotchPanel: NSPanel {
         to: region,
         canTakeKeys: canTakeKeys,
         hasOpenedWithoutAClick: hasOpenedWithoutAClick,
+        keepsTheKeysWhereItWas: keepsTheKeysWhereItWas,
         showing: subject,
         pointerAt: NSEvent.mouseLocation,
         at: instant

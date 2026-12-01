@@ -1,0 +1,19 @@
+{
+  "name": "@blossom/assemblyscript",
+  "private": true,
+  "description": "SDK to write Blossom plugins in AssemblyScript.",
+  "bin": {
+    "blossom-assemblyscript": "tools/build.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "generate": "bun tools/generate.ts",
+    "build": "asc index.ts --noEmit --runtime incremental --disableWarning 235",
+    "lint": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@blossom/protocol": "workspace:*",
+    "assemblyscript": "^0.28.21",
+    "binaryen": "131.0.0-nightly.20260721"
+  }
+}
