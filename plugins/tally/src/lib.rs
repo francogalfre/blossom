@@ -73,6 +73,7 @@ impl Plugin for Tally {
                         title: "Count".to_owned(),
                         subtitle: None,
                         value: Some(self.count.to_string()),
+                        status: None,
                     }],
                 },
                 Block::Chips {

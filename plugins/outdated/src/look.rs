@@ -87,5 +87,6 @@ pub(crate) fn row(dependency: &Dependency, version: &str) -> Row {
         title: dependency.name.chars().take(MAXIMUM_TEXT_LENGTH).collect(),
         subtitle: text::line(&format!("Wants {}", dependency.wanted), MAXIMUM_TEXT_LENGTH),
         value: Some(format!("Latest {version}")),
+        status: None,
     }
 }

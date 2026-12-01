@@ -44,7 +44,7 @@ pub use indicator::Indicator;
 pub use installed::InstalledPlugin;
 pub use intent::PluginIntent;
 pub use limit::TIME_LIMIT;
-pub use panel::{Block, Button, OpenPanel, Panel, PanelContent, Row};
+pub use panel::{Block, Button, Link, Meter, OpenPanel, Panel, PanelContent, Row};
 pub use question::Question;
 pub use registry::PluginRegistry;
 pub use rejection::Rejection;

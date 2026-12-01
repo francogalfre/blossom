@@ -10,10 +10,13 @@ mod host;
 mod indicator;
 mod invocation;
 mod limits;
+mod link;
 mod manifest;
+mod meter;
 mod network;
 mod panel;
 mod permissions;
+mod progress;
 mod result;
 mod row;
 mod setting;
@@ -38,13 +41,16 @@ pub use host::{
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;
 pub use limits::{
-    MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT, MAXIMUM_SETTING_COUNT,
-    MAXIMUM_SETTING_LENGTH, MAXIMUM_TEXT_LENGTH,
+    MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT, MAXIMUM_LINK_LENGTH,
+    MAXIMUM_SETTING_COUNT, MAXIMUM_SETTING_LENGTH, MAXIMUM_TEXT_LENGTH,
 };
+pub use link::Link;
 pub use manifest::PluginManifest;
+pub use meter::Meter;
 pub use network::NetworkPermission;
 pub use panel::Panel;
 pub use permissions::Permissions;
+pub use progress::Progress;
 pub use result::CommandResult;
 pub use row::Row;
 pub use setting::Setting;

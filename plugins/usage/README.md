@@ -5,7 +5,7 @@ A Blossom plugin that adds up the tokens Claude Code used today, from the logs C
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Usage` and the total of today, such as `1.2M today`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
-| Panel | Today's date, one row per project with its tokens, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
+| Panel | Today's date, one meter per project with its tokens and its share of the tokens of the day, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
 
 It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
 

@@ -120,6 +120,7 @@ fn row(item: Option<&Item>) -> Row {
         title,
         subtitle: None,
         value,
+        status: None,
     }
 }
 

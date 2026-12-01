@@ -12,8 +12,9 @@ mod temporary;
 
 pub use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Credential, CredentialKind, FolderName, Indicator,
-    Panel, Question, Row, SettingKey,
+    Link, Meter, Panel, PluginFailure, Question, Row, SettingKey,
 };
+pub use blossom_domain::session::{Progress, StageStatus};
 pub use blossom_protocol::plugin::{Moment, NetworkResponse};
 pub use conformance::{Breach, Rule, breaches, conforms};
 pub use loaded::LoadedPlugin;

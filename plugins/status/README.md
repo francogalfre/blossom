@@ -5,7 +5,7 @@ A Blossom plugin that says whether the services a developer depends on are worki
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Status` and `All operational`, how many services have an incident, how many could not be read, how many are in maintenance, or `Needs the network` |
-| Panel | One row per service, with its page and its state, and a button to read them again |
+| Panel | One row per service, with its page and its state in words and as the state Blossom draws, the green check for Operational and the red cross for an incident; once the network is on, a link to each status page, `https://www.githubstatus.com`, `https://status.claude.com` and `https://status.openai.com`, which opens only when the user picks it; and a button to read them again |
 | Command | `Refresh`, which reads the pages again and opens the panel |
 
 ## What it reaches
