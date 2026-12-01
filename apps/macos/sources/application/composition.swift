@@ -54,7 +54,7 @@ final class Composition {
         panel?.interact(
           within: region?.frame,
           canTakeKeys: region?.canTakeKeys ?? false,
-          hasOpenedByItself: region?.hasOpenedByItself ?? false,
+          hasOpenedWithoutAClick: region?.hasOpenedWithoutAClick ?? false,
           showing: region?.subject
         )
       }

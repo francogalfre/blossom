@@ -25,6 +25,7 @@ enum ThemeSpacing {
   static let listHorizontal: CGFloat = 8
   static let listGroup: CGFloat = 8
   static let listRow: CGFloat = 2
+  static let listRowEdge: CGFloat = 8
   static let rowItem: CGFloat = 8
   static let rowLine: CGFloat = 2
   static let toastTop: CGFloat = 4

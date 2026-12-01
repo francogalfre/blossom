@@ -40,11 +40,12 @@ pub(super) fn translate(
                         vec![Event::SessionUpdated {
                             session_identifier,
                             status: session_status(status),
-                            reason,
+                            reason: reason.filter(|reason| !reason.trim().is_empty()),
                             at: now,
                         }]
                     }
                     SessionChange::SessionInfoUpdate { title } => title
+                        .filter(|title| !title.trim().is_empty())
                         .map(|title| Event::SessionTitled {
                             session_identifier,
                             title,
@@ -231,6 +232,9 @@ mod tests {
         let untitled = notify(
             r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update"}}"#,
         );
+        let blank = notify(
+            r#""method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"session_info_update","title":"  "}}"#,
+        );
 
         assert_eq!(
             titled,
@@ -240,6 +244,7 @@ mod tests {
             }]
         );
         assert!(untitled.is_empty());
+        assert!(blank.is_empty());
     }
 
     fn notify(call: &str) -> Vec<Event> {

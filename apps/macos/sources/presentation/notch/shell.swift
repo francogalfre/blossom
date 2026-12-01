@@ -77,10 +77,11 @@ public struct ShellView: View {
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
+    let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
-      frame: shapeFrame,
+      frame: model.form == .ear ? earFrame : shapeFrame,
       canTakeKeys: model.form == .panel,
-      hasOpenedByItself: request?.hasOpenedByItself ?? false,
+      hasOpenedWithoutAClick: request?.hasOpenedByItself ?? (model.shownPeek != nil),
       subject: request?.request.identifier
     )
   }

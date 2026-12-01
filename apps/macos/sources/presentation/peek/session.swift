@@ -13,6 +13,7 @@ struct SessionRowView: View {
     Button(action: open) {
       HStack(spacing: ThemeSpacing.rowItem) {
         StatusIconView(badge: row.badge)
+          .accessibilityHidden(row.badge != nil)
         VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
           title
             .font(ThemeTypography.body)
@@ -27,7 +28,7 @@ struct SessionRowView: View {
         Spacer(minLength: ThemeSpacing.rowItem)
         trailing
       }
-      .padding(.horizontal, ThemeSpacing.rowEdge)
+      .padding(.horizontal, ThemeSpacing.listRowEdge)
       .frame(height: row.reason == nil ? ThemeSizes.row : ThemeSizes.tallRow)
       .background(isRaised ? ThemeColors.raised : ThemeColors.notch, in: shape)
       .overlay {

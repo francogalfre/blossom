@@ -30,13 +30,13 @@ struct PointerEngagement {
   mutating func regionChanged(
     to region: CGRect?,
     canTakeKeys: Bool,
-    hasOpenedByItself: Bool,
+    hasOpenedWithoutAClick: Bool,
     showing subject: String?,
     pointerAt location: CGPoint,
     at instant: TimeInterval
   ) {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
-    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedByItself
+    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedWithoutAClick
     if subject != self.subject {
       answeringInstant = instant + answerPause
     }

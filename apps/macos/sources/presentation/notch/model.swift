@@ -85,10 +85,7 @@ public final class NotchModel {
   }
 
   func openSelectedSession() {
-    let rows = shownPeek?.groups.flatMap(\.rows) ?? []
-    if let selected = rows.first(where: \.isSelected) {
-      open(selected)
-    }
+    send(.openSelectedSession)
   }
 
   func selectNextSession() {

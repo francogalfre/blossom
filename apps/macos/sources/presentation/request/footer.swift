@@ -4,10 +4,7 @@ struct RequestFooterView: View {
   let putOff: () -> Void
 
   var body: some View {
-    HStack(spacing: ThemeSpacing.keycapMeaning) {
-      Text("Keys answer only after you hover or click")
-        .lineLimit(1)
-      Spacer(minLength: 0)
+    FooterHintView(hint: "Keys answer only after you hover or click") {
       Button(action: putOff) {
         HStack(spacing: ThemeSpacing.keycapMeaning) {
           KeycapView(key: "esc", isOnPrimary: false)
@@ -17,14 +14,6 @@ struct RequestFooterView: View {
       }
       .buttonStyle(.plain)
       .keyboardShortcut(.cancelAction)
-    }
-    .font(ThemeTypography.caption)
-    .foregroundStyle(ThemeColors.textTertiary)
-    .padding(.top, ThemeSpacing.footerTop)
-    .padding(.horizontal, ThemeSpacing.panelEdge)
-    .padding(.bottom, ThemeSpacing.footerBottom)
-    .overlay(alignment: .top) {
-      HairlineView()
     }
   }
 }

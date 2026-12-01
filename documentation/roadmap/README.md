@@ -9,7 +9,7 @@ A walking skeleton. Every layer is connected, end to end, with the least code th
 | Area | Works | Missing |
 |---|---|---|
 | Domain | Agent identity with its logo, a name from the catalog or path data that passed the check, session (working, waiting, completed or failed), request (permission with the options offered, and question), priority | Pipelines |
-| Application | Notch state, reducer, ear, mode and pending request projections, ports, the running notch, answering a permission request with the selected option or with `cancelled`, removing a closed session at once, the preferences of settings with their defaults, changed through an intent and saved, the mode of the notch with its queue of toasts and its open panel | The mode `command`; what live, peek and detail show |
+| Application | Notch state, reducer, ear, mode and pending request projections, ports, the running notch, answering a permission request with the selected option or with `cancelled`, removing a closed session at once, the preferences of settings with their defaults, changed through an intent and saved, the mode of the notch with its queue of toasts and its open panel | The mode `command`; what live and detail show |
 | Protocol | `initialize`, `session/started`, `session/update`, `session/closed`, `session/request_permission`, `$/cancel_request`, an optional logo in the manifest of an agent and of a plugin, JSON Schema | Questions, error responses |
 | Infrastructure | Adapter host over stdio, configuration file that keeps the preferences and is written when one changes, plugin loading that returns the name and the logo of a plugin | Restarting adapters, reporting failures, resolving `PATH` |
 | Bridge | Start, subscribe, send, report a signal; a snapshot of the mode, the ear, the latest cue and the preferences, with the logo of each tile; bindings and xcframework | More FFI records as the state grows |
@@ -107,6 +107,11 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | A row of peek shows, at its trailing edge, how long a working session has been working, and the chip of its state otherwise. Its second line is what its request asks or the reason its adapter gave, and without either the row has one line. | A time for every state; a second line that is always there. | `SessionRowView`, and `SessionRow` in the bridge. |
 | Nothing is selected in peek until an arrow is pressed; the selection stops at the ends. | Selecting the first row when peek opens; wrapping around. | `select_session` in the reducer. |
 | The Claude Code adapter names a session after the folder it runs in. | The first prompt, which can hold anything the user typed. | `#start` in the tracker of the adapter. |
+| Peek opens under a resting pointer and takes no key until a click lands in it or the pointer leaves, comes back and stays. While only the ear is drawn, the region the pointer can rest on is the ear without the notch. | Arming the keys of peek 400 ms after it opens, which lets a parked pointer take the keyboard. | `interactiveRegion` in `ShellView`. |
+| A list of peek longer than 320 points scrolls inside the panel and follows the selection. | A panel as tall as its list. | `ThemeSizes.peekListLimit`. |
+| The protocol also gained an optional reason on a status, and the host stamps each status with its own clock. The task asked for the title only; a row and a toast need the other two to say why and for how long. | Waiting for live to add them. | `SessionChange` in `crates/protocol`, and `now` in the adapter host. |
+| The time of a working session keeps counting while one of its requests is pending. | Stopping the clock while it asks. | `SessionRowView`. |
+| The second line of a toast is the reason of the status, then the title of the session, then a fixed sentence. | The fixed sentence always. | `ShownToast` in `crates/application/src/mode/toast.rs`. |
 
 ## Known gaps
 
@@ -121,7 +126,9 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - An adapter that exits is not restarted, and its sessions stay in the notch. Its pending requests do not: the host withdraws them.
 - Writes to an adapter block. An adapter that stops reading its standard input can hang the thread that answers it, including the one that sends intents.
 - Agent and session identifiers are not namespaced by adapter. Two adapters can collide. Request identifiers cannot: the host mints them.
-- The translation from wire messages to events has tests of its own only for the logo of an agent. For the rest, only the smoke tests of the adapter host pass through it.
+- The translation from wire messages to events has tests of its own for the logo of an agent and for the messages of a session. Requests and cancellations only pass through it in the smoke tests of the adapter host.
+- A message with a field of the wrong type, such as a `reason` that is a number, is skipped whole, so its status is lost with it.
+- A session whose agent was never announced counts for the badge and is listed nowhere: neither the ear nor peek has a tile to put it under.
 - The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds. The plugin host has the same gap for the manifest a plugin returns: nothing limits its size or the memory of the module.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.

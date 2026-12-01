@@ -22,6 +22,7 @@ pub enum Intent {
     OpenSession {
         session_identifier: String,
     },
+    OpenSelectedSession,
     SelectNextSession,
     SelectPreviousSession,
 }
@@ -46,6 +47,7 @@ impl From<Intent> for intent::Intent {
             Intent::OpenSession { session_identifier } => {
                 Self::OpenSession(SessionIdentifier(session_identifier))
             }
+            Intent::OpenSelectedSession => Self::OpenSelectedSession,
             Intent::SelectNextSession => Self::SelectNextSession,
             Intent::SelectPreviousSession => Self::SelectPreviousSession,
         }

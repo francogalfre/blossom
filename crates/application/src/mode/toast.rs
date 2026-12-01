@@ -7,6 +7,7 @@ pub struct ShownToast {
     pub identifier: ToastIdentifier,
     pub agent: AgentIdentity,
     pub kind: ToastKind,
+    pub line: Option<String>,
 }
 
 impl ShownToast {
@@ -18,6 +19,7 @@ impl ShownToast {
             identifier: toast.identifier,
             agent: state.agent_of(session)?.clone(),
             kind: toast.kind,
+            line: session.reason.clone().or_else(|| session.title.clone()),
         })
     }
 }

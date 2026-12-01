@@ -19,7 +19,7 @@ struct PeekSessionsView: View {
           .foregroundStyle(ThemeColors.textTertiary)
           .accessibilityLabel(Text("\(group.rows.count) sessions"))
       }
-      .padding(.horizontal, ThemeSpacing.rowEdge)
+      .padding(.horizontal, ThemeSpacing.listRowEdge)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
       ForEach(group.rows, id: \.identifier) { row in

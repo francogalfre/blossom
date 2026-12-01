@@ -185,19 +185,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
-            if state.panel == Some(PanelForm::Peek) && state.session(&session_identifier).is_some()
-            {
-                let request = PendingRequest::all(&state)
-                    .into_iter()
-                    .find(|request| request.session_identifier == session_identifier);
-                match request {
-                    Some(request) => {
-                        state.shown_request = Some(request.identifier);
-                        state.panel = Some(PanelForm::Request);
-                        state.has_panel_opened_by_itself = false;
-                    }
-                    None => state.panel = Some(PanelForm::Detail(session_identifier)),
-                }
+            open_session(&mut state, session_identifier);
+        }
+        Event::IntentReceived(Intent::OpenSelectedSession) => {
+            if let Some(session_identifier) = state.selected_session.clone() {
+                open_session(&mut state, session_identifier);
             }
         }
         Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
@@ -216,6 +208,23 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
     }
     state
+}
+
+fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
+    if state.panel != Some(PanelForm::Peek) || state.session(&session_identifier).is_none() {
+        return;
+    }
+    let request = PendingRequest::all(state)
+        .into_iter()
+        .find(|request| request.session_identifier == session_identifier);
+    match request {
+        Some(request) => {
+            state.shown_request = Some(request.identifier);
+            state.panel = Some(PanelForm::Request);
+            state.has_panel_opened_by_itself = false;
+        }
+        None => state.panel = Some(PanelForm::Detail(session_identifier)),
+    }
 }
 
 fn select_session(state: &mut NotchState, step: isize) {

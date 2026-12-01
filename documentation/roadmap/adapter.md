@@ -169,8 +169,8 @@ Two conventions, with no new field:
 
 Not built yet, on purpose:
 
-- The folder and the title of a session and its current activity wait for the phases that show them: peek, live and detail, in [modes.md](modes.md). Nothing renders them today.
-- A reason when a turn fails has nothing to show it.
+- The current activity of a session waits for live, in [modes.md](modes.md).
+- The title of a session and the reason of a status exist since peek. The adapter sends the folder of a session as its title; it sends no reason yet, because the hooks say that a turn failed and not why.
 - A subagent needs no message, because it is never a session: its work is reported as its session working and its request as a request of its session, with the subagent named in `toolCall.title`.
 - How many subagents a session is running waits for peek, which shows it.
 
@@ -191,11 +191,11 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 - The hook of an observation is quiet and short: `--silent`; `--output /dev/null`, because Claude Code reads what the hook of some events prints; `--max-time 1`; and `|| /usr/bin/true`, so that a closed Blossom is never an error. `true` is named in full, like `curl`: a shell function of that name, exported into the environment of the session, would otherwise run and could print a decision. With no socket, or with one nobody listens on, `curl` fails at once. With an adapter that is alive and does not answer, as when Blossom is suspended, every event waits that second and a permission request its sixty, with no decision at the end (*tested* with a stopped adapter: 1.05 and 60.04 seconds). That is the bound. None is `async`: Claude Code does not wait for an asynchronous hook, so its payload could arrive after that of a later event. None sets a `timeout`: `curl` ends by itself within a second, inside the second and a half the `SessionEnd` hooks of the user share (*documented*).
 - The hook of `StopFailure` starts with `trap '' TERM;`. Claude Code terminates a command hook of that event at once in `claude -p`, and a hook that ignores the signal finishes.
 - The adapter keeps one entry per `session_id`: the last status it reported and, while a question is open, the thread that asked it. It reports a status only when it changes.
-- It reads `session_id`, `hook_event_name`, `tool_name`, `tool_input`, `permission_suggestions`, `notification_type`, `agent_id`, `agent_type` and `background_tasks`. A payload without the first two is dropped. Every other field is ignored. An event it does not know changes no status; like any other, it starts a session the adapter did not know.
+- It reads `session_id`, `hook_event_name`, `tool_name`, `tool_input`, `permission_suggestions`, `notification_type`, `agent_id`, `agent_type`, `background_tasks` and `cwd`. A payload without the first two is dropped. Every other field is ignored. An event it does not know changes no status; like any other, it starts a session the adapter did not know.
 
 | Claude Code event | The adapter sends |
 |---|---|
-| Any event but `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else. A started session is working |
+| Any event but `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else, and then `session_info_update` with the name of the folder in `cwd` as the title. A started session is working. No title is sent without `cwd` or from the home folder, whose name is the account, and every character that acts or hides is shown as its escape |
 | `SessionStart` | Nothing more |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `SubagentStop` | `working` |
 | `PermissionRequest` | `session/request_permission`, and no status: a pending request already makes the session need you. Nothing for `AskUserQuestion` and `ExitPlanMode`. See "Permissions" |

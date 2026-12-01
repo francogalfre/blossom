@@ -465,6 +465,88 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
 }
 
 #[test]
+fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            status: SessionStatus::Completed,
+            reason: Some("all green".to_owned()),
+            at: EpochMilliseconds(0),
+        },
+        elapsed(1),
+        intent(Intent::RestPointer),
+    ]);
+
+    let Mode::Panel(Panel::Peek(peek)) = Mode::from(&state) else {
+        panic!("peek is not open");
+    };
+
+    assert_eq!(
+        peek.groups[0].rows,
+        [
+            row("first", None, Priority::Done),
+            row("second", None, Priority::Routine)
+        ]
+    );
+}
+
+#[test]
+fn a_toast_says_the_reason_of_its_session_or_its_title() {
+    let titled = apply([
+        started("first", "aurora"),
+        Event::SessionTitled {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            title: "Refactor the reducer".to_owned(),
+        },
+        updated("first", SessionStatus::Completed),
+    ]);
+    let Mode::Toast(done) = Mode::from(&titled) else {
+        panic!("no toast is shown");
+    };
+    assert_eq!(done.line, Some("Refactor the reducer".to_owned()));
+
+    let explained = after(
+        titled,
+        [Event::SessionUpdated {
+            session_identifier: SessionIdentifier("first".to_owned()),
+            status: SessionStatus::Failed,
+            reason: Some("the build broke".to_owned()),
+            at: EpochMilliseconds(0),
+        }],
+    );
+    let Mode::Toast(failed) = Mode::from(&explained) else {
+        panic!("no toast is shown");
+    };
+    assert_eq!(failed.line, Some("the build broke".to_owned()));
+}
+
+#[test]
+fn return_opens_the_selected_row_and_nothing_without_a_selection() {
+    let peeking = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        intent(Intent::RestPointer),
+    ]);
+
+    let unchanged = after(peeking.clone(), [intent(Intent::OpenSelectedSession)]);
+    assert_eq!(unchanged, peeking);
+
+    let opened = after(
+        peeking,
+        [
+            intent(Intent::SelectNextSession),
+            intent(Intent::OpenSelectedSession),
+        ],
+    );
+    assert_eq!(
+        Mode::from(&opened),
+        Mode::Panel(Panel::Detail(SessionIdentifier("first".to_owned())))
+    );
+}
+
+#[test]
 fn the_keys_move_the_selection_through_the_rows_and_stop_at_the_ends() {
     let peeking = apply([
         started("first", "borealis"),
@@ -797,6 +879,7 @@ fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
         identifier: ToastIdentifier(identifier),
         agent: agent(agent_identifier),
         kind,
+        line: None,
     })
 }
 

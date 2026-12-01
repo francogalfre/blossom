@@ -20,7 +20,9 @@ struct PeekView: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: min(sessionsHeight, ThemeSizes.peekListLimit))
         .onChange(of: selectedIdentifier) { _, identifier in
-          list.scrollTo(identifier)
+          if let identifier {
+            list.scrollTo(identifier)
+          }
         }
       }
       FooterHintView(hint: "Opened by hovering the ear") {

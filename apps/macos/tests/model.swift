@@ -21,7 +21,12 @@ struct NotchModelTests {
     options: []
   )
   private let allow = PermissionOption(identifier: "allow", name: "Allow once", kind: .allowOnce)
-  private let toast = Toast(identifier: 7, agent: NotchModelTests.tile, badge: .done)
+  private let toast = Toast(
+    identifier: 7,
+    agent: NotchModelTests.tile,
+    badge: .done,
+    line: nil
+  )
   private let peek = Peek(
     groups: [
       PeekGroup(
@@ -103,19 +108,10 @@ struct NotchModelTests {
         .selectNextSession,
         .selectPreviousSession,
         .openSession(sessionIdentifier: "first"),
-        .openSession(sessionIdentifier: "second"),
+        .openSelectedSession,
         .movePointerAway,
       ]
     )
-  }
-
-  @Test func openingTheSelectedSessionSendsNothingWithoutASelection() {
-    var sent: [Intent] = []
-    let model = model(send: { sent.append($0) })
-
-    model.openSelectedSession()
-
-    #expect(sent.isEmpty)
   }
 
   @Test func theAccentFollowsThePreferences() {
@@ -123,7 +119,7 @@ struct NotchModelTests {
 
     model.show(snapshot(in: .idle))
 
-    #expect(model.accent == .bloom)
+    #expect(model.accent == .sky)
   }
 
   @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {
@@ -236,7 +232,7 @@ struct NotchModelTests {
       hidesInFullScreen: true,
       hidesUntilNeeded: false,
       scheme: .system,
-      accent: .bloom,
+      accent: .sky,
       playsNeedsYouSound: true,
       playsFailedSound: true,
       playsDoneSound: false,
