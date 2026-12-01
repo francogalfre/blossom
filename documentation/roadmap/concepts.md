@@ -6,7 +6,7 @@ None of these is a task. Before building one, write its specification in the pha
 
 | View in the teaser | What it shows | Where it would belong |
 |---|---|---|
-| Question | An agent asks something and offers numbered options | Requests. Claude Code already has a tool that asks the user a question; see [adapter.md](adapter.md) |
+| Question | An agent asks something and offers numbered options | Specified, after research, while the owner was away: [questions.md](questions.md). A question is a request; Claude Code's `AskUserQuestion` can be answered from a hook, Codex and Gemini CLI cannot |
 | Review | An agent is done; a short diff with Approve and Open | Detail, phase 6, once the protocol carries changes |
 | Six agents | One card per working session, with a progress bar | Peek, phase 6, as a second layout |
 | Deploy | The stages of one Vercel deploy | Pipelines, phase 8 |

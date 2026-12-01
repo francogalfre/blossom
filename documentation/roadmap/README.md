@@ -40,6 +40,7 @@ In order. A phase is ready when its file says what done means. A phase marked bl
 | 12. Logos | Agents and plugins show their own logo | built; nine logos of the approved list are held back until the owner decides, and the checks by hand are left | [logos.md](logos.md) |
 | 13. Second real adapter | Connect Codex | built from its source and documentation; never run against a real Codex | [codex.md](codex.md) |
 | 14. Third real adapter | Connect Gemini CLI | built from its source and documentation; never run against a real Gemini CLI | [gemini.md](gemini.md) |
+| 15. Questions | An agent asks a question with options and the user answers it from the notch | specified while the owner was away, after research into ACP, Claude Code, Codex and Gemini CLI | [questions.md](questions.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -67,7 +68,7 @@ Only the owner answers these. Each one blocks the work named next to it.
 | Question | Blocks |
 |---|---|
 | May Blossom ship the logos of the other products without a source? Codex is decided: yes. | Those products showing a logo instead of initials |
-| How does a question request travel in the protocol, and what can the user answer? | Questions |
+| How does a question request travel in the protocol, and what can the user answer? | Nothing: answered while the owner was away with the form elicitation of ACP and one single choice, see [../decisions/questions.md](../decisions/questions.md) and below |
 | Now that the command bar registers the global shortcut, does first launch gain a fourth step that teaches it, as the design draws, or does the step about the shortcut take the third place and the offer to open at login move? See [../decisions/introduction.md](../decisions/introduction.md). | The keyboard step of first launch |
 | Which two colors does the tile of a plugin take? The logo of a plugin goes in a tile, the colors of a tile come from the manifest, and the manifest of a plugin has a name, a logo and its contributions, and no colors. | Nothing: built with one neutral pair from the theme while the owner was away, see below |
 | Should the request panel show the rule that Always adds, and the content of a file a tool writes? Today it shows the command or the path, and Always is offered only for a rule with content. | Nothing; what the user sees before answering a Claude Code request |
@@ -224,6 +225,15 @@ The owner delegated these while phase 6 was built. Each one is meant to be the m
 | The chip of subagents shows only while its session works and has no request. Decision 6. | The chip in every status, as the design draws it. | `SessionRow::project` in `crates/application/src/mode/peek/row.rs`; see [../decisions/subagents.md](../decisions/subagents.md). |
 | A carriage return at the end of an output is held by the session in the core, not by the adapter host, which does not know where a turn begins; before a text that was cut it starts the line again. | Holding it in the host, as [detail.md](detail.md) says, with a turn tracked there too. | `Output::print` in `crates/domain/src/session/output.rs`. |
 | The SDK cuts a list to its limit, a string to four times its limit and a text of output to just above 64 KiB; the host cuts again with its own rules. | Cleaning in the SDK exactly as the host does, which would copy its rules into TypeScript. | `sdks/adapter/source/text/limits.ts`. |
+
+### Questions
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| A question travels as `elicitation/create` of ACP in form mode, scoped to a session, with one property that is a single choice; Blossom answers `accept` with the value chosen or `cancel`, never `decline`, and does not advertise the capability at initialization. Anything else it can read as an elicitation is answered `cancel` at once and not shown. See [../decisions/questions.md](../decisions/questions.md). | `session/request_permission` with options of a new kind, which would let a question pass for an allow; a message of Blossom's own; an error response, which Blossom does not have yet; a `decline` button. | `AdapterRequest::CreateElicitation` in `crates/protocol`, `asked` in `crates/infrastructure/src/adapter/translation.rs` and `Reply` in `reply.rs`; see [questions.md](questions.md). |
+| A question has one to four options, each answered by its number, `1` to `4`. The question is cleaned as one line and cut to 240 characters, a name to 40 and drawn on two lines at most; the description an option may carry is not shown. | Nine options with the keys `1` to `9`, which would not fit the canvas with a long question; showing the description as a second line. | `MOST_OPTIONS` in `crates/domain/src/request/question/mod.rs`, `LONGEST_OPTION_NAME` in the translation, `QuestionOptionButton` and `ThemeSizes.questionOptionLineLimit`. |
+| No option of a question is primary, `↩` answers none, and answering one is not an approval, so it taps nothing. | Making the first option primary, as Allow once is, which would mark an answer of the agent as the safe one. | `QuestionOptionButton`, and `permission_option` in `approves` of the reducer. |
+| The header of a question says "<agent> asks" in secondary above the question, because ACP requires the client to say which agent asks and the question takes the place of the title. | The question alone beside the tile. | `RequestHeaderView`. |
 
 ### Pipelines and GitHub Actions
 

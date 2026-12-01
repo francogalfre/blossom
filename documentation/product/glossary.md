@@ -59,7 +59,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Context** | Short labels a session gives about where it works, such as its folder and its branch. |
 | **Output** | The latest lines a session printed in its turn. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
-| **Option** | One of the answers an agent offers with a permission request. |
+| **Question** | A request in which the agent asks something only the user knows and offers answers of its own, none of them an allow. The user picks one. |
+| **Option** | One of the answers an agent offers with a request: allow or reject in a permission, the agent's own choices in a question. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run, shown as a session with stages. |
 | **Stage** | One step of a pipeline, in order, with its own status: pending, working, completed, failed or skipped. |
