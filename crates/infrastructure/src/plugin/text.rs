@@ -1,4 +1,5 @@
 const MAXIMUM_STACKED_MARKS: usize = 4;
+const MAXIMUM_JOINERS_IN_A_ROW: usize = 2;
 const MAXIMUM_COMMAND_IDENTIFIER_LENGTH: usize = 64;
 const MAXIMUM_HOST_NAME_LENGTH: usize = 253;
 const JOINERS: [char; 3] = ['\u{200c}', '\u{200d}', '\u{fe0f}'];
@@ -47,11 +48,20 @@ pub(super) fn is_plain_line(text: &str, maximum_length: usize) -> bool {
     let mut has_something_to_read = false;
     let mut follows_a_visible_character = false;
     let mut stacked_marks = 0;
+    let mut joiners_in_a_row = 0;
     for character in text.chars() {
-        match kind(character) {
+        let kind = kind(character);
+        joiners_in_a_row = match kind {
+            Kind::Joiner => joiners_in_a_row + 1,
+            _ => 0,
+        };
+        match kind {
             Kind::Hidden => return false,
-            Kind::Joiner if !follows_a_visible_character => return false,
-            Kind::Joiner => {}
+            Kind::Joiner => {
+                if !follows_a_visible_character || joiners_in_a_row > MAXIMUM_JOINERS_IN_A_ROW {
+                    return false;
+                }
+            }
             Kind::Space => {
                 follows_a_visible_character = false;
                 stacked_marks = 0;
@@ -210,6 +220,7 @@ mod tests {
             "Ta\u{200b}lly",
             "Ta\u{ad}lly",
             "Tally \u{200d}",
+            "T\u{200d}\u{200d}\u{200d}ally",
             "Tally\u{fe00}",
         ] {
             assert!(!is_plain_line(text, 64), "{text:?}");

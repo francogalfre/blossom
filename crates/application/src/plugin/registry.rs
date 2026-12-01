@@ -82,7 +82,10 @@ impl PluginRegistry {
                 identifier,
                 outcome,
             } => {
-                if self.is_installed(&identifier) {
+                let is_loading = self
+                    .plugin(&identifier)
+                    .is_some_and(|plugin| plugin.status == PluginStatus::Loading);
+                if is_loading {
                     let status = match outcome {
                         Ok(description) => PluginStatus::Loaded(description),
                         Err(failure) => PluginStatus::Failed(failure),

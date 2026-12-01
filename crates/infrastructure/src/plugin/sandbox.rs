@@ -6,6 +6,7 @@ use blossom_application::plugin::{
 use blossom_protocol::plugin::CommandInvocation;
 use extism::{DebugOptions, Manifest, Plugin, PluginBuilder, Wasm};
 
+use super::inspection;
 use super::linking;
 use super::text::flattened;
 use super::translation;
@@ -35,6 +36,7 @@ impl Sandbox {
         access: &Access,
         home: Option<&Path>,
     ) -> Result<Self, PluginFailure> {
+        inspection::inspect(&module)?;
         let manifest = Manifest::new([Wasm::data(module)])
             .with_memory_max(MAXIMUM_MEMORY_PAGES)
             .with_timeout(TIME_LIMIT);

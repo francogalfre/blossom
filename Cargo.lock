@@ -190,6 +190,8 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
+ "wasmparser 0.258.3",
+ "wat",
 ]
 
 [[package]]

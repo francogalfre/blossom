@@ -91,6 +91,8 @@ fn a_plugin_the_user_adds_is_on_and_takes_the_place_of_the_one_it_replaces() {
     let state = apply([
         found(["weather", "tally"]),
         described("tally", Err(PluginFailure::Exhausted)),
+        manage(PluginIntent::Enable(identifier("tally"))),
+        manage(PluginIntent::Disable(identifier("tally"))),
         Event::PluginReported(PluginReport::Rejected(rejection())),
         Event::PluginReported(PluginReport::Installed {
             identifier: identifier("tally"),
@@ -107,6 +109,27 @@ fn a_plugin_the_user_adds_is_on_and_takes_the_place_of_the_one_it_replaces() {
     );
     assert_eq!(state.plugins.settings, settings([("tally", true)]));
     assert_eq!(state.plugins.rejection, None);
+}
+
+#[test]
+fn a_description_that_arrives_late_does_not_replace_a_newer_one() {
+    let state = apply([
+        found(["tally"]),
+        Event::PluginReported(PluginReport::Installed {
+            identifier: identifier("tally"),
+            description: description("Newer"),
+        }),
+        described("tally", Ok(description("Older"))),
+        described("tally", Err(PluginFailure::Exhausted)),
+    ]);
+
+    assert_eq!(
+        state.plugins.installed,
+        [installed(
+            "tally",
+            PluginStatus::Loaded(description("Newer"))
+        )]
+    );
 }
 
 #[test]
@@ -205,18 +228,14 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
 
 #[test]
 fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
+    let store = Arc::new(Store::holding(settings([("gone", true)])));
     let host = Arc::new(RecordingHost::default());
-    let notch = Notch::start(
-        Arc::new(Store::holding(Settings::new())),
-        Arc::new(NoAdapters),
-        host.clone(),
-    )
-    .unwrap();
+    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
 
     drop(notch);
     host.report(found(["tally"]));
 
-    assert!(host.performed.lock().unwrap().is_empty());
+    assert!(store.saved.lock().unwrap().is_empty());
 }
 
 struct Store {

@@ -65,8 +65,12 @@ fn a_module_that_asks_for_more_than_was_granted_gets_only_what_was() {
     let state = with_weather(["api.example.com"], []);
     let state = reduce(state, grant(Capability::Network));
 
-    let greedier = reduce(
+    let found_again = reduce(
         state,
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+    );
+    let greedier = reduce(
+        found_again,
         described(["api.example.com", "internal.example.com"], ["~/.ssh"]),
     );
 

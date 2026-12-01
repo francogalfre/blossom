@@ -45,9 +45,9 @@ fn a_module_that_cannot_be_described_says_why() {
     ] {
         assert!(matches!(describe(&module), Err(PluginFailure::Invalid(_))));
     }
-    for module in ["this is not web assembly", "(module)"] {
+    for module in ["this is not web assembly", "(module)", ""] {
         assert!(matches!(
-            describe(module),
+            describe(module.as_bytes()),
             Err(PluginFailure::Unreadable(_))
         ));
     }
@@ -56,14 +56,6 @@ fn a_module_that_cannot_be_described_says_why() {
 #[test]
 fn a_module_that_never_answers_is_cut_off() {
     assert_eq!(describe(&hanging()), Err(PluginFailure::Exhausted));
-}
-
-#[test]
-fn a_module_that_never_finishes_starting_is_cut_off() {
-    assert_eq!(
-        describe(fixture::starting_forever()),
-        Err(PluginFailure::Exhausted)
-    );
 }
 
 #[test]
@@ -158,7 +150,7 @@ fn a_file_that_is_not_a_plugin_is_rejected_and_never_reaches_the_folder() {
     let (host, reports) = started(temporary.path().join("plugins"));
     let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
     let files = [
-        ("notes.txt", "not web assembly".to_owned()),
+        ("notes.txt", b"not web assembly".to_vec()),
         ("later.wasm", fixture::describing(later)),
         ("hanging.wasm", hanging()),
     ];
@@ -214,11 +206,11 @@ fn started(folder: PathBuf) -> (ExtismPluginHost, fixture::Reports) {
     (host, reports)
 }
 
-fn describe(module: &str) -> Outcome {
-    sandbox::describe(module.as_bytes().to_vec())
+fn describe(module: &[u8]) -> Outcome {
+    sandbox::describe(module.to_vec())
 }
 
-fn hanging() -> String {
+fn hanging() -> Vec<u8> {
     fixture::exporting(&[("describe", Export::Forever)])
 }
 

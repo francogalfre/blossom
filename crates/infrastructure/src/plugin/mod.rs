@@ -1,7 +1,9 @@
 mod files;
 mod folder;
 mod host;
+mod inspection;
 mod linking;
+mod loader;
 mod module;
 mod naming;
 mod network;
