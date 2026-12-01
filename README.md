@@ -14,7 +14,7 @@ Blossom is built from source and has no release yet. Most of what is below was b
 - **Settings.** General, Shortcuts, Agents, Plugins and About panes. Adapters and plugins are added, turned on and off and removed there.
 - **First launch.** Three steps in the notch: welcome, agents and opening at login.
 - **Adapters.** A mock with fictional agents and a mock pipeline; Claude Code, with its permission requests and its questions of one choice answered from Blossom; Codex, with its approvals answered from Blossom; Gemini CLI, whose confirmations are answered in Gemini CLI; and GitHub Actions, through your own `gh`. The Codex and Gemini CLI adapters were built from source and documentation and never run against the real tools.
-- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. One sample, `plugins/tally`, a count.
+- **Plugins.** WASM modules in a sandbox that add an indicator at the foot of peek, commands in the command bar and a panel, with the network and files only once you grant them. A sample, `plugins/tally`, a count, and plugins of use: the status of GitHub, Claude and OpenAI, the branch of a repository, the todos of a project, the tokens Claude Code used on its latest day and the kind and version of a project.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ Any other agent needs an adapter. [documentation/architecture/protocol.md](docum
 
 ## Writing a plugin
 
-A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, or a module in any language that Extism supports. The contract, the limits, the permissions and a worked example are in "Writing a plugin" of [documentation/architecture/plugins.md](documentation/architecture/plugins.md). `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
+A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, or a module in any language that Extism supports. The guide, from an empty folder to a module installed from settings, is [documentation/plugins.md](documentation/plugins.md); the contract, the limits and the permissions are in [documentation/architecture/plugins.md](documentation/architecture/plugins.md), and `sdks/harness` tests a plugin through the real host. `plugins/tally` is the sample; add the module it builds with "Add plugin" in the Plugins pane of settings.
 
 ## Commands
 
@@ -70,12 +70,18 @@ A plugin is a Rust crate built for `wasm32-unknown-unknown` with `sdks/plugin`, 
 | `crates/bridge` | UniFFI facade and xcframework build |
 | `sdks/adapter` | TypeScript SDK to write adapters |
 | `sdks/plugin` | Rust SDK to write WASM plugins |
+| `sdks/harness` | Rust crate that runs a plugin through the real host in its tests |
 | `adapters/mock` | Adapter that fakes agents, and a fake pipeline |
 | `adapters/claude` | Adapter for Claude Code |
 | `adapters/codex` | Adapter for Codex |
 | `adapters/gemini` | Adapter for Gemini CLI |
 | `adapters/actions` | Adapter for GitHub Actions |
 | `plugins/tally` | Sample plugin: a count |
+| `plugins/status` | Plugin: the status of GitHub, Claude and OpenAI |
+| `plugins/branch` | Plugin: the branch of a repository the user links |
+| `plugins/todos` | Plugin: the todos of a project the user links |
+| `plugins/usage` | Plugin: the tokens Claude Code used on its latest day |
+| `plugins/manifest` | Plugin: the kind, name and version of a project the user links |
 
 ## Documentation
 
