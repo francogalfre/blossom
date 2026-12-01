@@ -18,7 +18,7 @@ use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
 use super::line::{LONGEST_LINE, one_line, with_what_hides_shown};
-use super::output::printed;
+use super::terminal::printed;
 use crate::logo::drawable;
 
 const LONGEST_LABEL: usize = 40;

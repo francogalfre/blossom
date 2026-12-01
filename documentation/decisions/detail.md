@@ -18,5 +18,5 @@
 ## Consequences
 
 - Turning the steps and the output off for a screen someone else can see would be a preference in the core and a switch in the General pane; nothing else changes.
-- A limit is a constant: `LONGEST_LABEL`, `KEPT_LABEL_COUNT` and `KEPT_ENTRY_COUNT` in `crates/infrastructure/src/adapter/translation.rs`, `LONGEST_LINE` in `line.rs` and `LONGEST_TEXT` in `output.rs`, `KEPT_LINE_COUNT` and `LONGEST_LINE` in `crates/domain/src/session/output.rs`, and the same numbers in `sdks/adapter/source/text/limits.ts`.
+- A limit is a constant: `LONGEST_LABEL`, `KEPT_LABEL_COUNT` and `KEPT_ENTRY_COUNT` in `crates/infrastructure/src/adapter/translation.rs`, `LONGEST_LINE` in `line.rs` and `LONGEST_TEXT` in `terminal.rs`, `KEPT_LINE_COUNT` and `LONGEST_LINE` in `crates/domain/src/session/output.rs`, and the same numbers in `sdks/adapter/source/text/limits.ts`.
 - Rejected: a preference that hides the steps and the output, off by default, which would hide the panel the design draws from every user who never finds it; a step that fails shown as completed, which tells the user something that is not true.

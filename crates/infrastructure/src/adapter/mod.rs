@@ -5,6 +5,7 @@ mod origins;
 mod output;
 mod process;
 mod search;
+mod terminal;
 mod translation;
 
 pub use host::StdioAdapterHost;
