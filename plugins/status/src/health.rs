@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use blossom_plugin::{Refusal, network};
+use blossom_plugin::{Refusal, StageStatus, network};
 
 use crate::page::Page;
 use crate::service::Service;
@@ -45,6 +45,18 @@ impl Health {
             Self::Unreachable => "Unreachable",
             Self::Unreadable => "Unreadable",
             Self::NotChecked => "Not checked",
+        }
+    }
+
+    pub(crate) fn status(self) -> Option<StageStatus> {
+        match self {
+            Self::Operational => Some(StageStatus::Completed),
+            Self::Degraded | Self::PartialOutage | Self::MajorOutage => Some(StageStatus::Failed),
+            Self::Maintenance
+            | Self::Unknown
+            | Self::Unreachable
+            | Self::Unreadable
+            | Self::NotChecked => None,
         }
     }
 

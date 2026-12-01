@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use blossom_application::plugin::{
@@ -33,6 +34,7 @@ pub(super) struct Sandbox {
     plugin: Plugin,
     clock: Arc<dyn Clock>,
     call_time: CallTime,
+    hosts: BTreeSet<String>,
 }
 
 impl Sandbox {
@@ -62,6 +64,7 @@ impl Sandbox {
                 plugin,
                 clock: Arc::clone(&surroundings.clock),
                 call_time,
+                hosts: access.hosts.clone(),
             })
             .map_err(|error| failure(&error))
     }
@@ -78,9 +81,13 @@ impl Sandbox {
                     command_identifier: command.0.clone(),
                 })
                 .map_err(|error| PluginFailure::Unreadable(error.to_string()))?;
-                translation::command(self.call(COMMAND_EXPORT, &invocation)?)
+                let hosts = self.hosts.clone();
+                translation::command(self.call(COMMAND_EXPORT, &invocation)?, &hosts)
             }
-            Question::Panel => translation::panel(self.call(PANEL_EXPORT, &[])?),
+            Question::Panel => {
+                let hosts = self.hosts.clone();
+                translation::panel(self.call(PANEL_EXPORT, &[])?, &hosts)
+            }
         }
     }
 

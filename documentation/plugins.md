@@ -10,11 +10,11 @@ A plugin is a WebAssembly module that describes up to three things, and Blossom 
 |---|---|
 | An indicator | A neutral chip at the foot of peek: a label and a value |
 | Commands | A group of its own in the command bar |
-| A panel | A panel of the notch, built from four kinds of block |
+| A panel | A panel of the notch, built from six kinds of block |
 
 The rules that shape every plugin, from [decisions/contributions.md](decisions/contributions.md):
 
-- **It describes, Blossom draws.** No markup, no image, no color, no font. The panel is rows, chips, a code block and buttons.
+- **It describes, Blossom draws.** No markup, no image, no color, no font. The panel is rows, chips, a code block, buttons, meters and links.
 - **Never in the ear.** The ear belongs to agents. A plugin has no way into it.
 - **It never acts by itself.** It has no timer and cannot start a call or wake the host: the host calls it when the user opens peek, picks a command or opens its panel, and only during such a call can it use the network or files. See [decisions/asking.md](decisions/asking.md).
 - **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
@@ -177,10 +177,12 @@ fn indicator(&mut self) -> Option<Indicator> {
 
 | Block | In Rust |
 |---|---|
-| Rows, each a title, an optional second line and an optional value | `Block::Rows { rows }` |
+| Rows, each a title, an optional second line, an optional value and an optional state | `Block::Rows { rows }` |
 | Neutral chips, each a label | `Block::Chips { chips }` |
 | A code block, the only text that may hold several lines | `Block::Code { text }` |
 | Buttons, each a label and a command of this plugin | `Block::Buttons { buttons }` |
+| Meters, each a label, an optional value and an optional progress | `Block::Meters { meters }` |
+| Links, each a label and the address of a page to open | `Block::Links { links }` |
 
 ```rust
 Some(Panel {
@@ -198,7 +200,13 @@ Some(Panel {
 })
 ```
 
-A block of rows, chips or buttons holds one item at least: when there is nothing to list, send a chip that says so, as `plugins/todos` does with "No TODO or FIXME", or leave the block out.
+A block of rows, chips, buttons, meters or links holds one item at least: when there is nothing to list, send a chip that says so, as `plugins/todos` does with "No TODO or FIXME", or leave the block out.
+
+**A state** is one of the five of a stage, `StageStatus::Pending`, `InProgress`, `Completed`, `Failed` or `Skipped`, set on a `Row` as `status`; Blossom draws it with the status icon of detail. `plugins/status` gives a service that works `Completed` and one with an incident `Failed`, and leaves the others without a state. There is no state for "needs you": that belongs to requests. A Blossom from before states draws the row without its icon, so say the state in words too, in the value, where it matters.
+
+**A meter** is a `label`, a `value` in words and a `progress`, `Progress { completed, total }`: `total` above zero and `completed` not past it, or the host refuses the answer. Without a progress the amount is not known, and the bar is drawn at half strength. `plugins/usage` gives each project a meter of its share of the day; it adds with `saturating_add`, so numbers at their limits never wrap, and keeps `completed` at most `total`.
+
+**A link** is a `label` and a `url` that opens in the browser when the user picks it. Its host must be one the plugin has for that call: asked for under `hosts` and granted. Show a link only once the network answered, as `plugins/status` and `plugins/releases` do: without the grant, or with a grant from before the manifest asked for its host, the answer is refused whole. The address is shown whole, so put nothing in it the user should not read: `plugins/releases` builds `https://github.com/<owner>/<name>/releases/latest` from the repository it checked, and asks for `github.com` next to `api.github.com` for it. The rules are under "The panel" in [architecture/plugins.md](architecture/plugins.md).
 
 ## Text, and what the host refuses
 
@@ -356,7 +364,7 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
 - `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size, and keeps of the `headers` of a recorded response only those the request named, as it does with a real one; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
 - `Access` is the scope the test grants: `Access::default()` grants nothing, and `folders` maps a name to the folder the test chose, `~/…` under its home folder.
-- `ask` answers with the types the core reads, not those of the SDK: a block is `Block::Rows(rows)`, `Block::Chips(labels)`, `Block::Code(text)` or `Block::Buttons(buttons)`, and a command is `Question::Command(CommandIdentifier(…))`.
+- `ask` answers with the types the core reads, not those of the SDK: a block is `Block::Rows(rows)`, `Block::Chips(labels)`, `Block::Code(text)`, `Block::Buttons(buttons)`, `Block::Meters(meters)` or `Block::Links(links)`, a state is a `StageStatus` with `Working` for `InProgress`, a progress a `Progress` and the address of a link a `WebAddress`, read with `text()`; and a command is `Question::Command(CommandIdentifier(…))`.
 - `network.asked()` lists, in order, every address the plugin asked for that passed the checks of the host: assert on it to show what a plugin sends, and that it sends nothing without its grant.
 - Each `LoadedPlugin::start` compiles the module in a test build of the host, a few seconds each, and starts run one at a time; a test that loads ten homes takes a minute.
 - Write a hostile character as an escape, `"\u{202e}"` in Rust or `\u202e` inside JSON: the compiler refuses a literal that holds a character that reorders text as it is, and an escape reads better for the rest.
@@ -405,7 +413,7 @@ This pull request is also the only way into the catalog that Blossom adds plugin
 
 ### What the project accepts
 
-- **It describes, Blossom draws.** Rows, chips, a code block and buttons; no attempt to draw through text, such as art made of characters or a line padded to look like a layout.
+- **It describes, Blossom draws.** Rows with their state, chips, a code block, buttons, meters and links; no attempt to draw through text, such as art made of characters or a line padded to look like a layout, a bar of block characters, or a label that writes a key to press.
 - **Never in the ear.** The ear belongs to agents, and a plugin has no way into it; nor does it imitate an agent, a session or a request elsewhere, in its name, its words or its logo.
 - **It never acts by itself.** It does its work when the host asks, and a command does what its title says, nothing more.
 - **It asks for the least.** The fewest hosts and paths, files rather than a folder when it knows which files it reads, one capability when one is enough. Both capabilities only when the plugin cannot work otherwise, with every host it sends to declared under `sends`.
@@ -467,12 +475,12 @@ A module that cannot be added stays under the list with why, one of the failures
 
 | Plugin | Asks for | Shows |
 |---|---|---|
-| [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work |
+| [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work, with a state and a link to each page |
 | [`plugins/branch`](../plugins/branch/README.md) | Files, one repository the user chooses | Its branch, from `.git/HEAD` |
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
-| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project, each as a meter of its share |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
-| [`plugins/releases`](../plugins/releases/README.md) | The network, the API of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default |
+| [`plugins/releases`](../plugins/releases/README.md) | The network, the API and the pages of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default, with a link to each |
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
 | [`plugins/outdated`](../plugins/outdated/README.md) | Files, one `package.json`, and the network, the registry of npm | Its dependencies a major version behind |
 | [`plugins/linear`](../plugins/linear/README.md) | The network, sending to the API of Linear with a token it never sees | The open issues assigned to you |

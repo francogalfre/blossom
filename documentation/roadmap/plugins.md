@@ -164,6 +164,11 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Layers: protocol, application, infrastructure, bridge, presentation, plugin SDK, harness.
 - Built: `sends` in the manifest, granted with the network, `post` in a request of `fetch` with `application/json` and 64 KiB at most, `network::post` in the SDK, "Sends data to <host>" in the Plugins pane, and `Recorded::sent` in the harness. The probe sends a GraphQL query through the real host to a server of the tests, which receives it only once the host it sends to is granted; a type other than JSON, a `content-type` set by the plugin and a body past the limit are refused. See [../decisions/sending.md](../decisions/sending.md).
 
+### More blocks
+
+- Layers: protocol, application, infrastructure, bridge, presentation, theme, plugin SDK, harness.
+- Built: a state on a row from the five of a stage, the block `meters` with a progress of two whole numbers, and the block `links`, which opens only a page of a host the plugin was granted. The views they serve, the candidates discarded and what is specified and not built are in [blocks.md](blocks.md); the decision is [../decisions/blocks.md](../decisions/blocks.md). `plugins/status` gives each service a state and a link to its page, `plugins/usage` draws the share of each project as a meter, `plugins/releases` links each release, and the template shows a state. The tests refuse every value at and past each limit, a state outside the five, an address of every bad form and a host not granted; the battery tries every plugin with numbers at and past their limits in its files and its answers; the app has tests that no state is "needs you", no control is light, a row says its state, a meter its percent and a link opens only through the pause. Rendered off screen; not tried with a pointer, the keyboard or VoiceOver, the steps are in [checks.md](checks.md).
+
 ### Credentials a plugin never sees
 
 - Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.

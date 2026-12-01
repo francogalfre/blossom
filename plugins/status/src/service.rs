@@ -24,4 +24,8 @@ impl Service {
     pub(crate) fn address(&self) -> String {
         format!("https://{}{STATUS_PATH}", self.host)
     }
+
+    pub(crate) fn page(&self) -> String {
+        format!("https://{}", self.host)
+    }
 }

@@ -615,6 +615,9 @@
     "Idle" : {
       "extractionState" : "manual"
     },
+    "In progress" : {
+      "extractionState" : "manual"
+    },
     "is done" : {
       "extractionState" : "manual"
     },
@@ -792,6 +795,9 @@
     "Opens the panel of its plugin" : {
       "extractionState" : "manual"
     },
+    "Opens %@ in your browser" : {
+      "extractionState" : "manual"
+    },
     "Output" : {
       "extractionState" : "manual"
     },
@@ -888,6 +894,9 @@
     "skipped" : {
       "extractionState" : "manual"
     },
+    "Skipped" : {
+      "extractionState" : "manual"
+    },
     "Sky" : {
       "extractionState" : "manual"
     },
@@ -955,6 +964,9 @@
       "extractionState" : "manual"
     },
     "waiting" : {
+      "extractionState" : "manual"
+    },
+    "Waiting" : {
       "extractionState" : "manual"
     },
     "Waiting for you" : {
