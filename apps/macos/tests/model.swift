@@ -358,7 +358,7 @@ struct NotchModelTests {
     terminate: @escaping () -> Void = {}
   ) -> NotchModel {
     NotchModel(
-      canAnswer: { canAnswer },
+      canAnswer: { _ in canAnswer },
       send: send,
       report: report,
       play: play,
