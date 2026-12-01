@@ -23,13 +23,13 @@ Each line of a log is one JSON object. The plugin keeps only the lines that carr
 - `timestamp`, to keep the lines of the day;
 - `message.usage`: `input_tokens`, `output_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`, added together as the total;
 - `message.id` and `requestId`, to count once a response Claude Code writes on several lines;
-- the last folder of `cwd`, as the name of the project, or the name of the folder of the log when there is none.
+- the last folder of `cwd`, as the name of the project, or the last word of the name of the folder of the log when there is none.
 
 It never keeps or shows what was said: no prompt, no answer, no tool, no path but the last folder of a project.
 
 **Which day.** A plugin has no clock. The day is the day, in UTC, of the log written last, so it is today while you use Claude Code today; on a day you have not used it, it is the last day you did, and the indicator says which day it is. A line counts for that day when its `timestamp` starts with it.
 
-**What it costs.** It lists the folders, up to 1 500 and three levels under a project, and reads only the logs written on that day, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line of an earlier day; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
+**What it costs.** It lists every project first and then the folders under them, up to 1 500 folders and three levels under a project; a folder of more than 4 096 entries cannot be listed and is left out with a `+`. It reads only the logs written on that day, newest first. A log is read back from its end, one window of 1 MiB at a time, until a line of an earlier day; at most 8 MiB and 400 windows in one look, which at its worst took about a tenth of a second in a release build of the host. When a limit stops it, a log cannot be read, or a folder cannot be listed, the total gets its `+` and the panel says the logs were read in part. A line longer than 1 MiB is skipped.
 
 ## Not verified with real logs
 

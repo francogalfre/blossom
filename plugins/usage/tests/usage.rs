@@ -230,6 +230,46 @@ fn many_large_logs_of_one_day_are_read_up_to_its_limits_and_said_in_part() {
     assert!(value.ends_with("+ on Dec 1"), "{value}");
 }
 
+#[test]
+fn a_line_near_the_start_of_a_log_a_little_longer_than_a_window_counts_once() {
+    let filler = format!(
+        "{{\"type\":\"user\",\"timestamp\":\"2026-12-01T08:00:00.000Z\",\"message\":{{\"content\":\"{}\"}}}}\n",
+        "f".repeat(1000)
+    );
+    let unkeyed = "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":7,\"output_tokens\":0}},\"timestamp\":\"2026-12-01T08:30:00.000Z\"}\n";
+    let mut content = Vec::new();
+    while content.len() < 512 * 1024 {
+        content.extend(filler.as_bytes());
+    }
+    content.extend(unkeyed.as_bytes());
+    while content.len() < 1200 * 1024 {
+        content.extend(filler.as_bytes());
+    }
+    content.extend(line("2026-12-01T09:00:00.000Z", "msg_last", "/a/edge", 1));
+    let home = Home::new("usage-edge").log(
+        &format!(".claude/projects/{BLOSSOM}/edge.jsonl"),
+        &content,
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "8 on Dec 1");
+}
+
+#[test]
+fn a_project_without_its_folder_in_the_log_is_named_by_the_last_word_of_its_folder() {
+    let home = Home::new("usage-unnamed").log(
+        &format!(".claude/projects/{NOTCH}/0a1b2c3d.jsonl"),
+        b"{\"message\":{\"id\":\"msg_1\",\"usage\":{\"input_tokens\":3}},\"requestId\":\"req_1\",\"timestamp\":\"2026-12-01T09:00:00.000Z\"}\n",
+        0,
+    );
+
+    let panel = panel(&home.path(), &granted());
+    let Block::Rows(rows) = &panel.blocks[0] else {
+        panic!("the panel has no rows: {panel:?}");
+    };
+    assert_eq!(rows[0].title, "notch");
+}
+
 fn line(timestamp: &str, message: &str, cwd: &str, input: u64) -> Vec<u8> {
     format!(
         "{{\"cwd\":{},\"message\":{{\"id\":\"{message}\",\"role\":\"assistant\",\"usage\":{{\"input_tokens\":{input},\"output_tokens\":0}}}},\"requestId\":\"req_{message}\",\"type\":\"assistant\",\"timestamp\":\"{timestamp}\"}}\n",

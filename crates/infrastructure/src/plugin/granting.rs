@@ -9,7 +9,9 @@ use blossom_application::plugin::{
     Question, TIME_LIMIT,
 };
 use blossom_application::ports::PluginHost;
-use blossom_protocol::plugin::{EntryKind, FileRequest, NetworkRequest, NetworkResponse, Refusal};
+use blossom_protocol::plugin::{
+    EntryKind, FileRequest, FolderRequest, NetworkRequest, NetworkResponse, Refusal,
+};
 
 use super::fixture::{self, Reports, TemporaryFolder, listening, named};
 use super::internet::Internet;
@@ -118,7 +120,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
     let probing = Probing::start("reread", &server);
     fs::write(
         probing.folder.path().join("home/granted/bulky.txt"),
-        "x".repeat(900 * 1024),
+        "x".repeat(1024 * 1024),
     )
     .unwrap();
     let access = Access {
@@ -128,7 +130,7 @@ fn a_plugin_reads_a_large_file_many_times_in_one_call_without_running_out_of_mem
 
     let reread = probing.run("reread", &access);
 
-    assert_eq!(reread["~/granted/bulky.txt"], "ok: read 40 times");
+    assert_eq!(reread["~/granted/bulky.txt"], "ok: read 20 times");
 }
 
 #[test]
@@ -200,7 +202,7 @@ fn a_body_past_the_limit_and_a_server_that_never_answers_are_refused() {
 }
 
 #[test]
-fn a_call_that_waits_on_a_server_is_cut_off_at_its_time_limit() {
+fn a_request_to_a_server_that_never_answers_ends_in_time_for_the_plugin_to_answer() {
     let server = Server::start();
     let probing = Probing::start("silent", &server);
     fs::write(
@@ -215,18 +217,11 @@ fn a_call_that_waits_on_a_server_is_cut_off_at_its_time_limit() {
     assert!(probing.ask(Question::Indicator, &access).is_ok());
     let asked = Instant::now();
 
-    probing.host.perform(PluginTask::Ask {
-        identifier: named("probe"),
-        generation: 1,
-        question: command("fetch"),
-        access,
-    });
+    let fetched = probing.run("fetch", &access);
 
-    assert!(
-        probing.reports.within(TIME_LIMIT * 2).is_some(),
-        "the call was not cut off"
-    );
+    assert_eq!(fetched["granted"], "refused: Failed");
     assert!(asked.elapsed() >= TIME_LIMIT / 2);
+    assert!(asked.elapsed() < TIME_LIMIT * 2);
 }
 
 #[test]
@@ -386,6 +381,10 @@ fn a_window_of_a_file_of_any_size_is_read_in_whole_characters() {
         Ok("")
     );
     assert_eq!(window("~/granted/large.txt", 1).unwrap().len(), 1024 * 1024);
+    fs::write(home.join("granted/continued.txt"), [0x80; 8]).unwrap();
+    fs::write(home.join("granted/unfinished.txt"), [b'a', 0xc3]).unwrap();
+    assert_eq!(window("~/granted/continued.txt", 0), Err(Refusal::Failed));
+    assert_eq!(window("~/granted/unfinished.txt", 0), Err(Refusal::Failed));
     assert_eq!(window("~/granted/binary", 0), Err(Refusal::Failed));
     assert_eq!(window("~/secret.txt", 0), Err(Refusal::NotAllowed));
     assert_eq!(window("~/granted", 0), Err(Refusal::Failed));
@@ -426,9 +425,8 @@ fn a_folder_is_listed_only_inside_what_was_granted_and_within_its_count() {
     std::os::unix::fs::symlink(temporary.path().join("elsewhere"), home.join("chosen")).unwrap();
     let granted = scope(["~/granted", "~/chosen"]);
     let list = |path: &str| {
-        let request = FileRequest {
+        let request = FolderRequest {
             path: path.to_owned(),
-            from: None,
         };
         files::list(&request, &granted, Some(&home)).map(|content| content.entries)
     };
@@ -518,6 +516,7 @@ impl Network for Recorded {
     fn get(
         &self,
         request: &NetworkRequest,
+        _is_local: bool,
         _time_limit: Duration,
     ) -> Result<NetworkResponse, Refusal> {
         self.asked.lock().unwrap().push(request.url.clone());

@@ -112,6 +112,10 @@ fn summary(healths: &[Health]) -> String {
         .filter(|health| health.has_an_incident())
         .count();
     let unknown = healths.iter().filter(|health| health.is_unknown()).count();
+    let in_maintenance = healths
+        .iter()
+        .filter(|health| **health == Health::Maintenance)
+        .count();
     if healths.contains(&Health::NotChecked) {
         "Needs the network".to_owned()
     } else if with_incidents == 1 {
@@ -120,6 +124,8 @@ fn summary(healths: &[Health]) -> String {
         format!("{with_incidents} with incidents")
     } else if unknown > 0 {
         format!("{unknown} unknown")
+    } else if in_maintenance > 0 {
+        format!("{in_maintenance} in maintenance")
     } else {
         "All operational".to_owned()
     }
