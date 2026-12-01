@@ -29,19 +29,7 @@ impl From<&NotchState> for Ear {
         Self {
             tiles,
             overflow_count: active_agents.count(),
-            priority: priority(state),
+            priority: state.priority(),
         }
     }
-}
-
-fn priority(state: &NotchState) -> Priority {
-    if !state.requests.is_empty() {
-        return Priority::NeedsYou;
-    }
-    state
-        .sessions
-        .iter()
-        .map(|session| session.status.priority())
-        .max()
-        .unwrap_or(Priority::Routine)
 }

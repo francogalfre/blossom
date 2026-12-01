@@ -30,11 +30,13 @@ struct PointerEngagement {
   mutating func regionChanged(
     to region: CGRect?,
     canTakeKeys: Bool,
+    hasOpenedByItself: Bool,
     showing subject: String?,
     pointerAt location: CGPoint,
     at instant: TimeInterval
   ) {
     let hasStoppedTakingKeys = self.canTakeKeys && !canTakeKeys
+    let hasStartedTakingKeysUnasked = !self.canTakeKeys && canTakeKeys && hasOpenedByItself
     if subject != self.subject {
       answeringInstant = instant + answerPause
     }
@@ -42,7 +44,8 @@ struct PointerEngagement {
     self.canTakeKeys = canTakeKeys
     self.subject = subject
     isPointerInside = isInsideTheRegion(location)
-    isEngaged = isEngaged && isPointerInside && !hasStoppedTakingKeys
+    isEngaged =
+      isEngaged && isPointerInside && !hasStoppedTakingKeys && !hasStartedTakingKeysUnasked
     hasPointerMovedInside = isEngaged
     updateArming(at: instant, after: armingDwell)
   }

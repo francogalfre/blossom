@@ -1,6 +1,10 @@
+use blossom_domain::session::SessionIdentifier;
+
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::state::NotchState;
+use crate::mode::{Mode, Panel};
+use crate::signal::Signal;
+use crate::state::{Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind};
 
 pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
     match event {
@@ -28,8 +32,13 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
                 .sessions
                 .iter_mut()
                 .find(|session| session.identifier == session_identifier);
-            if let Some(session) = session {
+            let has_changed = session.is_some_and(|session| {
+                let has_changed = session.status != status;
                 session.status = status;
+                has_changed
+            });
+            if has_changed && let Some(kind) = ToastKind::of_status(status) {
+                queue_toast(&mut state, session_identifier, kind);
             }
         }
         Event::SessionClosed(session_identifier) => {
@@ -41,11 +50,14 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
                 .retain(|request| request.session_identifier != session_identifier);
         }
         Event::RequestRaised(request) => {
-            let is_from_a_known_session = state
-                .sessions
-                .iter()
-                .any(|session| session.identifier == request.session_identifier);
-            if is_from_a_known_session {
+            if state.session(&request.session_identifier).is_some() {
+                let opens_the_panel =
+                    state.panel.is_none() && PendingRequest::project(&state, &request).is_some();
+                if opens_the_panel {
+                    state.shown_request = Some(request.identifier.clone());
+                    state.panel = Some(PanelForm::Request);
+                    state.has_panel_opened_by_itself = true;
+                }
                 state.requests.push(request);
             }
         }
@@ -76,8 +88,124 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::ChangePreference(change)) => {
             state.preferences.apply(change);
         }
+        Event::IntentReceived(Intent::EngagePointer) => {
+            if state.panel.is_none() && state.shown_request.is_some() {
+                state.panel = Some(PanelForm::Request);
+            }
+        }
+        Event::IntentReceived(Intent::RestPointer) => {
+            let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
+                && !Ear::from(&state).tiles.is_empty();
+            if is_on_the_ear && state.shown_request.is_none() {
+                state.panel = Some(PanelForm::Peek);
+            }
+        }
+        Event::IntentReceived(Intent::MovePointerAway) => {
+            if matches!(state.panel, Some(PanelForm::Peek | PanelForm::Detail(_))) {
+                state.panel = state.shown_request.is_some().then_some(PanelForm::Request);
+                state.has_panel_opened_by_itself = true;
+            }
+        }
+        Event::IntentReceived(Intent::ShowNextRequest) => {
+            if let Some(Panel::Request(shown)) = Panel::open(&state)
+                && let Some(next) = shown.next
+            {
+                state.shown_request = Some(next.identifier);
+            }
+        }
+        Event::IntentReceived(Intent::PutOffRequest) => {
+            if state.panel == Some(PanelForm::Request) {
+                state.panel = None;
+            }
+        }
+        Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
+            if state.panel == Some(PanelForm::Peek) && state.session(&session_identifier).is_some()
+            {
+                let request = PendingRequest::all(&state)
+                    .into_iter()
+                    .find(|request| request.session_identifier == session_identifier);
+                match request {
+                    Some(request) => {
+                        state.shown_request = Some(request.identifier);
+                        state.panel = Some(PanelForm::Request);
+                        state.has_panel_opened_by_itself = false;
+                    }
+                    None => state.panel = Some(PanelForm::Detail(session_identifier)),
+                }
+            }
+        }
+        Event::SignalReceived(Signal::ToastElapsed(toast_identifier)) => {
+            let is_first = state
+                .toasts
+                .first()
+                .is_some_and(|toast| toast.identifier == toast_identifier);
+            if is_first {
+                state.toasts.remove(0);
+            }
+        }
+        Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
+            state.is_full_screen_application_in_front = is_in_front;
+        }
     }
+    settle(state)
+}
+
+fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
+    let has_a_known_agent = state
+        .session(&session_identifier)
+        .is_some_and(|session| state.agent_of(session).is_some());
+    if has_a_known_agent {
+        state.issued_toast_count += 1;
+        state.toasts.push(Toast {
+            identifier: ToastIdentifier(state.issued_toast_count),
+            session_identifier,
+            kind,
+        });
+    }
+}
+
+fn settle(mut state: NotchState) -> NotchState {
+    let pending = PendingRequest::all(&state);
+    let is_shown_request_pending = pending
+        .iter()
+        .any(|request| Some(&request.identifier) == state.shown_request.as_ref());
+    if !is_shown_request_pending {
+        state.shown_request = pending.first().map(|request| request.identifier.clone());
+    }
+
+    let is_concealed = state.is_concealed();
+    let toasts = std::mem::take(&mut state.toasts);
+    state.toasts = toasts
+        .into_iter()
+        .filter(|toast| !is_concealed && is_still_true(&state, toast))
+        .collect();
+
+    let has_an_ear = !Ear::from(&state).tiles.is_empty();
+    state.panel = state.panel.take().and_then(|form| match form {
+        _ if is_concealed => None,
+        PanelForm::Request => state.shown_request.is_some().then_some(form),
+        PanelForm::Detail(ref session_identifier)
+            if state.session(session_identifier).is_some() =>
+        {
+            Some(form)
+        }
+        PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
+    });
+    state.has_panel_opened_by_itself =
+        state.has_panel_opened_by_itself && state.panel == Some(PanelForm::Request);
     state
+}
+
+fn is_still_true(state: &NotchState, toast: &Toast) -> bool {
+    let is_said_by_a_request = toast.kind == ToastKind::NeedsYou
+        && state
+            .requests
+            .iter()
+            .any(|request| request.session_identifier == toast.session_identifier);
+    let status = state
+        .session(&toast.session_identifier)
+        .map(|session| session.status);
+    !is_said_by_a_request && status.and_then(ToastKind::of_status) == Some(toast.kind)
 }
 
 #[cfg(test)]
@@ -318,6 +446,7 @@ mod tests {
             PendingRequest::all(&state),
             [PendingRequest {
                 identifier: RequestIdentifier("tests".to_owned()),
+                session_identifier: SessionIdentifier("second".to_owned()),
                 agent: agent("borealis"),
                 description: "run the tests".to_owned(),
                 options: vec![allow_option()],

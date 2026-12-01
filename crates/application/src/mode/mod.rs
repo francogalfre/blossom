@@ -1,0 +1,37 @@
+mod live;
+mod panel;
+mod request;
+#[cfg(test)]
+mod tests;
+mod toast;
+
+pub use live::LiveSession;
+pub use panel::Panel;
+pub use request::ShownRequest;
+pub use toast::ShownToast;
+
+use crate::state::NotchState;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mode {
+    Hidden,
+    Idle,
+    Live(LiveSession),
+    Toast(ShownToast),
+    Panel(Panel),
+}
+
+impl From<&NotchState> for Mode {
+    fn from(state: &NotchState) -> Self {
+        if let Some(panel) = Panel::open(state) {
+            return Self::Panel(panel);
+        }
+        if state.is_concealed() {
+            return Self::Hidden;
+        }
+        if let Some(toast) = ShownToast::first(state) {
+            return Self::Toast(toast);
+        }
+        LiveSession::promoted(state).map_or(Self::Idle, Self::Live)
+    }
+}

@@ -3,6 +3,7 @@ use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 
 use crate::intent::Intent;
+use crate::signal::Signal;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
@@ -16,4 +17,5 @@ pub enum Event {
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),
     IntentReceived(Intent),
+    SignalReceived(Signal),
 }

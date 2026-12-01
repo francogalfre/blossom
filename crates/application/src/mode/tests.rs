@@ -1,0 +1,725 @@
+use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+use blossom_domain::request::{
+    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    RequestIdentifier, RequestKind,
+};
+use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+
+use super::{LiveSession, Mode, Panel, ShownRequest, ShownToast};
+use crate::event::Event;
+use crate::intent::Intent;
+use crate::preferences::PreferenceChange;
+use crate::reducer::reduce;
+use crate::signal::Signal;
+use crate::state::{NotchState, PendingRequest, ToastIdentifier, ToastKind};
+
+#[test]
+fn nothing_running_is_idle() {
+    assert_eq!(Mode::from(&NotchState::default()), Mode::Idle);
+}
+
+#[test]
+fn exactly_one_working_session_is_live() {
+    let one = apply([started("first", "aurora")]);
+    assert_eq!(Mode::from(&one), live("aurora"));
+
+    let several = after(one, [started("second", "borealis")]);
+    assert_eq!(Mode::from(&several), Mode::Idle);
+
+    let one_again = after(
+        several,
+        [updated("first", SessionStatus::Completed), elapsed(1)],
+    );
+    assert_eq!(Mode::from(&one_again), live("borealis"));
+}
+
+#[test]
+fn a_session_that_asks_is_not_the_one_working() {
+    let asking = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+    ]);
+    assert_eq!(Mode::from(&asking), Mode::Idle);
+
+    let beside_one_that_works = after(asking, [started("second", "borealis")]);
+    assert_eq!(Mode::from(&beside_one_that_works), live("borealis"));
+}
+
+#[test]
+fn a_session_that_finishes_fails_or_waits_raises_a_toast() {
+    for (status, kind) in [
+        (SessionStatus::Completed, ToastKind::Done),
+        (SessionStatus::Failed, ToastKind::Failed),
+        (SessionStatus::Waiting, ToastKind::NeedsYou),
+    ] {
+        let state = apply([started("first", "aurora"), updated("first", status)]);
+
+        assert_eq!(Mode::from(&state), toast(1, "aurora", kind));
+    }
+}
+
+#[test]
+fn a_status_that_is_repeated_raises_no_second_toast() {
+    let state = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+    ]);
+
+    assert_eq!(Mode::from(&state), Mode::Idle);
+}
+
+#[test]
+fn toasts_are_shown_one_at_a_time_and_in_order() {
+    let both = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        updated("first", SessionStatus::Completed),
+        updated("second", SessionStatus::Failed),
+    ]);
+    assert_eq!(Mode::from(&both), toast(1, "aurora", ToastKind::Done));
+
+    let early = after(both.clone(), [elapsed(2)]);
+    assert_eq!(early, both);
+
+    let second = after(both, [elapsed(1)]);
+    assert_eq!(Mode::from(&second), toast(2, "borealis", ToastKind::Failed));
+
+    let none = after(second, [elapsed(2)]);
+    assert_eq!(Mode::from(&none), Mode::Idle);
+}
+
+#[test]
+fn a_toast_that_left_gives_way_to_live() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        updated("first", SessionStatus::Completed),
+        elapsed(1),
+    ]);
+
+    assert_eq!(Mode::from(&state), live("borealis"));
+}
+
+#[test]
+fn a_toast_that_stopped_being_true_leaves_the_queue() {
+    let working_again = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        updated("first", SessionStatus::Completed),
+        updated("first", SessionStatus::Working),
+    ]);
+    assert_eq!(Mode::from(&working_again), Mode::Idle);
+    assert!(working_again.toasts.is_empty());
+
+    let dismissed = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Failed),
+        intent(Intent::DismissFinishedSessions),
+    ]);
+    assert_eq!(Mode::from(&dismissed), Mode::Idle);
+    assert!(dismissed.toasts.is_empty());
+
+    let failed_after_all = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        updated("first", SessionStatus::Failed),
+    ]);
+    assert_eq!(
+        Mode::from(&failed_after_all),
+        toast(2, "aurora", ToastKind::Failed)
+    );
+    assert_eq!(failed_after_all.toasts.len(), 1);
+}
+
+#[test]
+fn a_request_becomes_the_request_panel_at_once() {
+    let state = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+
+    assert_eq!(
+        Mode::from(&state),
+        shown(pending("tests", "first", "aurora"), 1, 1, None)
+    );
+    assert!(state.toasts.is_empty());
+}
+
+#[test]
+fn a_session_that_waits_and_asks_says_it_once() {
+    let waiting_first = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Waiting),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert!(waiting_first.toasts.is_empty());
+
+    let asking_first = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+        updated("first", SessionStatus::Waiting),
+    ]);
+    assert!(asking_first.toasts.is_empty());
+
+    let answered = after(asking_first, [intent(resolve("tests"))]);
+    assert_eq!(Mode::from(&answered), Mode::Idle);
+}
+
+#[test]
+fn the_toast_of_a_session_that_waits_leaves_like_the_others() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        updated("first", SessionStatus::Waiting),
+        intent(Intent::EngagePointer),
+        elapsed(1),
+    ]);
+
+    assert_eq!(Mode::from(&state), live("aurora"));
+}
+
+#[test]
+fn a_request_that_arrives_while_the_panel_is_open_leaves_the_shown_one() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+    ]);
+
+    assert_eq!(
+        Mode::from(&state),
+        shown(
+            pending("tests", "first", "aurora"),
+            1,
+            2,
+            Some(pending("deploy", "second", "borealis"))
+        )
+    );
+}
+
+#[test]
+fn later_closes_the_panel_and_the_next_request_that_arrives_opens_it() {
+    let put_off = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+    ]);
+    assert_eq!(Mode::from(&put_off), Mode::Idle);
+    assert_eq!(put_off.requests, [request("tests", "first")]);
+
+    let arrived = after(
+        put_off,
+        [
+            Event::RequestRaised(request("deploy", "second")),
+            Event::RequestRaised(request("migrate", "second")),
+        ],
+    );
+    assert_eq!(
+        Mode::from(&arrived),
+        shown(
+            pending("deploy", "second", "borealis"),
+            2,
+            3,
+            Some(pending("migrate", "second", "borealis"))
+        )
+    );
+}
+
+#[test]
+fn the_next_request_follows_the_shown_one_and_the_first_follows_the_last() {
+    let first_shown = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+    ]);
+
+    let second_shown = after(first_shown, [intent(Intent::ShowNextRequest)]);
+    assert_eq!(
+        Mode::from(&second_shown),
+        shown(
+            pending("deploy", "second", "borealis"),
+            2,
+            2,
+            Some(pending("tests", "first", "aurora"))
+        )
+    );
+
+    let first_again = after(second_shown, [intent(Intent::ShowNextRequest)]);
+    assert_eq!(
+        Mode::from(&first_again),
+        shown(
+            pending("tests", "first", "aurora"),
+            1,
+            2,
+            Some(pending("deploy", "second", "borealis"))
+        )
+    );
+}
+
+#[test]
+fn the_pointer_opens_the_panel_again_on_the_request_it_showed() {
+    let put_off = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        intent(Intent::ShowNextRequest),
+        intent(Intent::PutOffRequest),
+    ]);
+    assert_eq!(Mode::from(&put_off), live("borealis"));
+
+    let opened = after(put_off, [intent(Intent::EngagePointer)]);
+    assert_eq!(
+        Mode::from(&opened),
+        opened_by_the_pointer(
+            pending("deploy", "second", "borealis"),
+            2,
+            2,
+            Some(pending("tests", "first", "aurora"))
+        )
+    );
+}
+
+#[test]
+fn the_first_pending_request_follows_the_one_answered() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        Event::RequestRaised(request("migrate", "second")),
+        intent(Intent::ShowNextRequest),
+        intent(resolve("deploy")),
+    ]);
+
+    assert_eq!(
+        Mode::from(&state),
+        shown(
+            pending("tests", "first", "aurora"),
+            1,
+            2,
+            Some(pending("migrate", "second", "borealis"))
+        )
+    );
+}
+
+#[test]
+fn the_panel_closes_with_the_last_request() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(resolve("tests")),
+    ]);
+
+    assert_eq!(Mode::from(&state), Mode::Idle);
+    assert_eq!(state.panel, None);
+}
+
+#[test]
+fn a_toast_waits_while_a_panel_is_open() {
+    let answering = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        updated("second", SessionStatus::Completed),
+    ]);
+    assert_eq!(
+        Mode::from(&answering),
+        shown(pending("tests", "first", "aurora"), 1, 1, None)
+    );
+
+    let answered = after(answering.clone(), [intent(resolve("tests"))]);
+    assert_eq!(Mode::from(&answered), toast(1, "borealis", ToastKind::Done));
+
+    let reported_meanwhile = after(answering, [elapsed(1), intent(resolve("tests"))]);
+    assert_eq!(Mode::from(&reported_meanwhile), Mode::Idle);
+}
+
+#[test]
+fn resting_on_the_ear_opens_peek_from_idle_and_from_live() {
+    let live = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
+    assert_eq!(Mode::from(&live), Mode::Panel(Panel::Peek));
+
+    let idle = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        intent(Intent::RestPointer),
+    ]);
+    assert_eq!(Mode::from(&idle), Mode::Panel(Panel::Peek));
+}
+
+#[test]
+fn resting_opens_nothing_without_an_ear_over_a_toast_or_with_a_request_pending() {
+    let nothing = apply([intent(Intent::RestPointer)]);
+    assert_eq!(Mode::from(&nothing), Mode::Idle);
+    assert_eq!(nothing.panel, None);
+
+    let over_a_toast = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        intent(Intent::RestPointer),
+    ]);
+    assert_eq!(
+        Mode::from(&over_a_toast),
+        toast(1, "aurora", ToastKind::Done)
+    );
+
+    let put_off = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        intent(Intent::RestPointer),
+    ]);
+    assert_eq!(Mode::from(&put_off), live("borealis"));
+    assert_eq!(put_off.panel, None);
+}
+
+#[test]
+fn peek_closes_when_the_pointer_moves_away_and_when_the_ear_leaves() {
+    let peeking = apply([started("first", "aurora"), intent(Intent::RestPointer)]);
+
+    let engaged_again = after(peeking.clone(), [intent(Intent::EngagePointer)]);
+    assert_eq!(engaged_again, peeking);
+
+    let left = after(peeking.clone(), [intent(Intent::MovePointerAway)]);
+    assert_eq!(Mode::from(&left), live("aurora"));
+
+    let closed = after(
+        peeking,
+        [Event::SessionClosed(SessionIdentifier("first".to_owned()))],
+    );
+    assert_eq!(Mode::from(&closed), Mode::Idle);
+    assert_eq!(closed.panel, None);
+}
+
+#[test]
+fn a_request_that_arrives_under_peek_opens_its_panel_when_peek_closes() {
+    let asked = apply([
+        started("first", "aurora"),
+        intent(Intent::RestPointer),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert_eq!(Mode::from(&asked), Mode::Panel(Panel::Peek));
+
+    let left = after(asked, [intent(Intent::MovePointerAway)]);
+    assert_eq!(
+        Mode::from(&left),
+        shown(pending("tests", "first", "aurora"), 1, 1, None)
+    );
+}
+
+#[test]
+fn opening_a_session_row_shows_its_detail() {
+    let peeking = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        intent(Intent::RestPointer),
+    ]);
+    let second = SessionIdentifier("second".to_owned());
+
+    let unknown = after(
+        peeking.clone(),
+        [intent(Intent::OpenSession(SessionIdentifier(
+            "unknown".to_owned(),
+        )))],
+    );
+    assert_eq!(unknown, peeking);
+
+    let detailed = after(peeking, [intent(Intent::OpenSession(second.clone()))]);
+    assert_eq!(
+        Mode::from(&detailed),
+        Mode::Panel(Panel::Detail(second.clone()))
+    );
+
+    let gone = after(detailed.clone(), [Event::SessionClosed(second)]);
+    assert_eq!(Mode::from(&gone), Mode::Panel(Panel::Peek));
+
+    let left = after(detailed, [intent(Intent::MovePointerAway)]);
+    assert_eq!(Mode::from(&left), Mode::Idle);
+}
+
+#[test]
+fn a_session_row_opens_nothing_while_peek_is_closed() {
+    let working = apply([started("first", "aurora")]);
+
+    let unchanged = after(
+        working.clone(),
+        [intent(Intent::OpenSession(SessionIdentifier(
+            "first".to_owned(),
+        )))],
+    );
+
+    assert_eq!(unchanged, working);
+}
+
+#[test]
+fn opening_the_row_of_a_session_that_asks_shows_its_request() {
+    let state = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        intent(Intent::RestPointer),
+        Event::RequestRaised(request("tests", "first")),
+        Event::RequestRaised(request("deploy", "second")),
+        intent(Intent::OpenSession(SessionIdentifier("second".to_owned()))),
+    ]);
+
+    assert_eq!(
+        Mode::from(&state),
+        opened_by_the_pointer(
+            pending("deploy", "second", "borealis"),
+            2,
+            2,
+            Some(pending("tests", "first", "aurora"))
+        )
+    );
+}
+
+#[test]
+fn hiding_until_needed_draws_nothing_until_a_session_needs_you_or_fails() {
+    let hidden = apply([
+        hiding_until_needed(),
+        started("first", "aurora"),
+        started("second", "borealis"),
+        intent(Intent::RestPointer),
+    ]);
+    assert_eq!(Mode::from(&hidden), Mode::Hidden);
+    assert_eq!(hidden.panel, None);
+
+    let completed = after(hidden, [updated("first", SessionStatus::Completed)]);
+    assert_eq!(Mode::from(&completed), Mode::Hidden);
+    assert!(completed.toasts.is_empty());
+
+    let failed = after(
+        completed.clone(),
+        [updated("second", SessionStatus::Failed)],
+    );
+    assert_eq!(Mode::from(&failed), toast(2, "borealis", ToastKind::Failed));
+    assert_eq!(Mode::from(&after(failed, [elapsed(2)])), Mode::Idle);
+
+    let waiting = after(
+        completed.clone(),
+        [updated("second", SessionStatus::Waiting)],
+    );
+    assert_eq!(
+        Mode::from(&waiting),
+        toast(2, "borealis", ToastKind::NeedsYou)
+    );
+
+    let asked = after(
+        completed,
+        [Event::RequestRaised(request("tests", "second"))],
+    );
+    assert_eq!(
+        Mode::from(&asked),
+        shown(pending("tests", "second", "borealis"), 1, 1, None)
+    );
+}
+
+#[test]
+fn turning_hiding_on_closes_peek_and_detail_and_drops_the_toasts_that_wait() {
+    let peeking = apply([
+        started("first", "aurora"),
+        intent(Intent::RestPointer),
+        hiding_until_needed(),
+    ]);
+    assert_eq!(Mode::from(&peeking), Mode::Hidden);
+    assert_eq!(peeking.panel, None);
+
+    let detailed = apply([
+        started("first", "aurora"),
+        intent(Intent::RestPointer),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+        hiding_until_needed(),
+    ]);
+    assert_eq!(Mode::from(&detailed), Mode::Hidden);
+    assert_eq!(detailed.panel, None);
+
+    let finished = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Completed),
+        hiding_until_needed(),
+    ]);
+    assert_eq!(Mode::from(&finished), Mode::Hidden);
+    assert!(finished.toasts.is_empty());
+}
+
+#[test]
+fn a_full_screen_application_in_front_hides_the_notch_while_the_preference_is_on() {
+    let in_front = Event::SignalReceived(Signal::FullScreenChanged { is_in_front: true });
+    let behind = Event::SignalReceived(Signal::FullScreenChanged { is_in_front: false });
+
+    let hidden = apply([started("first", "aurora"), in_front.clone()]);
+    assert_eq!(Mode::from(&hidden), Mode::Hidden);
+
+    let failed = after(hidden.clone(), [updated("first", SessionStatus::Failed)]);
+    assert_eq!(Mode::from(&failed), toast(1, "aurora", ToastKind::Failed));
+
+    let restored = after(hidden, [behind]);
+    assert_eq!(Mode::from(&restored), live("aurora"));
+
+    let shown_in_full_screen = apply([
+        intent(Intent::ChangePreference(
+            PreferenceChange::HidesInFullScreen(false),
+        )),
+        started("first", "aurora"),
+        in_front,
+    ]);
+    assert_eq!(Mode::from(&shown_in_full_screen), live("aurora"));
+}
+
+fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
+    after(
+        NotchState::default(),
+        [
+            Event::AgentAnnounced(agent("aurora")),
+            Event::AgentAnnounced(agent("borealis")),
+        ]
+        .into_iter()
+        .chain(events),
+    )
+}
+
+fn after(state: NotchState, events: impl IntoIterator<Item = Event>) -> NotchState {
+    events.into_iter().fold(state, reduce)
+}
+
+fn started(identifier: &str, agent_identifier: &str) -> Event {
+    Event::SessionStarted(Session {
+        identifier: SessionIdentifier(identifier.to_owned()),
+        agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
+        status: SessionStatus::Working,
+    })
+}
+
+fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+    Event::SessionUpdated {
+        session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        status,
+    }
+}
+
+fn elapsed(toast_identifier: u64) -> Event {
+    Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(toast_identifier)))
+}
+
+fn intent(intent: Intent) -> Event {
+    Event::IntentReceived(intent)
+}
+
+fn hiding_until_needed() -> Event {
+    intent(Intent::ChangePreference(
+        PreferenceChange::HidesUntilNeeded(true),
+    ))
+}
+
+fn resolve(request_identifier: &str) -> Intent {
+    Intent::ResolveRequest {
+        request_identifier: RequestIdentifier(request_identifier.to_owned()),
+        option_identifier: allow_option().identifier,
+    }
+}
+
+fn live(agent_identifier: &str) -> Mode {
+    Mode::Live(LiveSession {
+        agent: agent(agent_identifier),
+    })
+}
+
+fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
+    Mode::Toast(ShownToast {
+        identifier: ToastIdentifier(identifier),
+        agent: agent(agent_identifier),
+        kind,
+    })
+}
+
+fn shown(
+    request: PendingRequest,
+    position: usize,
+    count: usize,
+    next: Option<PendingRequest>,
+) -> Mode {
+    shown_by(true, request, position, count, next)
+}
+
+fn opened_by_the_pointer(
+    request: PendingRequest,
+    position: usize,
+    count: usize,
+    next: Option<PendingRequest>,
+) -> Mode {
+    shown_by(false, request, position, count, next)
+}
+
+fn shown_by(
+    has_opened_by_itself: bool,
+    request: PendingRequest,
+    position: usize,
+    count: usize,
+    next: Option<PendingRequest>,
+) -> Mode {
+    Mode::Panel(Panel::Request(Box::new(ShownRequest {
+        request,
+        position,
+        count,
+        next,
+        has_opened_by_itself,
+    })))
+}
+
+fn pending(identifier: &str, session_identifier: &str, agent_identifier: &str) -> PendingRequest {
+    PendingRequest {
+        identifier: RequestIdentifier(identifier.to_owned()),
+        session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        agent: agent(agent_identifier),
+        description: "run the tests".to_owned(),
+        options: vec![allow_option()],
+    }
+}
+
+fn agent(identifier: &str) -> AgentIdentity {
+    let color = Color {
+        red: 0,
+        green: 0,
+        blue: 0,
+    };
+    AgentIdentity {
+        identifier: AgentIdentifier(identifier.to_owned()),
+        display_name: identifier.to_owned(),
+        appearance: AgentAppearance {
+            background: color,
+            foreground: color,
+        },
+        logo: None,
+    }
+}
+
+fn request(identifier: &str, session_identifier: &str) -> Request {
+    Request {
+        identifier: RequestIdentifier(identifier.to_owned()),
+        session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        kind: RequestKind::Permission(PermissionRequest {
+            description: "run the tests".to_owned(),
+            options: vec![allow_option()],
+        }),
+    }
+}
+
+fn allow_option() -> PermissionOption {
+    PermissionOption {
+        identifier: PermissionOptionIdentifier("allow".to_owned()),
+        name: "Allow".to_owned(),
+        kind: PermissionOptionKind::AllowOnce,
+    }
+}

@@ -4,6 +4,7 @@ mod core;
 mod ear;
 mod error;
 mod intent;
+mod mode;
 mod observer;
 mod preferences;
 mod request;

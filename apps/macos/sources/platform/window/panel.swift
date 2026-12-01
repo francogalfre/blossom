@@ -15,6 +15,7 @@ public final class NotchPanel: NSPanel {
   private var engagement: PointerEngagement
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
+  private var hasOpenedByItself = false
   private var subject: String?
   private var pointerMonitors: [Any] = []
   private var pendingDwell: Task<Void, Never>?
@@ -87,9 +88,15 @@ public final class NotchPanel: NSPanel {
     regionChanged()
   }
 
-  public func interact(within region: CGRect?, canTakeKeys: Bool, showing subject: String?) {
+  public func interact(
+    within region: CGRect?,
+    canTakeKeys: Bool,
+    hasOpenedByItself: Bool,
+    showing subject: String?
+  ) {
     interactiveRegion = region
     self.canTakeKeys = canTakeKeys
+    self.hasOpenedByItself = hasOpenedByItself
     self.subject = subject
     if region == nil {
       stopWatchingThePointer()
@@ -136,6 +143,7 @@ public final class NotchPanel: NSPanel {
       engagement.regionChanged(
         to: region,
         canTakeKeys: canTakeKeys,
+        hasOpenedByItself: hasOpenedByItself,
         showing: subject,
         pointerAt: NSEvent.mouseLocation,
         at: instant
@@ -148,7 +156,11 @@ public final class NotchPanel: NSPanel {
   }
 
   private func pointerPressed() {
+    let wasEngaged = engagement.isEngaged
     follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+    if wasEngaged, engagement.isEngaged {
+      onEngage()
+    }
   }
 
   private func follow(_ change: (inout PointerEngagement, TimeInterval) -> Void) {

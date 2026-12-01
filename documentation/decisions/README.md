@@ -11,6 +11,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [core.md](core.md) | Business rules live in a Rust core shared by every platform. |
 | [layers.md](layers.md) | Clean architecture, with one crate or target per layer. |
 | [state.md](state.md) | One state, one pure reducer, projections for rendering. |
+| [modes.md](modes.md) | The core decides the mode of the notch; the app reports time and the pointer. |
 | [native.md](native.md) | The macOS app is fully native and holds no business rules. |
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
@@ -23,6 +24,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
 | [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
+| [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
 | [sessions.md](sessions.md) | Done means it is the user's turn; a subagent belongs to its session. |

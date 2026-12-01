@@ -15,16 +15,20 @@ public struct ShellView: View {
   }
 
   public var body: some View {
-    let request = model.shownRequest
+    let request = model.shownRequest?.request
     let notchCenter = model.notchSize.width / 2
     let radius = request == nil ? ThemeRadii.notch : ThemeRadii.panel
 
     VStack(spacing: 0) {
       StripView(model: model)
       if let request {
-        RequestPanelView(model: model, request: request)
-          .id(request.identifier)
-          .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
+        RequestPanelView(
+          model: model,
+          request: request,
+          nextAgent: model.shownRequest?.nextAgent
+        )
+        .id(request.identifier)
+        .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
       }
     }
     .frame(width: request == nil ? nil : ThemeSizes.panelWidth)
@@ -39,23 +43,25 @@ public struct ShellView: View {
       request == nil ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .animation(ThemeMotion.request(reduceMotion: reduceMotion), value: request)
     .animation(
       ThemeMotion.request(reduceMotion: reduceMotion),
-      value: [request, model.nextRequest]
+      value: model.shownRequest?.nextAgent
     )
-    .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.ear)
+    .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.visibleEar)
     .onChange(of: interactiveRegion, initial: true) { _, region in
       onInteractiveRegionChange(region)
     }
   }
 
   private var interactiveRegion: InteractiveRegion? {
-    guard !model.requests.isEmpty else { return nil }
     let request = model.shownRequest
+    guard model.visibleEar != nil || request != nil else { return nil }
     return InteractiveRegion(
       frame: shapeFrame,
       canTakeKeys: request != nil,
-      subject: request?.identifier
+      hasOpenedByItself: request?.hasOpenedByItself ?? false,
+      subject: request?.request.identifier
     )
   }
 }

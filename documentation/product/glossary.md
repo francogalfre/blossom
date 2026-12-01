@@ -21,8 +21,10 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
-| **Interactive region** | The bounding rectangle of the visible shape while something can be answered. The window takes the mouse only while the pointer is inside it and has moved there. |
-| **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves or the keyboard moves to another window. |
+| **Interactive region** | The bounding rectangle of the visible shape while it shows more than the bare notch: the ear or a panel. The window takes the mouse only while the pointer is inside it and has moved there. |
+| **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |
+| **Rested** | Said of the pointer once it has stayed on the ear for the hover delay. Resting opens peek. |
+| **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek and detail close. |
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
 | **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |
@@ -50,13 +52,15 @@ The words below mean one thing each, in conversation, in documentation and in co
 
 | Term | Meaning |
 |---|---|
-| **Notch state** | The single source of truth: agents, sessions, requests and preferences. |
+| **Notch state** | The single source of truth: agents, sessions, requests and preferences, and what the mode follows from: the toasts that wait, the panel that is open and the request it shows. |
 | **Event** | Anything that can change the notch state. |
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
+| **Signal** | Something the app observed and the user did not ask for: a toast was held for its duration, a full screen app came to the front. A signal enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
 | **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
 | **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and nobody is answered. |
-| **Projection** | A view of the state shaped for rendering. The ear and the pending requests are projections. |
+| **Projection** | A view of the state shaped for rendering. The ear, the mode and the pending requests are projections. |
+| **Concealed** | Said of the notch while a setting hides it and nothing needs you or failed. Its mode is `hidden`. |
 | **Preference** | One choice the user makes in settings. The preferences are part of the notch state and change only through an intent. |
 | **Scheme** | Whether the settings window is light or dark: what the system says, light, or dark. The row that sets it is labeled Theme. |
 | **Screen** | Which display the notch lives on: the built-in one or the main one. The row that sets it is labeled Show on. |
