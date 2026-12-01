@@ -45,14 +45,13 @@ The two colors of the tile always come from the manifest. The catalog holds shap
 
 The logos Blossom ships. A name is one lowercase word and never changes once published, because adapters refer to it.
 
-Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, unless the Source column names another origin. Simple Icons releases its collection under CC0; two shapes carry a license of their own and every mark stays a trademark of its owner, as [../trademarks.md](../trademarks.md) says. They are in `apps/macos/resources/logos/catalog.json`, one entry per name. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
+Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.39.0, unless the Source column names another origin. Simple Icons releases its collection under CC0; one shape, Jenkins, carries a license of its own and every mark stays a trademark of its owner, as [../trademarks.md](../trademarks.md) says. They are in `apps/macos/resources/logos/catalog.json`, one entry per name. The suggested background is the brand color, or a light neutral when the brand color is too dark to show on the black of the notch. The mark is black or white, whichever contrasts more with the background.
 
 ### Agents
 
 | Name | Product | Source | Suggested background |
 |---|---|---|---|
 | `cursor` | Cursor | `cursor` | `#F2F2F0` |
-| `copilot` | GitHub Copilot | `githubcopilot` | `#F2F2F0` |
 | `windsurf` | Windsurf | `windsurf` | `#F2F2F0` |
 | `cline` | Cline | `cline` | `#F2F2F0` |
 | `zed` | Zed | `zedindustries` | `#084CCF` |
@@ -69,7 +68,6 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 
 | Name | Product | Source | Suggested background |
 |---|---|---|---|
-| `actions` | GitHub Actions | `githubactions` | `#2088FF` |
 | `gitlab` | GitLab CI | `gitlab` | `#FC6D26` |
 | `circleci` | CircleCI | `circleci` | `#F2F2F0` |
 | `jenkins` | Jenkins | `jenkins` | `#D24939` |
@@ -85,9 +83,25 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `bitrise` | Bitrise | `bitrise` | `#683D87` |
 | `fastlane` | fastlane | `fastlane` | `#00F200` |
 
+### Held back
+
+The owner approved these too, and Simple Icons carries each of them. Their owners ask for permission before their marks are used, so they are not in the catalog until he settles each one: [../trademarks.md](../trademarks.md) quotes the terms. Until then the tile of such a product shows initials. A row moves back to its table above when its logo returns to the catalog.
+
+| Name | Product | Source | Suggested background |
+|---|---|---|---|
+| `claude` | Claude Code | `claude` | `#D97757` |
+| `gemini` | Gemini CLI | `googlegemini` | `#8E75B2` |
+| `copilot` | GitHub Copilot | `githubcopilot` | `#F2F2F0` |
+| `actions` | GitHub Actions | `githubactions` | `#2088FF` |
+| `bitbucket` | Bitbucket Pipelines | `bitbucket` | `#0052CC` |
+| `vercel` | Vercel | `vercel` | `#F2F2F0` |
+| `cloudflare` | Cloudflare | `cloudflare` | `#F38020` |
+| `docker` | Docker | `docker` | `#6172FF` |
+| `xcode` | Xcode Cloud | `xcode`, the icon of Xcode | `#147EFB` |
+
 ### Wanted, without a source
 
-These products matter, and either Simple Icons does not carry them at the pinned version or their owner does not allow shipping the mark. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
+These products matter, and Simple Icons does not carry their mark at the pinned version. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
 
 Codex was in this table. The owner decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. Those assets hold the logo of OpenAI and no mark of Codex alone, so `codex` is the logo of OpenAI. Its outline is unaltered; it is scaled to fill the box like every other shape, without the margin of the official file, and drawn in the foreground color its adapter declares. OpenAI's terms say not to add colors to its logo, so only black or white respects them; [../trademarks.md](../trademarks.md) quotes them. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
 
@@ -96,14 +110,13 @@ Codex was in this table. The owner decided Blossom ships its logo: the shape is 
 | Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok | No entry |
 | Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |
 | Azure DevOps, AWS CodeBuild | No entry |
-| Claude Code, Gemini CLI, Bitbucket Pipelines, Vercel, Cloudflare, Docker, Xcode Cloud | Simple Icons has each of them, and its owner asks for permission before the mark is used; [../trademarks.md](../trademarks.md) quotes the terms |
 
 ## Adding a logo to the catalog
 
 1. The mark comes from the product's official assets or from Simple Icons. Never redrawn from memory or traced from a screenshot.
 2. Its license or brand guidelines allow shipping it inside an open source app. When they do not, it stays out and the adapter sends it.
 3. It is a single shape that reads at 12 points, the size of the mark in a 20 point tile.
-4. Its name is one lowercase word, added to the table above in the same change.
+4. Its name is one lowercase word, added to its table above, to the list in `apps/macos/tests/catalog.swift` and to [../trademarks.md](../trademarks.md) in the same change, with the new hash of the catalog file.
 
 ## Trademarks
 

@@ -5,12 +5,12 @@ import Testing
 
 struct LogoCatalogTests {
   private static let agents = [
-    "cursor", "copilot", "windsurf", "cline", "zed", "jetbrains", "replit", "opencode", "warp",
-    "qwen", "mistral", "v0", "codex",
+    "cursor", "windsurf", "cline", "zed", "jetbrains", "replit", "opencode", "warp", "qwen",
+    "mistral", "v0", "codex",
   ]
   private static let pipelines = [
-    "actions", "gitlab", "circleci", "jenkins", "buildkite", "travis", "teamcity", "drone", "argo",
-    "netlify", "railway", "render", "codemagic", "bitrise", "fastlane",
+    "gitlab", "circleci", "jenkins", "buildkite", "travis", "teamcity", "drone", "argo", "netlify",
+    "railway", "render", "codemagic", "bitrise", "fastlane",
   ]
   private static let location = URL(filePath: #filePath)
     .deletingLastPathComponent()

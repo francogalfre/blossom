@@ -53,13 +53,13 @@ Done. The check and the translation are the ones of an agent, shared in infrastr
 - Add the trademark notice to the About pane's licenses and to the repository.
 - Done when: every name in the specification resolves to a shape, an unknown name falls back to initials, and nothing that is not in the tables ships.
 
-Done. Several things were decided while the owner was away and are listed in [README.md](README.md) for him to confirm. What was found and decided while building:
+Built. Several things were decided while the owner was away and are listed in [README.md](README.md) for him to confirm. What was found and decided while building:
 
 - **Amp is not in the catalog.** The entry `amp` of Simple Icons is the logo of AMP, the web framework, so it would have shown the wrong brand. It moved to the products without a logo to ship.
 - **Codex is the logo of OpenAI.** The official logo kit holds OpenAI's Blossom logo and its wordmark, and no mark of Codex alone. Its path was scaled as a whole to fill the 24 box, which drops the margin the file leaves around the mark. No other shape was changed at all.
 - **The catalog is one file**, `apps/macos/resources/logos/catalog.json`: a name and its path data per entry. All but Codex are copied character for character from the pinned package. A test holds the list of names, which mirrors the tables of the specification, and fails when the file has another set; it does not read the tables.
-- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo and what is known about the terms of their owners. The README of the repository links it. A shorter form ships in the app as `trademarks.txt`, with the full text of the one license that asks for it.
-- **Seven logos of the approved list are not in the catalog**: Claude, Gemini, Bitbucket, Vercel, Cloudflare, Docker and Xcode. Their owners ask for permission before their marks are used, and [../decisions/logos.md](../decisions/logos.md) keeps such a logo out. They joined the products without a logo to ship, and [../trademarks.md](../trademarks.md) quotes the terms. The catalog holds 28 logos.
+- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo and the terms of the owners whose logos are held back. The README of the repository links it. A shorter form ships in the app as `trademarks.txt`, with the credit the license of one logo asks for.
+- **Nine logos of the approved list are held back**: Claude, Gemini, GitHub Copilot, GitHub Actions, Bitbucket, Vercel, Cloudflare, Docker and Xcode. Their owners ask for permission before their marks are used, and [../decisions/logos.md](../decisions/logos.md) keeps such a logo out. The specification keeps their rows in a table of their own, and [../trademarks.md](../trademarks.md) quotes the terms.
 - **The About pane reaches the notice.** Its Licenses link opens [../licenses.md](../licenses.md), which names the license of Blossom, of its font and of its logos and links the notice.
 - **A name is looked up when a tile is drawn.** `LogoCatalog` reads the file once at launch and the composition root hands it to the views. A name it does not have shows initials. A test reads every entry through it and holds each to a shape the app can draw inside its box.
 
@@ -78,3 +78,13 @@ Done. With the mock and five agents the ear shows a logo from the catalog, a log
 - **A shape that fills nothing leaves its tile without a mark.** Path data drawn to be stroked is the usual cause. The app does not judge what an adapter sends.
 - **In a stack the mark is centered in the whole tile**, like initials, and the tile above covers its trailing edge.
 - **The check of the core gained a floor for radii.** The radius of an arc is zero or at least 0.000001: a smaller one made the reader produce coordinates that were not numbers or were absurdly large. The reader also draws a line where an arc cannot be computed.
+
+## Checks left to the owner
+
+Nothing here could be checked without clicking, typing or changing a setting of the system.
+
+1. **The Licenses link.** Open the settings with `⌘,`, go to About and click Licenses. The browser opens `documentation/licenses.md` of the repository. The page is there only once the catalog is merged to main.
+2. **VoiceOver.** With VoiceOver on, move to a tile with a logo. It reads the name of the agent, as a tile with initials does.
+3. **macOS 14 and 15.** Run the mock with `overflow.json` on each. The ear shows the first tile with a logo of the catalog, the second with the mark its adapter sends and the third with initials.
+4. **The logos held back.** Read the table of logos held back in [../design/logos.md](../design/logos.md) and the terms quoted in [../trademarks.md](../trademarks.md), and settle each: ask its owner, ship it as Codex ships, or leave it out.
+
