@@ -35,6 +35,11 @@ struct PeekView: View {
     .background {
       keys
     }
+    .onGeometryChange(for: CGFloat.self) { geometry in
+      geometry.size.height
+    } action: { height in
+      model.peekHeight = height
+    }
   }
 
   private var selectedIdentifier: String? {

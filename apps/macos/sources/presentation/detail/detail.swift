@@ -13,12 +13,14 @@ struct DetailView: View {
           Text(verbatim: reason)
             .font(ThemeTypography.body)
             .foregroundStyle(ThemeColors.textSecondary)
+            .lineLimit(ThemeSizes.detailReasonLineLimit)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.top, ThemeSpacing.panelTop)
       .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
+      Spacer(minLength: 0)
       FooterHintView(hint: "Opened from a row in peek") {
         Button {
           model.showSessions()
@@ -45,6 +47,7 @@ struct DetailView: View {
       }
       .buttonStyle(.plain)
     }
+    .frame(minHeight: model.peekHeight, alignment: .top)
   }
 
   private var header: some View {

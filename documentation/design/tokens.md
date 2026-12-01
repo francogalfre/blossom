@@ -189,7 +189,9 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Peek, time of a working session | minutes and seconds, counting up, caption size in secondary | The design says "its time" |
 | Peek, a session without a title | "Untitled session" | |
 | Detail, header | title and second line 2 apart; agent, a middle dot and the state on the second line, 4 apart, at caption size | The design lists what the header holds |
-| Detail, reason | body size in secondary, 12 below the header, wrapping | The design has no place for it; it stands where context will |
+| Detail, reason | body size in secondary, 12 below the header, wrapping, six lines at most | The design has no place for it; it stands where context will |
+| Detail, height | at least that of the peek it came from | The design draws them apart. See [../product/notch.md](../product/notch.md) under Detail |
+| Detail, motion | the spring and the content fade of peek | The design gives none for detail |
 | Detail, back in the first strip | the `chevron.left` symbol at caption size, 4 before "All sessions" | The design says a back chevron |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |

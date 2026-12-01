@@ -420,6 +420,23 @@ struct PointerEngagementTests {
     #expect(engagement.isArmed)
   }
 
+  @Test func aPanelThatReplacesAnotherKeepsThePointerThatArmedIt() {
+    var engagement = armedEngagement()
+
+    engagement.regionChanged(
+      to: region,
+      canTakeKeys: true,
+      hasOpenedWithoutAClick: true,
+      showing: "second",
+      pointerAt: inside,
+      at: afterTheDwell
+    )
+
+    #expect(engagement.isEngaged)
+    #expect(engagement.isArmed)
+    #expect(!engagement.canAnswer(at: afterTheDwell))
+  }
+
   @Test func aRegionThatGrowsDuringTheDwellNeitherArmsNorRestartsIt() {
     var engagement = engagementOutsideTheRegion()
     engagement.pointerMoved(to: inside, at: start)

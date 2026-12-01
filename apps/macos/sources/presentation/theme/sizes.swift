@@ -27,6 +27,7 @@ public enum ThemeSizes {
   static let statusDot: CGFloat = 8
   static let statusStroke: CGFloat = 2
   static let peekListLimit: CGFloat = 320
+  static let detailReasonLineLimit = 6
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28
   static let tileBorder: CGFloat = 1.5

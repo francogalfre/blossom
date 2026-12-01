@@ -88,7 +88,7 @@ public struct ShellView: View {
       frame: model.form == .ear ? earFrame : shapeFrame,
       canTakeKeys: model.form == .panel,
       hasOpenedWithoutAClick: request?.hasOpenedByItself ?? (model.shownPeek != nil),
-      subject: request?.request.identifier
+      subject: request?.request.identifier ?? model.shownDetail?.row.identifier
     )
   }
 }

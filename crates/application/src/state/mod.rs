@@ -21,6 +21,7 @@ use crate::preferences::Preferences;
 pub struct NotchState {
     pub agents: Vec<AgentIdentity>,
     pub sessions: Vec<Session>,
+    pub dismissed_sessions: Vec<Session>,
     pub requests: Vec<Request>,
     pub preferences: Preferences,
     pub toasts: Vec<Toast>,

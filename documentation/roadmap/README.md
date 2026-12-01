@@ -117,7 +117,9 @@ The owner delegated these while phase 6 was built. Each one is the most conserva
 | The time of a working session keeps counting while one of its requests is pending. | Stopping the clock while it asks. | `SessionRowView`. |
 | The second line of a toast is the reason of the status, then the title of the session, then a fixed sentence. | The fixed sentence always. | `ShownToast` in `crates/application/src/mode/toast.rs`. |
 | Detail shows, under its header, the reason a session waits or failed. A session that is not working shows no time. | An empty panel below the header until the protocol carries steps. | `DetailView`. |
-| Only a session that is done or failed can be dismissed from detail. | Dismissing a session that still works, which would hide work in progress. | The `DismissSession` arm of the reducer. |
+| Only a session that is done or failed, with no pending request, can be dismissed from detail, and only after the pause of an answer. | Dismissing a session that still works, or one that asks, which would cancel a request nobody saw. | `SessionDetail::project` and the `DismissSession` arm of the reducer; `dismiss` in the presentation model. |
+| The core remembers a dismissed session and brings it back when its adapter reports it working again, as the product specification says. Before, nothing did, and a dismissed session was gone until its agent restarted. | Telling the adapter about the dismissal, which needs a message the protocol does not have. | `dismissed_sessions` in the notch state and `bring_back` in the reducer. |
+| Detail is at least as tall as the peek it came from, back selects the row it came from, and a request that arrives under detail waits. | A detail as short as its content, which shrinks away from the pointer and closes. | `DetailView`, and the `ShowSessions` arm of the reducer. |
 
 ## Known gaps
 

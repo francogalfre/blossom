@@ -120,6 +120,20 @@ struct NotchModelTests {
     #expect(sent == [.showSessions, .dismissSession(sessionIdentifier: "first")])
   }
 
+  @Test func aDismissalDuringThePauseSendsNothing() {
+    var sent: [Intent] = []
+    let model = model(canAnswer: false, send: { sent.append($0) })
+    let detail = SessionDetail(
+      agent: Self.tile,
+      row: Self.row("first", isSelected: false),
+      canBeDismissed: true
+    )
+
+    model.dismiss(detail)
+
+    #expect(sent.isEmpty)
+  }
+
   @Test func theRestingPointerTheRowsAndTheSelectionAreSentAsIntents() {
     var sent: [Intent] = []
     let model = model(send: { sent.append($0) })
