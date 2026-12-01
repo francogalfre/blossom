@@ -26,6 +26,7 @@ pub struct NotchState {
     pub preferences: Preferences,
     pub adapters: Vec<Adapter>,
     pub minted_adapter_count: u64,
+    pub has_unsaved_configuration: bool,
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,

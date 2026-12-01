@@ -73,7 +73,12 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 
 ### What settings could not do
 
-In progress: saying so when the configuration file cannot be written, and when the system refuses the login item.
+Built, for two things that used to fail without a word.
+
+- **A change that cannot be written.** The configuration store reports a write that failed. The notch puts that in the state, the snapshot carries it, and the sidebar shows a "Not saved" chip with one sentence above About, in every pane. The change itself stays in force until Blossom quits. The next change writes the preferences and the list of adapters again, and the notice leaves when a write succeeds.
+- **A login item the system refuses.** The login item of the platform layer remembers whether its last request was refused, and the General pane says so under the Notch group. The switch stays as the user set it.
+
+Both were rendered off screen in light and dark, and have tests: the reducer, the running notch with a store that refuses, the file store with a file it cannot read, the login item with a system that refuses, and the model. Nobody has seen either happen in the app: that takes a configuration file that cannot be written and a system that refuses a login item.
 
 ## Decided by the owner
 

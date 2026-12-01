@@ -53,9 +53,13 @@ struct LoginItemTests {
     item.follow(true)
 
     item.follow(false)
+    #expect(item.wasRefused)
+    item.follow(false)
+    #expect(item.wasRefused)
     item.follow(true)
 
     #expect(system.calls == ["register"])
+    #expect(!item.wasRefused)
   }
 
   @Test func aReleaseBuildAddsItselfWhenTheSwitchIsOnAndTheSystemLacksIt() {
@@ -99,9 +103,11 @@ struct LoginItemTests {
     )
 
     item.follow(true)
+    #expect(item.wasRefused)
     item.follow(false)
 
     #expect(system.calls == ["unregister"])
+    #expect(!item.wasRefused)
   }
 
   @Test func anItemTheSystemHoldsForApprovalCountsAsThere() {

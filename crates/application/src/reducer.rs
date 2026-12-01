@@ -146,6 +146,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
             changes::restart(&mut state, &adapter_identifier);
         }
+        Event::ConfigurationSaveEnded { has_succeeded } => {
+            state.has_unsaved_configuration = !has_succeeded;
+        }
         Event::IntentReceived(Intent::DismissFinishedSessions) => {
             state
                 .sessions

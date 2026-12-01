@@ -209,7 +209,8 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Settings sidebar, version next to About | caption size, tertiary | The design says where it goes |
 | About, name, version and license line | title; body in secondary; caption in tertiary | |
 | Shortcut being recorded | "Type a shortcut" in tertiary, in place of the keycaps | The design says the keycaps record a new one when clicked, not what they show meanwhile |
-| A refused shortcut, and the note on the request keys | caption size, tertiary, under their group | State colors stay in badges, chips and borders |
+| A refused shortcut, the note on the request keys and a login item the system refused | caption size, tertiary, under their group, 6 from it | State colors stay in badges, chips and borders |
+| A configuration that could not be saved | a "Not saved" chip in the failed color and one sentence at caption size in tertiary, 6 apart, in the sidebar above About | The design has no place for something that failed in settings. A chip may carry a state color, and the sidebar is in sight from every pane |
 | About, the mark in place of the app icon | 44, in the accent | The icon is not in the bundle yet, see [icon.md](icon.md). 44 is the size of the mark in first launch |
 | About, mark to text, between its lines, between links | 12, 4, 16 | The design lists what the pane holds, not how it is laid out |
 | About, "Check for Updates…" | at the trailing edge of the name, drawn as a toggle button that is not pressed, disabled at half strength | It does nothing until distribution. Half strength is how the design draws an agent that is off |

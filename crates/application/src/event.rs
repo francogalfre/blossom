@@ -30,6 +30,9 @@ pub enum Event {
         adapter_identifier: AdapterIdentifier,
         reason: StopReason,
     },
+    ConfigurationSaveEnded {
+        has_succeeded: bool,
+    },
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

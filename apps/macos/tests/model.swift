@@ -78,7 +78,8 @@ struct NotchModelTests {
         ear: Ear(tiles: [], overflowCount: 0, badge: nil),
         cue: nil,
         preferences: preferences,
-        adapters: []
+        adapters: [],
+        hasUnsavedConfiguration: false
       )
     )
 
@@ -154,7 +155,14 @@ struct NotchModelTests {
   }
 
   private func snapshot(in mode: Mode, cue: Cue? = nil) -> Snapshot {
-    Snapshot(mode: mode, ear: ear, cue: cue, preferences: preferences, adapters: [])
+    Snapshot(
+      mode: mode,
+      ear: ear,
+      cue: cue,
+      preferences: preferences,
+      adapters: [],
+      hasUnsavedConfiguration: false
+    )
   }
 
   private var preferences: Preferences {

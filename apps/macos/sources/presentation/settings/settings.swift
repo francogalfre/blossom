@@ -10,6 +10,8 @@ public final class SettingsModel {
   private(set) var isRecordingShortcut = false
   private(set) var wasShortcutRefused = false
   private(set) var adapters: [Adapter] = []
+  private(set) var hasUnsavedConfiguration = false
+  private(set) var isLoginItemRefused = false
   private(set) var isAddingAdapter = false
   var adapterCommandLine = ""
   private let send: (Intent) -> Void
@@ -36,6 +38,14 @@ public final class SettingsModel {
     if adapters != self.adapters {
       self.adapters = adapters
     }
+  }
+
+  public func show(hasUnsavedConfiguration: Bool) {
+    self.hasUnsavedConfiguration = hasUnsavedConfiguration
+  }
+
+  public func show(isLoginItemRefused: Bool) {
+    self.isLoginItemRefused = isLoginItemRefused
   }
 
   public func shortcutRecorded(_ shortcut: Shortcut) {

@@ -7,7 +7,12 @@ struct GeneralPaneView: View {
 
   var body: some View {
     SettingsPaneView(title: "General") {
-      SettingsGroupView(caption: "Notch") {
+      SettingsGroupView(
+        caption: "Notch",
+        note: model.isLoginItemRefused
+          ? "macOS did not let Blossom change its login item, so it may not open at login as the switch says."
+          : nil
+      ) {
         SettingsRowView(label: "Open Blossom at login") {
           SwitchView(
             label: Text("Open Blossom at login"),

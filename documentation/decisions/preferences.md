@@ -22,7 +22,7 @@ The preferences are part of the notch state. The configuration file of [configur
 - The preferences an app needs to draw, such as the scheme and the accent, arrive with the rest of the snapshot. The accent is a name: its color is a theme token.
 - What the system must be told, such as opening at login, is applied by the platform layer of each app when the snapshot says the preference changed. For opening at login a release build also applies it when it starts, see [login.md](login.md).
 - A value the core does not know, such as an accent that does not exist, makes the file invalid, and the app quits at launch with the error, as it does for a file that is not JSON.
-- A write that fails is not reported: the preference holds until the app quits. This is a known gap, listed in the roadmap.
+- A write that fails does not undo the change: the preference holds until the app quits. At first nobody was told. Now the store reports it, the notch puts it in the state through an event, and the settings window says "Not saved"; the next change writes the preferences and the list of adapters again, and a write that succeeds clears it.
 - An event from an adapter waits while a preference is being written. Preferences change when the user clicks, so this is rare and short.
 - Rejected: `UserDefaults` in the app, which splits the rules between two languages.
 - Rejected: a second file for the preferences. One file is one thing to find, back up and reset.

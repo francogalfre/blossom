@@ -15,6 +15,7 @@ pub struct Snapshot {
     pub cue: Option<Cue>,
     pub preferences: Preferences,
     pub adapters: Vec<Adapter>,
+    pub has_unsaved_configuration: bool,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -28,6 +29,7 @@ impl From<&NotchState> for Snapshot {
                 .into_iter()
                 .map(Adapter::from)
                 .collect(),
+            has_unsaved_configuration: notch_state.has_unsaved_configuration,
         }
     }
 }

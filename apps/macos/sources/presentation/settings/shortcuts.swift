@@ -16,30 +16,29 @@ struct ShortcutsPaneView: View {
 
   var body: some View {
     SettingsPaneView(title: "Shortcuts") {
-      VStack(alignment: .leading, spacing: ThemeSpacing.groupCaption) {
-        SettingsGroupView(caption: "Global") {
-          SettingsRowView(label: "Open the command bar") {
-            recorder
-          }
-        }
-        if model.wasShortcutRefused {
-          note("macOS already uses that shortcut. Record another one.")
+      SettingsGroupView(
+        caption: "Global",
+        note: model.wasShortcutRefused
+          ? "macOS already uses that shortcut. Record another one." : nil
+      ) {
+        SettingsRowView(label: "Open the command bar") {
+          recorder
         }
       }
-      VStack(alignment: .leading, spacing: ThemeSpacing.groupCaption) {
-        SettingsGroupView(caption: "Requests") {
-          ForEach(Self.requestKeys.indices, id: \.self) { index in
-            if index > 0 {
-              RowSeparatorView()
-            }
-            SettingsRowView(label: Self.requestKeys[index].action) {
-              SettingsKeycapView(key: Text(Self.requestKeys[index].key))
-                .accessibilityLabel(Text(Self.requestKeys[index].action))
-                .accessibilityValue(Text(Self.requestKeys[index].key))
-            }
+      SettingsGroupView(
+        caption: "Requests",
+        note: "These keys are fixed. They work only after you hover or click."
+      ) {
+        ForEach(Self.requestKeys.indices, id: \.self) { index in
+          if index > 0 {
+            RowSeparatorView()
+          }
+          SettingsRowView(label: Self.requestKeys[index].action) {
+            SettingsKeycapView(key: Text(Self.requestKeys[index].key))
+              .accessibilityLabel(Text(Self.requestKeys[index].action))
+              .accessibilityValue(Text(Self.requestKeys[index].key))
           }
         }
-        note("These keys are fixed. They work only after you hover or click.")
       }
     }
     .onDisappear {
@@ -81,12 +80,6 @@ struct ShortcutsPaneView: View {
         ? Text("Type a shortcut") : Text(verbatim: modifiers.joined() + shortcut.key)
     )
     .accessibilityHint("Records a new shortcut")
-  }
-
-  private func note(_ text: LocalizedStringKey) -> some View {
-    Text(text)
-      .font(ThemeTypography.caption)
-      .foregroundStyle(ThemeWindowColors.textTertiary)
   }
 
   private func modifiers(of shortcut: Shortcut) -> [String] {
