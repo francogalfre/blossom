@@ -83,6 +83,11 @@ public final class NotchModel {
     return detail
   }
 
+  var shownIntroduction: Introduction? {
+    guard case .panel(.introduction(let introduction)) = mode else { return nil }
+    return introduction
+  }
+
   var form: ShellForm {
     switch mode {
     case .hidden, .idle: .ear
@@ -180,6 +185,20 @@ public final class NotchModel {
 
   func putOff() {
     send(.putOffRequest)
+  }
+
+  func continueIntroduction() {
+    guard canAnswer() else { return }
+    send(.continueIntroduction)
+  }
+
+  func closeIntroduction() {
+    send(.closeIntroduction)
+  }
+
+  func openAtLogin(_ opensAtLogin: Bool) {
+    guard canAnswer() else { return }
+    send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
   }
 
   func toastHeld(_ toast: Toast) {

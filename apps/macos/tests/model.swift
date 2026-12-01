@@ -234,6 +234,51 @@ struct NotchModelTests {
     #expect(terminations == 1)
   }
 
+  @Test func theIntroductionOfTheModeIsShownAsAPanel() {
+    let model = model()
+    let introduction = Introduction(
+      step: .agents,
+      position: 2,
+      count: 3,
+      adapters: [],
+      opensAtLogin: false
+    )
+
+    model.show(snapshot(in: .panel(panel: .introduction(introduction: introduction))))
+
+    #expect(model.shownIntroduction == introduction)
+    #expect(model.shownRequest == nil)
+    #expect(model.form == .panel)
+  }
+
+  @Test func theIntroductionIsMovedAcceptedAndClosedWithIntents() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+
+    model.continueIntroduction()
+    model.openAtLogin(true)
+    model.closeIntroduction()
+
+    #expect(
+      sent == [
+        .continueIntroduction,
+        .changePreference(change: .opensAtLogin(opensAtLogin: true)),
+        .closeIntroduction,
+      ]
+    )
+  }
+
+  @Test func duringThePauseAStepIsNotPassedAndTheOfferIsNotAccepted() {
+    var sent: [Intent] = []
+    let model = model(canAnswer: false, send: { sent.append($0) })
+
+    model.continueIntroduction()
+    model.openAtLogin(true)
+    model.closeIntroduction()
+
+    #expect(sent == [.closeIntroduction])
+  }
+
   @Test func theEarIsNotDrawnWhileHiddenOrWithoutTiles() {
     let model = model()
 

@@ -41,6 +41,11 @@ public struct ShellView: View {
           .id(detail.row.identifier)
           .transition(ThemeMotion.peekContent(reduceMotion: reduceMotion))
       }
+      if let introduction = model.shownIntroduction {
+        IntroductionView(model: model, introduction: introduction)
+          .id(introduction.position)
+          .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
+      }
       if let menu = model.shownMenu {
         MenuView(model: model, menu: menu)
           .padding(.leading, model.notchSize.width)
@@ -77,6 +82,10 @@ public struct ShellView: View {
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownDetail)
     .animation(ThemeMotion.peek(reduceMotion: reduceMotion), value: model.shownMenu != nil)
     .animation(
+      ThemeMotion.request(reduceMotion: reduceMotion),
+      value: model.shownIntroduction?.position
+    )
+    .animation(
       ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
       value: toast
     )
@@ -101,14 +110,16 @@ public struct ShellView: View {
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
+    let introduction = model.shownIntroduction
     guard model.form != .toast, model.visibleEar != nil || model.form == .panel else { return nil }
     let earFrame = shapeFrame.divided(atDistance: model.notchSize.width, from: .minXEdge).remainder
     return InteractiveRegion(
       frame: model.form == .ear ? earFrame : shapeFrame.union(panelFrame),
       canTakeKeys: isOpen,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
-        ?? model.shownPeek?.hasOpenedByItself ?? false,
+        ?? model.shownPeek?.hasOpenedByItself ?? (introduction != nil),
       subject: request?.request.identifier ?? model.shownDetail?.row.identifier
+        ?? introduction.map { "introduction \($0.position)" }
     )
   }
 }

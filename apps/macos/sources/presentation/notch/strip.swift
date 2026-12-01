@@ -73,6 +73,9 @@ struct StripView: View {
           .frame(width: side, alignment: .leading)
           .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
           .transition(earContent)
+      } else if let side {
+        Spacer()
+          .frame(width: side)
       }
     }
     .frame(height: model.notchSize.height)
@@ -84,6 +87,9 @@ struct StripView: View {
     }
     if let peek = model.shownPeek {
       return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
+    }
+    if let introduction = model.shownIntroduction {
+      return Text("Step \(Int(introduction.position)) of \(Int(introduction.count))")
     }
     return nil
   }

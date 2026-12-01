@@ -6,6 +6,7 @@ enum ThemeTypography {
   static let settingsTileInitials = Font.system(size: 11, weight: .semibold)
   static let windowTitle = Font.system(size: 17, weight: .semibold)
   static let title = Font.system(size: 13, weight: .semibold)
+  static let welcomeTitle = Font.system(size: 15, weight: .semibold)
   static let live = Font.system(size: 13, weight: .medium)
   static let liveMeasure = Font.system(size: 13).monospacedDigit()
   static let body = Font.system(size: 12)

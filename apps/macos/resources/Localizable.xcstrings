@@ -170,10 +170,22 @@
     "Blossom could not save to its configuration file. What you change lasts until it quits." : {
       "extractionState" : "manual"
     },
+    "Blossom is not watching any agent yet. Add one in Settings, under Agents." : {
+      "extractionState" : "manual"
+    },
+    "Blossom lives up here" : {
+      "extractionState" : "manual"
+    },
+    "Blossom never takes the keyboard by itself." : {
+      "extractionState" : "manual"
+    },
     "Blossom runs the adapter of each agent and shows what it is doing." : {
       "extractionState" : "manual"
     },
     "Blossom Settings" : {
+      "extractionState" : "manual"
+    },
+    "Blossom starts with your Mac only if you turn this on. You can change it in Settings." : {
       "extractionState" : "manual"
     },
     "Built-in display" : {
@@ -191,6 +203,9 @@
     "Choose the selected item" : {
       "extractionState" : "manual"
     },
+    "close" : {
+      "extractionState" : "manual"
+    },
     "Close the menu" : {
       "extractionState" : "manual"
     },
@@ -201,6 +216,9 @@
       "extractionState" : "manual"
     },
     "Command, such as bun run adapter.ts" : {
+      "extractionState" : "manual"
+    },
+    "Continue" : {
       "extractionState" : "manual"
     },
     "D" : {
@@ -231,6 +249,9 @@
       "extractionState" : "manual"
     },
     "Feedback" : {
+      "extractionState" : "manual"
+    },
+    "Find my agents" : {
       "extractionState" : "manual"
     },
     "General" : {
@@ -281,6 +302,9 @@
     "Keys answer only after you hover or click" : {
       "extractionState" : "manual"
     },
+    "Keys work only after you hover or click" : {
+      "extractionState" : "manual"
+    },
     "Later" : {
       "extractionState" : "manual"
     },
@@ -323,6 +347,9 @@
     "Notch" : {
       "extractionState" : "manual"
     },
+    "O" : {
+      "extractionState" : "manual"
+    },
     "Off" : {
       "extractionState" : "manual"
     },
@@ -333,6 +360,12 @@
       "extractionState" : "manual"
     },
     "Open Blossom at login" : {
+      "extractionState" : "manual"
+    },
+    "Open Blossom at login?" : {
+      "extractionState" : "manual"
+    },
+    "Open Settings" : {
       "extractionState" : "manual"
     },
     "Open the selected session" : {
@@ -425,6 +458,9 @@
     "Starting" : {
       "extractionState" : "manual"
     },
+    "Step %lld of %lld" : {
+      "extractionState" : "manual"
+    },
     "Stopped" : {
       "extractionState" : "manual"
     },
@@ -435,6 +471,9 @@
       "extractionState" : "manual"
     },
     "Theme" : {
+      "extractionState" : "manual"
+    },
+    "These are the agents Blossom watches. Add or remove one in Settings, under Agents." : {
       "extractionState" : "manual"
     },
     "These keys are fixed. They work only after you hover or click." : {
@@ -458,6 +497,9 @@
     "Violet" : {
       "extractionState" : "manual"
     },
+    "When one of them needs you, a panel opens here." : {
+      "extractionState" : "manual"
+    },
     "Working" : {
       "extractionState" : "manual"
     },
@@ -468,6 +510,12 @@
       "extractionState" : "manual"
     },
     "Write your own adapter" : {
+      "extractionState" : "manual"
+    },
+    "Your agents" : {
+      "extractionState" : "manual"
+    },
+    "Your coding agents show up next to the notch." : {
       "extractionState" : "manual"
     }
   },
