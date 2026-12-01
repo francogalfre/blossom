@@ -36,6 +36,18 @@ pub(crate) fn sign(
     let next: CatalogIndex =
         serde_json::from_slice(&index).map_err(|error| one(error.to_string()))?;
     let previous = record::previous(layout, keys).map_err(one)?;
+    let signed = secrecy::signed(key);
+    let last = match fs::read(&signed) {
+        Ok(last) => Some(last),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(one(format!("{}: {error}", signed.display()))),
+    };
+    if last != fs::read(layout.published_index()).ok() {
+        return Err(one(format!(
+            "apps/catalog/published is not the last index signed with this key, kept in {}: the record of the repository was changed, or this key was moved without it",
+            signed.display()
+        )));
+    }
     if let Some(previous) = &previous
         && next.sequence <= previous.sequence
     {
@@ -70,6 +82,7 @@ pub(crate) fn sign(
     }
     fs::copy(layout.index(), record).map_err(failed)?;
     fs::copy(layout.signature(), layout.published_signature()).map_err(failed)?;
+    fs::write(&signed, &index).map_err(failed)?;
     writeln!(
         output,
         "Signed sequence {sequence}. Commit apps/catalog/published, then deploy apps/catalog/public."
