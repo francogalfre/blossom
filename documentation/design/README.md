@@ -25,4 +25,4 @@ Every number and color here is a theme token. None of them appears as a literal 
 
 ## What is not designed
 
-Question requests, pipelines and plugins have no product specification, so they have no design. Do not invent one.
+Pipelines and plugins have no product specification, so they have no design. Do not invent one. The question was specified and drawn while the owner was away, in the frame of the request panel; see [panels.md](panels.md).
