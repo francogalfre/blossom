@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AddingAgentView: View {
+struct AddingAdapterView: View {
   @Bindable var model: SettingsModel
   @FocusState private var isTyping: Bool
 
@@ -8,36 +8,42 @@ struct AddingAgentView: View {
     let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
 
     HStack(spacing: ThemeSpacing.rowControlItem) {
-      TextField("Command, such as bun run adapter.ts", text: $model.agentCommandLine)
-        .textFieldStyle(.plain)
-        .font(ThemeTypography.code)
-        .foregroundStyle(ThemeWindowColors.text)
-        .padding(.horizontal, ThemeSpacing.controlEdge)
-        .frame(height: ThemeSizes.control)
-        .background(ThemeWindowColors.controlFill, in: shape)
-        .overlay {
-          if isTyping {
-            shape.strokeBorder(.tint, lineWidth: ThemeSizes.focusRing)
-          } else {
-            shape.strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline)
-          }
+      TextField(
+        text: $model.adapterCommandLine,
+        prompt: Text("Command, such as bun run adapter.ts")
+          .foregroundStyle(ThemeWindowColors.textTertiary)
+      ) {
+        Text("Command of the adapter")
+      }
+      .labelsHidden()
+      .textFieldStyle(.plain)
+      .font(ThemeTypography.code)
+      .foregroundStyle(ThemeWindowColors.text)
+      .padding(.horizontal, ThemeSpacing.controlEdge)
+      .frame(height: ThemeSizes.control)
+      .background(ThemeWindowColors.controlFill, in: shape)
+      .overlay {
+        if isTyping {
+          shape.strokeBorder(.tint, lineWidth: ThemeSizes.focusRing)
+        } else {
+          shape.strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline)
         }
-        .focused($isTyping)
-        .onSubmit {
-          model.addAgent()
-        }
-        .accessibilityLabel("Command of the agent")
+      }
+      .focused($isTyping)
+      .onSubmit {
+        model.addAdapter()
+      }
       WindowButtonView(title: "Cancel", isPrimary: false) {
-        model.cancelAddingAgent()
+        model.cancelAddingAdapter()
       }
       WindowButtonView(title: "Add", isPrimary: false) {
-        model.addAgent()
+        model.addAdapter()
       }
     }
     .padding(.horizontal, ThemeSpacing.rowEdge)
-    .frame(height: ThemeSizes.agentRow)
+    .frame(height: ThemeSizes.adapterRow)
     .onExitCommand {
-      model.cancelAddingAgent()
+      model.cancelAddingAdapter()
     }
     .onAppear {
       isTyping = true

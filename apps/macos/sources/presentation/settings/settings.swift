@@ -10,8 +10,8 @@ public final class SettingsModel {
   private(set) var isRecordingShortcut = false
   private(set) var wasShortcutRefused = false
   private(set) var adapters: [Adapter] = []
-  private(set) var isAddingAgent = false
-  var agentCommandLine = ""
+  private(set) var isAddingAdapter = false
+  var adapterCommandLine = ""
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
   private let revealConfiguration: () -> Void
@@ -33,7 +33,9 @@ public final class SettingsModel {
   }
 
   public func show(_ adapters: [Adapter]) {
-    self.adapters = adapters
+    if adapters != self.adapters {
+      self.adapters = adapters
+    }
   }
 
   public func shortcutRecorded(_ shortcut: Shortcut) {
@@ -72,18 +74,18 @@ public final class SettingsModel {
     send(.removeAdapter(adapterIdentifier: adapter.identifier))
   }
 
-  func beginAddingAgent() {
-    isAddingAgent = true
+  func beginAddingAdapter() {
+    isAddingAdapter = true
   }
 
-  func cancelAddingAgent() {
-    isAddingAgent = false
-    agentCommandLine = ""
+  func cancelAddingAdapter() {
+    isAddingAdapter = false
+    adapterCommandLine = ""
   }
 
-  func addAgent() {
-    send(.addAdapter(commandLine: agentCommandLine))
-    cancelAddingAgent()
+  func addAdapter() {
+    send(.addAdapter(commandLine: adapterCommandLine))
+    cancelAddingAdapter()
   }
 
   func editConfiguration() {

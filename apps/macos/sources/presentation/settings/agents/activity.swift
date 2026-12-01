@@ -1,7 +1,7 @@
 import Bridge
 import SwiftUI
 
-struct AgentActivityView: View {
+struct AdapterActivityView: View {
   let activity: AdapterActivity
 
   var body: some View {

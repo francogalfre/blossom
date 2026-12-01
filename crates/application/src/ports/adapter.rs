@@ -7,7 +7,7 @@ use crate::configuration::AdapterCommand;
 use crate::event::Event;
 use crate::outcome::Outcome;
 
-pub type EventSink = Arc<dyn Fn(Event) + Send + Sync>;
+pub type EventSink = Arc<dyn Fn(Vec<Event>) + Send + Sync>;
 
 pub trait AdapterHost: Send + Sync {
     fn launch(

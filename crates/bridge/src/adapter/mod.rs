@@ -13,6 +13,8 @@ pub struct Adapter {
     pub command_line: String,
     pub tile: Option<Tile>,
     pub activity: AdapterActivity,
+    pub is_on: bool,
+    pub can_be_removed: bool,
 }
 
 impl From<AdapterSummary> for Adapter {
@@ -23,6 +25,8 @@ impl From<AdapterSummary> for Adapter {
             command_line: summary.command_line,
             tile: summary.agent.map(Tile::from),
             activity: summary.activity.into(),
+            is_on: summary.is_on,
+            can_be_removed: summary.can_be_removed,
         }
     }
 }

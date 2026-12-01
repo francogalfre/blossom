@@ -1,3 +1,4 @@
+mod activity;
 pub(crate) mod changes;
 mod identifier;
 mod launch;
@@ -8,12 +9,13 @@ mod summary;
 #[cfg(test)]
 mod tests;
 
+pub use activity::AdapterActivity;
 pub use identifier::AdapterIdentifier;
 pub use launch::{Launch, has_a_process, launches};
 pub use number::LaunchNumber;
 pub use reason::StopReason;
 pub use status::AdapterStatus;
-pub use summary::{AdapterActivity, AdapterSummary};
+pub use summary::AdapterSummary;
 
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;

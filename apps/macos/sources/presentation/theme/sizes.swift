@@ -9,7 +9,7 @@ public enum ThemeSizes {
   static let sidebarItem: CGFloat = 28
   static let sidebarIcon: CGFloat = 14
   static let settingsRow: CGFloat = 38
-  static let agentRow: CGFloat = 50
+  static let adapterRow: CGFloat = 50
   static let control: CGFloat = 28
   static let switchTrack = CGSize(width: 30, height: 18)
   static let switchKnob: CGFloat = 14

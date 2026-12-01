@@ -7,65 +7,75 @@ struct AgentsPaneView: View {
   var body: some View {
     SettingsPaneView(
       title: "Agents",
-      sentence: "Blossom starts each agent with its command and shows what it is doing."
+      sentence: "Blossom runs the adapter of each agent and shows what it is doing."
     ) {
       WindowButtonView(title: "Add agent", isPrimary: true) {
-        model.beginAddingAgent()
+        model.beginAddingAdapter()
       }
-      .disabled(model.isAddingAgent)
-      .opacity(model.isAddingAgent ? ThemeOpacity.disabled : ThemeOpacity.shown)
+      .disabled(model.isAddingAdapter)
+      .opacity(model.isAddingAdapter ? ThemeOpacity.disabled : ThemeOpacity.shown)
     } groups: {
-      ScrollView {
+      ViewThatFits(in: .vertical) {
         list
+        ScrollViewReader { reader in
+          ScrollView {
+            list
+          }
+          .onChange(of: model.adapters.last?.identifier) { _, last in
+            if let last {
+              reader.scrollTo(last)
+            }
+          }
+        }
       }
-      .scrollBounceBehavior(.basedOnSize)
+      if model.isAddingAdapter {
+        AddingAdapterView(model: model)
+          .modifier(SettingsContainer())
+      }
+      Spacer(minLength: 0)
       footer
     }
   }
 
   private var list: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.container, style: .continuous)
-
-    return VStack(spacing: 0) {
+    VStack(spacing: 0) {
       ForEach(model.adapters, id: \.identifier) { adapter in
         if adapter.identifier != model.adapters.first?.identifier {
           RowSeparatorView()
         }
-        AgentRowView(model: model, adapter: adapter)
+        AdapterRowView(model: model, adapter: adapter)
+          .id(adapter.identifier)
       }
-      if model.isAddingAgent {
-        if !model.adapters.isEmpty {
-          RowSeparatorView()
-        }
-        AddingAgentView(model: model)
-      } else if model.adapters.isEmpty {
-        Text("No agents yet. Add one by its command.")
+      if model.adapters.isEmpty {
+        Text("No agents yet. Add one by the command of its adapter.")
           .font(ThemeTypography.body)
           .foregroundStyle(ThemeWindowColors.textTertiary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, ThemeSpacing.rowEdge)
-          .frame(height: ThemeSizes.agentRow)
+          .frame(height: ThemeSizes.adapterRow)
       }
     }
-    .background(ThemeWindowColors.container, in: shape)
-    .overlay(shape.strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline))
+    .modifier(SettingsContainer())
   }
 
   private var footer: some View {
-    HStack(spacing: ThemeSpacing.aboutLink) {
-      Text("An agent reaches Blossom through an adapter, a command that speaks its protocol.")
-        .font(ThemeTypography.caption)
-        .foregroundStyle(ThemeWindowColors.textTertiary)
+    HStack(spacing: ThemeSpacing.link) {
+      Text(
+        "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol."
+      )
+      .font(ThemeTypography.caption)
+      .foregroundStyle(ThemeWindowColors.textTertiary)
       Spacer(minLength: 0)
       Link(destination: SettingsLinks.adapterProtocol) {
-        SettingsLinkLabel(title: "Write your own")
+        SettingsLinkView(title: "Write your own")
       }
       .buttonStyle(.plain)
       .focusEffectDisabled()
+      .accessibilityLabel("Write your own adapter")
       Button {
         model.editConfiguration()
       } label: {
-        SettingsLinkLabel(title: "Edit the configuration file")
+        SettingsLinkView(title: "Edit the configuration file")
       }
       .buttonStyle(.plain)
       .focusEffectDisabled()

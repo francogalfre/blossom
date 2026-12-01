@@ -116,13 +116,13 @@
     "An agent failed" : {
       "extractionState" : "manual"
     },
+    "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol." : {
+      "extractionState" : "manual"
+    },
     "An agent is done" : {
       "extractionState" : "manual"
     },
     "An agent needs you" : {
-      "extractionState" : "manual"
-    },
-    "An agent reaches Blossom through an adapter, a command that speaks its protocol." : {
       "extractionState" : "manual"
     },
     "Appearance" : {
@@ -134,13 +134,13 @@
     "Blossom" : {
       "extractionState" : "manual"
     },
-    "Blossom could not find its command. Give the full path of the command." : {
+    "Blossom could not find its command in the folders it searches." : {
+      "extractionState" : "manual"
+    },
+    "Blossom runs the adapter of each agent and shows what it is doing." : {
       "extractionState" : "manual"
     },
     "Blossom Settings" : {
-      "extractionState" : "manual"
-    },
-    "Blossom starts each agent with its command and shows what it is doing." : {
       "extractionState" : "manual"
     },
     "Built-in display" : {
@@ -158,7 +158,7 @@
     "Close Window" : {
       "extractionState" : "manual"
     },
-    "Command of the agent" : {
+    "Command of the adapter" : {
       "extractionState" : "manual"
     },
     "Command, such as bun run adapter.ts" : {
@@ -257,7 +257,7 @@
     "Next request" : {
       "extractionState" : "manual"
     },
-    "No agents yet. Add one by its command." : {
+    "No agents yet. Add one by the command of its adapter." : {
       "extractionState" : "manual"
     },
     "Notch" : {
@@ -369,6 +369,9 @@
       "extractionState" : "manual"
     },
     "Write your own" : {
+      "extractionState" : "manual"
+    },
+    "Write your own adapter" : {
       "extractionState" : "manual"
     }
   },

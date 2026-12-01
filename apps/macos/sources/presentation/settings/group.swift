@@ -5,8 +5,6 @@ struct SettingsGroupView<Rows: View>: View {
   @ViewBuilder let rows: Rows
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.container, style: .continuous)
-
     VStack(alignment: .leading, spacing: ThemeSpacing.groupCaption) {
       Text(caption)
         .font(ThemeTypography.caption)
@@ -15,8 +13,7 @@ struct SettingsGroupView<Rows: View>: View {
       VStack(spacing: 0) {
         rows
       }
-      .background(ThemeWindowColors.container, in: shape)
-      .overlay(shape.strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline))
+      .modifier(SettingsContainer())
     }
   }
 }
