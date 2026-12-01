@@ -93,6 +93,12 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/news`: the headlines of the front page of Hacker News with their points, with the network granted for `hacker-news.firebaseio.com` only; three requests a look, two stories at a time; every headline passes through `text::line`. Built; its fixtures were read once from the real API, and hostile headlines are tested.
 - `plugins/outdated`: how many direct dependencies of the project the user links at `~/.config/blossom/outdated` are a major version behind on npm, the first plugin that asks for both capabilities: files for that `package.json` only, the network for `registry.npmjs.org` only. It sends only plain names with no scope whose range is one plain version, three at most in a call. Built; the answers of npm in its fixtures were read once from the real registry, the project is written by hand.
 
+### Starting a plugin
+
+- Layers: plugin SDK, scripts.
+- `bun run plugin <name>` writes `plugins/<name>` from a template that builds, passes the lint and the battery, with its manifest, its README with every section and its tests.
+- Built: `scripts/plugin.ts` and `sdks/template`, a crate of the workspace so its build, lint and battery run with the plugins. The guide starts there.
+
 ### The guide
 
 - Layers: documentation.

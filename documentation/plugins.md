@@ -1,6 +1,6 @@
 # Writing a plugin
 
-How to write a Blossom plugin from an empty folder to a module installed from the Plugins pane, in Rust with the SDK. The example all the way through is `plugins/status`, which says whether GitHub, Claude and OpenAI are working. This guide is the order of the steps; the contract itself, every limit and every refusal, is in [architecture/plugins.md](architecture/plugins.md), and each step links to the part it relies on.
+How to write a Blossom plugin from one command to a module installed from the Plugins pane, in Rust with the SDK. The example all the way through is `plugins/status`, which says whether GitHub, Claude and OpenAI are working. This guide is the order of the steps; the contract itself, every limit and every refusal, is in [architecture/plugins.md](architecture/plugins.md), and each step links to the part it relies on.
 
 ## What a plugin is, and is not
 
@@ -20,6 +20,18 @@ The rules that shape every plugin, from [decisions/contributions.md](decisions/c
 - **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
 
 Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the plugins at the end of this guide are the ones to copy from, `plugins/status` for the network and `plugins/manifest`, whose grant is the narrowest, for files.
+
+## Starting it
+
+```sh
+bun run plugin weather
+bun install
+cargo test --package blossom-weather
+```
+
+`bun run plugin <name>` copies `sdks/template` into `plugins/<name>`, the name one lowercase word, and names everything after it: the crate `blossom-<name>`, the workspace `@blossom/<name>`, the display name, the README and `tests/<name>.rs`. What it writes builds, passes the lint and passes the battery every plugin passes, below: a plugin that asks for nothing, with an indicator and a panel that say `Ready`. `bun install` joins it to the workspaces of Bun and Cargo. The template is a crate of the workspace too, so it is built, linted and tested with the plugins and cannot fall behind the SDK.
+
+From there, the rest of this guide is what to change: the description in `Cargo.toml`, the manifest, the contributions, the permissions with what the plugin says without them, the tests, and each section of the README, which says in its own words what goes in it. Every section must stay: what it shows, what it asks for, what it reads, what it sends and to whom, its limits, how to build and install it, and how to try it by hand.
 
 ## The crate
 
@@ -68,7 +80,7 @@ Its `package.json` joins it to the build of the repository, so `bun run build`, 
 }
 ```
 
-`rust-toolchain.toml` lists `wasm32-unknown-unknown`, and `bun run bootstrap` installs the pinned toolchain with it, see [contributing.md](contributing.md). Run `bun install` once after adding the folder; the workspaces of Bun and Cargo pick it up through `plugins/*`.
+`rust-toolchain.toml` lists `wasm32-unknown-unknown`, and `bun run bootstrap` installs the pinned toolchain with it, see [contributing.md](contributing.md). Run `bun install` once after adding the folder; the workspaces of Bun and Cargo pick it up through `plugins/*`. `bun run plugin` writes both files.
 
 ## The plugin
 
@@ -317,7 +329,7 @@ sends = ["registry.npmjs.org"]
 
 ## Writing it down
 
-In the same change: a short `README.md` in the folder of the plugin that says what it shows, what it asks for and exactly what it reads; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
+In the same change: the `README.md` in the folder of the plugin, every section of the template filled, that says what it shows, what it asks for, exactly what it reads and what it sends; its name in the Plugins row of "What exists" of [architecture/plugins.md](architecture/plugins.md); and its line in [roadmap/plugins.md](roadmap/plugins.md). A choice the plugin makes, such as which hosts or how often, is a row under Plugins among the decisions of [roadmap/README.md](roadmap/README.md), with what was discarded and how to revert it; and its row in the table at the end of this guide. See "Keeping it true" in [README.md](README.md).
 
 ## Installing it
 

@@ -6,6 +6,7 @@ members = [
     "sdks/harness",
     "sdks/harness/fixtures/*",
     "sdks/plugin",
+    "sdks/template",
     "plugins/*",
 ]
 
