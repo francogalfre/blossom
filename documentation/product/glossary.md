@@ -75,6 +75,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | Term | Meaning |
 |---|---|
 | **Adapter** | A separate process that translates one or more agents into the Blossom protocol. |
+| **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
 | **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, or it stopped running. |

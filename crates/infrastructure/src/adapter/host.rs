@@ -109,13 +109,12 @@ impl AdapterHost for StdioAdapterHost {
             process.end();
             lock(&processes).remove(&launch_number);
             let withdrawn = lock(&origins).forget(&connection);
-            withdrawn
-                .into_iter()
-                .for_each(|request_identifier| sink(Event::RequestWithdrawn(request_identifier)));
-            sink(Event::AdapterStopped {
+            let withdrawals = withdrawn.into_iter().map(Event::RequestWithdrawn);
+            let stopped = Event::AdapterStopped {
                 adapter_identifier,
                 reason,
-            });
+            };
+            sink(withdrawals.chain([stopped]).collect());
         });
         Ok(())
     }
@@ -124,12 +123,13 @@ impl AdapterHost for StdioAdapterHost {
         let Some(process) = lock(&self.processes).remove(&launch_number) else {
             return;
         };
-        process.connection.close();
         let grace = self.grace;
+        let ending = Arc::clone(&process);
         thread::spawn(move || {
             thread::sleep(grace);
-            process.end();
+            ending.end();
         });
+        process.connection.close();
     }
 
     fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome) {
@@ -181,7 +181,7 @@ fn forward_events(
         let remember = |wire_identifier| lock(origins).remember(connection, wire_identifier);
         let find = |wire_identifier| lock(origins).find(connection, wire_identifier);
         match translate(adapter_identifier, message, remember, find) {
-            Ok(events) => events.into_iter().for_each(|event| sink(event)),
+            Ok(events) => sink(events),
             Err(reason) => return reason,
         }
     }
@@ -525,8 +525,10 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             launch_number,
             &adapter_identifier(),
             command,
-            Arc::new(move |event| {
-                let _ = sender.send(event);
+            Arc::new(move |reported| {
+                for event in reported {
+                    let _ = sender.send(event);
+                }
             }),
         )
         .unwrap();

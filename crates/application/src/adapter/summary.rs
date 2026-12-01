@@ -2,7 +2,7 @@ use std::path::Path;
 
 use blossom_domain::agent::AgentIdentity;
 
-use super::{Adapter, AdapterIdentifier, AdapterStatus, StopReason};
+use super::{Adapter, AdapterActivity, AdapterIdentifier, AdapterStatus};
 use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,15 +12,6 @@ pub struct AdapterSummary {
     pub command_line: String,
     pub agent: Option<AgentIdentity>,
     pub activity: AdapterActivity,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AdapterActivity {
-    Off,
-    Starting,
-    Idle,
-    Active { session_count: usize },
-    Stopped(StopReason),
 }
 
 impl AdapterSummary {

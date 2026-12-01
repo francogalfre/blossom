@@ -41,6 +41,14 @@ struct Start {
     command: AdapterCommand,
 }
 
+impl Effects {
+    fn merge(&mut self, later: Self) {
+        self.outcomes.extend(later.outcomes);
+        self.ends.extend(later.ends);
+        self.starts.extend(later.starts);
+    }
+}
+
 impl Notch {
     pub fn start(
         configuration_store: Arc<dyn ConfigurationStore>,
@@ -122,13 +130,24 @@ impl Shared {
         &mut self,
         adapter_identifier: &AdapterIdentifier,
         launch_number: LaunchNumber,
-        event: Event,
+        events: Vec<Event>,
     ) -> Effects {
-        if self.launch_numbers.get(adapter_identifier) == Some(&launch_number) {
-            self.apply(event)
-        } else {
-            Effects::default()
+        let mut effects = Effects::default();
+        for event in events {
+            let is_a_withdrawal = matches!(event, Event::RequestWithdrawn(_));
+            if is_a_withdrawal || self.is_current(adapter_identifier, launch_number) {
+                effects.merge(self.apply(event));
+            }
         }
+        effects
+    }
+
+    fn is_current(
+        &self,
+        adapter_identifier: &AdapterIdentifier,
+        launch_number: LaunchNumber,
+    ) -> bool {
+        self.launch_numbers.get(adapter_identifier) == Some(&launch_number)
     }
 
     fn launch_what_changed(&mut self, previous_adapters: &[Adapter]) -> Effects {
@@ -185,8 +204,9 @@ fn launch(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, star
         let shared = Arc::clone(shared);
         let adapter_host = Arc::clone(adapter_host);
         let adapter_identifier = start.adapter_identifier.clone();
-        Arc::new(move |event| {
-            let effects = lock(&shared).apply_from(&adapter_identifier, start.launch_number, event);
+        Arc::new(move |events| {
+            let effects =
+                lock(&shared).apply_from(&adapter_identifier, start.launch_number, events);
             perform(&shared, &adapter_host, effects);
         })
     };
@@ -196,14 +216,26 @@ fn launch(shared: &Arc<Mutex<Shared>>, adapter_host: &Arc<dyn AdapterHost>, star
         &start.command,
         sink,
     );
-    if let Err(reason) = launched {
-        let stopped = Event::AdapterStopped {
-            adapter_identifier: start.adapter_identifier.clone(),
-            reason,
-        };
-        let effects =
-            lock(shared).apply_from(&start.adapter_identifier, start.launch_number, stopped);
-        perform(shared, adapter_host, effects);
+    match launched {
+        Ok(()) => {
+            let was_ended_meanwhile =
+                !lock(shared).is_current(&start.adapter_identifier, start.launch_number);
+            if was_ended_meanwhile {
+                adapter_host.end(start.launch_number);
+            }
+        }
+        Err(reason) => {
+            let stopped = Event::AdapterStopped {
+                adapter_identifier: start.adapter_identifier.clone(),
+                reason,
+            };
+            let effects = lock(shared).apply_from(
+                &start.adapter_identifier,
+                start.launch_number,
+                vec![stopped],
+            );
+            perform(shared, adapter_host, effects);
+        }
     }
 }
 
@@ -277,8 +309,9 @@ mod tests {
     }
 
     impl RecordingHost {
-        fn sink(&self, launch: usize) -> EventSink {
-            self.sinks.lock().unwrap()[launch].clone()
+        fn sink(&self, launch: usize) -> impl Fn(Event) + use<> {
+            let sink = self.sinks.lock().unwrap()[launch].clone();
+            move |event| sink(vec![event])
         }
 
         fn calls(&self) -> Vec<String> {
@@ -499,6 +532,74 @@ mod tests {
     }
 
     #[test]
+    fn a_withdrawal_counts_whichever_launch_reports_it() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::RequestRaised(request("tests")));
+        sink(stopped(StopReason::Exited));
+
+        sink(Event::RequestWithdrawn(RequestIdentifier(
+            "tests".to_owned(),
+        )));
+
+        assert!(lock(&notch.shared).state.requests.is_empty());
+        assert_eq!(*host.answers.lock().unwrap(), [cancelled("tests")]);
+    }
+
+    #[test]
+    fn a_launch_that_was_ended_before_it_began_is_ended_again_once_it_has() {
+        struct RemovingHost {
+            notch: Mutex<Option<Arc<Notch>>>,
+            calls: Mutex<Vec<String>>,
+        }
+
+        impl AdapterHost for RemovingHost {
+            fn launch(
+                &self,
+                launch_number: LaunchNumber,
+                adapter_identifier: &AdapterIdentifier,
+                _command: &AdapterCommand,
+                _sink: EventSink,
+            ) -> Result<(), StopReason> {
+                self.calls
+                    .lock()
+                    .unwrap()
+                    .push(format!("launch {}", launch_number.0));
+                let notch = self.notch.lock().unwrap().clone();
+                if let Some(notch) = notch {
+                    notch.send(Intent::RemoveAdapter(adapter_identifier.clone()));
+                }
+                Ok(())
+            }
+
+            fn end(&self, launch_number: LaunchNumber) {
+                self.calls
+                    .lock()
+                    .unwrap()
+                    .push(format!("end launch {}", launch_number.0));
+            }
+
+            fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+        }
+
+        let host = Arc::new(RemovingHost {
+            notch: Mutex::default(),
+            calls: Mutex::default(),
+        });
+        let notch = Arc::new(Notch::start(RecordingStore::with(&[]), host.clone()).unwrap());
+        *host.notch.lock().unwrap() = Some(notch.clone());
+
+        notch.send(Intent::AddAdapter {
+            command_line: "fake".to_owned(),
+        });
+
+        assert_eq!(
+            *host.calls.lock().unwrap(),
+            ["launch 1", "end launch 1", "end launch 1"]
+        );
+        *host.notch.lock().unwrap() = None;
+    }
+
+    #[test]
     fn a_stop_that_arrives_late_does_not_end_the_launch_that_followed() {
         let (notch, host, first) = notch_with_a_session();
         first(stopped(StopReason::Exited));
@@ -566,7 +667,7 @@ mod tests {
         }
     }
 
-    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, EventSink) {
+    fn notch_with_a_session() -> (Notch, Arc<RecordingHost>, impl Fn(Event)) {
         let host = Arc::new(RecordingHost::default());
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let notch = Notch::start(store, host.clone()).unwrap();
@@ -577,7 +678,7 @@ mod tests {
         (notch, host, sink)
     }
 
-    fn connect(sink: &EventSink) {
+    fn connect(sink: &impl Fn(Event)) {
         sink(Event::AdapterConnected {
             adapter_identifier: AdapterIdentifier("1".to_owned()),
             display_name: "Fake".to_owned(),
