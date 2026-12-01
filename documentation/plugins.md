@@ -249,7 +249,7 @@ fn without_the_network_it_reaches_nothing_and_says_what_it_needs() {
 ```
 
 - `TemporaryFolder` is the home folder of the test, under the temporary folder of the system; make the files a plugin reads there, and links out of it to prove it stays in.
-- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
+- `Recorded` answers the network with responses recorded once, by address, after the host checked the address against the grant and the size; it never reaches the network. `Recorded::new(…).waiting(duration)` answers each request only after that wait, and fails a request with less time left than the wait once that time is spent, as a slow server does: a request gets the time its call has left, less a quarter of a second. Record a real answer once with `curl` and keep it in the `fixtures` folder of the plugin.
 - `Access` is the scope the test grants: `Access::default()` grants nothing.
 
 Test at least: the manifest asks for exactly what it should; without a grant it reaches nothing and says so; with it, it answers right on fixtures; and hostile input, a file too large, binary, a link out of the folder, broken JSON, an answer too large, leaves it answering and inside its scope.

@@ -1,6 +1,13 @@
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use blossom_infrastructure::plugin::Network;
+use blossom_protocol::plugin::{NetworkRequest, Refusal};
 
 use super::*;
+
+const PAGE: &str = "https://example.com/page";
+const WAIT: Duration = Duration::from_secs(1);
 
 #[test]
 fn the_sample_is_described_and_asked_through_the_real_host() {
@@ -26,4 +33,27 @@ fn the_sample_is_described_and_asked_through_the_real_host() {
         })))
     );
     assert!(network.asked().is_empty());
+}
+
+#[test]
+fn a_waiting_network_answers_after_its_wait_or_fails_when_the_request_has_less_time() {
+    let page = NetworkResponse {
+        status: 200,
+        body: "page".to_owned(),
+    };
+    let network = Recorded::new([(PAGE.to_owned(), page.clone())]).waiting(WAIT);
+    let request = NetworkRequest {
+        url: PAGE.to_owned(),
+        headers: Default::default(),
+    };
+
+    let started = Instant::now();
+    assert_eq!(network.get(&request, false, WAIT * 2), Ok(page));
+    assert!(started.elapsed() >= WAIT);
+
+    let started = Instant::now();
+    assert_eq!(network.get(&request, false, WAIT / 4), Err(Refusal::Failed));
+    let waited = started.elapsed();
+    assert!(waited >= WAIT / 4 && waited < WAIT);
+    assert_eq!(network.asked(), [PAGE, PAGE]);
 }
