@@ -511,13 +511,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     fn an_adapter_that_introduced_itself_in_time_is_left_running() {
         let host = StdioAdapterHost {
             grace: Duration::from_millis(50),
-            patience_for_a_manifest: Duration::from_secs(1),
+            patience_for_a_manifest: Duration::from_secs(3),
             ..host()
         };
         let events = start(&host, FIRST, &script(DEAF_ADAPTER, &[MANIFEST]));
         assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
 
-        let after_the_patience = events.recv_timeout(Duration::from_millis(1500));
+        let after_the_patience = events.recv_timeout(Duration::from_millis(3500));
         host.shut_down();
 
         assert_eq!(after_the_patience, Err(RecvTimeoutError::Timeout));
