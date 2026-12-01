@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterCommand;
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
@@ -13,12 +14,13 @@ use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, Indicator, InstalledPlugin, PanelContent, PluginIntent,
     PluginStatus,
 };
-use blossom_application::ports::{AdapterError, AdapterHost, EventSink};
+use blossom_application::ports::{AdapterHost, EventSink};
 use blossom_application::signal::Signal;
 use blossom_application::state::{NotchState, PanelForm};
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+use blossom_domain::time::EpochMilliseconds;
 
 use super::ExtismPluginHost;
 use super::fixture::{self, TemporaryFolder, named};
@@ -190,15 +192,23 @@ struct Adapters {
 impl Adapters {
     fn report(&self, event: Event) {
         let sink = self.sink.lock().unwrap().clone().unwrap();
-        sink(event);
+        sink(vec![event]);
     }
 }
 
 impl AdapterHost for Adapters {
-    fn launch(&self, _command: &AdapterCommand, sink: EventSink) -> Result<(), AdapterError> {
+    fn launch(
+        &self,
+        _launch_number: LaunchNumber,
+        _adapter_identifier: &AdapterIdentifier,
+        _command: &AdapterCommand,
+        sink: EventSink,
+    ) -> Result<(), StopReason> {
         *self.sink.lock().unwrap() = Some(sink);
         Ok(())
     }
+
+    fn end(&self, _launch_number: LaunchNumber) {}
 
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 }
@@ -307,5 +317,11 @@ fn session() -> Session {
         identifier: SessionIdentifier("session".to_owned()),
         agent_identifier: AgentIdentifier("agent".to_owned()),
         status: SessionStatus::Working,
+        title: None,
+        reason: None,
+        since: EpochMilliseconds(0),
+        activity: None,
+        stages: Vec::new(),
+        web_address: None,
     }
 }
