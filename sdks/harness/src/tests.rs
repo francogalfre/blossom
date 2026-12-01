@@ -169,6 +169,12 @@ fn a_plugin_that_sends_back_the_token_its_host_echoes_breaks_them() {
 }
 
 #[test]
+fn a_plugin_that_sends_back_the_token_reversed_from_a_header_breaks_them() {
+    let breaches = breaches("blossom-twist");
+    assert_eq!(rules(&breaches), [Rule::Token]);
+}
+
+#[test]
 #[should_panic(expected = "could not be described")]
 fn a_plugin_that_keeps_a_token_and_asks_another_host_is_refused_by_the_host() {
     breaches("blossom-forward");

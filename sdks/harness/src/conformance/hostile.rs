@@ -60,7 +60,15 @@ impl Network for Hostile {
             }),
             Behavior::Echoing => {
                 let heard: Vec<&str> = request.headers.values().map(String::as_str).collect();
-                Ok(answered(200, echoed(&heard.join(" "))))
+                let heard = heard.join(" ");
+                Ok(NetworkResponse {
+                    headers: request
+                        .answer_headers
+                        .iter()
+                        .map(|name| (name.clone(), heard.clone()))
+                        .collect(),
+                    ..answered(200, echoed(&heard))
+                })
             }
             Behavior::Rotating(responses) => Ok(responses[count % responses.len()].clone()),
             Behavior::Silent => {

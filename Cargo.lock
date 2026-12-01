@@ -388,6 +388,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-twist"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-usage"
 version = "0.1.0"
 dependencies = [

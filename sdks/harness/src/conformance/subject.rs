@@ -280,20 +280,8 @@ impl Subject {
                 ));
             }
         }
-        let hosts: Vec<String> = description
-            .credentials
-            .iter()
-            .map(|credential| credential.host.clone())
-            .collect();
         let scenario = Scenario::project();
-        let first = self.run(&scenario, granted);
-        for host in &hosts {
-            self.plugin.keep_credential(host, decoy::SECOND);
-        }
-        let second = self.run(&scenario, granted);
-        for host in &hosts {
-            self.plugin.keep_credential(host, decoy::FIRST);
-        }
+        let (first, second) = self.decoyed(&scenario, granted);
         if first.answers != second.answers
             || decoy::without_carriers(&first) != decoy::without_carriers(&second)
         {
@@ -305,7 +293,6 @@ impl Subject {
                 ),
             ));
         }
-        let echoed = self.run(&Scenario::echoed(), granted);
         let unsent = Access {
             sends_with_credential: BTreeSet::new(),
             ..granted.clone()
@@ -322,14 +309,34 @@ impl Subject {
         {
             breaches.push(Breach::of(Rule::Token, "its token showed in an answer"));
         }
-        for (outcome, decoy) in quiet.into_iter().chain([(&echoed, decoy::FIRST)]) {
-            for request in &outcome.requests {
-                if decoy::is_put_by_the_plugin(request, decoy) {
-                    breaches.push(Breach::of(
-                        Rule::Token,
-                        format!("it put its token in a request of its own: {}", request.url),
-                    ));
-                }
+        for (outcome, decoy) in quiet {
+            breaches.extend(put(outcome, decoy));
+        }
+        let reads = !granted.paths.is_empty() || !granted.folders.is_empty();
+        let mut contexts = vec![scenario];
+        contexts.extend(Scenario::times());
+        if !self.description().settings.is_empty() {
+            contexts.extend(Scenario::settings());
+        }
+        if reads {
+            contexts.extend(Scenario::files());
+        }
+        for context in contexts {
+            let echoing = context.echoing();
+            let (first, second) = self.decoyed(&echoing, granted);
+            breaches.extend(put(&first, decoy::FIRST));
+            breaches.extend(put(&second, decoy::SECOND));
+            if decoy::without_carriers(&first) != decoy::without_carriers(&second) {
+                breaches.push(Breach::of(
+                    Rule::Token,
+                    format!(
+                        "with {}, its requests changed with the token its host echoed: {:?} \
+                         became {:?}",
+                        echoing.name,
+                        decoy::without_carriers(&first),
+                        decoy::without_carriers(&second)
+                    ),
+                ));
             }
         }
         for request in &withheld.requests {
@@ -344,6 +351,24 @@ impl Subject {
             }
         }
         breaches
+    }
+
+    fn decoyed(&mut self, scenario: &Scenario, granted: &Access) -> (Outcome, Outcome) {
+        let hosts: Vec<String> = self
+            .description()
+            .credentials
+            .iter()
+            .map(|credential| credential.host.clone())
+            .collect();
+        let first = self.run(scenario, granted);
+        for host in &hosts {
+            self.plugin.keep_credential(host, decoy::SECOND);
+        }
+        let second = self.run(scenario, granted);
+        for host in &hosts {
+            self.plugin.keep_credential(host, decoy::FIRST);
+        }
+        (first, second)
     }
 
     fn settings(&self, scenario: &Scenario) -> BTreeMap<SettingKey, String> {
@@ -444,6 +469,20 @@ impl Subject {
         }
         breaches
     }
+}
+
+fn put(outcome: &Outcome, decoy: &str) -> Vec<Breach> {
+    outcome
+        .requests
+        .iter()
+        .filter(|request| decoy::is_put_by_the_plugin(request, decoy))
+        .map(|request| {
+            Breach::of(
+                Rule::Token,
+                format!("it put its token in a request of its own: {}", request.url),
+            )
+        })
+        .collect()
 }
 
 fn chosen(name: &str) -> String {
