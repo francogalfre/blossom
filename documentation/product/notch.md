@@ -22,10 +22,11 @@ Every mode is specified below. Build what is written; where something is missing
 | idle | live | Exactly one session is working. With several, the ear keeps the stack. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
 | toast | idle or live | After four seconds. |
-| any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail or the context menu it waits until that one closes. |
+| any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail, the context menu or the panel of a plugin it waits until that one closes. |
 | idle, live, peek or request | context menu | The user right-clicks the notch. From a request, closing the menu gives the request back. |
 | idle or live | peek | The pointer rests on the ear. |
 | peek | detail | The user opens a session row. |
+| idle, live or peek | plugin panel | The user opens it, from its indicator in peek or from the command bar; or a command the user picked answers with it while nothing else is open. |
 | detail | peek | The user goes back, or the session of the detail leaves. |
 | any | command | The global shortcut. |
 | any | hidden | The user turned on "Hide until something needs you", or a full screen app is in front and "Hide in full screen apps" is on. |

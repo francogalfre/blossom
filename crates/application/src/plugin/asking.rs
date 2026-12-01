@@ -1,4 +1,8 @@
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
+use blossom_domain::request::{
+    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
+    RequestIdentifier, RequestKind,
+};
 use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
@@ -6,6 +10,7 @@ use super::*;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{self, Mode};
+use crate::preferences::PreferenceChange;
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{NotchState, PanelForm};
@@ -594,6 +599,95 @@ fn a_command_that_answers_with_a_panel_opens_it_only_over_nothing() {
     );
     assert_eq!(still_peeking.panel, Some(PanelForm::Peek));
     assert_eq!(still_peeking.plugins.panel, None);
+}
+
+#[test]
+fn a_request_waits_under_the_plugin_panel_and_opens_when_it_closes() {
+    let (opened, _) = step(
+        with_plugins(),
+        manage(PluginIntent::OpenPanel(named("tally"))),
+    );
+    let (asked, _) = step(opened, Event::RequestRaised(request()));
+    assert_eq!(asked.panel, Some(PanelForm::Plugin(named("tally"))));
+
+    for closing in [
+        manage(PluginIntent::ClosePanel),
+        Event::IntentReceived(Intent::MovePointerAway),
+    ] {
+        let (closed, _) = step(asked.clone(), closing.clone());
+        assert_eq!(closed.panel, Some(PanelForm::Request), "{closing:?}");
+        assert_eq!(closed.plugins.panel, None, "{closing:?}");
+    }
+}
+
+#[test]
+fn the_plugin_panel_opens_over_no_other_panel_and_no_hidden_notch() {
+    let (answering, _) = step(with_plugins(), Event::RequestRaised(request()));
+    let (still_answering, asked) = step(answering, manage(PluginIntent::OpenPanel(named("tally"))));
+    assert_eq!(still_answering.panel, Some(PanelForm::Request));
+    assert_eq!(still_answering.plugins.panel, None);
+    assert_eq!(asked, []);
+
+    let (picked, _) = step(with_plugins(), run("tally", "reset"));
+    let (hidden, _) = step(
+        picked.clone(),
+        Event::IntentReceived(Intent::ChangePreference(
+            PreferenceChange::HidesUntilNeeded(true),
+        )),
+    );
+    let shown = Panel {
+        title: "Tally".to_owned(),
+        subtitle: None,
+        blocks: Vec::new(),
+    };
+    let (still_hidden, _) = step(
+        hidden,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            Ok(Answer::Command(Some(shown))),
+        ),
+    );
+    assert_eq!(still_hidden.panel, None);
+    assert_eq!(still_hidden.plugins.panel, None);
+}
+
+#[test]
+fn an_answer_never_takes_the_place_of_the_panel_of_another_plugin() {
+    let (picked, _) = step(with_plugins(), run("tally", "reset"));
+    let (other, _) = step(picked.clone(), manage(PluginIntent::Enable(named("off"))));
+    let (elsewhere, _) = step(other, manage(PluginIntent::OpenPanel(named("off"))));
+    let shown = Panel {
+        title: "Tally".to_owned(),
+        subtitle: None,
+        blocks: Vec::new(),
+    };
+    let (late, _) = step(
+        elsewhere,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            Ok(Answer::Command(Some(shown))),
+        ),
+    );
+    assert_eq!(late.panel, Some(PanelForm::Plugin(named("off"))));
+}
+
+fn request() -> Request {
+    Request {
+        identifier: RequestIdentifier("request".to_owned()),
+        session_identifier: SessionIdentifier("session".to_owned()),
+        kind: RequestKind::Permission(PermissionRequest {
+            description: "run the tests".to_owned(),
+            options: vec![PermissionOption {
+                identifier: PermissionOptionIdentifier("allow".to_owned()),
+                name: "Allow".to_owned(),
+                kind: PermissionOptionKind::AllowOnce,
+            }],
+        }),
+    }
 }
 
 fn step(state: NotchState, event: Event) -> (NotchState, Vec<PluginTask>) {

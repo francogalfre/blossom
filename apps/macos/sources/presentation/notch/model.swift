@@ -104,7 +104,7 @@ public final class NotchModel {
   }
 
   var pluginPanelSubject: String? {
-    shownPluginPanel.map { "plugin \($0.pluginIdentifier)" }
+    shownPluginPanel.map(subject(of:))
   }
 
   var introductionSubject: String? {
@@ -240,7 +240,7 @@ public final class NotchModel {
   }
 
   func press(_ button: PluginButton, in panel: PluginPanel) {
-    guard let subject = pluginPanelSubject, canAnswer(subject) else { return }
+    guard canAnswer(subject(of: panel)) else { return }
     send(
       .managePlugin(
         intent: .runCommand(
@@ -249,6 +249,10 @@ public final class NotchModel {
         )
       )
     )
+  }
+
+  func subject(of panel: PluginPanel) -> String {
+    "plugin \(panel.pluginIdentifier) \(panel.content.hashValue)"
   }
 
   func closePluginPanel() {

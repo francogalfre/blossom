@@ -13,10 +13,17 @@ struct PluginPanelView: View {
         heading
         if case .shown(let description) = panel.content, !description.blocks.isEmpty {
           if blocksHeight > ThemeSizes.pluginBlocksLimit {
-            ScrollView {
-              blocks(of: description)
+            ScrollViewReader { list in
+              ScrollView {
+                blocks(of: description)
+              }
+              .frame(height: ThemeSizes.pluginBlocksLimit)
+              .onChange(of: selection) { _, selection in
+                if let selection {
+                  list.scrollTo(Self.buttonIdentifier(selection))
+                }
+              }
             }
-            .frame(height: ThemeSizes.pluginBlocksLimit)
           } else {
             blocks(of: description)
           }
@@ -53,6 +60,9 @@ struct PluginPanelView: View {
     }
     .background {
       keys
+    }
+    .onChange(of: panel.content) {
+      selection = nil
     }
   }
 
@@ -107,6 +117,7 @@ struct PluginPanelView: View {
               ) {
                 model.press(button, in: panel)
               }
+              .id(Self.buttonIdentifier(first + offset))
             }
           }
         }
@@ -158,6 +169,10 @@ struct PluginPanelView: View {
     .buttonStyle(.plain)
     .opacity(ThemeOpacity.hidden)
     .accessibilityHidden(true)
+  }
+
+  private static func buttonIdentifier(_ index: Int) -> String {
+    "button \(index)"
   }
 
   private func select(by step: Int) {
