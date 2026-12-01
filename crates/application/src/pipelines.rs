@@ -5,7 +5,9 @@ use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Session, SessionIdentifier, SessionStatus, Stage, StageStatus};
+use blossom_domain::session::{
+    Output, Session, SessionIdentifier, SessionStatus, Stage, StageStatus,
+};
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::event::Event;
@@ -363,6 +365,10 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        context: Vec::new(),
+        running_subagents: 0,
+        steps: Vec::new(),
+        output: Output::default(),
     }
 }
 

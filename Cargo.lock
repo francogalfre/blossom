@@ -205,6 +205,7 @@ dependencies = [
  "blossom-protocol",
  "extism",
  "icu_properties",
+ "libc",
  "serde",
  "serde_json",
  "ureq",

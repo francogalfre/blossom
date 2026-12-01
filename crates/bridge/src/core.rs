@@ -50,4 +50,8 @@ impl Core {
     pub fn report(&self, signal: Signal) {
         self.notch.report(signal.into());
     }
+
+    pub fn shut_down(&self) {
+        self.notch.shut_down();
+    }
 }

@@ -6,6 +6,7 @@ interface HookPayload {
   session_id: string;
   hook_event_name: string;
   tool_name?: unknown;
+  tool_use_id?: unknown;
   tool_input?: unknown;
   permission_suggestions?: unknown;
   notification_type?: unknown;
@@ -28,6 +29,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     sessionIdentifier: body.session_id,
     name: body.hook_event_name,
     toolName: textOrNothing(body.tool_name),
+    toolUseIdentifier: textOrNothing(body.tool_use_id),
     toolInput: body.tool_input,
     suggestedRule: readSuggestedRule(body.permission_suggestions),
     notificationType: textOrNothing(body.notification_type),

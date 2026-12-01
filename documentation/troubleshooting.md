@@ -65,7 +65,7 @@ This was measured on macOS 26 only.
 
 **The host ignores an adapter's messages.** Anything on standard output that is not a protocol message breaks the stream. Log with standard error: `console.error`, never `console.log`.
 
-**An adapter keeps running after Blossom quits.** It must exit when its standard input closes. The TypeScript SDK does this; an adapter in another language has to.
+**An adapter keeps running after Blossom quits.** When Blossom quits, it closes the standard input of every adapter and kills the ones still there two seconds later, with the processes they started in their group. When Blossom is killed instead, from Activity Monitor, with `kill` or with `⌃C` in the terminal that started it, an adapter only learns it from the end of its standard input, and it must exit then. The TypeScript SDK does this; an adapter in another language has to, and has to end what it started.
 
 **The app quits by itself when an adapter exits.** A write to a closed pipe raises `SIGPIPE`, which terminates the process by default. The core is a static library, so nothing ignores that signal for it the way the startup of a Rust program would. `main.swift` ignores it before anything else runs. Keep that line first.
 

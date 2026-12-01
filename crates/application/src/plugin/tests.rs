@@ -14,7 +14,7 @@ use crate::outcome::Outcome;
 use crate::ports::{
     AdapterHost, ConfigurationStore, EventSink, NotSaved, PluginHost, StorageError,
 };
-use crate::preferences::Preferences;
+use crate::preferences::{PreferenceChange, Preferences};
 use crate::reducer::reduce;
 use crate::state::NotchState;
 
@@ -228,6 +228,37 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
 }
 
 #[test]
+fn settings_that_cannot_be_saved_are_said_and_saved_with_the_next_change() {
+    let store = Arc::new(Store::holding(settings([("tally", true)])));
+    let host = Arc::new(RecordingHost::default());
+    let notch = Notch::start(store.clone(), Arc::new(NoAdapters), host.clone()).unwrap();
+    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observations = observed.clone();
+    notch.subscribe(Box::new(move |state| {
+        observations
+            .lock()
+            .unwrap()
+            .push(state.has_unsaved_configuration());
+    }));
+    host.report(found(["tally", "weather"]));
+
+    store.refuse(true);
+    notch.send(Intent::ManagePlugin(PluginIntent::Enable(identifier(
+        "weather",
+    ))));
+    store.refuse(false);
+    notch.send(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
+        true,
+    )));
+
+    assert_eq!(*observed.lock().unwrap(), [false, false, true, false]);
+    assert_eq!(
+        *store.saved.lock().unwrap(),
+        [settings([("tally", true), ("weather", true)])]
+    );
+}
+
+#[test]
 fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
     let store = Arc::new(Store::holding(settings([("gone", true)])));
     let host = Arc::new(RecordingHost::default());
@@ -242,6 +273,7 @@ fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
 struct Store {
     plugins: Settings,
     saved: Mutex<Vec<Settings>>,
+    is_refusing: Mutex<bool>,
 }
 
 impl Store {
@@ -249,7 +281,12 @@ impl Store {
         Self {
             plugins,
             saved: Mutex::new(Vec::new()),
+            is_refusing: Mutex::new(false),
         }
+    }
+
+    fn refuse(&self, is_refusing: bool) {
+        *self.is_refusing.lock().unwrap() = is_refusing;
     }
 }
 
@@ -269,8 +306,12 @@ impl ConfigurationStore for Store {
         Ok(())
     }
 
-    fn save_plugins(&self, settings: &Settings) {
+    fn save_plugins(&self, settings: &Settings) -> Result<(), NotSaved> {
+        if *self.is_refusing.lock().unwrap() {
+            return Err(NotSaved);
+        }
         self.saved.lock().unwrap().push(settings.clone());
+        Ok(())
     }
 }
 
@@ -288,6 +329,8 @@ impl AdapterHost for NoAdapters {
     }
 
     fn end(&self, _launch_number: LaunchNumber) {}
+
+    fn shut_down(&self) {}
 
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 }
