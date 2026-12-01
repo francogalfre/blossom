@@ -22,6 +22,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [installation.md](installation.md) | Plugins are files in one folder, off until the user turns them on. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
 | [services.md](services.md) | A CI/CD service is announced in the list of agents. |
+| [actions.md](actions.md) | GitHub Actions is read through the user's own `gh`, and nothing is written to GitHub. |
 | [centered.md](centered.md) | Every shape that grows from the notch is centered on it. |
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |

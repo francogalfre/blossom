@@ -34,6 +34,7 @@ Read the rest when the task touches it.
 | [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
 | [licenses.md](licenses.md) | Under which license is Blossom, and what it ships? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, and where does each shape come from? |
+| [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 
 ## Keeping it true
 

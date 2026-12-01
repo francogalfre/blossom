@@ -1,0 +1,11 @@
+[
+  {
+    "attempt": 1,
+    "conclusion": "",
+    "databaseId": 46136047985,
+    "headBranch": "v16.6.0-rc.0",
+    "status": "waiting",
+    "url": "https://github.com/vercel/next.js/actions/runs/46136047985",
+    "workflowName": "build-and-deploy"
+  }
+]

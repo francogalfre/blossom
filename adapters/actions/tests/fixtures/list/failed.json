@@ -1,0 +1,11 @@
+[
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46575961954,
+    "headBranch": "dnywh/depr-733-oauth-app-database-access",
+    "status": "completed",
+    "url": "https://github.com/supabase/supabase/actions/runs/46575961954",
+    "workflowName": "Studio Unit Tests & Build Check"
+  }
+]

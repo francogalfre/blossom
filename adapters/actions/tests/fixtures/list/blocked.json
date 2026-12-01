@@ -1,0 +1,92 @@
+[
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46581686557,
+    "headBranch": "macos/warnings",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46581686557",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46581652435,
+    "headBranch": "macos/keyboard",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46581652435",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46581462774,
+    "headBranch": "macos/agents",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46581462774",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46581074571,
+    "headBranch": "macos/menu",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46581074571",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46580873061,
+    "headBranch": "claude/identical",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46580873061",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46580868046,
+    "headBranch": "claude/subagents",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46580868046",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46580864601,
+    "headBranch": "claude/liveness",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46580864601",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46580806773,
+    "headBranch": "application/adapters",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46580806773",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46580623858,
+    "headBranch": "plugin/permissions",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46580623858",
+    "workflowName": "ci"
+  },
+  {
+    "attempt": 1,
+    "conclusion": "failure",
+    "databaseId": 46580615371,
+    "headBranch": "plugin/calls",
+    "status": "completed",
+    "url": "https://github.com/galfrevn/blossom/actions/runs/46580615371",
+    "workflowName": "ci"
+  }
+]

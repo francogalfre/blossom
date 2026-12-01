@@ -1,0 +1,2361 @@
+{
+  "attempt": 1,
+  "conclusion": "",
+  "databaseId": 46136047985,
+  "jobs": [
+    {
+      "completedAt": "2026-11-28T10:37:42Z",
+      "conclusion": "success",
+      "databaseId": 140951470615,
+      "name": "deploy-target",
+      "startedAt": "2026-11-28T10:37:23Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:25Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:33Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:33Z",
+          "conclusion": "success",
+          "name": "Run echo \"15f1494c38a3a0d787ac80fe483f157463a27111\"",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:39Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:39Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 5,
+          "startedAt": "2026-11-28T10:37:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:39Z",
+          "conclusion": "success",
+          "name": "Determine deploy target",
+          "number": 6,
+          "startedAt": "2026-11-28T10:37:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:40Z",
+          "conclusion": "success",
+          "name": "Print deploy plan",
+          "number": 7,
+          "startedAt": "2026-11-28T10:37:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:40Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 13,
+          "startedAt": "2026-11-28T10:37:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:40Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 14,
+          "startedAt": "2026-11-28T10:37:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:40Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-11-28T10:37:40Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951470615"
+    },
+    {
+      "completedAt": "2026-11-28T10:40:11Z",
+      "conclusion": "success",
+      "databaseId": 140951551336,
+      "name": "build",
+      "startedAt": "2026-11-28T10:37:45Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:47Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:55Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:55Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 5,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Run echo STORE_PATH=$(pnpm store path) >> $GITHUB_OUTPUT",
+          "number": 6,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:12Z",
+          "conclusion": "success",
+          "name": "Run actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:34Z",
+          "conclusion": "success",
+          "name": "Run pnpm install",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:34Z",
+          "conclusion": "skipped",
+          "name": "Set preview version",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:39:53Z",
+          "conclusion": "success",
+          "name": "Run pnpm run build",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:39:53Z",
+          "conclusion": "success",
+          "name": "Run actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae",
+          "number": 11,
+          "startedAt": "2026-11-28T10:39:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:40:08Z",
+          "conclusion": "success",
+          "name": "Post Run actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae",
+          "number": 19,
+          "startedAt": "2026-11-28T10:39:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:40:08Z",
+          "conclusion": "success",
+          "name": "Post Run actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae",
+          "number": 20,
+          "startedAt": "2026-11-28T10:40:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:40:08Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 21,
+          "startedAt": "2026-11-28T10:40:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:40:08Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 22,
+          "startedAt": "2026-11-28T10:40:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:40:08Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 23,
+          "startedAt": "2026-11-28T10:40:08Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951551336"
+    },
+    {
+      "completedAt": "2026-11-28T10:38:19Z",
+      "conclusion": "success",
+      "databaseId": 140951551367,
+      "name": "build-wasm (nodejs)",
+      "startedAt": "2026-11-28T10:37:45Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:46Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:53Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:53Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:58Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:58Z",
+          "conclusion": "success",
+          "name": "Run corepack enable",
+          "number": 5,
+          "startedAt": "2026-11-28T10:37:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:09Z",
+          "conclusion": "success",
+          "name": "Install Rust",
+          "number": 6,
+          "startedAt": "2026-11-28T10:37:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:10Z",
+          "conclusion": "success",
+          "name": "Install wasm-pack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:10Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:12Z",
+          "conclusion": "success",
+          "name": "Build",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:12Z",
+          "conclusion": "success",
+          "name": "Add target to folder name",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:13Z",
+          "conclusion": "success",
+          "name": "Upload turbo summary artifact",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "Post Install Rust",
+          "number": 22,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 23,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:16Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 24,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:16Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "startedAt": "2026-11-28T10:38:16Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951551367"
+    },
+    {
+      "completedAt": "2026-11-28T10:37:48Z",
+      "conclusion": "success",
+      "databaseId": 140951551397,
+      "name": "generate-native-matrix",
+      "startedAt": "2026-11-28T10:37:44Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:46Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:46Z",
+          "conclusion": "success",
+          "name": "Run mmastrac/mmm-matrix@3edd85c30addba11887c770740309c979a446aa9",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:46Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:46Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951551397"
+    },
+    {
+      "completedAt": "2026-11-28T10:38:22Z",
+      "conclusion": "success",
+      "databaseId": 140951551404,
+      "name": "build-wasm (web)",
+      "startedAt": "2026-11-28T10:37:44Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:47Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:56Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:56Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Run corepack enable",
+          "number": 5,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "Install Rust",
+          "number": 6,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "Install wasm-pack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:18Z",
+          "conclusion": "success",
+          "name": "Build",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:18Z",
+          "conclusion": "success",
+          "name": "Add target to folder name",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:18Z",
+          "conclusion": "success",
+          "name": "Upload turbo summary artifact",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:20Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:20Z",
+          "conclusion": "success",
+          "name": "Post Install Rust",
+          "number": 22,
+          "startedAt": "2026-11-28T10:38:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:20Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 23,
+          "startedAt": "2026-11-28T10:38:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:20Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 24,
+          "startedAt": "2026-11-28T10:38:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:21Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "startedAt": "2026-11-28T10:38:20Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951551404"
+    },
+    {
+      "completedAt": "2026-11-28T11:18:40Z",
+      "conclusion": "success",
+      "databaseId": 140951571427,
+      "name": "stable - x86_64-apple-darwin - node@20",
+      "startedAt": "2026-11-28T11:02:04Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T11:02:06Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T11:02:05Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:06Z",
+          "conclusion": "skipped",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T11:02:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:18Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T11:02:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:19Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T11:02:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:24Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T11:02:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:25Z",
+          "conclusion": "success",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T11:02:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:25Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T11:02:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "success",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T11:02:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "skipped",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "skipped",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:02:46Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:28Z",
+          "conclusion": "success",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T11:02:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:29Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T11:18:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:29Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T11:18:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:29Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T11:18:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:31Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T11:18:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:35Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T11:18:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:36Z",
+          "conclusion": "success",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T11:18:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:36Z",
+          "conclusion": "success",
+          "name": "Post Install Rust",
+          "number": 42,
+          "startedAt": "2026-11-28T11:18:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:36Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 43,
+          "startedAt": "2026-11-28T11:18:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:37Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T11:18:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:39Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T11:18:37Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571427"
+    },
+    {
+      "completedAt": "2026-11-28T10:45:24Z",
+      "conclusion": "success",
+      "databaseId": 140951571444,
+      "name": "stable - aarch64-unknown-linux-gnu - node@20",
+      "startedAt": "2026-11-28T10:37:50Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:52Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:52Z",
+          "conclusion": "skipped",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "skipped",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:39:51Z",
+          "conclusion": "success",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:18Z",
+          "conclusion": "success",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:39:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:18Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:45:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:18Z",
+          "conclusion": "skipped",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:45:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:18Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T10:45:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:18Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T10:45:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:18Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T10:45:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:19Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T10:45:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:22Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T10:45:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:22Z",
+          "conclusion": "skipped",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T10:45:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:23Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T10:45:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:23Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T10:45:23Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571444"
+    },
+    {
+      "completedAt": "2026-11-28T11:04:34Z",
+      "conclusion": "success",
+      "databaseId": 140951571450,
+      "name": "stable - aarch64-apple-darwin - node@20",
+      "startedAt": "2026-11-28T10:42:04Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:42:07Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:42:05Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:07Z",
+          "conclusion": "skipped",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:42:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:18Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:42:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:18Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:42:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:26Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:42:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:28Z",
+          "conclusion": "success",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:42:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:28Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:42:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:53Z",
+          "conclusion": "success",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:42:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:42:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "skipped",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "skipped",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:42:54Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:21Z",
+          "conclusion": "success",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:42:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:22Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T11:04:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:22Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T11:04:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:22Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T11:04:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:23Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T11:04:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:27Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T11:04:23Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:28Z",
+          "conclusion": "success",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T11:04:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:28Z",
+          "conclusion": "success",
+          "name": "Post Install Rust",
+          "number": 42,
+          "startedAt": "2026-11-28T11:04:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:29Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 43,
+          "startedAt": "2026-11-28T11:04:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:29Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T11:04:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:04:33Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T11:04:29Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571450"
+    },
+    {
+      "completedAt": "2026-11-28T10:45:00Z",
+      "conclusion": "success",
+      "databaseId": 140951571454,
+      "name": "stable - x86_64-unknown-linux-gnu - node@20",
+      "startedAt": "2026-11-28T10:37:49Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:51Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:51Z",
+          "conclusion": "skipped",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "skipped",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:39:47Z",
+          "conclusion": "success",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:53Z",
+          "conclusion": "success",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:39:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:53Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:44:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:53Z",
+          "conclusion": "skipped",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:44:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:54Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T10:44:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:54Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T10:44:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:54Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T10:44:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T10:44:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:59Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:59Z",
+          "conclusion": "skipped",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T10:44:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:59Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T10:44:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:59Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T10:44:59Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571454"
+    },
+    {
+      "completedAt": "2026-11-28T10:49:49Z",
+      "conclusion": "success",
+      "databaseId": 140951571460,
+      "name": "stable - aarch64-pc-windows-msvc - node@20",
+      "startedAt": "2026-11-28T10:37:50Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:53Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:54Z",
+          "conclusion": "success",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:14Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:54Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:15Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:38:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:21Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:38:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:21Z",
+          "conclusion": "skipped",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:38:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:21Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "success",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "skipped",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "skipped",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:41Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:41Z",
+          "conclusion": "success",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:41Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T10:49:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:41Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T10:49:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:42Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T10:49:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:43Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T10:49:42Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:45Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T10:49:43Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:46Z",
+          "conclusion": "success",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T10:49:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:46Z",
+          "conclusion": "success",
+          "name": "Post Install Rust",
+          "number": 42,
+          "startedAt": "2026-11-28T10:49:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:46Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 43,
+          "startedAt": "2026-11-28T10:49:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:48Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T10:49:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:49:48Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T10:49:48Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571460"
+    },
+    {
+      "completedAt": "2026-11-28T10:45:18Z",
+      "conclusion": "success",
+      "databaseId": 140951571473,
+      "name": "stable - aarch64-unknown-linux-musl - node@20",
+      "startedAt": "2026-11-28T10:37:50Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:51Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:51Z",
+          "conclusion": "skipped",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:58Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:58Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:58Z",
+          "conclusion": "skipped",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:37:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:37:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "skipped",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:40:01Z",
+          "conclusion": "success",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:12Z",
+          "conclusion": "success",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:40:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:12Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:45:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:12Z",
+          "conclusion": "skipped",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:45:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:12Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T10:45:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:13Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T10:45:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:13Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T10:45:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:13Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T10:45:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:17Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T10:45:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:17Z",
+          "conclusion": "skipped",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T10:45:17Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:17Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T10:45:17Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:17Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T10:45:17Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571473"
+    },
+    {
+      "completedAt": "2026-11-28T10:47:33Z",
+      "conclusion": "success",
+      "databaseId": 140951571479,
+      "name": "stable - x86_64-pc-windows-msvc - node@20",
+      "startedAt": "2026-11-28T10:37:50Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:52Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:52Z",
+          "conclusion": "success",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:11Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:12Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:38:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:18Z",
+          "conclusion": "success",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:38:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:18Z",
+          "conclusion": "skipped",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:38:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:19Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "success",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "skipped",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "skipped",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:31Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:24Z",
+          "conclusion": "success",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:24Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T10:47:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:24Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T10:47:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:25Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T10:47:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:26Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T10:47:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:29Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T10:47:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:30Z",
+          "conclusion": "success",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T10:47:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:30Z",
+          "conclusion": "success",
+          "name": "Post Install Rust",
+          "number": 42,
+          "startedAt": "2026-11-28T10:47:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:30Z",
+          "conclusion": "success",
+          "name": "Post Setup node",
+          "number": 43,
+          "startedAt": "2026-11-28T10:47:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:32Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T10:47:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:47:32Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T10:47:32Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571479"
+    },
+    {
+      "completedAt": "2026-11-28T10:45:02Z",
+      "conclusion": "success",
+      "databaseId": 140951571487,
+      "name": "stable - x86_64-unknown-linux-musl - node@20",
+      "startedAt": "2026-11-28T10:37:50Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T10:37:51Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T10:37:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:51Z",
+          "conclusion": "skipped",
+          "name": "Enable git long paths",
+          "number": 2,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 3,
+          "startedAt": "2026-11-28T10:37:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "success",
+          "name": "Set up Turborepo remote cache",
+          "number": 4,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:37:59Z",
+          "conclusion": "skipped",
+          "name": "Setup node",
+          "number": 5,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:00Z",
+          "conclusion": "success",
+          "name": "Prepare corepack",
+          "number": 6,
+          "startedAt": "2026-11-28T10:37:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "Setup corepack",
+          "number": 7,
+          "startedAt": "2026-11-28T10:38:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Install Rust",
+          "number": 8,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "success",
+          "name": "normalize versions",
+          "number": 9,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Rust fingerprint",
+          "number": 10,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Restore native binary cache",
+          "number": 11,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:38:01Z",
+          "conclusion": "skipped",
+          "name": "Expose Actions cache to buildx",
+          "number": 12,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:39:45Z",
+          "conclusion": "success",
+          "name": "Build Docker builder image",
+          "number": 13,
+          "startedAt": "2026-11-28T10:38:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "success",
+          "name": "Build in docker",
+          "number": 14,
+          "startedAt": "2026-11-28T10:39:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "skipped",
+          "name": "Save native binary cache",
+          "number": 15,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "skipped",
+          "name": "Build",
+          "number": 16,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "success",
+          "name": "check build cache status",
+          "number": 17,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "success",
+          "name": "Report binary size",
+          "number": 18,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:55Z",
+          "conclusion": "success",
+          "name": "Collect turbopack build metrics",
+          "number": 19,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:44:56Z",
+          "conclusion": "success",
+          "name": "Upload turbopack bytesize artifact",
+          "number": 20,
+          "startedAt": "2026-11-28T10:44:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:00Z",
+          "conclusion": "success",
+          "name": "Upload swc artifact",
+          "number": 21,
+          "startedAt": "2026-11-28T10:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:00Z",
+          "conclusion": "skipped",
+          "name": "Upload turbo summary artifact",
+          "number": 22,
+          "startedAt": "2026-11-28T10:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:00Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 44,
+          "startedAt": "2026-11-28T10:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T10:45:00Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 45,
+          "startedAt": "2026-11-28T10:45:00Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140951571487"
+    },
+    {
+      "completedAt": "2026-11-28T11:18:52Z",
+      "conclusion": "success",
+      "databaseId": 140961377640,
+      "name": "Upload Turbopack Bytesize metrics to Datadog",
+      "startedAt": "2026-11-28T11:18:43Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T11:18:44Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T11:18:43Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:46Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 2,
+          "startedAt": "2026-11-28T11:18:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:48Z",
+          "conclusion": "success",
+          "name": "Collect bytesize metrics",
+          "number": 3,
+          "startedAt": "2026-11-28T11:18:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:49Z",
+          "conclusion": "success",
+          "name": "Install datadog-ci",
+          "number": 4,
+          "startedAt": "2026-11-28T11:18:48Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:50Z",
+          "conclusion": "success",
+          "name": "Upload to Datadog",
+          "number": 5,
+          "startedAt": "2026-11-28T11:18:49Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:50Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+          "number": 10,
+          "startedAt": "2026-11-28T11:18:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:50Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 11,
+          "startedAt": "2026-11-28T11:18:50Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140961377640"
+    },
+    {
+      "completedAt": "2026-11-28T11:18:46Z",
+      "conclusion": "success",
+      "databaseId": 140961377648,
+      "name": "thank you, build",
+      "startedAt": "2026-11-28T11:18:43Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-28T11:18:44Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-28T11:18:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:44Z",
+          "conclusion": "skipped",
+          "name": "Run exit 1",
+          "number": 2,
+          "startedAt": "2026-11-28T11:18:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-28T11:18:44Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 3,
+          "startedAt": "2026-11-28T11:18:44Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140961377648"
+    },
+    {
+      "completedAt": "0001-01-01T00:00:00Z",
+      "conclusion": "",
+      "databaseId": 140961377655,
+      "name": "Potentially publish release",
+      "startedAt": "2026-11-28T11:18:41Z",
+      "status": "waiting",
+      "steps": [],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140961377655"
+    },
+    {
+      "completedAt": "2026-11-28T11:18:41Z",
+      "conclusion": "skipped",
+      "databaseId": 140961378676,
+      "name": "Prepare preview tarball",
+      "startedAt": "2026-11-28T11:18:41Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/vercel/next.js/actions/runs/46136047985/job/140961378676"
+    }
+  ],
+  "status": "waiting"
+}
