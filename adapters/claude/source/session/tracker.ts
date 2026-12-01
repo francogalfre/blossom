@@ -5,6 +5,8 @@ import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { PendingPermissions } from "../permission/pending.ts";
 import { toolInUseAfter } from "./activity.ts";
+import { planOf, type ToolStep, stepsAfter } from "./steps.ts";
+import { subagentsAfter } from "./subagents.ts";
 
 interface TrackedSession {
   status: SessionStatus;
@@ -12,6 +14,9 @@ interface TrackedSession {
   openQuestion: { subagentIdentifier: string | undefined } | undefined;
   processIdentifier: number | undefined;
   hasASubagentStoppedSinceThePrompt: boolean;
+  folder: string | undefined;
+  steps: readonly ToolStep[];
+  runningSubagents: ReadonlySet<string>;
 }
 
 type RunAfter = (milliseconds: number, callback: () => void) => () => void;
@@ -76,6 +81,7 @@ export class SessionTracker {
     if (activity !== undefined) {
       this.#host.reportActivity(event.sessionIdentifier, activity);
     }
+    this.#reportWork(event.sessionIdentifier, session, nextSession);
   }
 
   decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
@@ -102,9 +108,10 @@ export class SessionTracker {
       return undefined;
     }
     this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
-    const title = folderTitle(event.workingDirectory);
-    if (title !== undefined) {
-      this.#host.nameSession(event.sessionIdentifier, title);
+    const folder = folderTitle(event.workingDirectory);
+    if (folder !== undefined) {
+      this.#host.nameSession(event.sessionIdentifier, folder);
+      this.#host.reportContext(event.sessionIdentifier, [folder]);
     }
     return {
       status: "working",
@@ -112,7 +119,23 @@ export class SessionTracker {
       openQuestion: undefined,
       processIdentifier: undefined,
       hasASubagentStoppedSinceThePrompt: false,
+      folder,
+      steps: [],
+      runningSubagents: new Set(),
     };
+  }
+
+  #reportWork(sessionIdentifier: string, before: TrackedSession, after: TrackedSession): void {
+    if (after.folder !== before.folder) {
+      this.#host.reportContext(sessionIdentifier, after.folder === undefined ? [] : [after.folder]);
+    }
+    const plan = planOf(after.steps);
+    if (JSON.stringify(plan) !== JSON.stringify(planOf(before.steps))) {
+      this.#host.reportPlan(sessionIdentifier, plan);
+    }
+    if (after.runningSubagents.size !== before.runningSubagents.size) {
+      this.#host.reportSubagents(sessionIdentifier, after.runningSubagents.size);
+    }
   }
 
   #report(sessionIdentifier: string): void {
@@ -152,6 +175,13 @@ function folderTitle(workingDirectory: string | undefined): string | undefined {
   return folder === "" ? undefined : withEveryCharacterVisible(folder);
 }
 
+function folderAfter(event: HookEvent, folder: string | undefined): string | undefined {
+  if (event.subagentIdentifier !== undefined || event.workingDirectory === undefined) {
+    return folder;
+  }
+  return folderTitle(event.workingDirectory);
+}
+
 function startsASession(event: HookEvent): boolean {
   return raisesARequest(event) || statusAfter(event, undefined) !== undefined;
 }
@@ -178,6 +208,9 @@ function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession
     ...statusAndQuestionAfter(event, session),
     processIdentifier: event.processIdentifier ?? session.processIdentifier,
     hasASubagentStoppedSinceThePrompt: hasASubagentStoppedSinceThePromptAfter(event, session),
+    folder: folderAfter(event, session.folder),
+    steps: stepsAfter(event, session.steps),
+    runningSubagents: subagentsAfter(event, session.runningSubagents),
   };
 }
 

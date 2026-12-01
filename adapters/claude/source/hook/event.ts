@@ -4,6 +4,7 @@ export interface HookEvent {
   sessionIdentifier: string;
   name: string;
   toolName: string | undefined;
+  toolUseIdentifier: string | undefined;
   toolInput: unknown;
   suggestedRule: SuggestedRule | undefined;
   notificationType: string | undefined;
