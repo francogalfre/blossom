@@ -316,3 +316,4 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Indicators in peek | under a hairline, 8 above and below the chips and 12 at the sides; chips 6 apart, the label and the value one space apart in one line at label size, so a chip wider than the panel is cut at the end of its value | The design says what a chip holds and that chips wrap |
 | Indicators, how often | a round of indicators ages 60 seconds after it was asked | The design asks for an interval in the theme of timings without its value |
 | Indicators, an unavailable plugin | no chip | An indicator carries no state |
+| Command bar, the group of a plugin | its caption is the name of the plugin; each result has the tile of the plugin at 20 and the title of its command, or "Open its panel" | The design names the group after the plugin and gives each result its tile |

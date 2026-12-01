@@ -2,7 +2,7 @@
 
 A plugin is a WASM module that runs inside Blossom. Plugins are meant for small additions: an indicator, a command, a panel. Anything that drives an agent is an adapter, not a plugin; see [protocol.md](protocol.md).
 
-The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. The Plugins pane of settings lists them and turns them and their permissions on and off, the notch draws the panel of a plugin as one more form of its panel, and peek draws the indicators at its foot; the commands are not in the command bar yet.
+The contract exists, and the core finds, describes, installs and removes plugins, keeps which ones are on and what each was granted, and asks them for their indicator, their commands and their panel when the user does something. The Plugins pane of settings lists them and turns them and their permissions on and off, the notch draws the panel of a plugin as one more form of its panel, peek draws the indicators at its foot, and the command bar lists the commands of each plugin.
 
 ## What exists
 
@@ -339,15 +339,17 @@ The measures and the words are in "Built choices" of [../design/tokens.md](../de
 
 Below the list of peek, under a hairline, one neutral chip per plugin that has an `indicator`: its label in secondary and its value in primary, at label size with tabular figures, wrapping onto more lines. A plugin with nothing to say, one that was not asked yet and one that is unavailable have no indicator in the snapshot, so they show no chip; without any chip there is no strip. A chip of a plugin that has a panel opens it with `openPanel`, with the pointer or VoiceOver; the keys of peek stay with its rows, so from the keyboard that panel opens from the command bar. The app starts the interval of its theme each time `pluginIndicatorRound` changes and reports `pluginIndicatorsAged` with that round when it ends; the core decides what that changes.
 
-## What is missing
+## The group of a plugin in the command bar
 
-The rest of the interface, later tasks of [../roadmap/plugins.md](../roadmap/plugins.md). It starts from what the bridge delivers, above, and adds no rule: which plugin is asked, when, and with what it may reach is decided in the core.
+Each plugin that is loaded and on has a group of its own in the command bar, named after it and placed after "Waiting for you", in the order of the identifiers. The group lists its commands by their titles and, for a plugin that has a panel, "Open its panel", since a plugin with nothing to say in peek has no chip to open it from. Every result carries the tile of the plugin, and typing finds a result by the name of its plugin and its title. The rule is the core's: `CommandBar::project` lists the group, and running a result goes through `run_command` like any other.
 
-| Surface | Reads | Sends | Left to the interface |
-|---|---|---|---|
-| The group of a plugin in the command bar | the `commands` of each plugin that is loaded and on | `runCommand` | An entry that opens the panel of a plugin that has one, since a plugin without an indicator has no other way to open it. |
+- **A command** runs as if picked from the panel: the bar closes and the plugin is asked for that command, which makes its indicator stale; a panel it answers with opens over nothing, as The plugin panel says.
+- **"Open its panel"** closes the bar and opens the panel of the plugin in its place, which keeps the keyboard of the bar as detail does.
+- **What the host is told.** `tasks` reads the notch before and after the event, so a command of a plugin picked in the bar asks the plugin only when the bar offered it, as `run_command` checks.
 
-Every text of a plugin is one plain line within its limit, and whatever draws it should still clip it to its line. Nothing is missing from the bridge for these surfaces. The clipboard is not a capability, see [../decisions/permissions.md](../decisions/permissions.md).
+## What is left
+
+Nothing of the interface the bridge delivers. Every text of a plugin is one plain line within its limit, and the app draws it verbatim and clips it to its line. The clipboard is not a capability, see [../decisions/permissions.md](../decisions/permissions.md).
 
 ## Build note
 
