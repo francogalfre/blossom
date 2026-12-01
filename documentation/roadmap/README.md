@@ -139,7 +139,6 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The host reads a line of any length from an adapter before it looks at it. A line of tens of megabytes can cost it gigabytes of memory for a moment, depending on what the line holds. The plugin host has the same gap for the manifest a plugin returns: nothing limits its size or the memory of the module.
 - The TypeScript protocol types are written by hand and must be kept equal to `crates/protocol`.
 - The universal release build of the core dominates build time, mostly because of Extism.
-- While the settings window has the keyboard, a pointer that armed a request panel and left does not give the keyboard back to the settings window: it takes a click. [../decisions/keys.md](../decisions/keys.md) only covers an app that is not active.
 - While a shortcut is being recorded the system's own shortcuts still work, so pressing one the system acts on first triggers it and shows no reason. See [../decisions/recording.md](../decisions/recording.md).
 - The command shortcut is recorded and stored, and nothing registers it with the system yet: that arrives with the command bar in phase 7. Until then only the system's own shortcuts refuse a recording; one that another app holds, or that Blossom's own menu uses, such as `⌘,`, is accepted.
 - When the system refuses to add or remove Blossom as a login item, the switch still shows what the user chose, and the user is not told.

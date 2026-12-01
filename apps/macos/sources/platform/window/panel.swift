@@ -19,6 +19,7 @@ public final class NotchPanel: NSPanel {
   private var subject: String?
   private var pointerMonitors: [Any] = []
   private var pendingDwell: Task<Void, Never>?
+  private var keyboardLoan = KeyboardLoan()
 
   public init(
     armingDwell: TimeInterval,
@@ -172,14 +173,27 @@ public final class NotchPanel: NSPanel {
       ignoresMouseEvents = !engagement.hasPointerMovedInside
     }
     if engagement.isArmed, !wasArmed {
+      keyboardLoan.take(
+        from: NSApplication.shared.keyWindow,
+        isApplicationActive: NSApplication.shared.isActive,
+        for: self
+      )
       makeKey()
     } else if !engagement.isArmed, isKeyWindow {
-      resignKey()
+      giveTheKeyboardBack()
     }
     if engagement.isEngaged, !wasEngaged {
       onEngage()
     }
     waitForTheDwell(from: instant)
+  }
+
+  private func giveTheKeyboardBack() {
+    if let lender = keyboardLoan.giveBack(), lender.isVisible {
+      lender.makeKey()
+    } else {
+      resignKey()
+    }
   }
 
   private func waitForTheDwell(from instant: TimeInterval) {

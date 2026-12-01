@@ -32,4 +32,4 @@ How that is built:
 - The design of the context menu draws `⌘Q` next to "Quit Blossom", in a menu that opens on the notch. Whether the key answers there is an open question in the roadmap.
 - Rejected: an item that is off only while the notch panel is the key window. It is on in every state nobody listed.
 - Rejected: an item that works whenever Blossom is the active app. Blossom is active while the settings window is open, and the pointer can arm the notch panel then.
-- Rejected: an item that works only while the settings window is the key window. A pointer that armed a request panel and left does not give the keyboard back to the settings window yet, a known gap, and the item would stay off, also for a click.
+- Rejected: an item that works only while the settings window is the key window. When this was decided a pointer that armed a request panel and left did not give the keyboard back to the settings window, and the item would have stayed off, also for a click.
