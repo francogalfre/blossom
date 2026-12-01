@@ -71,7 +71,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, and the plugins with the file that could not be added, delivered together. The request panel reads its request from the mode.
+`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, and the plugins with the file that could not be added, delivered together. The request panel reads its request from the mode. The core calls its observers after every event, also one that changed nothing; the stream of the Swift wrapper leaves out a snapshot equal to the last one it streamed.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
