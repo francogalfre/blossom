@@ -1,6 +1,6 @@
 import type { Host, PlanEntryStatus } from "@blossom/adapter";
 
-export interface Beat {
+interface Beat {
   afterMilliseconds: number;
   statuses?: PlanEntryStatus[];
   output?: string;
