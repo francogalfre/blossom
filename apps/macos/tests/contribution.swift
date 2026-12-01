@@ -27,7 +27,7 @@ struct PluginPanelModelTests {
     #expect(model.pluginPanelSubject == model.subject(of: Self.panel))
     var reloaded = Self.panel
     reloaded.content = .loading
-    #expect(model.subject(of: reloaded) != model.subject(of: Self.panel))
+    #expect(model.subject(of: reloaded) == "plugin tally")
     #expect(model.form == .panel)
 
     model.show(snapshot(in: .idle))
