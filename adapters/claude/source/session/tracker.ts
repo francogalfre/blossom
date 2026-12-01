@@ -5,6 +5,7 @@ import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { withEveryCharacterVisible } from "../hook/visible.ts";
 import { PendingPermissions } from "../permission/pending.ts";
+import { toolInUseAfter } from "./activity.ts";
 
 interface TrackedSession {
   status: SessionStatus;
@@ -49,6 +50,10 @@ export class SessionTracker {
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
       this.#host.updateSession(event.sessionIdentifier, nextSession.status);
+    }
+    const activity = nextSession.status === "working" ? toolInUseAfter(event) : undefined;
+    if (activity !== undefined) {
+      this.#host.reportActivity(event.sessionIdentifier, activity);
     }
   }
 

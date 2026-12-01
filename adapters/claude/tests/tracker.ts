@@ -46,6 +46,31 @@ test("a session is named after the folder it runs in, once", () => {
   expect(host.titles).toEqual(["first blossom", "fourth left\\u202eright"]);
 });
 
+test("the tool in use is the activity of the session until it ends", () => {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "claude");
+  const payloads = [
+    hook("first", "UserPromptSubmit", { prompt: "run the tests" }),
+    hook("first", "PreToolUse", { tool_name: "Bash" }),
+    hook("first", "PreToolUse", { tool_name: "Read", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PostToolUse", { tool_name: "Read", agent_id: "a62919d4b020c04a9" }),
+    hook("first", "PostToolUse", { tool_name: "Bash" }),
+    hook("first", "PreToolUse", { tool_name: "Edit" }),
+    hook("first", "PostToolUseFailure", { tool_name: "Edit" }),
+    hook("first", "PreToolUse", { tool_name: "AskUserQuestion" }),
+    hook("first", "Stop", { background_tasks: [] }),
+  ];
+
+  for (const payload of payloads) {
+    const event = readHookEvent(payload);
+    if (event !== undefined) {
+      tracker.observe(event);
+    }
+  }
+
+  expect(host.activities).toEqual(["first Bash", "first ", "first Edit", "first "]);
+});
+
 test("a turn ends completed and the next prompt makes the session work again", () => {
   const calls = callsAfter([
     hook("first", "SessionStart", { source: "startup" }),

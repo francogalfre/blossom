@@ -66,7 +66,7 @@ Built. Its look is in [../design/notch.md](../design/notch.md), and when it appe
 - **Width.** Both sides are as wide as the wider one needs, and no wider than a third of the space beside the notch. *Built choice:* nor wider than the window Blossom draws in allows, 265 points a side beside a notch of 190.
 - **The pointer.** Resting on live opens peek, as on the ear. *Built choice:* the whole shape counts, the notch included, because the tile sits on its other side. Peek is narrower than a wide live, and the pointer that opened it from the far end of live has not left: peek stays open while it stays there, and closes 300 ms after it moves off without entering peek.
 - **Peek.** A working row shows the progress of its session in place of its time when there is one, and the arc of its status icon shows how far it is.
-- **Not built.** The Claude Code adapter reports no activity yet, so its live shows the folder of the session and the time.
+- **Claude Code.** Its adapter reports the tool in use as the activity, by the name Claude Code gives it, such as `Bash` or `Edit`, and withdraws it when the tool ends; between tools live shows the folder of the session. *Built choice:* only the tools of the session itself, not the ones its subagents use, and no progress.
 
 ## Toast
 

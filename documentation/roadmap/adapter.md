@@ -169,7 +169,7 @@ Two conventions, with no new field:
 
 Not built yet, on purpose:
 
-- The current activity of a session exists in the protocol since live, in [modes.md](modes.md). The adapter does not send it yet: the name of the tool in use is the natural source.
+- The current activity of a session exists in the protocol since live, in [modes.md](modes.md). The adapter sends the name of the tool in use: `PreToolUse` of the session itself reports it and `PostToolUse` or `PostToolUseFailure` withdraws it, only while the session is working. The tools of a subagent are not reported, and two tools at once show the one that started last until the first of them ends.
 - The title of a session and the reason of a status exist since peek. The adapter sends the folder of a session as its title; it sends no reason yet, because the hooks say that a turn failed and not why.
 - A subagent needs no message, because it is never a session: its work is reported as its session working and its request as a request of its session, with the subagent named in `toolCall.title`.
 - How many subagents a session is running waits for peek, which shows it.
@@ -198,6 +198,8 @@ Built in `adapters/claude`, a workspace with the commit scope `claude`. It repor
 | Any event but `SessionStart` and `SessionEnd`, with a `session_id` it does not know | `session/started`, before anything else, and then `session_info_update` with the name of the folder in `cwd` as the title. A started session is working. No title is sent without `cwd` or from the home folder, whose name is the account, and every character that acts or hides is shown as its escape |
 | `SessionStart` | Nothing. A session it does not know yet stays unknown until its next event, so one that waits for its first prompt is not announced |
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `SubagentStop` | `working` |
+| `PreToolUse` of the session itself, while it works | `activity_update` with the name of the tool, after the status |
+| `PostToolUse`, `PostToolUseFailure` of the session itself, while it works | `activity_update` with a blank activity, which withdraws it |
 | `PermissionRequest` | `session/request_permission`, and no status: a pending request already makes the session need you. Nothing for `AskUserQuestion` and `ExitPlanMode`. See "Permissions" |
 | `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` | `requires_action`. While that question is open, the tool, subagent and stop events of the other threads of the session send nothing. A thread is the session itself or one subagent, told apart by `agent_id` |
 | `SubagentStart` or `SubagentStop` with an empty or missing `agent_type` | Nothing. It is an agent of Claude Code itself, such as the one that compacts, and no `Stop` follows it |
