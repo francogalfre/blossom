@@ -133,10 +133,12 @@ Describing a module has three steps, and each has its limits. They hold for ever
 | import only functions | `unsupported` |
 | start with 256 pages of memory at most | `unsupported` |
 | declare a maximum of 65 536 entries at most for each of its tables, four at most | `unsupported` |
-| have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB or 512 locals | `too large` |
-| cost 64 MiB at most to compile, counting for each function its size times its locals plus one | `too large` |
+| return one value at most from a function and from a block, so no block takes or returns several values | `unsupported` |
+| have 1 024 types, globals, exports, data segments and element segments at most, 65 536 entries at most in its element segments, and no function type past 32 parameters | `too large` |
+| have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB, 512 locals or 256 blocks nested | `too large` |
+| cost 64 MiB at most to compile, counting for each function its size times its locals and parameters plus one, plus the cube of how deep its blocks nest | `too large` |
 
-The last line is what bounds compiling: a compiler takes time with the size of a function times the variables it tracks. The sample plugin, unoptimized, costs 6 MiB; the costliest module that passes compiles in about twelve seconds in an unoptimized build of the core and a fraction of that in a release build.
+The last line is what bounds compiling: a compiler takes time with the size of a function times the variables it tracks, and with how deep its loops nest. The sample plugin, unoptimized, costs about 7 MiB; the costliest modules that pass, one wide and one deep, compile in seconds in an unoptimized build of the core and a fraction of that in a release build.
 
 **Compiling.** In process, with no cache. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
 
@@ -155,7 +157,7 @@ A failure is one of seven kinds, and the app words it; four carry a detail for t
 |---|---|
 | `unreadable` | The file cannot be read, is not a module, or has no `describe`. Carries the detail. |
 | `too large` | The file, a function of it, or what it costs to compile is past a limit. |
-| `unsupported` | It has something a plugin may not have: code that runs when it starts, an import that is not a function, too much memory, a table without a small maximum; or the file has no name to call it by. Carries the detail. |
+| `unsupported` | It has something a plugin may not have: code that runs when it starts, an import that is not a function, too much memory, a table without a small maximum, a function or a block that returns several values; or the file has no name to call it by. Carries the detail. |
 | `exhausted` | It ran out of time, fuel or memory. |
 | `incompatible` | It speaks another version of the contract. Carries that version. |
 | `invalid` | Its manifest cannot be read or breaks a limit of the contract. Carries the detail. |
