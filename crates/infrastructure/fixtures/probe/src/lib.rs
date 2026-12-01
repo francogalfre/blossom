@@ -94,10 +94,7 @@ impl Plugin for Probe {
             FETCH => fetched(),
             PANIC => panic!("the probe was asked to panic"),
             REREAD => vec![row(BULKY, reread())],
-            NOW => vec![row(
-                NOW,
-                clock::now().map(|moment| format!("{} {}", moment.seconds, moment.offset_seconds)),
-            )],
+            NOW => vec![row(NOW, told())],
             _ => Vec::new(),
         };
         Some(Panel {
@@ -106,6 +103,15 @@ impl Plugin for Probe {
             blocks: vec![Block::Rows { rows }],
         })
     }
+}
+
+fn told() -> Result<String, Refusal> {
+    let first = clock::now()?;
+    let second = clock::now()?;
+    Ok(format!(
+        "{} {} {}",
+        first.seconds, second.seconds, first.offset_seconds
+    ))
 }
 
 fn reread() -> Result<String, Refusal> {

@@ -1,7 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::plugin::{
@@ -10,13 +11,13 @@ use blossom_application::plugin::{
 };
 use blossom_application::ports::PluginHost;
 use blossom_protocol::plugin::{
-    EntryKind, FileRequest, FolderRequest, NetworkRequest, NetworkResponse, Refusal,
+    EntryKind, FileRequest, FolderRequest, Moment, NetworkRequest, NetworkResponse, Refusal,
 };
 
 use super::fixture::{self, Reports, TemporaryFolder, listening, named};
 use super::internet::Internet;
 use super::server::Server;
-use super::{ExtismPluginHost, Network, files, network, sandbox};
+use super::{Clock, ExtismPluginHost, Network, files, network, sandbox};
 
 const LOCAL_HOST: &str = "127.0.0.1";
 const LARGE_FILE_SIZE: u64 = 1024 * 1024 + 1;
@@ -63,22 +64,58 @@ fn a_plugin_reads_the_clock_of_the_mac_in_seconds_without_a_grant() {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_secs()
+            .cast_signed()
     };
 
     let before = seconds_now();
     let told = probing.run("now", &Access::default());
     let after = seconds_now();
 
-    let told = told["now"].strip_prefix("ok: ").unwrap().to_owned();
-    let [seconds, offset] = told.split(' ').collect::<Vec<_>>()[..] else {
-        panic!("the probe did not tell the time: {told}");
-    };
-    let seconds: u64 = seconds.parse().unwrap();
-    let offset: i32 = offset.parse().unwrap();
-    assert!((before..=after).contains(&seconds), "{told}");
-    assert_eq!(offset % (15 * 60), 0, "{told}");
-    assert!(offset.abs() <= 14 * 60 * 60, "{told}");
+    let [first, second, offset] = told_time(&told["now"]);
+    assert!((before..=after).contains(&first), "{told:?}");
+    assert_eq!(first, second);
+    assert_eq!(offset % (15 * 60), 0, "{told:?}");
+    assert!(offset.abs() <= 14 * 60 * 60, "{told:?}");
     assert_eq!(server.requests(), Vec::<String>::new());
+}
+
+#[test]
+fn the_time_told_stands_still_within_a_call_and_moves_between_calls() {
+    let folder = TemporaryFolder::new("grant-ticking");
+    let plugins = folder.path().join("plugins");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
+    let (sink, reports) = listening();
+    let host = ExtismPluginHost::reaching(
+        plugins,
+        None,
+        Arc::new(Internet),
+        Arc::new(Ticking::default()),
+    );
+    host.start(sink);
+    assert!(matches!(reports.next(), PluginReport::Found(_)));
+    reports.described(1);
+
+    let mut told = Vec::new();
+    for _ in 0..2 {
+        host.perform(PluginTask::Ask {
+            identifier: named("probe"),
+            generation: 1,
+            question: command("now"),
+            access: Access::default(),
+        });
+        let Ok(Answer::Command(Some(panel))) = reports.answer().2 else {
+            panic!("the probe did not tell the time");
+        };
+        let [Block::Rows(rows)] = panel.blocks.as_slice() else {
+            panic!("the probe did not answer with rows");
+        };
+        told.push(told_time(rows[0].value.as_deref().unwrap_or_default()));
+    }
+
+    assert_eq!(told[0][0], told[0][1]);
+    assert_eq!(told[1][0], told[1][1]);
+    assert!(told[1][0] > told[0][0], "{told:?}");
 }
 
 #[test]
@@ -546,6 +583,20 @@ fn a_network_given_to_the_host_is_asked_only_what_was_granted_and_within_its_siz
 }
 
 #[derive(Default)]
+struct Ticking {
+    ticks: AtomicU64,
+}
+
+impl Clock for Ticking {
+    fn now(&self) -> Result<Moment, Refusal> {
+        Ok(Moment {
+            seconds: self.ticks.fetch_add(1, Ordering::SeqCst),
+            offset_seconds: 0,
+        })
+    }
+}
+
+#[derive(Default)]
 struct Recorded {
     asked: Mutex<Vec<String>>,
 }
@@ -642,6 +693,16 @@ fn furnished(folder: &Path, endpoint: &str) -> std::path::PathBuf {
     std::os::unix::fs::symlink(home.join("secret.txt"), home.join("granted/link.txt")).unwrap();
     std::os::unix::fs::symlink(&elsewhere, home.join("granted/linked")).unwrap();
     home
+}
+
+fn told_time(value: &str) -> [i64; 3] {
+    let told: Vec<i64> = value
+        .strip_prefix("ok: ")
+        .unwrap_or(value)
+        .split(' ')
+        .map(|number| number.parse().unwrap())
+        .collect();
+    told.try_into().unwrap()
 }
 
 fn request(url: &str) -> NetworkRequest {

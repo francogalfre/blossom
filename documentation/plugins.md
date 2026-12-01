@@ -243,7 +243,7 @@ A call has a time, an amount of work and a memory it may not pass, listed in "Lo
 
 Requests run one after another and share the two seconds of their call, each with the time left less a quarter of a second. Each opens its own connection, about half a second on a usual network, so three fit in a call and six do not: `plugins/news` and `plugins/outdated` send three at most. A server that hangs costs the call its time and every request after it fails at once. Bound how many requests a call sends, and say what was left unread instead of failing.
 
-A plugin has no clock. When a service limits how often it may be asked, count the looks instead: peek asks an indicator about once a minute, sooner only after a command or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
+When a service limits how often it may be asked, count the looks, or keep the time of the last request with `clock::now`: peek asks an indicator about once a minute, sooner only after a command, a grant or a revocation, or a failure, so `plugins/releases` reads GitHub again only after 30 looks, and stops at the first answer that says it is limited, with no retry.
 
 Measure on the worst input you can build, and keep a wide margin: a test build of the host is several times slower than the app.
 

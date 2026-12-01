@@ -55,7 +55,7 @@ impl Day {
     }
 
     pub(crate) fn end(self) -> String {
-        timestamp(self.start_seconds + SECONDS_IN_A_DAY)
+        timestamp(self.start_seconds.saturating_add(SECONDS_IN_A_DAY))
     }
 
     pub(crate) fn long(self) -> String {

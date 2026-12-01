@@ -1,17 +1,16 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use blossom_application::plugin::Access;
 use blossom_protocol::plugin::{
-    FileContent, FolderContent, HostReply, NetworkRequest, NetworkResponse, Refusal,
+    FileContent, FolderContent, HostReply, Moment, NetworkRequest, NetworkResponse, Refusal,
 };
 use extism::convert::Json;
 use extism::{CurrentPlugin, Error, Function, PTR, UserData, Val, ValType};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::clock::Clock;
 use super::network::Network;
 use super::surroundings::Surroundings;
 use super::{files, network};
@@ -31,10 +30,16 @@ struct Reach {
     home: Option<PathBuf>,
 }
 
+pub(super) type CallTime = Arc<Mutex<Result<Moment, Refusal>>>;
+
 type Visit<Request, Answer> =
     fn(&Request, &BTreeSet<String>, Option<&Path>) -> Result<Answer, Refusal>;
 
-pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Function; 4] {
+pub(super) fn functions(
+    access: &Access,
+    surroundings: &Surroundings,
+    call_time: &CallTime,
+) -> [Function; 4] {
     let fetch = if access.hosts.is_empty() {
         refusing::<NetworkResponse>(FETCH_FUNCTION)
     } else {
@@ -58,7 +63,7 @@ pub(super) fn functions(access: &Access, surroundings: &Surroundings) -> [Functi
             visiting(LIST_FUNCTION, reach(), files::list),
         )
     };
-    [fetch, read, list, telling(Arc::clone(&surroundings.clock))]
+    [fetch, read, list, telling(Arc::clone(call_time))]
 }
 
 fn refusing<Answer: Serialize + 'static>(name: &str) -> Function {
@@ -96,17 +101,20 @@ fn fetching(fetching: Fetching) -> Function {
     )
 }
 
-fn telling(clock: Arc<dyn Clock>) -> Function {
+fn telling(call_time: CallTime) -> Function {
     let no_inputs: [ValType; 0] = [];
     Function::new(
         NOW_FUNCTION,
         no_inputs,
         [PTR],
-        UserData::new(clock),
-        |plugin, _, outputs, clock| {
-            let clock = clock.get()?;
-            let clock = clock.lock().map_err(|_| Error::msg("the clock is gone"))?;
-            reply(plugin, outputs, &settled(clock.now()))
+        UserData::new(call_time),
+        |plugin, _, outputs, call_time| {
+            let call_time = call_time.get()?;
+            let call_time = call_time
+                .lock()
+                .map_err(|_| Error::msg("the time is gone"))?;
+            let told = *call_time.lock().unwrap_or_else(PoisonError::into_inner);
+            reply(plugin, outputs, &settled(told))
         },
     )
 }
