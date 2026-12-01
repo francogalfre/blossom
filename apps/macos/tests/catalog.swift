@@ -8,8 +8,8 @@ struct LogoCatalogTests {
   ]
   private static let pipelines = [
     "actions", "gitlab", "circleci", "jenkins", "buildkite", "bitbucket", "travis", "teamcity",
-    "drone", "argo", "vercel", "netlify", "cloudflare", "railway", "render", "codemagic", "bitrise",
-    "fastlane", "xcode", "docker",
+    "drone", "argo", "vercel", "netlify", "railway", "render", "codemagic", "bitrise", "fastlane",
+    "docker",
   ]
 
   @Test func theCatalogShipsTheseLogosAndNoOther() throws {

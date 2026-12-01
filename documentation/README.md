@@ -31,6 +31,7 @@ Read the rest when the task touches it.
 | [roadmap/README.md](roadmap/README.md) | What is done, what is next, and what is undecided? |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
+| [licenses.md](licenses.md) | Under which license is Blossom, and what it ships? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, and where does each shape come from? |
 
 ## Keeping it true

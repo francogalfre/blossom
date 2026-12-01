@@ -64,13 +64,11 @@ It has no open license. It is a trademark of OpenAI, and that brand page is the 
 | `argo` | Argo | `argo`, Argo | <https://github.com/cncf/artwork/blob/c2e619cdf85e8bac090ceca7c0834c5cfedf9426/projects/argo/icon/black/argo-icon-black.svg> | none | none |
 | `vercel` | Vercel | `vercel`, Vercel | <https://vercel.com/geist/brands> | none | <https://vercel.com/geist/brands> |
 | `netlify` | Netlify | `netlify`, Netlify | <https://www.netlify.com/about/#brand-assets> | none | <https://www.netlify.com/about/#brand-assets> |
-| `cloudflare` | Cloudflare | `cloudflare`, Cloudflare | <https://www.cloudflare.com/logo/> | none | <https://www.cloudflare.com/trademark/> |
 | `railway` | Railway | `railway`, Railway | <https://railway.app> | none | none |
 | `render` | Render | `render`, Render | <https://render.com> | none | none |
 | `codemagic` | Codemagic | `codemagic`, Codemagic | <https://codemagic.io> | none | none |
 | `bitrise` | Bitrise | `bitrise`, Bitrise | <https://www.bitrise.io/presskit> | none | none |
 | `fastlane` | fastlane | `fastlane`, Fastlane | <https://github.com/fastlane/fastlane.tools/blob/19ff41a6c0f27510a7a7879e6944809d40ab382e/assets/img/logo-mobile.svg> | none | none |
-| `xcode` | Xcode Cloud | `xcode`, Xcode | <https://developer.apple.com/develop> | none | none |
 | `docker` | Docker | `docker`, Docker | <https://www.docker.com/company/newsroom/media-resources/> | none | <https://www.docker.com/company/newsroom/media-resources/> |
 | `codex` | Codex | taken out of Simple Icons in 2025 | <https://openai.com/brand/> | none; a trademark of OpenAI | <https://openai.com/brand/> |
 
@@ -79,12 +77,13 @@ Two of them carry a license that asks for credit:
 - **GitHub Copilot.** From GitHub's Octicons, part of Primer, under the MIT license, copyright GitHub Inc. The bundled notice carries the full text of that license.
 - **Jenkins.** Adapted to one color by Simple Icons from the Jenkins logo, which is by the Jenkins project, <https://jenkins.io>, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The shape in the catalog stays under that license.
 
-## What was not checked, and what is known
+## What was left out, and what was not checked
 
-The brand guidelines of each owner were not read one by one. The catalog is the list the owner approved in [design/logos.md](design/logos.md), and [decisions/logos.md](decisions/logos.md) says a logo enters the catalog only when its license allows shipping it. Three cases are known not to meet that as written, and they are a question for the owner in [roadmap/README.md](roadmap/README.md):
+[decisions/logos.md](decisions/logos.md) says a logo enters the catalog only when its terms allow shipping it. Two logos of the approved list are known not to meet that, and they are not in the catalog; an adapter of those products may send the logo itself:
 
 - **Cloudflare.** Its trademark guidelines say: "Use of the Cloudflare logos (other than the use of Web Badges described below) requires our written permission."
 - **Xcode.** Apple's guidelines for third parties allow its word marks in a phrase that says what a product is compatible with, "but not the Apple Logo or other Apple-owned graphic symbol/logo".
-- **Codex.** The terms above, and the reason Simple Icons gives for not carrying the logo.
 
-Nobody has asked any owner for permission.
+Codex is in the catalog although its terms, quoted above, are no more open: the owner of Blossom decided that before this was written, and it is his to confirm.
+
+The guidelines behind the other logos were not read one by one. They ship as the list the owner approved in [design/logos.md](design/logos.md) has them. Nobody has asked any owner for permission. When the terms of an owner turn out not to allow it, the logo leaves the catalog.

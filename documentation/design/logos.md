@@ -83,18 +83,16 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `argo` | Argo | `argo` | `#EF7B4D` |
 | `vercel` | Vercel | `vercel` | `#F2F2F0` |
 | `netlify` | Netlify | `netlify` | `#F2F2F0` |
-| `cloudflare` | Cloudflare | `cloudflare` | `#F38020` |
 | `railway` | Railway | `railway` | `#F2F2F0` |
 | `render` | Render | `render` | `#F2F2F0` |
 | `codemagic` | Codemagic | `codemagic` | `#F45E3F` |
 | `bitrise` | Bitrise | `bitrise` | `#683D87` |
 | `fastlane` | fastlane | `fastlane` | `#00F200` |
-| `xcode` | Xcode Cloud | `xcode` | `#147EFB` |
 | `docker` | Docker | `docker` | `#6172FF` |
 
 ### Wanted, without a source
 
-These products matter and Simple Icons does not carry them at the pinned version. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
+These products matter, and either Simple Icons does not carry them at the pinned version or their owner does not allow shipping the mark. Until the owner settles each one, its adapter sends the logo itself or the tile shows initials.
 
 Codex was in this table. The owner decided Blossom ships its logo: the shape is taken from OpenAI's official brand assets, unaltered, and used only to identify Codex. Those assets hold the logo of OpenAI and no mark of Codex alone, so `codex` is the logo of OpenAI. Its outline is unaltered; it is scaled to fill the box like every other shape, without the margin of the official file, and drawn in the foreground color its adapter declares. OpenAI's terms say not to add colors to its logo, so only black or white respects them; [../trademarks.md](../trademarks.md) quotes them. If OpenAI objects, it leaves the catalog and the Codex adapter sends it instead.
 
@@ -103,6 +101,8 @@ Codex was in this table. The owner decided Blossom ships its logo: the shape is 
 | Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok | No entry |
 | Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |
 | Azure DevOps, AWS CodeBuild | No entry |
+| Cloudflare | Simple Icons has it, and Cloudflare asks for written permission before its logo is used |
+| Xcode Cloud | Simple Icons has the Xcode icon, and Apple does not let others use its icons without a license |
 
 ## Adding a logo to the catalog
 
