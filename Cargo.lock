@@ -180,6 +180,15 @@ name = "blossom-domain"
 version = "0.1.0"
 
 [[package]]
+name = "blossom-harness"
+version = "0.1.0"
+dependencies = [
+ "blossom-application",
+ "blossom-infrastructure",
+ "blossom-protocol",
+]
+
+[[package]]
 name = "blossom-infrastructure"
 version = "0.1.0"
 dependencies = [

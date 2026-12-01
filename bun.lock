@@ -103,6 +103,17 @@
       "name": "@blossom/adapter",
       "version": "0.1.0",
     },
+    "sdks/harness": {
+      "name": "@blossom/harness",
+      "dependencies": {
+        "@blossom/application": "workspace:*",
+        "@blossom/infrastructure": "workspace:*",
+        "@blossom/protocol": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/tally": "workspace:*",
+      },
+    },
     "sdks/plugin": {
       "name": "@blossom/plugin",
       "dependencies": {
@@ -130,6 +141,8 @@
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
 
     "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
+
+    "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 

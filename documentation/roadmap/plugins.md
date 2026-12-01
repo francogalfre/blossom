@@ -61,6 +61,28 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - The strip of indicators is built at the foot of peek, with the signal that ages them 60 seconds after they were asked. It was rendered off screen with chips that wrap, by a script kept out of the repository, and the model has tests; nobody has seen it in peek with a pointer. Left to try by hand: with the sample on and counted at least once, hover the ear and see its chip under the sessions; click it and see its panel; within a minute peek does not ask again, after it does.
 - The plugin panel is built: a form of the panel of the notch with the frame of every panel, the name of the plugin as its caption, the tile at 28 with a title and a secondary line, and only rows, chips, a code block and buttons. What opens and closes it is in [../architecture/plugins.md](../architecture/plugins.md). It was rendered off screen with the four blocks, loading and unavailable, by a script kept out of the repository, its model has tests and its rules have reducer tests; nobody has opened it with a pointer. Left to try by hand: open it, press its buttons with the pointer and with `↑`, `↓` and `↩` after the pointer armed it, close it with `esc` and by leaving it, and check that a double click that opened it does not press a button.
 
+### Listing a folder
+
+- Layers: protocol, plugin SDK, infrastructure.
+- A plugin granted a folder lists what it holds, one level at a time, with the kind, the size and the time of each entry, so it can walk a folder and read only what it needs within its call.
+- Built: the host function `list`, `files::entries` in the SDK, and the probe tries it inside and outside its grant. See [../architecture/plugins.md](../architecture/plugins.md) and [../decisions/listing.md](../decisions/listing.md).
+- `read` also takes a window of a file of any size, so a plugin reads the end of a large log; see [../decisions/windows.md](../decisions/windows.md).
+
+### Testing a plugin
+
+- Layers: infrastructure, plugin SDK.
+- An author tests a plugin through the real host, with a home folder of the test and recorded answers for the network, without reaching either for real.
+- Built: `sdks/harness`, and the host takes its network as a value. See "Build note" in [../architecture/plugins.md](../architecture/plugins.md).
+
+### Folders the user picks
+
+- Layers: protocol, application, infrastructure, bridge, presentation.
+- Specified, not built. Today a manifest names fixed paths, and a plugin that should look at a folder of the user's choice asks for one fixed path where the user puts a link.
+- The manifest gains, next to `paths`, an optional `folders`: a list of names the plugin gives the folders it needs, such as `{ "folders": [{ "name": "repository", "title": "Repository" }] }`. An older Blossom ignores the key, so the manifest keeps its version, and the plugin still works through its fixed paths.
+- The Plugins pane shows a button per folder, "Choose…", which opens the panel of the system for one folder under the home folder. The core stores the folder picked under `grants.folders` of the plugin, by its name, as `~/…`, and revoking forgets it.
+- The plugin reads and lists inside it by its name: `{ "path": "@repository/.git/HEAD" }`. The host replaces the name with the folder stored, and applies the rules of `read` and `list` to the result, so the plugin never learns where the folder is.
+- Done when: a plugin that asks for a folder by name reads nothing until the user picks one, reads inside it once picked, and nothing once revoked; the pane shows the folder picked; the tests of the host cover a name that was not picked, `..` after the name, and a link out of the folder.
+
 ## Questions for the owner
 
 | Question | Why it matters |
