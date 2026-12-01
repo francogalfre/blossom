@@ -18,8 +18,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let raised_request = match &event {
         Event::RequestRaised(request) => Some(request.clone()),
         _ => None,
-    }
-    .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
+    };
 
     let mut state = settle(advance(state, event));
 
@@ -44,12 +43,6 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         state.is_cue_held = true;
     }
     state
-}
-
-fn is_saying_it_needs_you(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    state.toasts.iter().any(|toast| {
-        &toast.session_identifier == session_identifier && toast.kind == ToastKind::NeedsYou
-    })
 }
 
 fn is_heard_over_the_held_cue(state: &NotchState, kind: ToastKind) -> bool {
@@ -819,7 +812,7 @@ mod tests {
     }
 
     #[test]
-    fn a_session_that_is_saying_it_waits_raises_no_second_cue_when_it_asks() {
+    fn a_session_that_waits_and_asks_at_once_raises_one_cue() {
         let waiting = apply([
             Event::AgentAnnounced(agent("aurora")),
             Event::SessionStarted(session("first", "aurora")),
