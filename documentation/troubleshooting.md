@@ -30,6 +30,8 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
 
+**The build fails with `filename "model.swift" used twice`.** Swift wants every file of one target to have its own name, whatever folder it is in. `notch/model.swift` and `settings/model.swift` cannot both be in `Presentation`. Pick another word for the new file; the same name in another target is fine.
+
 **`xcodebuild test` fails under turbo with "Failed to create a bundle instance".** The test runner it spawns cannot open the bundle there. Use `bun run test`, which builds for testing and runs the bundle with `xcrun xctest`.
 
 **The app runs and nothing shows.** Check, in order:

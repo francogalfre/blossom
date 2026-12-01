@@ -26,6 +26,8 @@ Done for the General pane. The preferences of the Shortcuts and About panes, the
 
 ### The window
 
+Built: the window, its sidebar with the General item, the frame of a pane, the light and dark colors and following the system or the Theme preference. `⌘,` opens it through the main menu, which only works while Blossom has the keyboard, as [../product/notch.md](../product/notch.md) says under Context menu. Left: the other items of the sidebar, which arrive with their panes, and the entry in the context menu of phase 6.
+
 - Layers: platform, presentation, theme.
 - A standard window with the sidebar and the four panes, in the light and dark window colors, following the system or the Theme preference. Opened from the context menu and with `⌘,`. Unlike the notch, this window takes focus: the user asked for it.
 - Done when: both themes match the specification; every control is reachable by keyboard and labeled for VoiceOver; every string comes from the String Catalog.

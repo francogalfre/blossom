@@ -18,7 +18,7 @@ enum ThemeColors {
 }
 
 extension Color {
-  fileprivate init(hexadecimal value: UInt32) {
+  init(hexadecimal value: UInt32) {
     self.init(
       red: Double(value >> 16 & 0xFF) / 255,
       green: Double(value >> 8 & 0xFF) / 255,

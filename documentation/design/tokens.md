@@ -172,3 +172,10 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | Reduce Motion, the size of a shape | changes at once. What appears inside fades in over 100 ms; what leaves fades out over 100 ms where the new shape still covers it, so an ear that leaves whole is gone at once. The badge changes color at once | The design says cross-fade, not what the size does meanwhile |
 | The ear in the first strip of a panel | fades with the request spring, like the rest of the panel | It is content of the panel while a request is shown |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
+| Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
+| Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |
+| Settings sidebar, edge | 12 | |
+| Settings sidebar, between the name, the caption and the pinned item | 16 | |
+| Settings sidebar, caption to its items | 6 | |
+| Settings sidebar item, side padding and icon to label | 8 | The design gives the height and the radius of an item |
+| Settings sidebar, icon of General | the `gearshape` symbol | The design gives a 14 point icon, not which |

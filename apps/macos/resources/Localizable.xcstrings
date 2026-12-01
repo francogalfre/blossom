@@ -51,10 +51,22 @@
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "Blossom" : {
+      "extractionState" : "manual"
+    },
+    "Blossom Settings" : {
+      "extractionState" : "manual"
+    },
+    "Close Window" : {
+      "extractionState" : "manual"
+    },
     "D" : {
       "extractionState" : "manual"
     },
     "esc" : {
+      "extractionState" : "manual"
+    },
+    "General" : {
       "extractionState" : "manual"
     },
     "Keys answer only after you hover or click" : {
@@ -66,13 +78,22 @@
     "Needs you" : {
       "extractionState" : "manual"
     },
+    "Preferences" : {
+      "extractionState" : "manual"
+    },
     "Request %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "Settings…" : {
       "extractionState" : "manual"
     },
     "Show the request of %@" : {
       "extractionState" : "manual"
     },
     "Tab" : {
+      "extractionState" : "manual"
+    },
+    "Window" : {
       "extractionState" : "manual"
     }
   },

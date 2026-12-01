@@ -98,6 +98,10 @@ A command bar opened with a global shortcut, `⌥ Space` by default. It is the o
 
 Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the only way into settings and out of the app: Blossom has no Dock icon and no menu bar item.
 
+Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself.
+
+The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
+
 ## First launch
 
 There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to turn on, and the shortcut, which the user learns by pressing it. Sound, haptics and opening at login are not asked; they keep their defaults.

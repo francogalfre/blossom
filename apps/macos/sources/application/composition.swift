@@ -7,6 +7,8 @@ import Presentation
 final class Composition {
   private let model: NotchModel
   private let panel: NotchPanel
+  private let settings: SettingsModel
+  private let settingsWindow: SettingsWindow
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
@@ -35,13 +37,29 @@ final class Composition {
         )
       }
     )
+    let settings = SettingsModel()
+    let settingsWindow = SettingsWindow(
+      title: String(localized: "Blossom Settings"),
+      size: ThemeSizes.settingsWindow
+    )
+    settingsWindow.show(SettingsView(model: settings))
+    NSApplication.shared.mainMenu = ApplicationMenu(
+      settingsTitle: String(localized: "Settings…"),
+      windowTitle: String(localized: "Window"),
+      closeTitle: String(localized: "Close Window")
+    ) {
+      settingsWindow.open()
+    }
     self.model = model
     self.panel = panel
+    self.settings = settings
+    self.settingsWindow = settingsWindow
     placeOverTheNotch()
 
-    Task {
+    Task { [weak self] in
       for await snapshot in core.snapshots() {
         model.show(snapshot)
+        self?.follow(snapshot.preferences)
       }
     }
 
@@ -53,6 +71,16 @@ final class Composition {
         self?.placeOverTheNotch()
       }
     }
+  }
+
+  private func follow(_ preferences: Preferences) {
+    settings.show(preferences)
+    settingsWindow.appearance =
+      switch preferences.scheme {
+      case .system: nil
+      case .light: NSAppearance(named: .aqua)
+      case .dark: NSAppearance(named: .darkAqua)
+      }
   }
 
   private func placeOverTheNotch() {

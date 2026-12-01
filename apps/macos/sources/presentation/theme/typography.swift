@@ -3,7 +3,9 @@ import SwiftUI
 enum ThemeTypography {
   static let tileInitials = Font.system(size: 9, weight: .semibold)
   static let headerTileInitials = Font.system(size: 12, weight: .semibold)
+  static let windowTitle = Font.system(size: 17, weight: .semibold)
   static let title = Font.system(size: 13, weight: .semibold)
+  static let bodySelected = Font.system(size: 12, weight: .medium)
   static let button = Font.system(size: 12, weight: .medium)
   static let label = Font.system(size: 11, weight: .medium).monospacedDigit()
   static let caption = Font.system(size: 11).monospacedDigit()
