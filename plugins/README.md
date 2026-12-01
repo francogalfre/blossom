@@ -1,6 +1,6 @@
 # Plugins
 
-The plugins of this repository, one folder each, with its README. How to write one, and what a plugin must keep to be accepted, is in [the guide](../documentation/plugins.md).
+The plugins of this repository, one folder each, with its README. How to write one is in [the guide](../documentation/plugins.md), and what the project accepts, what a review checks and the description of the pull request in [its section on contributing](../documentation/plugins.md#contributing-a-plugin).
 
 This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network and Files are the hosts and paths its manifest asks for; Hidden are the hidden paths it declares it reads inside its folders; Sends are the hosts it declares it sends something it read to; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.
 
