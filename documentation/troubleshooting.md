@@ -18,7 +18,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **periphery reports an unused declaration.** Delete it. The only retention is for the `Composition` property that keeps the app's object graph alive.
 
-**periphery reports a declaration you already deleted, or misses one you just added.** It does not build; it reads the index of the last build in `apps/macos/build`. The lint script of `apps/macos` run on its own sees that stale index. Run `bun run lint` from the root, which builds for testing first.
+**periphery reports a declaration you already deleted, or misses one you just added.** It does not build; it reads the index of the last build in `apps/macos/build`. The lint script of `apps/macos` run on its own sees that stale index. Run `bun run lint` from the root, which builds for testing first. If it persists, for example after a file moved to another target, delete `apps/macos/build`; the index keeps old records until then.
 
 **knip reports an unused workspace dependency in a Rust or Swift workspace.** Those `package.json` files exist for turbo, not for imports. Non-TypeScript workspaces are listed under `ignoreWorkspaces` in `knip.json`; add a new one there.
 
