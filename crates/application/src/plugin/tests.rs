@@ -24,7 +24,7 @@ fn the_plugins_the_host_finds_are_listed_while_they_load() {
     let state = apply([found(["weather", "tally"])]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [
             installed("tally", PluginStatus::Loading),
             installed("weather", PluginStatus::Loading),
@@ -43,7 +43,7 @@ fn a_described_plugin_is_loaded_and_one_that_could_not_be_says_why() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [
             installed(
                 "broken",
@@ -101,7 +101,7 @@ fn a_plugin_the_user_adds_is_on_and_takes_the_place_of_the_one_it_replaces() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [
             installed("tally", PluginStatus::Loaded(description("Tally"))),
             installed("weather", PluginStatus::Loading),
@@ -124,7 +124,7 @@ fn a_description_that_arrives_late_does_not_replace_a_newer_one() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [installed(
             "tally",
             PluginStatus::Loaded(description("Newer"))
@@ -154,7 +154,7 @@ fn removing_a_plugin_forgets_it_and_its_settings() {
     ]);
 
     assert_eq!(
-        state.plugins.installed,
+        listed(&state.plugins.installed),
         [installed("weather", PluginStatus::Loading)]
     );
     assert!(state.plugins.settings.is_empty());
@@ -220,7 +220,7 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
     );
     let last = observed.lock().unwrap().last().cloned().unwrap();
     assert_eq!(
-        last.installed,
+        listed(&last.installed),
         [installed("weather", PluginStatus::Loading)]
     );
     assert!(last.is_enabled(&identifier("weather")));
@@ -330,8 +330,15 @@ fn identifier(name: &str) -> PluginIdentifier {
     PluginIdentifier(name.to_owned())
 }
 
-fn installed(name: &str, status: PluginStatus) -> InstalledPlugin {
-    InstalledPlugin::new(identifier(name), status)
+fn installed(name: &str, status: PluginStatus) -> (PluginIdentifier, PluginStatus) {
+    (identifier(name), status)
+}
+
+fn listed(plugins: &[InstalledPlugin]) -> Vec<(PluginIdentifier, PluginStatus)> {
+    plugins
+        .iter()
+        .map(|plugin| (plugin.identifier.clone(), plugin.status.clone()))
+        .collect()
 }
 
 fn description(display_name: &str) -> PluginDescription {

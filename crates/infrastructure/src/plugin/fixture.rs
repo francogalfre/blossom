@@ -43,6 +43,8 @@ pub(super) struct Reports(Receiver<PluginReport>);
 
 pub(super) enum Export<'answer> {
     Answering(&'answer str),
+    Marking(&'answer str),
+    TrappingOnceMarked(&'answer str),
     Forever,
     Trapping,
 }
@@ -98,6 +100,7 @@ impl Reports {
                 identifier,
                 question,
                 outcome,
+                ..
             } => (identifier, question, outcome),
             other => panic!("the host reported {other:?}"),
         }
@@ -132,14 +135,22 @@ pub(super) fn exporting(exports: &[(&str, Export)]) -> Vec<u8> {
     let mut functions = String::new();
     let mut offset = 0;
     for (name, export) in exports {
+        let mut answering = |answer: &str| {
+            let length = answer.len();
+            let _ = write!(data, "(data (i32.const {offset}) \"{}\")", escaped(answer));
+            let body = format!("(call $answer (i32.const {offset}) (i32.const {length}))");
+            offset += length;
+            body
+        };
         let body = match export {
-            Export::Answering(answer) => {
-                let length = answer.len();
-                let _ = write!(data, "(data (i32.const {offset}) \"{}\")", escaped(answer));
-                let body = format!("(call $answer (i32.const {offset}) (i32.const {length}))");
-                offset += length;
-                body
+            Export::Answering(answer) => answering(answer),
+            Export::Marking(answer) => {
+                format!("(global.set $marked (i32.const 1)) {}", answering(answer))
             }
+            Export::TrappingOnceMarked(answer) => format!(
+                "(if (global.get $marked) (then unreachable)) {}",
+                answering(answer)
+            ),
             Export::Forever => "(loop $forever (br $forever))".to_owned(),
             Export::Trapping => "unreachable".to_owned(),
         };
@@ -149,7 +160,7 @@ pub(super) fn exporting(exports: &[(&str, Export)]) -> Vec<u8> {
         );
     }
     assembled(&format!(
-        "(module {KERNEL_IMPORTS} (memory 1) {data} {ANSWER_FUNCTION} {functions})"
+        "(module {KERNEL_IMPORTS} (memory 1) (global $marked (mut i32) (i32.const 0)) {data} {ANSWER_FUNCTION} {functions})"
     ))
 }
 

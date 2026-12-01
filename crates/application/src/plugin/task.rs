@@ -13,6 +13,7 @@ pub enum PluginTask {
     Unload(PluginIdentifier),
     Ask {
         identifier: PluginIdentifier,
+        generation: u64,
         question: Question,
     },
 }
@@ -36,6 +37,7 @@ pub fn tasks(
             })
             .map(|plugin| PluginTask::Ask {
                 identifier: plugin.identifier.clone(),
+                generation: plugin.generation,
                 question: Question::Indicator,
             }),
     );
@@ -58,11 +60,12 @@ fn asked_by(
         PluginIntent::RunCommand { plugin, command } if current.offers(plugin, command) => {
             vec![PluginTask::Ask {
                 identifier: plugin.clone(),
+                generation: current.generation_of(plugin),
                 question: Question::Command(command.clone()),
             }]
         }
         PluginIntent::OpenPanel(identifier) if is_loading_the_panel_of(current, identifier) => {
-            vec![ask_for_the_panel(identifier)]
+            vec![ask_for_the_panel(current, identifier)]
         }
         _ => Vec::new(),
     }
@@ -79,10 +82,14 @@ fn caused_by(
         }
         PluginReport::Answered {
             identifier,
+            generation,
             outcome: Ok(Answer::Command(None)),
             ..
-        } if current.shows_the_panel_of(identifier) && current.has_a_panel(identifier) => {
-            vec![ask_for_the_panel(identifier)]
+        } if *generation == current.generation_of(identifier)
+            && current.shows_the_panel_of(identifier)
+            && current.has_a_panel(identifier) =>
+        {
+            vec![ask_for_the_panel(current, identifier)]
         }
         _ => Vec::new(),
     }
@@ -95,9 +102,10 @@ fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentif
         .is_some_and(|open| &open.plugin == identifier && open.content == PanelContent::Loading)
 }
 
-fn ask_for_the_panel(identifier: &PluginIdentifier) -> PluginTask {
+fn ask_for_the_panel(registry: &PluginRegistry, identifier: &PluginIdentifier) -> PluginTask {
     PluginTask::Ask {
         identifier: identifier.clone(),
+        generation: registry.generation_of(identifier),
         question: Question::Panel,
     }
 }

@@ -14,6 +14,7 @@ pub enum PluginReport {
     Rejected(Rejection),
     Answered {
         identifier: PluginIdentifier,
+        generation: u64,
         question: Question,
         outcome: Result<Answer, PluginFailure>,
     },

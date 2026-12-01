@@ -12,7 +12,7 @@ use crate::state::{NotchState, PanelForm};
 fn indicators_are_asked_when_peek_opens_and_not_again_until_they_age() {
     let (opened, asked) = step(with_plugins(), rest_pointer());
     assert_eq!(opened.panel, Some(PanelForm::Peek));
-    assert_eq!(asked, [ask("tally", Question::Indicator)]);
+    assert_eq!(asked, [ask(&opened, "tally", Question::Indicator)]);
     assert_eq!(opened.plugins.indicator_round, 1);
 
     let (closed, _) = step(opened, Event::IntentReceived(Intent::MovePointerAway));
@@ -29,7 +29,10 @@ fn indicators_are_asked_when_peek_opens_and_not_again_until_they_age() {
     let (stale, asked_by_aging) = step(closed, aged(1));
     assert_eq!(asked_by_aging, []);
     let (opened_late, asked_late) = step(stale, rest_pointer());
-    assert_eq!(asked_late, [ask("tally", Question::Indicator)]);
+    assert_eq!(
+        asked_late,
+        [ask(&opened_late, "tally", Question::Indicator)]
+    );
     assert_eq!(opened_late.plugins.indicator_round, 2);
 }
 
@@ -44,13 +47,63 @@ fn nothing_is_asked_of_a_plugin_by_itself() {
         Event::IntentReceived(Intent::EngagePointer),
         Event::IntentReceived(Intent::DismissFinishedSessions),
         manage(PluginIntent::Enable(named("silent"))),
-        answered("tally", Question::Indicator, Ok(Answer::Indicator(None))),
+        answered(
+            &with_plugins(),
+            "tally",
+            Question::Indicator,
+            Ok(Answer::Indicator(None)),
+        ),
         aged(0),
     ] {
         let (next, asked) = step(state, event.clone());
         assert_eq!(asked, [], "{event:?}");
         state = next;
     }
+}
+
+#[test]
+fn peek_that_opens_without_the_user_asks_nothing() {
+    let second = Event::SessionStarted(Session {
+        identifier: SessionIdentifier("second".to_owned()),
+        agent_identifier: AgentIdentifier("agent".to_owned()),
+        status: SessionStatus::Working,
+    });
+    let (state, _) = step(with_plugins(), second);
+    let (state, _) = step(state, rest_pointer());
+    let (detail, _) = step(
+        state,
+        Event::IntentReceived(Intent::OpenSession(SessionIdentifier("second".to_owned()))),
+    );
+    let (stale, _) = step(detail, aged(1));
+    assert_ne!(stale.panel, Some(PanelForm::Peek));
+
+    let (settled, asked) = step(
+        stale,
+        Event::SessionClosed(SessionIdentifier("second".to_owned())),
+    );
+
+    assert_eq!(settled.panel, Some(PanelForm::Peek));
+    assert_eq!(asked, []);
+}
+
+#[test]
+fn an_indicator_that_failed_is_asked_again_when_peek_opens_again() {
+    let (opened, _) = step(with_plugins(), rest_pointer());
+    let (cut_off, _) = step(
+        opened.clone(),
+        answered(
+            &opened,
+            "tally",
+            Question::Indicator,
+            Err(PluginFailure::Exhausted),
+        ),
+    );
+    assert!(!plugin(&cut_off, "tally").is_indicator_fresh);
+
+    let (closed, _) = step(cut_off, Event::IntentReceived(Intent::MovePointerAway));
+    let (reopened, asked) = step(closed, rest_pointer());
+
+    assert_eq!(asked, [ask(&reopened, "tally", Question::Indicator)]);
 }
 
 #[test]
@@ -63,12 +116,15 @@ fn an_indicator_is_kept_as_answered_and_nothing_to_say_is_nothing() {
 
     let (state, _) = step(
         with_plugins(),
-        answered("tally", Question::Indicator, answer),
+        answered(&with_plugins(), "tally", Question::Indicator, answer),
     );
     assert_eq!(plugin(&state, "tally").indicator, Some(said));
 
     let silence = Ok(Answer::Indicator(None));
-    let (state, _) = step(state, answered("tally", Question::Indicator, silence));
+    let (state, _) = step(
+        state.clone(),
+        answered(&state, "tally", Question::Indicator, silence),
+    );
     assert_eq!(plugin(&state, "tally").indicator, None);
     assert_eq!(plugin(&state, "tally").unavailability, None);
 }
@@ -79,7 +135,7 @@ fn a_command_runs_only_when_the_user_picks_one_the_plugin_declares() {
 
     assert_eq!(
         step(state.clone(), run("tally", "add")).1,
-        [ask("tally", Question::Command(command("add")))]
+        [ask(&state, "tally", Question::Command(command("add")))]
     );
     for (name, picked) in [
         ("tally", "delete-everything"),
@@ -101,12 +157,17 @@ fn picking_a_command_makes_the_indicator_stale_and_its_answer_does_not() {
 
     let (closed, _) = step(picked, Event::IntentReceived(Intent::MovePointerAway));
     let (asked_again, asked) = step(closed, rest_pointer());
-    assert_eq!(asked, [ask("tally", Question::Indicator)]);
+    assert_eq!(asked, [ask(&asked_again, "tally", Question::Indicator)]);
 
     let nothing = Ok(Answer::Command(None));
     let (answered_late, _) = step(
-        asked_again,
-        answered("tally", Question::Command(command("add")), nothing),
+        asked_again.clone(),
+        answered(
+            &asked_again,
+            "tally",
+            Question::Command(command("add")),
+            nothing,
+        ),
     );
     assert!(plugin(&answered_late, "tally").is_indicator_fresh);
 
@@ -115,12 +176,18 @@ fn picking_a_command_makes_the_indicator_stale_and_its_answer_does_not() {
 }
 
 #[test]
-fn a_command_that_answers_with_a_panel_opens_it() {
-    let answer = Ok(Answer::Command(Some(panel("add"))));
+fn a_command_that_answers_with_a_panel_opens_it_once_and_only_where_it_was_picked() {
+    let answer = || Ok(Answer::Command(Some(panel("add"))));
+    let (picked, _) = step(with_plugins(), run("tally", "reset"));
 
     let (state, asked) = step(
-        with_plugins(),
-        answered("tally", Question::Command(command("reset")), answer),
+        picked.clone(),
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            answer(),
+        ),
     );
 
     assert_eq!(asked, []);
@@ -131,6 +198,45 @@ fn a_command_that_answers_with_a_panel_opens_it() {
             content: PanelContent::Shown(panel("add")),
         })
     );
+
+    let (unasked, _) = step(
+        with_plugins(),
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            answer(),
+        ),
+    );
+    assert_eq!(unasked.plugins.panel, None);
+
+    let (closed, _) = step(picked.clone(), manage(PluginIntent::ClosePanel));
+    let (late, _) = step(
+        closed,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            answer(),
+        ),
+    );
+    assert_eq!(late.plugins.panel, None);
+
+    let (elsewhere, _) = step(picked.clone(), manage(PluginIntent::Enable(named("off"))));
+    let (elsewhere, _) = step(elsewhere, manage(PluginIntent::OpenPanel(named("off"))));
+    let (kept, _) = step(
+        elsewhere,
+        answered(
+            &picked,
+            "tally",
+            Question::Command(command("reset")),
+            answer(),
+        ),
+    );
+    assert_eq!(
+        kept.plugins.panel.map(|open| open.plugin),
+        Some(named("off"))
+    );
 }
 
 #[test]
@@ -139,7 +245,7 @@ fn a_panel_is_asked_when_it_opens_and_forgotten_when_it_closes() {
         with_plugins(),
         manage(PluginIntent::OpenPanel(named("tally"))),
     );
-    assert_eq!(asked, [ask("tally", Question::Panel)]);
+    assert_eq!(asked, [ask(&loading, "tally", Question::Panel)]);
     assert_eq!(
         loading.plugins.panel,
         Some(OpenPanel {
@@ -149,8 +255,13 @@ fn a_panel_is_asked_when_it_opens_and_forgotten_when_it_closes() {
     );
 
     let (shown, _) = step(
-        loading,
-        answered("tally", Question::Panel, Ok(Answer::Panel(panel("add")))),
+        loading.clone(),
+        answered(
+            &loading,
+            "tally",
+            Question::Panel,
+            Ok(Answer::Panel(panel("add"))),
+        ),
     );
     assert_eq!(
         shown.plugins.panel.as_ref().map(|open| &open.content),
@@ -162,8 +273,13 @@ fn a_panel_is_asked_when_it_opens_and_forgotten_when_it_closes() {
     assert_eq!(closed.plugins.panel, None);
 
     let (late, _) = step(
-        closed,
-        answered("tally", Question::Panel, Ok(Answer::Panel(panel("add")))),
+        closed.clone(),
+        answered(
+            &closed,
+            "tally",
+            Question::Panel,
+            Ok(Answer::Panel(panel("add"))),
+        ),
     );
     assert_eq!(late.plugins.panel, None);
 }
@@ -186,13 +302,17 @@ fn a_command_that_answers_nothing_under_its_open_panel_asks_the_panel_again() {
     );
     let nothing = || {
         answered(
+            &with_plugins(),
             "tally",
             Question::Command(command("add")),
             Ok(Answer::Command(None)),
         )
     };
 
-    assert_eq!(step(open, nothing()).1, [ask("tally", Question::Panel)]);
+    assert_eq!(
+        step(open, nothing()).1,
+        [ask(&with_plugins(), "tally", Question::Panel)]
+    );
     assert_eq!(step(with_plugins(), nothing()).1, []);
 }
 
@@ -204,13 +324,18 @@ fn a_plugin_that_is_cut_off_is_unavailable_until_it_answers_again() {
     })));
     let (state, _) = step(
         with_plugins(),
-        answered("tally", Question::Indicator, said.clone()),
+        answered(&with_plugins(), "tally", Question::Indicator, said.clone()),
     );
     let (state, _) = step(state, manage(PluginIntent::OpenPanel(named("tally"))));
 
     let (cut_off, asked) = step(
-        state,
-        answered("tally", Question::Panel, Err(PluginFailure::Exhausted)),
+        state.clone(),
+        answered(
+            &state,
+            "tally",
+            Question::Panel,
+            Err(PluginFailure::Exhausted),
+        ),
     );
     assert_eq!(asked, []);
     assert_eq!(
@@ -224,7 +349,10 @@ fn a_plugin_that_is_cut_off_is_unavailable_until_it_answers_again() {
     );
     assert_eq!(plugin(&cut_off, "silent").unavailability, None);
 
-    let (back, _) = step(cut_off, answered("tally", Question::Indicator, said));
+    let (back, _) = step(
+        cut_off.clone(),
+        answered(&cut_off, "tally", Question::Indicator, said),
+    );
     assert_eq!(plugin(&back, "tally").unavailability, None);
     assert!(plugin(&back, "tally").indicator.is_some());
 }
@@ -237,8 +365,9 @@ fn a_panel_with_a_button_for_a_command_the_plugin_does_not_declare_is_refused() 
     );
 
     let (state, _) = step(
-        state,
+        state.clone(),
         answered(
+            &state,
             "tally",
             Question::Panel,
             Ok(Answer::Panel(panel("format-disk"))),
@@ -262,18 +391,41 @@ fn turning_a_plugin_off_unloads_it_and_forgets_what_it_said() {
         value: "3".to_owned(),
     })));
     let (state, _) = step(with_plugins(), rest_pointer());
-    let (state, _) = step(state, answered("tally", Question::Indicator, said.clone()));
-    let (state, _) = step(state, manage(PluginIntent::OpenPanel(named("tally"))));
+    let (state, _) = step(
+        state.clone(),
+        answered(&state, "tally", Question::Indicator, said.clone()),
+    );
+    let (on, _) = step(state, manage(PluginIntent::OpenPanel(named("tally"))));
 
-    let (off, asked) = step(state, manage(PluginIntent::Disable(named("tally"))));
+    let (off, asked) = step(on.clone(), manage(PluginIntent::Disable(named("tally"))));
 
     assert_eq!(asked, [PluginTask::Unload(named("tally"))]);
     assert_eq!(plugin(&off, "tally").indicator, None);
     assert!(!plugin(&off, "tally").is_indicator_fresh);
     assert_eq!(off.plugins.panel, None);
 
-    let (late, _) = step(off, answered("tally", Question::Indicator, said));
+    let (late, _) = step(
+        off.clone(),
+        answered(&on, "tally", Question::Indicator, said.clone()),
+    );
     assert_eq!(plugin(&late, "tally").indicator, None);
+
+    let (on_again, _) = step(late.clone(), manage(PluginIntent::Enable(named("tally"))));
+    let (late_again, _) = step(
+        on_again.clone(),
+        answered(
+            &on,
+            "tally",
+            Question::Indicator,
+            Err(PluginFailure::Exhausted),
+        ),
+    );
+    assert_eq!(plugin(&late_again, "tally").unavailability, None);
+    let (current, _) = step(
+        on_again.clone(),
+        answered(&on_again, "tally", Question::Indicator, said),
+    );
+    assert!(plugin(&current, "tally").indicator.is_some());
     assert_eq!(
         step(late, manage(PluginIntent::Disable(named("tally")))).1,
         []
@@ -376,9 +528,15 @@ fn description(contributions: Contributions) -> PluginDescription {
     }
 }
 
-fn answered(name: &str, question: Question, outcome: Result<Answer, PluginFailure>) -> Event {
+fn answered(
+    state: &NotchState,
+    name: &str,
+    question: Question,
+    outcome: Result<Answer, PluginFailure>,
+) -> Event {
     Event::PluginReported(PluginReport::Answered {
         identifier: named(name),
+        generation: state.plugins.generation_of(&named(name)),
         question,
         outcome,
     })
@@ -403,9 +561,10 @@ fn run(name: &str, picked: &str) -> Event {
     })
 }
 
-fn ask(name: &str, question: Question) -> PluginTask {
+fn ask(state: &NotchState, name: &str, question: Question) -> PluginTask {
     PluginTask::Ask {
         identifier: named(name),
+        generation: state.plugins.generation_of(&named(name)),
         question,
     }
 }

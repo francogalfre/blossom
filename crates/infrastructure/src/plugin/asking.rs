@@ -13,7 +13,9 @@ use super::sandbox::Sandbox;
 
 const DESCRIBED: &str = r#"{"contractVersion":1,"displayName":"Fixture","contributions":{"indicator":true,"panel":true}}"#;
 const SHORT_PANEL: &str = r#"{"title":"Fixture"}"#;
-const BEFORE_THE_TIME_LIMIT: Duration = Duration::from_millis(1500);
+const AT_ONCE: Duration = Duration::from_millis(200);
+const PAST_A_CUT_OFF: Duration = Duration::from_millis(2500);
+const FIRST_GENERATION: u64 = 1;
 
 #[test]
 fn the_sample_plugin_answers_its_three_contributions_and_remembers_between_calls() {
@@ -100,6 +102,63 @@ fn a_plugin_that_never_answers_is_cut_off_and_holds_nobody_back() {
 }
 
 #[test]
+fn a_call_that_failed_leaves_nothing_of_what_the_plugin_remembered() {
+    let remembering = fixture::exporting(&[
+        ("describe", Export::Answering(DESCRIBED)),
+        ("indicator", Export::Marking("null")),
+        ("panel", Export::TrappingOnceMarked(SHORT_PANEL)),
+    ]);
+    let (host, reports, _folder) = hosting("remembering", &[("remembering", remembering)]);
+
+    assert!(asked(&host, &reports, "remembering", Question::Panel).is_ok());
+    assert_eq!(
+        asked(&host, &reports, "remembering", Question::Indicator),
+        Ok(Answer::Indicator(None))
+    );
+    assert!(matches!(
+        asked(&host, &reports, "remembering", Question::Panel),
+        Err(PluginFailure::Unreadable(_))
+    ));
+    assert!(asked(&host, &reports, "remembering", Question::Panel).is_ok());
+}
+
+#[test]
+fn a_plugin_thrown_away_answers_none_of_the_questions_it_had_waiting() {
+    let stalling = fixture::exporting(&[
+        ("describe", Export::Answering(DESCRIBED)),
+        ("indicator", Export::Forever),
+    ]);
+    let (host, reports, _folder) = hosting("thrown", &[("stalling", stalling)]);
+    for _ in 0..4 {
+        ask(&host, "stalling", Question::Indicator);
+    }
+
+    host.perform(PluginTask::Unload(named("stalling")));
+
+    let mut answered = 0;
+    while reports.within(PAST_A_CUT_OFF * 2).is_some() {
+        answered += 1;
+    }
+    assert!(answered <= 1, "{answered} questions were answered");
+}
+
+#[test]
+fn a_question_of_an_older_generation_is_not_asked_and_a_newer_one_starts_afresh() {
+    let (host, reports, _folder) = hosting("generations", &[("tally", fixture::tally())]);
+    ask_in(&host, 2, "tally", command("add"));
+    let PluginReport::Answered { generation, .. } = reports.next() else {
+        panic!("the host did not answer");
+    };
+    assert_eq!(generation, 2);
+
+    ask_in(&host, 1, "tally", Question::Indicator);
+    assert_eq!(reports.within(PAST_A_CUT_OFF), None);
+
+    ask_in(&host, 3, "tally", Question::Indicator);
+    assert_eq!(reports.answer().2, Ok(Answer::Indicator(None)));
+}
+
+#[test]
 fn questions_past_what_a_plugin_may_have_waiting_fail_at_once() {
     let hanging = fixture::exporting(&[
         ("describe", Export::Answering(DESCRIBED)),
@@ -112,8 +171,7 @@ fn questions_past_what_a_plugin_may_have_waiting_fail_at_once() {
     }
 
     for _ in 0..3 {
-        let Some(PluginReport::Answered { outcome, .. }) = reports.within(BEFORE_THE_TIME_LIMIT)
-        else {
+        let Some(PluginReport::Answered { outcome, .. }) = reports.within(AT_ONCE) else {
             panic!("a question that could not wait was not refused at once");
         };
         assert_eq!(outcome, Err(PluginFailure::Exhausted));
@@ -234,8 +292,13 @@ fn hosting(
 }
 
 fn ask(host: &ExtismPluginHost, name: &str, question: Question) {
+    ask_in(host, FIRST_GENERATION, name, question);
+}
+
+fn ask_in(host: &ExtismPluginHost, generation: u64, name: &str, question: Question) {
     host.perform(PluginTask::Ask {
         identifier: named(name),
+        generation,
         question,
     });
 }
