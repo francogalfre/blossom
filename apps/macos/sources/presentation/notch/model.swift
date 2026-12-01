@@ -7,7 +7,6 @@ import Observation
 public final class NotchModel {
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
-  var peekHeight: CGFloat = 0
   private var mode = Mode.idle
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom

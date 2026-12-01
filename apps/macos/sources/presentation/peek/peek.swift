@@ -19,7 +19,7 @@ struct PeekView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: min(sessionsHeight, ThemeSizes.peekListLimit))
-        .onChange(of: selectedIdentifier) { _, identifier in
+        .onChange(of: selectedIdentifier, initial: true) { _, identifier in
           if let identifier {
             list.scrollTo(identifier)
           }
@@ -35,11 +35,7 @@ struct PeekView: View {
     .background {
       keys
     }
-    .onGeometryChange(for: CGFloat.self) { geometry in
-      geometry.size.height
-    } action: { height in
-      model.peekHeight = height
-    }
+
   }
 
   private var selectedIdentifier: String? {
