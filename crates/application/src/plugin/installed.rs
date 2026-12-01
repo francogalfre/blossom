@@ -7,6 +7,7 @@ pub struct InstalledPlugin {
     pub indicator: Option<Indicator>,
     pub is_indicator_fresh: bool,
     pub unavailability: Option<PluginFailure>,
+    pub generation: u64,
 }
 
 impl InstalledPlugin {
@@ -17,6 +18,7 @@ impl InstalledPlugin {
             indicator: None,
             is_indicator_fresh: false,
             unavailability: None,
+            generation: 0,
         }
     }
 

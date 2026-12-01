@@ -39,6 +39,35 @@ fn a_grant_covers_one_capability_and_a_revocation_takes_it_back() {
 }
 
 #[test]
+fn an_answer_asked_before_a_grant_or_a_revocation_counts_for_nothing() {
+    let state = with_weather(["api.example.com"], []);
+    let before = state.plugins.generation_of(&weather());
+
+    let granted = reduce(state, grant(Capability::Network));
+    let after_grant = granted.plugins.generation_of(&weather());
+    let revoked = reduce(granted, revoke(Capability::Network));
+
+    assert_ne!(after_grant, before);
+    assert_ne!(revoked.plugins.generation_of(&weather()), after_grant);
+    let late = reduce(
+        revoked,
+        Event::PluginReported(PluginReport::Answered {
+            identifier: weather(),
+            generation: after_grant,
+            question: Question::Indicator,
+            outcome: Err(PluginFailure::Exhausted),
+        }),
+    );
+    let weather_plugin = late
+        .plugins
+        .installed
+        .iter()
+        .find(|plugin| plugin.identifier == weather())
+        .unwrap();
+    assert_eq!(weather_plugin.unavailability, None);
+}
+
+#[test]
 fn a_grant_gives_only_what_the_manifest_asks_for() {
     let state = with_weather(["api.example.com"], []);
 

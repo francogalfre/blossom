@@ -27,10 +27,9 @@ impl PluginFolder {
             Err(error) => return Err(error),
         };
         let mut identifiers = Vec::new();
-        for entry in entries {
-            let entry = entry?;
+        for entry in entries.flatten() {
             let file = PathBuf::from(entry.file_name());
-            let is_a_module = entry.file_type()?.is_file()
+            let is_a_module = entry.file_type().is_ok_and(|kind| kind.is_file())
                 && file.extension().is_some_and(|it| it == MODULE_EXTENSION);
             let name = file.file_stem().and_then(|stem| stem.to_str());
             if let Some(name) = name.filter(|name| is_a_module && is_identifier(name)) {

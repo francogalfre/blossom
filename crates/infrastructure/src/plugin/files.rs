@@ -29,7 +29,7 @@ pub(super) fn read(
         return Err(Refusal::NotAllowed);
     }
 
-    let file = fs::canonicalize(&requested).map_err(|_| Refusal::Failed)?;
+    let file = fs::canonicalize(&requested).map_err(|_| Refusal::NotAllowed)?;
     let is_inside_what_was_granted = granted
         .iter()
         .filter_map(|granted| fs::canonicalize(granted).ok())

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Indicator, PluginFailure, PluginReport, PluginTask,
-    Question,
+    Question, TIME_LIMIT,
 };
 use blossom_application::ports::PluginHost;
 use blossom_protocol::plugin::{FileRequest, NetworkRequest, Refusal};
@@ -161,6 +161,36 @@ fn a_body_past_the_limit_and_a_server_that_never_answers_are_refused() {
 }
 
 #[test]
+fn a_call_that_waits_on_a_server_is_cut_off_at_its_time_limit() {
+    let server = Server::start();
+    let probing = Probing::start("silent", &server);
+    fs::write(
+        probing.folder.path().join("home/granted/endpoint.txt"),
+        server.url("/silent"),
+    )
+    .unwrap();
+    let access = Access {
+        hosts: scope([LOCAL_HOST]),
+        paths: scope(["~/granted"]),
+    };
+    assert!(probing.ask(Question::Indicator, &access).is_ok());
+    let asked = Instant::now();
+
+    probing.host.perform(PluginTask::Ask {
+        identifier: named("probe"),
+        generation: 1,
+        question: command("fetch"),
+        access,
+    });
+
+    assert!(
+        probing.reports.within(TIME_LIMIT * 2).is_some(),
+        "the call was not cut off"
+    );
+    assert!(asked.elapsed() >= TIME_LIMIT / 2);
+}
+
+#[test]
 fn a_host_that_was_not_granted_is_never_contacted() {
     let server = Server::start();
     let port = server.port();
@@ -182,7 +212,17 @@ fn a_host_that_was_not_granted_is_never_contacted() {
 
 #[test]
 fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
-    let hosts = scope(["example.com", "10.0.0.1", "169.254.169.254", "192.168.1.1"]);
+    let hosts = scope([
+        "example.com",
+        "10.0.0.1",
+        "169.254.169.254",
+        "192.168.1.1",
+        "127.0.0.2",
+        "[::7f00:1]",
+        "[::ffff:0:7f00:1]",
+        "[2002:7f00:1::]",
+        "[64:ff9b:1::7f00:1]",
+    ]);
 
     for url in [
         "http://example.com/",
@@ -195,6 +235,12 @@ fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
         "https://10.0.0.1/",
         "https://169.254.169.254/latest/meta-data",
         "https://192.168.1.1/",
+        "http://127.0.0.2:9/",
+        "https://127.0.0.2/",
+        "https://[::7f00:1]/",
+        "https://[::ffff:0:7f00:1]/",
+        "https://[2002:7f00:1::]/",
+        "https://[64:ff9b:1::7f00:1]/",
     ] {
         assert_eq!(
             network::get(&request(url), &hosts, Some(SHORT_TIME)),
@@ -202,19 +248,26 @@ fn only_https_on_its_own_port_reaches_a_host_that_is_not_local() {
             "{url}"
         );
     }
-    let mut disguised = request("https://example.com/");
-    disguised
-        .headers
-        .insert("Host".to_owned(), "internal".to_owned());
-    assert_eq!(
-        network::get(&disguised, &hosts, Some(SHORT_TIME)),
-        Err(Refusal::NotAllowed)
-    );
+    for (name, value) in [
+        ("Host", "internal"),
+        ("Content-Length", "20"),
+        ("Transfer-Encoding", "chunked"),
+        ("connection", "upgrade"),
+        ("Upgrade", "websocket"),
+    ] {
+        let mut disguised = request("https://example.com/");
+        disguised.headers.insert(name.to_owned(), value.to_owned());
+        assert_eq!(
+            network::get(&disguised, &hosts, Some(SHORT_TIME)),
+            Err(Refusal::NotAllowed),
+            "{name}"
+        );
+    }
 }
 
 #[test]
 fn a_file_is_read_only_inside_what_was_granted() {
-    let temporary = TemporaryFolder::new("grant-files");
+    let temporary = TemporaryFolder::new("grant-reading");
     let home = furnished(temporary.path(), "http://127.0.0.1:9/");
     let granted = scope(["~/granted", "~/notes.txt", "~/missing"]);
     let read = |path: &str| {
@@ -243,17 +296,15 @@ fn a_file_is_read_only_inside_what_was_granted() {
         "/etc/hosts",
         "granted/endpoint.txt",
         "",
+        "~/granted/absent.txt",
+        "~/granted/linked/absent.txt",
+        "~/missing",
+        "~/notes.txt/more",
     ] {
         assert_eq!(read(outside), Err(Refusal::NotAllowed), "{outside:?}");
     }
     assert_eq!(read("~/granted/large.txt"), Err(Refusal::TooLarge));
-    for unreadable in [
-        "~/granted",
-        "~/granted/absent.txt",
-        "~/granted/binary",
-        "~/missing",
-        "~/notes.txt/more",
-    ] {
+    for unreadable in ["~/granted", "~/granted/binary"] {
         assert_eq!(read(unreadable), Err(Refusal::Failed), "{unreadable}");
     }
 }
@@ -283,7 +334,7 @@ fn nothing_is_read_without_a_home_or_a_grant() {
 struct Probing {
     host: ExtismPluginHost,
     reports: Reports,
-    _folder: TemporaryFolder,
+    folder: TemporaryFolder,
 }
 
 impl Probing {
@@ -301,13 +352,14 @@ impl Probing {
         Self {
             host,
             reports,
-            _folder: folder,
+            folder,
         }
     }
 
     fn ask(&self, question: Question, access: &Access) -> Result<Answer, PluginFailure> {
         self.host.perform(PluginTask::Ask {
             identifier: named("probe"),
+            generation: 1,
             question,
             access: access.clone(),
         });

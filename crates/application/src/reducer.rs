@@ -22,10 +22,11 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
 
     let was_peeking = state.panel == Some(PanelForm::Peek);
+    let is_the_user = matches!(event, Event::IntentReceived(_));
 
     let mut state = settle(advance(state, event));
 
-    if !was_peeking && state.panel == Some(PanelForm::Peek) {
+    if is_the_user && !was_peeking && state.panel == Some(PanelForm::Peek) {
         state.plugins.ask_for_stale_indicators();
     }
 

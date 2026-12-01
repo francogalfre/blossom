@@ -15,9 +15,22 @@ const MAXIMUM_BODY_SIZE: u64 = 1024 * 1024;
 const SECURE_SCHEME: &str = "https";
 const PLAIN_SCHEME: &str = "http";
 const SECURE_PORT: u16 = 443;
-const LOCAL_NAME: &str = "localhost";
+const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
 const USER_AGENT: &str = "blossom-plugin";
-const FORBIDDEN_HEADER: &str = "host";
+const FORBIDDEN_HEADERS: [&str; 12] = [
+    "host",
+    "connection",
+    "content-length",
+    "expect",
+    "keep-alive",
+    "proxy-authorization",
+    "proxy-connection",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+    "via",
+];
 
 #[derive(Debug)]
 struct Vetting {
@@ -90,10 +103,11 @@ fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<bool, R
         && authority.port_u16().is_none_or(|port| port == SECURE_PORT);
     let is_plain_and_local = uri.scheme_str() == Some(PLAIN_SCHEME) && is_local;
     let names_itself = !authority.as_str().contains('@');
-    let keeps_its_host = request
-        .headers
-        .keys()
-        .all(|name| !name.eq_ignore_ascii_case(FORBIDDEN_HEADER));
+    let keeps_its_host = request.headers.keys().all(|name| {
+        !FORBIDDEN_HEADERS
+            .iter()
+            .any(|forbidden| name.eq_ignore_ascii_case(forbidden))
+    });
 
     let is_allowed = hosts.contains(&host)
         && (is_secure || is_plain_and_local)
@@ -103,10 +117,7 @@ fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<bool, R
 }
 
 fn is_local(host: &str) -> bool {
-    host == LOCAL_NAME
-        || host
-            .parse::<IpAddr>()
-            .is_ok_and(|address| address.is_loopback())
+    LOCAL_HOSTS.contains(&host)
 }
 
 fn is_public(address: IpAddr) -> bool {
@@ -144,13 +155,19 @@ fn is_public_version_six(address: Ipv6Addr) -> bool {
     let is_link_local = first & 0xffc0 == 0xfe80;
     let is_documentation = first == 0x2001 && second == 0x0db8;
     let is_translated = first == 0x0064 && second == 0xff9b;
+    let is_for_tunnels = first == 0x2002 || (first == 0x2001 && second == 0x0000);
+    let [.., sixth, _, _] = address.segments();
+    let carries_a_version_four_address =
+        address.segments()[..4] == [0; 4] && matches!(sixth, 0 | 0xffff);
     !(address.is_loopback()
         || address.is_unspecified()
         || address.is_multicast()
         || is_unique_local
         || is_link_local
         || is_documentation
-        || is_translated)
+        || is_translated
+        || is_for_tunnels
+        || carries_a_version_four_address)
 }
 
 fn refusal(error: Error) -> Refusal {

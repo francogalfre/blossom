@@ -420,9 +420,18 @@ fn tally() -> Vec<u8> {
 
 fn built(package: &str, module: &str) -> Vec<u8> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let target = workspace.join("target");
-    let status = Command::new("cargo")
-        .args(["build", "--package", package, "--target", WASM_TARGET])
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| workspace.join("target"), PathBuf::from);
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let status = Command::new(cargo)
+        .args([
+            "build",
+            "--package",
+            package,
+            "--target",
+            WASM_TARGET,
+            "--release",
+        ])
         .arg("--target-dir")
         .arg(&target)
         .current_dir(&workspace)
@@ -430,5 +439,5 @@ fn built(package: &str, module: &str) -> Vec<u8> {
         .unwrap();
     assert!(status.success(), "{package} did not build");
 
-    fs::read(target.join(WASM_TARGET).join("debug").join(module)).unwrap()
+    fs::read(target.join(WASM_TARGET).join("release").join(module)).unwrap()
 }

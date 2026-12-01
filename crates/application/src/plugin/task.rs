@@ -11,9 +11,13 @@ use crate::intent::Intent;
 pub enum PluginTask {
     Install(PathBuf),
     Remove(PluginIdentifier),
-    Unload(PluginIdentifier),
+    Unload {
+        identifier: PluginIdentifier,
+        generation: u64,
+    },
     Ask {
         identifier: PluginIdentifier,
+        generation: u64,
         question: Question,
         access: Access,
     },
@@ -52,7 +56,7 @@ fn asked_by(
             vec![PluginTask::Remove(identifier.clone())]
         }
         PluginIntent::Disable(identifier) if previous.is_enabled(identifier) => {
-            vec![PluginTask::Unload(identifier.clone())]
+            vec![unload(current, identifier)]
         }
         PluginIntent::RunCommand { plugin, command } if current.offers(plugin, command) => {
             vec![ask(current, plugin, Question::Command(command.clone()))]
@@ -71,13 +75,17 @@ fn caused_by(
 ) -> Vec<PluginTask> {
     match report {
         PluginReport::Installed { identifier, .. } if previous.is_installed(identifier) => {
-            vec![PluginTask::Unload(identifier.clone())]
+            vec![unload(current, identifier)]
         }
         PluginReport::Answered {
             identifier,
+            generation,
             outcome: Ok(Answer::Command(None)),
             ..
-        } if current.shows_the_panel_of(identifier) && current.has_a_panel(identifier) => {
+        } if *generation == current.generation_of(identifier)
+            && current.shows_the_panel_of(identifier)
+            && current.has_a_panel(identifier) =>
+        {
             vec![ask(current, identifier, Question::Panel)]
         }
         _ => Vec::new(),
@@ -91,9 +99,17 @@ fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentif
         .is_some_and(|open| &open.plugin == identifier && open.content == PanelContent::Loading)
 }
 
+fn unload(registry: &PluginRegistry, identifier: &PluginIdentifier) -> PluginTask {
+    PluginTask::Unload {
+        identifier: identifier.clone(),
+        generation: registry.generation_of(identifier),
+    }
+}
+
 fn ask(registry: &PluginRegistry, identifier: &PluginIdentifier, question: Question) -> PluginTask {
     PluginTask::Ask {
         identifier: identifier.clone(),
+        generation: registry.generation_of(identifier),
         question,
         access: registry.access(identifier),
     }

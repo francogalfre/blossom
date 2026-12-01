@@ -53,7 +53,7 @@ A manifest carries no identifier. The host names a plugin after its file, so a p
 }
 ```
 
-- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever shape the rest has.
+- `contractVersion` is required. It is a single integer that only changes on a breaking change, like the version of the adapter protocol. The current version is `1`. The host reads it before anything else in the manifest, so a plugin that speaks another version is not loaded and the reason says which version it speaks, whatever fields the rest of the JSON has.
 - `displayName` is required. It is whatever the plugin says: nothing stops a plugin from taking the name of an agent or of Blossom. A surface that names a plugin always shows that it is a plugin.
 - `logo` is optional. It is the same field as in the manifest of an agent, with the same two forms and the same check; [protocol.md](protocol.md) describes them under `initialize`. A logo the host cannot use is dropped and the plugin is still loaded. A tile needs two colors, and the manifest of a plugin has none yet; that is a question in [../roadmap/README.md](../roadmap/README.md).
 - `permissions` is optional. It asks for the network with the `hosts` the plugin wants to reach, and for files with the `paths` it wants to read; see Permissions. A manifest that asks for nothing can only compute.
@@ -99,7 +99,7 @@ A plugin describes and Blossom draws: there is no markup, no image, no color, no
 
 ### Limits
 
-Every text a plugin sends is plain: one line with something to read in it. It holds no control character, no character that reorders a line or breaks it, and no character that is drawn as nothing or hides others: zero-width spaces, soft hyphens, tag characters, private use. A joiner is only kept after a visible character, as emoji and some scripts need, and no more than four combining marks stack on one. The text of a code block is the exception to one line: it may hold line feeds and tabs.
+Every text a plugin sends is plain: one line with something to read in it. The host reads the Unicode general category of each character. The text holds no control or format character, no private use, surrogate or unassigned code point, no separator of lines or paragraphs, and none of the few letters and symbols that are drawn as nothing, such as fillers and variation selectors; so no character reorders a line, breaks it, or hides something: zero-width spaces, soft hyphens and tag characters are refused. A joiner is only kept after a visible character, two in a row at most, as emoji and some scripts need, and no more than four combining marks of any script stack on one character. The text of a code block is the exception to one line: it may hold line feeds and tabs.
 
 The limits are constants in `crates/protocol/src/plugin/limits.rs`. The schema carries the lengths, the counts and the pattern of a command identifier; the rule about plain text is only in the host. To check a manifest against the schema, use the definition `PluginManifest` under `$defs`, and the other definitions for the other answers: the root of the document only lists the exports.
 
@@ -132,15 +132,17 @@ Describing a module has three steps, and each has its limits. They hold for ever
 | be 32 MiB at most, and a regular file | `too large`, or `unreadable` |
 | be in the binary form, valid for the second version of WebAssembly: no garbage collection, threads, exceptions, tail calls, 64 bit or several memories | `unreadable` |
 | have no start function and no export named `_start`, `_initialize`, `__wasm_call_ctors` or `hs_init`, so nothing of it runs before a call | `unsupported` |
-| import only functions | `unsupported` |
+| import only functions, and use no instruction that works on a table: `table.get`, `table.set`, `table.grow`, `table.size`, `table.fill`, `table.copy`, `table.init`, `elem.drop` | `unsupported` |
 | start with 256 pages of memory at most | `unsupported` |
 | declare a maximum of 65 536 entries at most for each of its tables, four at most | `unsupported` |
-| have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB or 512 locals | `too large` |
-| cost 64 MiB at most to compile, counting for each function its size times its locals plus one | `too large` |
+| return one value at most from a function and from a block, so no block takes or returns several values | `unsupported` |
+| have 1 024 types, globals, exports, data segments and element segments at most, 65 536 entries at most in its element segments, and no function type past 32 parameters | `too large` |
+| have 16 384 functions at most, 4 MiB of code, and no function past 64 KiB, 512 locals or 256 blocks nested | `too large` |
+| cost 64 MiB at most to compile, counting for each function its size times its locals, its parameters and the most values it leaves on its stack, plus one, plus the cube of how deep its blocks nest, plus the square of its branches: blocks, `else`, `br_if`, the targets of `br_table`, `call_indirect`, and the instructions that grow, fill, copy or set up memory; and across the whole module 200 for each of those branches and 40 for each call and each conversion of a float to an integer | `too large` |
 
-The last line is what bounds compiling: a compiler takes time with the size of a function times the variables it tracks. The sample plugin, unoptimized, costs 6 MiB; the costliest module that passes compiles in about twelve seconds in an unoptimized build of the core and a fraction of that in a release build.
+The last line is what bounds compiling: a compiler takes time with the size of a function times the values it tracks, locals and parameters and those waiting on its stack, with how deep its loops nest, and faster than linearly with how many branches it has. The host validates each function as it reads it and measures its stack on the way. The sample plugin, unoptimized, costs about 7 MiB; the costliest modules that pass, one with many locals, one deep, one with a high stack and one with many indirect calls, compile in seconds in an unoptimized build of the core and a fraction of that in a release build.
 
-**Compiling.** In process, with no cache. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
+**Compiling.** In process, with no cache, one function at a time, so the memory it takes does not grow with the cores of the machine. It cannot be interrupted, so the inspection is what keeps it short. If describing a module takes more than 30 seconds the host reports it `exhausted` and waits for it to end before it reads the next one. If the runtime gives up on a module, the host reports it `unreadable`.
 
 **Calling `describe`.** In the sandbox, like every call:
 
@@ -157,7 +159,7 @@ A failure is one of seven kinds, and the app words it; four carry a detail for t
 |---|---|
 | `unreadable` | The file cannot be read, is not a module, or has no `describe`. Carries the detail. |
 | `too large` | The file, a function of it, or what it costs to compile is past a limit. |
-| `unsupported` | It has something a plugin may not have: code that runs when it starts, an import that is not a function, too much memory, a table without a small maximum; or the file has no name to call it by. Carries the detail. |
+| `unsupported` | It has something a plugin may not have: code that runs when it starts, an import that is not a function, too much memory, a table without a small maximum, a function or a block that returns several values; or the file has no name to call it by. Carries the detail. |
 | `exhausted` | It ran out of time, fuel or memory. |
 | `incompatible` | It speaks another version of the contract. Carries that version. |
 | `invalid` | Its manifest cannot be read or breaks a limit of the contract. Carries the detail. |
@@ -181,17 +183,19 @@ Never by itself. Each call follows from something the user did, and the rule is 
 
 | Export | Asked when | And not |
 |---|---|---|
-| `indicator` | Peek opens, for every plugin that is on and declares one. | While its indicator is fresh. |
+| `indicator` | The user opens peek, for every plugin that is on and declares one. | While its indicator is fresh, or when peek opens because an agent changed something. |
 | `command` | The user picks a command, or presses a button that names one. | For a command the manifest does not declare. |
 | `panel` | The user opens the panel of the plugin; and after one of its commands answered with nothing while that panel is open. | For a plugin that declares none. |
 
-**Fresh and stale.** Asking for an indicator makes it fresh, and a fresh indicator is not asked for again. Each time indicators are asked the registry counts a round, `pluginIndicatorRound` of the snapshot. The app holds a round for the interval of its theme and then reports the signal `pluginIndicatorsAged` with that round, which makes every indicator stale; a report for an older round is ignored. The core has no clock, see [../decisions/modes.md](../decisions/modes.md). A command also makes the indicator of its plugin stale. Indicators are not asked again while peek stays open.
+**Fresh and stale.** Asking for an indicator makes it fresh, and a fresh indicator is not asked for again. Each time indicators are asked the registry counts a round, `pluginIndicatorRound` of the snapshot. The app holds a round for the interval of its theme and then reports the signal `pluginIndicatorsAged` with that round, which makes every indicator stale; a report for an older round is ignored. The core has no clock, see [../decisions/modes.md](../decisions/modes.md). Picking a command also makes the indicator of its plugin stale, when it is picked and not when it answers. Indicators are not asked again while peek stays open. A failed answer leaves the indicator stale, so the next time the user opens peek asks again.
 
-**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it. Closing is an intent, and an answer that arrives after it is dropped. The open plugin panel lives in the registry; making it a form of the panel of the notch is left for the interface.
+**The panel.** One plugin panel is open at a time: `loading` once asked, `shown` with its blocks, or `unavailable`. A command that answers with a panel opens it only if its plugin's panel is open, or if it is the last command picked and no panel was opened or closed since. Closing is an intent, and an answer that arrives after it is dropped, whether it answers a panel or a command. The open plugin panel lives in the registry; making it a form of the panel of the notch is left for the interface.
 
-**Too slow, or wrong.** A call gets the limits of Loading. One that goes past them, traps, or answers with something that breaks the contract fails: the plugin is *unavailable* with that failure, it keeps no indicator, and its open panel says unavailable. The host throws the module away and loads it again for the next call, so the plugin starts from nothing. The next answer makes it available again.
+**Too slow, or wrong.** A call gets the limits of Loading. One that goes past them, traps, or answers with something that breaks the contract fails: the plugin is *unavailable* with that failure, it keeps no indicator, and its open panel says unavailable. The host throws the module away and loads it again for the next call, so the plugin starts from nothing. The next answer makes it available again. A module that only computes spends its fuel before its two seconds run out, so the tests here cut a module off by its fuel; the time limit is what bounds a call that waits in a function of the host, and is tested with those.
 
-**Threads.** A plugin that has been asked has one thread, which owns its module; the questions to it wait in a line of eight and one more fails at once. A plugin that never answers holds up nobody else. The answer comes back as a report, on that thread. The first question to a plugin, and the first after a failure, inspects and compiles its module again on that thread; a module the runtime gives up on fails that question as `unreadable`.
+**Generations.** Each plugin carries a generation, a number the registry raises each time the plugin is found, described, added, turned on or turned off. Every question carries the generation of its plugin and every answer brings it back; an answer of another generation is dropped. So whatever a plugin was asked before it was turned off, or before it was replaced, changes nothing after.
+
+**Threads.** A plugin that has been asked has one thread, which owns its module; the questions to it wait in a line of eight and one more fails at once. A plugin that never answers holds up nobody else. A question of a newer generation throws the thread away and starts another; one of an older generation is not asked. Turning a plugin off, or replacing it, throws away its thread only if the thread is of an older generation than the plugin has then, so a late task cannot throw away the thread of a newer one. A thread that is thrown away ends the call it is in, within its limits, and answers none of the questions still waiting. The answer comes back as a report, on that thread. The first question to a plugin, and the first after a failure, inspects and compiles its module again on that thread; a module the runtime gives up on fails that question as `unreadable`.
 
 ## Adding and removing
 
@@ -244,7 +248,7 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 { "plugins": { "weather": { "enabled": true, "grants": { "network": ["api.example.com"], "files": [] } } } }
 ```
 
-**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing.
+**Linking.** The host links a module with two functions, always under the same names. For a capability with a granted scope it links the function that does the work, with that scope. For any other it links a function that can only answer `not_granted`. Every question to a plugin carries the scope it has at that moment; a module that was linked with another scope is thrown away and linked again before the call, so a grant or a revocation takes effect on the next call, and the plugin starts from nothing. A grant or a revocation also raises the generation of the plugin, so a question that was waiting under the old scope is not asked.
 
 **The functions.** Both take and return JSON, and both answer instead of failing the call: `{ "answered": … }` or `{ "refused": "not_granted" }`.
 
@@ -260,9 +264,9 @@ There is no clipboard and no way to write a file. A manifest that asks for a hos
 | `too_large` | The body or the file is past 1 MiB. |
 | `failed` | The request or the read did not work. |
 
-**What `fetch` reaches.** The host of the address must be one that was granted, exactly as written. The address is `https` on port 443, names no user, and the request carries no `Host` header. A redirect is returned as it is, with its status, and never followed. No proxy is used. Every address the name resolves to must be public, so a granted name cannot lead to the machine or to its network; a private address is refused even when it was asked for by number. `localhost` and `127.0.0.1` are the exception once granted: plain `http`, any port, and only the machine itself. The request gets the time the call has left. The body is text of 1 MiB at most.
+**What `fetch` reaches.** The host of the address must be one that was granted, exactly as written. The address is `https` on port 443 and names no user, and the request carries no header that changes the host or how it is framed: `Host`, `Connection`, `Content-Length`, `Expect`, `Keep-Alive`, `Proxy-Authorization`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade` or `Via`. A redirect is returned as it is, with its status, and never followed. No proxy is used. Every address the name resolves to must be public, so a granted name cannot lead to the machine or to its network; a private address is refused even when it was asked for by number, and so is an IPv6 address that carries or tunnels to an IPv4 one. Exactly `localhost` and `127.0.0.1` are the exception once granted: plain `http`, any port, and only the machine itself. The request gets the time the call has left. The body is text of 1 MiB at most.
 
-**What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed and the file they lead to must still be inside what was granted. Outside it, a file that exists and one that does not get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most.
+**What `read` reaches.** A path is `~/` and names with no `..`. It must be, as written, a granted path or under a granted folder; then links are followed, also a link at the granted path or above it, and the file they lead to must still be inside what that path leads to. A file outside it and a file that does not exist get the same `not_allowed`. Only a regular file is read, as text of 1 MiB at most.
 
 In Rust the SDK wraps both: `blossom_plugin::network::get(url, headers)` and `blossom_plugin::files::read_text(path)` return the answer or the refusal.
 
@@ -312,18 +316,27 @@ A plugin in another language exports the same four functions through the Extism 
 
 ## Sandbox
 
-The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the two functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record. The HTTP that Extism offers a module is compiled out of the core.
+The host creates each plugin without WASI. A plugin can compute; it cannot start processes, read the clock or draw a random number, and it reaches the network and files only through the two functions of Permissions, each of which refuses until the user granted it. Every capability a plugin gains later is a host function added on purpose, and a decision to record.
 
 Extism is built without its own HTTP, so the function it offers a module for it always refuses. The host compiles a module each time it describes it and keeps no cache of compiled code on disk. It reads the module into memory first and hands the runtime those bytes, so what is described is what gets copied on adding.
 
 ## What is missing
 
-The interface, a later task of [../roadmap/plugins.md](../roadmap/plugins.md): the Plugins pane of settings, the strip of indicators in peek, the group of a plugin in the command bar and its panel. It also has to report `pluginIndicatorsAged`, and to make the plugin panel a form of the panel of the notch.
+The interface, a later task of [../roadmap/plugins.md](../roadmap/plugins.md). It starts from what the bridge delivers, above, and adds no rule: which plugin is asked, when, and with what it may reach is decided in the core.
+
+| Surface | Reads | Sends | Left to the interface |
+|---|---|---|---|
+| The Plugins pane of settings | `plugins`: each with its `identifier`, `isEnabled`, `status` (loading, loaded with its name, logo and contributions, or failed with its failure), `unavailability` and `permissions`, what each capability asked for and what was granted; `pluginRejection` | `enable`, `disable`, `install` with the path of the file the user picked, `remove`, `grant` and `revoke` with a capability | The words for each kind of failure, with its detail shown as what the plugin or the file said. The hosts and the paths next to each switch, and that a plugin granted both can send what it reads to its hosts. The two colors of the tile of a plugin, which its manifest does not carry. |
+| The strip of indicators in peek | `indicator` of each plugin, `unavailability`, `pluginIndicatorRound` | the signal `pluginIndicatorsAged` with the round, once the interval of its theme passed | The token of that interval in the theme of timings. How an unavailable plugin looks. |
+| The group of a plugin in the command bar | the `commands` of each plugin that is loaded and on | `runCommand` | An entry that opens the panel of a plugin that has one, since a plugin without an indicator has no other way to open it. |
+| The plugin panel | `pluginPanel`: loading, unavailable, or shown with its blocks | `openPanel`, `closePanel`, and `runCommand` for a button | Making it a form of the panel of the notch, and what closes it. |
+
+Every text of a plugin is one plain line within its limit, and whatever draws it should still clip it to its line. Nothing is missing from the bridge for these surfaces. The clipboard is not a capability, see [../decisions/permissions.md](../decisions/permissions.md).
 
 ## Build note
 
 The SDK cannot link a native test binary, because the Extism imports only exist inside a WASM host. Its crate disables unit tests and doc tests, and so does the sample. The sample compiles to nothing outside WASM, so a native build of the whole workspace still links.
 
-A plugin is tested by loading it through the host. The tests of `crates/infrastructure` and of `crates/bridge` build the sample for `wasm32-unknown-unknown` themselves, with the cargo that runs them, and load the module that comes out. They work in folders of their own under the temporary folder of the system, never in Application Support. Modules that misbehave on purpose are written in the WebAssembly text format inside the tests. `rust-toolchain.toml` lists the target, so `bun run bootstrap` installs it.
+A plugin is tested by loading it through the host. The tests of `crates/infrastructure` and of `crates/bridge` build the sample for `wasm32-unknown-unknown` themselves, with the cargo that runs them and its target folder, and load the module that comes out. They build it optimized, as a plugin is shipped, so that compiling it stays short in a test build of the core that runs many tests at once; the inspection is also tested on the unoptimized build, which a plugin author meets first. They work in folders of their own under the temporary folder of the system, never in Application Support. Modules that misbehave on purpose are written in the WebAssembly text format inside the tests. `rust-toolchain.toml` lists the target, so `bun run bootstrap` installs it.
 
 The tests of the permissions load `crates/infrastructure/fixtures/probe` the same way, with a home folder they make under the temporary folder and a server of their own on `127.0.0.1`. No test reaches the network or the real home folder.

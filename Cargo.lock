@@ -187,10 +187,12 @@ dependencies = [
  "blossom-domain",
  "blossom-protocol",
  "extism",
+ "icu_properties",
  "serde",
  "serde_json",
  "ureq",
  "wasmparser 0.258.3",
+ "wasmtime",
  "wat",
 ]
 
