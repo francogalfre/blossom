@@ -16,8 +16,9 @@ public struct ShellView: View {
 
   public var body: some View {
     let request = model.shownRequest?.request
+    let toast = model.shownToast
+    let form = model.form
     let notchCenter = model.notchSize.width / 2
-    let radius = request == nil ? ThemeRadii.notch : ThemeRadii.panel
 
     VStack(spacing: 0) {
       StripView(model: model)
@@ -30,17 +31,23 @@ public struct ShellView: View {
         .id(request.identifier)
         .transition(ThemeMotion.requestContent(reduceMotion: reduceMotion))
       }
+      if let toast {
+        ToastMessageView(model: model, toast: toast)
+          .id(toast.identifier)
+          .transition(ThemeMotion.toastContent(reduceMotion: reduceMotion))
+      }
     }
-    .frame(width: request == nil ? nil : ThemeSizes.panelWidth)
-    .background(SurfaceView(radius: radius, crossFade: ThemeMotion.crossFadeFill))
-    .mask(SurfaceView(radius: radius, crossFade: ThemeMotion.crossFadeMask))
+    .frame(width: form.width)
+    .background(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeFill))
+    .mask(SurfaceView(radius: form.radius, crossFade: ThemeMotion.crossFadeMask))
+    .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
     .onGeometryChange(for: CGRect.self) { geometry in
       geometry.frame(in: .global)
     } action: { frame in
       shapeFrame = frame
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
-      request == nil ? notchCenter : dimensions.width / 2
+      form == .ear ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .animation(ThemeMotion.request(reduceMotion: reduceMotion), value: request)
@@ -48,7 +55,15 @@ public struct ShellView: View {
       ThemeMotion.request(reduceMotion: reduceMotion),
       value: model.shownRequest?.nextAgent
     )
+    .animation(
+      ThemeMotion.toast(isArriving: toast != nil, reduceMotion: reduceMotion),
+      value: toast
+    )
     .animation(ThemeMotion.ear(reduceMotion: reduceMotion), value: model.visibleEar)
+    .animation(
+      model.isHidden ? ThemeMotion.ear(reduceMotion: reduceMotion) : nil,
+      value: model.isHidden
+    )
     .onChange(of: interactiveRegion, initial: true) { _, region in
       onInteractiveRegionChange(region)
     }
@@ -56,7 +71,7 @@ public struct ShellView: View {
 
   private var interactiveRegion: InteractiveRegion? {
     let request = model.shownRequest
-    guard model.visibleEar != nil || request != nil else { return nil }
+    guard model.form != .toast, model.visibleEar != nil || request != nil else { return nil }
     return InteractiveRegion(
       frame: shapeFrame,
       canTakeKeys: request != nil,

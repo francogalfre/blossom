@@ -30,7 +30,7 @@ The notch and the ear grow downward into one shape, 360 wide with a 16 radius.
 
 - First strip: the height of the notch. The agent's tile and the badge sit at the right edge, never in the middle.
 - Below: a title at title size and one secondary line at caption size, both centered.
-- A toast for "needs you" says what the agent wants in its secondary line. It has no hint at the trailing edge. It is not the step before the request panel: a request opens its panel by itself, see [../decisions/opening.md](../decisions/opening.md).
+- A toast for "needs you" says what the agent wants in its secondary line. It has no hint at the trailing edge. Until the protocol carries why a session waits, the line is a fixed sentence, see the built choices in [tokens.md](tokens.md). It is not the step before the request panel: a request opens its panel by itself, see [../decisions/opening.md](../decisions/opening.md).
 
 ## Hidden
 
@@ -48,4 +48,4 @@ Right-clicking the ear opens a menu that continues the ear downward, as wide as 
 | a hairline | |
 | Quit Blossom | `⌘Q` |
 
-Items are 28 tall with radius 6 at body size. The item under the pointer takes the raised fill. This menu and the command bar are the only ways into settings and out of the app: Blossom has no Dock icon and no menu bar item.
+Items are 28 tall with radius 6 at body size. The item under the pointer takes the raised fill. This menu and the command bar are the ways into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. While the settings window is open its main menu offers both too.

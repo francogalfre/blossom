@@ -11,6 +11,10 @@ enum TileSize {
     }
   }
 
+  var logo: CGFloat {
+    side * ThemeSizes.tileLogoShare
+  }
+
   var radius: CGFloat {
     switch self {
     case .regular: ThemeRadii.tile

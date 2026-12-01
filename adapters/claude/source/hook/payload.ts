@@ -1,9 +1,13 @@
 import type { HookEvent } from "./event.ts";
+import { isRecord } from "./record.ts";
+import { readSuggestedRule } from "./rule.ts";
 
 interface HookPayload {
   session_id: string;
   hook_event_name: string;
   tool_name?: unknown;
+  tool_input?: unknown;
+  permission_suggestions?: unknown;
   notification_type?: unknown;
   agent_id?: unknown;
   agent_type?: unknown;
@@ -23,6 +27,8 @@ export function readHookEvent(body: unknown): HookEvent | undefined {
     sessionIdentifier: body.session_id,
     name: body.hook_event_name,
     toolName: textOrNothing(body.tool_name),
+    toolInput: body.tool_input,
+    suggestedRule: readSuggestedRule(body.permission_suggestions),
     notificationType: textOrNothing(body.notification_type),
     subagentIdentifier: textOrNothing(body.agent_id),
     agentType: textOrNothing(body.agent_type),
@@ -32,7 +38,7 @@ export function readHookEvent(body: unknown): HookEvent | undefined {
 
 function isHookPayload(body: unknown): body is HookPayload {
   return (
-    isObject(body) &&
+    isRecord(body) &&
     typeof body.session_id === "string" &&
     typeof body.hook_event_name === "string"
   );
@@ -43,7 +49,7 @@ function hasRunningSubagent(backgroundTasks: unknown): boolean {
 }
 
 function isRunningSubagent(backgroundTask: unknown): boolean {
-  if (!isObject(backgroundTask)) {
+  if (!isRecord(backgroundTask)) {
     return false;
   }
   const { type, status }: BackgroundTask = backgroundTask;
@@ -52,8 +58,4 @@ function isRunningSubagent(backgroundTask: unknown): boolean {
 
 function textOrNothing(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }

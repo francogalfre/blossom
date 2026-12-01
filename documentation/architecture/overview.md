@@ -65,7 +65,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with three operations: start, subscribe and send. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, and the preferences, delivered together. The request panel reads its request from the mode.
+`crates/bridge` exposes one object, `Core`, with four operations: start, subscribe, send an intent and report a signal. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, and the preferences, delivered together. The request panel reads its request from the mode.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -81,10 +81,13 @@ Four targets, declared in `apps/macos/project.yml`:
 | `Blossom` | `sources/application`, `resources` | all of the above |
 
 - `Bridge` adds what the generated bindings lack. Today that is an `AsyncStream` of snapshots over the callback interface.
-- `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme. The model keeps what the snapshot said, the mode and the ear, and nothing of its own: the next request, later and the pointer that engaged leave it as intents.
+- `Presentation` holds an observable model, the views of each notch mode, reusable components and the theme. It also turns the path data of a logo into the shape a tile fills, and looks a logo that is only named up in the catalog the app bundles: the core decides whether path data is a logo, and drawing it is the app's. The model keeps what the snapshot said, the mode and the ear, and nothing of its own: the next request, later and the pointer that engaged leave it as intents. The view of a toast holds it for the duration of the theme and the model reports that as a signal. The model also remembers the number of the last cue it played, so a cue that several snapshots carry is played once.
 - `Presentation` also holds the settings: a second observable model that keeps the preferences the snapshot said, which pane is shown and whether a shortcut is being recorded or was refused, and the views of the window.
 - `Platform` holds the non-activating panel, the measurement of the notch, and the rule for when the pointer gives the panel the mouse and the keys. See [../decisions/keys.md](../decisions/keys.md). It holds the recorder of a shortcut too: while it records, it takes the next key pressed in the settings window with `⌘`, `⌃` or `⌥`, refuses one that the system's own shortcuts already use, and stops on `esc` or when the window loses the keyboard. What a key press becomes is a pure value with tests. It also holds the settings window, a standard window that takes the keyboard because the user opens it and gives it back to the app that had it when it closes, and the main menu, whose `⌘,` opens it. While that window is open Blossom is the active app, which it never is otherwise, so the window asks for mouse-moved events: the notch panel watches the pointer through a local monitor then, and would see nothing without them.
-- `Blossom` creates the core, the models, the views, the windows and the menu, and connects them. Nothing else does. It also applies the preferences that the system or a window must be told, each time a snapshot brings them: the scheme becomes the appearance of the settings window, and without one the window follows the system; the screen decides which display the notch is measured on; and a change of opening at login is passed to the login item of the platform layer, which registers the app with the system or takes it out. The first value a launch brings is not a change, so starting Blossom never touches the login items.
+- `Platform` also says whether the app in front is in full screen, from the presentation options the system publishes. The composition root reads it again each time those options change and reports it to the core as a signal, so a change that is published while another is being handled is not lost.
+- The main menu of `Platform` also holds "Quit Blossom", which is off while the composition root says it may not quit: it may only while Blossom is the active app and the notch panel does not have the keyboard. See [../decisions/quit.md](../decisions/quit.md).
+- `Platform` also plays a sound by name and a trackpad tap. Which sound goes with which cue is a theme token, and the composition root puts the two together.
+- `Blossom` creates the core, the models, the views, the windows and the menu, and connects them. Nothing else does. It also applies the preferences that the system or a window must be told, each time a snapshot brings them: the scheme becomes the appearance of the settings window, and without one the window follows the system; the screen decides which display the notch is measured on; and a change of opening at login is passed to the login item of the platform layer, which registers the app with the system or takes it out. The first value a launch brings is not a change, so starting Blossom never touches the login items, except in a release build: see [../decisions/login.md](../decisions/login.md).
 
 ## Data flow
 
@@ -116,7 +119,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 {
   "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"] }],
   "preferences": {
-    "opensAtLogin": true,
+    "opensAtLogin": false,
     "screen": "builtIn",
     "hidesInFullScreen": true,
     "hidesUntilNeeded": false,

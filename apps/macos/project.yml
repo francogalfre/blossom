@@ -31,6 +31,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.blossom.macos
+      configs:
+        Release:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: RELEASE
     dependencies:
       - target: Presentation
       - target: Platform

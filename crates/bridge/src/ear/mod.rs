@@ -1,6 +1,6 @@
 mod badge;
 
-use badge::Badge;
+pub use badge::Badge;
 use blossom_application::state;
 
 use crate::tile::Tile;

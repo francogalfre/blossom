@@ -1,12 +1,60 @@
+use blossom_domain::request::Request;
 use blossom_domain::session::SessionIdentifier;
 
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
 use crate::signal::Signal;
-use crate::state::{Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind};
+use crate::state::{
+    Cue, Ear, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier, ToastKind,
+};
 
-pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
+pub fn reduce(state: NotchState, event: Event) -> NotchState {
+    let issued_toast_count = state.issued_toast_count;
+    let shown_toast = match Mode::from(&state) {
+        Mode::Toast(toast) => Some(toast.identifier),
+        _ => None,
+    };
+    let raised_request = match &event {
+        Event::RequestRaised(request) => Some(request.clone()),
+        _ => None,
+    }
+    .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
+
+    let mut state = settle(advance(state, event));
+
+    if state.panel.is_some() {
+        state
+            .toasts
+            .retain(|toast| Some(toast.identifier) != shown_toast || toast.kind != ToastKind::Done);
+    }
+    let new_toast = state
+        .toasts
+        .last()
+        .filter(|toast| toast.identifier.0 > issued_toast_count)
+        .map(|toast| toast.kind);
+    let new_request = raised_request
+        .filter(|request| is_news(&state, request))
+        .map(|_| ToastKind::NeedsYou);
+    if let Some(kind) = new_toast.or(new_request) {
+        let number = state.cue.map_or(0, |cue| cue.number) + 1;
+        state.cue = Some(Cue { number, kind });
+    }
+    state
+}
+
+fn is_saying_it_needs_you(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
+    state.toasts.iter().any(|toast| {
+        &toast.session_identifier == session_identifier && toast.kind == ToastKind::NeedsYou
+    })
+}
+
+fn is_news(state: &NotchState, request: &Request) -> bool {
+    let can_be_shown = PendingRequest::project(state, request).is_some();
+    state.is_pending(&request.identifier) && can_be_shown
+}
+
+fn advance(mut state: NotchState, event: Event) -> NotchState {
     match event {
         Event::AgentAnnounced(agent) => {
             let known = state
@@ -147,7 +195,7 @@ pub fn reduce(mut state: NotchState, event: Event) -> NotchState {
             state.is_full_screen_application_in_front = is_in_front;
         }
     }
-    settle(state)
+    state
 }
 
 fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
@@ -221,7 +269,7 @@ mod tests {
     use super::*;
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen, Shortcut};
-    use crate::state::{Ear, PendingRequest};
+    use crate::state::{Cue, Ear, PendingRequest, ToastKind};
 
     #[test]
     fn a_started_session_puts_its_agent_in_the_ear() {
@@ -459,7 +507,7 @@ mod tests {
         assert_eq!(
             NotchState::default().preferences,
             Preferences {
-                opens_at_login: true,
+                opens_at_login: false,
                 screen: Screen::BuiltIn,
                 hides_in_full_screen: true,
                 hides_until_needed: false,
@@ -511,7 +559,7 @@ mod tests {
     fn every_change_sets_its_own_preference() {
         let changed = apply(
             [
-                PreferenceChange::OpensAtLogin(false),
+                PreferenceChange::OpensAtLogin(true),
                 PreferenceChange::Screen(Screen::Main),
                 PreferenceChange::HidesInFullScreen(false),
                 PreferenceChange::HidesUntilNeeded(true),
@@ -530,7 +578,7 @@ mod tests {
         assert_eq!(
             changed.preferences,
             Preferences {
-                opens_at_login: false,
+                opens_at_login: true,
                 screen: Screen::Main,
                 hides_in_full_screen: false,
                 hides_until_needed: true,
@@ -544,6 +592,107 @@ mod tests {
                 checks_for_updates: true,
             }
         );
+    }
+
+    #[test]
+    fn a_toast_and_a_request_each_raise_one_cue() {
+        let working = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+        ]);
+        assert_eq!(working.cue, None);
+
+        let completed = reduce(
+            working,
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Completed,
+            },
+        );
+        let done = Cue {
+            number: 1,
+            kind: ToastKind::Done,
+        };
+        assert_eq!(completed.cue, Some(done));
+
+        let reported_again = reduce(
+            completed,
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Completed,
+            },
+        );
+        assert_eq!(reported_again.cue, Some(done));
+
+        let asked = reduce(
+            reported_again,
+            Event::RequestRaised(request("tests", "second")),
+        );
+        let needs_you = Cue {
+            number: 2,
+            kind: ToastKind::NeedsYou,
+        };
+        assert_eq!(asked.cue, Some(needs_you));
+
+        let answered = reduce(asked, Event::IntentReceived(resolve("tests", "allow")));
+        assert_eq!(answered.cue, Some(needs_you));
+    }
+
+    #[test]
+    fn what_raises_no_toast_raises_no_cue() {
+        let hidden = apply([
+            Event::IntentReceived(Intent::ChangePreference(
+                PreferenceChange::HidesUntilNeeded(true),
+            )),
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Completed,
+            },
+            Event::RequestRaised(request("tests", "unknown")),
+        ]);
+
+        assert_eq!(hidden.cue, None);
+    }
+
+    #[test]
+    fn a_session_that_is_saying_it_waits_raises_no_second_cue_when_it_asks() {
+        let waiting = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionUpdated {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                status: SessionStatus::Waiting,
+            },
+        ]);
+        let said = waiting.toasts[0].identifier;
+
+        let asked_at_once = reduce(
+            waiting.clone(),
+            Event::RequestRaised(request("tests", "first")),
+        );
+        assert_eq!(asked_at_once.cue.map(|cue| cue.number), Some(1));
+
+        let asked_later = [
+            Event::SignalReceived(Signal::ToastElapsed(said)),
+            Event::RequestRaised(request("tests", "first")),
+        ]
+        .into_iter()
+        .fold(waiting, reduce);
+        assert_eq!(asked_later.cue.map(|cue| cue.number), Some(2));
+    }
+
+    #[test]
+    fn a_request_that_cannot_be_shown_raises_no_cue() {
+        let asked = apply([
+            Event::SessionStarted(session("first", "unannounced")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+
+        assert_eq!(asked.requests.len(), 1);
+        assert_eq!(asked.cue, None);
     }
 
     fn command_and_shift_with_k() -> Shortcut {

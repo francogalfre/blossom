@@ -19,10 +19,19 @@
     "⌥" : {
       "extractionState" : "manual"
     },
+    "%@ failed" : {
+      "extractionState" : "manual"
+    },
     "%@ is also waiting" : {
       "extractionState" : "manual"
     },
+    "%@ is done" : {
+      "extractionState" : "manual"
+    },
     "%@ needs permission" : {
+      "extractionState" : "manual"
+    },
+    "%@ needs you" : {
       "extractionState" : "manual"
     },
     "%lld more agents" : {
@@ -141,6 +150,15 @@
     "is done" : {
       "extractionState" : "manual"
     },
+    "It is waiting for you" : {
+      "extractionState" : "manual"
+    },
+    "It is your turn" : {
+      "extractionState" : "manual"
+    },
+    "It stopped on an error" : {
+      "extractionState" : "manual"
+    },
     "Keys answer only after you hover or click" : {
       "extractionState" : "manual"
     },
@@ -196,6 +214,9 @@
       "extractionState" : "manual"
     },
     "Preferences" : {
+      "extractionState" : "manual"
+    },
+    "Quit Blossom" : {
       "extractionState" : "manual"
     },
     "Records a new shortcut" : {

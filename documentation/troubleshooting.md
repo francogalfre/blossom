@@ -36,7 +36,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **`xcodebuild test` fails under turbo with "Failed to create a bundle instance".** The test runner it spawns cannot open the bundle there. Use `bun run test`, which builds for testing and runs the bundle with `xcrun xctest`.
 
-**`git status` shows `adapters/mock/configuration.json` modified after `bun run dev`.** A setting was changed in that run. The core writes the preferences into the configuration it was started with, and `bun run dev` starts it with that tracked file. Restore it with `git restore adapters/mock/configuration.json` before committing. The switch "Open Blossom at login" is real in a dev run too: turning it on adds the Debug build to the login items of the Mac, and turning it off takes it out.
+**`git status` shows `adapters/mock/configuration.json` modified after `bun run dev`.** A setting was changed in that run. The core writes the preferences into the configuration it was started with, and `bun run dev` starts it with that tracked file. Restore it with `git restore adapters/mock/configuration.json` before committing. The switch "Open Blossom at login" is real in a dev run too: turning it on adds the Debug build to the login items of the Mac, and turning it off takes it out. Starting a Debug build changes nothing there. Starting a Release build does, whoever starts it: it makes the login items say what the switch says, see [decisions/login.md](decisions/login.md).
 
 **With Reduce Motion a shape or its content jumps, or blinks, instead of cross-fading.** The cross-fade keeps two copies of a view alive for 100 ms, the one that leaves and the one that arrives, by changing the identity of the view with `.id`. Three things break it, and none of them fails to compile.
 
@@ -48,13 +48,15 @@ This was measured on macOS 26 only.
 
 **`bun run lint` reports unused Swift declarations in files of another checkout.** periphery keeps one derived data folder per project name, in `~/Library/Caches/com.github.peripheryapp`, so two worktrees of this repository share it and each sees the index of the other. When nothing else is building, delete that folder and run the lint again.
 
+**The app traps at launch, `Trace/BPT trap: 5`, after adding a Combine or key-value observation.** A closure written inside a `@MainActor` declaration is isolated to the main actor, and Swift 6 checks that when it runs. A publisher may call it from another thread. Mark the closure `@Sendable` so it is not isolated, and keep it free of main actor state. `Frontmost` in the platform layer is the example, and it has a test that reads its first value.
+
 **The app runs and nothing shows.** Check, in order:
 
 1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.
 2. Another notch app is covering the area. Blossom sits one level above the menu bar and other apps may sit higher. Quit them.
 3. The adapter did not start. An app launched from Finder has no shell `PATH`; see below.
 
-**The app quits at launch with an error.** An adapter in the configuration could not be started, the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent.
+**The app quits at launch with an error.** The catalog of logos is missing from the bundle or is not valid JSON, which only a broken build does; or an adapter in the configuration could not be started, the configuration file is not valid JSON, or it gives a preference a value that does not exist, such as an unknown accent.
 
 ## Adapters
 
@@ -66,6 +68,16 @@ This was measured on macOS 26 only.
 
 **The app quits by itself when an adapter exits.** A write to a closed pipe raises `SIGPIPE`, which terminates the process by default. The core is a static library, so nothing ignores that signal for it the way the startup of a Rust program would. `main.swift` ignores it before anything else runs. Keep that line first.
 
-**Claude Code sessions do not show up.** The Claude Code adapter listens on port `47821` of `127.0.0.1`, and one process holds it at a time. A second Blossom, or anything else on that port, makes the adapter log `cannot listen for the hooks of claude code` and exit. The log goes to standard error, so it shows in the terminal that launched the app. Find the holder with `lsof -nP -iTCP:47821 -sTCP:LISTEN` and quit it. A session also needs the hooks: start it with `claude --settings` and the path of `adapters/claude/settings.json`.
+**Claude Code sessions do not show up.** The Claude Code adapter listens on a Unix socket in your own folder, `~/Library/Application Support/Blossom/claude/socket`, and one adapter holds it at a time. With another Blossom running, the adapter logs `cannot listen for the hooks of claude code. Error: another adapter is listening on` and the path, and exits. The log goes to standard error, so it shows in the terminal that launched the app. Find the holder with `lsof -U | grep Blossom/claude/socket` and quit it. The same line gives another reason when the folder `claude` is a symbolic link or belongs to another user, when something that is not a socket sits at the path, and when the path is longer than 103 bytes, which a long home folder causes. A socket left by a Blossom that was killed is not a problem: the next adapter replaces it. A session also needs the hooks: start it with `claude --settings` and the path of `adapters/claude/settings.json`, or install them as [`../adapters/claude/README.md`](../adapters/claude/README.md) says. The hooks find the socket through `$HOME`, so the session must run with the same home folder as Blossom.
+
+**No permission request shows up for Claude Code.** Claude Code only asks Blossom when it would ask you. Check, in order:
+
+1. The session is in the auto permission mode, where Claude Code decides by itself and raises no request. Start one with `claude --permission-mode default`.
+2. A rule or the mode already settles the call: an allow rule for that command, a session that accepts edits, an "always" answered earlier in the session.
+3. The session has no hooks of the adapter: it was started without `--settings` and the hooks are not installed. Then its tile does not show up either.
+
+**A tile shows initials although the manifest has a logo.** One of two things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name the catalog does not have; the names are in [design/logos.md](design/logos.md). Nothing is logged in either case.
+
+**A tile is empty, or shows a blob, although its path data is right.** The path data was drawn to be stroked, as the icons of outline sets are. A logo is filled, with the nonzero rule, and a line has nothing to fill. Use the filled version of the mark, or turn its strokes into outlines before sending it. A shape is also cut at the edge of its 24 by 24 box.
 
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

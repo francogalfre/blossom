@@ -1,7 +1,11 @@
+import type { SuggestedRule } from "./rule.ts";
+
 export interface HookEvent {
   sessionIdentifier: string;
   name: string;
   toolName: string | undefined;
+  toolInput: unknown;
+  suggestedRule: SuggestedRule | undefined;
   notificationType: string | undefined;
   subagentIdentifier: string | undefined;
   agentType: string | undefined;

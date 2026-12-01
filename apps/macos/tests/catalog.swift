@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 
+@testable import Presentation
+
 struct LogoCatalogTests {
   private static let agents = [
     "claude", "gemini", "cursor", "copilot", "windsurf", "cline", "zed", "jetbrains", "replit",
@@ -11,27 +13,37 @@ struct LogoCatalogTests {
     "drone", "argo", "vercel", "netlify", "railway", "render", "codemagic", "bitrise", "fastlane",
     "docker",
   ]
+  private static let location = URL(filePath: #filePath)
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appending(path: "resources/logos/catalog.json")
 
   @Test func theCatalogShipsTheseLogosAndNoOther() throws {
-    let names = try Self.catalog().keys.sorted()
+    let shipped = try JSONDecoder().decode(
+      [String: String].self,
+      from: Data(contentsOf: Self.location)
+    )
 
-    #expect(names == (Self.agents + Self.pipelines).sorted())
+    #expect(shipped.keys.sorted() == (Self.agents + Self.pipelines).sorted())
   }
 
-  @Test func everyLogoIsMadeOfTheCommandsAndNumbersOfAPath() throws {
-    let pathCharacters = CharacterSet(charactersIn: "MmZzLlHhVvCcSsQqTtAa0123456789eE.,+- ")
+  @Test func everyLogoIsAShapeTheAppCanDrawInsideItsBox() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.location)
 
-    for (name, pathData) in try Self.catalog() {
-      #expect(pathData.hasPrefix("M") || pathData.hasPrefix("m"), "\(name)")
-      #expect(pathData.unicodeScalars.allSatisfy(pathCharacters.contains), "\(name)")
+    for name in Self.agents + Self.pipelines {
+      let pathData = try #require(catalog.pathData(named: name), "\(name)")
+      let outline = try #require(LogoOutline(pathData: pathData), "\(name)")
+      let bounds = outline.path.boundingRect
+      let isInsideItsBox = LogoOutline.box.insetBy(dx: -0.05, dy: -0.05).contains(bounds)
+      let reachesAcrossItsBox = max(bounds.width, bounds.height) > 23.9
+      #expect(isInsideItsBox && reachesAcrossItsBox, "\(name) spans \(bounds)")
     }
   }
 
-  private static func catalog() throws -> [String: String] {
-    let resources = URL(filePath: #filePath)
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .appending(path: "resources/logos/catalog.json")
-    return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: resources))
+  @Test func aNameTheCatalogDoesNotHaveIsNoShape() throws {
+    let catalog = try LogoCatalog(contentsOf: Self.location)
+
+    #expect(catalog.pathData(named: "amp") == nil)
+    #expect(catalog.pathData(named: "") == nil)
   }
 }

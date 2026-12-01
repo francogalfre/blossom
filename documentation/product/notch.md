@@ -6,10 +6,10 @@ How Blossom behaves. This is the product specification. The rules that always ho
 
 | Mode | What the user sees | Status |
 |---|---|---|
-| `hidden` | Nothing, not even the ear. | built for "Hide until something needs you"; a full screen app is not detected yet |
+| `hidden` | Nothing, not even the ear. | built, see Hidden; a real full screen app is left for the owner to check |
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
-| `toast` | A short message that appears and leaves by itself. | decided by the core for a session that completes, fails or waits; not drawn |
+| `toast` | A short message that appears and leaves by itself. | built, see Toast |
 | `panel` | A surface below the notch, in three forms: peek, request and detail. | request built, see Requests; peek and detail decided by the core, not drawn |
 | `command` | A command bar. | specified, not built |
 
@@ -37,7 +37,7 @@ The core applies this table: the mode is a projection of the notch state, see [.
 - **Live.** Exactly one session is working, whatever the others are. *Built choice:* a session that is done or failed next to it does not keep the stack. *Built choice:* a session with a pending request is not working: it needs you.
 - **Peek.** The pointer rests on the ear while the mode is idle or live. *Built choice:* with a request pending peek does not open: the pointer that reaches the ear opens the request panel, as Later says. Peek closes once the pointer is away, and when the last session leaves. *Built choice:* a request that arrives while peek or detail is open leaves it open, and its panel opens when that one closes.
 - **Detail.** Opening the row of a session shows its detail. *Built choice:* a session with a pending request shows that request instead. *Built choice:* detail closes once the pointer is away, like peek, and falls back to peek when its session leaves.
-- **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws what idle draws with nothing running, so a screen without a notch keeps its virtual notch.
+- **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws nothing at all, so on a screen without a notch the virtual notch goes too: a black shape over a full screen video is what hiding is for. When hiding ends the shape is back at once and grows from the notch; when it starts the shape fades while the ear shrinks.
 - **Command.** The core does not know this mode yet. It arrives with the command bar.
 
 ## Idle
@@ -45,11 +45,11 @@ The core applies this table: the mode is a projection of the notch state, see [.
 - **Nothing running.** The notch looks exactly like the hardware. On a Mac with a notch Blossom is invisible.
 - **Agents running.** One ear grows to the right of the notch. There is never an ear on the left.
 - **Tiles.** The ear shows one tile per agent that has at least one session, in the order the agents were announced. Three tiles at most; the rest collapse into `+N`.
-- **Tile content.** The agent's logo, as a one-color mark on its identity color. Without a logo, its initials. The manifest of an agent can carry a logo and it reaches the tile, which does not draw it yet: every tile still shows initials until phase 12 of the roadmap is finished.
+- **Tile content.** The agent's logo, as a one-color mark on its identity color. Without a logo, its initials. A tile draws the logo its adapter sends, or the one it names from the catalog Blossom ships. A name the catalog does not have shows initials.
 - **Badge.** One small badge shows the most urgent state among everything tracked: amber when an agent needs you, red when one failed, green when one is done. No badge when everything is simply working.
 - **Order of urgency.** Needs you, then failed, then done.
 
-Built so far: the ear, its tiles, `+N`, the badge, and following the screen when displays change. Not built: logos.
+Built so far: the ear, its tiles with their logo, `+N`, the badge, and following the screen when displays change.
 
 ## Live
 
@@ -58,6 +58,11 @@ One session is promoted: the notch grows to both sides, inside the menu bar, wit
 ## Toast
 
 The notch drops one message, holds it for four seconds and takes it back. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice*, decided while the owner was away.
+
+Built. The app holds a toast for the four seconds and reports it; the core takes it back, see [../decisions/modes.md](../decisions/modes.md). *Built choice:* the four seconds count from the moment the toast starts to grow. *Built choice:* a toast for a session that is done is not shown again once a panel interrupts it, however briefly it was up. One for a failure or for a session that waits is held again, for its whole time, when the panel closes: a failure is never lost behind a request. *Built choice:* a toast takes neither the mouse nor the keys: while it is shown the window has no interactive region, so a click on it reaches the app below.
+
+- **What it says.** *Built choice:* the title names the agent and what happened, "Aurora Code is done", "Aurora Code failed" or "Aurora Code needs you", and the second line says it in a sentence, "It is your turn", "It stopped on an error" or "It is waiting for you". What the agent wants is not known for a session that waits without a request: the protocol carries no reason.
+- **Cue.** A toast plays the sound of its kind and a trackpad tap, each only while its preference is on. *Built choice:* the cue plays when the toast is raised, also when the toast has to wait behind a panel. *Built choice:* a request that can be shown plays the cue of "needs you" when it arrives, although it raises no toast; a session whose toast for "needs you" still waits or shows said it once and plays nothing more when it asks. *Built choice:* what raises no toast plays nothing, such as a session that completes while the notch is concealed. *Built choice:* the tap is the same for every kind, and the sounds are the system's: Tink for needs you, Basso for failed, Pop for done. The tap on approving a request is not built.
 
 ## Sessions
 
@@ -94,6 +99,14 @@ A setting, off by default. While hidden, Blossom draws nothing even with agents 
 
 In a full screen app Blossom hides with the menu bar and follows the same rule. That setting is on by default.
 
+Built. The app tells the core when a full screen app comes to the front or leaves it, and the core decides, see [../decisions/modes.md](../decisions/modes.md).
+
+- **What counts as in front.** *Built choice:* the app that is active presents itself in native full screen, as the system reports it. An app that only hides the menu bar, such as a game with its own full screen, does not count.
+- **Two displays.** *Built choice:* the rule follows the active app, not the display of the notch. The notch hides while the active app is in full screen on the other display, and it stays while a full screen app sits on its own display and the user works in another app elsewhere.
+- **The menu bar that comes down.** *Built choice:* while the full screen app stays active the notch stays hidden, also when the pointer brings the menu bar down. Only a session that needs you or fails brings it back.
+
+None of this was seen with a real full screen app: it would have taken over the owner's screen. It rests on the presentation options the system documents. To check by hand, with `bun run dev` and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is; a request still opens its panel there; swiping between two full screen Spaces does not flash the ear.
+
 ## Peek
 
 Opens when the pointer rests on the ear, after a short delay so it does not trigger on the way to the menu bar. It lists every session grouped by agent. It closes shortly after the pointer leaves.
@@ -108,15 +121,15 @@ A command bar opened with a global shortcut, `⌥ Space` by default. It is the o
 
 ## Context menu
 
-Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the only way into settings and out of the app: Blossom has no Dock icon and no menu bar item.
+Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open.
 
-Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself.
+Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself. The way out is "Quit Blossom" in the main menu, which shows while the settings window is open. Its `⌘Q` quits while the settings window is open and does nothing while the notch has the keyboard, so a `⌘Q` meant for the app in front never quits Blossom. See [../decisions/quit.md](../decisions/quit.md).
 
 The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
 
 ## First launch
 
-There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to turn on, and the shortcut, which the user learns by pressing it. Sound, haptics and opening at login are not asked; they keep their defaults.
+There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to turn on, and the shortcut, which the user learns by pressing it. Sound and haptics are not asked; they keep their defaults. Opening at login is off until the user accepts it at first launch or turns it on in settings, see [../decisions/login.md](../decisions/login.md).
 
 ## Screens
 

@@ -15,6 +15,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [native.md](native.md) | The macOS app is fully native and holds no business rules. |
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
+| [socket.md](socket.md) | Claude Code hooks reach the adapter over a socket in the user's folder. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [pipelines.md](pipelines.md) | A pipeline is a session with stages. |
@@ -22,8 +23,11 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [threads.md](threads.md) | The core uses threads, not an async runtime. |
 | [configuration.md](configuration.md) | One JSON file lists the adapters. |
 | [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
+| [login.md](login.md) | Blossom opens at login only after the user says so, and only a release build reconciles. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
 | [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
+| [quit.md](quit.md) | `⌘Q` does not quit Blossom while the notch has the keyboard. |
+| [recording.md](recording.md) | The system's shortcuts are turned off while a shortcut is recorded only if that needs no permission. |
 | [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |

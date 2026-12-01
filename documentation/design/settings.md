@@ -24,7 +24,7 @@ Three groups, with rows 38 tall: the label on the left, the control on the right
 
 | Group | Row | Control | Default |
 |---|---|---|---|
-| Notch | Open Blossom at login | switch | on |
+| Notch | Open Blossom at login | switch | off |
 | | Show on | segmented: Built-in display, Main display | Built-in display |
 | | Hide in full screen apps | switch | on |
 | | Hide until something needs you | switch | off |

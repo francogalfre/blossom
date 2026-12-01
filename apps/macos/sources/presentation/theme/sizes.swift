@@ -20,9 +20,11 @@ public enum ThemeSizes {
   static let focusRing: CGFloat = 2
   static let aboutMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
+  static let toastWidth: CGFloat = 360
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28
   static let tileBorder: CGFloat = 1.5
+  static let tileLogoShare: CGFloat = 0.6
   static let badge: CGFloat = 7
   static let hairline: CGFloat = 1
   static let keycap: CGFloat = 16

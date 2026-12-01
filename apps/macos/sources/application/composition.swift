@@ -1,5 +1,6 @@
 import AppKit
 import Bridge
+import Combine
 import Platform
 import Presentation
 
@@ -9,18 +10,31 @@ final class Composition {
   private let panel: NotchPanel
   private let settings: SettingsModel
   private let settingsWindow: SettingsWindow
-  private let loginItem = LoginItem()
+  private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
 
   init() throws {
     let core = try Core.start(configurationPath: Self.configurationPath)
+    let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     weak var answeringPanel: NotchPanel?
+    let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       canAnswer: {
         answeringPanel?.canAnswer ?? false
       },
       send: { intent in
         core.send(intent: intent)
+      },
+      report: { signal in
+        core.report(signal: signal)
+      },
+      play: { cue in
+        if cue.playsSound {
+          feedbackPlayer.play(soundNamed: ThemeSounds.name(of: cue.badge))
+        }
+        if cue.playsHaptic {
+          feedbackPlayer.tap()
+        }
       }
     )
     let panel = NotchPanel(
@@ -39,6 +53,7 @@ final class Composition {
           showing: region?.subject
         )
       }
+      .environment(\.logoCatalog, catalog)
     )
     let settingsWindow = SettingsWindow(
       title: String(localized: "Blossom Settings"),
@@ -77,11 +92,19 @@ final class Composition {
     settingsWindow.show(SettingsView(model: settings))
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
+      quitTitle: String(localized: "Quit Blossom"),
       windowTitle: String(localized: "Window"),
-      closeTitle: String(localized: "Close Window")
-    ) {
-      settingsWindow.open()
-    }
+      closeTitle: String(localized: "Close Window"),
+      openSettings: {
+        settingsWindow.open()
+      },
+      canQuit: {
+        NSApplication.shared.isActive && !panel.isKeyWindow
+      },
+      quit: {
+        NSApplication.shared.terminate(nil)
+      }
+    )
     self.model = model
     self.panel = panel
     self.settings = settings
@@ -91,6 +114,12 @@ final class Composition {
       for await snapshot in core.snapshots() {
         model.show(snapshot)
         self?.follow(snapshot.preferences)
+      }
+    }
+
+    Task {
+      for await _ in Frontmost.presentationChanges.values {
+        core.report(signal: .fullScreenChanged(isInFront: Frontmost.isFullScreen))
       }
     }
 
@@ -130,8 +159,20 @@ final class Composition {
     panel.place(over: geometry.frame, canvas: ThemeSizes.canvas)
   }
 
+  private static var isReleaseBuild: Bool {
+    #if RELEASE
+      true
+    #else
+      false
+    #endif
+  }
+
   private static var version: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+  }
+
+  private static var catalogLocation: URL {
+    Bundle.main.bundleURL.appending(path: "Contents/Resources/catalog.json")
   }
 
   private static var configurationPath: String {

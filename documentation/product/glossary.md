@@ -19,9 +19,10 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
+| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
-| **Interactive region** | The bounding rectangle of the visible shape while it shows more than the bare notch: the ear or a panel. The window takes the mouse only while the pointer is inside it and has moved there. |
+| **Interactive region** | The bounding rectangle of the visible shape while it shows the ear or a panel. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
 | **Engaged** | Said of the pointer after it entered the interactive region or clicked inside it, until it leaves, the keyboard moves to another window, or a panel that takes keys opens by itself under it. |
 | **Rested** | Said of the pointer once it has stayed on the ear for the hover delay. Resting opens peek. |
 | **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek and detail close. |

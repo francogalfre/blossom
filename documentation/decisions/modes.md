@@ -24,6 +24,7 @@ The mode is a projection of the notch state, `Mode`, computed in the application
 - The presentation model keeps no state of its own about the request panel. It shows the mode it was given and sends intents.
 - The app still measures the delays: how long the pointer rests before it counts, how long a toast is held. It reports that they elapsed and decides nothing.
 - A toast carries a number, so a report that arrives late names the toast it was about and is ignored once another one is first.
+- Sounds follow the same split. The reducer raises a numbered cue when a toast is queued or a request arrives, the snapshot carries the latest one with what the preferences allow, and the app plays a number once.
 - The mode `command` is not in the projection yet. It arrives with the command bar in phase 7.
 - Rejected: a clock port in the core. The reducer would stop being a pure function of its events, and the durations would leave the theme.
 - Rejected: leaving the open panel in the presentation model. [state.md](state.md) already rejects view models that own state.

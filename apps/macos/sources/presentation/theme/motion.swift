@@ -3,6 +3,7 @@ import SwiftUI
 public enum ThemeMotion {
   public static let requestArmingDwell: TimeInterval = 0.4
   public static let requestAnswerPause: TimeInterval = 0.5
+  static let toastHold: TimeInterval = 4
 
   static func ear(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .spring(response: earResponse, dampingFraction: 0.8)
@@ -18,6 +19,17 @@ public enum ThemeMotion {
 
   static func requestContent(reduceMotion: Bool) -> AnyTransition {
     content(settlingAfter: requestResponse, reduceMotion: reduceMotion)
+  }
+
+  static func toast(isArriving: Bool, reduceMotion: Bool) -> Animation? {
+    guard !reduceMotion else { return nil }
+    return isArriving
+      ? .spring(response: toastResponse, dampingFraction: 0.82)
+      : .easeOut(duration: 0.2)
+  }
+
+  static func toastContent(reduceMotion: Bool) -> AnyTransition {
+    content(settlingAfter: toastResponse, reduceMotion: reduceMotion)
   }
 
   static var crossFadeFill: AnyTransition {
@@ -37,6 +49,7 @@ public enum ThemeMotion {
 
   private static let earResponse: TimeInterval = 0.35
   private static let requestResponse: TimeInterval = 0.4
+  private static let toastResponse: TimeInterval = 0.4
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
 

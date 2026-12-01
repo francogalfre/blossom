@@ -1,0 +1,35 @@
+# `⌘Q` does not quit Blossom while the notch has the keyboard
+
+**Status:** accepted
+
+## Context
+
+Blossom has no Dock icon and no menu bar item, so its main menu shows only while the settings window is open. Its key equivalents still reach it whenever one of its windows has the keyboard, and the notch panel has it while the pointer armed it, see [keys.md](keys.md). The user is then in another app, with the pointer resting on a request. A `⌘Q` meant for that app would quit Blossom, and with it every adapter and every pending request.
+
+## Decision
+
+The owner decided two things: quitting is an explicit action, and `⌘Q` does not quit Blossom while the notch has the keyboard. Today the way to quit is the main menu, which shows while the settings window is open; the context menu of the ear will offer it too when it is built.
+
+How that is built:
+
+- The main menu has "Quit Blossom". Its key is `⌘Q`; the owner did not say whether it has one, see the consequences.
+- The item is on only while Blossom is the active app and the notch panel is not the key window. Blossom is active only while the settings window is open. So the item is off in every other state, also the ones nobody thought of.
+- The platform layer does not know which window is the notch. The composition root tells the menu whether it may quit.
+
+| State | `⌘Q` |
+|---|---|
+| The settings window has the keyboard | Quits |
+| The settings window is open and no window of Blossom has the keyboard | Quits |
+| The notch panel has the keyboard, with the settings window open or closed | Does nothing |
+| Nothing of Blossom is open or has the keyboard | Never reaches Blossom; if it did, it would do nothing |
+
+## Consequences
+
+- A `⌘Q` pressed over an armed request panel is lost. The menu takes the press, because Blossom has the keyboard, and does not act on it: a test presses the key on a menu that may not quit and sees it reported as handled, with nothing quit. So it does not reach the app in front either. Whether the Mac plays its alert sound then was not heard. Leaving the panel gives the keyboard back.
+- With the settings window open and the pointer armed on a request panel, `⌘Q` does not quit until the pointer leaves the panel.
+- [keys.md](keys.md) says that being key is not trusted alone: a key posted straight to the process reaches the last key window after it resigned. Such a `⌘Q` finds Blossom not active and does nothing, which is why the item asks for both.
+- With the settings window in front `⌘Q` quits. The owner did not say so; it was decided while he was away and is listed in [../roadmap/README.md](../roadmap/README.md).
+- The design of the context menu draws `⌘Q` next to "Quit Blossom", in a menu that opens on the notch. Whether the key answers there is an open question in the roadmap.
+- Rejected: an item that is off only while the notch panel is the key window. It is on in every state nobody listed.
+- Rejected: an item that works whenever Blossom is the active app. Blossom is active while the settings window is open, and the pointer can arm the notch panel then.
+- Rejected: an item that works only while the settings window is the key window. A pointer that armed a request panel and left does not give the keyboard back to the settings window yet, a known gap, and the item would stay off, also for a click.

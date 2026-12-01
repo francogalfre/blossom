@@ -222,7 +222,7 @@ mod tests {
     fn saved_preferences_survive_a_restart() {
         let folder = TemporaryFolder::new("restart");
         let preferences = Preferences {
-            opens_at_login: false,
+            opens_at_login: true,
             screen: Screen::Main,
             hides_in_full_screen: false,
             hides_until_needed: true,

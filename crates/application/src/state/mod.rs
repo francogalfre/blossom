@@ -1,8 +1,10 @@
+mod cue;
 mod ear;
 mod panel;
 mod pending;
 mod toast;
 
+pub use cue::Cue;
 pub use ear::Ear;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;
@@ -23,6 +25,7 @@ pub struct NotchState {
     pub preferences: Preferences,
     pub toasts: Vec<Toast>,
     pub issued_toast_count: u64,
+    pub cue: Option<Cue>,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub shown_request: Option<RequestIdentifier>,
