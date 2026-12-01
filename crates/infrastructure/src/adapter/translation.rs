@@ -7,7 +7,8 @@ use blossom_domain::request::{
     RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
-    Activity, Progress, Session, SessionIdentifier, SessionStatus, Stage, StageStatus,
+    Activity, Output, PlanEntry, Progress, Session, SessionIdentifier, SessionStatus, Stage,
+    StageStatus, StepStatus,
 };
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
@@ -16,8 +17,13 @@ use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequ
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
 
-use super::line::{one_line, with_what_hides_shown};
+use super::line::{LONGEST_LINE, one_line, with_what_hides_shown};
+use super::output::printed;
 use crate::logo::drawable;
+
+const LONGEST_LABEL: usize = 40;
+const KEPT_LABEL_COUNT: usize = 4;
+const KEPT_ENTRY_COUNT: usize = 50;
 
 pub(super) fn translate(
     adapter_identifier: &AdapterIdentifier,
@@ -43,6 +49,10 @@ pub(super) fn translate(
                         activity: None,
                         stages: Vec::new(),
                         web_address: started.web_address.as_deref().and_then(WebAddress::parse),
+                        context: Vec::new(),
+                        running_subagents: 0,
+                        steps: Vec::new(),
+                        output: Output::default(),
                     }),
                     Event::SessionClaimed {
                         adapter_identifier: adapter_identifier.clone(),
@@ -57,14 +67,14 @@ pub(super) fn translate(
                         vec![Event::SessionUpdated {
                             session_identifier,
                             status: session_status(status),
-                            reason: reason.as_deref().and_then(one_line),
+                            reason: reason.as_deref().and_then(line),
                             at: now,
                         }]
                     }
                     SessionChange::ActivityUpdate { activity, progress } => {
                         vec![Event::SessionActed {
                             session_identifier,
-                            activity: one_line(&activity).map(|description| Activity {
+                            activity: line(&activity).map(|description| Activity {
                                 description,
                                 progress: progress.and_then(|progress| {
                                     Progress::new(progress.completed, progress.total)
@@ -79,6 +89,35 @@ pub(super) fn translate(
                         session_identifier,
                         stages: stages.into_iter().map(stage).collect(),
                     }],
+                    SessionChange::SubagentsUpdate { running } => {
+                        vec![Event::SubagentsCounted {
+                            session_identifier,
+                            running,
+                        }]
+                    }
+                    SessionChange::ContextUpdate { context } => {
+                        vec![Event::SessionContextChanged {
+                            session_identifier,
+                            context: context
+                                .iter()
+                                .filter_map(|label| one_line(label, LONGEST_LABEL))
+                                .take(KEPT_LABEL_COUNT)
+                                .collect(),
+                        }]
+                    }
+                    SessionChange::Plan { entries } => vec![Event::SessionPlanned {
+                        session_identifier,
+                        entries: planned(entries),
+                        at: now,
+                    }],
+                    SessionChange::OutputUpdate { text } => {
+                        let (text, is_cut) = printed(&text);
+                        vec![Event::SessionPrinted {
+                            session_identifier,
+                            text,
+                            is_cut,
+                        }]
+                    }
                 }
             }
             AdapterNotification::SessionClosed(closed) => vec![Event::SessionClosed(
@@ -157,19 +196,46 @@ fn described(
 ) -> Vec<Event> {
     let titled = title
         .as_deref()
-        .and_then(one_line)
+        .and_then(line)
         .map(|title| Event::SessionTitled {
             session_identifier: session_identifier.clone(),
             title,
         });
     let branched = branch
         .as_deref()
-        .and_then(one_line)
+        .and_then(line)
         .map(|branch| Event::SessionBranched {
             session_identifier: session_identifier.clone(),
             branch,
         });
     titled.into_iter().chain(branched).collect()
+}
+
+fn line(text: &str) -> Option<String> {
+    one_line(text, LONGEST_LINE)
+}
+
+fn planned(entries: Vec<session::PlanEntry>) -> Vec<PlanEntry> {
+    let mut kept: Vec<PlanEntry> = entries
+        .into_iter()
+        .filter_map(|entry| {
+            line(&entry.content).map(|content| PlanEntry {
+                content,
+                status: step_status(entry.status),
+            })
+        })
+        .collect();
+    kept.drain(..kept.len().saturating_sub(KEPT_ENTRY_COUNT));
+    kept
+}
+
+fn step_status(status: session::PlanEntryStatus) -> StepStatus {
+    match status {
+        session::PlanEntryStatus::Pending => StepStatus::Pending,
+        session::PlanEntryStatus::InProgress => StepStatus::Working,
+        session::PlanEntryStatus::Completed => StepStatus::Completed,
+        session::PlanEntryStatus::Failed => StepStatus::Failed,
+    }
 }
 
 fn session_status(status: session::SessionStatus) -> SessionStatus {
@@ -285,6 +351,10 @@ mod tests {
                 activity: None,
                 stages: Vec::new(),
                 web_address: None,
+                context: Vec::new(),
+                running_subagents: 0,
+                steps: Vec::new(),
+                output: Output::default(),
             }))
         );
     }
@@ -486,6 +556,10 @@ mod tests {
                     activity: None,
                     stages: Vec::new(),
                     web_address: None,
+                    context: Vec::new(),
+                    running_subagents: 0,
+                    steps: Vec::new(),
+                    output: Output::default(),
                 }),
                 Event::SessionClaimed {
                     adapter_identifier: AdapterIdentifier("7".to_owned()),
@@ -548,6 +622,171 @@ mod tests {
         let line = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"stages_update","stages":[{"name":"build","status":"cancelled"}]}}}"#;
 
         assert!(serde_json::from_str::<AdapterMessage>(line).is_err());
+    }
+
+    #[test]
+    fn a_count_of_subagents_is_an_unsigned_integer_of_thirty_two_bits() {
+        let counted = |running: &str| {
+            serde_json::from_str::<AdapterMessage>(&update(&format!(
+                r#"{{"sessionUpdate":"subagents_update","running":{running}}}"#
+            )))
+            .ok()
+        };
+
+        assert_eq!(
+            notified(&update(
+                r#"{"sessionUpdate":"subagents_update","running":4294967295}"#
+            )),
+            [Event::SubagentsCounted {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                running: u32::MAX,
+            }]
+        );
+        for invalid in ["4294967296", "-1", "1.5", "\"2\"", "null"] {
+            assert_eq!(counted(invalid), None, "{invalid}");
+        }
+        assert!(
+            serde_json::from_str::<AdapterMessage>(&update(
+                r#"{"sessionUpdate":"subagents_update"}"#
+            ))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn a_context_keeps_its_first_four_labels_that_are_not_blank_each_on_one_line() {
+        let events = notified(&update(&format!(
+            r#"{{"sessionUpdate":"context_update","context":["blossom\n","  ","\u200b","macos/\u202edetail","{}","four","five"]}}"#,
+            "x".repeat(60)
+        )));
+
+        assert_eq!(
+            events,
+            [Event::SessionContextChanged {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                context: vec![
+                    "blossom".to_owned(),
+                    "macos/detail".to_owned(),
+                    format!("{}…", "x".repeat(LONGEST_LABEL - 1)),
+                    "four".to_owned(),
+                ],
+            }]
+        );
+        assert_eq!(
+            notified(&update(
+                r#"{"sessionUpdate":"context_update","context":[]}"#
+            )),
+            [Event::SessionContextChanged {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                context: Vec::new(),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_plan_reaches_its_session_as_steps_at_the_moment_the_host_hears_of_it() {
+        let events = notified(&update(
+            r#"{"sessionUpdate":"plan","entries":[{"content":"Read\tthe reducer","priority":"high","status":"completed"},{"content":"Write the tests","status":"in_progress"},{"content":" \u2800 ","priority":"medium","status":"pending"},{"content":"Run them","priority":"anything","status":"pending"},{"content":"Ship","status":"failed"}]}"#,
+        ));
+
+        assert_eq!(
+            events,
+            [Event::SessionPlanned {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                entries: [
+                    ("Read the reducer", StepStatus::Completed),
+                    ("Write the tests", StepStatus::Working),
+                    ("Run them", StepStatus::Pending),
+                    ("Ship", StepStatus::Failed),
+                ]
+                .map(|(content, status)| PlanEntry {
+                    content: content.to_owned(),
+                    status,
+                })
+                .to_vec(),
+                at: EpochMilliseconds(7),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_plan_keeps_its_last_fifty_entries_each_cut_to_a_line() {
+        let entries: Vec<String> = (0..80)
+            .map(|index| {
+                format!(
+                    r#"{{"content":"{index} {}","status":"pending"}}"#,
+                    "y".repeat(300)
+                )
+            })
+            .collect();
+        let events = notified(&update(&format!(
+            r#"{{"sessionUpdate":"plan","entries":[{}]}}"#,
+            entries.join(",")
+        )));
+        let [Event::SessionPlanned { entries, .. }] = events.as_slice() else {
+            panic!("no plan in {events:?}");
+        };
+
+        assert_eq!(entries.len(), KEPT_ENTRY_COUNT);
+        assert!(entries[0].content.starts_with("30 "));
+        assert!(
+            entries
+                .iter()
+                .all(|entry| entry.content.chars().count() == LONGEST_LINE)
+        );
+    }
+
+    #[test]
+    fn a_plan_with_a_status_or_a_priority_the_host_cannot_read_is_dropped_whole() {
+        for entry in [
+            r#"{"content":"Read","status":"cancelled"}"#,
+            r#"{"content":"Read","status":"completed","priority":1}"#,
+            r#"{"content":7,"status":"completed"}"#,
+            r#"{"status":"completed"}"#,
+        ] {
+            let line = update(&format!(
+                r#"{{"sessionUpdate":"plan","entries":[{entry}]}}"#
+            ));
+            assert!(
+                serde_json::from_str::<AdapterMessage>(&line).is_err(),
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn output_reaches_its_session_without_what_a_terminal_reads() {
+        assert_eq!(
+            notified(&update(
+                r#"{"sessionUpdate":"output_update","text":"\u001b[32mok\u001b[0m\tdone\r\n"}"#
+            )),
+            [Event::SessionPrinted {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                text: "ok    done\r\n".to_owned(),
+                is_cut: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn output_far_above_the_limit_arrives_cut_and_says_so() {
+        let text = format!("{}\\nlast", "z".repeat(200 * 1024));
+        let events = notified(&update(&format!(
+            r#"{{"sessionUpdate":"output_update","text":"{text}"}}"#
+        )));
+        let [Event::SessionPrinted { text, is_cut, .. }] = events.as_slice() else {
+            panic!("no output in {events:?}");
+        };
+
+        assert!(is_cut);
+        assert!(text.len() <= 64 * 1024);
+        assert!(text.ends_with("\nlast"));
+    }
+
+    fn update(change: &str) -> String {
+        format!(
+            r#"{{"jsonrpc":"2.0","method":"session/update","params":{{"sessionId":"first","update":{change}}}}}"#
+        )
     }
 
     fn notified(line: &str) -> Vec<Event> {

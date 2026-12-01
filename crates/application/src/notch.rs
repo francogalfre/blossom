@@ -320,7 +320,7 @@ mod tests {
         PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
         Request, RequestKind,
     };
-    use blossom_domain::session::{Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
     use std::collections::BTreeMap;
 
@@ -980,6 +980,10 @@ mod tests {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            context: Vec::new(),
+            running_subagents: 0,
+            steps: Vec::new(),
+            output: Output::default(),
         })
     }
 

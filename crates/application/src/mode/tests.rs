@@ -4,7 +4,9 @@ use blossom_domain::request::{
     PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest, Request,
     RequestIdentifier, RequestKind,
 };
-use blossom_domain::session::{Activity, Progress, Session, SessionIdentifier, SessionStatus};
+use blossom_domain::session::{
+    Activity, Output, Progress, Session, SessionIdentifier, SessionStatus,
+};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
@@ -1697,6 +1699,10 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        context: Vec::new(),
+        running_subagents: 0,
+        steps: Vec::new(),
+        output: Output::default(),
     })
 }
 
@@ -1795,6 +1801,9 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         row: row(&session_identifier.0, None, Priority::Routine),
         can_be_dismissed: false,
         web_address: None,
+        context: Vec::new(),
+        steps: Vec::new(),
+        output: Vec::new(),
     })))
 }
 
@@ -1807,6 +1816,7 @@ fn row(identifier: &str, title: Option<&str>, priority: Priority) -> SessionRow 
         reason: None,
         since: EpochMilliseconds(0),
         progress: None,
+        subagents: None,
         stages: Vec::new(),
         stage: None,
         is_selected: false,
