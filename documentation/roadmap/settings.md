@@ -12,7 +12,7 @@ Start after phases 2 and 4. The Agents pane and the agents step of first launch 
 
 ## Out of scope
 
-Plugins, which have no pane until they are specified. Checking for updates for real, which belongs to distribution: the button and the switch exist and do nothing yet.
+The Plugins pane, which belongs to phase 9 and is built there: see [plugins.md](plugins.md). Checking for updates for real, which belongs to distribution: the button and the switch exist and do nothing yet.
 
 ## Tasks
 
