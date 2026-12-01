@@ -109,7 +109,7 @@ Write your settings without the hooks of the adapter to a new file. The command 
 
 ```sh
 (umask 077 && jq '
-  def blossom: type == "object" and .name == "blossom" and ((.command | type) == "string" and (.command | contains("Application Support/Blossom/gemini/socket")));
+  def blossom: type == "object" and .name == "blossom" and ((.command | type) == "string" and (.command | contains("Application Support/Blossom/gemini/socket\"")));
   def grouped: type == "object" and (.hooks | type) == "array";
   def mine: grouped and (.hooks | length > 0 and all(.[]; blossom));
   def cleaned: map(if mine then empty elif grouped then .hooks |= map(select(blossom | not)) else . end);
@@ -120,7 +120,7 @@ Write your settings without the hooks of the adapter to a new file. The command 
 ' ~/.gemini/settings.json > ~/.gemini/settings.cleaned.json)
 ```
 
-If `jq` printed an error, stop and delete the new file, which is empty: `rm ~/.gemini/settings.cleaned.json`. A file with comments stops here too; then take the six entries named `blossom` out by hand.
+If `jq` printed an error, or the new file is empty or holds only `null`, stop and delete it: `rm ~/.gemini/settings.cleaned.json`. A file with comments stops here too; then take the six entries named `blossom` out by hand.
 
 Review it and put the new content in place, as when installing. The line that keeps a copy does nothing after an install made with the commands above: the backup is the one from before installing, and it is never overwritten.
 
@@ -133,7 +133,7 @@ jq -e . ~/.gemini/settings.cleaned.json > /dev/null && cp ~/.gemini/settings.cle
 Check that nothing is left. This prints `0`:
 
 ```sh
-jq '[.. | objects | select(.name == "blossom" and (.command | tostring | contains("Blossom/gemini/socket")))] | length' ~/.gemini/settings.json
+jq '[.. | objects | select(.name == "blossom" and (.command | tostring | contains("Blossom/gemini/socket\"")))] | length' ~/.gemini/settings.json
 ```
 
 An event that held an empty list in your settings before the install comes back without that key, and an empty `hooks` comes back without `hooks`: Gemini CLI reads both the same way.
@@ -150,16 +150,16 @@ A session that got the hooks from `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` has nothing 
 - **A failed turn shows as done.** When the request to the model fails, Gemini CLI reports the end of the turn as it does for a turn that worked. The red badge never shows for Gemini CLI.
 - **Headless runs show.** A run of `gemini -p` reports like a session in the terminal: nothing in its hooks tells them apart. It shows while it runs and leaves when it ends.
 - **Every notification makes the session wait.** The only kind Gemini CLI sends is the one of a confirmation, `ToolPermission`, and the hook does not pass the kind on. A later release that adds another kind would show it as waiting too.
-- **`/resume` inside a session leaves the old tile.** Gemini CLI switches to the identifier of the resumed session and reports no end for the old one, so its tile stays, done or waiting, until Gemini CLI exits or you dismiss it. Read in the source, not seen.
-- **Only safe session identifiers report.** A hook sends the identifier only when it is at most 64 letters, digits, dots, dashes and underscores, as the identifiers Gemini CLI makes are. A session started with `--session-id` and another value does not report.
+- **`/resume` inside a session leaves the old tile.** Gemini CLI switches to the identifier of the resumed session and reports no end for the old one, so its tile stays, done or waiting, until Gemini CLI exits or you dismiss it. Read in the source, not seen. The same happens when you choose to keep using the fallback model after a quota error: Gemini CLI gives the session a new identifier then.
+- **Only safe session identifiers report.** A hook sends the identifier only when it is at most 64 letters, digits, dots, dashes and underscores, as the identifiers Gemini CLI makes are. `--session-id` takes only letters, digits, `-` and `_`, so only a value longer than 64 characters does not report.
 - **Untrusted folders do not report.** Gemini CLI runs no hook from a settings file, yours included, in a folder it does not trust. Hooks of extensions still run there.
 - **Sandboxed sessions are not verified.** With `--sandbox`, Gemini CLI runs inside `sandbox-exec` or a container. A profile that keeps it from your folder, or a container, keeps the hooks from the socket, and the session does not show.
 - **Gemini CLI shows the hook while it runs.** Its terminal names a running hook, here `blossom`, for three seconds at least. `hooksConfig.notifications` set to `false` in your settings hides those lines; the hooks still run. `/hooks disable blossom` turns them off, and Gemini CLI writes that into the settings of the project or your own; `/hooks enable blossom` turns them on again.
 - **Without Blossom, Gemini CLI works as before.** With Blossom closed nothing listens on the socket: each hook gives up at once, prints nothing and ends without an error. That holds too when a Blossom that was killed left its socket behind.
-- **The hooks print nothing.** Gemini CLI reads what a hook prints on standard output, and on standard error when standard output is empty, and takes text it cannot read as JSON as a message to show or a decision. Every command sends everything it runs, on both streams, to `/dev/null`, so neither a configuration file of `curl`, nor whatever answers on the socket, nor tracing turned on through `SHELLOPTS` can make a hook say anything. It names `/usr/bin/curl` and `/usr/bin/true` in full, so a program earlier in the `PATH` or a function exported into the environment does not run in their place. That was tested with the `bash` of macOS, 3.2; Gemini CLI runs the first `bash` in your `PATH`, and a newer one, such as Homebrew's, was not tried.
+- **The hooks print nothing.** Gemini CLI reads what a hook prints on standard output, and on standard error when standard output is empty, and takes text it cannot read as JSON as a message to show or a decision. Every command sends everything it runs, on both streams, to `/dev/null`, so neither a configuration file of `curl` nor whatever answers on the socket can make a hook say anything, and neither can tracing turned on through `SHELLOPTS` with an ordinary `PS4`. It names `/usr/bin/curl` and `/usr/bin/true` in full, so a program earlier in the `PATH` or a function exported into the environment does not run in their place. That was tested with the `bash` of macOS, 3.2; Gemini CLI runs the first `bash` in your `PATH`, and a newer one, such as Homebrew's, was not tried.
 - **The hooks send nothing of what Gemini CLI tells them.** Gemini CLI gives a hook the whole event: your prompt, the input of a tool, the content of a file it writes, the output of a command. The hooks read none of it. Each sends the identifier of the session, which Gemini CLI puts in `GEMINI_SESSION_ID`, and the name of its own event, so a process that takes the socket learns no more than that.
 - **The hooks ignore your curl configuration.** `-q` keeps `curl` from reading `~/.curlrc`, `~/.config/curlrc` and the files that `CURL_HOME` and `XDG_CONFIG_HOME` point at. Without it a line of such a file could copy every payload, prompts included, to a file of its choice. Nothing you set there applies to the hooks.
-- **The environment is trusted.** `bash` runs the file named in `BASH_ENV` before the command of a hook, and what it prints is read by Gemini CLI, and an exported function with a broken name makes `bash` print a warning. Whoever sets the environment Gemini CLI starts in can already run anything in a hook.
+- **The environment is trusted.** `bash` runs the file named in `BASH_ENV` before the command of a hook, and what it prints is read by Gemini CLI, and an exported function with a broken name makes `bash` print a warning. So does `SHELLOPTS=verbose`, which echoes the command to standard error, and tracing with a `PS4` that writes to a descriptor `bash` keeps for itself. Gemini CLI then shows that text; a decision it reads there still cannot approve a tool. Whoever sets the environment Gemini CLI starts in can already run anything in a hook.
 - **A Blossom that does not answer costs a second.** When the adapter is alive but does not answer, with Blossom suspended for example, every event waits one second.
 - **Every event runs `curl`.** A hook is a short process, and Gemini CLI waits for it: a few milliseconds per event. The adapter installs six hooks, and none on the events that run once per streamed chunk. The hooks do not read what Gemini CLI writes to them; Gemini CLI ignores the broken pipe that leaves.
 - **A session whose Gemini CLI was killed leaves within seconds.** Every command names the process that started its shell, in the header `Blossom-Process`. `bash` sets `$PPID` itself and ignores a variable of that name in the environment. Gemini CLI runs as two processes: the one you start starts a second one, which runs the session and its hooks, unless `GEMINI_CLI_NO_RELAUNCH` is set. The hooks name that second one. Every five seconds the adapter asks the system whether that process still exists, and a session whose process is gone leaves the notch. The limits:

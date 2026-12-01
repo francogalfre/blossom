@@ -50,7 +50,7 @@ afterAll(() => {
 function commandFor(eventName: string): string {
   const body = `{\\"session_id\\":\\"\${GEMINI_SESSION_ID}\\",\\"hook_event_name\\":\\"${eventName}\\"}`;
   const curl = `/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json "${body}" http://localhost/`;
-  return `{ case \${GEMINI_SESSION_ID-} in ''|*[!0-9A-Za-z._-]*|${"?".repeat(65)}*) ;; *) ${curl} || /usr/bin/true;; esac; } >/dev/null 2>&1`;
+  return `{ case \${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|${"?".repeat(65)}*) ;; *) ${curl} || /usr/bin/true;; esac; } >/dev/null 2>&1`;
 }
 
 function homeNamed(name: string): string {
@@ -189,6 +189,7 @@ test("a session identifier that is not a short word of safe characters sends not
     "a\r\nb",
     "a$b",
     "a/b",
+    "café",
     `${longestSessionIdentifier}a`,
   ];
   const accepted = [
@@ -198,7 +199,9 @@ test("a session identifier that is not a short word of safe characters sends not
   ];
 
   for (const sessionIdentifier of [...refused, ...accepted]) {
-    expect(await run(firstHook(), { HOME: home }, sessionIdentifier)).toEqual(quiet);
+    expect(
+      await run(firstHook(), { HOME: home, LC_ALL: "en_US.UTF-8" }, sessionIdentifier),
+    ).toEqual(quiet);
   }
 
   expect(received.map((body) => JSON.parse(body).session_id)).toEqual(accepted);
