@@ -1,4 +1,10 @@
-import { type AgentManifest, type Host, type PermissionRequest, serve } from "@blossom/adapter";
+import {
+  type AgentManifest,
+  type Host,
+  type PermissionRequest,
+  type PlanEntryStatus,
+  serve,
+} from "@blossom/adapter";
 import { type Turn, narrate } from "./turn.ts";
 
 const otherAgentsDelayMilliseconds = 2_000;
@@ -90,24 +96,38 @@ const plain = `${escape}[0m`;
 const millisecondsBetweenRuns = 400;
 const runsShown = 14;
 
+const auroraSteps = [
+  "Read the reducer",
+  "Read the specification",
+  "Write the tests",
+  "Write the reducer arm",
+  "Run the tests",
+  "Format",
+  "Lint",
+];
+const generatedLineCount = 6_000;
+const secondTurnDelayMilliseconds = 10_000;
+
 const auroraTurn: Turn = {
   sessionId: "aurora-session",
-  context: ["blossom", "macos/detail"],
-  steps: ["Read the reducer", "Write the tests", "Run them"],
+  context: ["blossom", "macos/detail", " ", "main", "~/projects", "never drawn"],
   beats: [
     {
       afterMilliseconds: 0,
-      statuses: ["in_progress", "pending", "pending"],
+      plan: planOf(auroraSteps, 0, { skip: 1 }),
       output: "reading crates/application/src/reducer.rs\n",
+      subagents: 1,
     },
+    { afterMilliseconds: 700, plan: planOf(auroraSteps, 1) },
     {
       afterMilliseconds: 1_300,
-      statuses: ["completed", "in_progress", "pending"],
+      plan: planOf(auroraSteps, 2),
       output: "writing three tests in crates/application/src/turns.rs\n",
     },
+    { afterMilliseconds: 2_000, plan: planOf(auroraSteps, 3) },
     {
       afterMilliseconds: 2_600,
-      statuses: ["completed", "completed", "in_progress"],
+      plan: planOf(auroraSteps, 4),
       output: `${bold}running 62 tests${plain}\n`,
     },
     { afterMilliseconds: 2_900, output: "test 20/62\r" },
@@ -117,18 +137,59 @@ const auroraTurn: Turn = {
       afterMilliseconds: 3_600,
       output: `\n${green}test result: ok${plain}. 62 passed; 0 failed\n`,
     },
-    { afterMilliseconds: 3_800, statuses: ["completed", "completed", "completed"] },
+    { afterMilliseconds: 3_700, plan: planOf(auroraSteps, 5) },
+    { afterMilliseconds: 3_850, plan: planOf(auroraSteps, 6) },
+    {
+      afterMilliseconds: 3_950,
+      plan: auroraSteps.map((step, index) => [step, index === 6 ? "failed" : "completed"]),
+      output: "lint: one warning\n",
+    },
+  ],
+};
+
+const auroraSecondTurn: Turn = {
+  sessionId: "aurora-session",
+  beats: [
+    {
+      afterMilliseconds: 0,
+      status: "working",
+      plan: [["Read the review", "in_progress"]],
+      output: Array.from(
+        { length: generatedLineCount },
+        (_, index) => `generated line ${index + 1}\n`,
+      ).join(""),
+    },
+    {
+      afterMilliseconds: 1_000,
+      plan: [
+        ["Read the review", "completed"],
+        ["Answer it", "in_progress"],
+      ],
+      output: "the review asks for one more test\n",
+      subagents: 0,
+    },
+    {
+      afterMilliseconds: 2_900,
+      plan: [
+        ["Read the review", "completed"],
+        ["Answer it", "completed"],
+      ],
+    },
+    { afterMilliseconds: 3_000, status: "completed" },
   ],
 };
 
 const borealisTurn: Turn = {
   sessionId: "borealis-session",
   context: ["blossom", "fix/flaky-notch"],
-  steps: ["Find the flaky test", "Run it fifty times", "Fix the race"],
   beats: [
     {
       afterMilliseconds: 0,
-      statuses: ["completed", "in_progress", "pending"],
+      plan: [
+        ["Find the flaky test", "completed"],
+        ["Run it fifty times", "in_progress"],
+        ["Fix the race", "pending"],
+      ],
       output: "the flaky test is in apps/macos/tests/engagement.swift\n",
       subagents: 2,
     },
@@ -138,6 +199,14 @@ const borealisTurn: Turn = {
     })),
     { afterMilliseconds: 3_500, subagents: 1 },
     { afterMilliseconds: 5_500, subagents: 0 },
+    {
+      afterMilliseconds: 5_900,
+      plan: [
+        ["Find the flaky test", "completed"],
+        ["Run it fifty times", "completed"],
+        ["Fix the race", "in_progress"],
+      ],
+    },
   ],
 };
 
@@ -171,6 +240,12 @@ function play(host: Host): void {
     host.updateSession("aurora-session", "completed");
   }, completionDelayMilliseconds);
 
+  if (firstAgent !== undefined) {
+    setTimeout(() => {
+      narrate(host, auroraSecondTurn);
+    }, secondTurnDelayMilliseconds);
+  }
+
   setTimeout(() => {
     void ask(host, testSuitePermission);
   }, permissionDelayMilliseconds);
@@ -202,6 +277,21 @@ function play(host: Host): void {
       host.closeSession("equinox-session");
     }, closingDelayMilliseconds);
   }
+}
+
+function planOf(
+  steps: string[],
+  working: number,
+  { skip }: { skip?: number } = {},
+): [string, PlanEntryStatus][] {
+  return steps
+    .filter((_, index) => index !== skip)
+    .map((step) => {
+      const position = steps.indexOf(step);
+      const status: PlanEntryStatus =
+        position < working ? "completed" : position === working ? "in_progress" : "pending";
+      return [step, status];
+    });
 }
 
 function start(host: Host, agent: AgentManifest): void {
