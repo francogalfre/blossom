@@ -8,7 +8,7 @@ export interface ToolStep {
 }
 
 const keptStepCount = 50;
-const longestToolName = 240;
+const longestToolNameTheHostCuts = 241;
 const eventsThatEndEveryCall = new Set(["PostToolBatch", "Stop", "StopFailure"]);
 
 export function stepsAfter(
@@ -25,7 +25,7 @@ export function stepsAfter(
   if (event.name === "PreToolUse" && event.toolName !== undefined) {
     const started: ToolStep = {
       toolUseIdentifier: event.toolUseIdentifier,
-      toolName: Array.from(event.toolName).slice(0, longestToolName).join(""),
+      toolName: shortened(event.toolName),
       status: "in_progress",
     };
     return [...steps, started].slice(-keptStepCount);
@@ -46,6 +46,17 @@ export function stepsAfter(
 
 export function planOf(steps: readonly ToolStep[]): PlanEntry[] {
   return steps.map((step) => ({ content: step.toolName, status: step.status }));
+}
+
+function shortened(toolName: string): string {
+  const kept: string[] = [];
+  for (const character of toolName) {
+    if (kept.length === longestToolNameTheHostCuts) {
+      break;
+    }
+    kept.push(character);
+  }
+  return kept.join("");
 }
 
 function isIdle(event: HookEvent): boolean {
