@@ -84,6 +84,13 @@ public struct ShellView: View {
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .task(id: model.indicatorRound) {
+      let round = model.indicatorRound
+      guard round > 0 else { return }
+      try? await Task.sleep(for: .seconds(ThemeMotion.pluginIndicatorInterval))
+      guard !Task.isCancelled else { return }
+      model.indicatorsAged(round)
+    }
     .task(id: model.playedCueNumber) {
       guard let number = model.playedCueNumber else { return }
       try? await Task.sleep(for: .seconds(ThemeMotion.cueHold))

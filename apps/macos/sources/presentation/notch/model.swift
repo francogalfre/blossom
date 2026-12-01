@@ -13,6 +13,8 @@ public final class NotchModel {
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
   private var playedApprovalNumber: UInt64?
+  private var plugins: [Plugin] = []
+  private(set) var indicatorRound: UInt64 = 0
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let send: (Intent) -> Void
@@ -103,6 +105,10 @@ public final class NotchModel {
     return panel
   }
 
+  var indicatingPlugins: [Plugin] {
+    plugins.filter { $0.indicator != nil }
+  }
+
   var pluginPanelSubject: String? {
     shownPluginPanel.map { "plugin \($0.pluginIdentifier)" }
   }
@@ -126,6 +132,12 @@ public final class NotchModel {
     mode = snapshot.mode
     ear = snapshot.ear
     accent = snapshot.preferences.accent
+    if snapshot.plugins != plugins {
+      plugins = snapshot.plugins
+    }
+    if snapshot.pluginIndicatorRound != indicatorRound {
+      indicatorRound = snapshot.pluginIndicatorRound
+    }
     if let cue = snapshot.cue, cue.number != playedCueNumber {
       playedCueNumber = cue.number
       play(cue)
@@ -249,6 +261,19 @@ public final class NotchModel {
         )
       )
     )
+  }
+
+  func hasAPanel(_ plugin: Plugin) -> Bool {
+    guard case .loaded(let description) = plugin.status else { return false }
+    return description.contributions.hasPanel
+  }
+
+  func openPanel(of plugin: Plugin) {
+    send(.managePlugin(intent: .openPanel(pluginIdentifier: plugin.identifier)))
+  }
+
+  func indicatorsAged(_ round: UInt64) {
+    report(.pluginIndicatorsAged(round: round))
   }
 
   func closePluginPanel() {

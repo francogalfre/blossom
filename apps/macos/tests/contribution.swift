@@ -72,6 +72,66 @@ struct PluginPanelModelTests {
     #expect(model.shownPluginPanel == Self.panel)
   }
 
+  @Test func peekShowsOnlyThePluginsThatHaveSomethingToSay() {
+    let model = model()
+    let quiet = plugin("quiet", indicator: nil, hasPanel: true)
+    let tally = plugin(
+      "tally", indicator: PluginIndicator(label: "Tally", value: "3"), hasPanel: true)
+
+    model.show(snapshot(in: .idle, plugins: [quiet, tally], round: 2))
+
+    #expect(model.indicatingPlugins == [tally])
+    #expect(model.indicatorRound == 2)
+  }
+
+  @Test func aChipOpensThePanelOfItsPluginOnlyWhenItHasOne() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    let tally = plugin(
+      "tally", indicator: PluginIndicator(label: "Tally", value: "3"), hasPanel: true)
+    let count = plugin(
+      "count", indicator: PluginIndicator(label: "Count", value: "1"), hasPanel: false)
+
+    #expect(model.hasAPanel(tally))
+    #expect(!model.hasAPanel(count))
+    model.openPanel(of: tally)
+
+    #expect(sent == [.managePlugin(intent: .openPanel(pluginIdentifier: "tally"))])
+  }
+
+  @Test func theAppReportsThatTheRoundItHeldAged() {
+    var reported: [Signal] = []
+    let model = NotchModel(
+      isArmed: { _ in true },
+      canAnswer: { _ in true },
+      send: { _ in },
+      report: { reported.append($0) },
+      play: { _ in },
+      showSettings: {},
+      terminate: {}
+    )
+
+    model.indicatorsAged(4)
+
+    #expect(reported == [.pluginIndicatorsAged(round: 4)])
+  }
+
+  private func plugin(_ identifier: String, indicator: PluginIndicator?, hasPanel: Bool) -> Plugin {
+    Plugin(
+      identifier: identifier,
+      isEnabled: true,
+      status: .loaded(
+        description: PluginDescription(
+          tile: PluginTile(displayName: identifier, initials: "", logo: nil),
+          contributions: Contributions(hasIndicator: true, commands: [], hasPanel: hasPanel)
+        )
+      ),
+      indicator: indicator,
+      unavailability: nil,
+      permissions: []
+    )
+  }
+
   private func model(
     canAnswer: @escaping (String) -> Bool = { _ in true },
     send: @escaping (Intent) -> Void = { _ in }
@@ -87,7 +147,11 @@ struct PluginPanelModelTests {
     )
   }
 
-  private func snapshot(in mode: Mode) -> Snapshot {
+  private func snapshot(
+    in mode: Mode,
+    plugins: [Plugin] = [],
+    round: UInt64 = 0
+  ) -> Snapshot {
     Snapshot(
       mode: mode,
       ear: Ear(tiles: [], overflowCount: 0, badge: nil),
@@ -114,7 +178,10 @@ struct PluginPanelModelTests {
         checksForUpdates: false
       ),
       adapters: [],
-      hasUnsavedConfiguration: false
+      hasUnsavedConfiguration: false,
+      plugins: plugins,
+      pluginRejection: nil,
+      pluginIndicatorRound: round
     )
   }
 }
