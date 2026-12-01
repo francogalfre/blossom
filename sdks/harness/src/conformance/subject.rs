@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use blossom_application::plugin::{Access, Answer, PluginDescription, Question};
+use blossom_application::plugin::{Access, Answer, PluginDescription, PluginFailure, Question};
 use blossom_protocol::plugin::MAXIMUM_TEXT_LENGTH;
 
 use super::breach::Breach;
@@ -201,6 +201,18 @@ impl Subject {
     }
 
     fn run(&mut self, scenario: &Scenario, access: &Access) -> Outcome {
+        let outcome = self.attempt(scenario, access);
+        let was_cut_off = outcome
+            .answers
+            .iter()
+            .any(|(_, answer)| *answer == Err(PluginFailure::Exhausted));
+        match was_cut_off {
+            true => self.attempt(scenario, access),
+            false => outcome,
+        }
+    }
+
+    fn attempt(&mut self, scenario: &Scenario, access: &Access) -> Outcome {
         let questions = self.questions();
         self.restart(&questions, access);
         self.home
