@@ -6,7 +6,7 @@ How Blossom behaves. This is the product specification. The rules that always ho
 
 | Mode | What the user sees | Status |
 |---|---|---|
-| `hidden` | Nothing, not even the ear. | built for "Hide until something needs you"; a full screen app is not detected yet |
+| `hidden` | Nothing, not even the ear. | built, see Hidden; a real full screen app is left for the owner to check |
 | `idle` | The hardware notch, plus the ear when agents are running. | built, see below |
 | `live` | Ongoing activity of a session shown in the notch. | decided by the core, not drawn |
 | `toast` | A short message that appears and leaves by itself. | built, see Toast |
@@ -37,7 +37,7 @@ The core applies this table: the mode is a projection of the notch state, see [.
 - **Live.** Exactly one session is working, whatever the others are. *Built choice:* a session that is done or failed next to it does not keep the stack. *Built choice:* a session with a pending request is not working: it needs you.
 - **Peek.** The pointer rests on the ear while the mode is idle or live. *Built choice:* with a request pending peek does not open: the pointer that reaches the ear opens the request panel, as Later says. Peek closes once the pointer is away, and when the last session leaves. *Built choice:* a request that arrives while peek or detail is open leaves it open, and its panel opens when that one closes.
 - **Detail.** Opening the row of a session shows its detail. *Built choice:* a session with a pending request shows that request instead. *Built choice:* detail closes once the pointer is away, like peek, and falls back to peek when its session leaves.
-- **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws what idle draws with nothing running, so a screen without a notch keeps its virtual notch.
+- **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws nothing at all, so on a screen without a notch the virtual notch goes too: a black shape over a full screen video is what hiding is for. When hiding ends the shape is back at once and grows from the notch; when it starts the shape fades while the ear shrinks.
 - **Command.** The core does not know this mode yet. It arrives with the command bar.
 
 ## Idle
@@ -99,6 +99,14 @@ A setting, off by default. While hidden, Blossom draws nothing even with agents 
 
 In a full screen app Blossom hides with the menu bar and follows the same rule. That setting is on by default.
 
+Built. The app tells the core when a full screen app comes to the front or leaves it, and the core decides, see [../decisions/modes.md](../decisions/modes.md).
+
+- **What counts as in front.** *Built choice:* the app that is active presents itself in native full screen, as the system reports it. An app that only hides the menu bar, such as a game with its own full screen, does not count.
+- **Two displays.** *Built choice:* the rule follows the active app, not the display of the notch. The notch hides while the active app is in full screen on the other display, and it stays while a full screen app sits on its own display and the user works in another app elsewhere.
+- **The menu bar that comes down.** *Built choice:* while the full screen app stays active the notch stays hidden, also when the pointer brings the menu bar down. Only a session that needs you or fails brings it back.
+
+None of this was seen with a real full screen app: it would have taken over the owner's screen. It rests on the presentation options the system documents. To check by hand, with `bun run dev` and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is; a request still opens its panel there; swiping between two full screen Spaces does not flash the ear.
+
 ## Peek
 
 Opens when the pointer rests on the ear, after a short delay so it does not trigger on the way to the menu bar. It lists every session grouped by agent. It closes shortly after the pointer leaves.
@@ -113,9 +121,9 @@ A command bar opened with a global shortcut, `⌥ Space` by default. It is the o
 
 ## Context menu
 
-Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the only way into settings and out of the app: Blossom has no Dock icon and no menu bar item.
+Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open.
 
-Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself.
+Not built. Until it is, `⌘,` is the way into settings, and it only reaches Blossom while Blossom has the keyboard: with the pointer resting on a request panel, or in the settings window itself. The way out is "Quit Blossom" in the main menu, which shows while the settings window is open. Its `⌘Q` quits while the settings window is open and does nothing while the notch has the keyboard, so a `⌘Q` meant for the app in front never quits Blossom. See [../decisions/quit.md](../decisions/quit.md).
 
 The settings window takes the keyboard, because the user opened it. Closing it gives the keyboard back to the app that had it.
 

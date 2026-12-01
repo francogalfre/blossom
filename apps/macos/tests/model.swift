@@ -69,6 +69,7 @@ struct NotchModelTests {
 
     model.show(snapshot(in: .hidden))
 
+    #expect(model.isHidden)
     #expect(model.visibleEar == nil)
 
     model.show(
@@ -80,6 +81,7 @@ struct NotchModelTests {
       )
     )
 
+    #expect(!model.isHidden)
     #expect(model.visibleEar == nil)
   }
 

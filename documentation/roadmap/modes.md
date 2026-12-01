@@ -40,9 +40,11 @@ Done. The words of a toast, its padding, its curve and the sounds are built choi
 
 ### Hidden
 
-- Layers: application, platform.
+- Layers: application, bridge, platform.
 - With the preference on, the notch draws nothing until a session needs you or fails. In a full screen app it hides with the menu bar and follows the same rule.
 - Done when: a completed session does not bring the ear back, a request does, and leaving full screen restores the ear.
+
+Done. The rule is in the core since the first task; this one adds the platform half: the app watches the presentation options of the system and reports a full screen app in front as a signal. Checked with reducer tests and, for "Hide until something needs you", on captures of the mock: nothing but the notch until the request, then its panel. Not checked: a real full screen app, which would have taken over the owner's screen. The hand check is in [../product/notch.md](../product/notch.md) under Hidden.
 
 ### Peek
 

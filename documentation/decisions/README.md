@@ -26,6 +26,8 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [login.md](login.md) | Blossom opens at login only after the user says so, and only a release build reconciles. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
 | [keys.md](keys.md) | Keys reach the notch only while the pointer armed it. |
+| [quit.md](quit.md) | `⌘Q` does not quit Blossom while the notch has the keyboard. |
+| [recording.md](recording.md) | The system's shortcuts are turned off while a shortcut is recorded only if that needs no permission. |
 | [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
