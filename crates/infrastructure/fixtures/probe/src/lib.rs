@@ -18,6 +18,10 @@ const NOW: &str = "now";
 const HEADERS: &str = "headers";
 const FOLDER: &str = "folder";
 const SETTINGS: &str = "settings";
+const POST: &str = "post";
+const QUERY: &str = r#"{"query":"{ viewer { name } }"}"#;
+const JSON: &str = "application/json";
+const LARGEST_POST: usize = 64 * 1024;
 const CHOSEN_NOTES: &str = "@work/notes.txt";
 const ASKED_HEADERS: [&str; 5] = [
     "x-ratelimit-remaining",
@@ -78,6 +82,7 @@ impl Plugin for Probe {
             permissions: Permissions {
                 network: Some(NetworkPermission {
                     hosts: vec![GRANTED_HOST.to_owned()],
+                    sends: vec![GRANTED_HOST.to_owned()],
                 }),
                 files: Some(FilesPermission {
                     paths: vec!["~/granted".to_owned()],
@@ -119,6 +124,7 @@ impl Plugin for Probe {
             REREAD => vec![row(BULKY, reread())],
             NOW => vec![row(NOW, told())],
             HEADERS => answered_headers(),
+            POST => posted(),
             FOLDER => vec![row(FOLDER, files::read_text(CHOSEN_NOTES))],
             SETTINGS => vec![row(
                 SETTINGS,
@@ -162,6 +168,27 @@ fn answered_headers() -> Vec<Row> {
                 .collect::<Vec<_>>()
                 .join(" ")
         });
+        row(title, response)
+    })
+    .collect()
+}
+
+fn posted() -> Vec<Row> {
+    let endpoint = files::read_text(ENDPOINT)
+        .map(|endpoint| format!("{}graphql", endpoint.trim()))
+        .unwrap_or_else(|_| UNREACHABLE_ENDPOINT.to_owned());
+    let typed = BTreeMap::from([("content-type".to_owned(), JSON.to_owned())]);
+    let large = "x".repeat(LARGEST_POST + 1);
+    [
+        ("posted", BTreeMap::new(), JSON, QUERY),
+        ("plain", BTreeMap::new(), "text/plain", QUERY),
+        ("typed", typed, JSON, QUERY),
+        ("large", BTreeMap::new(), JSON, large.as_str()),
+    ]
+    .into_iter()
+    .map(|(title, headers, content_type, body)| {
+        let response = network::post(&endpoint, headers, content_type, body)
+            .map(|response| format!("{} {}", response.status, response.body));
         row(title, response)
     })
     .collect()

@@ -384,6 +384,7 @@ fn granted() -> Access {
         paths: BTreeSet::new(),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

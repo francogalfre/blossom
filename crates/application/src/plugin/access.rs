@@ -5,6 +5,7 @@ use super::{Capability, FolderName, SettingKey};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Access {
     pub hosts: BTreeSet<String>,
+    pub sends: BTreeSet<String>,
     pub paths: BTreeSet<String>,
     pub folders: BTreeMap<FolderName, String>,
     pub settings: BTreeMap<SettingKey, String>,

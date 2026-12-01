@@ -112,6 +112,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Moment** | What `now` tells a plugin: the seconds since 1970 in UTC and the offset of the local time. It needs no permission. |
 | **Chosen folder** | A folder a plugin names in its manifest and the user picks in settings. Picking it is its grant; the plugin reads inside it by its name, and the host never tells it where the folder is. |
 | **Setting** | A line of text a plugin declares and the user fills in, in settings. It is not a grant: it never widens what the plugin may reach. |
+| **Sending host** | A host a plugin declares it posts data to, granted with the network. A plugin only reads from the others. |
 | **Grant** | The scope of a capability the user gave one plugin. Revoking empties it. |
 | **Unavailable** | Said of a plugin whose last call failed or was cut off, until it answers again. |
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |

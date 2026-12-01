@@ -130,10 +130,15 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - Built: `settings` in the manifest, the intent `changeSetting` with the rule in the core, the values under `settings` of the plugin in the configuration file, the host function `settings` and `settings::values` in the SDK, a field per setting in the Plugins pane, and `plugins/releases` reads its repositories from one. See [../decisions/settings.md](../decisions/settings.md). The tests cover a manifest that breaks each limit, a value with a line break, a control, a reordering character, a separator of lines or past 256 characters, a key not declared, the default for an empty value, a module that stops declaring a key, the values through the host with the probe, and hostile repositories in releases that never reach a host but GitHub. The field was not tried with a pointer or VoiceOver; the steps are in [checks.md](checks.md).
 - Not built: a choice among declared options, which no plugin needs yet; `plugins/news` and `plugins/outdated` take no setting, since what they read is fixed by what they are.
 
+### Sending to a host
+
+- Layers: protocol, application, infrastructure, bridge, presentation, plugin SDK, harness.
+- Built: `sends` in the manifest, granted with the network, `post` in a request of `fetch` with `application/json` and 64 KiB at most, `network::post` in the SDK, "Sends data to <host>" in the Plugins pane, and `Recorded::sent` in the harness. The probe sends a GraphQL query through the real host to a server of the tests, which receives it only once the host it sends to is granted; a type other than JSON, a `content-type` set by the plugin and a body past the limit are refused. See [../decisions/sending.md](../decisions/sending.md).
 ### Credentials a plugin never sees
 
 - Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
 - Specified, not built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads. The decisions, the tasks, the threats and the open questions are in [credentials.md](credentials.md).
+||||||| d350d27
 
 ## Open questions
 

@@ -229,6 +229,9 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
                 .iter()
                 .all(|plugin| matches!(plugin.status, PluginStatus::Loaded { .. }))
     });
+    let probe = named(&listed, "probe").unwrap();
+    assert_eq!(probe.permissions[0].sends, ["127.0.0.1".to_owned()]);
+    assert!(probe.permissions[1].sends.is_empty());
     assert!(named(&listed, "tally").unwrap().permissions.is_empty());
     assert_eq!(
         permissions(&listed),

@@ -498,6 +498,7 @@ fn both() -> Access {
         paths: BTreeSet::from([PATH.to_owned()]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     }
 }
 
@@ -507,6 +508,7 @@ fn files_only() -> Access {
         paths: BTreeSet::from([PATH.to_owned()]),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     }
 }
 
@@ -516,6 +518,7 @@ fn network_only() -> Access {
         paths: BTreeSet::new(),
         folders: Default::default(),
         settings: Default::default(),
+        sends: Default::default(),
     }
 }
 

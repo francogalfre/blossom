@@ -7,6 +7,9 @@
     "%@ of %@" : {
       "extractionState" : "manual"
     },
+    "%@, sends data to it" : {
+      "extractionState" : "manual"
+    },
     "Choose" : {
       "extractionState" : "manual"
     },
@@ -38,6 +41,9 @@
       "extractionState" : "manual"
     },
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
+      "extractionState" : "manual"
+    },
+    "Sends data to %@" : {
       "extractionState" : "manual"
     },
     "That is not a folder Blossom can read." : {

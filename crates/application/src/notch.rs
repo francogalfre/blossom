@@ -659,6 +659,7 @@ mod tests {
                             paths: Default::default(),
                             folders: Default::default(),
                             settings: Default::default(),
+                            sends: Default::default(),
                         },
                         folders: Vec::new(),
                         settings: Vec::new(),

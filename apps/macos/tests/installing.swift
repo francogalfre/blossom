@@ -66,7 +66,8 @@ struct PluginsThroughTheCoreTests {
     let probePlugin = try #require(asking.first { $0.identifier == "probe" })
     #expect(
       probePlugin.permissions == [
-        PluginPermission(capability: .network, asked: ["127.0.0.1"], granted: []),
+        PluginPermission(
+          capability: .network, asked: ["127.0.0.1"], granted: [], sends: ["127.0.0.1"]),
         PluginPermission(capability: .files, asked: ["~/granted"], granted: []),
       ]
     )

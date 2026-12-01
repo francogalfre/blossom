@@ -11,7 +11,7 @@ A plugin can reach a service that needs an account, such as the API of GitHub wi
 - A manifest declares, per host it asks for, that it needs a credential and how it is sent, from a closed list.
 - The Plugins pane has a secure field per credential, says to which host exactly it is sent, and can delete it.
 - The core keeps no secret in its state, its snapshot, the configuration file, a log, an error or the detail of a failure.
-- The host adds the credential only to a `GET` over `https` on port 443 to that exact host, while the network for that host is granted.
+- The host adds the credential only to a request over `https` on port 443 to that exact host, a `GET`, or a `POST` when the plugin also sends to that host, see [../decisions/sending.md](../decisions/sending.md), while the network for that host is granted.
 - A sample plugin with a credential, tested with a recorded server in the harness.
 
 ## Out of scope
@@ -53,6 +53,7 @@ These follow the most conservative option and are the maintainer's to change.
 - **A module that changes on disk and comes to ask for another host.** The credential is bound to the plugin and the host; a host it no longer declares loses its credential when it is described, and a new host has none until the user types one.
 - **A server that reflects the header in its body.** It cannot be stopped. The credential only goes to the host the user approved, which already holds it; the plugin can read what that host writes back. The pane says the token is sent to that host, and the guide says to ask only for a credential the plugin needs.
 - **A plugin that builds an address to the right host that makes the service act**, such as a `GET` that a badly designed API treats as a change. Only `GET` exists; the scope of the token is the user's to choose, and the pane should say "Use a token with the least access it needs".
+- **A plugin that sends to a host with a credential.** It gains nothing it did not have: it could already reach that host with the credential in a `GET`, and the body it posts is built by the plugin, which never holds the credential, so the body cannot carry it. What a `POST` adds is what the token allows the service to do with one, which is why the pane should ask for a token with the least access it needs.
 - **Timing.** A request with a credential may take longer; with whole seconds for a clock and `now` frozen in a call, a plugin cannot time it.
 - **`localhost`.** Refused in the manifest: plain `http` would send the secret in the clear.
 - **Memory.** The secret lives in the host only for the request, in a `Secret` that is dropped after it; zeroing it on drop is left open, since the HTTP stack copies the header.

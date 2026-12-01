@@ -24,6 +24,7 @@ const SETTINGS_FUNCTION: &str = "settings";
 
 struct Fetching {
     hosts: BTreeSet<String>,
+    sends: BTreeSet<String>,
     network: Arc<dyn Network>,
 }
 
@@ -46,6 +47,7 @@ pub(super) fn functions(
     } else {
         fetching(Fetching {
             hosts: access.hosts.clone(),
+            sends: access.sends.clone(),
             network: Arc::clone(&surroundings.network),
         })
     };
@@ -127,7 +129,13 @@ fn fetching(fetching: Fetching) -> Function {
                 .lock()
                 .map_err(|_| Error::msg("the hosts are gone"))?;
             let time_left = plugin.time_remaining();
-            let fetched = network::get(&request, &fetching.hosts, time_left, &*fetching.network);
+            let fetched = network::fetch(
+                &request,
+                &fetching.hosts,
+                &fetching.sends,
+                time_left,
+                &*fetching.network,
+            );
             reply(plugin, outputs, &settled(fetched))
         },
     )

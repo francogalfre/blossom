@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use blossom_application::plugin::TIME_LIMIT;
-use blossom_protocol::plugin::{NetworkRequest, NetworkResponse, Refusal};
+use blossom_protocol::plugin::{NetworkPost, NetworkRequest, NetworkResponse, Refusal};
 use ureq::http::Uri;
 
 pub(super) const MAXIMUM_BODY_SIZE: u64 = 1024 * 1024;
@@ -14,6 +14,9 @@ const TIME_TO_ANSWER: Duration = Duration::from_millis(250);
 const MAXIMUM_ANSWER_HEADERS: usize = 16;
 const MAXIMUM_ANSWER_HEADER_NAME_LENGTH: usize = 64;
 const MAXIMUM_ANSWER_HEADER_VALUE_LENGTH: usize = 256;
+const MAXIMUM_POST_SIZE: usize = 64 * 1024;
+const POSTED_CONTENT_TYPES: [&str; 1] = ["application/json"];
+const CONTENT_TYPE: &str = "content-type";
 const WITHHELD_ANSWER_HEADERS: [&str; 2] = ["set-cookie", "set-cookie2"];
 const FORBIDDEN_HEADERS: [&str; 12] = [
     "host",
@@ -31,7 +34,7 @@ const FORBIDDEN_HEADERS: [&str; 12] = [
 ];
 
 pub trait Network: Send + Sync {
-    fn get(
+    fn fetch(
         &self,
         request: &NetworkRequest,
         is_local: bool,
@@ -39,13 +42,17 @@ pub trait Network: Send + Sync {
     ) -> Result<NetworkResponse, Refusal>;
 }
 
-pub(super) fn get(
+pub(super) fn fetch(
     request: &NetworkRequest,
     hosts: &BTreeSet<String>,
+    sends: &BTreeSet<String>,
     time_left: Option<Duration>,
     network: &dyn Network,
 ) -> Result<NetworkResponse, Refusal> {
     let is_local = allowed(request, hosts)?;
+    if let Some(post) = &request.post {
+        sendable(request, post, sends)?;
+    }
     let time_limit = time_left
         .unwrap_or(TIME_LIMIT)
         .min(TIME_LIMIT)
@@ -53,7 +60,7 @@ pub(super) fn get(
     if time_limit.is_zero() {
         return Err(Refusal::Failed);
     }
-    let mut response = network.get(request, is_local, time_limit)?;
+    let mut response = network.fetch(request, is_local, time_limit)?;
     if response.body.len() as u64 > MAXIMUM_BODY_SIZE {
         return Err(Refusal::TooLarge);
     }
@@ -96,6 +103,29 @@ fn allowed(request: &NetworkRequest, hosts: &BTreeSet<String>) -> Result<bool, R
         && keeps_its_host
         && asks_for_plain_headers;
     is_allowed.then_some(is_local).ok_or(Refusal::NotAllowed)
+}
+
+fn sendable(
+    request: &NetworkRequest,
+    post: &NetworkPost,
+    sends: &BTreeSet<String>,
+) -> Result<(), Refusal> {
+    let uri: Uri = request.url.parse().map_err(|_| Refusal::NotAllowed)?;
+    let host = uri.host().ok_or(Refusal::NotAllowed)?.to_ascii_lowercase();
+    let sets_its_type = request
+        .headers
+        .keys()
+        .any(|name| name.eq_ignore_ascii_case(CONTENT_TYPE));
+    let is_allowed = sends.contains(&host)
+        && POSTED_CONTENT_TYPES.contains(&post.content_type.as_str())
+        && !sets_its_type;
+    if !is_allowed {
+        return Err(Refusal::NotAllowed);
+    }
+    if post.body.len() > MAXIMUM_POST_SIZE {
+        return Err(Refusal::TooLarge);
+    }
+    Ok(())
 }
 
 fn is_answer_header_name(name: &str) -> bool {
