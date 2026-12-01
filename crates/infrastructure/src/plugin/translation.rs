@@ -12,6 +12,7 @@ use blossom_protocol::plugin::{
 use serde::de::DeserializeOwned;
 
 use super::files::is_under_home;
+use super::network::LOCAL_HOSTS;
 use super::text::{
     MAXIMUM_DETAIL_LENGTH, flattened, is_command_identifier, is_folder_name, is_host_name,
     is_plain_line, is_plain_text,
@@ -260,6 +261,14 @@ fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
             flattened(host, MAXIMUM_TEXT_LENGTH)
         ));
     }
+    if let Some(host) = sends
+        .iter()
+        .find(|host| LOCAL_HOSTS.contains(&host.as_str()))
+    {
+        return Err(format!(
+            "it sends to `{host}`, and a plugin may only read from the machine itself"
+        ));
+    }
     let paths = permissions.files.map_or_else(Vec::new, |files| files.paths);
     if let Some(host) = hosts.iter().find(|host| !is_host_name(host)) {
         return Err(format!(
@@ -492,6 +501,8 @@ mod tests {
             r#"{"network":{"hosts":["Example.com"]}}"#,
             r#"{"network":{"hosts":["api.example.com"],"sends":["other.example.com"]}}"#,
             r#"{"network":{"hosts":["api.example.com"],"sends":["*.example.com"]}}"#,
+            r#"{"network":{"hosts":["localhost"],"sends":["localhost"]}}"#,
+            r#"{"network":{"hosts":["127.0.0.1"],"sends":["127.0.0.1"]}}"#,
             r#"{"network":{"hosts":[""]}}"#,
             r#"{"files":{"paths":["/etc/hosts"]}}"#,
             r#"{"files":{"paths":["~"]}}"#,

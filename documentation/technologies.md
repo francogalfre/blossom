@@ -19,7 +19,7 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 | wat | Modules written in the WebAssembly text format inside the tests of the plugin host | Lets a test state a misbehaving module in a few lines | `crates/infrastructure` |
 | libc | `waitid` without reaping, `kill` and `killpg`, to end an adapter with its process group | The standard library does not offer them; already in the tree through wasmtime and Extism. Unix only | `crates/infrastructure` |
 | icu_properties | The Unicode category of each character in the text of a plugin | Already in the tree through Extism, and kept current with Unicode | `crates/infrastructure` |
-| ureq | The `GET` a plugin may send once granted, over rustls with the bundled `webpki-roots` | Blocking, no runtime, and it lets the core vet addresses and refuse redirects; it trusts the roots it ships, not the keychain | `crates/infrastructure` |
+| ureq | The `GET` a plugin may send once granted, and the `POST` to a host it sends to, over rustls with the bundled `webpki-roots` | Blocking, no runtime, and it lets the core vet addresses and refuse redirects; it trusts the roots it ships, not the keychain | `crates/infrastructure` |
 | thiserror | Error types | Removes boilerplate without changing the public types | `crates/application`, `crates/bridge` |
 
 ## macOS app

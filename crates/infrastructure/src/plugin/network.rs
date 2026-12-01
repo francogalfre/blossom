@@ -3,22 +3,23 @@ use std::time::Duration;
 
 use blossom_application::plugin::TIME_LIMIT;
 use blossom_protocol::plugin::{NetworkPost, NetworkRequest, NetworkResponse, Refusal};
+use serde::de::IgnoredAny;
 use ureq::http::Uri;
 
 pub(super) const MAXIMUM_BODY_SIZE: u64 = 1024 * 1024;
 const SECURE_SCHEME: &str = "https";
 const PLAIN_SCHEME: &str = "http";
 const SECURE_PORT: u16 = 443;
-const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
+pub(super) const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
 const TIME_TO_ANSWER: Duration = Duration::from_millis(250);
 const MAXIMUM_ANSWER_HEADERS: usize = 16;
 const MAXIMUM_ANSWER_HEADER_NAME_LENGTH: usize = 64;
 const MAXIMUM_ANSWER_HEADER_VALUE_LENGTH: usize = 256;
 const MAXIMUM_POST_SIZE: usize = 64 * 1024;
 const POSTED_CONTENT_TYPES: [&str; 1] = ["application/json"];
-const CONTENT_TYPE: &str = "content-type";
+pub(super) const CONTENT_TYPE: &str = "content-type";
 const WITHHELD_ANSWER_HEADERS: [&str; 2] = ["set-cookie", "set-cookie2"];
-const FORBIDDEN_HEADERS: [&str; 12] = [
+const FORBIDDEN_HEADERS: [&str; 15] = [
     "host",
     "connection",
     "content-length",
@@ -31,6 +32,9 @@ const FORBIDDEN_HEADERS: [&str; 12] = [
     "transfer-encoding",
     "upgrade",
     "via",
+    "x-http-method",
+    "x-http-method-override",
+    "x-method-override",
 ];
 
 pub trait Network: Send + Sync {
@@ -125,6 +129,7 @@ fn sendable(
     if post.body.len() > MAXIMUM_POST_SIZE {
         return Err(Refusal::TooLarge);
     }
+    serde_json::from_str::<IgnoredAny>(&post.body).map_err(|_| Refusal::NotAllowed)?;
     Ok(())
 }
 

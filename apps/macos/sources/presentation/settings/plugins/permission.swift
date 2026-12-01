@@ -27,10 +27,18 @@ struct PluginPermissionView: View {
             }
           }
           if permission.sends.contains(entry) {
-            Text("Sends data to \(entry)")
-              .font(ThemeTypography.caption)
-              .foregroundStyle(ThemeWindowColors.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              Text("Sends data to \(entry)")
+                .font(ThemeTypography.caption)
+                .foregroundStyle(ThemeWindowColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+              if isGranted, !permission.grantedSends.contains(entry) {
+                Text("not granted yet")
+                  .font(ThemeTypography.caption)
+                  .foregroundStyle(ThemeWindowColors.textTertiary)
+                  .fixedSize()
+              }
+            }
           }
         }
       }

@@ -67,14 +67,16 @@ struct PluginsThroughTheCoreTests {
     #expect(
       probePlugin.permissions == [
         PluginPermission(
-          capability: .network, asked: ["127.0.0.1"], granted: [], sends: ["127.0.0.1"]),
+          capability: .network, asked: ["127.0.0.1", "api.example.com"], granted: [],
+          sends: ["api.example.com"]),
         PluginPermission(capability: .files, asked: ["~/granted"], granted: []),
       ]
     )
 
     await model.switchPermission(probePlugin.permissions[0], of: probePlugin, isOn: true)
     let granted = await plugins {
-      $0.first { $0.identifier == "probe" }?.permissions.first?.granted == ["127.0.0.1"]
+      $0.first { $0.identifier == "probe" }?.permissions.first?.granted
+        == ["127.0.0.1", "api.example.com"]
     }
     #expect(granted.first { $0.identifier == "probe" }?.permissions.last?.granted == [])
     #expect(try String(contentsOf: configuration, encoding: .utf8).contains("127.0.0.1"))

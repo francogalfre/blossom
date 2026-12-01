@@ -11,15 +11,18 @@ use blossom_application::plugin::{
 };
 use blossom_application::ports::PluginHost;
 use blossom_protocol::plugin::{
-    EntryKind, FileRequest, FolderRequest, Moment, NetworkRequest, NetworkResponse, Refusal,
+    EntryKind, FileRequest, FolderRequest, Moment, NetworkPost, NetworkRequest, NetworkResponse,
+    Refusal,
 };
 
 use super::fixture::{self, Reports, TemporaryFolder, listening, named};
 use super::internet::Internet;
+use super::local::LocalClock;
 use super::server::Server;
 use super::{Clock, ExtismPluginHost, Network, files, network, sandbox};
 
 const LOCAL_HOST: &str = "127.0.0.1";
+const SENDING_HOST: &str = "api.example.com";
 const LARGE_FILE_SIZE: u64 = 1024 * 1024 + 1;
 const SHORT_TIME: Duration = Duration::from_millis(300);
 const ATTEMPTS_UNDER_LOAD: usize = 3;
@@ -31,11 +34,11 @@ fn the_probe_asks_for_one_host_it_sends_to_and_one_folder() {
     assert_eq!(
         description.asks,
         Access {
-            hosts: scope([LOCAL_HOST]),
+            hosts: scope([LOCAL_HOST, SENDING_HOST]),
             paths: scope(["~/granted"]),
             folders: Default::default(),
             settings: Default::default(),
-            sends: scope([LOCAL_HOST]),
+            sends: scope([SENDING_HOST]),
         }
     );
 }
@@ -214,37 +217,89 @@ fn a_plugin_reads_its_settings_without_a_grant_and_a_change_reaches_the_next_cal
 
 #[test]
 fn a_plugin_posts_only_to_a_host_it_declares_it_sends_to_and_only_json_within_its_size() {
-    let server = Server::start();
-    let probing = Probing::start("posting", &server);
+    let folder = TemporaryFolder::new("grant-posting");
+    let home = furnished(folder.path(), "http://127.0.0.1:9/");
+    let plugins = folder.path().join("plugins");
+    fs::create_dir(&plugins).unwrap();
+    fs::write(plugins.join("probe.wasm"), fixture::probe()).unwrap();
+    let recorded = Arc::new(Recorded::default());
+    let (sink, reports) = listening();
+    let host = ExtismPluginHost::reaching(
+        plugins,
+        Some(home),
+        Arc::clone(&recorded) as Arc<dyn Network>,
+        Arc::new(LocalClock),
+    );
+    host.start(sink);
+    assert!(matches!(reports.next(), PluginReport::Found(_)));
+    reports.described(1);
+    let run = |access: &Access| {
+        host.perform(PluginTask::Ask {
+            identifier: named("probe"),
+            generation: 1,
+            question: command("post"),
+            access: access.clone(),
+        });
+        let Ok(Answer::Command(Some(panel))) = reports.answer().2 else {
+            panic!("the probe did not answer with a panel");
+        };
+        let [Block::Rows(rows)] = panel.blocks.as_slice() else {
+            panic!("the probe did not answer with rows");
+        };
+        rows.iter()
+            .map(|row| (row.title.clone(), row.value.clone().unwrap_or_default()))
+            .collect::<BTreeMap<_, _>>()
+    };
     let reading_only = Access {
-        hosts: scope([LOCAL_HOST]),
-        paths: scope(["~/granted"]),
+        hosts: scope([LOCAL_HOST, SENDING_HOST]),
         ..Access::default()
     };
     let sending = Access {
-        sends: scope([LOCAL_HOST]),
+        sends: scope([SENDING_HOST]),
         ..reading_only.clone()
     };
 
-    let refused = probing.run("post", &reading_only);
-    for (tried, outcome) in &refused {
-        if tried != "large" {
-            assert_eq!(outcome, "refused: NotAllowed", "{tried}");
-        }
+    for (tried, outcome) in run(&reading_only) {
+        assert_eq!(outcome, "refused: NotAllowed", "{tried}");
     }
-    assert_eq!(server.requests(), Vec::<String>::new());
+    assert_eq!(*recorded.asked.lock().unwrap(), Vec::<String>::new());
 
-    let posted = probing.run("post", &sending);
-    assert_eq!(
-        posted["posted"],
-        r#"ok: 200 {"data":{"viewer":{"name":"someone"}}}"#
-    );
+    let posted = run(&sending);
+    assert_eq!(posted["posted"], "ok: 200 small");
     assert_eq!(posted["plain"], "refused: NotAllowed");
     assert_eq!(posted["typed"], "refused: NotAllowed");
+    assert_eq!(posted["broken"], "refused: NotAllowed");
     assert_eq!(posted["large"], "refused: TooLarge");
     assert_eq!(
+        *recorded.asked.lock().unwrap(),
+        [r#"POST https://api.example.com/graphql {"query":"{ viewer { name } }"}"#]
+    );
+}
+
+#[test]
+fn the_internet_posts_the_body_and_its_type_and_follows_no_redirect() {
+    let server = Server::start();
+    let mut posting = request(&server.url("/graphql"));
+    posting.post = Some(NetworkPost {
+        content_type: "application/json".to_owned(),
+        body: r#"{"query":"{ viewer { name } }"}"#.to_owned(),
+    });
+
+    let answered = Internet
+        .fetch(&posting, true, Duration::from_secs(5))
+        .unwrap();
+    assert_eq!(answered.body, r#"{"data":{"viewer":{"name":"someone"}}}"#);
+    posting.url = server.url("/redirect");
+    let redirected = Internet
+        .fetch(&posting, true, Duration::from_secs(5))
+        .unwrap();
+    assert_eq!(redirected.status, 302);
+    assert_eq!(
         server.requests(),
-        [r#"POST /graphql HTTP/1.1 {"query":"{ viewer { name } }"}"#]
+        [
+            r#"POST /graphql HTTP/1.1 {"query":"{ viewer { name } }"}"#,
+            r#"POST /redirect HTTP/1.1 {"query":"{ viewer { name } }"}"#
+        ]
     );
 }
 
@@ -897,7 +952,10 @@ impl Network for Recorded {
         _is_local: bool,
         _time_limit: Duration,
     ) -> Result<NetworkResponse, Refusal> {
-        self.asked.lock().unwrap().push(request.url.clone());
+        self.asked.lock().unwrap().push(match &request.post {
+            Some(post) => format!("POST {} {}", request.url, post.body),
+            None => request.url.clone(),
+        });
         let body = if request.url.ends_with("/large") {
             "x".repeat(LARGE_FILE_SIZE as usize)
         } else {

@@ -230,13 +230,18 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
                 .all(|plugin| matches!(plugin.status, PluginStatus::Loaded { .. }))
     });
     let probe = named(&listed, "probe").unwrap();
-    assert_eq!(probe.permissions[0].sends, ["127.0.0.1".to_owned()]);
+    assert_eq!(probe.permissions[0].sends, ["api.example.com".to_owned()]);
+    assert!(probe.permissions[0].granted_sends.is_empty());
     assert!(probe.permissions[1].sends.is_empty());
     assert!(named(&listed, "tally").unwrap().permissions.is_empty());
     assert_eq!(
         permissions(&listed),
         [
-            (true, vec!["127.0.0.1".to_owned()], Vec::new()),
+            (
+                true,
+                vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()],
+                Vec::new()
+            ),
             (false, vec!["~/granted".to_owned()], Vec::new()),
         ]
     );
@@ -251,8 +256,8 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
         [
             (
                 true,
-                vec!["127.0.0.1".to_owned()],
-                vec!["127.0.0.1".to_owned()]
+                vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()],
+                vec!["127.0.0.1".to_owned(), "api.example.com".to_owned()]
             ),
             (false, vec!["~/granted".to_owned()], Vec::new()),
         ]
