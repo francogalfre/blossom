@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "cargo build --package blossom-plugin",
-    "lint": "cargo clippy --package blossom-plugin --all-targets -- -D warnings && cargo machete .",
+    "lint": "cargo clippy --package blossom-plugin --all-targets -- -D warnings && cargo clippy --package blossom-plugin --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
     "format": "cargo fmt --package blossom-plugin"
   },
   "dependencies": {
