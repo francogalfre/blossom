@@ -628,6 +628,52 @@ mod tests {
     }
 
     #[test]
+    fn a_grant_cut_to_what_the_manifest_asks_is_saved() {
+        let store = RecordingStore::with(&[]);
+        let plugins = Arc::new(RecordingPlugins::default());
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            plugins.clone(),
+        )
+        .unwrap();
+        let sink = plugins.sink.lock().unwrap().clone().unwrap();
+        let weather = PluginIdentifier("weather".to_owned());
+        let describe = |hosts: &[&str]| {
+            sink(vec![
+                Event::PluginReported(PluginReport::Found(vec![weather.clone()])),
+                Event::PluginReported(PluginReport::Described {
+                    identifier: weather.clone(),
+                    outcome: Ok(PluginDescription {
+                        display_name: "Weather".to_owned(),
+                        logo: None,
+                        contributions: Contributions::default(),
+                        asks: Access {
+                            hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
+                            paths: Default::default(),
+                        },
+                    }),
+                }),
+            ]);
+        };
+        describe(&["api.example.com", "internal.example.com"]);
+        notch.send(Intent::ManagePlugin(PluginIntent::Grant {
+            plugin: weather.clone(),
+            capability: Capability::Network,
+        }));
+
+        describe(&["api.example.com"]);
+
+        let saved = store.saved_plugins.lock().unwrap();
+        assert_eq!(
+            saved
+                .last()
+                .map(|settings| &settings[&weather].granted.hosts),
+            Some(&["api.example.com".to_owned()].into_iter().collect())
+        );
+    }
+
+    #[test]
     fn a_changed_preference_is_saved_and_observed() {
         let store = RecordingStore::with(&[adapter("fake", true)]);
         let notch = Notch::start(
@@ -982,52 +1028,6 @@ mod tests {
 
         assert_eq!(session_count(&notch), 0);
         assert_eq!(host.calls(), ["launch 1 of 1: fake", "launch 2 of 1: fake"]);
-    }
-
-    #[test]
-    fn a_grant_cut_to_what_the_manifest_asks_is_saved() {
-        let store = RecordingStore::with(&[]);
-        let plugins = Arc::new(RecordingPlugins::default());
-        let notch = Notch::start(
-            store.clone(),
-            Arc::new(RecordingHost::default()),
-            plugins.clone(),
-        )
-        .unwrap();
-        let sink = plugins.sink.lock().unwrap().clone().unwrap();
-        let weather = PluginIdentifier("weather".to_owned());
-        let describe = |hosts: &[&str]| {
-            sink(vec![
-                Event::PluginReported(PluginReport::Found(vec![weather.clone()])),
-                Event::PluginReported(PluginReport::Described {
-                    identifier: weather.clone(),
-                    outcome: Ok(PluginDescription {
-                        display_name: "Weather".to_owned(),
-                        logo: None,
-                        contributions: Contributions::default(),
-                        asks: Access {
-                            hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
-                            paths: Default::default(),
-                        },
-                    }),
-                }),
-            ]);
-        };
-        describe(&["api.example.com", "internal.example.com"]);
-        notch.send(Intent::ManagePlugin(PluginIntent::Grant {
-            plugin: weather.clone(),
-            capability: Capability::Network,
-        }));
-
-        describe(&["api.example.com"]);
-
-        let saved = store.saved_plugins.lock().unwrap();
-        assert_eq!(
-            saved
-                .last()
-                .map(|settings| &settings[&weather].granted.hosts),
-            Some(&["api.example.com".to_owned()].into_iter().collect())
-        );
     }
 
     #[test]
