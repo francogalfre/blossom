@@ -89,7 +89,7 @@ fn approves(state: &NotchState, event: &Event) -> bool {
         .requests
         .iter()
         .filter(|request| &request.identifier == request_identifier)
-        .filter_map(|request| request.option(option_identifier))
+        .filter_map(|request| request.permission_option(option_identifier))
         .any(|option| option.kind.is_approval())
 }
 
@@ -754,8 +754,8 @@ mod tests {
     use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
     use blossom_domain::priority::Priority;
     use blossom_domain::request::{
-        PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
-        Request, RequestIdentifier, RequestKind,
+        OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
+        QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
     };
     use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
@@ -978,13 +978,108 @@ mod tests {
             outcomes(&waiting.requests, &resolution, &resolved),
             [(
                 RequestIdentifier("tests".to_owned()),
-                Outcome::Selected(PermissionOptionIdentifier("allow".to_owned()))
+                Outcome::Selected(OptionIdentifier("allow".to_owned()))
             )]
         );
 
         let settled = reduce(resolved, Event::IntentReceived(resolve("deploy", "allow")));
         assert!(settled.requests.is_empty());
         assert_eq!(Ear::from(&settled).priority, Priority::Routine);
+    }
+
+    #[test]
+    fn a_question_opens_the_request_panel_by_itself_and_needs_you() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+        ]);
+
+        assert_eq!(asked.panel, Some(PanelForm::Request));
+        assert_eq!(
+            asked.shown_request,
+            Some(RequestIdentifier("database".to_owned()))
+        );
+        assert!(asked.has_panel_opened_by_itself);
+        assert_eq!(Ear::from(&asked).priority, Priority::NeedsYou);
+        assert_eq!(
+            PendingRequest::all(&asked)[0].description(),
+            "Which database should I use?"
+        );
+        assert_eq!(asked.cue.map(|cue| cue.kind), Some(ToastKind::NeedsYou));
+    }
+
+    #[test]
+    fn answering_a_question_takes_one_of_its_options_and_approves_nothing() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+        ]);
+
+        for ignored in [resolve("database", "allow"), resolve("database", "4")] {
+            let ignored = Event::IntentReceived(ignored);
+            let unchanged = reduce(asked.clone(), ignored.clone());
+            assert_eq!(unchanged, asked);
+            assert!(outcomes(&asked.requests, &ignored, &unchanged).is_empty());
+        }
+
+        let answer = Event::IntentReceived(resolve("database", "2"));
+        let answered = reduce(asked.clone(), answer.clone());
+        assert!(answered.requests.is_empty());
+        assert_eq!(answered.panel, None);
+        assert_eq!(answered.approval_count, asked.approval_count);
+        assert_eq!(Ear::from(&answered).priority, Priority::Routine);
+        assert_eq!(
+            outcomes(&asked.requests, &answer, &answered),
+            [(
+                RequestIdentifier("database".to_owned()),
+                Outcome::Selected(OptionIdentifier("2".to_owned()))
+            )]
+        );
+    }
+
+    #[test]
+    fn a_question_and_a_permission_wait_their_turn_in_the_order_raised() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+
+        let Mode::Panel(Panel::Request(shown)) = Mode::from(&asked) else {
+            panic!("the request panel is not open");
+        };
+        assert_eq!(shown.request.identifier.0, "database");
+        assert_eq!((shown.position, shown.count), (1, 2));
+
+        let answered = reduce(asked, Event::IntentReceived(resolve("database", "1")));
+        assert_eq!(
+            answered.shown_request,
+            Some(RequestIdentifier("tests".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_question_its_session_closes_or_its_adapter_withdraws_is_cancelled() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::RequestRaised(question("database", "first")),
+        ]);
+
+        for ending in [
+            Event::SessionClosed(SessionIdentifier("first".to_owned())),
+            Event::RequestWithdrawn(RequestIdentifier("database".to_owned())),
+        ] {
+            let ended = reduce(asked.clone(), ending.clone());
+            assert!(ended.requests.is_empty());
+            assert_eq!(
+                outcomes(&asked.requests, &ending, &ended),
+                [cancelled("database")]
+            );
+        }
     }
 
     #[test]
@@ -1003,8 +1098,10 @@ mod tests {
                 identifier: RequestIdentifier("tests".to_owned()),
                 session_identifier: SessionIdentifier("second".to_owned()),
                 agent: agent("borealis"),
-                description: "run the tests".to_owned(),
-                options: vec![allow_option()],
+                kind: RequestKind::Permission(PermissionRequest {
+                    description: "run the tests".to_owned(),
+                    options: vec![allow_option()],
+                }),
             }]
         );
     }
@@ -1208,7 +1305,7 @@ mod tests {
     #[test]
     fn allowing_always_is_an_approval_and_rejecting_always_is_not() {
         let always = |identifier: &str, kind: PermissionOptionKind| PermissionOption {
-            identifier: PermissionOptionIdentifier(identifier.to_owned()),
+            identifier: OptionIdentifier(identifier.to_owned()),
             name: identifier.to_owned(),
             kind,
         };
@@ -1486,7 +1583,7 @@ mod tests {
                 options: vec![
                     allow_option(),
                     PermissionOption {
-                        identifier: PermissionOptionIdentifier("reject".to_owned()),
+                        identifier: OptionIdentifier("reject".to_owned()),
                         name: "Reject".to_owned(),
                         kind: PermissionOptionKind::RejectOnce,
                     },
@@ -1536,16 +1633,35 @@ mod tests {
 
     fn allow_option() -> PermissionOption {
         PermissionOption {
-            identifier: PermissionOptionIdentifier("allow".to_owned()),
+            identifier: OptionIdentifier("allow".to_owned()),
             name: "Allow".to_owned(),
             kind: PermissionOptionKind::AllowOnce,
+        }
+    }
+
+    fn question(identifier: &str, session_identifier: &str) -> Request {
+        let options = ["Postgres", "SQLite", "Keep the files"]
+            .into_iter()
+            .enumerate()
+            .map(|(index, name)| QuestionOption {
+                identifier: OptionIdentifier((index + 1).to_string()),
+                name: name.to_owned(),
+            })
+            .collect();
+        Request {
+            identifier: RequestIdentifier(identifier.to_owned()),
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            kind: RequestKind::Question(
+                QuestionRequest::new("Which database should I use?".to_owned(), options)
+                    .expect("three named options can be answered"),
+            ),
         }
     }
 
     fn resolve(request_identifier: &str, option_identifier: &str) -> Intent {
         Intent::ResolveRequest {
             request_identifier: RequestIdentifier(request_identifier.to_owned()),
-            option_identifier: PermissionOptionIdentifier(option_identifier.to_owned()),
+            option_identifier: OptionIdentifier(option_identifier.to_owned()),
         }
     }
 

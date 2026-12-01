@@ -1,14 +1,14 @@
 mod identifier;
 mod kind;
+mod option;
 mod permission;
 mod question;
 
 pub use identifier::RequestIdentifier;
 pub use kind::RequestKind;
-pub use permission::{
-    PermissionOption, PermissionOptionIdentifier, PermissionOptionKind, PermissionRequest,
-};
-pub use question::QuestionRequest;
+pub use option::OptionIdentifier;
+pub use permission::{PermissionOption, PermissionOptionKind, PermissionRequest};
+pub use question::{MOST_OPTIONS, QuestionOption, QuestionRequest};
 
 use crate::session::SessionIdentifier;
 
@@ -20,9 +20,9 @@ pub struct Request {
 }
 
 impl Request {
-    pub fn option(
+    pub fn permission_option(
         &self,
-        option_identifier: &PermissionOptionIdentifier,
+        option_identifier: &OptionIdentifier,
     ) -> Option<&PermissionOption> {
         match &self.kind {
             RequestKind::Permission(permission) => permission.option(option_identifier),
@@ -30,7 +30,10 @@ impl Request {
         }
     }
 
-    pub fn offers(&self, option_identifier: &PermissionOptionIdentifier) -> bool {
-        self.option(option_identifier).is_some()
+    pub fn offers(&self, option_identifier: &OptionIdentifier) -> bool {
+        match &self.kind {
+            RequestKind::Permission(permission) => permission.option(option_identifier).is_some(),
+            RequestKind::Question(question) => question.offers(option_identifier),
+        }
     }
 }

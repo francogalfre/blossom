@@ -1,6 +1,6 @@
 use blossom_application::adapter::AdapterIdentifier;
 use blossom_application::intent;
-use blossom_domain::request::{PermissionOptionIdentifier, RequestIdentifier};
+use blossom_domain::request::{OptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
 use crate::command::Command;
@@ -75,7 +75,7 @@ impl From<Intent> for intent::Intent {
                 option_identifier,
             } => Self::ResolveRequest {
                 request_identifier: RequestIdentifier(request_identifier),
-                option_identifier: PermissionOptionIdentifier(option_identifier),
+                option_identifier: OptionIdentifier(option_identifier),
             },
             Intent::ChangePreference { change } => Self::ChangePreference(change.into()),
             Intent::EngagePointer => Self::EngagePointer,
