@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct ChipOutline: ViewModifier {
+struct ChipBorder: ViewModifier {
   let border: Color
 
   func body(content: Content) -> some View {

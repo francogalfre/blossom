@@ -5,8 +5,6 @@ struct OutputView: View {
   @State private var linesHeight: CGFloat = 0
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.code, style: .continuous)
-
     ScrollViewReader { list in
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,6 +17,7 @@ struct OutputView: View {
               .lineLimit(1)
               .truncationMode(.tail)
               .frame(maxWidth: .infinity, alignment: .leading)
+              .clipped()
               .id(index)
           }
         }
@@ -32,13 +31,16 @@ struct OutputView: View {
       }
       .scrollBounceBehavior(.basedOnSize)
       .frame(height: min(linesHeight, ThemeSizes.detailOutputLimit))
-      .background(ThemeColors.raised, in: shape)
-      .overlay(shape.strokeBorder(ThemeColors.hairline, lineWidth: ThemeSizes.hairline))
+      .modifier(CodeBlock())
       .onChange(of: lines, initial: true) { _, lines in
         list.scrollTo(lines.count - 1, anchor: .bottom)
       }
+      .onChange(of: linesHeight) {
+        list.scrollTo(lines.count - 1, anchor: .bottom)
+      }
     }
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Output"))
+    .accessibilityValue(Text(verbatim: lines.joined(separator: "\n")))
   }
 }
