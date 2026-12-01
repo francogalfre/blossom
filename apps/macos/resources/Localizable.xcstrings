@@ -152,6 +152,9 @@
     "An agent needs you" : {
       "extractionState" : "manual"
     },
+    "Another app uses that shortcut. Record another one." : {
+      "extractionState" : "manual"
+    },
     "Appearance" : {
       "extractionState" : "manual"
     },

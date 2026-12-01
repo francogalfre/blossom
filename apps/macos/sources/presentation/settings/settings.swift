@@ -14,6 +14,7 @@ public final class SettingsModel {
   private(set) var isLoginItemRefused = false
   private(set) var isAddingAdapter = false
   var adapterCommandLine = ""
+  private(set) var wasShortcutTaken = false
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
   private let revealConfiguration: () -> Void
@@ -62,6 +63,11 @@ public final class SettingsModel {
     wasShortcutRefused = true
   }
 
+  public func shortcutTaken() {
+    isRecordingShortcut = false
+    wasShortcutTaken = true
+  }
+
   public func recordingCancelled() {
     isRecordingShortcut = false
   }
@@ -72,6 +78,7 @@ public final class SettingsModel {
 
   func toggleRecording() {
     wasShortcutRefused = false
+    wasShortcutTaken = false
     isRecordingShortcut.toggle()
     record(isRecordingShortcut)
   }

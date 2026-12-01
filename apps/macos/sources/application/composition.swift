@@ -10,6 +10,8 @@ final class Composition {
   private let panel: NotchPanel
   private let settings: SettingsModel
   private let settingsWindow: SettingsWindow
+  private let shortcutRecorder: ShortcutRecorder
+  private let globalShortcut: GlobalShortcut
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
 
@@ -78,6 +80,12 @@ final class Composition {
       size: ThemeSizes.settingsWindow
     )
     let shortcutRecorder = ShortcutRecorder()
+    let globalShortcut = GlobalShortcut(
+      registrar: CarbonShortcutRegistrar {
+        model.toggleCommandBar()
+      },
+      keyCode: ShortcutKeys.codeOnTheCurrentLayout
+    )
     let settings = SettingsModel(
       version: Self.version,
       send: { intent in
@@ -85,6 +93,7 @@ final class Composition {
       },
       record: { [weak settingsWindow] isRecording in
         if isRecording, let settingsWindow {
+          _ = globalShortcut.follow(nil)
           shortcutRecorder.start(in: settingsWindow)
         } else {
           shortcutRecorder.cancel()
@@ -94,22 +103,6 @@ final class Composition {
         FileViewer.reveal(URL(fileURLWithPath: Self.configurationPath))
       }
     )
-    shortcutRecorder.onOutcome = { [weak settings] outcome in
-      switch outcome {
-      case .recorded(let shortcut):
-        settings?.shortcutRecorded(
-          Shortcut(
-            key: shortcut.key,
-            holdsCommand: shortcut.holdsCommand,
-            holdsControl: shortcut.holdsControl,
-            holdsOption: shortcut.holdsOption,
-            holdsShift: shortcut.holdsShift
-          )
-        )
-      case .refused: settings?.shortcutRefused()
-      case .cancelled: settings?.recordingCancelled()
-      }
-    }
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
     openedSettingsWindow = settingsWindow
     NSApplication.shared.mainMenu = ApplicationMenu(
@@ -131,6 +124,11 @@ final class Composition {
     self.panel = panel
     self.settings = settings
     self.settingsWindow = settingsWindow
+    self.shortcutRecorder = shortcutRecorder
+    self.globalShortcut = globalShortcut
+    shortcutRecorder.onOutcome = { [weak self] outcome in
+      self?.recordingEnded(with: outcome)
+    }
 
     Task { [weak self] in
       for await snapshot in core.snapshots() {
@@ -169,8 +167,51 @@ final class Composition {
       }
     loginItem.follow(preferences.opensAtLogin)
     settings.show(isLoginItemRefused: loginItem.wasRefused)
+    registerTheCommandShortcut()
     if preferences.screen != previousScreen {
       placeOverTheNotch()
+    }
+  }
+
+  private func recordingEnded(with outcome: ShortcutOutcome) {
+    switch outcome {
+    case .recorded(let recorded):
+      if globalShortcut.follow(recorded) == .taken {
+        settings.shortcutTaken()
+        registerTheCommandShortcut()
+      } else {
+        settings.shortcutRecorded(
+          Shortcut(
+            key: recorded.key,
+            holdsCommand: recorded.holdsCommand,
+            holdsControl: recorded.holdsControl,
+            holdsOption: recorded.holdsOption,
+            holdsShift: recorded.holdsShift
+          )
+        )
+      }
+    case .refused:
+      settings.shortcutRefused()
+      registerTheCommandShortcut()
+    case .cancelled:
+      settings.recordingCancelled()
+      registerTheCommandShortcut()
+    }
+  }
+
+  private func registerTheCommandShortcut() {
+    guard let shortcut = preferences?.commandShortcut, !shortcutRecorder.isRecording else { return }
+    let global =
+      canBeGlobal(shortcut: shortcut)
+      ? RecordedShortcut(
+        key: shortcut.key,
+        holdsCommand: shortcut.holdsCommand,
+        holdsControl: shortcut.holdsControl,
+        holdsOption: shortcut.holdsOption,
+        holdsShift: shortcut.holdsShift
+      ) : nil
+    if globalShortcut.follow(global) == .taken {
+      settings.shortcutTaken()
     }
   }
 

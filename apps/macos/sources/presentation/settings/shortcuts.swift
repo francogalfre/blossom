@@ -24,6 +24,9 @@ struct ShortcutsPaneView: View {
         SettingsRowView(label: "Open the command bar") {
           recorder
         }
+        if model.wasShortcutTaken {
+          note("Another app uses that shortcut. Record another one.")
+        }
       }
       SettingsGroupView(
         caption: "Requests",

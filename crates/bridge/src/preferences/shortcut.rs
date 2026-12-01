@@ -9,6 +9,11 @@ pub struct Shortcut {
     pub holds_shift: bool,
 }
 
+#[uniffi::export]
+pub fn can_be_global(shortcut: Shortcut) -> bool {
+    preferences::Shortcut::from(shortcut).can_be_global()
+}
+
 impl From<preferences::Shortcut> for Shortcut {
     fn from(shortcut: preferences::Shortcut) -> Self {
         Self {

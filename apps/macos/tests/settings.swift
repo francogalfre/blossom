@@ -82,6 +82,22 @@ struct SettingsModelTests {
     #expect(!model.wasShortcutRefused)
   }
 
+  @Test func aShortcutAnotherAppHoldsSendsNothingAndSaysSoUntilTheNextRecording() {
+    var sent: [Intent] = []
+    let model = model(send: { sent.append($0) })
+    model.toggleRecording()
+
+    model.shortcutTaken()
+
+    #expect(sent.isEmpty)
+    #expect(!model.isRecordingShortcut)
+    #expect(model.wasShortcutTaken)
+
+    model.toggleRecording()
+
+    #expect(!model.wasShortcutTaken)
+  }
+
   @Test func recordingAgainWhileRecordingStopsIt() {
     var recordings: [Bool] = []
     let model = model(record: { recordings.append($0) })
