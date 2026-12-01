@@ -4,20 +4,26 @@ pub(super) mod content;
 mod description;
 mod row;
 
-use blossom_application::plugin;
+use blossom_application::mode;
 use content::PluginPanelContent;
+
+use super::tile::PluginTile;
 
 #[derive(uniffi::Record)]
 pub struct PluginPanel {
     pub plugin_identifier: String,
+    pub tile: PluginTile,
     pub content: PluginPanelContent,
+    pub has_opened_by_itself: bool,
 }
 
-impl From<plugin::OpenPanel> for PluginPanel {
-    fn from(open: plugin::OpenPanel) -> Self {
+impl From<mode::ShownPluginPanel> for PluginPanel {
+    fn from(panel: mode::ShownPluginPanel) -> Self {
         Self {
-            plugin_identifier: open.plugin.0,
-            content: open.content.into(),
+            plugin_identifier: panel.plugin.0,
+            tile: PluginTile::from(&panel.description),
+            content: panel.content.into(),
+            has_opened_by_itself: panel.has_opened_by_itself,
         }
     }
 }

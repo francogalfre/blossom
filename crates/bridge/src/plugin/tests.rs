@@ -13,9 +13,10 @@ use super::failure::PluginFailure;
 use super::panel::block::PluginBlock;
 use super::panel::content::PluginPanelContent;
 use super::status::PluginStatus;
-use super::{Plugin, PluginIntent};
+use super::{Plugin, PluginIntent, PluginPanel};
 use crate::core::Core;
 use crate::intent::Intent;
+use crate::mode::{Mode, Panel};
 use crate::observer::StateObserver;
 use crate::signal::Signal;
 use crate::snapshot::Snapshot;
@@ -136,10 +137,10 @@ fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() 
     }));
     let opened = snapshots.until(|snapshot| counted(snapshot).is_some());
     assert_eq!(counted(&opened).as_deref(), Some("2"));
-    assert_eq!(
-        opened.plugin_panel.map(|panel| panel.plugin_identifier),
-        Some("tally".to_owned())
-    );
+    let shown = plugin_panel(&opened).unwrap();
+    assert_eq!(shown.plugin_identifier, "tally");
+    assert_eq!(shown.tile.display_name, "Tally");
+    assert!(!shown.has_opened_by_itself);
 
     core.send(run("reset"));
     snapshots.until(|snapshot| counted(snapshot).as_deref() == Some("0"));
@@ -149,7 +150,7 @@ fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() 
     assert!(named(&refreshed, "tally").unwrap().unavailability.is_none());
 
     core.send(manage(PluginIntent::ClosePanel));
-    snapshots.until(|snapshot| snapshot.plugin_panel.is_none());
+    snapshots.until(|snapshot| plugin_panel(snapshot).is_none());
 
     core.send(manage(PluginIntent::OpenPanel {
         plugin_identifier: "tally".to_owned(),
@@ -158,7 +159,7 @@ fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() 
     core.send(manage(PluginIntent::Disable {
         plugin_identifier: "tally".to_owned(),
     }));
-    snapshots.until(|snapshot| snapshot.plugin_panel.is_none());
+    snapshots.until(|snapshot| plugin_panel(snapshot).is_none());
     core.send(run("add"));
     core.send(manage(PluginIntent::Enable {
         plugin_identifier: "tally".to_owned(),
@@ -376,13 +377,23 @@ fn run(command_identifier: &str) -> Intent {
 }
 
 fn counted(snapshot: &Snapshot) -> Option<String> {
-    let PluginPanelContent::Shown { panel } = &snapshot.plugin_panel.as_ref()?.content else {
+    let PluginPanelContent::Shown { panel } = &plugin_panel(snapshot)?.content else {
         return None;
     };
     panel.blocks.iter().find_map(|block| match block {
         PluginBlock::Rows { rows } => rows.first()?.value.clone(),
         _ => None,
     })
+}
+
+fn plugin_panel(snapshot: &Snapshot) -> Option<&PluginPanel> {
+    let Mode::Panel {
+        panel: Panel::Plugin { panel },
+    } = &snapshot.mode
+    else {
+        return None;
+    };
+    Some(panel)
 }
 
 fn permissions(snapshot: &Snapshot) -> Vec<(bool, Vec<String>, Vec<String>)> {

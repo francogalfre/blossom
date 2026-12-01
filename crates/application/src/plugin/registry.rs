@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use super::{
     Access, Answer, CommandIdentifier, Contributions, InstalledPlugin, OpenPanel, Panel,
-    PanelContent, PluginFailure, PluginIdentifier, PluginIntent, PluginReport, PluginSettings,
-    PluginStatus, Question, Rejection,
+    PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent, PluginReport,
+    PluginSettings, PluginStatus, Question, Rejection,
 };
 
 const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does not declare";
@@ -58,6 +58,13 @@ impl PluginRegistry {
         match (asks, granted) {
             (Some(asks), Some(granted)) => asks.shared_with(granted),
             _ => Access::default(),
+        }
+    }
+
+    pub fn description(&self, identifier: &PluginIdentifier) -> Option<&PluginDescription> {
+        match &self.plugin(identifier)?.status {
+            PluginStatus::Loaded(description) => Some(description),
+            PluginStatus::Loading | PluginStatus::Failed(_) => None,
         }
     }
 

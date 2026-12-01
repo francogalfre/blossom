@@ -5,6 +5,7 @@ mod live;
 mod menu;
 mod panel;
 mod peek;
+mod plugin;
 mod request;
 mod stage;
 #[cfg(test)]
@@ -18,6 +19,7 @@ pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;
 pub use peek::{Peek, PeekGroup, SessionRow};
+pub use plugin::ShownPluginPanel;
 pub use request::ShownRequest;
 pub use stage::CurrentStage;
 pub use toast::ShownToast;
