@@ -26,8 +26,12 @@ public final class NotchModel {
     self.play = play
   }
 
+  var isHidden: Bool {
+    mode == .hidden
+  }
+
   var visibleEar: Ear? {
-    mode == .hidden || ear.tiles.isEmpty ? nil : ear
+    isHidden || ear.tiles.isEmpty ? nil : ear
   }
 
   var shownRequest: ShownRequest? {

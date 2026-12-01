@@ -48,6 +48,8 @@ This was measured on macOS 26 only.
 
 **`bun run lint` reports unused Swift declarations in files of another checkout.** periphery keeps one derived data folder per project name, in `~/Library/Caches/com.github.peripheryapp`, so two worktrees of this repository share it and each sees the index of the other. When nothing else is building, delete that folder and run the lint again.
 
+**The app traps at launch, `Trace/BPT trap: 5`, after adding a Combine or key-value observation.** A closure written inside a `@MainActor` declaration is isolated to the main actor, and Swift 6 checks that when it runs. A publisher may call it from another thread. Mark the closure `@Sendable` so it is not isolated, and keep it free of main actor state. `Frontmost` in the platform layer is the example, and it has a test that reads its first value.
+
 **The app runs and nothing shows.** Check, in order:
 
 1. No configuration. Without `BLOSSOM_CONFIGURATION` and without a file in Application Support there are no adapters, and the notch correctly looks like hardware. Use `bun run dev`.

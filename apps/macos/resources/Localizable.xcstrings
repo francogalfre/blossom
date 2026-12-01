@@ -216,6 +216,9 @@
     "Preferences" : {
       "extractionState" : "manual"
     },
+    "Quit Blossom" : {
+      "extractionState" : "manual"
+    },
     "Records a new shortcut" : {
       "extractionState" : "manual"
     },
