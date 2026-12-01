@@ -19,7 +19,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update` and `stages_update`, the `branch` of `session_info_update`, and the `url` of a session were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` of `session_info_update`, and the `url` of a session were added within version `1`.
 
 ## Messages
 
@@ -189,6 +189,47 @@ A Blossom variant of `sessionUpdate` that gives a run its stages, in order. It t
 
 ACP has no `failed` and no `skipped` for an entry of a plan, and its entries carry a priority that a stage has none of, so the update is Blossom's own. The stages do not decide the status of the run: the adapter reports both. An update whose stages hold a status the host does not know is skipped whole, like any message it cannot read. So an adapter maps what its service says onto these five, as GitHub's `cancelled` becomes `skipped`, and a status added later would leave older hosts without the stages of that adapter. The host puts no limit on the number of stages or on the length of a name. An update for a session the host does not know is ignored.
 
+#### What detail shows
+
+Four more variants of `sessionUpdate` give the detail panel and peek what a session does: how many subagents it runs, its context, the steps of its turn and the lines it printed. They are specified in [../roadmap/detail.md](../roadmap/detail.md), and this section says what the host does with them. An update for a session the host does not know is ignored; one for a session the user dismissed is kept, and shown when the session comes back.
+
+Each carries the whole of what it describes, except output, which is appended. A message whose shape is wrong, a member missing or of the wrong type, a number outside its range or a status the host does not know, is dropped whole, and what was shown stays. A list longer than its limit is not an error: the host cuts it.
+
+What a turn forgets: a status `working` for a session that was `completed` or `failed` starts a new turn and forgets the steps and the output, and keeps the context and the number of subagents. No other status forgets anything, so the steps and the output of a turn that failed can still be read. `session/closed` forgets all of it, and so does a second `session/started` for the same session. A turn is only what the statuses say: a session that stays `working` from one prompt to the next runs the steps and the output of both together.
+
+```json
+{ "sessionUpdate": "subagents_update", "running": 2 }
+```
+
+`running` is how many subagents of the session work now, an unsigned integer of 32 bits; zero withdraws it. Peek shows it as a chip on the row of a session while the session works and has no request, and never while it is done, failed or needs you, see [../decisions/subagents.md](../decisions/subagents.md).
+
+```json
+{ "sessionUpdate": "context_update", "context": ["blossom", "macos/detail"] }
+```
+
+`context` is a list of short labels, such as the folder and the branch, in the order to draw them, and an empty list withdraws them. Each label is cleaned as a line, like a title, and cut to 40, a label that is then blank is skipped, and the first 4 that remain are kept. The host does not know what a label is.
+
+```json
+{
+  "sessionUpdate": "plan",
+  "entries": [
+    { "content": "Read the reducer", "priority": "medium", "status": "completed" },
+    { "content": "Write the tests", "priority": "medium", "status": "in_progress" },
+    { "content": "Run them", "priority": "medium", "status": "pending" }
+  ]
+}
+```
+
+The `plan` of the Agent Client Protocol: the steps of the turn, in order, each replacing the list before. `status` is `pending`, `in_progress` or `completed`, as in ACP, or `failed`, which Blossom adds. `priority` may be missing and may be any string, and the host does not read it. Each content is cleaned as a line and cut to 240, an entry that is then blank is skipped, and the last 50 are kept. The host notes, with its own clock, when a step began, the first plan in which it was `in_progress`, and when it ended, the first in which it was `completed` or `failed`. A step of the new list keeps the moments of the step before with the same content, paired in order, wherever it moved; one that goes back to `pending` loses both, and one that goes back to `in_progress` loses its end. A step that arrives finished has no beginning, and detail shows it no time.
+
+```json
+{ "sessionUpdate": "output_update", "text": "running 62 tests\ntest result: ok\n" }
+```
+
+`text` is appended to what the session printed in this turn, and an empty one adds nothing. The host keeps the last 64 KiB of a longer text, marks it cut and drops its first line, which may be half of one. It removes what a terminal reads and does not print: a control sequence, an escape and `[` up to the first character from `@` to `~`; a string command, an escape and `]`, `P`, `_`, `^` or `X`, up to a bell or an escape and `\`; any other escape with the character after it; a sequence the end of a text leaves unfinished, up to that end; and every control but the line feed and the carriage return, the ones from U+0080 to U+009F too. A tab becomes four spaces, and a line or paragraph separator a line feed. A line feed ends a line, a carriage return and a line feed are one line feed, also split between two texts, and a carriage return alone starts the line again, so a progress bar shows its last state. The characters that hide or reorder text are dropped. A line keeps its first 240 characters and its indentation, never wraps and is never given an ellipsis; a blank line is dropped. Detail shows the last 12 lines and the line being written.
+
+Nothing of this is shown unless the user opens the detail of the session, and peek shows the number of subagents.
+
 ### session/closed
 
 The counterpart of `session/started`: the user ended the session in the agent's own interface. ACP has `session/close`, a request the client sends. Here the adapter reports it, so only the word is shared.
@@ -279,6 +320,10 @@ await serve(manifest, (host) => {
 | `nameSession(sessionId, title, branch)` | `session/update` with `session_info_update`. `branch` is optional |
 | `reportActivity(sessionId, activity, progress)` | `session/update` with `activity_update`. `progress` is optional |
 | `updateStages(sessionId, stages)` | `session/update` with `stages_update` |
+| `reportSubagents(sessionId, running)` | `session/update` with `subagents_update` |
+| `reportContext(sessionId, context)` | `session/update` with `context_update`, cut to the limits of the host |
+| `reportPlan(sessionId, entries)` | `session/update` with `plan`, cut to the limits of the host, and only when it differs from the plan sent last in the turn: a status makes the SDK forget it |
+| `reportOutput(sessionId, text)` | `session/update` with `output_update`, at most four times a second for a session: what is printed in between is joined and sent at the next quarter of a second, or before the next status of the session, and dropped when it closes |
 | `closeSession(sessionId)` | `session/closed` |
 | `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
 
