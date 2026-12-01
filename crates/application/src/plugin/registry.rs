@@ -260,13 +260,16 @@ impl PluginRegistry {
                     self.refused_setting = Some(RefusedSetting { plugin, key });
                     return;
                 }
-                self.make_stale(&plugin);
-                let values = &mut self.settings.entry(plugin).or_default().values;
-                if value.is_empty() {
-                    values.remove(&key);
-                } else {
-                    values.insert(key, value);
+                let values = &mut self.settings.entry(plugin.clone()).or_default().values;
+                let kept = (!value.trim().is_empty()).then_some(value);
+                if values.get(&key) == kept.as_ref() {
+                    return;
                 }
+                match kept {
+                    Some(value) => values.insert(key, value),
+                    None => values.remove(&key),
+                };
+                self.make_stale(&plugin);
             }
             PluginIntent::ClosePanel => {
                 self.panel = None;

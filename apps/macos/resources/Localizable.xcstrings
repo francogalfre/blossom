@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ can send what you type here to these hosts." : {
+      "extractionState" : "manual"
+    },
     "%@ of %@" : {
       "extractionState" : "manual"
     },
@@ -20,9 +23,6 @@
       "extractionState" : "manual"
     },
     "Choosing a folder lets %@ read everything in it." : {
-      "extractionState" : "manual"
-    },
-    "Empty to use %@" : {
       "extractionState" : "manual"
     },
     "Forget" : {

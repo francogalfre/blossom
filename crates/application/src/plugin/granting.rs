@@ -361,7 +361,7 @@ fn a_setting_the_user_changes_reaches_the_next_question_and_an_empty_one_is_the_
     );
     assert_eq!(changed.plugins.refused_setting, None);
 
-    let reset = reduce(changed, change("city", ""));
+    let reset = reduce(changed, change("city", "   "));
     assert_eq!(asked_with(&reset).settings, values("Lisbon"));
     assert!(reset.plugins.settings[&weather()].values.is_empty());
 }
@@ -401,7 +401,7 @@ fn a_setting_that_is_not_one_plain_line_or_not_declared_changes_nothing() {
 }
 
 #[test]
-fn a_changed_setting_asks_for_the_indicator_again_and_a_module_that_drops_it_forgets_it() {
+fn a_module_that_stops_declaring_a_setting_forgets_its_value() {
     let state = with_a_setting();
     let state = reduce(state, change("city", "Porto"));
 

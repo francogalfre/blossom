@@ -59,7 +59,9 @@ pub(super) fn settings(
                 values: plugin
                     .settings
                     .into_iter()
-                    .filter(|setting| is_setting_value(&setting.value))
+                    .filter(|setting| {
+                        !setting.value.trim().is_empty() && is_setting_value(&setting.value)
+                    })
                     .map(|setting| (SettingKey(setting.key), setting.value))
                     .collect(),
             };
