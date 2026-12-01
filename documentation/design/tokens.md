@@ -94,6 +94,7 @@ Eleven points is the floor.
 | Tile, settings row | 24 |
 | Tile overlap in a stack | 6 |
 | Tile border in a stack | 1.5, notch color, outside the tile |
+| Logo in a tile | 60% of the tile, centered |
 | Badge | 7 |
 | Row | 32 |
 | Row, two lines | 42 |
@@ -174,6 +175,9 @@ Values the theme holds that the design does not give. Each one is the owner's to
 | First strip caption, when the shown request changes | changes in place, with the request spring, and at once with Reduce Motion | It is there before and after. Only content that appears waits for the shape |
 | Reduce Motion, content that moves | a tile that takes the place of another, the badge and the footer of a request cross-fade from the old place to the new one. Two things may overlap for those 100 ms. The badge also cross-fades, in place, when only the number of the count changes. A badge that only changes color changes at once | The design says cross-fade, not what happens to content that neither appears nor leaves |
 | The ear in the first strip of a panel | what appears in it waits the 400 ms of the request panel and fades in with the content of the request, also when the panel does not move | It is content of the panel while a request is shown |
+| A logo that draws outside its 24 by 24 box | is cut at the edge of its tile | The design gives the box, not what happens outside it. Nothing an adapter sends can cover another tile, the badge or a panel |
+| A logo with nothing to draw inside its box | the tile shows initials | A tile is never left empty |
+| A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge | The design centers the mark and overlaps the tiles; it does not say which wins |
 | Canvas | 480 × 480 | The transparent window everything is drawn in. It is never seen |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

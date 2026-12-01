@@ -68,4 +68,6 @@ This was measured on macOS 26 only.
 
 **Claude Code sessions do not show up.** The Claude Code adapter listens on port `47821` of `127.0.0.1`, and one process holds it at a time. A second Blossom, or anything else on that port, makes the adapter log `cannot listen for the hooks of claude code` and exit. The log goes to standard error, so it shows in the terminal that launched the app. Find the holder with `lsof -nP -iTCP:47821 -sTCP:LISTEN` and quit it. A session also needs the hooks: start it with `claude --settings` and the path of `adapters/claude/settings.json`.
 
+**A tile shows initials although the manifest has a logo.** One of three things. The host dropped the logo and kept the agent: path data must pass the check described in [architecture/protocol.md](architecture/protocol.md), and a name must be one lowercase word. Or the logo is a name: the catalog is not merged yet, and once it is, a name it does not have shows initials. Or the path data draws nothing inside its 24 by 24 box. Nothing is logged in any of them.
+
 **An adapter connects and no agent appears.** The host drops an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`. It does so silently today.

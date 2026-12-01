@@ -58,4 +58,10 @@ Done. What the specification left open and was decided while building, each of t
 - Handed over by the first task: the shape is filled with the nonzero rule; whatever reads path data in the app reads everything the check of the core accepts; a shape that draws outside its box, or draws nothing, must not leave its tile or cover anything else; and [../troubleshooting.md](../troubleshooting.md) gains an entry for a tile that shows initials although its manifest has a logo.
 - Done when: with the mock, the ear shows a catalog logo, a sent logo and initials side by side, at 20 points; a dark logo on a light tile stays visible on the notch; no literal value appears outside the theme.
 
-Being built for a logo the adapter sends. The catalog waits for an answer from the owner, so a name from the catalog keeps showing initials until the catalog is merged with the type that looks a name up.
+Done for a logo the adapter sends. The catalog waits for an answer from the owner, so a name from the catalog keeps showing initials; the type that looks a name up, and the mock showing all three cases, come with the catalog. What was decided while building, each the owner's to change:
+
+- **The app reads path data into a shape.** There is no system call for it, so `Presentation` has a small reader for the grammar the core checks. It reads everything that check accepts, and a test holds it to that. The core stays the one that decides what a logo is.
+- **Nonzero fill**, the default of SVG, so a hole stays a hole.
+- **A shape outside its box is cut at the edge of its tile.** Nothing an adapter sends can cover its neighbours.
+- **A shape with nothing to draw inside its box shows initials**, so no tile is left empty.
+- **In a stack the mark is centered in the whole tile**, like initials, and the tile above covers its trailing edge. Whether a covered tile should center its mark in the part that shows is a question for the owner.
