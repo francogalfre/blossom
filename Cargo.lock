@@ -192,6 +192,7 @@ name = "blossom-harness"
 version = "0.1.0"
 dependencies = [
  "blossom-application",
+ "blossom-domain",
  "blossom-infrastructure",
  "blossom-protocol",
  "serde",

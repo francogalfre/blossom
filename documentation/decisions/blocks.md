@@ -10,7 +10,7 @@
 
 - **A row may carry a state, from a closed set.** `status` is one of the five states of a stage, `pending`, `in_progress`, `completed`, `failed` or `skipped`, the words of the adapter protocol, and Blossom draws it with the status icon of a stage in detail. There is no "needs you", and the plugin never names a color.
 - **A meter is a label, a value in words and a progress.** The progress is `completed` out of `total`, two whole numbers like the progress of a session, so there is no fraction to check for `NaN`, infinity or a negative. Without it the amount is unknown. The bar takes the colors of the stage bar, never a state color.
-- **A link opens a page of a host the plugin may already reach.** `https`, a plain host with no user or port, printable ASCII, 256 characters at most, and its host one of the network hosts the plugin asked for and was granted, never the machine itself. The whole address is shown under its label, and it opens only from a click or `↩` after the pointer armed the panel and the pause of an answer passed.
+- **A link opens a page of a host the plugin may already reach.** `https`, a plain host with no user or port, printable ASCII, 256 characters at most, and its host one of the network hosts the plugin asked for and was granted, never the machine itself nor a host written as a number. The whole address is shown under its label, and it opens only from a click or `↩` after the pointer armed the panel and the pause of an answer passed.
 - **The contract stays version 1.** The three are additions. A Blossom from before ignores a state on a row and refuses a panel with a meter or a link whole, as it refuses any block it does not know.
 
 ## Consequences

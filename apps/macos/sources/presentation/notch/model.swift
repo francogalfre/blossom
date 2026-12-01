@@ -308,6 +308,11 @@ public final class NotchModel {
     )
   }
 
+  func open(_ link: PluginLink, in panel: PluginPanel, with open: (URL) -> Void) {
+    guard canAnswer(subject(of: panel)), let address = URL(string: link.address) else { return }
+    open(address)
+  }
+
   func hasAPanel(_ plugin: Plugin) -> Bool {
     guard case .loaded(let description) = plugin.status else { return false }
     return description.contributions.hasPanel

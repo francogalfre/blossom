@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::logo::Logo;
+use crate::session::StageStatus;
 
 #[test]
 fn a_manifest_names_its_contributions_in_camel_case() {
@@ -85,15 +86,20 @@ fn a_command_is_invoked_by_its_identifier_and_may_answer_with_a_panel() {
 }
 
 #[test]
-fn a_panel_is_a_header_and_blocks_of_four_kinds() {
+fn a_panel_is_a_header_and_blocks_of_six_kinds() {
     let wire = json!({
         "title": "Tally",
         "subtitle": "Counted since Blossom started",
         "blocks": [
-            { "block": "rows", "rows": [{ "title": "Count", "value": "3" }] },
+            { "block": "rows", "rows": [{ "title": "Count", "value": "3", "status": "in_progress" }] },
             { "block": "chips", "chips": [{ "label": "Kept in memory" }] },
             { "block": "code", "text": "|||" },
-            { "block": "buttons", "buttons": [{ "label": "Add one", "commandId": "add" }] }
+            { "block": "buttons", "buttons": [{ "label": "Add one", "commandId": "add" }] },
+            { "block": "meters", "meters": [
+                { "label": "Today", "value": "3 of 10", "progress": { "completed": 3, "total": 10 } },
+                { "label": "Counting" }
+            ] },
+            { "block": "links", "links": [{ "label": "Open the count", "url": "https://example.com/count" }] }
         ]
     });
 
@@ -107,6 +113,7 @@ fn a_panel_is_a_header_and_blocks_of_four_kinds() {
                     title: "Count".to_owned(),
                     subtitle: None,
                     value: Some("3".to_owned()),
+                    status: Some(StageStatus::InProgress),
                 }],
             },
             Block::Chips {
@@ -123,9 +130,64 @@ fn a_panel_is_a_header_and_blocks_of_four_kinds() {
                     command_identifier: "add".to_owned(),
                 }],
             },
+            Block::Meters {
+                meters: vec![
+                    Meter {
+                        label: "Today".to_owned(),
+                        value: Some("3 of 10".to_owned()),
+                        progress: Some(Progress {
+                            completed: 3,
+                            total: 10,
+                        }),
+                    },
+                    Meter {
+                        label: "Counting".to_owned(),
+                        value: None,
+                        progress: None,
+                    },
+                ],
+            },
+            Block::Links {
+                links: vec![Link {
+                    label: "Open the count".to_owned(),
+                    url: "https://example.com/count".to_owned(),
+                }],
+            },
         ]
     );
     assert_eq!(serde_json::to_value(panel).unwrap(), wire);
+}
+
+#[test]
+fn a_state_outside_the_five_of_a_stage_cannot_be_read() {
+    for status in ["needs_you", "waiting", "warning", "red", "", "COMPLETED"] {
+        let row = json!({ "title": "Build", "status": status });
+
+        assert!(serde_json::from_value::<Row>(row).is_err(), "{status}");
+    }
+}
+
+#[test]
+fn a_progress_is_two_whole_numbers_from_zero() {
+    for progress in [
+        r#"{ "completed": -1, "total": 10 }"#,
+        r#"{ "completed": 0.5, "total": 1 }"#,
+        r#"{ "completed": 1, "total": 1e309 }"#,
+        r#"{ "completed": 1, "total": -0.0 }"#,
+        r#"{ "completed": 18446744073709551616, "total": 1 }"#,
+        r#"{ "completed": "NaN", "total": 1 }"#,
+        r#"{ "completed": NaN, "total": 1 }"#,
+        r#"{ "completed": 1 }"#,
+        "0.5",
+    ] {
+        assert!(
+            serde_json::from_str::<Progress>(progress).is_err(),
+            "{progress}"
+        );
+    }
+    let unknown: Meter =
+        serde_json::from_value(json!({ "label": "Working", "progress": null })).unwrap();
+    assert_eq!(unknown.progress, None);
 }
 
 #[test]
@@ -144,13 +206,32 @@ fn a_block_of_a_kind_blossom_does_not_have_cannot_be_read() {
 
 #[test]
 fn a_style_on_a_part_is_not_kept() {
-    let styled = json!({ "title": "Count", "color": "#ff0000", "font": "Comic Sans" });
+    let styled = json!({
+        "title": "Count",
+        "color": "#ff0000",
+        "font": "Comic Sans",
+        "keycap": "A",
+        "primary": true,
+        "icon": "lock.shield"
+    });
+    let meter = json!({ "label": "Used", "color": "#ff0000", "size": 40 });
+    let link = json!({ "label": "Open", "url": "https://example.com", "opensAtOnce": true });
 
     let row: Row = serde_json::from_value(styled).unwrap();
+    let meter: Meter = serde_json::from_value(meter).unwrap();
+    let link: Link = serde_json::from_value(link).unwrap();
 
     assert_eq!(
         serde_json::to_value(row).unwrap(),
         json!({ "title": "Count" })
+    );
+    assert_eq!(
+        serde_json::to_value(meter).unwrap(),
+        json!({ "label": "Used" })
+    );
+    assert_eq!(
+        serde_json::to_value(link).unwrap(),
+        json!({ "label": "Open", "url": "https://example.com" })
     );
 }
 
@@ -350,6 +431,26 @@ fn the_schema_carries_the_version_and_the_shape_of_a_command_identifier() {
             "{definition}"
         );
     }
+}
+
+#[test]
+fn the_schema_carries_the_states_of_a_row_the_progress_of_a_meter_and_the_form_of_a_link() {
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    let definitions = &schema["$defs"];
+
+    assert_eq!(
+        definitions["StageStatus"]["enum"],
+        json!(["pending", "in_progress", "completed", "failed", "skipped"])
+    );
+    assert_eq!(definitions["Progress"]["properties"]["total"]["minimum"], 1);
+    assert_eq!(
+        definitions["Link"]["properties"]["url"]["maxLength"],
+        MAXIMUM_LINK_LENGTH
+    );
+    assert_eq!(
+        definitions["Link"]["properties"]["url"]["pattern"],
+        "^https://[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?([/?#][!-~]*)?$"
+    );
 }
 
 #[test]

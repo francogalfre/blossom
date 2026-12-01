@@ -1112,6 +1112,7 @@ fn panel(button: &str) -> Panel {
                 title: "Count".to_owned(),
                 subtitle: None,
                 value: Some("3".to_owned()),
+                status: None,
             }]),
             Block::Buttons(vec![Button {
                 label: "Add one".to_owned(),

@@ -106,6 +106,7 @@ impl Plugin for Releases {
                     _ => tool.repository.clone(),
                 }),
                 value: Some(outcome.label().to_owned()),
+                status: None,
             })
             .collect();
         let listed = if rows.is_empty() {

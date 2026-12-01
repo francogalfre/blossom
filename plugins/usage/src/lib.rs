@@ -118,6 +118,7 @@ fn counted(count: &Count) -> Vec<Block> {
             title: text::line(project, MAXIMUM_TEXT_LENGTH).unwrap_or_else(|| UNNAMED.to_owned()),
             subtitle: None,
             value: Some(shortened(*used)),
+            status: None,
         })
         .collect();
     let mut labels = vec![

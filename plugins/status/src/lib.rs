@@ -83,6 +83,7 @@ impl Plugin for Status {
                 title: service.name.to_owned(),
                 subtitle: Some(service.host.to_owned()),
                 value: Some(health.label().to_owned()),
+                status: None,
             })
             .collect();
         Some(Panel {

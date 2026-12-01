@@ -2,12 +2,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use blossom_application::plugin::{
     Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Folder, FolderName,
-    Indicator, MAXIMUM_SETTING_LENGTH, Panel, PluginDescription, PluginFailure, Row, Setting,
-    SettingKey, is_setting_value,
+    Indicator, Link, MAXIMUM_SETTING_LENGTH, Meter, Panel, PluginDescription, PluginFailure, Row,
+    Setting, SettingKey, is_setting_value,
 };
+use blossom_domain::address::WebAddress;
+use blossom_domain::session::Progress;
 use blossom_protocol::plugin::{
     self, CONTRACT_VERSION, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
-    MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH,
+    MAXIMUM_LINK_LENGTH, MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH,
 };
 use serde::de::DeserializeOwned;
 
@@ -18,6 +20,8 @@ use super::text::{
     is_plain_line, is_plain_text,
 };
 use crate::logo::drawable;
+
+const SECURE_SCHEME: &str = "https://";
 
 pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> {
     let unreadable = |error: serde_json::Error| {
@@ -49,18 +53,18 @@ pub(super) fn indicator(answer: &[u8]) -> Result<Answer, PluginFailure> {
         .map_err(PluginFailure::Invalid)
 }
 
-pub(super) fn command(answer: &[u8]) -> Result<Answer, PluginFailure> {
+pub(super) fn command(answer: &[u8], hosts: &BTreeSet<String>) -> Result<Answer, PluginFailure> {
     let result: plugin::CommandResult = parsed(answer)?;
     result
         .panel
-        .map(described_panel)
+        .map(|panel| described_panel(panel, hosts))
         .transpose()
         .map(Answer::Command)
         .map_err(PluginFailure::Invalid)
 }
 
-pub(super) fn panel(answer: &[u8]) -> Result<Answer, PluginFailure> {
-    described_panel(parsed(answer)?)
+pub(super) fn panel(answer: &[u8], hosts: &BTreeSet<String>) -> Result<Answer, PluginFailure> {
+    described_panel(parsed(answer)?, hosts)
         .map(Answer::Panel)
         .map_err(PluginFailure::Invalid)
 }
@@ -74,7 +78,7 @@ fn parsed<Shape: DeserializeOwned>(answer: &[u8]) -> Result<Shape, PluginFailure
     })
 }
 
-fn described_panel(panel: plugin::Panel) -> Result<Panel, String> {
+fn described_panel(panel: plugin::Panel, hosts: &BTreeSet<String>) -> Result<Panel, String> {
     Ok(Panel {
         title: line(panel.title, "title of the panel")?,
         subtitle: panel
@@ -83,12 +87,12 @@ fn described_panel(panel: plugin::Panel) -> Result<Panel, String> {
             .transpose()?,
         blocks: counted(panel.blocks, "blocks", 0)?
             .into_iter()
-            .map(block)
+            .map(|block| self::block(block, hosts))
             .collect::<Result<_, _>>()?,
     })
 }
 
-fn block(block: plugin::Block) -> Result<Block, String> {
+fn block(block: plugin::Block, hosts: &BTreeSet<String>) -> Result<Block, String> {
     Ok(match block {
         plugin::Block::Rows { rows } => Block::Rows(
             counted(rows, "rows", 1)?
@@ -116,6 +120,18 @@ fn block(block: plugin::Block) -> Result<Block, String> {
                 .map(button)
                 .collect::<Result<_, _>>()?,
         ),
+        plugin::Block::Meters { meters } => Block::Meters(
+            counted(meters, "meters", 1)?
+                .into_iter()
+                .map(meter)
+                .collect::<Result<_, _>>()?,
+        ),
+        plugin::Block::Links { links } => Block::Links(
+            counted(links, "links", 1)?
+                .into_iter()
+                .map(|link| self::link(link, hosts))
+                .collect::<Result<_, _>>()?,
+        ),
     })
 }
 
@@ -130,7 +146,59 @@ fn row(row: plugin::Row) -> Result<Row, String> {
             .value
             .map(|value| line(value, "value of a row"))
             .transpose()?,
+        status: row.status.map(crate::stage::status),
     })
+}
+
+fn meter(meter: plugin::Meter) -> Result<Meter, String> {
+    Ok(Meter {
+        label: line(meter.label, "label of a meter")?,
+        value: meter
+            .value
+            .map(|value| line(value, "value of a meter"))
+            .transpose()?,
+        progress: meter.progress.map(progress).transpose()?,
+    })
+}
+
+fn progress(progress: plugin::Progress) -> Result<Progress, String> {
+    Progress::new(progress.completed, progress.total).ok_or_else(|| {
+        format!(
+            "a meter has {} done out of {}, where the total is above zero and nothing passes it",
+            progress.completed, progress.total
+        )
+    })
+}
+
+fn link(link: plugin::Link, hosts: &BTreeSet<String>) -> Result<Link, String> {
+    let label = line(link.label, "label of a link")?;
+    let (host, address) = linked_host(&link.url)
+        .zip(WebAddress::parse(&link.url))
+        .ok_or_else(|| {
+            format!(
+                "a link is not an address of `https` with a plain host and no user or port, in {MAXIMUM_LINK_LENGTH} printable ASCII characters at most"
+            )
+        })?;
+    if is_the_machine_or_a_number(host) || !hosts.contains(host) {
+        return Err(format!(
+            "a link opens `{host}`, which is not a host of the network it was granted"
+        ));
+    }
+    Ok(Link { label, address })
+}
+
+fn is_the_machine_or_a_number(host: &str) -> bool {
+    let last = host.rsplit('.').next().unwrap_or(host);
+    let is_a_number = last.bytes().all(|byte| byte.is_ascii_digit()) || last.starts_with("0x");
+    LOCAL_HOSTS.contains(&host) || host.ends_with(".localhost") || is_a_number
+}
+
+fn linked_host(url: &str) -> Option<&str> {
+    let is_plain =
+        url.len() <= MAXIMUM_LINK_LENGTH && url.bytes().all(|byte| byte.is_ascii_graphic());
+    let rest = url.strip_prefix(SECURE_SCHEME).filter(|_| is_plain)?;
+    let host = rest.split(['/', '?', '#']).next()?;
+    is_host_name(host).then_some(host)
 }
 
 fn button(button: plugin::Button) -> Result<Button, String> {
@@ -329,6 +397,7 @@ fn line(text: String, role: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use blossom_domain::logo::Logo;
+    use blossom_domain::session::StageStatus;
 
     use super::*;
 
@@ -654,6 +723,258 @@ mod tests {
                 "{logo}"
             );
         }
+    }
+
+    #[test]
+    fn a_panel_carries_the_state_of_a_row_its_meters_and_its_links() {
+        let answer = shown(
+            r#"[
+                {"block":"rows","rows":[
+                    {"title":"Build","value":"42s","status":"completed"},
+                    {"title":"Test","status":"in_progress"},
+                    {"title":"Deploy","status":"pending"},
+                    {"title":"Lint","status":"failed"},
+                    {"title":"Docs","status":"skipped"},
+                    {"title":"Notes"}
+                ]},
+                {"block":"meters","meters":[
+                    {"label":"Requests","value":"4200 of 5000","progress":{"completed":4200,"total":5000}},
+                    {"label":"Copying"},
+                    {"label":"Empty","progress":{"completed":0,"total":1}},
+                    {"label":"Full","progress":{"completed":18446744073709551615,"total":18446744073709551615}}
+                ]},
+                {"block":"links","links":[{"label":"Open the run","url":"https://api.example.com/runs/1?tab=jobs#build"}]}
+            ]"#,
+        )
+        .unwrap();
+
+        let Answer::Panel(panel) = answer else {
+            panic!("{answer:?} is not a panel");
+        };
+        let Block::Rows(rows) = &panel.blocks[0] else {
+            panic!("{:?} are not rows", panel.blocks[0]);
+        };
+        assert_eq!(
+            rows.iter().map(|row| row.status).collect::<Vec<_>>(),
+            [
+                Some(StageStatus::Completed),
+                Some(StageStatus::Working),
+                Some(StageStatus::Pending),
+                Some(StageStatus::Failed),
+                Some(StageStatus::Skipped),
+                None
+            ]
+        );
+        assert_eq!(
+            panel.blocks[1],
+            Block::Meters(vec![
+                Meter {
+                    label: "Requests".to_owned(),
+                    value: Some("4200 of 5000".to_owned()),
+                    progress: Progress::new(4200, 5000),
+                },
+                Meter {
+                    label: "Copying".to_owned(),
+                    value: None,
+                    progress: None,
+                },
+                Meter {
+                    label: "Empty".to_owned(),
+                    value: None,
+                    progress: Progress::new(0, 1),
+                },
+                Meter {
+                    label: "Full".to_owned(),
+                    value: None,
+                    progress: Progress::new(u64::MAX, u64::MAX),
+                },
+            ])
+        );
+        assert_eq!(
+            panel.blocks[2],
+            Block::Links(vec![Link {
+                label: "Open the run".to_owned(),
+                address: WebAddress::parse("https://api.example.com/runs/1?tab=jobs#build")
+                    .unwrap(),
+            }])
+        );
+    }
+
+    #[test]
+    fn a_meter_past_its_bounds_or_with_numbers_that_are_not_whole_is_refused() {
+        for progress in [
+            r#"{"completed":2,"total":1}"#,
+            r#"{"completed":0,"total":0}"#,
+            r#"{"completed":-1,"total":1}"#,
+            r#"{"completed":1,"total":-1}"#,
+            r#"{"completed":0.5,"total":1}"#,
+            r#"{"completed":1,"total":1e309}"#,
+            r#"{"completed":18446744073709551616,"total":18446744073709551616}"#,
+            r#"{"completed":"NaN","total":1}"#,
+            r#"{"completed":1}"#,
+            r#""half""#,
+        ] {
+            let meters = format!(
+                r#"[{{"block":"meters","meters":[{{"label":"Used","progress":{progress}}}]}}]"#
+            );
+
+            assert!(
+                matches!(shown(&meters), Err(PluginFailure::Invalid(_))),
+                "{progress}"
+            );
+        }
+        for meter in [
+            r#"{"label":""}"#,
+            r#"{"label":"Used","value":""}"#,
+            r#"{"label":"Us\u202eed"}"#,
+            r#"{"label":"Used","value":"two\nlines"}"#,
+            &format!(r#"{{"label":"{}"}}"#, "a".repeat(MAXIMUM_TEXT_LENGTH + 1)),
+        ] {
+            let meters = format!(r#"[{{"block":"meters","meters":[{meter}]}}]"#);
+
+            assert!(
+                matches!(shown(&meters), Err(PluginFailure::Invalid(_))),
+                "{meter}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_link_that_is_not_a_plain_secure_address_is_refused() {
+        let longest = format!(
+            "https://api.example.com/{}",
+            "a".repeat(MAXIMUM_LINK_LENGTH - 24)
+        );
+        assert_eq!(longest.len(), MAXIMUM_LINK_LENGTH);
+        assert!(shown(&links(&longest)).is_ok());
+
+        for url in [
+            format!("{longest}a"),
+            "http://api.example.com/".to_owned(),
+            "HTTPS://api.example.com/".to_owned(),
+            "https://".to_owned(),
+            "https:///etc/passwd".to_owned(),
+            "https://user@api.example.com/".to_owned(),
+            "https://user:secret@api.example.com/".to_owned(),
+            "https://api.example.com:8443/".to_owned(),
+            "https://API.example.com/".to_owned(),
+            "https://api.example.com./".to_owned(),
+            "https://[::1]/".to_owned(),
+            "https://api.example.com/a b".to_owned(),
+            "https://api.example.com/\\u202emoc".to_owned(),
+            "https://api.ex\\u0430mple.com/".to_owned(),
+            "https://api.example.com/\\n".to_owned(),
+            "javascript:alert(1)".to_owned(),
+            "file:///Applications/Calculator.app".to_owned(),
+            "vscode://open".to_owned(),
+            " https://api.example.com/".to_owned(),
+            String::new(),
+        ] {
+            assert!(
+                matches!(shown(&links(&url)), Err(PluginFailure::Invalid(_))),
+                "{url}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_link_opens_only_a_host_the_plugin_was_granted_and_never_the_machine() {
+        let granted = BTreeSet::from(["api.example.com".to_owned(), "localhost".to_owned()]);
+        let opening = |url: &str| panel(panel_answer(&links(url)).as_bytes(), &granted);
+
+        assert!(opening("https://api.example.com").is_ok());
+        assert!(opening("https://api.example.com?x").is_ok());
+        assert!(opening("https://api.example.com#").is_ok());
+        for host in [
+            "localhost",
+            "127.0.0.1",
+            "127.1",
+            "2130706433",
+            "0x7f.1",
+            "0",
+            "app.localhost",
+            "203.0.113.9",
+        ] {
+            let granted = BTreeSet::from([host.to_owned()]);
+            let url = format!("https://{host}/");
+            assert!(
+                matches!(
+                    panel(panel_answer(&links(&url)).as_bytes(), &granted),
+                    Err(PluginFailure::Invalid(_))
+                ),
+                "{host}"
+            );
+        }
+        for url in [
+            "https://api.example.com\\\\@evil.example/",
+            "https://api.example.com%2F@evil.example/",
+            "https://api%2Eexample.com/",
+            "https://api.example.com;@evil.example/",
+            "https://example.com/",
+            "https://other.example.com/",
+            "https://api.example.com.evil.example/",
+            "https://localhost/",
+            "https://127.0.0.1/",
+        ] {
+            assert!(
+                matches!(opening(url), Err(PluginFailure::Invalid(_))),
+                "{url}"
+            );
+        }
+        assert!(matches!(
+            panel(
+                panel_answer(&links("https://api.example.com/")).as_bytes(),
+                &BTreeSet::new()
+            ),
+            Err(PluginFailure::Invalid(_))
+        ));
+        assert!(matches!(
+            super::command(
+                format!(
+                    r#"{{"panel":{}}}"#,
+                    panel_answer(&links("https://other.example.com/"))
+                )
+                .as_bytes(),
+                &granted
+            ),
+            Err(PluginFailure::Invalid(_))
+        ));
+    }
+
+    #[test]
+    fn a_block_of_new_kinds_holds_one_item_at_least_and_no_more_than_a_list() {
+        let many = |count: usize, item: &str| vec![item; count].join(",");
+        let link = r#"{"label":"Open","url":"https://api.example.com/"}"#;
+        let meter = r#"{"label":"Used"}"#;
+
+        for (block, item) in [("meters", meter), ("links", link)] {
+            let with = |count: usize| {
+                shown(&format!(
+                    r#"[{{"block":"{block}","{block}":[{}]}}]"#,
+                    many(count, item)
+                ))
+            };
+
+            assert!(with(1).is_ok(), "{block}");
+            assert!(with(MAXIMUM_ITEM_COUNT).is_ok(), "{block}");
+            assert!(with(0).is_err(), "{block}");
+            assert!(with(MAXIMUM_ITEM_COUNT + 1).is_err(), "{block}");
+        }
+    }
+
+    fn shown(blocks: &str) -> Result<Answer, PluginFailure> {
+        panel(
+            panel_answer(blocks).as_bytes(),
+            &BTreeSet::from(["api.example.com".to_owned()]),
+        )
+    }
+
+    fn panel_answer(blocks: &str) -> String {
+        format!(r#"{{"title":"Runs","blocks":{blocks}}}"#)
+    }
+
+    fn links(url: &str) -> String {
+        format!(r#"[{{"block":"links","links":[{{"label":"Open","url":"{url}"}}]}}]"#)
     }
 
     fn described(manifest: &str) -> Result<PluginDescription, PluginFailure> {

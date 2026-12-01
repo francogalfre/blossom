@@ -56,7 +56,7 @@ The contract, the limits and what the host refuses are in [../architecture/plugi
 
 A link is the one new action. It opens a page in the browser of the user, and only:
 
-- **Where the plugin may already reach.** The host of the address is one of the hosts of the network the plugin has for that call, asked for and granted, and never `localhost` or `127.0.0.1`. A plugin that may reach a host can already send it anything in an address without the user seeing it, so a link to that host adds nothing it could send, and the user sees it before it goes. A plugin without the network has no link, so what it reads in files cannot leave through one. A field of its own for the hosts a plugin opens was discarded: it would let a plugin that only reads files send what it read, one click away.
+- **Where the plugin may already reach.** The host of the address is one of the hosts of the network the plugin has for that call, asked for and granted, and never `localhost`, a name under `.localhost` or a host whose last label is a number, such as `127.1`, `2130706433` or `0x7f.1`, which a browser reads as an address. A plugin that may reach a host can already send it anything in an address without the user seeing it, so a link to that host adds nothing it could send, and the user sees it before it goes. A plugin without the network has no link, so what it reads in files cannot leave through one. A field of its own for the hosts a plugin opens was discarded: it would let a plugin that only reads files send what it read, one click away.
 - **Secure and plain.** `https://`, then a host name with no user, password or port, and a path, a query or a fragment; printable ASCII only, no space, 256 characters at most. No character outside ASCII can make one host look like another.
 - **Seen before it opens.** The whole address is drawn under the label, wrapping and never cut, so nothing hides past its end, and VoiceOver reads it.
 - **Never by itself.** It opens only from a click on it or `↩` on it, after the pointer armed the panel and after the pause of an answer, as a button runs its command. A panel that opens by itself takes no key, and a link is never opened by the plugin, by an answer or by a timer.
@@ -81,6 +81,15 @@ This is version `1` of the contract with additions, as [../decisions/contract.md
 - Refuses a panel with a `meters` or a `links` block whole, as it refuses any block it does not know: the panel says "Unavailable", and settings has the detail, that the answer cannot be read. The plugin stays loaded, with its indicator and its commands.
 
 Reading an unknown block as nothing stays discarded, for the reason contract.md gives: it would draw a panel its author never saw. Calling it version `2` was discarded too: a Blossom from before would not load the plugin at all, also when its panel uses none of the new blocks.
+
+## Known gaps
+
+A review of the links and of what a panel can pass for found these, left open:
+
+- **The pause and new content.** The pause of an answer starts when the subject of the panel changes, and the subject of a plugin panel is the plugin, so the keyboard the command bar lent it stays while its content changes. A command that answers with a panel where a link sits under the pointer, after the pause of the panel ran out, takes the second click of a double click on a button. The selection of the keys is cleared when the content changes, so `↩` is not affected. Restarting the pause on new content, in the platform layer, would close it.
+- **Opened by the system.** A link is handed to the system, as the page of a run in detail is, and the system gives an address an app claims, a universal link, to that app instead of the browser. Opening with the default browser by name would close it.
+- **Who speaks.** The plugin writes the title and the subtitle of its panel, and a manifest may name a logo of the catalog, so a panel can be titled after an agent. What tells it is the caption of the first strip, the name of the plugin, its neutral tile, no keycap of a letter, no "Needs you" chip, the address under every link and the footer "Described by a plugin". Refusing the logos of agents for a plugin, and naming the plugin in the footer, would add to it.
+- **Revoked while open.** Revoking the network of a plugin does not close a panel it showed. The Plugins pane is in settings, and moving the pointer there closes the panel, so a link to a host just revoked is not seen; the next answer is read with the new scope.
 
 ## Specified, not built
 
