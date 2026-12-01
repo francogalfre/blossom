@@ -21,6 +21,11 @@ pub enum PluginReport {
         question: Question,
         outcome: Result<Answer, PluginFailure>,
     },
+    CredentialKept {
+        identifier: PluginIdentifier,
+        host: String,
+        is_kept: bool,
+    },
     Chosen {
         identifier: PluginIdentifier,
         generation: u64,

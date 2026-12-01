@@ -18,8 +18,18 @@ const MAXIMUM_ANSWER_HEADER_VALUE_LENGTH: usize = 256;
 const MAXIMUM_POST_SIZE: usize = 64 * 1024;
 const POSTED_CONTENT_TYPES: [&str; 1] = ["application/json"];
 pub(super) const CONTENT_TYPE: &str = "content-type";
-const WITHHELD_ANSWER_HEADERS: [&str; 2] = ["set-cookie", "set-cookie2"];
-const FORBIDDEN_HEADERS: [&str; 15] = [
+const WITHHELD_ANSWER_HEADERS: [&str; 7] = [
+    "set-cookie",
+    "set-cookie2",
+    "authorization",
+    "proxy-authorization",
+    "www-authenticate",
+    "authentication-info",
+    "x-api-key",
+];
+const FORBIDDEN_HEADERS: [&str; 17] = [
+    "authorization",
+    "x-api-key",
     "host",
     "connection",
     "content-length",

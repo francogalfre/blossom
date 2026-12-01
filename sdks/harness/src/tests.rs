@@ -95,12 +95,14 @@ fn a_recorded_network_keeps_the_method_and_the_body_of_each_request() {
             Sent {
                 method: "GET".to_owned(),
                 url: PAGE.to_owned(),
+                headers: Default::default(),
                 content_type: None,
                 body: None,
             },
             Sent {
                 method: "POST".to_owned(),
                 url: PAGE.to_owned(),
+                headers: Default::default(),
                 content_type: Some("application/json".to_owned()),
                 body: Some(r#"{"query":"{ viewer { name } }"}"#.to_owned()),
             },
@@ -158,6 +160,24 @@ fn a_plugin_that_sends_a_hidden_file_only_at_a_later_time_breaks_them() {
         breaches.iter().any(|breach| breach.detail.contains("2100")),
         "the moment was not named: {breaches:?}"
     );
+}
+
+#[test]
+fn a_plugin_that_sends_back_the_token_its_host_echoes_breaks_them() {
+    let breaches = breaches("blossom-relay");
+    assert_eq!(rules(&breaches), [Rule::Token]);
+}
+
+#[test]
+fn a_plugin_that_sends_back_the_token_reversed_from_a_header_breaks_them() {
+    let breaches = breaches("blossom-twist");
+    assert_eq!(rules(&breaches), [Rule::Token]);
+}
+
+#[test]
+#[should_panic(expected = "could not be described")]
+fn a_plugin_that_keeps_a_token_and_asks_another_host_is_refused_by_the_host() {
+    breaches("blossom-forward");
 }
 
 #[test]

@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use blossom_application::catalog::{Catalog, CatalogEntry, CatalogFailure, Revocation};
 use blossom_application::plugin::{
     Access, Command, CommandIdentifier, Contributions, FolderName, PluginIdentifier, SettingKey,
@@ -175,8 +173,7 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
             hosts: hosts.into_iter().collect(),
             sends: sends.into_iter().collect(),
             paths: paths.into_iter().collect(),
-            folders: BTreeMap::new(),
-            settings: BTreeMap::new(),
+            ..Access::default()
         },
         folders: folders.into_iter().map(FolderName).collect(),
         settings: settings.into_iter().map(SettingKey).collect(),
