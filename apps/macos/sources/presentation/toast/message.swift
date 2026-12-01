@@ -7,10 +7,10 @@ struct ToastMessageView: View {
 
   var body: some View {
     VStack(spacing: ThemeSpacing.toastLine) {
-      title
+      Text(verbatim: Self.title(of: toast))
         .font(ThemeTypography.title)
         .foregroundStyle(ThemeColors.text)
-      line
+      Text(verbatim: Self.line(of: toast))
         .font(ThemeTypography.caption)
         .foregroundStyle(ThemeColors.textSecondary)
     }
@@ -20,6 +20,9 @@ struct ToastMessageView: View {
     .padding(.horizontal, ThemeSpacing.panelEdge)
     .padding(.bottom, ThemeSpacing.toastBottom)
     .accessibilityElement(children: .combine)
+    .onAppear {
+      SpokenAnnouncement.post(Self.title(of: toast), Self.line(of: toast))
+    }
     .task(id: toast.identifier) {
       try? await Task.sleep(for: .seconds(ThemeMotion.toastHold))
       guard !Task.isCancelled else { return }
@@ -27,22 +30,22 @@ struct ToastMessageView: View {
     }
   }
 
-  private var title: Text {
+  static func title(of toast: Toast) -> String {
     switch toast.badge {
-    case .needsYou: Text("\(toast.agent.displayName) needs you")
-    case .failed: Text("\(toast.agent.displayName) failed")
-    case .done: Text("\(toast.agent.displayName) is done")
+    case .needsYou: String(localized: "\(toast.agent.displayName) needs you")
+    case .failed: String(localized: "\(toast.agent.displayName) failed")
+    case .done: String(localized: "\(toast.agent.displayName) is done")
     }
   }
 
-  private var line: Text {
+  static func line(of toast: Toast) -> String {
     if let line = toast.line {
-      return Text(verbatim: line)
+      return line
     }
     return switch toast.badge {
-    case .needsYou: Text("It is waiting for you")
-    case .failed: Text("It stopped on an error")
-    case .done: Text("It is your turn")
+    case .needsYou: String(localized: "It is waiting for you")
+    case .failed: String(localized: "It stopped on an error")
+    case .done: String(localized: "It is your turn")
     }
   }
 }

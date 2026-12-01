@@ -52,6 +52,9 @@
     "%@ needs you" : {
       "extractionState" : "manual"
     },
+    "%@. %@" : {
+      "extractionState" : "manual"
+    },
     "%lld" : {
       "extractionState" : "manual"
     },
