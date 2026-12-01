@@ -1,5 +1,6 @@
 import Bridge
 import CoreGraphics
+import Foundation
 import Observation
 
 @MainActor
@@ -168,6 +169,15 @@ public final class NotchModel {
   func dismiss(_ detail: SessionDetail) {
     guard canAnswer(detail.row.identifier) else { return }
     send(.dismissSession(sessionIdentifier: detail.row.identifier))
+  }
+
+  func openInBrowser(_ detail: SessionDetail, with open: (URL) -> Void) {
+    guard canAnswer(detail.row.identifier),
+      let address = detail.webAddress.flatMap(URL.init(string:))
+    else {
+      return
+    }
+    open(address)
   }
 
   func selectNextSession() {

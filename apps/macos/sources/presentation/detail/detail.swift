@@ -47,9 +47,9 @@ struct DetailView: View {
           }
           .keyboardShortcut(.delete, modifiers: [])
         }
-        if let webAddress {
+        if detail.webAddress != nil {
           Button {
-            openURL(webAddress)
+            model.openInBrowser(detail) { openURL($0) }
           } label: {
             HStack(spacing: ThemeSpacing.keycapMeaning) {
               KeycapView(key: "↩", isOnPrimary: false)
@@ -63,10 +63,6 @@ struct DetailView: View {
       }
       .buttonStyle(.plain)
     }
-  }
-
-  private var webAddress: URL? {
-    detail.webAddress.flatMap(URL.init(string:))
   }
 
   private var header: some View {

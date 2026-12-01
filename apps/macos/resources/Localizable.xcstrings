@@ -87,9 +87,6 @@
         }
       }
     },
-    "%lld of %lld" : {
-      "extractionState" : "manual"
-    },
     "%lld sessions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -106,6 +103,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld sessions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stage"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stages"
                 }
               }
             }
@@ -240,9 +260,6 @@
       "extractionState" : "manual"
     },
     "esc" : {
-      "extractionState" : "manual"
-    },
-    "Every stage ended" : {
       "extractionState" : "manual"
     },
     "Failed" : {

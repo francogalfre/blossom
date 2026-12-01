@@ -51,7 +51,7 @@ struct StageBarView: View {
   }
 
   private var label: Text {
-    guard let stage else { return Text("Every stage ended") }
+    guard let stage else { return Text("\(stages.count) stages") }
     return Text("Stage \(Int(stage.position)) of \(Int(stage.count))")
   }
 }
