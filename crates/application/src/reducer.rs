@@ -15,11 +15,12 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         Mode::Toast(toast) => Some(toast.identifier),
         _ => None,
     };
+    let was_saying_it_needs_you = most_urgent_said(&state, None) == Some(ToastKind::NeedsYou);
     let raised_request = match &event {
         Event::RequestRaised(request) => Some(request.clone()),
         _ => None,
     }
-    .filter(|request| !is_saying_it_needs_you(&state, &request.session_identifier));
+    .filter(|_| !was_saying_it_needs_you);
 
     let mut state = settle(advance(state, event));
 
@@ -32,7 +33,8 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         .toasts
         .last()
         .filter(|toast| toast.identifier.0 > issued_toast_count)
-        .map(|toast| toast.kind);
+        .map(|toast| toast.kind)
+        .filter(|kind| most_urgent_said(&state, state.toasts.last()) < Some(*kind));
     let new_request = raised_request
         .filter(|request| is_news(&state, request))
         .map(|_| ToastKind::NeedsYou);
@@ -43,10 +45,16 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     state
 }
 
-fn is_saying_it_needs_you(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    state.toasts.iter().any(|toast| {
-        &toast.session_identifier == session_identifier && toast.kind == ToastKind::NeedsYou
-    })
+fn most_urgent_said(state: &NotchState, besides: Option<&Toast>) -> Option<ToastKind> {
+    let by_the_request_panel =
+        (state.panel == Some(PanelForm::Request)).then_some(ToastKind::NeedsYou);
+    state
+        .toasts
+        .iter()
+        .filter(|toast| Some(*toast) != besides)
+        .map(|toast| toast.kind)
+        .chain(by_the_request_panel)
+        .max()
 }
 
 fn is_news(state: &NotchState, request: &Request) -> bool {
@@ -838,6 +846,69 @@ mod tests {
     }
 
     #[test]
+    fn what_is_no_more_urgent_than_what_the_notch_says_raises_no_cue() {
+        let both_done = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            Event::SessionStarted(session("third", "aurora")),
+            updated("first", SessionStatus::Completed),
+            updated("second", SessionStatus::Completed),
+        ]);
+        assert_eq!(both_done.toasts.len(), 2);
+        assert_eq!(cue_of(&both_done), Some((1, ToastKind::Done)));
+
+        let failed = reduce(both_done, updated("third", SessionStatus::Failed));
+        assert_eq!(cue_of(&failed), Some((2, ToastKind::Failed)));
+
+        let done_after_a_failure = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            updated("first", SessionStatus::Failed),
+            updated("second", SessionStatus::Completed),
+        ]);
+        assert_eq!(cue_of(&done_after_a_failure), Some((1, ToastKind::Failed)));
+
+        let said = done_after_a_failure.toasts[0].identifier;
+        let done_later = [
+            Event::SignalReceived(Signal::ToastElapsed(said)),
+            updated("first", SessionStatus::Completed),
+        ]
+        .into_iter()
+        .fold(done_after_a_failure, reduce);
+        assert_eq!(cue_of(&done_later), Some((1, ToastKind::Failed)));
+    }
+
+    #[test]
+    fn an_open_request_panel_is_already_saying_it_needs_you() {
+        let asked = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+            Event::SessionStarted(session("third", "aurora")),
+            Event::RequestRaised(request("tests", "first")),
+        ]);
+        assert_eq!(cue_of(&asked), Some((1, ToastKind::NeedsYou)));
+
+        let under_the_panel = [
+            Event::RequestRaised(request("deploy", "second")),
+            updated("third", SessionStatus::Failed),
+        ]
+        .into_iter()
+        .fold(asked.clone(), reduce);
+        assert_eq!(cue_of(&under_the_panel), Some((1, ToastKind::NeedsYou)));
+
+        let put_off = [
+            Event::IntentReceived(Intent::PutOffRequest),
+            Event::RequestRaised(request("deploy", "second")),
+        ]
+        .into_iter()
+        .fold(asked, reduce);
+        assert_eq!(cue_of(&put_off), Some((2, ToastKind::NeedsYou)));
+    }
+
+    #[test]
     fn a_request_that_cannot_be_shown_raises_no_cue() {
         let asked = apply([
             Event::SessionStarted(session("first", "unannounced")),
@@ -876,6 +947,19 @@ mod tests {
                 foreground: color,
             },
             logo: None,
+        }
+    }
+
+    fn cue_of(state: &NotchState) -> Option<(u64, ToastKind)> {
+        state.cue.map(|cue| (cue.number, cue.kind))
+    }
+
+    fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+        Event::SessionUpdated {
+            session_identifier: SessionIdentifier(session_identifier.to_owned()),
+            status,
+            reason: None,
+            at: EpochMilliseconds(0),
         }
     }
 
