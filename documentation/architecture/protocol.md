@@ -114,6 +114,8 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
 
 A later update replaces the status, whichever it was. No status ends a session: `session/closed` does.
 
+A run of a CI/CD service is a session like any other, and its status means the same: `working` while it runs, `completed` when it passed, `failed` when it failed. A run that waits for a manual approval raises a `session/request_permission`, like an agent. A run cancelled in the service is closed with `session/closed`.
+
 A status may say why, in the agent's own words:
 
 ```json
@@ -148,7 +150,6 @@ A session says what it is doing with a Blossom variant, `activity_update`:
 `activity` is one short line in the agent's own words. `progress` is optional and only for a step that can be counted: two unsigned integers, a `total` above zero and a `completed` that does not pass it. A progress that is anything else is ignored and the activity stays. A later update replaces both, and an update whose activity is blank withdraws them, for an agent that is thinking again. A status that differs from the one before forgets them too; repeating the same status does not, so send the status first and the activity after it. Live shows them for the one working session, and peek shows the progress of a working row.
 
 The title is what a list of sessions shows. A later one replaces it, and a session that never sends one is listed as untitled. An update without a title changes nothing.
-A run of a CI/CD service is a session like any other, and its status means the same: `working` while it runs, `completed` when it passed, `failed` when it failed. A run that waits for a manual approval raises a `session/request_permission`, like an agent. A run cancelled in the service is closed with `session/closed`.
 
 #### stages_update
 

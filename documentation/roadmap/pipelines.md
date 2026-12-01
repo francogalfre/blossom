@@ -41,9 +41,9 @@ What the bridge exposes for the interface:
 | `SessionDetail` of `Panel.detail` | `webAddress: String?`, the page of the session in its service, `https:` only | `↩` opens the run in the browser, where the user re-runs or cancels it |
 | `Stage`, `StageStatus` | `pending`, `working`, `completed`, `failed`, `skipped` | The stage bar of a row in peek |
 
-The rows of peek, which phase 6 built, do not carry the stages yet. Detail carries them in its `SessionDetail`, next to the row of its session; a row takes them when the interface needs it.
+The rows of peek, which phase 6 built, do not carry the stages yet. Detail carries them in its `SessionDetail`, next to the row of its session, until peek rows reach main; then the stages move to the row, as decided in [README.md](README.md).
 
-Not exposed yet, and needed by the design of [../design/panels.md](../design/panels.md): the name of a run with its branch, and the time of each stage. Phase 6 adds a title and a start time to every session in its open pull requests; the name and branch of a run can travel in that title, and the time of a stage would need a start and an end on each stage. Opening the web address is the app's to do: it needs no intent, because the core decides nothing about it.
+Not exposed yet, and needed by the design of [../design/panels.md](../design/panels.md): the name of a run with its branch, and the time of each stage. Phase 6 gave every session a title and a start time; the name and branch of a run can travel in that title, and the time of a stage would need a start and an end on each stage. Opening the web address is the app's to do: it needs no intent, because the core decides nothing about it.
 
 ### Stages in the interface
 
@@ -79,7 +79,7 @@ What could not be known without inventing: the repository of the folder an agent
 
 #### The adapter
 
-Built in `adapters/actions`, a workspace with the commit scope `actions`. It announces the service GitHub Actions, with the `actions` logo of the catalog, and watches the repositories its arguments name, written as `owner/name` or `host/owner/name`; a part made only of dots is refused. How to run it and the checks by hand are in [`adapters/actions/README.md`](../../adapters/actions/README.md).
+Built in `adapters/actions`, a workspace with the commit scope `actions`. It announces the service GitHub Actions, with the `actions` logo, which the catalog holds back, so its tile shows initials, and watches the repositories its arguments name, written as `owner/name` or `host/owner/name`; a part made only of dots is refused. How to run it and the checks by hand are in [`adapters/actions/README.md`](../../adapters/actions/README.md).
 
 - It finds `gh` in its `PATH`, then in `/opt/homebrew/bin` and `/usr/local/bin`, so it works when Blossom is opened from Finder. Without `gh`, or with no repository named, it says so on standard error and shows nothing. A `gh` that is not signed in fails every poll; the adapter says so once and shows nothing until it can read the runs.
 - It runs `gh` with no standard input, with prompts and the update notice turned off, and gives it thirty seconds, after which it says that `gh` did not answer. It polls every repository one after the other, then waits sixty seconds, so two polls never overlap.
