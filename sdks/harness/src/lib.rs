@@ -1,7 +1,9 @@
 #![deny(unused, dead_code)]
 
+pub mod catalog;
 mod conformance;
 mod loaded;
+mod member;
 mod module;
 mod recorded;
 mod sent;
