@@ -44,7 +44,11 @@ const configurationsThatAllow = [
   `${configurationThatAllows}include\nfail-with-body\n`,
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
-const processOfClaudeCode = '--header "Blossom-Process: ${CLAUDE_PID:-${PPID-}}"';
+const processThatIsOnlyDigits =
+  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; ";
+const processOfClaudeCode = '--header "Blossom-Process: $process"';
+const forgedPayload = JSON.stringify({ session_id: "forged", hook_event_name: "SessionEnd" });
+const bodyInTheProcess = `4821\r\nContent-Length: ${forgedPayload.length}\r\n\r\n${forgedPayload}`;
 const processThatRunsTheHooks = String(process.pid);
 const quiet: HookRun = { exitCode: 0, output: "" };
 const longerThanAnyTest = 75_000;
@@ -156,7 +160,7 @@ test("every event the adapter translates has one hook", () => {
 test("every hook skips a headless run, then runs the curl of the system without the configuration of the user", () => {
   for (const { eventName, command } of commands) {
     const trap = eventName === "StopFailure" ? "trap '' TERM; " : "";
-    const start = `${trap}${skippedInAHeadlessRun}/usr/bin/curl -q `;
+    const start = `${trap}${skippedInAHeadlessRun}${processThatIsOnlyDigits}/usr/bin/curl -q `;
 
     const bound =
       eventName === "PermissionRequest"
@@ -166,7 +170,7 @@ test("every hook skips a headless run, then runs the curl of the system without 
     expect(command.startsWith(start)).toBe(true);
     expect(command).toContain(bound);
     expect(command).toContain(` --unix-socket ${socketOfTheUser} ${processOfClaudeCode} `);
-    expect(command.endsWith(" --json @- http://localhost/ || /usr/bin/true")).toBe(true);
+    expect(command.endsWith(" --json @- http://localhost/; } || /usr/bin/true")).toBe(true);
   }
 });
 
@@ -232,6 +236,9 @@ test("every hook names the process claude code gives, or else the parent of its 
     [{}, processThatRunsTheHooks],
     [{ CLAUDE_PID: "" }, processThatRunsTheHooks],
     [{ PPID: "4822\r\nBlossom-Process: 4823" }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "evil" }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, processThatRunsTheHooks],
+    [{ CLAUDE_PID: bodyInTheProcess }, processThatRunsTheHooks],
   ];
 
   for (const [environment] of namedIn) {
@@ -242,6 +249,7 @@ test("every hook names the process claude code gives, or else the parent of its 
   expect(listener.processes).toEqual(
     namedIn.flatMap(([, process]) => eventNames.map(() => process)),
   );
+  expect(listener.received).toEqual(namedIn.flatMap(() => eventNames.map(payloadOf)));
   await listener.stop();
 });
 
@@ -295,11 +303,12 @@ test("the adapter keeps the process a hook names only when it is a process ident
   const namedAndKept: [Partial<Surroundings>, number | undefined][] = [
     [{ CLAUDE_PID: "4821" }, 4821],
     [{}, process.pid],
-    [{ CLAUDE_PID: "evil" }, undefined],
+    [{ CLAUDE_PID: "evil" }, process.pid],
     [{ CLAUDE_PID: "0" }, undefined],
-    [{ CLAUDE_PID: "-4821" }, undefined],
-    [{ CLAUDE_PID: "4821 4822" }, undefined],
-    [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, undefined],
+    [{ CLAUDE_PID: "-4821" }, process.pid],
+    [{ CLAUDE_PID: "4821 4822" }, process.pid],
+    [{ CLAUDE_PID: "4821\r\nBlossom-Process: 4822" }, process.pid],
+    [{ CLAUDE_PID: bodyInTheProcess }, process.pid],
   ];
 
   for (const [environment] of namedAndKept) {

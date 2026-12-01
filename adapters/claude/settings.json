@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --fail --max-time 60 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true",
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --fail --max-time 60 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true",
             "timeout": 65
           }
         ]
@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -66,7 +66,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -76,7 +76,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -86,7 +86,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -96,7 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -106,7 +106,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "trap '' TERM; /bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "trap '' TERM; /bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
@@ -116,7 +116,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: ${CLAUDE_PID:-${PPID-}}\" --json @- http://localhost/ || /usr/bin/true"
+            "command": "/bin/test \"${CLAUDE_CODE_ENTRYPOINT-}\" = sdk-cli || { case ${CLAUDE_PID-} in ''|*[!0-9]*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; /usr/bin/curl -q --silent --output /dev/null --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/claude/socket\" --header \"Blossom-Process: $process\" --json @- http://localhost/; } || /usr/bin/true"
           }
         ]
       }
