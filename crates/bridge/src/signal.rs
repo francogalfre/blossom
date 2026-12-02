@@ -1,6 +1,8 @@
 use blossom_application::signal;
 use blossom_application::state::ToastIdentifier;
 
+use crate::updates::UpdateConditions;
+
 #[derive(uniffi::Enum)]
 pub enum Signal {
     ToastElapsed { toast_identifier: u64 },
@@ -9,6 +11,7 @@ pub enum Signal {
     ScreenFillingChanged { is_in_front: bool },
     PointerOverToastChanged { is_over: bool },
     PluginIndicatorsAged { round: u64 },
+    UpdateConditionsReported { conditions: UpdateConditions },
 }
 
 impl From<Signal> for signal::Signal {
@@ -26,6 +29,9 @@ impl From<Signal> for signal::Signal {
                 Self::PointerOverToastChanged { is_over }
             }
             Signal::PluginIndicatorsAged { round } => Self::IndicatorsAged { round },
+            Signal::UpdateConditionsReported { conditions } => {
+                Self::UpdateConditionsReported(conditions.into())
+            }
         }
     }
 }

@@ -44,6 +44,19 @@ struct SettingsModelTests {
     #expect(!model.hasCopiedDiagnostic)
   }
 
+  @Test func checkingForUpdatesAsksTheUpdaterOnlyWhenTheCoreAllowsIt() {
+    var checks = 0
+    let model = model(checkUpdates: { checks += 1 })
+
+    model.checkForUpdates()
+    model.show(updates: .refused(refusal: .translocated))
+    model.checkForUpdates()
+    model.show(updates: .allowed(checksAutomatically: false))
+    model.checkForUpdates()
+
+    #expect(checks == 1)
+  }
+
   @Test func aChangeIsSentAsAnIntentAndChangesNothingByItself() {
     var sent: [Intent] = []
     let model = model(send: { sent.append($0) })
@@ -240,7 +253,8 @@ struct SettingsModelTests {
     send: @escaping (Intent) -> Void = { _ in },
     record: @escaping (Bool) -> Void = { _ in },
     revealConfiguration: @escaping () -> Void = {},
-    copy: @escaping (String) -> Void = { _ in }
+    copy: @escaping (String) -> Void = { _ in },
+    checkUpdates: @escaping () -> Void = {}
   ) -> SettingsModel {
     SettingsModel(
       version: "0.1.0",
@@ -250,7 +264,8 @@ struct SettingsModelTests {
       pickPlugin: { _ in },
       keepCredential: { _, _, _ in },
       pickFolder: { _ in },
-      copy: copy
+      copy: copy,
+      checkUpdates: checkUpdates
     )
   }
 }

@@ -74,7 +74,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [lean.md](lean.md) | Write only what is needed now, and let tooling enforce it. |
 | [linting.md](linting.md) | oxlint and oxfmt for TypeScript. |
 | [commits.md](commits.md) | Lowercase conventional commits, no co-authors. |
-| [distribution.md](distribution.md) | Homebrew cask and Sparkle, prepared but not active. |
+| [distribution.md](distribution.md) | A Homebrew cask in a tap of the project and updates with Sparkle, from releases the maintainer publishes. |
 | [signing.md](signing.md) | No Apple Developer ID: ad hoc signing, no notarization. |
 | [language.md](language.md) | English only, through a String Catalog. |
 

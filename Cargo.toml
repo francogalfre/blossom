@@ -12,6 +12,9 @@ members = [
     "sdks/template",
     "plugins/*",
 ]
+exclude = [
+    "plugins/coins",
+]
 
 [workspace.package]
 version = "0.1.0"

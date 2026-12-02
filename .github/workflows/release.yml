@@ -1,0 +1,219 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/release.ts"
+      - "apps/macos/project.yml"
+      - "apps/macos/package.json"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SPARKLE_VERSION: 2.10.1
+  SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+
+jobs:
+  check:
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    outputs:
+      commit: ${{ steps.check.outputs.commit }}
+      version: ${{ steps.check.outputs.version }}
+      notes: ${{ steps.check.outputs.notes }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: check
+        id: check
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            bun scripts/release.ts check "$GITHUB_REF_NAME" --sparkle "$SPARKLE_VERSION" >> "$GITHUB_OUTPUT"
+          else
+            bun scripts/release.ts check --sparkle "$SPARKLE_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: bootstrap
+        run: bun run bootstrap
+
+      - name: adapters
+        run: bunx turbo run lint build test --continue --concurrency=1 --filter='./adapters/*' --filter=./sdks/adapter
+
+      - name: everything else
+        run: bunx turbo run generate lint build test --continue --filter='!./adapters/*' --filter='!./sdks/adapter'
+
+  build:
+    needs: check
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    outputs:
+      version: ${{ needs.check.outputs.version }}
+      sums: ${{ steps.pack.outputs.sums }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+
+      - name: tag
+        if: github.event_name == 'push'
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: |
+          named=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" | awk -v ref="refs/tags/$GITHUB_REF_NAME" '$2 == ref "^{}" { peeled = $1 } $2 == ref { direct = $1 } END { print (peeled ? peeled : direct) }')
+          test "$named" = "$COMMIT"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: bootstrap
+        run: bun run bootstrap
+
+      - name: build
+        run: bunx turbo run release --filter=@blossom/macos
+
+      - name: pack
+        id: pack
+        timeout-minutes: 5
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app "$RUNNER_TEMP/release" "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app "$RUNNER_TEMP/release" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: notes
+        env:
+          CHECKED: ${{ needs.check.outputs.notes }}
+          PACKED: ${{ steps.pack.outputs.notes }}
+        run: test "$CHECKED" = "$PACKED"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    environment: release
+    outputs:
+      signature: ${{ steps.sign.outputs.signature }}
+      length: ${{ steps.sign.outputs.length }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: sums
+        working-directory: ${{ runner.temp }}/release
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          test "$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" = "$SUMS"
+          shasum -a 256 -c sums.txt
+
+      - name: sparkle
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --silent --show-error --output sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
+          echo "$SPARKLE_SHA256  sparkle.tar.xz" | shasum -a 256 -c
+          mkdir sparkle
+          tar -xf sparkle.tar.xz -C sparkle ./bin/sign_update
+
+      - name: sign
+        id: sign
+        working-directory: ${{ runner.temp }}
+        env:
+          PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          ARCHIVE: release/Blossom-${{ needs.build.outputs.version }}.zip
+        run: |
+          signature=$(printf '%s' "$PRIVATE_KEY" | sparkle/bin/sign_update --ed-key-file - -p "$ARCHIVE")
+          echo "signature=$signature" >> "$GITHUB_OUTPUT"
+          echo "length=$(stat -f %z "$ARCHIVE")" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [check, build, sign]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: sums
+        working-directory: ${{ runner.temp }}/release
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          test "$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" = "$SUMS"
+          shasum -a 256 -c sums.txt
+
+      - name: tag
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: |
+          named=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" | awk -v ref="refs/tags/$GITHUB_REF_NAME" '$2 == ref "^{}" { peeled = $1 } $2 == ref { direct = $1 } END { print (peeled ? peeled : direct) }')
+          test "$named" = "$COMMIT"
+
+      - name: feed
+        working-directory: ${{ runner.temp }}/release
+        env:
+          SIGNATURE: ${{ needs.sign.outputs.signature }}
+          LENGTH: ${{ needs.sign.outputs.length }}
+        run: |
+          [[ "$SIGNATURE" =~ ^[A-Za-z0-9+/]{86}==$ ]]
+          [[ "$LENGTH" =~ ^[0-9]+$ ]]
+          test "$(grep -c "length=\"$LENGTH\" type=\"application/octet-stream\" sparkle:edSignature=\"\"" appcast.xml)" = 1
+          sed -i "s|sparkle:edSignature=\"\"|sparkle:edSignature=\"$SIGNATURE\"|" appcast.xml
+
+      - name: draft
+        working-directory: ${{ runner.temp }}/release
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Blossom $VERSION" --notes-file notes.md "Blossom-$VERSION.zip" appcast.xml
+
+      - name: compare
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir downloaded
+          test "$(find downloaded -type f | wc -l)" -eq 2
+          grep " Blossom-$VERSION.zip\$" sums.txt | (cd downloaded && shasum -a 256 -c)
+          cmp appcast.xml downloaded/appcast.xml

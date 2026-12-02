@@ -2006,7 +2006,14 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
         .collect();
     assert_eq!(
         names,
-        ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode"]
+        [
+            "Claude Code",
+            "Codex",
+            "Gemini CLI",
+            "Cursor",
+            "OpenCode",
+            "Copilot CLI"
+        ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));
     assert_eq!(shown.shortcut, shortcut);

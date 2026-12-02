@@ -612,6 +612,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::SignalReceived(Signal::IndicatorsAged { round }) => {
             state.plugins.age_indicators(round);
         }
+        Event::SignalReceived(Signal::UpdateConditionsReported(conditions)) => {
+            state.update_conditions = Some(conditions);
+        }
     }
     state
 }

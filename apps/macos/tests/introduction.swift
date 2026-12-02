@@ -35,7 +35,7 @@ struct IntroductionTests {
     }
     #expect(
       agents?.agents.map(\.tile.displayName)
-        == ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode"]
+        == ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode", "Copilot CLI"]
     )
     #expect(agents?.agents.allSatisfy { $0.isMarked == ($0.installation == .found) } == true)
     let marked = agents?.agents.filter(\.isMarked) ?? []

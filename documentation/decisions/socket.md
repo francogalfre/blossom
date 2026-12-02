@@ -25,6 +25,8 @@ The Gemini CLI adapter follows the same rules, with its own folder and socket, `
 
 The Cursor CLI adapter follows the same rules, with its own folder and socket, `~/Library/Application Support/Blossom/cursor/socket`. Like Gemini CLI's, its hooks answer nothing and send all they write to `/dev/null`. Cursor gives a hook no variable with the identifier of the session, so each hook reads the few fields it sends from the payload with one `sed` expression anchored at both ends, and posts a body it builds itself: the session, the event, the name of a tool, the status of the end of a turn and the folder, never a prompt, an input or an output. See [../roadmap/cursor.md](../roadmap/cursor.md).
 
+The GitHub Copilot CLI adapter follows the same rules too, with `~/Library/Application Support/Blossom/copilot/socket`. Its hooks answer nothing and send all they write to `/dev/null`, because a `preToolUse` hook of Copilot CLI that fails or prints denies the tool. A payload of Copilot CLI names no event, so each hook posts `{"event":"<its event>","payload":<the payload>}`, the payload whole as it read it; the adapter keeps a few fields and drops the rest, as the Claude Code adapter does. See [../roadmap/copilot.md](../roadmap/copilot.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

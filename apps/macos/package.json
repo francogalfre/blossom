@@ -4,6 +4,7 @@
   "scripts": {
     "generate": "xcodegen generate --quiet",
     "build": "bun ../../scripts/bundle.ts && xcodebuild -project blossom.xcodeproj -scheme Blossom -configuration Debug -derivedDataPath build -quiet BLOSSOM_COMMIT=$(git rev-parse --short=12 HEAD) build",
+    "release": "bun ../../scripts/bundle.ts && xcodebuild -project blossom.xcodeproj -scheme Blossom -configuration Release -derivedDataPath build -quiet BLOSSOM_COMMIT=$(git rev-parse --short=12 HEAD) build",
     "lint": "xcrun swift-format lint --strict --recursive sources tests && periphery scan --project blossom.xcodeproj --schemes Blossom --strict --quiet --report-exclude '**/generated/**' --retain-assign-only-property-types Composition ScreenChanges ScreenVisibility --index-store-path build/Index.noindex/DataStore",
     "format": "xcrun swift-format format --in-place --recursive sources tests",
     "test": "xcodebuild -project blossom.xcodeproj -scheme Blossom -configuration Debug -derivedDataPath build -quiet BLOSSOM_COMMIT=$(git rev-parse --short=12 HEAD) build-for-testing && xcrun xctest build/Build/Products/Debug/Tests.xctest",
@@ -14,6 +15,7 @@
     "@blossom/bridge": "workspace:*",
     "@blossom/claude": "workspace:*",
     "@blossom/codex": "workspace:*",
+    "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",
     "@blossom/gemini": "workspace:*",
     "@blossom/opencode": "workspace:*"

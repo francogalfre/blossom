@@ -48,6 +48,9 @@
     "@blossom/codex#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/copilot#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/cursor#build": {
       "outputs": ["build/**"]
     },
@@ -73,6 +76,10 @@
       "outputs": ["blossom.xcodeproj/**", "generated/Info.plist"]
     },
     "@blossom/macos#build": {
+      "dependsOn": ["@blossom/macos#generate", "^build"],
+      "cache": false
+    },
+    "@blossom/macos#release": {
       "dependsOn": ["@blossom/macos#generate", "^build"],
       "cache": false
     },

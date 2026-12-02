@@ -1,0 +1,124 @@
+{
+  "deployments": [
+    {
+      "uid": "dpl_1111111111111111111111111111",
+      "name": "website",
+      "projectId": "prj_website00000000000000000000",
+      "url": "website-1a2b3c4d5-example.vercel.app",
+      "inspectorUrl": "https://vercel.com/example/website/1111111111111111111111111111",
+      "created": 1799999970000,
+      "createdAt": 1799999970000,
+      "buildingAt": 1799999972000,
+      "readyState": "BUILDING",
+      "state": "BUILDING",
+      "type": "LAMBDAS",
+      "target": "production",
+      "source": "git",
+      "creator": { "uid": "user0000000000000000000000", "username": "example" },
+      "meta": {
+        "githubCommitRef": "main",
+        "githubCommitSha": "4f2a9c1e0b7d3a5f6e8c9b1a2d3e4f5a6b7c8d9e",
+        "githubCommitMessage": "Update the home page"
+      }
+    },
+    {
+      "uid": "dpl_2222222222222222222222222222",
+      "name": "dashboard",
+      "projectId": "prj_dashboard000000000000000000",
+      "url": null,
+      "inspectorUrl": "https://vercel.com/example/dashboard/2222222222222222222222222222",
+      "created": 1799999880000,
+      "createdAt": 1799999880000,
+      "readyState": "QUEUED",
+      "state": "QUEUED",
+      "type": "LAMBDAS",
+      "target": null,
+      "source": "cli",
+      "creator": { "uid": "user0000000000000000000000", "username": "example" },
+      "meta": {}
+    },
+    {
+      "uid": "dpl_3333333333333333333333333333",
+      "name": "docs",
+      "projectId": "prj_docs0000000000000000000000",
+      "url": "docs-5e6f7a8b9-example.vercel.app",
+      "inspectorUrl": "https://vercel.com/example/docs/3333333333333333333333333333",
+      "created": 1799999400000,
+      "createdAt": 1799999400000,
+      "buildingAt": 1799999401000,
+      "readyState": "ERROR",
+      "state": "ERROR",
+      "errorCode": "BUILD_FAILED",
+      "type": "LAMBDAS",
+      "target": null,
+      "source": "git",
+      "creator": { "uid": "user0000000000000000000000", "username": "example" },
+      "meta": {
+        "gitlabCommitRef": "fix-typo",
+        "gitlabCommitSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+      }
+    },
+    {
+      "uid": "dpl_4444444444444444444444444444",
+      "name": "website",
+      "projectId": "prj_website00000000000000000000",
+      "url": "website-9f8e7d6c5-example.vercel.app",
+      "inspectorUrl": "https://vercel.com/example/website/4444444444444444444444444444",
+      "created": 1799992800000,
+      "createdAt": 1799992800000,
+      "buildingAt": 1799992801000,
+      "ready": 1799992860000,
+      "readyState": "READY",
+      "state": "READY",
+      "readySubstate": "PROMOTED",
+      "type": "LAMBDAS",
+      "target": "production",
+      "source": "git",
+      "creator": { "uid": "user0000000000000000000000", "username": "example" },
+      "meta": {
+        "githubCommitRef": "main",
+        "githubCommitSha": "0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d5"
+      }
+    },
+    {
+      "uid": "dpl_5555555555555555555555555555",
+      "name": "dashboard",
+      "projectId": "prj_dashboard000000000000000000",
+      "url": "dashboard-3c4d5e6f7-example.vercel.app",
+      "inspectorUrl": "https://vercel.com/example/dashboard/5555555555555555555555555555",
+      "created": 1799913600000,
+      "createdAt": 1799913600000,
+      "readyState": "CANCELED",
+      "state": "CANCELED",
+      "type": "LAMBDAS",
+      "target": null,
+      "source": "git",
+      "creator": { "uid": "user0000000000000000000000", "username": "example" },
+      "meta": {
+        "bitbucketCommitRef": "preview/search",
+        "bitbucketCommitSha": "fedcba9876543210fedcba9876543210fedcba98"
+      }
+    },
+    {
+      "uid": "dpl_6666666666666666666666666666",
+      "name": "docs",
+      "projectId": "prj_docs0000000000000000000000",
+      "url": "docs-7a8b9c0d1-example.vercel.app",
+      "inspectorUrl": "https://vercel.com/example/docs/6666666666666666666666666666",
+      "created": 1799827200000,
+      "createdAt": 1799827200000,
+      "ready": 1799827260000,
+      "readyState": "READY",
+      "state": "READY",
+      "type": "LAMBDAS",
+      "target": "production",
+      "source": "git",
+      "creator": { "uid": "user0000000000000000000000", "username": "example" },
+      "meta": {
+        "gitlabCommitRef": "main",
+        "gitlabCommitSha": "13579bdf2468ace013579bdf2468ace013579bdf"
+      }
+    }
+  ],
+  "pagination": { "count": 6, "next": 1799827199999, "prev": 1799999970000 }
+}

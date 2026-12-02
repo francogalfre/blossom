@@ -1,8 +1,10 @@
-# Study: GitHub Copilot CLI as a sixth adapter
+# Phase 19: GitHub Copilot CLI adapter
 
 ## Goal
 
-GitHub Copilot CLI, the program `copilot`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its folder as context, its tool calls as steps and how many subagents run. Whether its approvals are answered from Blossom is left to the maintainer, below.
+GitHub Copilot CLI, the program `copilot`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its folder as context, its tool calls as steps and how many subagents run, and a session that needs you while Copilot CLI shows a permission prompt or asks a question.
+
+**State: built, from the documentation only.** The maintainer approved building option A below. The adapter is in `adapters/copilot`, connected with one click like the others, and was never run against a real Copilot CLI: nothing below is *tested*. What was built, what rests on the documentation alone and what is still supposed is in "What was built", and what a run must show is in "Not verified" and in the checks of [../../adapters/copilot/README.md](../../adapters/copilot/README.md#checks-by-hand). This file began as the study that asked whether to build it; the study is kept below as it was written, with its open decisions answered.
 
 The request behind this study proposed reading `~/.copilot/session-state/<id>/events.jsonl`, and asked first whether Copilot CLI has hooks. **It has.** It runs command hooks on fourteen documented events, among them a `permissionRequest` that can allow or deny and a `notification` that says when a permission prompt or a question is shown. So, under the rule that no turn state is deduced from transcripts where hooks exist, the adapter is a hooks adapter like those of [cursor.md](cursor.md) and [gemini.md](gemini.md), and the session files are not read.
 
@@ -107,12 +109,12 @@ No. The rule is that no turn state is deduced from transcripts where hooks exist
 ## Shape of the adapter
 
 1. A process Blossom launches, listening on `~/Library/Application Support/Blossom/copilot/socket` with the rules of [../decisions/socket.md](../decisions/socket.md).
-2. One file of Blossom's own, `~/.copilot/hooks/blossom.json`, `version` 1 and camelCase events: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `agentStop`, `errorOccurred`, `sessionEnd`, `subagentStart`, `subagentStop`, `notification`. No `permissionRequest` in the first version; see the options.
-3. Each entry uses the field `command`, so the rule of [../decisions/connecting.md](../decisions/connecting.md), "a hook is Blossom's when its `command` contains `--unix-socket ...`", holds. Which shell runs `command` on macOS is not documented.
+2. One file of Blossom's own, `~/.copilot/hooks/blossom.json`, `version` 1 and camelCase events: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `subagentStart`, `subagentStop`, `notification`, `agentStop`, `errorOccurred`, `sessionEnd`. No `permissionRequest`; see the options.
+3. Each entry is `{"type": "command", "command": "..."}`, so the rule of [../decisions/connecting.md](../decisions/connecting.md), "a hook is Blossom's when its `command` contains `--unix-socket ...`", holds. The reference says `command` is the cross-platform fallback, copied to `bash` and `powershell` when they are absent (*documented*); which shell runs it on macOS is not.
 4. Each command runs `/usr/bin/curl -q`, sends all it writes to `/dev/null` and ends with `|| /usr/bin/true`: a `preToolUse` that exits with anything but 0 denies the tool. `exec` with `args` is not used for that reason: without a shell, a failed `curl` is a denial.
-5. What reaches the adapter: either the whole payload, read and dropped but for the named fields, as the Claude Code adapter does; or only `sessionId`, the event, `toolName`, `notification_type`, `agentId` and `cwd`, cut out in the hook, as the Cursor adapter does. The second needs the order of fields, which only a run shows, since the source is closed. Either way nothing of `prompt`, `toolArgs`, `toolResult`, `message` or `error` is kept, logged or sent to Blossom.
-6. The process of a session: `Blossom-Process: ${PPID-}`, watched as for Cursor, if a run shows that `$PPID` is the `copilot` process (*supposed*).
-7. The adapter never sends `elicitation/create`, and `session/request_permission` only if option B is taken.
+5. What reaches the adapter is the whole payload, read and dropped but for the named fields, as the Claude Code adapter does. A camelCase payload carries no name of its event (*documented*: its fields are listed without one, and only `notification` adds `hook_event_name`), so the hook wraps it: `{ /usr/bin/printf '{"event":"<event>","payload":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl ... --json @-`. The event is the one the hook is installed on, so no text of the payload can pass for another. Nothing of `prompt`, `toolArgs`, `toolResult`, `message` or `error` is kept, logged or sent to Blossom.
+6. The process of a session: `Blossom-Process: ${PPID-}`, watched as for Cursor, only once two events in a row name it, because that `$PPID` is the `copilot` process is *supposed*.
+7. The adapter never sends `elicitation/create` or `session/request_permission`.
 
 ## Options
 
@@ -124,24 +126,26 @@ No. The rule is that no turn state is deduced from transcripts where hooks exist
 | D. ACP or SDK proxy | Approvals and questions of the sessions it starts | Not the user's terminal sessions |
 | E. OpenTelemetry collector | Sessions and tool spans | The user sets environment variables; no pending permission; a receiver in Blossom |
 
-**Recommendation: A**, the most conservative, as Cursor and Gemini CLI were built; B only after the hand check of what the terminal shows while a `permissionRequest` hook waits.
+**Recommendation: A**, the most conservative, as Cursor and Gemini CLI were built; B only after the hand check of what the terminal shows while a `permissionRequest` hook waits. **A was built.**
 
 ## Decisions for the maintainer
 
-1. Build a sixth adapter for Copilot CLI with hooks (A), and not from the session files (C).
-2. Write Blossom's own file `~/.copilot/hooks/blossom.json` rather than merge into `~/.copilot/settings.json`. Disconnect then leaves `{"version": 1}` or deletes the file: which.
-3. Answer permissions from Blossom (B), or only show that one waits (A).
-4. Payload to the adapter: whole, read and dropped (Claude Code model), or cut in the hook (Cursor model).
+Answered when the adapter was built, provisionally, and listed under "GitHub Copilot CLI adapter" in the provisional decisions of [README.md](README.md):
+
+1. A sixth adapter for Copilot CLI with hooks (A), not from the session files (C): **approved by the maintainer**.
+2. Blossom's own file `~/.copilot/hooks/blossom.json`, not a merge into `~/.copilot/settings.json`. Connect, Repair, Disconnect and `--uninstall` use the code every hooks file goes through, with the flat shape of the Cursor CLI, so Disconnect leaves `{"version": 1}` in the file and does not delete it.
+3. Only show that a permission or a question waits (A); answering from Blossom (B) waits for the check by hand.
+4. Payload to the adapter: whole, read and dropped, the Claude Code model, because cutting it in the hook needs the order of the fields.
 5. `COPILOT_HOME` is not followed, as `CODEX_HOME` is not.
-6. Identifier `copilot`, program `copilot`, commit scope `copilot`.
+6. Identifier `copilot`, program `copilot`, commit scope `copilot`; the tile is named "Copilot CLI", with the logo `copilot` of the catalog on `#f2f2f0` and a black mark.
 
 ## Scope
 
-The adapter in `adapters/copilot`, written with the TypeScript SDK; its template `hooks/blossom.json` with the target `.copilot/hooks/blossom.json`; `copilot` in the commands of [../decisions/connecting.md](../decisions/connecting.md) and the table of [../architecture/adapters.md](../architecture/adapters.md). No protocol change.
+The adapter in `adapters/copilot`, written with the TypeScript SDK; its template `hooks.json` with the target `.copilot/hooks/blossom.json`; `Copilot` among the included adapters of the core, so the introduction, Settings > Agents and the uninstaller list it; `copilot` in the commands of [../decisions/connecting.md](../decisions/connecting.md) and the table of [../architecture/adapters.md](../architecture/adapters.md). No protocol change.
 
 ## Out of scope
 
-Reading `~/.copilot/session-state` or `session-store.db`. Answering a question. ACP, SDK and OpenTelemetry. Repository and policy hooks. Copilot in the cloud, which reads only `.github/hooks` of the repository it clones (*documented*).
+Reading `~/.copilot/session-state` or `session-store.db`. Answering a permission or a question. ACP, SDK and OpenTelemetry. Repository and policy hooks. Copilot in the cloud, which reads only `.github/hooks` of the repository it clones (*documented*).
 
 ## Tasks
 
@@ -155,23 +159,49 @@ Built in `adapters/copilot`, with the commit scope `copilot`.
 | `userPromptSubmitted` | Working; after a turn that ended, the steps start again |
 | `preToolUse` without `agentId` | Working, the tool as the activity and a step in progress |
 | `postToolUse`, `postToolUseFailure` without `agentId` | The oldest running step of that tool completed or failed |
-| `subagentStart`, `subagentStop` | The count of running subagents |
+| `preToolUse`, `postToolUse`, `postToolUseFailure` with `agentId` | No step: the tool belongs to a subagent |
+| `subagentStart`, `subagentStop` | The count of running subagents, up and down |
 | `notification` `permission_prompt` or `elicitation_dialog` | Needs you, until the next event of the session |
-| `agentStop` | Completed; running steps fail, subagents stop counting |
-| `errorOccurred` with `recoverable` false | Failed |
+| `agentStop` without `agentId` | Completed, or failed after an unrecoverable error; running steps fail, subagents stop counting |
+| `errorOccurred` with `recoverable` false, without `agentId` | Failed; running steps fail |
 | `sessionEnd` | `session/closed`; nothing for a session it does not know |
 | Any other event of a session it does not know | Nothing |
 
-- Done when the tests cover every row with payloads written from the hooks reference, every command run by `zsh` and `bash` against a listener, with nothing listening (exit 0, nothing printed), with a hostile `curl` configuration, and with payloads larger than 1 MiB; and `bun run lint`, `build` and `test` pass.
+- Done: the tests cover every row with payloads written from the hooks reference; every command run by `sh`, `bash` and `zsh` against a listener, with unset variables refused, with nothing listening (exit 0, nothing printed), with a hostile `curl` configuration and shell functions that shadow `curl`, `printf`, `cat` and `true`, with a listener that answers a denial or never answers, and with a payload of several mebibytes; and `bun run lint`, `build` and `test` pass.
+
+### Connecting
+
+`IncludedAdapter::Copilot` in `crates/application/src/connection/included.rs` and the bridge; `Location::of` gives `.copilot/hooks/blossom.json` with the flat shape. The tests of `crates/infrastructure` connect it in a temporary home folder, where the file and its folders are created with `0600` and `0700`, disconnect it to `{"version": 1}` with a dated copy, and take it out with `--uninstall`.
+
+## What was built
+
+What holds only because the documentation says so, each from the hooks reference of 2 December 2026 and never seen in a run:
+
+- The file `~/.copilot/hooks/blossom.json` is loaded with the other files of the user's hooks folder, and its hooks are added to those of the user and of a repository.
+- The camelCase events and their fields: `sessionId`, `cwd`, `toolName`, `agentId`, `recoverable`, and `notification_type` in snake_case in the `notification` payload, which also carries `hook_event_name`.
+- Exit status 0 with nothing printed lets every event go on, and a timeout is ignored for every event.
+- `command` is used on macOS when `bash` is absent.
+- Hooks inside a subagent carry `agentId`. Read again while building: the reference lists `agentName` for `subagentStart` but not `agentId`, and lists `agentId` for `subagentStop`; so the adapter counts subagents by their start and stop, not by identifier.
+
+What is supposed, and what the adapter does so as not to break if it is wrong:
+
+- The payload arrives on standard input. If not, `cat` reads nothing, the body is not JSON and the adapter ignores it: nothing shows, and nothing in Copilot CLI changes.
+- `$PPID` is the `copilot` process. If not, the adapter never watches a process, and a killed session leaves its tile until it is dismissed.
+- A subagent's hooks keep the `sessionId` of its session. If not, its events belong to a session the adapter never started, and change nothing.
+- The type of a notification may come as `notificationType` too; the adapter reads both. Another type, or none, changes nothing.
+- What ends an interrupted turn. If no `agentStop` or unrecoverable `errorOccurred` comes, the session stays working until its next prompt or its end.
+- A file of `{"version": 1}` alone, as Disconnect leaves it, is read as a file without hooks.
+- The hooks folder of the user loads in a folder Copilot CLI was not told to trust.
 
 ## Not verified
 
-Each needs `copilot` signed in, in a home folder of its own.
+Each needs `copilot` signed in, in a home folder of its own. The checks of [../../adapters/copilot/README.md](../../adapters/copilot/README.md#checks-by-hand) cover them.
 
-1. That the payload arrives on standard input, and the order of its fields.
+1. That the payload arrives on standard input.
 2. Which shell runs `command`, and whether `$PPID` is the `copilot` process for the whole session.
 3. That `~/.copilot/hooks/*.json` loads in an untrusted folder, and whether a file added while a session runs is read.
 4. That a subagent's hooks carry the session's `sessionId`.
 5. What ends an interrupted or failed turn: `agentStop`, `errorOccurred`, or nothing.
 6. That `notification` carries `sessionId`, and what `message` holds.
-7. For B: the input of `permissionRequest`, and what the terminal shows while its hook waits.
+7. That Copilot CLI accepts `{"version": 1}` with no `hooks`, as Disconnect leaves the file.
+8. For B: the input of `permissionRequest`, and what the terminal shows while its hook waits.

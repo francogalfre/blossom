@@ -207,6 +207,17 @@ fn plugins_in_javascript_that_run_away_throw_pollute_or_reach_for_what_is_not_th
     }
 }
 
+#[test]
+fn a_plugin_is_written_in_rust_unless_its_bun_package_names_a_module() {
+    for (package, language) in [
+        ("blossom-status", "Rust"),
+        ("@blossom/assemblyscript-status", "AssemblyScript"),
+        ("@blossom/javascript-status", "JavaScript"),
+    ] {
+        assert_eq!(member::Member::named(package).language(), language);
+    }
+}
+
 fn rules(breaches: &[Breach]) -> Vec<Rule> {
     let mut rules: Vec<Rule> = breaches.iter().map(|breach| breach.rule).collect();
     rules.sort();

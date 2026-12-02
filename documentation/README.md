@@ -33,13 +33,14 @@ Read the rest when the task touches it.
 | [roadmap/checks.md](roadmap/checks.md) | What is left to check by hand, and how? |
 | [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
 | [roadmap/limits.md](roadmap/limits.md) | Can Blossom ask Claude Code and Codex for the usage limits of a plan, and at what cost? |
-| [roadmap/copilot.md](roadmap/copilot.md) | Can GitHub Copilot CLI connect through hooks, or would it need its session files? |
+| [roadmap/copilot.md](roadmap/copilot.md) | How does GitHub Copilot CLI connect through its hooks, and what of it rests on its documentation alone? Answered: built from its hooks, never from its session files, and not yet run against a real Copilot CLI |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [changelog.md](changelog.md) | What changed for people who use Blossom, release by release? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
+| [installation.md](installation.md) | How do I install Blossom, allow its first launch, update it and remove it? |
 | [privacy.md](privacy.md) | What does Blossom read, keep and send, and to whom? |
 | [permissions.md](permissions.md) | Which permissions does Blossom ask of macOS, and which can a plugin ask of me? |
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |
@@ -51,6 +52,7 @@ Read the rest when the task touches it.
 | [`../adapters/codex/README.md`](../adapters/codex/README.md) | How do I show Codex in the notch, and install, trust or remove its hooks? |
 | [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
 | [`../adapters/cursor/README.md`](../adapters/cursor/README.md) | How do I show the Cursor CLI in the notch, and install or remove its hooks? |
+| [`../adapters/copilot/README.md`](../adapters/copilot/README.md) | How do I show GitHub Copilot CLI in the notch, and install or remove its hooks? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 

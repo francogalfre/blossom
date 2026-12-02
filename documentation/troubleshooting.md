@@ -26,11 +26,19 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **A variable set in a workflow or a shell does not reach a task.** Turbo runs tasks in strict mode: a task sees only the variables named in `globalEnv` or `env` of `turbo.json`, besides a few of its own such as `PATH` and `HOME`. Name the variable there, as `DEVELOPER_DIR` is, which picks the Xcode of the `compatibility` job; a name in `globalEnv` also enters the hash of every task, so a cached result made with another value is not reused.
 
+**The rehearsal of the release fails in a pull request.** `bun scripts/release.ts check --sparkle 2.10.1` says why without a tag; `bunx turbo run release --filter=@blossom/macos` and `bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app <folder>` repeat `build`, with the same checks of the archive. "pins Sparkle … and the workflow signs with …" means `exactVersion` in `project.yml` and `SPARKLE_VERSION` in `release.yml` disagree: change both, with the SHA-256 of the new archive of Sparkle. A tag also fails on the marker of `keys.rs` or of `SUPublicEDKey`, which a rehearsal skips; see [roadmap/distribution.md](roadmap/distribution.md#the-release-workflow).
+
 **The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
+
+**`could not be read: … did not build with bun run build`.** A plugin in JavaScript or AssemblyScript is read from its built module, and the harness builds it when the module is missing. That build imports the types of its SDK, which a clean checkout does not have until `bun run generate`. `bun run catalog` and `bun run index` generate them first; a direct `cargo run --package blossom-harness` needs `bunx turbo run generate --filter=@blossom/javascript --filter=@blossom/assemblyscript` before it.
 
 ## Bridge and app
 
 **Swift does not see a new function or field of the core.** Run `bun run generate`, then build. The bindings and the xcframework are derived from the bridge crate.
+
+**About says Blossom cannot update itself.** The core refused updates and says why. "A development build" and "no key" are what every build from source says, and a release before the maintainer's key. "From where it is" means the app runs translocated, from the read-only copy macOS makes of an app opened where it was downloaded, or from a read-only volume such as a disk image: quit it, move it to Applications with Finder and open it from there. "In this folder" means the user cannot write the folder that holds the app: move it to one they can.
+
+**A downloaded Blossom does not open.** It is signed ad hoc, so macOS blocks its first launch; allow it once in System Settings > Privacy & Security, see [installation.md](installation.md).
 
 **A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
 
@@ -108,6 +116,10 @@ This was measured on macOS 26 only.
 **Cursor CLI sessions do not show up.** Check, in order: Blossom runs with the Cursor CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/cursor/socket` and a second one logs `cannot listen for the hooks of cursor`; the session has the hooks, in the `.cursor/hooks.json` at the root of its workspace or in `~/.cursor/hooks.json`; it is not a headless run, `agent -p`, which fires no hook of a prompt; you typed a prompt since Blossom started; and the payloads of your release keep the order of fields the hooks expect, the first check of [`../adapters/cursor/README.md`](../adapters/cursor/README.md#checks-by-hand).
 
 **Cursor CLI waits for an approval and Blossom shows it working.** That is expected. No hook of the Cursor CLI fires while it waits for you, and none can approve, so you answer in `cursor-agent`.
+
+**Copilot CLI sessions do not show up.** Check, in order: Blossom runs with the Copilot CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/copilot/socket` and a second one logs `cannot listen for the hooks of copilot`; the hooks are in `~/.copilot/hooks/blossom.json`, or in `.github/hooks` of a folder Copilot CLI trusts; `COPILOT_HOME` is not set, since Blossom writes `~/.copilot`; the repository does not set `disableAllHooks` and no managed setting allows managed hooks only; you typed a prompt since Blossom started; and Copilot CLI runs with the same `HOME` as Blossom. None of this was tried with a real Copilot CLI; see [`../adapters/copilot/README.md`](../adapters/copilot/README.md#checks-by-hand).
+
+**Copilot CLI asks and Blossom shows no request.** That is expected. Blossom shows that the session needs you, from the notification Copilot CLI sends when it asks, and you answer in Copilot CLI.
 
 **OpenCode sessions do not show up.** Check, in order: Blossom runs with the OpenCode adapter; OpenCode is version 2, which runs a background service, and the service runs: `${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json` exists; Blossom started with the same `XDG_STATE_HOME` as OpenCode, which a Blossom opened from Finder does not get; and the service listens on the loopback, since the adapter connects nowhere else. The adapter writes what went wrong, once, on its standard error. See [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 

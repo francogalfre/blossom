@@ -22,6 +22,7 @@ impl Location {
             IncludedAdapter::Actions => (&[], None, Shape::Grouped),
             IncludedAdapter::Cursor => (&[], Some(".cursor/hooks.json"), Shape::Flat),
             IncludedAdapter::OpenCode => (&[".opencode/bin"], None, Shape::Grouped),
+            IncludedAdapter::Copilot => (&[], Some(".copilot/hooks/blossom.json"), Shape::Flat),
         };
         Self {
             folders,

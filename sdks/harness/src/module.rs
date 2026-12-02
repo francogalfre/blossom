@@ -24,11 +24,16 @@ pub(crate) fn cargo() -> OsString {
 }
 
 pub(crate) fn built(package: &str) -> (Vec<u8>, PluginKind) {
-    match Member::named(package).module() {
+    let member = Member::named(package);
+    match member.module() {
         Some(module) => {
+            if !module.exists() {
+                build_with_bun(&member.folder());
+            }
             let bytes = fs::read(&module).unwrap_or_else(|_| {
                 panic!(
-                    "{} could not be read: build {package} with bun run build first",
+                    "{} could not be read: {package} did not build with bun run build, \
+                     which needs the types of its sdk, from bun run generate",
                     module.display()
                 )
             });
@@ -36,6 +41,13 @@ pub(crate) fn built(package: &str) -> (Vec<u8>, PluginKind) {
         }
         None => (compiled(package), PluginKind::Module),
     }
+}
+
+fn build_with_bun(folder: &Path) {
+    let _status = Command::new("bun")
+        .args(["run", "build"])
+        .current_dir(folder)
+        .status();
 }
 
 fn compiled(package: &str) -> Vec<u8> {

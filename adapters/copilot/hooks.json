@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "hooks": {
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"userPromptSubmitted\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"preToolUse\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"postToolUse\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"postToolUseFailure\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"subagentStart\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "subagentStop": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"subagentStop\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "notification": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"notification\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"agentStop\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"errorOccurred\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"sessionEnd\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/copilot/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ]
+  }
+}

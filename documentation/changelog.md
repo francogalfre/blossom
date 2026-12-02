@@ -2,11 +2,11 @@
 
 What changes in Blossom from one release to the next, written for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-This file is the one source of the release notes: a release takes the text of its section, and the update feed shows the same text. A change that someone using Blossom would notice adds a line under Unreleased in the same pull request; see [contributing.md](contributing.md).
+This file is the one source of the release notes: a release takes the text of its section, and the update feed shows the same text. A tag fails before anything is built unless its version has a section `## [1.2.3] - YYYY-MM-DD`, dated no later than the day of the tag, with at least one line and a link `[1.2.3]: ` at the end; write the links of that section as whole addresses, since GitHub and the dialog of an update do not read them from this folder. See [roadmap/distribution.md](roadmap/distribution.md#the-release-workflow). A change that someone using Blossom would notice adds a line under Unreleased in the same pull request; see [contributing.md](contributing.md).
 
 ## [Unreleased]
 
-Blossom has not been released yet. This is what the first release brings. It runs on Apple silicon with macOS 14 or later. It is signed ad hoc and not notarized, so macOS asks you to allow its first launch in System Settings, under Privacy and Security. Updates are not set up yet, and most of it was not tried by hand with the real agents; the [roadmap](roadmap/README.md) says which parts.
+Blossom has not been released yet. This is what the first release brings. It runs on Apple silicon with macOS 14 or later. It is signed ad hoc and not notarized, so macOS asks you to allow its first launch in System Settings, under Privacy and Security. Most of it was not tried by hand with the real agents; the [roadmap](roadmap/README.md) says which parts.
 
 ### Added
 
@@ -15,12 +15,14 @@ Blossom has not been released yet. This is what the first release brings. It run
 - A toast says when a session is done, fails or needs you, with an optional sound and a tap of the trackpad.
 - Peek lists the sessions under the pointer, detail shows the steps of a turn and what the agent printed, and live shows the one session at work on both sides of the notch.
 - A command bar, opened with a global shortcut, `⌥ Space` by default, searches the requests that wait for you, the sessions, the commands of your plugins and the actions of Blossom.
-- Blossom includes adapters for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and GitHub Actions, and runs them with a runtime it brings, so nothing else has to be installed.
+- Blossom includes adapters for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI and GitHub Actions, and runs them with a runtime it brings, so nothing else has to be installed.
+- GitHub Copilot CLI shows in the notch: its sessions, the tool in use, its steps, its subagents, and when it waits for a permission or a question, which you answer in Copilot CLI. Connecting it writes a hooks file of Blossom's own, `~/.copilot/hooks/blossom.json`. It is written from the documentation of Copilot CLI and was not tried with a real one.
 - The first launch introduces Blossom from the notch, finds the agents installed on the Mac and connects the ones you keep checked. Connecting writes Blossom's hooks into the configuration of each agent and keeps a copy of what it replaces; Disconnect in Settings > Agents takes them out again.
 - Runs of GitHub Actions appear next to the agents, with their jobs as stages. Two or more runs of one repository stack in one row of peek and of the command bar, which opens in place with `↩` or a click.
-- Plugins add an indicator, commands and a panel. They run in a sandbox and reach the network or your files only once you allow it. They can be written in Rust, AssemblyScript or JavaScript, and the repository ships status, branch, todos, usage, manifest, releases, news, outdated, linear and reviews. A plugin that needs a token, such as linear or reviews, gets it from the Keychain, where Blossom keeps it, and never sees it.
+- Plugins add an indicator, commands and a panel. They run in a sandbox and reach the network or your files only once you allow it. They can be written in Rust, AssemblyScript or JavaScript, and the repository ships status, branch, todos, usage, manifest, releases, news, outdated, linear, reviews, vercel and coins, which shows the prices of the cryptocurrencies you choose. A plugin that needs a token, such as linear, reviews or vercel, gets it from the Keychain, where Blossom keeps it, and never sees it.
 - A signed catalog offers plugins and newer adapters, from GitHub Pages of the repository, published whenever a change to them is merged. Blossom accepts only what its keys signed, and says so plainly while nothing is published yet.
 - Settings, opened with `⌘,`, has General, Agents, Plugins, Shortcuts and About panes, in light and dark, with four accent colors.
+- Install it with `brew install galfrevn/blossom/blossom` or from the archive of a release. It updates itself: Check for Updates… in Settings > About, and a check once a day when you turn that on. Run from Downloads or from a folder it cannot change, it says it cannot update itself there and asks you to move it to Applications.
 - Blossom follows Reduce Motion and Increase Contrast, every control can be reached with the keyboard, and VoiceOver reads them.
 
 [Unreleased]: https://github.com/galfrevn/blossom/commits/main

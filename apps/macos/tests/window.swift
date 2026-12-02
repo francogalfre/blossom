@@ -57,7 +57,8 @@ struct SettingsWindowTests {
       pickPlugin: { _ in },
       keepCredential: { _, _, _ in },
       pickFolder: { _ in },
-      copy: { _ in }
+      copy: { _ in },
+      checkUpdates: {}
     )
     model.show(preferences)
     window.show(SettingsView(model: model))
