@@ -33,12 +33,20 @@ struct AppearancePreviewView: View {
     }
     .frame(width: ThemeSizes.panelWidth)
     .background(
-      SurfaceView(
-        radius: ShellForm.panel.radius,
-        notch: Self.notch,
-        carvedDepth: 0,
-        crossFade: .identity
-      )
+      GeometryReader { geometry in
+        SurfaceView(
+          bounds: CGRect(origin: .zero, size: geometry.size),
+          notch: CGRect(
+            x: (geometry.size.width - Self.notch.width) / 2,
+            y: 0,
+            width: Self.notch.width,
+            height: Self.notch.height
+          ),
+          radius: ShellForm.panel.radius,
+          carvedDepth: 0,
+          kind: .peek
+        )
+      }
     )
     .frame(maxWidth: .infinity)
     .padding(.bottom, ThemeSpacing.rowEdge)
@@ -54,6 +62,7 @@ struct AppearancePreviewView: View {
         style: .continuous
       )
     )
+    .environment(\.isInSight, false)
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Preview of the notch in this theme and accent"))
