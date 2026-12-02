@@ -253,6 +253,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-ledger"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-linear"
 version = "0.1.0"
 dependencies = [
@@ -349,6 +356,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-rollouts"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-ledger",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "blossom-stall"
 version = "0.1.0"
 dependencies = [
@@ -421,6 +439,7 @@ name = "blossom-usage"
 version = "0.1.0"
 dependencies = [
  "blossom-harness",
+ "blossom-ledger",
  "blossom-plugin",
  "serde",
  "serde_json",
