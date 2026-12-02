@@ -7,6 +7,7 @@ This page and `index.json` are written by `bun run index` from what each plugin 
 | Plugin | Language | What it shows | Network | Sends | Token | Files | Folders | Hidden | Settings | Contributes | Battery |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [Branch](branch/README.md) | Rust | The branch of the repository the user chose, read from its git metadata. | none | none | none | none | `repository` | `.git`, `.git/HEAD` | none | indicator | yes |
+| [Coins](coins/README.md) | JavaScript | The price and the change over 24 hours of the coins the user chose, from CoinGecko. | `api.coingecko.com` | none | none | none | none | none | `coins`, `currency` | indicator, panel | yes |
 | [Linear](linear/README.md) | Rust | The issues of Linear assigned to the user, read with a token Blossom keeps. | `api.linear.app` | `api.linear.app` | `api.linear.app`, as authorization, also when it posts | none | none | none | none | indicator, panel, Refresh | yes |
 | [Manifest](manifest/README.md) | Rust | The kind, the name and the version of the project the user chose, read from its manifest. | none | none | none | `~/.config/blossom/manifest/Cargo.toml`, `~/.config/blossom/manifest/package.json`, `~/.config/blossom/manifest/pyproject.toml` | none | none | none | indicator | yes |
 | [News](news/README.md) | Rust | The headlines of the front page of Hacker News. | `hacker-news.firebaseio.com` | none | none | none | none | none | none | indicator, panel, Refresh | yes |

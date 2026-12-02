@@ -20,6 +20,25 @@
       "conformance": true
     },
     {
+      "identifier": "coins",
+      "package": "@blossom/coins",
+      "language": "JavaScript",
+      "displayName": "Coins",
+      "description": "Blossom plugin: the price and the change over 24 hours of the coins the user chose, from CoinGecko.",
+      "network": ["api.coingecko.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["coins", "currency"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "linear",
       "package": "blossom-linear",
       "language": "Rust",
