@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces |
+| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click |
 
 ### 1. Requests and the keyboard
 
@@ -415,6 +415,12 @@ If the notch deforms, write it under "Known gaps" of [README.md](README.md). The
 3. The same with `⌃→` and `⌃←`.
 
 The window asks to be on every Space and to stay put while they change, `canJoinAllSpaces` and `stationary`. If it slides anyway, it stays a known gap: the ways around it are private calls of the window server, which Blossom does not use. Write it under "Known gaps" of [README.md](README.md).
+
+**The first click.** The view that hosts the notch accepts the first click on a control although the panel does not have the keyboard: a throwaway test asked it, for a click on a button, and it said yes, and no for a click on empty space. So nothing was changed. With dev, typing in another app:
+
+1. Rest on the ear until peek opens, move into it and click a row at once, without waiting: detail opens with that one click.
+2. Click a chip at the foot of peek: its plugin panel opens with that one click.
+3. With a request open by itself, move into it and click an answer after the pause: it answers with that one click, and the app you typed in keeps its keyboard until then.
 
 ## Afterwards
 
