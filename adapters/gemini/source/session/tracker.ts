@@ -1,4 +1,4 @@
-import type { Host, SessionStatus } from "@blossom/adapter";
+import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
 import type { HookEvent } from "../hook/event.ts";
 
 interface TrackedSession {
@@ -12,6 +12,7 @@ export class SessionTracker {
   readonly #host: Host;
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
+  readonly #names: SessionNames;
   readonly #processExists: (processIdentifier: number) => boolean;
 
   constructor(
@@ -21,6 +22,7 @@ export class SessionTracker {
   ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
+    this.#names = new SessionNames(host);
     this.#processExists = processExists;
   }
 
@@ -40,6 +42,7 @@ export class SessionTracker {
         agentId: this.#agentIdentifier,
       });
     }
+    this.#names.observe(event.sessionIdentifier, { folder: event.folder });
     this.#sessions.set(event.sessionIdentifier, {
       status,
       processIdentifier: event.processIdentifier ?? session?.processIdentifier,
@@ -61,6 +64,7 @@ export class SessionTracker {
   }
 
   #close(sessionIdentifier: string): void {
+    this.#names.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }

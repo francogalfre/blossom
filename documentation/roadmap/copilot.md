@@ -2,7 +2,7 @@
 
 ## Goal
 
-GitHub Copilot CLI, the program `copilot`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its folder as context, its tool calls as steps and how many subagents run, and a session that needs you while Copilot CLI shows a permission prompt or asks a question.
+GitHub Copilot CLI, the program `copilot`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its repository, its branch and its folder as its name, its tool calls as steps and how many subagents run, and a session that needs you while Copilot CLI shows a permission prompt or asks a question.
 
 **State: built, from the documentation only.** The maintainer approved building option A below. The adapter is in `adapters/copilot`, connected with one click like the others, and was never run against a real Copilot CLI: nothing below is *tested*. What was built, what rests on the documentation alone and what is still supposed is in "What was built", and what a run must show is in "Not verified" and in the checks of [../../adapters/copilot/README.md](../../adapters/copilot/README.md#checks-by-hand). This file began as the study that asked whether to build it; the study is kept below as it was written, with its open decisions answered.
 
@@ -155,7 +155,7 @@ Built in `adapters/copilot`, with the commit scope `copilot`.
 
 | Event | The adapter sends |
 |---|---|
-| `userPromptSubmitted` of a session it does not know | `session/started`, the name of the folder of `cwd` as title and context; working |
+| `userPromptSubmitted` of a session it does not know | `session/started`, the first line of `prompt` as the title, the repository of `cwd` as the project and its branch, or outside a repository the folder; working. A step says what the call does, from `toolArgs`: the `description` of `bash` and `task`, the name of the file of `view`, `edit` and `create`, a label for the rest; see [../decisions/names.md](../decisions/names.md) |
 | `userPromptSubmitted` | Working; after a turn that ended, the steps start again |
 | `preToolUse` without `agentId` | Working, the tool as the activity and a step in progress |
 | `postToolUse`, `postToolUseFailure` without `agentId` | The oldest running step of that tool completed or failed |

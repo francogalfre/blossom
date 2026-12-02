@@ -6,6 +6,7 @@ test("a body gives its session, its event and the process", () => {
   expect(readHookEvent(hookBody("first", "Notification"), 4821)).toEqual({
     sessionIdentifier: "first",
     name: "Notification",
+    folder: undefined,
     processIdentifier: 4821,
   });
 });
@@ -16,8 +17,21 @@ test("a body with more fields gives the same event", () => {
   expect(readHookEvent(body, undefined)).toEqual({
     sessionIdentifier: "first",
     name: "AfterAgent",
+    folder: undefined,
     processIdentifier: undefined,
   });
+});
+
+test("the folder of the first hook of a turn is read, and nothing else of it", () => {
+  const body = { ...hookBody("first", "BeforeAgent"), cwd: "/Users/someone/blossom" };
+
+  expect(readHookEvent(body, 4821)).toEqual({
+    sessionIdentifier: "first",
+    name: "BeforeAgent",
+    folder: "/Users/someone/blossom",
+    processIdentifier: 4821,
+  });
+  expect(readHookEvent({ ...body, cwd: 7 }, 4821)?.folder).toBeUndefined();
 });
 
 test("a body without a session or an event name is no event", () => {

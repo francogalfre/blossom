@@ -1,6 +1,6 @@
 # Claude Code sends the folder, its tool calls and its subagents, and no output
 
-**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions). It answers decisions 1 and 5 of [../roadmap/detail.md](../roadmap/detail.md) with the option that changes least. The exception for a turn interrupted with `esc`, at the end, was decided by the maintainer on 1 December 2026; its limits are provisional.
+**Status:** accepted. Provisional, for the maintainer to confirm: see [Provisional decisions](../roadmap/README.md#provisional-decisions). It answers decisions 1 and 5 of [../roadmap/detail.md](../roadmap/detail.md) with the option that changes least. The exception for a turn interrupted with `esc`, at the end, was decided by the maintainer on 1 December 2026; its limits are provisional. The context and the names of the steps were replaced on 2 December 2026 by [names.md](names.md): the context is the branch, the title the first line of the first prompt, and a step says what the call does.
 
 ## Context
 
@@ -8,8 +8,8 @@ The protocol carries the context, the steps, the output and the subagents of a s
 
 ## Decision
 
-- **Context.** The name of the folder of the session, made visible as the title is, and nothing else. The folder stays the title, so peek, live and the toast keep what they fall back on, and nothing new is shown on a screen someone else can see. The adapter reads no repository and no file, apart from the end of the transcript below: there is no branch.
-- **Steps.** One step per call of a tool of the session itself, named after the tool, from `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, paired by `tool_use_id` when both carry one. The input of a tool is never a step: it may hold a secret. A call that never reports is failed at the end of its batch, its turn or a failed turn, or when Claude Code says it is idle, because it did not run to its end. The calls of subagents are left out, as in live. A prompt after a turn the adapter reported done or failed starts the list again, as the host starts a new turn there; the turn Claude Code starts by itself after a subagent reports keeps the steps. The last fifty calls of a turn are kept.
+- **Context.** Replaced by [names.md](names.md). It was: the name of the folder of the session, made visible as the title is, and nothing else. The folder stays the title, so peek, live and the toast keep what they fall back on, and nothing new is shown on a screen someone else can see. The adapter reads no repository and no file, apart from the end of the transcript below: there is no branch.
+- **Steps.** One step per call of a tool of the session itself, named as [names.md](names.md) says, no longer after the tool, from `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, paired by `tool_use_id` when both carry one. The input of a tool is never a step: it may hold a secret. A call that never reports is failed at the end of its batch, its turn or a failed turn, or when Claude Code says it is idle, because it did not run to its end. The calls of subagents are left out, as in live. A prompt after a turn the adapter reported done or failed starts the list again, as the host starts a new turn there; the turn Claude Code starts by itself after a subagent reports keeps the steps. The last fifty calls of a turn are kept.
 - **Subagents.** Counted by `agent_id`, from `SubagentStart` to `SubagentStop`, only for a subagent with an `agent_type`. A `Stop` of the session that lists no running subagent and a `StopFailure` forget the ones left.
 - **Output.** None. What a tool printed is in the hooks, and the user does not expect it in the notch.
 

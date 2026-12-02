@@ -115,7 +115,7 @@ The first four include the mock; none of them needs the Claude Code adapter.
 
 Taken provisionally, for the maintainer to confirm or change: 2, 3 and 4 in [../decisions/detail.md](../decisions/detail.md), 6 in [../decisions/subagents.md](../decisions/subagents.md), 1 and 5 in [../decisions/hooks.md](../decisions/hooks.md).
 
-1. **Context of a Claude Code session.** Is the folder a chip, and if so does it stay the title too? Without a title every row says "Untitled session", and live and the toast lose what they fall back on. The first prompt as title was already discarded for privacy. And may the adapter read the repository to find the branch?
+1. **Context of a Claude Code session.** Is the folder a chip, and if so does it stay the title too? Without a title every row says "Untitled session", and live and the toast lose what they fall back on. The first prompt as title was already discarded for privacy. And may the adapter read the repository to find the branch? Answered on 2 December 2026 by [../decisions/names.md](../decisions/names.md): the title is the first line of the first prompt, the project the repository and the context the branch.
 2. **What may be shown on a screen someone else can see.** Steps and output put the words of the agent and what its commands printed in the notch. Is that always on, or behind a preference?
 3. **The limits.** 50 steps, 12 lines of output, and 4 labels of context of 40 each are guesses made from the size of the panel.
 4. **A step that fails.** `failed` is not a status of a plan entry in the Agent Client Protocol; it is one of its tool calls. Is it wanted here, or does a failed step stay `completed`?

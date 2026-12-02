@@ -169,3 +169,14 @@ test("a closed session that works again starts again", () => {
     replay(["first", "BeforeAgent"], ["first", "SessionEnd"], ["first", "BeforeAgent"]),
   ).toEqual(["started first gemini", "closed first", "started first gemini"]);
 });
+
+test("a session is named after the folder of its first hook that has one", () => {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "gemini", processThatLives);
+
+  tracker.observe(eventOf(hookBody("first", "BeforeTool")));
+  tracker.observe(eventOf({ ...hookBody("first", "BeforeAgent"), cwd: "/projects/blossom" }));
+  tracker.observe(eventOf({ ...hookBody("first", "BeforeAgent"), cwd: "/projects/other" }));
+
+  expect(host.titles).toEqual(["first blossom undefined undefined"]);
+});

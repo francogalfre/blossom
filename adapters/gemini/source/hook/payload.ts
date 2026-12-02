@@ -4,6 +4,7 @@ import type { HookEvent } from "./event.ts";
 interface HookPayload {
   session_id: string;
   hook_event_name: string;
+  cwd?: unknown;
 }
 
 export function readHookEvent(
@@ -16,6 +17,7 @@ export function readHookEvent(
   return {
     sessionIdentifier: body.session_id,
     name: body.hook_event_name,
+    folder: typeof body.cwd === "string" ? body.cwd : undefined,
     processIdentifier,
   };
 }
