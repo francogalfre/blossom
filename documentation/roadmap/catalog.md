@@ -100,7 +100,7 @@ A static project on Vercel, deployed from `apps/catalog/public` with the command
 
 ## Continuous integration
 
-`.github/workflows/catalog.yml`, a workflow of its own beside the pipeline: on a push to `main` that changes a plugin, an SDK, the core or the catalog, and by hand, it runs `bun run catalog build` on Linux with no secret and keeps `apps/catalog/public` as an artifact for 30 days. It never signs and never deploys.
+`.github/workflows/catalog.yml`, a workflow of its own beside the pipeline: on a push to `main` that changes a plugin, an adapter, an SDK, the core or the catalog, and by hand, it runs `bun run catalog build` on macOS, where the tests of the adapters run, with no secret and keeps `apps/catalog/public` as an artifact for 30 days. It never signs and never deploys.
 
 ## In Blossom
 
