@@ -1,0 +1,4 @@
+{
+  "extends": "@blossom/javascript/tsconfig.json",
+  "include": ["source", "tests"]
+}

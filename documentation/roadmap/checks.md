@@ -40,7 +40,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
 | 14 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 15 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins in dev with its network and settings |
+| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins and Clocks in dev with their network and settings |
 | 17 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 18 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 19 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
@@ -371,6 +371,20 @@ Remove both plugins afterwards.
 7. Turn its network off: the chip says `Needs the network` again at the next look.
 
 Remove Coins afterwards.
+
+**Clocks**, the time in other cities. It needs no token, so dev is enough; it reaches Open-Meteo, so the Mac needs the internet. Keep a page such as `time.is` open to compare.
+
+1. `cd plugins/clocks && bun run build`, then start dev. Add `plugins/clocks/build/clocks.js` from the Plugins pane: Clocks is added and on, with one switch of the network naming `geocoding-api.open-meteo.com`, `api.open-meteo.com` and `open-meteo.com`, off, and one setting, Cities, with `Tokyo, London, New York` as its placeholder.
+2. Hover the ear: the chip says `Clocks` and `Needs the network`. Open its panel from the command bar: it says to turn on its network, and no row has a time.
+3. Turn on its network, close peek and hover the ear again: the chip says `Tokyo` and the time in Tokyo, to the minute, as `time.is/Tokyo` shows it. Leave peek open across a change of minute and open it again a minute later: the minute moved, and no second is ever shown.
+4. Open its panel: `Here`, the time of the Mac and its offset from UTC, then Tokyo, London and New York, each with its country, its zone, how many hours ahead or behind the Mac it is, its time, and `+1 day` or `-1 day` where its date differs from the Mac. Check each against `time.is`. The two links at the foot open `open-meteo.com` and its licence page in the browser. VoiceOver reads each row, its time and its difference.
+5. Type `Kathmandu, Qwxzv, x, kathmandu, Adelaide` in Cities and open the panel twice: Kathmandu with a difference that ends in 45 minutes, Adelaide with one that ends in 30, and chips that say `Qwxzv` was not found and `x` was ignored; Kathmandu shows once.
+6. Type seven cities: a chip says only the first six are shown. Empty the field: the default is back.
+7. Turn its network off and open the panel: it says to turn it on, and no row has a time.
+
+Summer time can only be checked on a day it changes in one of the cities: set Cities to a city whose clocks change that day, open the panel before the change and again more than three hours after it, and see its time and difference move by an hour.
+
+Remove Clocks afterwards.
 
 ### 17. The catalog
 

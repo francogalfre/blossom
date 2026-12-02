@@ -142,6 +142,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/clocks": {
+      "name": "@blossom/clocks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/coins": {
       "name": "@blossom/coins",
       "version": "0.1.0",
@@ -489,6 +499,8 @@
     "@blossom/catalog": ["@blossom/catalog@workspace:apps/catalog"],
 
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
+
+    "@blossom/clocks": ["@blossom/clocks@workspace:plugins/clocks"],
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
