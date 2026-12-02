@@ -22,7 +22,7 @@ Each line of a log is one JSON object. The plugin keeps only the lines that carr
 
 - `timestamp`, to keep the lines of the day;
 - `message.usage`: `input_tokens`, `output_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`, added together as the total;
-- `message.id` and `requestId`, to count once a response Claude Code writes on several lines;
+- `message.id` and `requestId`, to count once a response Claude Code writes on several lines. Those lines can carry counts that grow while the response streams, so of each kind of token it keeps the largest any line of the response gives, in whatever order it reads them;
 - the last folder of `cwd`, as the name of the project, or the last word of the name of the folder of the log when there is none.
 
 It never keeps or shows what was said: no prompt, no answer, no tool, no path but the last folder of a project. A name is shown in printable ASCII only, every other character a space: `café` shows as `caf`, and a name with no ASCII at all as "A project with no readable name".
@@ -33,7 +33,7 @@ It never keeps or shows what was said: no prompt, no answer, no tool, no path bu
 
 ## Not verified with real logs
 
-The format comes from the open source code of `ccusage`, which reads the same logs, and was not checked against logs of a real Claude Code: the tests use logs written by hand in that shape, in `fixtures`. Lines that wrap a response of a subagent in `data.message.message` are not counted, since the subagent writes the same response in its own log, which is counted; the totals can differ slightly from those of `ccusage`. To check it on your Mac, see "Checking it by hand" below.
+The format comes from the open source code of `ccusage`, which reads the same logs, and was not checked against logs of a real Claude Code: the tests use logs written by hand in that shape, in `fixtures`. Lines that wrap a response of a subagent in `data.message.message` are not counted, since the subagent writes the same response in its own log, which is counted; the totals can differ slightly from those of `ccusage`. That a response can repeat on several lines with output that grows, the first lines holding a count taken before it was written, comes from a [report to `ccusage`](https://github.com/ryoppippi/ccusage/issues/888) and from the [documentation of the Agent SDK](https://code.claude.com/docs/en/agent-sdk/cost-tracking), which says the messages of one response share its identifier and its first count of output; `fixtures/streaming.jsonl` is a response of three such lines, written by hand. When no line of a response holds more than that first count, its output is counted short, and the log does not say by how much. To check it on your Mac, see "Checking it by hand" below.
 
 ## Build, test and install
 
@@ -48,4 +48,4 @@ To install it, open the Plugins pane of settings, choose "Add plugin" and pick `
 
 ## Checking it by hand
 
-With Claude Code used today and the plugin on and granted, hover the notch: the chip says `Usage` and a total on today. Then compare with the row of today in `bunx ccusage daily`, which counts the same tokens in the days of the local time. The totals should be close, and the projects in the panel should be the ones you worked in.
+With Claude Code used today and the plugin on and granted, hover the notch: the chip says `Usage` and a total on today. Then compare with the row of today in `bunx ccusage daily`, which counts the same tokens in the days of the local time. The totals should be close, and the projects in the panel should be the ones you worked in. A version of `ccusage` that keeps the first line of a response, as those before the fix of the report above did, shows less output than the plugin.

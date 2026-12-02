@@ -16,6 +16,7 @@ const NOON_OF_THE_FIRST_OF_DECEMBER: u64 = 1_796_126_400;
 const SECONDS_IN_A_DAY: u64 = 86_400;
 const BLOSSOM: &str = "-Users-someone-code-blossom";
 const NOTCH: &str = "-Users-someone-code-notch";
+const STREAM: &str = "-Users-someone-code-stream";
 
 struct Home {
     folder: TemporaryFolder,
@@ -142,6 +143,61 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
             "Cache read 1.0M"
         ]
     );
+}
+
+#[test]
+fn a_response_written_on_several_lines_counts_the_largest_of_each_kind_once() {
+    let home = Home::new("usage-streaming").log(
+        &format!(".claude/projects/{STREAM}/0a1b2c3d.jsonl"),
+        include_bytes!("../fixtures/streaming.jsonl"),
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "22.0k today");
+    let panel = panel(&home.path(), &granted());
+    let [Block::Meters(meters), Block::Chips(chips)] = panel.blocks.as_slice() else {
+        panic!("the panel is not meters and chips: {panel:?}");
+    };
+    assert_eq!(meters.len(), 1);
+    assert_eq!(meters[0].value.as_deref(), Some("22.0k"));
+    assert_eq!(
+        chips,
+        &[
+            "Input 4",
+            "Output 1.4k",
+            "Cache written 600",
+            "Cache read 20.0k"
+        ]
+    );
+}
+
+#[test]
+fn a_response_whose_lines_lie_in_two_windows_counts_the_same() {
+    let fixture = include_str!("../fixtures/streaming.jsonl");
+    let lines: Vec<&str> = fixture.lines().collect();
+    let filler = format!(
+        "{{\"type\":\"user\",\"timestamp\":\"2026-12-01T11:00:02.000Z\",\"message\":{{\"content\":\"{}\"}}}}\n",
+        "s".repeat(1000)
+    );
+    let mut content = String::new();
+    for line in &lines[..2] {
+        content.push_str(line);
+        content.push('\n');
+    }
+    while content.len() < 1200 * 1024 {
+        content.push_str(&filler);
+    }
+    for line in &lines[2..] {
+        content.push_str(line);
+        content.push('\n');
+    }
+    let home = Home::new("usage-straddling").log(
+        &format!(".claude/projects/{STREAM}/0a1b2c3d.jsonl"),
+        content.as_bytes(),
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "22.0k today");
 }
 
 #[test]
