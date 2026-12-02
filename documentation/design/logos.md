@@ -71,6 +71,7 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 
 | Name | Product | Source | Suggested background |
 |---|---|---|---|
+| `github` | GitHub | `github` | `#F2F2F0` |
 | `actions` | GitHub Actions | `githubactions` | `#2088FF` |
 | `gitlab` | GitLab CI | `gitlab` | `#FC6D26` |
 | `circleci` | CircleCI | `circleci` | `#F2F2F0` |

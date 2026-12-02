@@ -261,7 +261,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Detail, steps at their tallest | 224, eight steps | Past it the steps scroll and follow the current one, as peek does past 320 |
 | Detail, opening the run | `↩` and "open" in the footer, after back and dismiss, only for a session with a web address, and after the pause of dismiss | The design says `↩` opens the run in the browser |
 | Toast, a run | a failed run says "Stopped at <stage>" in its second line; a run that is done and has no title says "The run finished" | "It is your turn" is said to the user of an agent, not of a run |
-| Live, a run | the name of its current stage at live size, then its position, `2 of 4`, as the time is drawn | The design says a run shows its stage and its count |
+| Live, a run | only the position of its current stage, `2 of 4`, as the time is drawn | The design says a run shows its stage and its count. The name of a job is long and often repeats itself, as in `plugins (plugins)`, and it widened both sides of the notch; peek names the stage |
 | Detail, back in the first strip | the `chevron.left` symbol at caption size, 4 before "All sessions" | The design says a back chevron |
 | Live, tile | 3 from the notch and 10 from the edge of the shape, the paddings of the ear mirrored | The design says against the notch |
 | Live, right side | 3 from the notch, 6 between the text, the time and the badge, 10 to the edge | The paddings and the gap of the ear |

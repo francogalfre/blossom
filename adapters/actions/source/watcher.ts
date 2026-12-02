@@ -168,7 +168,7 @@ export class RepositoryWatcher {
     this.#host.startSession({ sessionId, agentId: serviceIdentifier, url: summary.url });
     this.#host.nameSession(
       sessionId,
-      withEveryCharacterVisible(summary.workflowName),
+      withEveryCharacterVisible(`${nameOf(this.#repository)} · ${summary.workflowName}`),
       withEveryCharacterVisible(summary.headBranch),
     );
     return run;
@@ -215,6 +215,10 @@ export class RepositoryWatcher {
       this.#host.updateSession(sessionId, status);
     }
   }
+}
+
+function nameOf(repository: string): string {
+  return repository.slice(repository.lastIndexOf("/") + 1);
 }
 
 function attemptOf(run: Pick<RunSummary, "databaseId" | "attempt">): string {

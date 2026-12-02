@@ -41,7 +41,7 @@ The adapter logs to the terminal that started Blossom. It polls every sixty seco
 ## What it shows
 
 - Runs that work or wait for a review when Blossom starts, and every run that starts while it watches, with its outcome. Runs that finished before Blossom started are not shown.
-- A run is named after its workflow, with its branch next to it. A character that acts or hides, in either, shows as its escape.
+- A run is named after its repository, without the owner, and its workflow, as in `blossom · ci`, with its branch next to it. A character that acts or hides, in either, shows as its escape.
 - The jobs of a run are its stages, in the order GitHub lists them.
 - A run that waits for the review of an environment, or for a maintainer to let the workflows of a fork run, raises a request with one answer, Review in GitHub, which opens the run in your browser.
 - A run cancelled or skipped on GitHub leaves the notch.
@@ -51,7 +51,7 @@ The adapter logs to the terminal that started Blossom. It polls every sixty seco
 Not run against real GitHub Actions runs. Use a repository of yours where Actions run, with a workflow you can start by hand, such as one with `on: workflow_dispatch` and two jobs.
 
 1. Start Blossom with the adapter watching that repository, as above. Nothing about past runs appears.
-2. Start the workflow: `gh workflow run <workflow> --repo <owner>/<name>`. Within a minute the GitHub Actions tile appears in the ear. Hover the ear: peek shows the run under its workflow and branch, with a segment per job and the job it is at. Click the row: detail lists the jobs, and `↩` opens the run in your browser.
+2. Start the workflow: `gh workflow run <workflow> --repo <owner>/<name>`. Within a minute the GitHub Actions tile appears in the ear. Hover the ear: peek shows the run under its repository, workflow and branch, with a segment per job and the job it is at. Click the row: detail lists the jobs, and `↩` opens the run in your browser.
 3. Wait for the end. The toast says GitHub Actions is done, and the badge turns green. Make a job fail, for example with `exit 1` in a step, and run it again: the toast says it failed and names the job that failed.
 4. Cancel a run while it works: `gh run cancel <id> --repo <owner>/<name>`. Within a minute it leaves the notch.
 5. With an environment that requires your review, start a run that deploys to it. The request panel opens with Review in GitHub; choose it, and the page of the run opens in your browser. Approve it there: within a minute the run works again.
