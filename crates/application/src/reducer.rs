@@ -40,6 +40,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         )
     );
     let is_from_the_user = matches!(event, Event::IntentReceived(_));
+    let is_resting = matches!(event, Event::IntentReceived(Intent::RestPointer));
     let was_peeking = state.panel == Some(PanelForm::Peek);
 
     let mut state = settle(advance(state, event));
@@ -79,8 +80,10 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         state.cue = Some(Cue { number, kind });
         state.is_cue_held = true;
     }
-    if is_approval {
-        state.approval_count += 1;
+    let has_the_pointer_opened_peek =
+        is_resting && !was_peeking && state.panel == Some(PanelForm::Peek);
+    if is_approval || has_the_pointer_opened_peek {
+        state.tap_count += 1;
     }
     state
 }
@@ -1131,7 +1134,7 @@ mod tests {
             Event::IntentReceived(resolve("long", "allow")),
         );
         assert_eq!(allowed.requests, waiting.requests);
-        assert_eq!(allowed.approval_count, waiting.approval_count);
+        assert_eq!(allowed.tap_count, waiting.tap_count);
 
         let rejected = reduce(waiting, Event::IntentReceived(resolve("long", "reject")));
         assert!(rejected.requests.is_empty());
@@ -1211,7 +1214,7 @@ mod tests {
         let answered = reduce(asked.clone(), answer.clone());
         assert!(answered.requests.is_empty());
         assert_eq!(answered.panel, None);
-        assert_eq!(answered.approval_count, asked.approval_count);
+        assert_eq!(answered.tap_count, asked.tap_count);
         assert_eq!(Ear::from(&answered).priority, Priority::Routine);
         assert_eq!(
             outcomes(&asked.requests, &answer, &answered),
@@ -1457,7 +1460,7 @@ mod tests {
 
         let answered = reduce(asked, Event::IntentReceived(resolve("tests", "allow")));
         assert_eq!(answered.cue, Some(needs_you));
-        assert_eq!(answered.approval_count, 1);
+        assert_eq!(answered.tap_count, 1);
     }
 
     #[test]
@@ -1476,18 +1479,57 @@ mod tests {
 
         let rejected = reduce(asked, Event::IntentReceived(resolve("tests", "reject")));
         assert_eq!(rejected.requests.len(), 1);
-        assert_eq!(rejected.approval_count, 0);
+        assert_eq!(rejected.tap_count, 0);
 
         let unknown = reduce(rejected, Event::IntentReceived(resolve("tests", "allow")));
-        assert_eq!(unknown.approval_count, 0);
+        assert_eq!(unknown.tap_count, 0);
 
         let approved = reduce(unknown, Event::IntentReceived(resolve("deploy", "allow")));
         assert!(approved.requests.is_empty());
-        assert_eq!(approved.approval_count, 1);
+        assert_eq!(approved.tap_count, 1);
         assert_eq!(approved.cue, Some(needs_you));
 
         let done_at_once = reduce(approved, updated("first", SessionStatus::Completed));
         assert_eq!(done_at_once.cue, Some(needs_you));
+    }
+
+    #[test]
+    fn the_pointer_that_opens_peek_taps_once_and_a_panel_it_brings_back_does_not() {
+        let working = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+        ]);
+
+        let peeking = reduce(working.clone(), Event::IntentReceived(Intent::RestPointer));
+        assert_eq!(peeking.panel, Some(PanelForm::Peek));
+        assert_eq!(peeking.tap_count, 1);
+        assert_eq!(peeking.cue, None);
+
+        let rested_again = reduce(peeking, Event::IntentReceived(Intent::RestPointer));
+        assert_eq!(rested_again.tap_count, 1);
+
+        let put_off = [
+            Event::RequestRaised(request("tests", "first")),
+            Event::IntentReceived(Intent::PutOffRequest),
+            Event::IntentReceived(Intent::EngagePointer),
+            Event::IntentReceived(Intent::RestPointer),
+        ]
+        .into_iter()
+        .fold(working.clone(), reduce);
+        assert_eq!(put_off.panel, Some(PanelForm::Request));
+        assert_eq!(put_off.tap_count, 0);
+
+        let hidden = [
+            Event::IntentReceived(Intent::ChangePreference(
+                PreferenceChange::HidesUntilNeeded(true),
+            )),
+            Event::IntentReceived(Intent::RestPointer),
+        ]
+        .into_iter()
+        .fold(working, reduce);
+        assert_eq!(hidden.panel, None);
+        assert_eq!(hidden.tap_count, 0);
     }
 
     #[test]
@@ -1517,10 +1559,10 @@ mod tests {
             asked.clone(),
             Event::IntentReceived(resolve("tests", "never")),
         );
-        assert_eq!(rejected.approval_count, 0);
+        assert_eq!(rejected.tap_count, 0);
 
         let approved = reduce(asked, Event::IntentReceived(resolve("tests", "always")));
-        assert_eq!(approved.approval_count, 1);
+        assert_eq!(approved.tap_count, 1);
     }
 
     #[test]

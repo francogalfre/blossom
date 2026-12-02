@@ -44,7 +44,7 @@ pub struct NotchState {
     pub issued_toast_count: u64,
     pub cue: Option<Cue>,
     pub is_cue_held: bool,
-    pub approval_count: u64,
+    pub tap_count: u64,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub has_panel_opened_from_the_command_bar: bool,

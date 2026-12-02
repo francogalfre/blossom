@@ -25,7 +25,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
-| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request taps too, but that tap is counted apart and is not a cue: no hold applies to it. |
+| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request, and the pointer that opens peek, tap too, but that tap is counted apart and is not a cue: no hold applies to it. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Step back** | What `esc` does wherever the notch has the keyboard: detail returns to peek, a request is put off with later, and any other panel closes. It never answers anything. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |

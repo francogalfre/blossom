@@ -413,7 +413,7 @@ struct NotchModelTests {
         mode: .idle,
         ear: Ear(tiles: [], overflowCount: 0, badge: nil),
         cue: nil,
-        approval: nil,
+        tap: nil,
         preferences: preferences,
         adapters: [],
         hasUnsavedConfiguration: false,
@@ -496,16 +496,16 @@ struct NotchModelTests {
     #expect(reported == [.toastElapsed(toastIdentifier: 7)])
   }
 
-  @Test func anApprovalIsPlayedOnceAndDoesNotTakeThePlaceOfACue() {
+  @Test func aTapIsPlayedOnceAndDoesNotTakeThePlaceOfACue() {
     var played: [Cue] = []
     let model = model(play: { played.append($0) })
     let failure = Cue(number: 4, sound: .failed, playsHaptic: true)
-    let approval = Cue(number: 1, sound: nil, playsHaptic: true)
+    let tap = Cue(number: 1, sound: nil, playsHaptic: true)
 
-    model.show(snapshot(in: .idle, cue: failure, approval: approval))
-    model.show(snapshot(in: .idle, cue: failure, approval: approval))
+    model.show(snapshot(in: .idle, cue: failure, tap: tap))
+    model.show(snapshot(in: .idle, cue: failure, tap: tap))
 
-    #expect(played == [failure, approval])
+    #expect(played == [failure, tap])
     #expect(model.playedCueNumber == 4)
   }
 
@@ -580,12 +580,12 @@ struct NotchModelTests {
     )
   }
 
-  private func snapshot(in mode: Mode, cue: Cue? = nil, approval: Cue? = nil) -> Snapshot {
+  private func snapshot(in mode: Mode, cue: Cue? = nil, tap: Cue? = nil) -> Snapshot {
     Snapshot(
       mode: mode,
       ear: ear,
       cue: cue,
-      approval: approval,
+      tap: tap,
       preferences: preferences,
       adapters: [],
       hasUnsavedConfiguration: false,

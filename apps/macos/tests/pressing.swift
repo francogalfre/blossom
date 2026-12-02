@@ -96,7 +96,7 @@ struct PressingTests {
         mode: .panel(panel: .request(request: shown)),
         ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: .needsYou),
         cue: nil,
-        approval: nil,
+        tap: nil,
         preferences: Preferences(
           opensAtLogin: false,
           screen: .builtIn,

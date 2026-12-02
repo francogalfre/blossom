@@ -15,7 +15,7 @@ public final class NotchModel {
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
   private(set) var heldBackApprovalCount = 0
-  private var playedApprovalNumber: UInt64?
+  private var playedTapNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
@@ -166,9 +166,9 @@ public final class NotchModel {
       playedCueNumber = cue.number
       play(cue)
     }
-    if let approval = snapshot.approval, approval.number != playedApprovalNumber {
-      playedApprovalNumber = approval.number
-      play(approval)
+    if let tap = snapshot.tap, tap.number != playedTapNumber {
+      playedTapNumber = tap.number
+      play(tap)
     }
   }
 

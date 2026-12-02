@@ -90,9 +90,9 @@ struct GeneralPaneView: View {
           }
         }
         RowSeparatorView()
-        SettingsRowView(label: "Trackpad tap when a panel opens or you approve") {
+        SettingsRowView(label: "Trackpad tap on alerts, peek and approvals") {
           SwitchView(
-            label: Text("Trackpad tap when a panel opens or you approve"),
+            label: Text("Trackpad tap on alerts, peek and approvals"),
             isOn: binding(preferences.playsHaptics) { .playsHaptics(playsHaptics: $0) }
           )
         }

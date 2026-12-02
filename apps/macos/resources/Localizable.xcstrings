@@ -1164,7 +1164,7 @@
     "Too long to show whole, so it cannot be allowed here. Answer it in the agent." : {
       "extractionState" : "manual"
     },
-    "Trackpad tap when a panel opens or you approve" : {
+    "Trackpad tap on alerts, peek and approvals" : {
       "extractionState" : "manual"
     },
     "Type a shortcut" : {
