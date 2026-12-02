@@ -100,7 +100,14 @@ public enum ThemeMotion {
   }
 
   static var crossFadeShape: AnyTransition {
-    .opacity.animation(crossFade)
+    .asymmetric(
+      insertion: .opacity.animation(crossFade),
+      removal: .modifier(
+        active: HoldModifier(animatableData: 1),
+        identity: HoldModifier(animatableData: 0)
+      )
+      .animation(crossFade)
+    )
   }
 
   static func digitRoll(reduceMotion: Bool) -> Animation? {

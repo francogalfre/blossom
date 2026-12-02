@@ -21,7 +21,7 @@ A Debug build, which `bun run build`, `bun run dev` and the tests make, has an i
 | Name, `CFBundleDisplayName` and `BlossomIdentity` in the `Info.plist` | Blossom Development | Blossom |
 | Folder of its data, without `BLOSSOM_CONFIGURATION` | `~/Library/Application Support/Blossom Development` | `~/Library/Application Support/Blossom` |
 | Keychain service of the tokens of plugins | `Blossom Development plugin credential` | `Blossom plugin credential` |
-| Global shortcut with the mock configuration | `⌃⌥Space`, which `adapters/mock/configuration.json` sets | `⌥Space`, the default |
+| Global shortcut | `⌥Space`, the default; with an installed Blossom running, record another in the Shortcuts pane | `⌥Space`, the default |
 
 A build made by `bun run build` or `bun run test` carries the commit it was built from, `BlossomCommit` in its `Info.plist`, which `apps/macos/package.json` passes to `xcodebuild`; a build from Xcode alone leaves it empty, and the diagnostic in About says `unknown`. A Debug build started with another configuration than the mock's uses `⌥Space`, and says the shortcut is taken while an installed Blossom holds it. A Debug build made before this identity existed used `dev.blossom.macos` and the folder `Blossom`: what it left there, a login item included, is the release identity's.
 

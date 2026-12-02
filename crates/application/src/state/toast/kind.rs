@@ -3,9 +3,9 @@ use std::time::Duration;
 use blossom_domain::priority::Priority;
 use blossom_domain::session::SessionStatus;
 
-const DONE_HOLD: Duration = Duration::from_secs(4);
-const NEEDS_YOU_HOLD: Duration = Duration::from_secs(6);
-const FAILED_HOLD: Duration = Duration::from_secs(6);
+const DONE_HOLD: Duration = Duration::from_secs(2);
+const NEEDS_YOU_HOLD: Duration = Duration::from_secs(2);
+const FAILED_HOLD: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {
