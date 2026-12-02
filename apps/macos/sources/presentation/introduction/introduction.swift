@@ -9,21 +9,21 @@ struct IntroductionView: View {
     VStack(alignment: .leading, spacing: 0) {
       switch introduction.step {
       case .welcome:
-        IntroductionGreetingView(accent: model.accent) {
-          model.continueIntroduction()
+        IntroductionGreetingView(accent: model.accent) { isChosenWithVoiceOver in
+          model.continueIntroduction(isChosenWithVoiceOver: isChosenWithVoiceOver)
         }
       case .agents:
         IntroductionRosterView(
           agents: introduction.agents,
           accent: model.accent,
-          mark: { agent, isMarked in
-            model.mark(agent, isMarked: isMarked)
+          mark: { agent, isMarked, isChosenWithVoiceOver in
+            model.mark(agent, isMarked: isMarked, isChosenWithVoiceOver: isChosenWithVoiceOver)
           },
           bringOwnAgent: {
             model.bringOwnAgent()
           },
-          proceed: {
-            model.continueIntroduction()
+          proceed: { isChosenWithVoiceOver in
+            model.continueIntroduction(isChosenWithVoiceOver: isChosenWithVoiceOver)
           }
         )
       case .keyboard:
@@ -33,8 +33,8 @@ struct IntroductionView: View {
           useAnotherShortcut: {
             model.useAnotherShortcut()
           },
-          skip: {
-            model.continueIntroduction()
+          skip: { isChosenWithVoiceOver in
+            model.continueIntroduction(isChosenWithVoiceOver: isChosenWithVoiceOver)
           }
         )
       }

@@ -69,6 +69,10 @@ public final class NotchPanel: NSPanel {
     engagement.isArmed(for: subject) || isHeld(for: subject)
   }
 
+  public func canBeChosen(_ subject: String) -> Bool {
+    engagement.hasPaused(for: subject, at: ProcessInfo.processInfo.systemUptime)
+  }
+
   public func canAnswer(_ subject: String) -> Bool {
     let instant = ProcessInfo.processInfo.systemUptime
     return engagement.canAnswer(subject, at: instant)

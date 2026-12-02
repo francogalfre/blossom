@@ -35,6 +35,9 @@ final class Composition {
       canAnswer: { subject in
         answeringPanel?.canAnswer(subject) ?? false
       },
+      canBeChosen: { subject in
+        answeringPanel?.canBeChosen(subject) ?? false
+      },
       send: { intent in
         core.send(intent: intent)
       },

@@ -4,9 +4,9 @@ import SwiftUI
 struct IntroductionRosterView: View {
   let agents: [IntroducedAgent]
   let accent: Accent
-  let mark: (IntroducedAgent, Bool) -> Void
+  let mark: (_ agent: IntroducedAgent, _ isMarked: Bool, _ isChosenWithVoiceOver: Bool) -> Void
   let bringOwnAgent: () -> Void
-  let proceed: () -> Void
+  let proceed: (_ isChosenWithVoiceOver: Bool) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -19,7 +19,9 @@ struct IntroductionRosterView: View {
       .padding(.horizontal, ThemeSpacing.listHorizontal)
       .padding(.bottom, ThemeSpacing.introductionListBottom)
       IntroductionFooterView {
-        IntroductionLinkView(title: "Bring your own agent", action: bringOwnAgent)
+        IntroductionLinkView(title: "Bring your own agent") { _ in
+          bringOwnAgent()
+        }
       } trailing: {
         IntroductionButtonView(
           title: "Continue",
@@ -36,7 +38,7 @@ struct IntroductionRosterView: View {
 
     return Button {
       if isFound {
-        mark(agent, !agent.isMarked)
+        mark(agent, !agent.isMarked, false)
       }
     } label: {
       HStack(spacing: ThemeSpacing.introductionRowItem) {
@@ -67,7 +69,7 @@ struct IntroductionRosterView: View {
       Toggle(
         isOn: Binding(
           get: { agent.isMarked },
-          set: { mark(agent, $0) }
+          set: { mark(agent, $0, true) }
         )
       ) {
         Text(verbatim: agent.tile.displayName)

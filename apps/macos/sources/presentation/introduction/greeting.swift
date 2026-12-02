@@ -3,7 +3,7 @@ import SwiftUI
 
 struct IntroductionGreetingView: View {
   let accent: Accent
-  let proceed: () -> Void
+  let proceed: (_ isChosenWithVoiceOver: Bool) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.introductionBlock) {

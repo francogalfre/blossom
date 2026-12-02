@@ -5,7 +5,7 @@ struct IntroductionKeyboardView: View {
   let shortcut: Shortcut
   let accent: Accent
   let useAnotherShortcut: () -> Void
-  let skip: () -> Void
+  let skip: (_ isChosenWithVoiceOver: Bool) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -34,7 +34,9 @@ struct IntroductionKeyboardView: View {
       .padding(.horizontal, ThemeSpacing.introductionEdge)
       .padding(.bottom, ThemeSpacing.introductionEdge)
       IntroductionFooterView {
-        IntroductionLinkView(title: "Use another shortcut", action: useAnotherShortcut)
+        IntroductionLinkView(title: "Use another shortcut") { _ in
+          useAnotherShortcut()
+        }
       } trailing: {
         IntroductionLinkView(title: "Skip", action: skip)
       }

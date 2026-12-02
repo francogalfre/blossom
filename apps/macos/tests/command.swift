@@ -178,6 +178,7 @@ struct CommandBarModelTests {
     NotchModel(
       isArmed: { _ in true },
       canAnswer: { _ in true },
+      canBeChosen: { _ in false },
       send: send,
       report: { _ in },
       play: { _ in },

@@ -1,3 +1,4 @@
+import AppKit
 import Bridge
 import CoreGraphics
 import Foundation
@@ -20,6 +21,7 @@ public final class NotchModel {
   private var descriptionReading = DescriptionReading()
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
+  private let canBeChosen: (String) -> Bool
   private let send: (Intent) -> Void
   private let report: (Signal) -> Void
   private let play: (Cue) -> Void
@@ -31,6 +33,7 @@ public final class NotchModel {
   public init(
     isArmed: @escaping (String) -> Bool,
     canAnswer: @escaping (String) -> Bool,
+    canBeChosen: @escaping (String) -> Bool,
     send: @escaping (Intent) -> Void,
     report: @escaping (Signal) -> Void,
     play: @escaping (Cue) -> Void,
@@ -41,6 +44,7 @@ public final class NotchModel {
   ) {
     self.isArmed = isArmed
     self.canAnswer = canAnswer
+    self.canBeChosen = canBeChosen
     self.send = send
     self.report = report
     self.play = play
@@ -124,6 +128,16 @@ public final class NotchModel {
 
   var introductionSubject: String? {
     shownIntroduction.map { "introduction \($0.position)" }
+  }
+
+  var shapeWidth: CGFloat? {
+    guard let width = form.width, let introduction = shownIntroduction else { return form.width }
+    let caption = NSAttributedString(
+      string: IntroductionView.caption(of: introduction),
+      attributes: [.font: ThemeTypography.captionMeasure]
+    )
+    let side = ThemeSpacing.panelEdge + caption.size().width.rounded(.up)
+    return max(width, notchSize.width + 2 * side)
   }
 
   var form: ShellForm {
@@ -303,8 +317,8 @@ public final class NotchModel {
     send(.putOffRequest)
   }
 
-  func continueIntroduction() {
-    guard let subject = introductionSubject, canAnswer(subject) else { return }
+  func continueIntroduction(isChosenWithVoiceOver: Bool = false) {
+    guard mayAct(onIntroduction: isChosenWithVoiceOver) else { return }
     send(.continueIntroduction)
   }
 
@@ -312,9 +326,14 @@ public final class NotchModel {
     send(.closeIntroduction)
   }
 
-  func mark(_ agent: IntroducedAgent, isMarked: Bool) {
-    guard let subject = introductionSubject, canAnswer(subject) else { return }
+  func mark(_ agent: IntroducedAgent, isMarked: Bool, isChosenWithVoiceOver: Bool = false) {
+    guard mayAct(onIntroduction: isChosenWithVoiceOver) else { return }
     send(.manageConnection(intent: .mark(adapter: agent.adapter, isMarked: isMarked)))
+  }
+
+  private func mayAct(onIntroduction isChosenWithVoiceOver: Bool) -> Bool {
+    guard let subject = introductionSubject else { return false }
+    return isChosenWithVoiceOver ? canBeChosen(subject) : canAnswer(subject)
   }
 
   func press(_ button: PluginButton, in panel: PluginPanel) {

@@ -362,6 +362,29 @@ struct NotchModelTests {
     #expect(asked == ["introduction 1", "introduction 1"])
   }
 
+  @Test func voiceOverChoosesOnTheIntroductionWithoutThePointerButNotDuringThePause() {
+    var sent: [Intent] = []
+    let model = model(canAnswer: false, canBeChosen: true, send: { sent.append($0) })
+    model.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
+
+    model.mark(Self.agent, isMarked: false)
+    model.continueIntroduction()
+    model.mark(Self.agent, isMarked: false, isChosenWithVoiceOver: true)
+    model.continueIntroduction(isChosenWithVoiceOver: true)
+
+    #expect(
+      sent == [
+        .manageConnection(intent: .mark(adapter: .claude, isMarked: false)),
+        .continueIntroduction,
+      ]
+    )
+
+    let paused = self.model(canAnswer: false, canBeChosen: false, send: { sent.append($0) })
+    paused.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
+    paused.continueIntroduction(isChosenWithVoiceOver: true)
+    #expect(sent.count == 2)
+  }
+
   @Test func duringThePauseAStepIsNotPassedAndNoAgentIsMarked() {
     var sent: [Intent] = []
     let model = model(canAnswer: false, send: { sent.append($0) })
@@ -514,6 +537,7 @@ struct NotchModelTests {
 
   private func model(
     canAnswer: Bool = true,
+    canBeChosen: Bool = false,
     isArmed: @escaping (String) -> Bool = { _ in true },
     answers: ((String) -> Bool)? = nil,
     send: @escaping (Intent) -> Void = { _ in },
@@ -525,6 +549,7 @@ struct NotchModelTests {
     NotchModel(
       isArmed: isArmed,
       canAnswer: answers ?? { _ in canAnswer },
+      canBeChosen: { _ in canBeChosen },
       send: send,
       report: report,
       play: play,

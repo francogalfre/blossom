@@ -107,6 +107,7 @@ struct PluginPanelModelTests {
     let model = NotchModel(
       isArmed: { _ in true },
       canAnswer: { _ in true },
+      canBeChosen: { _ in false },
       send: { _ in },
       report: { reported.append($0) },
       play: { _ in },
@@ -170,6 +171,7 @@ struct PluginPanelModelTests {
     NotchModel(
       isArmed: { _ in true },
       canAnswer: canAnswer,
+      canBeChosen: { _ in false },
       send: send,
       report: { _ in },
       play: { _ in },

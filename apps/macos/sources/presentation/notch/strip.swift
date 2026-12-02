@@ -7,7 +7,7 @@ struct StripView: View {
 
   var body: some View {
     let toast = model.shownToast
-    let side = model.form.width.map { ($0 - model.notchSize.width) / 2 }
+    let side = model.shapeWidth.map { ($0 - model.notchSize.width) / 2 }
 
     if let live = model.shownLive {
       LiveView(
@@ -88,7 +88,7 @@ struct StripView: View {
           .frame(width: side)
       }
     }
-    .frame(width: model.form.width, alignment: .leading)
+    .frame(width: model.shapeWidth, alignment: .leading)
     .frame(height: model.notchSize.height)
   }
 
