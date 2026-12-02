@@ -489,7 +489,7 @@ await serve(manifest, (host) => {
 |---|---|
 | `startSession(session)` | `session/started` |
 | `updateSession(sessionId, status, reason)` | `session/update` with `status_update`. `reason` is optional |
-| `nameSession(sessionId, title, branch, project)` | `session/update` with `session_info_update`. `branch` and `project` are optional |
+| `nameSession(sessionId, title, branch, project)` | `session/update` with `session_info_update`. Each of the three is optional, so a change of branch can be sent without the title |
 | `reportActivity(sessionId, activity, progress)` | `session/update` with `activity_update`. `progress` is optional |
 | `updateStages(sessionId, stages)` | `session/update` with `stages_update` |
 | `reportSubagents(sessionId, running)` | `session/update` with `subagents_update` |
@@ -522,6 +522,6 @@ A handler that throws `new SessionRefusal(reason, message)` answers the error of
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 
-An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex`, `adapters/gemini`, `adapters/cursor` and `adapters/copilot`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini` and `adapters/cursor` have no such event and hold nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make.
+An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex`, `adapters/gemini`, `adapters/cursor` and `adapters/copilot`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini` and `adapters/cursor` have no such event and hold nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make. `SessionNames` names their sessions the same way: it takes the folder and the title of the prompt at each event of a session, reads the repository and the branch of the folder with `readRepository`, at most once every five seconds, and sends only what changed; `titleOfPrompt` takes the title out of a prompt, and `labelOfTool`, `shortLine` and `fileNameOf` make the words of a step. The rules are in [../decisions/names.md](../decisions/names.md).
 
 The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.

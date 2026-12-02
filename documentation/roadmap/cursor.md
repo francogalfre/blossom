@@ -2,7 +2,7 @@
 
 ## Goal
 
-The command line agent of Cursor, `cursor-agent`, also started as `agent`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its folder as context, its tool calls as steps and how many subagents run. Its approvals are answered where Cursor lets a program outside it answer them.
+The command line agent of Cursor, `cursor-agent`, also started as `agent`, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its repository, its branch and its folder as its name, its tool calls as steps and how many subagents run. Its approvals are answered where Cursor lets a program outside it answer them.
 
 It takes "bring your own agent" beyond Claude Code, Codex and Gemini CLI. Its decisions are provisional, each the most conservative option found, and are listed in [README.md](README.md) under "Cursor CLI adapter".
 
@@ -110,7 +110,7 @@ Built in `adapters/cursor`, with the commit scope `cursor`; its first commits us
 
 | Event | The adapter sends |
 |---|---|
-| `beforeSubmitPrompt` of a session it does not know | `session/started`, the name of the folder as title and as context, and nothing else; a started session is working |
+| `beforeSubmitPrompt` of a session it does not know | `session/started`, then the repository of the folder as the project and its branch as the title, or outside a repository the name of the folder as the title; the hooks pass on no prompt. The branch is read again at the later events of the session. A started session is working; see [../decisions/names.md](../decisions/names.md) |
 | `beforeSubmitPrompt` | `working`; after a turn that ended, the steps start again |
 | `preToolUse` | `working`, the tool as the activity and as a step in progress; after a turn that ended, the steps start again; `Task` counts a running subagent |
 | `postToolUse`, `postToolUseFailure` | The oldest running step of that tool completed or failed; the activity withdrawn when no step runs; `Task` stops counting. After the turn ended, the status stays |

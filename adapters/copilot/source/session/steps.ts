@@ -3,6 +3,7 @@ import type { HookEvent } from "../hook/event.ts";
 
 export interface ToolStep {
   toolName: string;
+  label: string;
   status: PlanEntryStatus;
 }
 
@@ -23,7 +24,11 @@ export function stepsAfter(
         ? stepsOfTheTurn
         : withinTheLimit([
             ...stepsOfTheTurn,
-            { toolName: event.toolName, status: "in_progress" as const },
+            {
+              toolName: event.toolName,
+              label: event.toolLabel ?? event.toolName,
+              status: "in_progress" as const,
+            },
           ]);
     case "postToolUse":
       return withCallEnded(stepsOfTheTurn, event.toolName, "completed");
@@ -43,11 +48,11 @@ export function endsTheTurn(event: HookEvent): boolean {
 }
 
 export function planOf(steps: readonly ToolStep[]): PlanEntry[] {
-  return steps.map((step) => ({ content: step.toolName, status: step.status }));
+  return steps.map((step) => ({ content: step.label, status: step.status }));
 }
 
 export function toolInUseOf(steps: readonly ToolStep[]): string {
-  return steps.findLast((step) => step.status === "in_progress")?.toolName ?? "";
+  return steps.findLast((step) => step.status === "in_progress")?.label ?? "";
 }
 
 function startsWork(event: HookEvent): boolean {

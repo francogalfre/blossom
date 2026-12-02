@@ -37,7 +37,7 @@ const secret = "the prompt of the user";
 const shells: Shell[] = ["/bin/sh", "zsh", "bash"];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/copilot/socket"';
 const fieldsOfTheEvent: Record<string, Record<string, unknown>> = {
-  userPromptSubmitted: { prompt: secret },
+  userPromptSubmitted: { prompt: `Name the session\n${secret}` },
   preToolUse: { toolName: "bash", toolArgs: { command: secret } },
   postToolUse: {
     toolName: "bash",

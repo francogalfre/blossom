@@ -1,4 +1,4 @@
-import type { PlanEntry, PlanEntryStatus } from "@blossom/adapter";
+import { labelOfTool, type PlanEntry, type PlanEntryStatus } from "@blossom/adapter";
 
 export interface ToolStep {
   toolIdentifier: string;
@@ -42,9 +42,10 @@ export function withEveryStepEnded(steps: readonly ToolStep[]): readonly ToolSte
 }
 
 export function planOf(steps: readonly ToolStep[]): PlanEntry[] {
-  return steps.map((step) => ({ content: step.toolName, status: step.status }));
+  return steps.map((step) => ({ content: labelOfTool(step.toolName), status: step.status }));
 }
 
 export function toolInUseOf(steps: readonly ToolStep[]): string {
-  return steps.findLast((step) => step.status === "in_progress")?.toolName ?? "";
+  const running = steps.findLast((step) => step.status === "in_progress");
+  return running === undefined ? "" : labelOfTool(running.toolName);
 }

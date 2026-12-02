@@ -1,4 +1,5 @@
 import type { HookEvent } from "../hook/event.ts";
+import { labelOfToolCall } from "./label.ts";
 
 const eventsAfterWhichNoToolRuns = new Set([
   "PostToolUse",
@@ -13,7 +14,9 @@ export function toolInUseAfter(event: HookEvent): string | undefined {
     return undefined;
   }
   if (event.name === "PreToolUse") {
-    return event.toolName ?? noActivity;
+    return event.toolName === undefined
+      ? noActivity
+      : labelOfToolCall(event.toolName, event.toolInput);
   }
   return eventsAfterWhichNoToolRuns.has(event.name) ? noActivity : undefined;
 }

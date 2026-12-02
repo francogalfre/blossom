@@ -20,7 +20,7 @@ export class RecordingHost implements Host {
     this.calls.push(`${status} ${sessionIdentifier}`);
   }
 
-  nameSession(sessionIdentifier: string, title: string): void {
+  nameSession(sessionIdentifier: string, title?: string): void {
     this.work.push(`${sessionIdentifier} titled ${title}`);
   }
 
