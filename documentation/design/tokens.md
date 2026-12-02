@@ -147,7 +147,8 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
 | Request, answers pause | 500 ms after the shown request changes |
 | Command bar | spring 0.30 and 0.90 |
-| Reduce Motion | every spring becomes a 100 ms cross-fade |
+| Digits of a time or a count | roll as they change, a smooth curve of 300 ms; the time in live rolls only when its minutes change |
+| Reduce Motion | every spring becomes a 100 ms cross-fade, and digits change in place |
 
 Shapes animate their size. They do not fade in, except with Reduce Motion.
 
