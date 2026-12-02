@@ -11,7 +11,6 @@ pub enum CatalogStanding {
         more_folders: Vec<String>,
         more_tokens: Vec<String>,
         more_sends_with_token: Vec<String>,
-        asks_more_alerts: bool,
     },
 }
 
@@ -23,7 +22,6 @@ impl From<catalog::Standing> for CatalogStanding {
             catalog::Standing::Replaces {
                 asks_more,
                 more_folders,
-                asks_more_alerts,
             } => Self::Replaces {
                 more_network: asks_more.hosts.into_iter().collect(),
                 more_sends: asks_more.sends.into_iter().collect(),
@@ -31,7 +29,6 @@ impl From<catalog::Standing> for CatalogStanding {
                 more_folders: more_folders.into_iter().map(|folder| folder.0).collect(),
                 more_tokens: asks_more.credentials.into_keys().collect(),
                 more_sends_with_token: asks_more.sends_with_credential.into_iter().collect(),
-                asks_more_alerts,
             },
         }
     }

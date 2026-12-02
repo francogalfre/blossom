@@ -1,10 +1,10 @@
 #![cfg(target_family = "wasm")]
 #![deny(unused, dead_code)]
 
-use blossom_plugin::second::{
-    Alert, CONTRACT_VERSION, Indicator, Permissions, Plugin, PluginManifest,
+use blossom_second::{
+    Alert, CONTRACT_VERSION, Contributions, Indicator, Permissions, Plugin, PluginManifest, alarm,
+    clock, storage,
 };
-use blossom_plugin::{Contributions, alarm, clock, storage};
 
 const SOON: u64 = 5;
 
@@ -55,4 +55,4 @@ impl Plugin for Brittle {
     }
 }
 
-blossom_plugin::plugin!(Brittle, second);
+blossom_second::plugin!(Brittle);

@@ -1,9 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::limits::{MAXIMUM_CODE_LENGTH, MAXIMUM_ITEM_COUNT};
-use super::super::{Button, Chip, Link, Meter, Row};
-use super::TimedRow;
+use crate::TimedRow;
+use blossom_protocol::plugin::{Button, Chip, Link, Meter, Row};
+use blossom_protocol::plugin::{MAXIMUM_CODE_LENGTH, MAXIMUM_ITEM_COUNT};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "block", rename_all = "snake_case")]

@@ -1,5 +1,5 @@
+use blossom_contract::Alarm;
 use blossom_protocol::plugin::Refusal;
-use blossom_protocol::plugin::second::Alarm;
 
 use crate::reply::asked;
 

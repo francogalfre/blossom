@@ -1448,12 +1448,6 @@
     "Wakes at a time it sets and shows a short message" : {
       "extractionState" : "manual"
     },
-    "Alerts: it can wake at a time it sets and show a short message" : {
-      "extractionState" : "manual"
-    },
-    "This version also asks for alerts" : {
-      "extractionState" : "manual"
-    },
     "Keeps %@ of its own, removed with it" : {
       "extractionState" : "manual"
     },

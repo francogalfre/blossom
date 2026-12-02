@@ -27,8 +27,6 @@ pub struct CatalogPlugin {
     pub size: u64,
     pub readme: String,
     pub standing: CatalogStanding,
-    #[uniffi(default = false)]
-    pub asks_for_alerts: bool,
 }
 
 impl CatalogPlugin {
@@ -69,7 +67,6 @@ impl CatalogPlugin {
                 entry.identifier.0
             ),
             standing: Standing::of(entry, plugins).into(),
-            asks_for_alerts: entry.asks_for_alerts,
         }
     }
 }

@@ -1,10 +1,14 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::limits::{MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH};
-use super::super::{CONTRACT_VERSION as FIRST_CONTRACT_VERSION, Contributions, Setting};
-use super::{CONTRACT_VERSION, Permissions};
-use crate::logo::{self, Logo};
+use crate::{CONTRACT_VERSION, Permissions};
+use blossom_protocol::logo::Logo;
+use blossom_protocol::plugin::{
+    CONTRACT_VERSION as FIRST_CONTRACT_VERSION, Contributions, Setting,
+};
+use blossom_protocol::plugin::{MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH};
+
+use crate::logo;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

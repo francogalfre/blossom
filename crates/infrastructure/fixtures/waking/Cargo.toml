@@ -13,4 +13,4 @@ test = false
 doctest = false
 
 [dependencies]
-blossom-plugin.workspace = true
+blossom-second.workspace = true

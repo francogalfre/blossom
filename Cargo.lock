@@ -187,7 +187,7 @@ dependencies = [
 name = "blossom-brittle"
 version = "0.1.0"
 dependencies = [
- "blossom-plugin",
+ "blossom-second",
 ]
 
 [[package]]
@@ -200,6 +200,16 @@ dependencies = [
  "blossom-infrastructure",
  "blossom-protocol",
  "ring",
+ "serde_json",
+]
+
+[[package]]
+name = "blossom-contract"
+version = "0.1.0"
+dependencies = [
+ "blossom-protocol",
+ "schemars",
+ "serde",
  "serde_json",
 ]
 
@@ -219,6 +229,7 @@ name = "blossom-harness"
 version = "0.1.0"
 dependencies = [
  "blossom-application",
+ "blossom-contract",
  "blossom-domain",
  "blossom-infrastructure",
  "blossom-protocol",
@@ -231,6 +242,7 @@ name = "blossom-infrastructure"
 version = "0.1.0"
 dependencies = [
  "blossom-application",
+ "blossom-contract",
  "blossom-domain",
  "blossom-protocol",
  "extism",
@@ -384,6 +396,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-second"
+version = "0.1.0"
+dependencies = [
+ "blossom-contract",
+ "blossom-plugin",
+ "blossom-protocol",
+ "extism-pdk",
+ "serde",
+]
+
+[[package]]
 name = "blossom-stall"
 version = "0.1.0"
 dependencies = [
@@ -476,7 +499,7 @@ dependencies = [
 name = "blossom-waking"
 version = "0.1.0"
 dependencies = [
- "blossom-plugin",
+ "blossom-second",
 ]
 
 [[package]]

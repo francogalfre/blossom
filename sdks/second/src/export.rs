@@ -1,11 +1,16 @@
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
+use blossom_contract::{Awakening, CommandResult};
 use blossom_protocol::plugin::CommandInvocation;
-use blossom_protocol::plugin::second::{Awakening, CommandResult};
-use extism_pdk::{Error, Json};
+use extism_pdk::{Error, Json, Memory, extism};
+use serde::Serialize;
 
-use super::Plugin;
-use crate::export::{answer, lock};
+use crate::Plugin;
+
+const ANSWERED: i32 = 0;
+const FAILED: i32 = 1;
+const UNFINISHED_CALL: &str =
+    "an earlier call to this plugin did not finish, so it has to be loaded again";
 
 pub fn describe<Described: Plugin>(plugin: &LazyLock<Mutex<Described>>) -> i32 {
     answer(lock(plugin).map(|plugin| plugin.describe()))
@@ -36,4 +41,24 @@ pub fn wake<Woken: Plugin>(plugin: &LazyLock<Mutex<Woken>>) -> i32 {
     answer(lock(plugin).map(|mut plugin| Awakening {
         alert: plugin.wake(),
     }))
+}
+
+fn lock<Locked>(plugin: &LazyLock<Mutex<Locked>>) -> Result<MutexGuard<'_, Locked>, Error> {
+    plugin.try_lock().map_err(|_| Error::msg(UNFINISHED_CALL))
+}
+
+fn answer<Answer: Serialize>(answer: Result<Answer, Error>) -> i32 {
+    match answer.and_then(|answer| extism_pdk::output(Json(answer))) {
+        Ok(()) => ANSWERED,
+        Err(error) => {
+            fail(&error);
+            FAILED
+        }
+    }
+}
+
+fn fail(error: &Error) {
+    if let Ok(reason) = Memory::from_bytes(error.to_string()) {
+        unsafe { extism::error_set(reason.offset()) }
+    }
 }

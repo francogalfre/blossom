@@ -40,7 +40,6 @@ fn entry(identifier: &str) -> CatalogEntry {
         }],
         panel: true,
         passed: true,
-        alerts: false,
     }
 }
 

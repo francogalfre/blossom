@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use blossom_protocol::plugin::{MAXIMUM_KEPT_LENGTH, NetworkResponse};
+use blossom_contract::MAXIMUM_KEPT_LENGTH;
+use blossom_protocol::plugin::NetworkResponse;
 
 pub(super) const READABLE: &str = "amberfox";
 pub(super) const UNREADABLE: &str = "cedartop";

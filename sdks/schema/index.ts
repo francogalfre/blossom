@@ -53,7 +53,7 @@ export interface Schema {
 const contractFile = join(
   resolve(import.meta.dir, "..", ".."),
   "crates",
-  "protocol",
+  "contract",
   "generated",
   "plugin.json",
 );

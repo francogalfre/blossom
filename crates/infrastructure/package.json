@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@blossom/application": "workspace:*",
+    "@blossom/contract": "workspace:*",
     "@blossom/domain": "workspace:*",
     "@blossom/protocol": "workspace:*"
   },

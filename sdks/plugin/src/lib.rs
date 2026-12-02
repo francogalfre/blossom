@@ -1,8 +1,6 @@
 #![deny(unused, dead_code)]
 
 #[cfg(target_family = "wasm")]
-pub mod alarm;
-#[cfg(target_family = "wasm")]
 pub mod clock;
 #[doc(hidden)]
 pub mod export;
@@ -10,11 +8,8 @@ pub mod export;
 pub mod files;
 #[cfg(target_family = "wasm")]
 pub mod network;
-pub mod second;
 #[cfg(target_family = "wasm")]
 pub mod settings;
-#[cfg(target_family = "wasm")]
-pub mod storage;
 pub mod text;
 
 mod plugin;
@@ -57,37 +52,6 @@ macro_rules! plugin {
             #[unsafe(no_mangle)]
             pub extern "C" fn panel() -> i32 {
                 $crate::export::panel(&PLUGIN)
-            }
-        };
-    };
-    ($plugin:ty, second) => {
-        const _: () = {
-            static PLUGIN: ::std::sync::LazyLock<::std::sync::Mutex<$plugin>> =
-                ::std::sync::LazyLock::new(::std::default::Default::default);
-
-            #[unsafe(no_mangle)]
-            pub extern "C" fn describe() -> i32 {
-                $crate::second::export::describe(&PLUGIN)
-            }
-
-            #[unsafe(no_mangle)]
-            pub extern "C" fn indicator() -> i32 {
-                $crate::second::export::indicator(&PLUGIN)
-            }
-
-            #[unsafe(no_mangle)]
-            pub extern "C" fn command() -> i32 {
-                $crate::second::export::command(&PLUGIN)
-            }
-
-            #[unsafe(no_mangle)]
-            pub extern "C" fn panel() -> i32 {
-                $crate::second::export::panel(&PLUGIN)
-            }
-
-            #[unsafe(no_mangle)]
-            pub extern "C" fn wake() -> i32 {
-                $crate::second::export::wake(&PLUGIN)
             }
         };
     };

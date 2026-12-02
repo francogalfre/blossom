@@ -1,4 +1,4 @@
-use blossom_protocol::plugin::second::{Alert, Indicator, Panel, PluginManifest};
+use blossom_contract::{Alert, Indicator, Panel, PluginManifest};
 
 pub trait Plugin {
     fn describe(&self) -> PluginManifest;

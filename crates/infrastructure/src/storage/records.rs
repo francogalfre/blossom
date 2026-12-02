@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use blossom_application::plugin::{PluginIdentifier, PluginRecord};
-use blossom_protocol::plugin::MAXIMUM_KEPT_LENGTH;
+use blossom_contract::MAXIMUM_KEPT_LENGTH;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 

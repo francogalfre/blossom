@@ -36,13 +36,11 @@ pub fn panel<Asked: Plugin>(plugin: &LazyLock<Mutex<Asked>>) -> i32 {
     }))
 }
 
-pub(crate) fn lock<Locked>(
-    plugin: &LazyLock<Mutex<Locked>>,
-) -> Result<MutexGuard<'_, Locked>, Error> {
+fn lock<Locked>(plugin: &LazyLock<Mutex<Locked>>) -> Result<MutexGuard<'_, Locked>, Error> {
     plugin.try_lock().map_err(|_| Error::msg(UNFINISHED_CALL))
 }
 
-pub(crate) fn answer<Answer: Serialize>(answer: Result<Answer, Error>) -> i32 {
+fn answer<Answer: Serialize>(answer: Result<Answer, Error>) -> i32 {
     match answer.and_then(|answer| extism_pdk::output(Json(answer))) {
         Ok(()) => ANSWERED,
         Err(error) => {

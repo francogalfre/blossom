@@ -19,7 +19,6 @@ mod permissions;
 mod progress;
 mod result;
 mod row;
-pub mod second;
 mod setting;
 mod version;
 mod versioned;
@@ -42,9 +41,8 @@ pub use host::{
 pub use indicator::Indicator;
 pub use invocation::CommandInvocation;
 pub use limits::{
-    LATEST_MOMENT, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
-    MAXIMUM_KEPT_LENGTH, MAXIMUM_LINK_LENGTH, MAXIMUM_SETTING_COUNT, MAXIMUM_SETTING_LENGTH,
-    MAXIMUM_TEXT_LENGTH,
+    MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT, MAXIMUM_LINK_LENGTH,
+    MAXIMUM_SETTING_COUNT, MAXIMUM_SETTING_LENGTH, MAXIMUM_TEXT_LENGTH,
 };
 pub use link::Link;
 pub use manifest::PluginManifest;

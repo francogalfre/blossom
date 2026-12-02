@@ -5,7 +5,8 @@ use blossom_application::plugin::is_alarm_allowed;
 use blossom_application::plugin::{
     Access, Answer, PluginDescription, PluginFailure, Question, SettingKey,
 };
-use blossom_protocol::plugin::{MAXIMUM_KEPT_LENGTH, MAXIMUM_TEXT_LENGTH, second};
+use blossom_contract::{self as second, MAXIMUM_KEPT_LENGTH};
+use blossom_protocol::plugin::MAXIMUM_TEXT_LENGTH;
 
 use super::breach::Breach;
 use super::candidates::Candidates;

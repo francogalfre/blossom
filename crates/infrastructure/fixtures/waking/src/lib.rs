@@ -1,11 +1,10 @@
 #![cfg(target_family = "wasm")]
 #![deny(unused, dead_code)]
 
-use blossom_plugin::second::{
-    Alert, Block, CONTRACT_VERSION, Indicator, Panel, Permissions, Plugin, PluginManifest,
-    TimedRow, Timer,
+use blossom_second::{
+    Alert, Block, CONTRACT_VERSION, Command, Contributions, Indicator, Panel, Permissions, Plugin,
+    PluginManifest, Refusal, Row, TimedRow, Timer, alarm, clock, storage,
 };
-use blossom_plugin::{Command, Contributions, Refusal, Row, alarm, clock, storage};
 
 const COMMANDS: [&str; 5] = ["arm", "soon", "clear", "keep", "flood"];
 const KEPT: &str = "kept by waking";
@@ -111,4 +110,4 @@ fn word(refusal: Refusal) -> &'static str {
     }
 }
 
-blossom_plugin::plugin!(Waking, second);
+blossom_second::plugin!(Waking);

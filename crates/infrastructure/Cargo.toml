@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 blossom-application.workspace = true
 blossom-domain.workspace = true
+blossom-contract.workspace = true
 blossom-protocol.workspace = true
 extism.workspace = true
 icu_properties.workspace = true

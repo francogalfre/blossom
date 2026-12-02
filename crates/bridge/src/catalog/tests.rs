@@ -45,7 +45,6 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
         hidden: Vec::new(),
         contributions: Contributions::default(),
         has_passed: true,
-        asks_for_alerts: false,
     }
 }
 

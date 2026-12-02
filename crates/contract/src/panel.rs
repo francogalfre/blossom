@@ -1,8 +1,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::limits::{MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
-use super::Block;
+use crate::Block;
+use blossom_protocol::plugin::{MAXIMUM_ITEM_COUNT, MAXIMUM_TEXT_LENGTH};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Panel {

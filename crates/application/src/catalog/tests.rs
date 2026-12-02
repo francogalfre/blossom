@@ -44,7 +44,6 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
         hidden: Vec::new(),
         contributions: Contributions::default(),
         has_passed: true,
-        asks_for_alerts: false,
     }
 }
 
@@ -449,7 +448,6 @@ fn an_entry_says_whether_it_is_added_and_what_more_it_asks_than_the_one_installe
                 ..Access::default()
             },
             more_folders: Vec::new(),
-            asks_more_alerts: false,
         }
     );
 }

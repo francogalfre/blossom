@@ -261,7 +261,6 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
             has_panel: entry.panel,
         },
         has_passed: entry.passed,
-        asks_for_alerts: entry.alerts,
     })
 }
 

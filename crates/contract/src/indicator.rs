@@ -1,8 +1,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::limits::MAXIMUM_INDICATOR_LENGTH;
-use super::Timer;
+use crate::Timer;
+use blossom_protocol::plugin::MAXIMUM_INDICATOR_LENGTH;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Indicator {

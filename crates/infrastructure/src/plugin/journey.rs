@@ -650,7 +650,6 @@ fn entry(identifier: &str, module: &[u8], left_out: &[&str]) -> CatalogEntry {
             .collect(),
         panel: description.contributions.has_panel,
         passed: true,
-        alerts: false,
     }
 }
 

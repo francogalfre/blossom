@@ -1,5 +1,5 @@
+use blossom_contract::KeptText;
 use blossom_protocol::plugin::Refusal;
-use blossom_protocol::plugin::second::KeptText;
 
 use crate::reply::{asked, replied};
 

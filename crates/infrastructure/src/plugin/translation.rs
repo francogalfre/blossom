@@ -5,11 +5,12 @@ use blossom_application::plugin::{
     CredentialKind, Folder, FolderName, Indicator, Link, MAXIMUM_SETTING_LENGTH, Meter, Panel,
     PluginDescription, PluginFailure, Row, Setting, SettingKey, TimedRow, Timer, is_setting_value,
 };
+use blossom_contract::{self as second, LATEST_MOMENT};
 use blossom_domain::address::WebAddress;
 use blossom_domain::session::Progress;
 use blossom_protocol::plugin::{
-    self, CONTRACT_VERSION, LATEST_MOMENT, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH,
-    MAXIMUM_ITEM_COUNT, MAXIMUM_LINK_LENGTH, MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH, second,
+    self, CONTRACT_VERSION, MAXIMUM_CODE_LENGTH, MAXIMUM_INDICATOR_LENGTH, MAXIMUM_ITEM_COUNT,
+    MAXIMUM_LINK_LENGTH, MAXIMUM_SETTING_COUNT, MAXIMUM_TEXT_LENGTH,
 };
 use serde::de::DeserializeOwned;
 

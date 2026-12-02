@@ -1,10 +1,10 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::Panel;
+use crate::limits::MAXIMUM_KEPT_LENGTH;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct CommandResult {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub panel: Option<Panel>,
+pub struct KeptText {
+    #[schemars(length(max = MAXIMUM_KEPT_LENGTH))]
+    pub text: String,
 }

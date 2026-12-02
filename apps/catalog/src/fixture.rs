@@ -29,7 +29,6 @@ pub(crate) fn entry(identifier: &str, version: &str, module: &[u8]) -> CatalogEn
         commands: Vec::new(),
         panel: false,
         passed: true,
-        alerts: false,
     }
 }
 

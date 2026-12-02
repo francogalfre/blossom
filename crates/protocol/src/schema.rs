@@ -4,12 +4,10 @@ use crate::elicitation::ElicitationResult;
 use crate::envelope::{Request, Response};
 use crate::message::{AdapterMessage, HostRequest};
 use crate::permission::PermissionResult;
-use crate::plugin::second::{
-    Alarm, Awakening, CommandResult, Indicator, KeptText, Panel, PluginManifest,
-};
 use crate::plugin::{
-    CommandInvocation, FileContent, FileRequest, FolderContent, FolderRequest, HostReply, Moment,
-    NetworkRequest, NetworkResponse, SettingValues,
+    CommandInvocation, CommandResult, FileContent, FileRequest, FolderContent, FolderRequest,
+    HostReply, Indicator, Moment, NetworkRequest, NetworkResponse, Panel, PluginManifest,
+    SettingValues,
 };
 
 pub fn schema() -> Schema {
@@ -38,7 +36,6 @@ pub fn plugin_schema() -> Schema {
     let invocation = generator.subschema_for::<CommandInvocation>();
     let result = generator.subschema_for::<CommandResult>();
     let panel = generator.subschema_for::<Panel>();
-    let wake = generator.subschema_for::<Awakening>();
     let fetch_request = generator.subschema_for::<NetworkRequest>();
     let fetch_reply = generator.subschema_for::<HostReply<NetworkResponse>>();
     let read_request = generator.subschema_for::<FileRequest>();
@@ -47,10 +44,6 @@ pub fn plugin_schema() -> Schema {
     let list_reply = generator.subschema_for::<HostReply<FolderContent>>();
     let now_reply = generator.subschema_for::<HostReply<Moment>>();
     let settings_reply = generator.subschema_for::<HostReply<SettingValues>>();
-    let alarm_request = generator.subschema_for::<Alarm>();
-    let alarm_reply = generator.subschema_for::<HostReply<Alarm>>();
-    let remember_request = generator.subschema_for::<KeptText>();
-    let kept_reply = generator.subschema_for::<HostReply<KeptText>>();
 
     let mut schema = json_schema!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -65,7 +58,6 @@ pub fn plugin_schema() -> Schema {
                 "properties": { "input": invocation, "output": result },
             },
             "panel": { "type": "object", "properties": { "output": panel } },
-            "wake": { "type": "object", "properties": { "output": wake } },
         },
         "hostFunctions": {
             "fetch": { "input": fetch_request, "output": fetch_reply },
@@ -73,9 +65,6 @@ pub fn plugin_schema() -> Schema {
             "list": { "input": list_request, "output": list_reply },
             "now": { "output": now_reply },
             "settings": { "output": settings_reply },
-            "alarm": { "input": alarm_request, "output": alarm_reply },
-            "recall": { "output": kept_reply.clone() },
-            "remember": { "input": remember_request, "output": kept_reply },
         },
     });
     schema.insert("$defs".to_owned(), generator.take_definitions(true).into());

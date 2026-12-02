@@ -96,9 +96,6 @@ struct CatalogEntryView: View {
       if !entry.settings.isEmpty {
         asked("Settings you fill in", entry.settings, sends: [])
       }
-      if entry.asksForAlerts {
-        note("Alerts: it can wake at a time it sets and show a short message")
-      }
       if asksForNothing {
         note("Asks for nothing")
       }
@@ -107,7 +104,7 @@ struct CatalogEntryView: View {
       }
       if case .replaces(
         let moreNetwork, let moreSends, let moreFiles, let moreFolders, let moreTokens,
-        let moreSendsWithToken, let asksMoreAlerts) = entry.standing
+        let moreSendsWithToken) = entry.standing
       {
         note("Replacing it turns it off and takes back what you granted.")
         if !(moreNetwork + moreFiles + moreFolders).isEmpty {
@@ -121,9 +118,6 @@ struct CatalogEntryView: View {
         }
         ForEach(moreSendsWithToken, id: \.self) { host in
           note("This version also sends data to \(host) with its token")
-        }
-        if asksMoreAlerts {
-          note("This version also asks for alerts")
         }
       }
       HStack(spacing: ThemeSpacing.link) {
@@ -188,7 +182,7 @@ struct CatalogEntryView: View {
 
   private var asksForNothing: Bool {
     entry.network.isEmpty && entry.files.isEmpty && entry.folders.isEmpty
-      && entry.settings.isEmpty && !entry.asksForAlerts
+      && entry.settings.isEmpty
   }
 
   private var canSendWhatItReads: Bool {

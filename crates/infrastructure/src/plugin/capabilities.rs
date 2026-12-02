@@ -7,10 +7,10 @@ use blossom_application::plugin::{
     Access, AlarmChange, Changes, CredentialKind, PluginIdentifier, Situation, is_alarm_allowed,
 };
 use blossom_application::ports::CredentialStore;
-use blossom_protocol::plugin::second::{self, Alarm, KeptText};
+use blossom_contract::{self as second, Alarm, KeptText, MAXIMUM_KEPT_LENGTH};
 use blossom_protocol::plugin::{
-    FileContent, FolderContent, HostReply, MAXIMUM_KEPT_LENGTH, Moment, NetworkRequest,
-    NetworkResponse, Refusal, SettingValues,
+    FileContent, FolderContent, HostReply, Moment, NetworkRequest, NetworkResponse, Refusal,
+    SettingValues,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;

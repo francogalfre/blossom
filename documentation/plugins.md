@@ -329,11 +329,12 @@ Version 2 of the contract adds three things for plugins that keep time, such as 
 
 **A kept text.** `remember(text)` keeps up to 4096 bytes, `recall()` reads them back in this call, later ones and after a restart. Keep JSON of your own and read it as untrusted: an older version of the plugin, a hand-edited file or a text cut short may hold anything, and the battery tries those. A text changed in a call that fails is not kept.
 
-In Rust, with the types of `blossom_plugin::second`:
+In Rust, with `blossom-second`, the SDK of version 2, in place of `blossom-plugin` in `Cargo.toml`:
 
 ```rust
-use blossom_plugin::second::{Alert, CONTRACT_VERSION, Indicator, Plugin, PluginManifest, Timer};
-use blossom_plugin::{alarm, clock, storage};
+use blossom_second::{
+    Alert, CONTRACT_VERSION, Indicator, Plugin, PluginManifest, Timer, alarm, clock, storage,
+};
 
 impl Plugin for Focus {
     fn describe(&self) -> PluginManifest { … }
@@ -362,10 +363,10 @@ impl Plugin for Focus {
     }
 }
 
-blossom_plugin::plugin!(Focus, second);
+blossom_second::plugin!(Focus);
 ```
 
-`crates/infrastructure/fixtures/waking` is a complete plugin of version 2 in Rust.
+`blossom-second` holds what `blossom-plugin` holds and the types of version 2 in their place, and adds `alarm` and `storage`; `blossom-plugin` stays as it was, so the plugins built on it keep their bytes. `crates/infrastructure/fixtures/waking` is a complete plugin of version 2 in Rust.
 
 In AssemblyScript:
 

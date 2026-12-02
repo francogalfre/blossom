@@ -24,7 +24,6 @@ pub struct CatalogEntry {
     pub hidden: Vec<String>,
     pub contributions: Contributions,
     pub has_passed: bool,
-    pub asks_for_alerts: bool,
 }
 
 impl CatalogEntry {
@@ -78,9 +77,6 @@ impl CatalogEntry {
             .collect();
         if settings != self.settings.iter().collect() {
             return Err("its settings are not those of its entry".to_owned());
-        }
-        if described.asks_for_alerts != self.asks_for_alerts {
-            return Err("whether it asks for alerts is not what its entry says".to_owned());
         }
         if described.contributions != self.contributions {
             return Err("what it contributes is not what its entry says".to_owned());

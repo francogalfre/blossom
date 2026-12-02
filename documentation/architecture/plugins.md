@@ -8,9 +8,9 @@ The contract exists, and the core finds, describes, installs and removes plugins
 
 | Piece | Where | State |
 |---|---|---|
-| Contract | `crates/protocol/src/plugin` | the manifest, the indicator, the command and the panel with its blocks, version `1`; and version `2` in `crates/protocol/src/plugin/second`, which adds timers, the alarm, the export `wake` with its alert and the kept text, see Version 2 |
-| JSON Schema | `crates/protocol/generated/plugin.json` | written by `bun run generate` |
-| SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them; version 2 under `blossom_plugin::second`, exported with `plugin!(Type, second)`, with `alarm` and `storage` |
+| Contract | `crates/protocol/src/plugin` and `crates/contract` | the manifest, the indicator, the command and the panel with its blocks, version `1`, in `crates/protocol/src/plugin`; and version `2` in `crates/contract`, which adds timers, the alarm, the export `wake` with its alert and the kept text and is what the host reads, see Version 2 |
+| JSON Schema | `crates/contract/generated/plugin.json` | written by `bun run generate`, from the types of version 2, in which `contractVersion` is 1 or 2 |
+| SDK | `sdks/plugin` | a trait with one method per export and a macro that exports them, for version 1; `sdks/second`, `blossom-second`, is the same for version 2, with `wake`, `alarm` and `storage` |
 | SDK in AssemblyScript | `sdks/assemblyscript` | a class with one method per export, its types generated from the JSON Schema, a build that moves the start function into the exports, two plugins written again in it and compared with their Rust, and its template; see "Writing it in TypeScript" in the guide |
 | SDK in JavaScript | `sdks/javascript` | `plugin`, which turns four functions into the four exports, its types generated from the JSON Schema through `sdks/schema`, a build that bundles a plugin with Bun into one file, two plugins written again in it and compared with their Rust, the plugins that break the battery on purpose, and its template; see "Writing it in JavaScript" in the guide |
 | Engine | `crates/infrastructure/src/plugin/script` | QuickJS-NG built for WASI, from the npm package `quickjs-wasi` 3.7.0, pinned by its hash, compiled once and run with the limits of a module; see Scripts below |
@@ -391,7 +391,7 @@ blossom_plugin::plugin!(Tally);
 
 `describe` is the only method a plugin must write. Until the plugin writes them, `indicator` and `command` answer with nothing and `panel` fails, which a plugin that declares no panel never sees. `plugins/tally` is a complete example with the three contributions; build it with `cargo build --package blossom-tally --target wasm32-unknown-unknown`.
 
-A plugin of version 2 in Rust takes its types from `blossom_plugin::second`, implements `blossom_plugin::second::Plugin`, whose `wake` answers an `Alert` or nothing, and is exported with `blossom_plugin::plugin!(Type, second)`; `blossom_plugin::alarm::set(at)`, `alarm::clear()`, `storage::recall()` and `storage::remember(text)` call the host. The root of the SDK keeps the types of version 1 as they were, so a plugin written on them compiles as it is.
+A plugin of version 2 in Rust depends on `blossom-second` instead, implements `blossom_second::Plugin`, whose `wake` answers an `Alert` or nothing, and is exported with `blossom_second::plugin!(Type)`; `blossom_second::alarm::set(at)`, `alarm::clear()`, `storage::recall()` and `storage::remember(text)` call the host. `blossom-plugin` and `blossom-protocol` are left as they were: a module of Rust carries the names of its functions and lays out its text after the order of the code of the crates it is built on, so any change to either changes the bytes of every published plugin.
 
 A plugin in another language exports the same four functions, `wake` too for version 2, and follows the JSON Schema. In AssemblyScript, `sdks/assemblyscript` does it; in JavaScript, `sdks/javascript`, see Scripts.
 

@@ -1,10 +1,10 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::limits::MAXIMUM_KEPT_LENGTH;
+use crate::Alert;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct KeptText {
-    #[schemars(length(max = MAXIMUM_KEPT_LENGTH))]
-    pub text: String,
+pub struct Awakening {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert: Option<Alert>,
 }

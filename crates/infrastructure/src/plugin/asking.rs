@@ -181,7 +181,6 @@ fn a_script_from_the_catalog_is_stored_as_a_script_once_it_is_what_its_entry_say
             has_panel: false,
         },
         has_passed: true,
-        asks_for_alerts: false,
     };
 
     host.perform(PluginTask::Admit {
