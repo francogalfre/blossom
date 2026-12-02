@@ -26,6 +26,7 @@ This page describes `main`. When a change makes a sentence here untrue, that cha
 | Adapter | Reads | Note |
 |---|---|---|
 | Claude Code, Codex, Gemini CLI, Cursor CLI | The payload of the tool's hooks, posted to a socket only your user can open, in `~/Library/Application Support/Blossom/<tool>/socket` | Prompts, the input of tools and what tools print are never shown as steps or output; see [decisions/hooks.md](decisions/hooks.md) and [decisions/socket.md](decisions/socket.md) |
+| Claude Code | The end of the file of a session, its transcript in `~/.claude/projects`, at most its last 64 KiB, while the session works and its hooks are quiet | Only to know whether you interrupted the turn with `esc`, which sends no hook. Nothing read is kept, logged, sent to Blossom or shown; the adapter keeps a yes or a no. See [decisions/hooks.md](decisions/hooks.md#the-exception-the-end-of-the-transcript-after-esc) |
 | OpenCode | The events of OpenCode's own background service, on the loopback, with the password OpenCode keeps for it | The title of a session is its folder, never your prompt |
 | GitHub Actions | The runs and jobs of the repositories you name, through your own `gh` | It writes nothing to GitHub; see [decisions/actions.md](decisions/actions.md) |
 

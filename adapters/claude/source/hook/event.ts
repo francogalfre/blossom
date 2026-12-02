@@ -12,5 +12,6 @@ export interface HookEvent {
   agentType: string | undefined;
   hasRunningSubagent: boolean;
   workingDirectory: string | undefined;
+  transcriptPath: string | undefined;
   processIdentifier: number | undefined;
 }
