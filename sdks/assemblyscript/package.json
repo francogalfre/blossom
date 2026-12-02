@@ -12,7 +12,7 @@
     "lint": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@blossom/protocol": "workspace:*",
+    "@blossom/contract": "workspace:*",
     "@blossom/schema": "workspace:*",
     "assemblyscript": "^0.28.21",
     "binaryen": "131.0.0-nightly.20260721"

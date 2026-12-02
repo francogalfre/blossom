@@ -1,0 +1,13 @@
+{
+  "name": "@blossom/second",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-second",
+    "lint": "cargo clippy --package blossom-second --all-targets -- -D warnings && cargo clippy --package blossom-second --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-second"
+  },
+  "dependencies": {
+    "@blossom/contract": "workspace:*",
+    "@blossom/plugin": "workspace:*"
+  }
+}

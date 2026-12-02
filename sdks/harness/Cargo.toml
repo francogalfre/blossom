@@ -14,6 +14,7 @@ doctest = false
 blossom-application.workspace = true
 blossom-domain.workspace = true
 blossom-infrastructure.workspace = true
+blossom-contract.workspace = true
 blossom-protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true

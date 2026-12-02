@@ -1,5 +1,5 @@
 import "./abort";
-import { CommandInvocation, CommandResult } from "../generated/contract";
+import { Awakening, CommandInvocation, CommandResult } from "../generated/contract";
 import { JsonWriter } from "./json/writer";
 import { fail, input, output } from "./memory";
 import { Plugin } from "./plugin";
@@ -70,6 +70,18 @@ export function panel(): i32 {
   }
   const writer = new JsonWriter();
   shown.encode(writer);
+  return answered(writer.written());
+}
+
+export function wake(): i32 {
+  const plugin = entered();
+  if (plugin === null) {
+    return FAILED;
+  }
+  const awakening = new Awakening();
+  awakening.alert = plugin.wake();
+  const writer = new JsonWriter();
+  awakening.encode(writer);
   return answered(writer.written());
 }
 

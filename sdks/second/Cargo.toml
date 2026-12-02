@@ -1,0 +1,19 @@
+[package]
+name = "blossom-second"
+description = "SDK to write Blossom WASM plugins of version 2 of the contract: timers, alarms, alerts and a kept text."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+blossom-contract.workspace = true
+blossom-plugin.workspace = true
+blossom-protocol.workspace = true
+extism-pdk.workspace = true
+serde.workspace = true

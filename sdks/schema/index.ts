@@ -53,7 +53,7 @@ export interface Schema {
 const contractFile = join(
   resolve(import.meta.dir, "..", ".."),
   "crates",
-  "protocol",
+  "contract",
   "generated",
   "plugin.json",
 );
@@ -117,13 +117,11 @@ export function readSchema(integerTypes: Record<string, string>): Schema {
       if (type === undefined) {
         throw new Error(`no type for the integer format ${definition.format}`);
       }
-      const isConstant =
-        definition.minimum !== undefined && definition.minimum === definition.maximum;
       return {
         kind: "number",
         type,
         isNullable,
-        fallback: isConstant ? (definition.minimum ?? 0) : 0,
+        fallback: definition.minimum ?? 0,
       };
     }
     if (declared.includes("boolean")) {

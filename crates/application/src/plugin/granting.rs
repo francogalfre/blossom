@@ -73,6 +73,7 @@ fn an_answer_asked_before_a_grant_or_a_revocation_counts_for_nothing() {
             generation: after_grant,
             question: Question::Indicator,
             outcome: Err(PluginFailure::Exhausted),
+            changes: Default::default(),
         }),
     );
     let weather_plugin = late
@@ -180,6 +181,7 @@ fn a_module_that_replaces_a_plugin_starts_with_nothing_granted() {
         replaced.plugins.settings[&weather()],
         PluginSettings {
             is_enabled: true,
+            is_alerting: false,
             granted: Access::default(),
             values: Default::default(),
             credentials: Default::default(),
@@ -706,6 +708,8 @@ fn description<const HOSTS: usize, const PATHS: usize>(
     paths: [&str; PATHS],
 ) -> PluginDescription {
     PluginDescription {
+        contract_version: 1,
+        asks_for_alerts: false,
         display_name: "Weather".to_owned(),
         logo: None,
         digest: String::new(),

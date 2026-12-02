@@ -51,7 +51,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 24 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 | 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
-| 27 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
+| 27 | Plugins that keep time | medium | A timer that moves without asking, the Alerts switch, a toast of a plugin next to one of a session, under a request and while hiding, a wake after sleep and after a restart, the kept text removed with the plugin |
+| 28 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
 
 ### 1. Requests and the keyboard
 
@@ -173,6 +174,13 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 4. Change one hook of Blossom's in `~/.claude/settings.json` by hand, keeping the socket in its command: the row offers "Repair", and Repair puts the hook of the template back and leaves yours where they were.
 
 Afterwards delete the folders and the backups you made, and put back the copies you kept.
+
+**Files in TOML and YAML.** No included agent keeps its hooks in one yet, so the tests of `crates/infrastructure/src/connection/hooks/toml`, `hooks/yaml` and `connection/tests.rs` stand for these steps. When the first one is added, on a copy of its file with comments and hooks of yours:
+
+1. Connect: your lines are as they were, `diff` against the copy in `backups/<name>/` shows only lines added, and the agent shows its sessions.
+2. Change a value in one entry of Blossom's: the row offers "Repair", and Repair puts the entry back after yours.
+3. Disconnect: `cmp` against the first copy in `backups/<name>/` finds no difference.
+4. For an agent whose template turns its hooks on, such as `enabled = true`, set it to `false`: the row says the hooks are turned off, and connecting writes nothing.
 
 ### 4. Peek, detail and the context menu
 
@@ -586,7 +594,20 @@ Only the maintainer can run these, with a tag and the draft it leaves; the steps
 8. **The second release.** With the next release published, an installed build finds it, shows its notes as the changelog section, downloads, verifies and installs it, and starts again in the new version with its settings. Write down whether Sparkle refused the update for its code signature, an ad hoc signature of another build; see "Updates" in [distribution.md](distribution.md#updates). Then, with the older build installed again, serve from the Mac a copy of the feed with one character of `sparkle:edSignature` changed, point Sparkle at it with `defaults write dev.blossom.macos SUFeedURL http://localhost:<port>/appcast.xml`, which Sparkle still reads for tests, and check: Sparkle refuses the update. `defaults delete dev.blossom.macos SUFeedURL` after.
 9. **Release builds.** The checks of the login items, of opening Blossom again and of the virtual notch in "Release builds" of [distribution.md](distribution.md#release-builds), and 17 above.
 
-### 27. Acting on sessions
+### 27. Plugins that keep time
+
+Build Focus and Breaks with `bun run build` in `plugins/focus` and `plugins/breaks`, start dev with a configuration of your own, and add `build/focus.js` and `build/breaks.js` with "Add plugin". Set Focus to 1 minute of focus and 1 of break in its settings so a segment ends while you watch; an alarm needs a minute at least, so nothing shorter is possible.
+
+1. **A timer.** Start Focus from the command bar and open peek: the chip says `Focus` and a time that counts down every second, with its digits rolling, and stops at `0:00`. Move the pointer away and back: it shows the right time again at once. With Activity Monitor open, the Blossom process takes no CPU while peek is closed.
+2. **The switch.** In the Plugins pane Focus has "Alerts", off. With it off the chip says it cannot alert; the timer still moves. Turn it on with the pointer, then with `Tab` and `space`; VoiceOver reads "Alerts for Focus". "By permission" lists Alerts with Focus. `grants.alerts` of the configuration file is `true`.
+3. **The toast of a plugin.** With Alerts on, let a segment end: a toast shows the tile and the name of Focus with "Plugin", the title and the detail, and no badge; it does not take the keys of the app in front, and a click on it reaches the app below. With the sound of done on it plays Pop, and nothing with it off. Let a session of the mock finish at the same time: the two toasts come one after the other, and the one of the session has its agent and its badge.
+4. **Under a request and hiding.** With a request of the mock open, let a segment end: the toast waits and shows when the request is answered. Turn on "Hide until something needs you" and let one end: nothing shows and nothing plays.
+5. **Waking late.** With an alarm set, put the Mac to sleep past its time and wake it: the toast comes within a minute. Quit Blossom with an alarm set and open it after its time: Focus is woken once at start and catches up on what ended.
+6. **The kept text.** After a segment, quit and open Blossom: the chip goes on from where it was. The pane says how many bytes Focus keeps; `state.json` holds `plugins.focus`. Remove Focus: the entry leaves `state.json`.
+7. **Breaks.** Set its hours to the next few minutes and its interval to 1: an alert comes within the hours and none outside them; "Snooze" and "Skip the next" change the time on its chip.
+8. **An older Blossom.** Add `build/focus.js` to a build from before version 2: it stays under the list as "It speaks version 2 of the plugin contract, which this Blossom does not."
+
+### 28. Acting on sessions
 
 No screen sends these intents yet, so the checks are of the protocol and of the mock. The checks with real agents are "Not verified" in [acting.md](acting.md#not-verified); run them before the adapter of that agent declares a capability.
 

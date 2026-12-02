@@ -13,6 +13,8 @@ pub enum Rule {
     Token,
     Reading,
     Sending,
+    Alarm,
+    Keeping,
 }
 
 impl fmt::Display for Rule {
@@ -29,6 +31,8 @@ impl fmt::Display for Rule {
             Self::Token => "its token showed, travelled or changed what it did",
             Self::Reading => "it read what it should not",
             Self::Sending => "it sent what it read",
+            Self::Alarm => "it held an alarm without its alerts or outside the bounds of the host",
+            Self::Keeping => "it kept more than the host allows",
         };
         formatter.write_str(said)
     }

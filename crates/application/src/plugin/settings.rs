@@ -8,6 +8,7 @@ pub struct PluginSettings {
     pub granted: Access,
     pub values: BTreeMap<SettingKey, String>,
     pub credentials: BTreeSet<String>,
+    pub is_alerting: bool,
 }
 
 impl PluginSettings {

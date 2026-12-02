@@ -114,6 +114,7 @@ impl Notch {
                 introduction,
                 plugins: PluginRegistry {
                     settings: configuration.plugins,
+                    records: configuration.plugin_records,
                     revoked: configuration.catalog.revoked,
                     ..PluginRegistry::default()
                 },
@@ -238,12 +239,14 @@ impl Shared {
             || self.state.introduction != previous.introduction;
         let have_adapters_changed = configured != self::configured(&previous.adapters);
         let have_plugins_changed = self.state.plugins.settings != previous.plugins.settings;
+        let have_records_changed = self.state.plugins.records != previous.plugins.records;
         let catalog = record(&self.state);
         let has_catalog_changed = catalog != record(previous);
         if !have_preferences_changed
             && !have_adapters_changed
             && !have_plugins_changed
             && !has_catalog_changed
+            && !have_records_changed
         {
             return;
         }
@@ -267,6 +270,13 @@ impl Shared {
                 .is_ok();
             let is_catalog_saved = self.configuration_store.save_catalog(&catalog).is_ok();
             has_unsaved_plugins = !are_plugins_saved || !is_catalog_saved;
+        }
+        if have_records_changed || has_unsaved_plugins {
+            let are_records_saved = self
+                .configuration_store
+                .save_plugin_records(&self.state.plugins.records)
+                .is_ok();
+            has_unsaved_plugins = has_unsaved_plugins || !are_records_saved;
         }
         self.advance(Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
@@ -525,7 +535,7 @@ mod tests {
     use crate::package::PackageTrust;
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
-        PluginReport, PluginSettings,
+        PluginRecord, PluginReport, PluginSettings,
     };
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
@@ -603,6 +613,7 @@ mod tests {
                 preferences: dark_preferences(),
                 is_new: self.is_new,
                 plugins: BTreeMap::new(),
+                plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: self.introduction,
             })
@@ -634,6 +645,13 @@ mod tests {
 
         fn save_catalog(&self, _record: &CatalogRecord) -> Result<(), NotSaved> {
             self.saved("catalog")
+        }
+
+        fn save_plugin_records(
+            &self,
+            _records: &BTreeMap<PluginIdentifier, PluginRecord>,
+        ) -> Result<(), NotSaved> {
+            self.saved("records")
         }
 
         fn save_introduction(
@@ -937,6 +955,8 @@ mod tests {
                 Event::PluginReported(PluginReport::Described {
                     identifier: weather.clone(),
                     outcome: Ok(PluginDescription {
+                        contract_version: 1,
+                        asks_for_alerts: false,
                         display_name: "Weather".to_owned(),
                         logo: None,
                         digest: String::new(),

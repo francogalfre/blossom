@@ -1,0 +1,1 @@
+export const SECOND_CONTRACT_VERSION = 2;
