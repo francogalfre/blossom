@@ -68,6 +68,9 @@
     },
     "adapters/kiro": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/kimi": {
+      "entry": ["source/main.ts"]
     }
   }
 }

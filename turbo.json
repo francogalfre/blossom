@@ -63,6 +63,9 @@
     "@blossom/grok#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/kimi#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/kiro#build": {
       "outputs": ["build/**"]
     },

@@ -380,6 +380,21 @@ fn a_template_that_holds_anything_but_entries_of_blossom_is_refused() {
     }
 }
 
+#[test]
+fn the_templates_of_the_agents_that_keep_their_hooks_in_toml_are_read_and_written_whole() {
+    for (name, text) in [(
+        "kimi",
+        include_str!("../../../../../../adapters/kimi/hooks.toml"),
+    )] {
+        let layout = layout(name);
+        let template = Template::read(text, &layout).unwrap();
+
+        assert_eq!(installed("", &template, &layout), Ok(Some(text.to_owned())));
+        assert_eq!(inspect(text, &template, &layout), Hooks::Complete);
+        assert_eq!(removed(text, &layout, None), Ok(Some(String::new())));
+    }
+}
+
 fn kimi() -> (Template, Layout) {
     let layout = layout("kimi");
     (Template::read(KIMI, &layout).unwrap(), layout)

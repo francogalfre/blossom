@@ -66,6 +66,7 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `mistral` | Mistral | `mistralai` | `#FA520F` |
 | `v0` | v0 | `v0` | `#F2F2F0` |
 | `codex` | Codex | OpenAI's official brand assets | `#F2F2F0` |
+| `kimi` | Kimi Code | `kimi` | `#F2F2F0` |
 
 ### Pipelines
 

@@ -20,6 +20,7 @@
     "@blossom/cursor": "workspace:*",
     "@blossom/gemini": "workspace:*",
     "@blossom/grok": "workspace:*",
+    "@blossom/kimi": "workspace:*",
     "@blossom/kiro": "workspace:*",
     "@blossom/opencode": "workspace:*"
   },

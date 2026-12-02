@@ -338,6 +338,68 @@ fn kiro_is_found_and_gets_a_hooks_file_of_blossom_alone_beside_those_of_the_user
 }
 
 #[test]
+fn kimi_is_found_in_its_folder_and_its_entries_follow_those_of_the_user_and_leave_again() {
+    connects_in_toml(
+        IncludedAdapter::Kimi,
+        ".kimi-code/bin/kimi",
+        ".kimi-code/config.toml",
+        "# mine\ndefault_model = \"kimi-k2\"\n\n[[hooks]]\nevent = \"PreToolUse\"\nmatcher = \"Bash\"\ncommand = \"node ~/.kimi-code/hooks/guard.mjs\"\ntimeout = 5\n\n[loop_control]\nmax_steps_per_turn = 100\n",
+        "\n\n[loop_control]",
+    );
+}
+
+fn connects_in_toml(
+    adapter: IncludedAdapter,
+    program_path: &str,
+    target: &str,
+    theirs: &str,
+    before_what_follows: &str,
+) {
+    let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
+    program(&home.0.join(program_path));
+    let path = home.0.join(target);
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), adapter),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter,
+            hooks: Hooks::Complete,
+        }
+    );
+    let template = fs::read_to_string(adapters().join(adapter.name()).join("hooks.toml")).unwrap();
+    let (kept, rest) = theirs.split_at(theirs.rfind(before_what_follows).unwrap());
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        format!("{kept}\n\n{}{rest}", template.trim_end())
+    );
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert_eq!(backups(&home.0, adapter.name()).len(), 2);
+}
+
+#[test]
 fn a_file_blossom_cannot_or_may_not_write_is_left_as_it_was() {
     let home = TemporaryFolder::new("connections-refused");
     let settings = home.0.join(".gemini/settings.json");
@@ -704,6 +766,7 @@ impl AdapterPackages for Packages {
             "antigravity" => ("agy", &[("hooks.json", ".gemini/config/hooks.json")]),
             "grok" => ("grok", &[("hooks.json", ".grok/hooks/blossom.json")]),
             "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
+            "kimi" => ("kimi", &[("hooks.toml", ".kimi-code/config.toml")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

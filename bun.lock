@@ -73,6 +73,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/kimi": {
+      "name": "@blossom/kimi",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/kiro": {
       "name": "@blossom/kiro",
       "version": "0.1.0",
@@ -115,6 +122,7 @@
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
+        "@blossom/kimi": "workspace:*",
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
       },
@@ -653,6 +661,8 @@
     "@blossom/javascript-status": ["@blossom/javascript-status@workspace:sdks/javascript/examples/status"],
 
     "@blossom/javascript-throwing": ["@blossom/javascript-throwing@workspace:sdks/javascript/fixtures/throwing"],
+
+    "@blossom/kimi": ["@blossom/kimi@workspace:adapters/kimi"],
 
     "@blossom/kiro": ["@blossom/kiro@workspace:adapters/kiro"],
 
