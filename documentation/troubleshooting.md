@@ -52,6 +52,8 @@ This was measured on macOS 26 only.
 
 **`compatibility` fails with "non-sendable result type 'Notification?' cannot be sent from nonisolated context in call to instance method 'next()'".** A `for await` over `notifications(named:)` inside a `@MainActor` type. With the deployment target at macOS 14 the loop calls the `next()` of the sequence, which runs outside the main actor, and up to Xcode 16.4 the SDK does not mark `Notification` as `Sendable`, so handing it back to the main actor is refused; Xcode 26 accepts it, so the local build passes. Map each notification to a value that is `Sendable` with a `@Sendable` closure before the loop, `.map { @Sendable _ in }`, or the identifier of the application as `SettingsWindow` does.
 
+**`compatibility` fails with "call to main actor-isolated static method in a synchronous nonisolated context".** A method of a type isolated to the main actor passed as a value, `.map(line(for:))`. Swift 6.0 takes the reference for a function that is not isolated; Swift 6.2 does not. Write the closure, `.map { line(for: $0) }`, which keeps the isolation of where it is written.
+
 **The app runs and nothing shows.** Check, in order:
 
 1. No adapters. The first time Blossom starts without a configuration it introduces itself and writes one with the default preferences; from then on, without adapters in it, the notch correctly looks like hardware. Use `bun run dev`, or add an agent in the Agents pane of settings.

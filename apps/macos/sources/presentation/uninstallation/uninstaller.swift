@@ -77,7 +77,7 @@ public struct Uninstaller {
     lines += plan.hooks.filter { !$0.isLeftAlone }.map {
       item(String(localized: "Its hooks from \($0.path), the file of \($0.tool)"))
     }
-    lines += plan.removed.map(item)
+    lines += plan.removed.map { item($0) }
     if !plan.kept.contains(where: { $0.path == plan.folder }) {
       lines.append(item(String(localized: "\(plan.folder), once nothing is left in it")))
     }

@@ -5,7 +5,7 @@ import Presentation
 @MainActor
 enum SelfTest {
   static func run() -> Int32 {
-    var lines = selfTest(applicationPath: Bundle.main.bundleURL.path).map(line(for:))
+    var lines = selfTest(applicationPath: Bundle.main.bundleURL.path).map { line(for: $0) }
     do {
       _ = try LogoCatalog(contentsOf: Composition.catalogLocation)
     } catch {
