@@ -1,0 +1,16 @@
+{
+  "name": "@blossom/vercel",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-vercel --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-vercel --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-vercel --tests -- -D warnings && cargo machete . && cargo run --quiet --package blossom-harness --bin index -- blossom-vercel",
+    "format": "cargo fmt --package blossom-vercel",
+    "test": "cargo test --package blossom-vercel -- --test-threads=1"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}

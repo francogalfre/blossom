@@ -287,6 +287,30 @@
       ],
       "panel": true,
       "conformance": true
+    },
+    {
+      "identifier": "vercel",
+      "package": "blossom-vercel",
+      "language": "Rust",
+      "displayName": "Vercel",
+      "description": "Blossom plugin: the latest deployments of Vercel of the user, read with a token Blossom keeps.",
+      "network": ["api.vercel.com", "vercel.com"],
+      "sends": [],
+      "tokens": ["api.vercel.com bearer", "vercel.com bearer"],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["team", "deployments"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
     }
   ]
 }
