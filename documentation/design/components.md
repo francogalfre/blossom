@@ -77,6 +77,10 @@ The unit of every list.
 - Leading: a status icon or a tile. Then the title. Trailing: a time, a count, a chip or a keycap.
 - Under the pointer: raised fill. Selected by keyboard: raised fill and a 2 point accent border.
 
+## Project row
+
+The row of a project group in peek and in the command bar: a row like any other, with a chevron after the project and its count that turns down while the group is open, and the state of the group at the trailing edge. It is a button: `↩` or a click opens it in place and closes it. The rows of the group follow it, indented. See the built choices in [tokens.md](tokens.md).
+
 ## Group header
 
 A tile at 20, the agent's name at label size, and its session count in tertiary. No background.

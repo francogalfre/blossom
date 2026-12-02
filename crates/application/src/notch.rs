@@ -1923,6 +1923,7 @@ mod tests {
             status: SessionStatus::Working,
             title: None,
             branch: None,
+            project: None,
             reason: None,
             since: EpochMilliseconds(0),
             turn_began: EpochMilliseconds(0),

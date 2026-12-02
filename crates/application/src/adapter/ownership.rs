@@ -23,6 +23,9 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
         | Event::SessionBranched {
             session_identifier, ..
         }
+        | Event::SessionProjectNamed {
+            session_identifier, ..
+        }
         | Event::StagesUpdated {
             session_identifier, ..
         }

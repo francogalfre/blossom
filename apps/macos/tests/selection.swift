@@ -52,6 +52,9 @@ struct SpokenSelectionTests {
       command: .showRequest(requestIdentifier: "first"),
       agent: Self.tile,
       title: "Run the tests",
+      branch: nil,
+      project: nil,
+      isInProject: false,
       count: nil,
       isOn: false,
       isSelected: true
@@ -60,6 +63,9 @@ struct SpokenSelectionTests {
       command: .openSettings,
       agent: nil,
       title: nil,
+      branch: nil,
+      project: nil,
+      isInProject: false,
       count: nil,
       isOn: false,
       isSelected: true
@@ -69,6 +75,9 @@ struct SpokenSelectionTests {
       command: .askPlugin(pluginIdentifier: "status", commandIdentifier: "refresh"),
       agent: nil,
       title: "Refresh",
+      branch: nil,
+      project: nil,
+      isInProject: false,
       count: nil,
       isOn: false,
       isSelected: true

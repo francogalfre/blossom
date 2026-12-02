@@ -8,6 +8,7 @@ use crate::command::Command;
 use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
+use crate::project::Project;
 
 #[derive(uniffi::Enum)]
 pub enum Intent {
@@ -31,15 +32,18 @@ pub enum Intent {
     OpenSession {
         session_identifier: String,
     },
-    OpenSelectedSession,
+    ChooseSelectedRow,
     ShowSessions,
     OpenMenu,
     CloseMenu,
     DismissSession {
         session_identifier: String,
     },
-    SelectNextSession,
-    SelectPreviousSession,
+    SelectNextRow,
+    SelectPreviousRow,
+    ToggleProject {
+        project: Project,
+    },
     SwitchAdapter {
         adapter_identifier: String,
         is_on: bool,
@@ -101,15 +105,16 @@ impl From<Intent> for intent::Intent {
             Intent::OpenSession { session_identifier } => {
                 Self::OpenSession(SessionIdentifier(session_identifier))
             }
-            Intent::OpenSelectedSession => Self::OpenSelectedSession,
+            Intent::ChooseSelectedRow => Self::ChooseSelectedRow,
             Intent::ShowSessions => Self::ShowSessions,
             Intent::OpenMenu => Self::OpenMenu,
             Intent::CloseMenu => Self::CloseMenu,
             Intent::DismissSession { session_identifier } => {
                 Self::DismissSession(SessionIdentifier(session_identifier))
             }
-            Intent::SelectNextSession => Self::SelectNextSession,
-            Intent::SelectPreviousSession => Self::SelectPreviousSession,
+            Intent::SelectNextRow => Self::SelectNextRow,
+            Intent::SelectPreviousRow => Self::SelectPreviousRow,
+            Intent::ToggleProject { project } => Self::ToggleProject(project.into()),
             Intent::SwitchAdapter {
                 adapter_identifier,
                 is_on,
