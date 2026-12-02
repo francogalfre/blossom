@@ -204,6 +204,7 @@ jobs:
         run: bunx turbo run generate lint build test --continue --concurrency=100% --filter=@blossom/macos ${{ needs.changes.outputs.scope == '--force' && '--force' || '' }}
 
       - name: selftest
+        timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
   compatibility:
@@ -233,6 +234,7 @@ jobs:
         run: bunx turbo run generate build test --continue --concurrency=100% --filter=@blossom/macos --force
 
       - name: selftest
+        timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
   verify:
