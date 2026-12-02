@@ -15,6 +15,7 @@ pub struct ShownToast {
     pub is_run: bool,
     pub hold: Duration,
     pub is_held: bool,
+    pub worked: Option<Duration>,
 }
 
 impl ShownToast {
@@ -36,6 +37,7 @@ impl ShownToast {
             is_run: !session.stages.is_empty(),
             hold: toast.kind.hold(),
             is_held: state.is_pointer_over_the_toast,
+            worked: toast.worked,
         })
     }
 }

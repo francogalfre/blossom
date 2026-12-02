@@ -517,6 +517,9 @@
     "%@ is done" : {
       "extractionState" : "manual"
     },
+    "%@ is done · %@" : {
+      "extractionState" : "manual"
+    },
     "%@ needs permission" : {
       "extractionState" : "manual"
     },
@@ -530,6 +533,15 @@
       "extractionState" : "manual"
     },
     "%lld / %lld" : {
+      "extractionState" : "manual"
+    },
+    "%lld hr" : {
+      "extractionState" : "manual"
+    },
+    "%lld hr %lld min" : {
+      "extractionState" : "manual"
+    },
+    "%lld min" : {
       "extractionState" : "manual"
     },
     "%lld of %lld" : {
@@ -557,6 +569,9 @@
           }
         }
       }
+    },
+    "%lld sec" : {
+      "extractionState" : "manual"
     },
     "%lld sessions" : {
       "extractionState" : "manual",

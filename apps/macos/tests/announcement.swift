@@ -24,6 +24,16 @@ struct SpokenAnnouncementTests {
     #expect(said(failed) == "Aurora Code failed. The build broke")
   }
 
+  @Test func aToastOfDoneSaysHowLongItsSessionWorked() {
+    let minutes = Self.toast(6, badge: .done, workedSeconds: 750)
+    let seconds = Self.toast(7, badge: .done, workedSeconds: 45)
+    let hours = Self.toast(8, badge: .done, workedSeconds: 3_930)
+
+    #expect(said(minutes) == "Aurora Code is done · 12 min. It is your turn")
+    #expect(said(seconds) == "Aurora Code is done · 45 sec. It is your turn")
+    #expect(said(hours) == "Aurora Code is done · 1 hr 5 min. It is your turn")
+  }
+
   @Test func aRunIsSaidWithTheStageWhereItStoppedOrAsFinished() {
     let stopped = Self.toast(
       4, badge: .failed, line: "The build broke", stage: "Package", isRun: true)
@@ -106,7 +116,8 @@ struct SpokenAnnouncementTests {
     badge: Badge,
     line: String? = nil,
     stage: String? = nil,
-    isRun: Bool = false
+    isRun: Bool = false,
+    workedSeconds: UInt64? = nil
   ) -> Toast {
     Toast(
       identifier: identifier,
@@ -117,7 +128,8 @@ struct SpokenAnnouncementTests {
       stage: stage,
       isRun: isRun,
       holdMilliseconds: 4000,
-      isHeld: false
+      isHeld: false,
+      workedSeconds: workedSeconds
     )
   }
 

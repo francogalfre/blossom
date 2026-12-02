@@ -2,6 +2,9 @@ import Bridge
 import SwiftUI
 
 struct ToastMessageView: View {
+  private static let secondsInAMinute: UInt64 = 60
+  private static let minutesInAnHour = 60
+
   let model: NotchModel
   let toast: Toast
 
@@ -32,11 +35,29 @@ struct ToastMessageView: View {
   }
 
   static func title(of toast: Toast) -> String {
-    switch toast.badge {
-    case .needsYou: String(localized: "\(toast.agent.displayName) needs you")
-    case .failed: String(localized: "\(toast.agent.displayName) failed")
-    case .done: String(localized: "\(toast.agent.displayName) is done")
+    switch (toast.badge, toast.workedSeconds) {
+    case (.needsYou, _): String(localized: "\(toast.agent.displayName) needs you")
+    case (.failed, _): String(localized: "\(toast.agent.displayName) failed")
+    case (.done, .some(let seconds)):
+      String(localized: "\(toast.agent.displayName) is done · \(worked(seconds))")
+    case (.done, .none): String(localized: "\(toast.agent.displayName) is done")
     }
+  }
+
+  static func worked(_ seconds: UInt64) -> String {
+    let minutes = Int(clamping: seconds / secondsInAMinute)
+    let hours = minutes / minutesInAnHour
+    let minutesPastTheHour = minutes % minutesInAnHour
+    if minutes == 0 {
+      return String(localized: "\(Int(clamping: seconds)) sec")
+    }
+    if hours == 0 {
+      return String(localized: "\(minutes) min")
+    }
+    if minutesPastTheHour == 0 {
+      return String(localized: "\(hours) hr")
+    }
+    return String(localized: "\(hours) hr \(minutesPastTheHour) min")
   }
 
   static func line(of toast: Toast) -> String {

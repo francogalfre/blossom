@@ -207,6 +207,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | The ear in the first strip of a panel, place | its badge 12 from the right edge; it slides there and back with the spring of the panel, and with Reduce Motion cross-fades from one place to the other | The design says on the right, as in the ear. 12 is the inner margin of a panel, as for the toast |
 | Toast, leaving | ease out | The design gives 200 ms, not the curve |
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
+| Toast of done, how long it worked | after the title and a middle dot, in the same weight: "12 min", "45 sec", "1 hr 5 min", "2 hr", cut down to whole minutes | The design has no time in the toast. It goes in the title so the second line keeps its reason |
 | Toast, a title that does not fit | truncated at the end | |
 | Cue, held | until 2 s after it plays | The design does not say how close two sounds may be. While a cue is held, only a sound that would otherwise be missed plays |
 | Toast, its time | 4 s for done, 6 s for failed and needs you, given by the core with the toast and counted from the moment it starts to grow | The design gives 4 s for every toast, and not where it starts. A failure or a session that waits matters more, so it stays longer; the core decides it, so it is not a token of the theme. Its text is whole a little over half a second in |

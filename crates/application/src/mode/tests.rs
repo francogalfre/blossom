@@ -666,6 +666,38 @@ fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
 }
 
 #[test]
+fn a_toast_of_done_says_how_long_its_session_worked_and_no_other_does() {
+    let worked = |events: Vec<Event>| match Mode::from(&apply(events)) {
+        Mode::Toast(shown) => shown.worked,
+        mode => panic!("no toast is shown: {mode:?}"),
+    };
+
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Completed, 720_400),
+        ]),
+        Some(Duration::from_millis(720_400))
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Failed, 720_400),
+        ]),
+        None
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Waiting, 60_000),
+            elapsed(1),
+            updated_at("first", SessionStatus::Completed, 720_400),
+        ]),
+        None
+    );
+}
+
+#[test]
 fn a_toast_says_the_reason_of_its_session_or_its_title() {
     let titled = apply([
         started("first", "aurora"),
@@ -2056,11 +2088,15 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
 }
 
 fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+    updated_at(session_identifier, status, 0)
+}
+
+fn updated_at(session_identifier: &str, status: SessionStatus, at: u64) -> Event {
     Event::SessionUpdated {
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         status,
         reason: None,
-        at: EpochMilliseconds(0),
+        at: EpochMilliseconds(at),
     }
 }
 
@@ -2114,6 +2150,7 @@ fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: Toa
         is_run: false,
         hold: kind.hold(),
         is_held: false,
+        worked: (kind == ToastKind::Done).then_some(Duration::ZERO),
     })
 }
 

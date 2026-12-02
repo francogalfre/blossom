@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::priority::Priority;
@@ -428,6 +430,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
         is_run: true,
         hold: kind.hold(),
         is_held: false,
+        worked: (kind == ToastKind::Done).then_some(Duration::ZERO),
     })
 }
 

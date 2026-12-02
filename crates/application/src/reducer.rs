@@ -172,7 +172,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 && let Some(kind) = ToastKind::of_status(status)
                 && !is_shorter_than_the_threshold(&state, kind, worked)
             {
-                queue_toast(&mut state, session_identifier, kind);
+                queue_toast(&mut state, session_identifier, kind, worked);
             }
         }
         Event::SessionActed {
@@ -793,7 +793,12 @@ fn is_shorter_than_the_threshold(
     kind == ToastKind::Done && worked.is_some_and(|worked| worked < least)
 }
 
-fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
+fn queue_toast(
+    state: &mut NotchState,
+    session_identifier: SessionIdentifier,
+    kind: ToastKind,
+    worked: Option<Duration>,
+) {
     let has_a_known_agent = state
         .session(&session_identifier)
         .is_some_and(|session| state.agent_of(session).is_some());
@@ -805,6 +810,7 @@ fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, ki
             arrival: identifier,
             session_identifier,
             kind,
+            worked: worked.filter(|_| kind == ToastKind::Done),
         });
     }
 }
