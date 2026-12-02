@@ -163,8 +163,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/rust
-        with:
-          key: ${{ matrix.group }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
@@ -200,6 +198,8 @@ jobs:
           bun-version-file: package.json
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: install
         run: bun install --frozen-lockfile
@@ -236,6 +236,8 @@ jobs:
           bun-version-file: package.json
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: install
         run: bun install --frozen-lockfile
