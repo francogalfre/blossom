@@ -1,5 +1,7 @@
+mod name;
 mod summary;
 
+pub use name::ProjectName;
 pub use summary::ProjectSummary;
 
 use blossom_application::project;
