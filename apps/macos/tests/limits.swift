@@ -197,9 +197,11 @@ struct PlanLimitTests {
 
   private static func peek(limits: [PlanLimit]) -> Peek {
     Peek(
-      groups: [
+      listing: .agents(groups: [
         PeekGroup(agent: tile, sessionCount: 1, entries: [.session(row: row)], limits: limits)
-      ],
+      ]),
+      sessionCount: 1,
+      renaming: nil,
       hasOpenedByItself: false)
   }
 
@@ -227,7 +229,8 @@ struct PlanLimitTests {
         holdsShift: false
       ),
       checksForUpdates: false,
-      showsWhatRequestsWouldDo: true
+      showsWhatRequestsWouldDo: true,
+      peekGrouping: .agent
     )
   }
 

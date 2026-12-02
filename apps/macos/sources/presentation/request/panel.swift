@@ -91,6 +91,6 @@ struct RequestPanelView: View {
   }
 
   private func goesBack(_ draft: AnswerDraft) -> Bool {
-    draft.notedOptionIdentifier != nil || !draft.answers.isEmpty
+    draft.isTyping || !draft.answers.isEmpty
   }
 }

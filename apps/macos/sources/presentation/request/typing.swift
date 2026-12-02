@@ -5,53 +5,75 @@ struct TypingRowView: View {
   let placeholder: String
   let label: String
   let key: AnswerKey?
-  let isFocused: Bool
+  let isTyping: Bool
   let isRefused: Bool
   let accent: Accent
-  let focused: () -> Void
-  let left: () -> Void
-  let cancelled: () -> Void
-  let submit: (String) -> Void
+  let start: () -> Void
+  let change: (String) -> Void
+  let submit: () -> Void
+  let leave: () -> Void
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
-
     VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-      HStack(spacing: ThemeSpacing.controlItem) {
-        Image(systemName: ThemeSymbols.note)
-          .font(ThemeTypography.caption)
-          .foregroundStyle(ThemeColors.textSecondary)
-          .accessibilityHidden(true)
-        WritingFieldView(
-          placeholder: placeholder,
-          label: label,
-          isFocused: isFocused,
-          focused: focused,
-          left: left,
-          cancelled: cancelled,
-          submit: submit
-        )
-        if isFocused {
+      if isTyping {
+        row {
+          LineFieldView(
+            text: "",
+            placeholder: placeholder,
+            label: label,
+            font: ThemeTypography.typing,
+            change: change,
+            selectNext: {},
+            selectPrevious: {},
+            submit: submit,
+            close: leave
+          )
           KeycapView(key: "↩", isOnPrimary: false)
-        } else if let key {
-          KeycapView(key: AnswerLegend.label(of: key), isOnPrimary: false)
         }
+      } else {
+        Button(action: start) {
+          row {
+            Text(verbatim: placeholder)
+              .font(ThemeTypography.body)
+              .foregroundStyle(ThemeColors.textTertiary)
+            Spacer(minLength: 0)
+            if let key {
+              KeycapView(key: AnswerLegend.label(of: key), isOnPrimary: false)
+            }
+          }
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressing)
+        .accessibilityLabel(label)
+        .accessibilityHint(AnswerLegend.hint(of: key))
       }
-      .padding(.horizontal, ThemeSpacing.controlEdge)
-      .frame(height: ThemeSizes.requestControl)
-      .background(ThemeColors.raised, in: shape)
-      .overlay(
-        shape.strokeBorder(
-          isFocused
-            ? AnyShapeStyle(ThemeAccents.color(of: accent)) : AnyShapeStyle(ThemeColors.hairline),
-          lineWidth: isFocused ? ThemeSizes.focusRing : ThemeSizes.hairline
-        )
-      )
       if isRefused {
         Text("Not sent: write something, 8 KiB at most.")
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeColors.textSecondary)
       }
     }
+  }
+
+  private func row(@ViewBuilder content: () -> some View) -> some View {
+    let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
+
+    return HStack(spacing: ThemeSpacing.controlItem) {
+      Image(systemName: ThemeSymbols.note)
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeColors.textSecondary)
+        .accessibilityHidden(true)
+      content()
+    }
+    .padding(.horizontal, ThemeSpacing.controlEdge)
+    .frame(height: ThemeSizes.requestControl)
+    .background(ThemeColors.raised, in: shape)
+    .overlay(
+      shape.strokeBorder(
+        isTyping
+          ? AnyShapeStyle(ThemeAccents.color(of: accent)) : AnyShapeStyle(ThemeColors.hairline),
+        lineWidth: isTyping ? ThemeSizes.focusRing : ThemeSizes.hairline
+      )
+    )
   }
 }

@@ -9,6 +9,7 @@ enum ThemeTypography {
   static let title = Font.system(size: 13, weight: .semibold)
   static let welcomeTitle = Font.system(size: 15, weight: .semibold)
   static var query: NSFont { NSFont.systemFont(ofSize: 13, weight: .semibold) }
+  static var name: NSFont { NSFont.systemFont(ofSize: 12) }
   static var captionMeasure: NSFont {
     NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
   }
@@ -18,6 +19,7 @@ enum ThemeTypography {
   static let bodySelected = Font.system(size: 12, weight: .medium)
   static let button = Font.system(size: 12, weight: .medium)
   static let rowTitle = Font.system(size: 12, weight: .medium)
+  static let projectName = Font.system(size: 12, weight: .semibold)
   static let label = Font.system(size: 11, weight: .medium).monospacedDigit()
   static let caption = Font.system(size: 11).monospacedDigit()
   static let code = geistMono(size: 11)

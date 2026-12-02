@@ -1,5 +1,6 @@
 mod accent;
 mod change;
+mod grouping;
 mod limit;
 mod scheme;
 mod screen;
@@ -9,6 +10,7 @@ mod threshold;
 pub use accent::Accent;
 use blossom_application::preferences;
 pub use change::PreferenceChange;
+pub use grouping::PeekGrouping;
 pub use limit::LimitThreshold;
 pub use scheme::Scheme;
 pub use screen::Screen;
@@ -34,6 +36,7 @@ pub struct Preferences {
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
     pub shows_what_requests_would_do: bool,
+    pub peek_grouping: PeekGrouping,
 }
 
 impl From<&preferences::Preferences> for Preferences {
@@ -56,6 +59,7 @@ impl From<&preferences::Preferences> for Preferences {
             command_shortcut: preferences.command_shortcut.clone().into(),
             checks_for_updates: preferences.checks_for_updates,
             shows_what_requests_would_do: preferences.shows_what_requests_would_do,
+            peek_grouping: preferences.peek_grouping.into(),
         }
     }
 }

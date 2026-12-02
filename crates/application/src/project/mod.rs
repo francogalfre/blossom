@@ -1,6 +1,8 @@
 mod listing;
+mod name;
 
 pub use listing::Listing;
+pub use name::ProjectName;
 
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::Session;

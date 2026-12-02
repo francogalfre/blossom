@@ -40,15 +40,13 @@ struct QuestionsView: View {
             placeholder: String(localized: "Type an answer"),
             label: String(localized: "Answer to \(question.text)"),
             key: key,
-            isFocused: model.draft(of: request).isTyping,
+            isTyping: model.draft(of: request).isTyping,
             isRefused: isRefused,
             accent: model.accent,
-            focused: { model.startTyping(in: request) },
-            left: { model.stopTyping(in: request) },
-            cancelled: { model.stopTyping(in: request) },
-            submit: { text in
-              isRefused = !model.type(text, in: request)
-            }
+            start: { model.startTyping(in: request) },
+            change: { model.type($0, in: request) },
+            submit: { isRefused = !model.recordTypedAnswer(in: request) },
+            leave: { model.leaveTyping(in: request) }
           )
         }
       }

@@ -1,13 +1,15 @@
 import SwiftUI
 
 struct FooterHintView<Keys: View>: View {
-  let hint: LocalizedStringKey
+  let hint: LocalizedStringKey?
   @ViewBuilder let keys: Keys
 
   var body: some View {
     HStack(spacing: ThemeSpacing.keycapMeaning) {
-      Text(hint)
-        .lineLimit(1)
+      if let hint {
+        Text(hint)
+          .lineLimit(1)
+      }
       Spacer(minLength: ThemeSpacing.keycapMeaning * 2)
       keys
     }

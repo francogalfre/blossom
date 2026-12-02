@@ -1,6 +1,6 @@
 import AppKit
 
-final class QueryTextField: NSTextField {
+final class LineTextField: NSTextField {
   private static let editingActions: [String: Selector] = [
     "x": #selector(NSText.cut(_:)),
     "c": #selector(NSText.copy(_:)),
@@ -8,24 +8,12 @@ final class QueryTextField: NSTextField {
     "a": #selector(NSResponder.selectAll(_:)),
   ]
 
-  var focusesWhenShown = true
-  var onFocus: () -> Void = {}
-
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
-    if focusesWhenShown {
-      window?.makeFirstResponder(self)
-    }
-  }
-
-  override func becomeFirstResponder() -> Bool {
-    let becomes = super.becomeFirstResponder()
-    if becomes, let editor = currentEditor() as? NSTextView {
-      editor.insertionPointColor = NSColor(ThemeColors.text)
-      Self.typeOnlyWhatIsTyped(in: editor)
-      onFocus()
-    }
-    return becomes
+    window?.makeFirstResponder(self)
+    guard let editor = currentEditor() as? NSTextView else { return }
+    editor.insertionPointColor = NSColor(ThemeColors.text)
+    Self.typeOnlyWhatIsTyped(in: editor)
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {

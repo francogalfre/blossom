@@ -65,7 +65,8 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [detail.md](detail.md) | Detail shows what an adapter sends of a turn, within fixed limits, with no preference. |
 | [subagents.md](subagents.md) | The number of subagents shows only while its session works. |
 | [hooks.md](hooks.md) | Claude Code sends the folder, its tool calls and its subagents, and no output. |
-| [names.md](names.md) | A session is named after the first line of its first prompt and its repository, its branch follows it, and a step says what it does. |
+| [names.md](names.md) | A session is named after the first line of its first prompt and its repository, its branch follows it, a step says what it does, and a title given by hand in peek wins while the session lives. |
+| [grouping.md](grouping.md) | Peek groups its sessions by agent or by project, a preference; by project, what needs you comes first and a project with nothing alive folds. |
 | [surfaces.md](surfaces.md) | Everything that grows from the notch is black, in both themes. |
 | [accent.md](accent.md) | The accent marks focus and selection, nothing else. |
 | [density.md](density.md) | Compact density, with a floor of eleven points. |

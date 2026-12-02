@@ -25,6 +25,12 @@
     "%@ was not installed: it is not what the catalog says it is." : {
       "extractionState" : "manual"
     },
+    "%@ · %lld" : {
+      "extractionState" : "manual"
+    },
+    "%@, %@" : {
+      "extractionState" : "manual"
+    },
     "%@, %lld runs" : {
       "extractionState" : "manual"
     },
@@ -67,6 +73,29 @@
     "%lld h" : {
       "extractionState" : "manual"
     },
+    "%lld projects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld project"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld projects"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld weeks" : {
       "extractionState" : "manual"
     },
@@ -92,6 +121,9 @@
       "extractionState" : "manual"
     },
     "Adding…" : {
+      "extractionState" : "manual"
+    },
+    "Agent" : {
       "extractionState" : "manual"
     },
     "An agent is any program that speaks the adapter protocol." : {
@@ -149,6 +181,9 @@
       "extractionState" : "manual"
     },
     "By permission" : {
+      "extractionState" : "manual"
+    },
+    "cancel" : {
       "extractionState" : "manual"
     },
     "Catalog" : {
@@ -241,6 +276,35 @@
     "Disconnect %@" : {
       "extractionState" : "manual"
     },
+    "done %@ ago" : {
+      "extractionState" : "manual"
+    },
+    "done %lld days ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "done %lld day ago"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "done %lld days ago"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "done yesterday" : {
+      "extractionState" : "manual"
+    },
     "Folders you choose" : {
       "extractionState" : "manual"
     },
@@ -259,16 +323,49 @@
     "Found on this Mac" : {
       "extractionState" : "manual"
     },
+    "G" : {
+      "extractionState" : "manual"
+    },
     "Gemini CLI runs its hooks only in folders you trusted in it." : {
+      "extractionState" : "manual"
+    },
+    "group" : {
+      "extractionState" : "manual"
+    },
+    "Grouped by" : {
       "extractionState" : "manual"
     },
     "It resets in %@" : {
       "extractionState" : "manual"
     },
+    "Leave empty for the automatic name" : {
+      "extractionState" : "manual"
+    },
+    "No project" : {
+      "extractionState" : "manual"
+    },
     "Plan limits" : {
       "extractionState" : "manual"
     },
+    "Project" : {
+      "extractionState" : "manual"
+    },
+    "R" : {
+      "extractionState" : "manual"
+    },
+    "rename" : {
+      "extractionState" : "manual"
+    },
+    "save" : {
+      "extractionState" : "manual"
+    },
+    "Session name" : {
+      "extractionState" : "manual"
+    },
     "Start command lines to read limits" : {
+      "extractionState" : "manual"
+    },
+    "Typing a name" : {
       "extractionState" : "manual"
     },
     "Warn when a plan limit passes" : {
@@ -1299,9 +1396,6 @@
       "extractionState" : "manual"
     },
     "Opened from a row in peek" : {
-      "extractionState" : "manual"
-    },
-    "Opened by hovering the ear" : {
       "extractionState" : "manual"
     },
     "Open the command bar" : {

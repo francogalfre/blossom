@@ -248,7 +248,7 @@ public struct ShellView: View {
     return InteractiveRegion(
       frame: model.form == .ear || model.form == .menu ? earFrame : drawn(measure),
       canTakeKeys: isOpen,
-      takesTheKeyboard: model.form == .command,
+      takesTheKeyboard: model.form == .command || model.isRenaming || model.isTypingAnAnswer,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
         ?? (introduction != nil),

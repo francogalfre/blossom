@@ -12,15 +12,13 @@ struct RequestNoteView: View {
       placeholder: String(localized: "Tell the agent what to change"),
       label: String(localized: "Note sent with \(option.name)"),
       key: nil,
-      isFocused: model.draft(of: request).isTyping,
+      isTyping: true,
       isRefused: isRefused,
       accent: model.accent,
-      focused: { model.startTyping(in: request) },
-      left: { model.stopTyping(in: request) },
-      cancelled: { model.closeNote(of: request) },
-      submit: { note in
-        isRefused = !model.resolve(request, withNote: note)
-      }
+      start: {},
+      change: { model.type($0, in: request) },
+      submit: { isRefused = !model.resolveWithNote(request) },
+      leave: { model.leaveTyping(in: request) }
     )
   }
 }

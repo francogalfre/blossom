@@ -4,6 +4,7 @@ struct SegmentedView<Value: Hashable>: View {
   let label: LocalizedStringKey
   let options: [(value: Value, title: LocalizedStringKey)]
   @Binding var selection: Value
+  var palette = SegmentedPalette.window
   @FocusState private var focusedValue: Value?
 
   var body: some View {
@@ -14,7 +15,7 @@ struct SegmentedView<Value: Hashable>: View {
     }
     .padding(ThemeSpacing.segmentedTrack)
     .background(
-      ThemeWindowColors.segmentedTrack,
+      palette.track,
       in: RoundedRectangle(cornerRadius: ThemeRadii.segmentedTrack, style: .continuous)
     )
     .accessibilityRepresentation {
@@ -36,13 +37,13 @@ struct SegmentedView<Value: Hashable>: View {
     } label: {
       Text(title)
         .font(isSelected ? ThemeTypography.bodySelected : ThemeTypography.body)
-        .foregroundStyle(ThemeWindowColors.text)
+        .foregroundStyle(isSelected ? palette.selectedText : palette.text)
         .lineLimit(1)
         .padding(.horizontal, ThemeSpacing.segmentedItemEdge)
         .frame(height: ThemeSizes.segmentedItem)
         .background {
           if isSelected {
-            shape.fill(ThemeWindowColors.segmentedSelection)
+            shape.fill(palette.selection)
           }
         }
         .contentShape(shape)

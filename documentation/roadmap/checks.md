@@ -655,7 +655,7 @@ Then the real tools. Nobody has run these. The Codex adapter was tested only aga
 
 ### 33. What a request would do
 
-Claude Code was not run against the adapter. These check what reaches the notch and what does not; how the panel draws it is 34.
+Claude Code was not run against the adapter. These check what reaches the notch and what does not; how the panel draws it is 35.
 
 1. **The mock.** Run `bun run dev`. At sixteen seconds Aurora asks to "Leave plan mode and follow this plan", at eighteen Borealis asks to edit two files, at twenty-six Aurora asks two questions at once. *Does each open the request panel with its title, and does Settings > General have "Show what a request would do", on?*
 2. **Nothing elsewhere.** While those requests wait, open peek, the command bar and the detail of each session. *Does any of them show a line of the plan, of a file or of the command?* None should.
@@ -666,7 +666,20 @@ Claude Code was not run against the adapter. These check what reaches the notch 
 7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. A jump has no button yet; a test of the core does it. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
 8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
 
-### 34. The request panel draws what a request would do
+### 34. Peek by project and names by hand
+
+The tests mount peek in a real window and click and type in it, but nobody has opened peek by project or renamed a session with the pointer on a real notch. Start with `bun run dev`.
+
+1. **The switch.** Open peek, click it, and press `G`. *Does the caption read `N projects`, and does "Grouped by" show Project selected?* Click Agent in the control: *does it go back?* Quit and run dev again: *does peek open in the grouping you left, and does `adapters/mock/local.json` say `"peekGrouping"`?*
+2. **The order.** Grouped by project, while the mock asks its question: *is the project that needs you first, with that row first in it, each row led by the tile of its agent?* Wait until a session is done and none of its project works: *does the project fold into one row, `<project> · 1 session, done 2 min ago`, last but "No project"?*
+3. **The fold.** Select the folded row with the arrows and press `↩`, then click it: *does it open and close in place, its chevron turning?* Close peek and open it again: *is it folded again?*
+4. **Long lists.** With `overflow.json`, grouped by project: *does the list scroll past 320 points and follow the selection, the control and the footer staying in place?*
+5. **Plan limits.** Grouped by project, while Aurora offers its limits: *is there one line, the tile of Aurora, its name and `5 h 74% · week 31%`, above the first project?*
+6. **Renaming.** Select a session row and press `R`. *Does its title become a field holding the title alone, the footer showing `↩ save` and `esc cancel`?* Type a name and press `↩`: *does the row, detail, the command bar and live use it, `<project> · <name>`?* Press `R`, empty the field and press `↩`: *does the title of the adapter come back?* Press `R`, type, press `esc`: *is nothing changed and peek still open?*
+7. **Typing with the pointer away.** Press `R`, move the pointer off peek and keep typing: *do the letters go to the field and not to the app in front, and does peek stay open?* Press `↩`: *does peek close, the name saved?* Again, then click in another app instead: *is the name saved and does the click reach that app?*
+8. **A non-Latin layout.** With a Cyrillic or Greek layout, `G` and `R` by the keys of the Latin letters: *do they switch and rename?*
+
+### 35. The request panel draws what a request would do
 
 The window tests in `apps/macos/tests/answering.swift` click and type into a real window, and the app was run with the mock and its window captured; no one has used it with a hand, a trackpad, VoiceOver or a real agent. Run dev with a configuration of your own whose mock arguments end with `--first=edit`, `--first=plan`, `--first=questions` or `--first=command`, so that request opens first, three seconds in; see [`../../adapters/mock/README.md`](../../adapters/mock/README.md).
 
@@ -676,7 +689,7 @@ The window tests in `apps/macos/tests/answering.swift` click and type into a rea
 4. **Several questions.** With `--first=questions`: "Question 1 of 2" over Postgres, SQLite and "Type an answer" with `3`. Press `2`: the second question shows, with its field and `1`, and a second press of `2` right after does nothing. `esc` goes back to the first; `esc` again puts the request off. Answer the first, press `1`, type a name and `↩`: Aurora says "Setting up sqlite with <name>".
 5. **The command.** With `--first=command`: the two lines of the command under its title, in the code font.
 6. **The switch off.** Turn "Show what a request would do" off and run again with `--first=edit`: the panel shows the title and the answers, as before.
-7. **Typing elsewhere.** With a request open by itself and an editor in front, keep typing in the editor while the pointer rests away from the notch: nothing lands in a field of the panel. Then move the pointer onto the panel and keep typing: still nothing lands in a field until a click on it or its key.
+7. **Typing elsewhere.** With a request open by itself and an editor in front, keep typing in the editor while the pointer rests away from the notch: nothing lands in a field of the panel. Then move the pointer onto the panel and keep typing: still nothing lands in a field until a click on it or its key. Open a note, move the pointer off the panel and type: the letters go to the note, not to the editor; click in the editor: the note closes and the keys go back.
 8. **VoiceOver.** Move through a diff: the name of a file says its counts, each line says "Added", "Removed" or "Unchanged" and its text; a plan reads its items with their number or "Done" and "To do"; a field says what it is for.
 9. **Dictation.** Note whether dictation and the writing tools of macOS offer themselves in the field, and whether that matters to the maintainer: the field turns off corrections, completions and predictions only.
 

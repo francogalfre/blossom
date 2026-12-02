@@ -23,6 +23,8 @@ public final class NotchModel {
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
   private var draft: AnswerDraft?
+  private(set) var nameDraft = ""
+  private var renamedSessionIdentifier: String?
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let canBeChosen: (String) -> Bool
@@ -157,6 +159,11 @@ public final class NotchModel {
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
+    let renaming = shownPeek?.renaming
+    if renaming?.sessionIdentifier != renamedSessionIdentifier {
+      renamedSessionIdentifier = renaming?.sessionIdentifier
+      nameDraft = renaming?.title ?? ""
+    }
     keepsTheKeysWhereThePanelWas = snapshot.keepsTheKeysWhereThePanelWas
     ear = snapshot.ear
     accent = snapshot.preferences.accent
@@ -198,12 +205,60 @@ public final class NotchModel {
     }
   }
 
+  var isRenaming: Bool {
+    shownPeek?.renaming != nil
+  }
+
+  var peekGrouping: PeekGrouping {
+    switch shownPeek?.listing {
+    case .projects: .project
+    case .agents, nil: .agent
+    }
+  }
+
   func open(_ row: SessionRow) {
+    saveName()
     send(.openSession(sessionIdentifier: row.identifier))
   }
 
   func toggle(_ project: ProjectRow) {
+    saveName()
     send(.toggleProject(project: project.summary.project))
+  }
+
+  func toggle(_ project: PeekProject) {
+    saveName()
+    send(.toggleFoldedProject(name: project.name))
+  }
+
+  func group(by grouping: PeekGrouping) {
+    guard grouping != peekGrouping else { return }
+    send(.changePreference(change: .peekGrouping(peekGrouping: grouping)))
+  }
+
+  func beginRenaming() {
+    send(.beginRenaming)
+  }
+
+  func typeName(_ name: String) {
+    nameDraft = name
+  }
+
+  func saveName() {
+    guard let renaming = shownPeek?.renaming else { return }
+    send(.renameSession(sessionIdentifier: renaming.sessionIdentifier, title: nameDraft))
+  }
+
+  public func keyboardLost() {
+    closeCommandBar()
+    saveName()
+    if let request = shownRequest?.request {
+      leaveTyping(in: request)
+    }
+  }
+
+  var isTypingAnAnswer: Bool {
+    shownRequest.map { draft(of: $0.request).isTyping } ?? false
   }
 
   func chooseSelectedRow() {
@@ -239,7 +294,7 @@ public final class NotchModel {
   }
 
   public func goBack() -> Bool {
-    guard shownCommandBar == nil else { return false }
+    guard shownCommandBar == nil, !isRenaming, !isTypingAnAnswer else { return false }
     if let request = shownRequest?.request, previousQuestion(of: request) {
       return true
     }
@@ -249,8 +304,8 @@ public final class NotchModel {
 
   public func stepBack() {
     if let request = shownRequest?.request {
-      if draft(of: request).notedOptionIdentifier != nil {
-        closeNote(of: request)
+      if draft(of: request).isTyping {
+        leaveTyping(in: request)
         return
       }
       if previousQuestion(of: request) {
@@ -301,9 +356,11 @@ public final class NotchModel {
   }
 
   public func press(_ keystroke: Keystroke) -> Bool {
-    guard let request = shownRequest?.request, let key = answerKey(keystroke: keystroke) else {
-      return false
+    guard let key = answerKey(keystroke: keystroke) else { return false }
+    if shownPeek != nil {
+      return pressInPeek(key)
     }
+    guard let request = shownRequest?.request, !draft(of: request).isTyping else { return false }
     switch request.kind {
     case .permission(_, let options, _):
       guard let option = options.first(where: { $0.key == key }) else { return false }
@@ -318,9 +375,7 @@ public final class NotchModel {
         return true
       }
       if key == question.typingKey {
-        if canAnswer(request.identifier) {
-          startTyping(in: request)
-        }
+        startTyping(in: request)
       } else if let option = question.options.first(where: { $0.key == key }) {
         choose(option, in: request)
       } else {
@@ -350,15 +405,14 @@ public final class NotchModel {
     }
   }
 
-  func closeNote(of request: PendingRequest) {
-    change(request) { draft in
-      draft.notedOptionIdentifier = nil
-      draft.isTyping = false
-    }
+  func type(_ text: String, in request: PendingRequest) {
+    change(request) { $0.typedText = text }
   }
 
-  func resolve(_ request: PendingRequest, withNote note: String) -> Bool {
-    guard let option = draft(of: request).notedOptionIdentifier, canBeSent(typed: note) else {
+  func resolveWithNote(_ request: PendingRequest) -> Bool {
+    let noted = draft(of: request)
+    let note = noted.typedText
+    guard let option = noted.notedOptionIdentifier, canBeSent(typed: note) else {
       return false
     }
     if canAnswer(request.identifier) {
@@ -377,7 +431,8 @@ public final class NotchModel {
     record(.chosen(optionIdentifier: option.identifier), in: request)
   }
 
-  func type(_ text: String, in request: PendingRequest) -> Bool {
+  func recordTypedAnswer(in request: PendingRequest) -> Bool {
+    let text = draft(of: request).typedText
     guard canBeSent(typed: text) else { return false }
     record(.typed(text: text), in: request)
     return true
@@ -388,19 +443,38 @@ public final class NotchModel {
     change(request) { draft in
       draft.answers.removeLast()
       draft.isTyping = false
+      draft.typedText = ""
       draft.changedAt = ProcessInfo.processInfo.systemUptime
     }
     return true
   }
 
   func startTyping(in request: PendingRequest) {
-    guard !draft(of: request).isTyping else { return }
+    guard !draft(of: request).isTyping, canAnswer(request.identifier) else { return }
+    guard draft(of: request).hasPaused(at: ProcessInfo.processInfo.systemUptime) else { return }
     change(request) { $0.isTyping = true }
   }
 
-  func stopTyping(in request: PendingRequest) {
+  func leaveTyping(in request: PendingRequest) {
     guard draft(of: request).isTyping else { return }
-    change(request) { $0.isTyping = false }
+    change(request) { draft in
+      draft.isTyping = false
+      draft.notedOptionIdentifier = nil
+      draft.typedText = ""
+    }
+  }
+
+  private func pressInPeek(_ key: AnswerKey) -> Bool {
+    guard !isRenaming, !key.holdsShift else { return false }
+    switch key.character {
+    case "r":
+      beginRenaming()
+    case "g":
+      group(by: peekGrouping == .agent ? .project : .agent)
+    default:
+      return false
+    }
+    return true
   }
 
   func measureDescription(
@@ -557,6 +631,7 @@ public final class NotchModel {
     guard recorded.hasPaused(at: instant), recorded.answers.count < questions.count else { return }
     recorded.answers.append(answer)
     recorded.isTyping = false
+    recorded.typedText = ""
     recorded.changedAt = instant
     draft = recorded
     if recorded.answers.count == questions.count {

@@ -116,29 +116,26 @@ struct EscapeTests {
     #expect(escapes == 0)
   }
 
-  @Test func everyKeyGoesToTheTextBeingEditedAndNoneAnswers() {
+  @Test func escWhileTextIsComposedGoesToTheInputMethod() {
     var escapes = 0
-    var keys = 0
-    let panel = panel(holding: Self.heldPanels[1])
-    let field = NSTextView()
-    panel.contentView = field
-    panel.makeFirstResponder(field)
+    let panel = panel(holding: Self.heldPanels[0])
+    let query = NSTextView()
+    panel.contentView = query
+    panel.makeFirstResponder(query)
     panel.onEscapePressed = { escapes += 1 }
-    panel.onKeyPressed = { _ in
-      keys += 1
-      return true
-    }
 
-    for keyCode in [kVK_Escape, kVK_ANSI_1, kVK_ANSI_A, kVK_Tab, kVK_UpArrow, kVK_LeftArrow] {
-      #expect(!panel.takes(press(keyCode)))
-    }
+    query.setMarkedText(
+      "か",
+      selectedRange: NSRange(location: 1, length: 0),
+      replacementRange: NSRange(location: NSNotFound, length: 0)
+    )
 
-    panel.makeFirstResponder(nil)
+    #expect(!panel.takes(press(kVK_Escape)))
+
+    query.unmarkText()
 
     #expect(panel.takes(press(kVK_Escape)))
-    #expect(panel.takes(press(kVK_ANSI_1)))
     #expect(escapes == 1)
-    #expect(keys == 1)
   }
 
   @Test func aKeyThatAnswersNothingIsLeftToTheViews() {

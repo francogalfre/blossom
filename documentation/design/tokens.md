@@ -200,7 +200,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Diff, lines around a change, and a fold | 3 unchanged lines on each side; the rest folded in one line once two or more are hidden | The common choice of diff tools; one hidden line takes as much room as its fold |
 | Diff and plan, keys | `↑` and `↓` scroll three lines or blocks, `scrolledRows` | The request panel has no selection for the arrows to move |
 | Plan, sizes | headings 13 and 12 semibold, body 12, strong 12 semibold, items 14 to the right a level and their marker 6 before the text, a quote bar of 2, 8 between the cells of a table, code in a line on white 10%, `inlineCodeFill` | The design has no Markdown |
-| Field of a note and of a typed answer | the raised fill, radius 6, 32 tall, the `square.and.pencil` symbol, body size; the hairline border until it has the keys and then a 2 point border in the accent | The design has no field in a request. It is drawn like the rows of options it stands with, and the accent marks focus |
+| Field of a note and of a typed answer | the raised fill, radius 6, 32 tall, the `square.and.pencil` symbol, body size; the row to type in has the hairline border, and the field it becomes a 2 point border in the accent | The design has no field in a request. It is drawn like the rows of options it stands with, and the accent marks focus |
 | Question, between two of several | 500 ms in which nothing answers, the pause of a request | A doubled key or a double click would answer two questions |
 | First strip caption, waiting strip text | caption | The design gives their color, not their size |
 | Keycap, side padding | 5 | The design gives 5 to 6 |

@@ -6,6 +6,7 @@ struct AnswerDraft {
   var answers: [QuestionAnswer] = []
   var notedOptionIdentifier: String?
   var isTyping = false
+  var typedText = ""
   var changedAt = -TimeInterval.infinity
 
   func step(of questions: [AskedQuestion]) -> Int {
