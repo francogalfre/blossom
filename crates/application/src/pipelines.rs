@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::priority::Priority;
@@ -364,6 +362,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         branch: None,
         reason: None,
         since: EpochMilliseconds(0),
+        turn_began: EpochMilliseconds(0),
         activity: None,
         stages: Vec::new(),
         web_address: None,
@@ -431,7 +430,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
         is_run: true,
         hold: kind.hold(),
         is_held: false,
-        worked: (kind == ToastKind::Done).then_some(Duration::ZERO),
+        worked: None,
     })
 }
 

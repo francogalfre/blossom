@@ -707,7 +707,25 @@ fn a_toast_of_done_says_how_long_its_session_worked_and_no_other_does() {
             started("first", "aurora"),
             updated_at("first", SessionStatus::Waiting, 60_000),
             elapsed(1),
+            updated_at("first", SessionStatus::Working, 700_000),
             updated_at("first", SessionStatus::Completed, 720_400),
+        ]),
+        Some(Duration::from_millis(720_400))
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Completed, 100_000),
+            elapsed(1),
+            updated_at("first", SessionStatus::Working, 700_000),
+            updated_at("first", SessionStatus::Completed, 712_000),
+        ]),
+        Some(Duration::from_secs(12))
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Completed, 400),
         ]),
         None
     );
@@ -2203,6 +2221,7 @@ fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
         branch: None,
         reason: None,
         since: EpochMilliseconds(since),
+        turn_began: EpochMilliseconds(since),
         activity: None,
         stages: Vec::new(),
         web_address: None,
@@ -2281,7 +2300,7 @@ fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: Toa
         is_run: false,
         hold: kind.hold(),
         is_held: false,
-        worked: (kind == ToastKind::Done).then_some(Duration::ZERO),
+        worked: None,
     })
 }
 

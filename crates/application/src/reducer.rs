@@ -154,11 +154,12 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             let session = state.known_session_mut(&session_identifier);
             let change = session.map(|session| {
                 let has_changed = session.status != status;
-                let worked = (session.status == SessionStatus::Working)
-                    .then(|| Duration::from_millis(at.0.saturating_sub(session.since.0)));
+                let worked = (!session.status.is_finished())
+                    .then(|| Duration::from_millis(at.0.saturating_sub(session.turn_began.0)));
                 if status == SessionStatus::Working && session.status.is_finished() {
                     session.steps.clear();
                     session.output = Output::default();
+                    session.turn_began = at;
                 }
                 session.status = status;
                 session.reason = reason;
@@ -828,7 +829,7 @@ fn queue_toast(
             arrival: identifier,
             session_identifier,
             kind,
-            worked: worked.filter(|_| kind == ToastKind::Done),
+            worked: worked.filter(|worked| kind == ToastKind::Done && worked.as_secs() > 0),
         });
     }
 }
@@ -1639,7 +1640,7 @@ mod tests {
     }
 
     #[test]
-    fn the_threshold_counts_only_the_time_working_and_leaves_failures_and_waits_alone() {
+    fn the_threshold_counts_the_whole_turn_and_leaves_failures_and_waits_alone() {
         let threshold = Event::IntentReceived(Intent::ChangePreference(
             PreferenceChange::DoneThreshold(DoneThreshold::FiveMinutes),
         ));
@@ -1664,15 +1665,23 @@ mod tests {
             Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
             updated_at("first", SessionStatus::Completed, 2000),
         ]));
-        assert_eq!(after_a_wait.toasts.len(), 1);
+        assert!(after_a_wait.toasts.is_empty());
 
-        let worked_again = apply(started.into_iter().chain([
+        let next_turn = apply(started.clone().into_iter().chain([
+            updated_at("first", SessionStatus::Completed, 400_000),
+            Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
+            updated_at("first", SessionStatus::Working, 500_000),
+            updated_at("first", SessionStatus::Completed, 510_000),
+        ]));
+        assert!(next_turn.toasts.is_empty());
+
+        let long_with_a_wait = apply(started.into_iter().chain([
             updated_at("first", SessionStatus::Waiting, 600_000),
             Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
             updated_at("first", SessionStatus::Working, 601_000),
             updated_at("first", SessionStatus::Completed, 602_000),
         ]));
-        assert!(worked_again.toasts.is_empty());
+        assert_eq!(long_with_a_wait.toasts.len(), 1);
     }
 
     #[test]
@@ -1971,6 +1980,7 @@ mod tests {
             branch: None,
             reason: None,
             since: EpochMilliseconds(0),
+            turn_began: EpochMilliseconds(0),
             activity: None,
             stages: Vec::new(),
             web_address: None,
