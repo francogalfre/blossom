@@ -1,6 +1,8 @@
 use blossom_application::keys::AnswerKey;
 use blossom_domain::request;
 
+use super::asked::AskedQuestion;
+use super::content::RequestContent;
 use super::description::RequestDescription;
 use super::option::PermissionOption;
 use super::question::QuestionOption;
@@ -10,9 +12,11 @@ pub enum RequestKind {
     Permission {
         description: RequestDescription,
         options: Vec<PermissionOption>,
+        content: Option<RequestContent>,
     },
     Question {
         options: Vec<QuestionOption>,
+        questions: Vec<AskedQuestion>,
     },
 }
 
@@ -29,13 +33,21 @@ impl From<request::RequestKind> for RequestKind {
                         PermissionOption::of(option, permission.can_be_chosen(option), key)
                     })
                     .collect(),
+                content: permission.content.clone().map(RequestContent::from),
             },
             request::RequestKind::Question(question) => Self::Question {
                 options: question
-                    .options()
+                    .single_choice()
+                    .map(request::Question::options)
+                    .unwrap_or_default()
                     .iter()
                     .enumerate()
                     .map(|(index, option)| QuestionOption::of(option, index))
+                    .collect(),
+                questions: question
+                    .questions()
+                    .iter()
+                    .map(AskedQuestion::from)
                     .collect(),
             },
         }

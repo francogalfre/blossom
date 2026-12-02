@@ -28,7 +28,8 @@ struct SettingsModelTests {
     limitThreshold: .off,
     asksCommandLinesForLimits: false,
     commandShortcut: SettingsModelTests.optionSpace,
-    checksForUpdates: false
+    checksForUpdates: false,
+    showsWhatRequestsWouldDo: true
   )
 
   @Test func copyingTheDiagnosticCopiesTheTextShownUntilItChanges() {

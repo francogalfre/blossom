@@ -75,6 +75,15 @@ struct GeneralPaneView: View {
             }
           )
         }
+        RowSeparatorView()
+        SettingsRowView(label: "Show what a request would do") {
+          SwitchView(
+            label: Text("Show what a request would do"),
+            isOn: binding(preferences.showsWhatRequestsWouldDo) {
+              .showsWhatRequestsWouldDo(showsWhatRequestsWouldDo: $0)
+            }
+          )
+        }
       }
       SettingsGroupView(caption: "Appearance") {
         AppearancePreviewView(accent: preferences.accent)

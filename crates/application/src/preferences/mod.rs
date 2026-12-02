@@ -36,6 +36,7 @@ pub struct Preferences {
     pub asks_command_lines_for_limits: bool,
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
+    pub shows_what_requests_would_do: bool,
     pub peek_grouping: PeekGrouping,
 }
 
@@ -58,6 +59,7 @@ impl Default for Preferences {
             asks_command_lines_for_limits: false,
             command_shortcut: Shortcut::default(),
             checks_for_updates: false,
+            shows_what_requests_would_do: true,
             peek_grouping: PeekGrouping::default(),
         }
     }
@@ -111,6 +113,9 @@ impl Preferences {
             }
             PreferenceChange::ChecksForUpdates(checks_for_updates) => {
                 self.checks_for_updates = checks_for_updates;
+            }
+            PreferenceChange::ShowsWhatRequestsWouldDo(shows_what_requests_would_do) => {
+                self.shows_what_requests_would_do = shows_what_requests_would_do;
             }
             PreferenceChange::PeekGrouping(peek_grouping) => self.peek_grouping = peek_grouping,
         }

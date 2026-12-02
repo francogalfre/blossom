@@ -24,6 +24,24 @@ export interface PlanEntry {
   status: PlanEntryStatus;
 }
 
+export interface SessionTerminal {
+  device?: string;
+  processes?: number[];
+  program?: string;
+  bundleIdentifier?: string;
+  itermSession?: string;
+  tmuxSocket?: string;
+  tmuxPane?: string;
+  weztermSocket?: string;
+  weztermPane?: string;
+  kittySocket?: string;
+  kittyWindow?: string;
+  zellijSession?: string;
+  zellijPane?: string;
+  cmuxSurface?: string;
+  zed?: boolean;
+}
+
 export type PlanEntryStatus = "pending" | "in_progress" | "completed" | "failed";
 
 export type SessionChange =
@@ -34,6 +52,7 @@ export type SessionChange =
       title?: string | undefined;
       branch?: string | undefined;
       project?: string | undefined;
+      terminal?: SessionTerminal | undefined;
     }
   | { sessionUpdate: "stages_update"; stages: Stage[] }
   | { sessionUpdate: "subagents_update"; running: number }

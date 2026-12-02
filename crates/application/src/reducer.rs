@@ -8,6 +8,7 @@ use blossom_domain::text::one_line;
 
 use crate::acting;
 use crate::adapter::{AdapterStatus, changes, packaged};
+use crate::answering;
 use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
 use crate::connection;
@@ -43,7 +44,11 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let is_chosen_by_the_user = matches!(
         event,
         Event::IntentReceived(
-            Intent::ResolveRequest { .. } | Intent::ShowNextRequest(_) | Intent::OpenSession(_)
+            Intent::ResolveRequest { .. }
+                | Intent::ResolveRequestWithNote { .. }
+                | Intent::AnswerQuestions { .. }
+                | Intent::ShowNextRequest(_)
+                | Intent::OpenSession(_)
         )
     );
     let is_from_the_user = matches!(event, Event::IntentReceived(_));
@@ -99,18 +104,26 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
 }
 
 fn approves(state: &NotchState, event: &Event) -> bool {
-    let Event::IntentReceived(Intent::ResolveRequest {
-        request_identifier,
-        option_identifier,
-    }) = event
-    else {
-        return false;
+    let (request_identifier, option_identifier, note) = match event {
+        Event::IntentReceived(Intent::ResolveRequest {
+            request_identifier,
+            option_identifier,
+        }) => (request_identifier, option_identifier, None),
+        Event::IntentReceived(Intent::ResolveRequestWithNote {
+            request_identifier,
+            option_identifier,
+            note,
+        }) => (request_identifier, option_identifier, Some(note)),
+        _ => return false,
     };
     state
         .requests
         .iter()
         .filter(|request| &request.identifier == request_identifier)
-        .filter(|request| request.can_be_answered_with(option_identifier))
+        .filter(|request| match note {
+            Some(note) => request.can_be_answered_with_a_note(option_identifier, note),
+            None => request.can_be_answered_with(option_identifier),
+        })
         .filter_map(|request| request.permission_option(option_identifier))
         .any(|option| option.kind.is_approval())
 }
@@ -228,6 +241,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 session.project = Some(project);
             }
         }
+        Event::SessionPlaced {
+            session_identifier,
+            terminal,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.terminal = Some(Box::new(terminal));
+            }
+        }
         Event::StagesUpdated {
             session_identifier,
             stages,
@@ -302,6 +323,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::RequestRaised(request) => {
+            let request = answering::as_the_preferences_allow(&state.preferences, request);
             bring_back(&mut state, &request.session_identifier);
             if state.session(&request.session_identifier).is_some() {
                 let can_be_shown = PendingRequest::project(&state, &request).is_some();
@@ -477,8 +499,31 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                     || !request.can_be_answered_with(&option_identifier)
             });
         }
+        Event::IntentReceived(Intent::ResolveRequestWithNote {
+            request_identifier,
+            option_identifier,
+            note,
+        }) => {
+            state.requests.retain(|request| {
+                request.identifier != request_identifier
+                    || !request.can_be_answered_with_a_note(&option_identifier, &note)
+            });
+        }
+        Event::IntentReceived(Intent::AnswerQuestions {
+            request_identifier,
+            answers,
+        }) => {
+            state.requests.retain(|request| {
+                request.identifier != request_identifier || !request.can_be_answered_by(&answers)
+            });
+        }
+        Event::IntentReceived(Intent::JumpToTerminal(_)) => {}
         Event::IntentReceived(Intent::ChangePreference(change)) => {
             state.preferences.apply(change);
+            state.requests = std::mem::take(&mut state.requests)
+                .into_iter()
+                .map(|request| answering::as_the_preferences_allow(&state.preferences, request))
+                .collect();
         }
         Event::IntentReceived(Intent::EngagePointer) => {
             if let Some(renaming) = &mut state.renaming {
@@ -1188,7 +1233,7 @@ mod tests {
     use blossom_domain::priority::Priority;
     use blossom_domain::request::{
         Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
-        QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
+        Question, QuestionOption, QuestionRequest, Request, RequestIdentifier, RequestKind,
     };
     use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
@@ -1426,8 +1471,10 @@ mod tests {
                         identifier: OptionIdentifier("reject".to_owned()),
                         name: "Reject".to_owned(),
                         kind: PermissionOptionKind::RejectOnce,
+                        takes_note: false,
                     },
                 ],
+                content: None,
             }),
             ..request("long", "first")
         };
@@ -1600,6 +1647,7 @@ mod tests {
                 kind: RequestKind::Permission(PermissionRequest {
                     description: Description::read("run the tests"),
                     options: vec![allow_option()],
+                    content: None,
                 }),
             }]
         );
@@ -1656,6 +1704,7 @@ mod tests {
                     holds_shift: false,
                 },
                 checks_for_updates: false,
+                shows_what_requests_would_do: true,
                 peek_grouping: PeekGrouping::Agent,
             }
         );
@@ -1731,6 +1780,7 @@ mod tests {
                 asks_command_lines_for_limits: true,
                 command_shortcut: command_and_shift_with_k(),
                 checks_for_updates: true,
+                shows_what_requests_would_do: true,
                 peek_grouping: PeekGrouping::Project,
             }
         );
@@ -1867,6 +1917,7 @@ mod tests {
             identifier: OptionIdentifier(identifier.to_owned()),
             name: identifier.to_owned(),
             kind,
+            takes_note: false,
         };
         let asked = apply([
             Event::AgentAnnounced(agent("aurora")),
@@ -1880,6 +1931,7 @@ mod tests {
                         always("always", PermissionOptionKind::AllowAlways),
                         always("never", PermissionOptionKind::RejectAlways),
                     ],
+                    content: None,
                 }),
             }),
         ]);
@@ -2233,8 +2285,10 @@ mod tests {
                         identifier: OptionIdentifier("reject".to_owned()),
                         name: "Reject".to_owned(),
                         kind: PermissionOptionKind::RejectOnce,
+                        takes_note: false,
                     },
                 ],
+                content: None,
             }),
         }
     }
@@ -2266,6 +2320,7 @@ mod tests {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            terminal: None,
             context: Vec::new(),
             given_title: None,
             running_subagents: 0,
@@ -2281,6 +2336,7 @@ mod tests {
             kind: RequestKind::Permission(PermissionRequest {
                 description: Description::read("run the tests"),
                 options: vec![allow_option()],
+                content: None,
             }),
         }
     }
@@ -2290,6 +2346,7 @@ mod tests {
             identifier: OptionIdentifier("allow".to_owned()),
             name: "Allow".to_owned(),
             kind: PermissionOptionKind::AllowOnce,
+            takes_note: false,
         }
     }
 
@@ -2306,7 +2363,10 @@ mod tests {
             identifier: RequestIdentifier(identifier.to_owned()),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Question(
-                QuestionRequest::new("Which database should I use?".to_owned(), options)
+                Question::new("Which database should I use?".to_owned(), options, false)
+                    .and_then(|asked| {
+                        QuestionRequest::new("Which database should I use?".to_owned(), vec![asked])
+                    })
                     .expect("three named options can be answered"),
             ),
         }

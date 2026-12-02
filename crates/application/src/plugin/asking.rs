@@ -85,6 +85,7 @@ fn peek_that_opens_without_the_user_asks_nothing() {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
@@ -124,6 +125,7 @@ fn peek_the_user_goes_back_to_from_detail_asks_stale_indicators() {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
@@ -784,7 +786,9 @@ fn request() -> Request {
                 identifier: OptionIdentifier("allow".to_owned()),
                 name: "Allow".to_owned(),
                 kind: PermissionOptionKind::AllowOnce,
+                takes_note: false,
             }],
+            content: None,
         }),
     }
 }
@@ -1054,6 +1058,7 @@ fn with_plugins() -> NotchState {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            terminal: None,
             context: Vec::new(),
             given_title: None,
             running_subagents: 0,

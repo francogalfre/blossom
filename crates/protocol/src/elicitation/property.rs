@@ -10,10 +10,18 @@ use super::{PropertyType, TitledChoice};
 pub struct ChoiceProperty {
     #[serde(rename = "type")]
     pub property_type: PropertyType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     #[serde(rename = "oneOf", default, skip_serializing_if = "Option::is_none")]
     pub titled: Option<Vec<TitledChoice>>,
     #[serde(rename = "enum", default, skip_serializing_if = "Option::is_none")]
     pub untitled: Option<Vec<String>>,
+    #[serde(
+        rename = "takesText",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub takes_text: bool,
 }
 
 pub(super) fn readable<'wire, Source: Deserializer<'wire>>(

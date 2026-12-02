@@ -11,6 +11,14 @@ pub struct QuestionOption {
 }
 
 impl QuestionOption {
+    pub fn without_key(option: &request::QuestionOption) -> Self {
+        Self {
+            identifier: option.identifier.0.clone(),
+            name: option.name.clone(),
+            key: None,
+        }
+    }
+
     pub fn of(option: &request::QuestionOption, index: usize) -> Self {
         Self {
             identifier: option.identifier.0.clone(),

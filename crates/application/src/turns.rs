@@ -229,6 +229,7 @@ fn started(session_identifier: &str) -> Event {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,

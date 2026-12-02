@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { QuestionsOutcome } from "@blossom/adapter";
 import type { HookDecision } from "../source/hook/decision.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
@@ -48,6 +49,12 @@ async function isAnswered(decision: Promise<HookDecision | undefined>): Promise<
   return (await Promise.race([decision, Promise.resolve(unanswered)])) !== unanswered;
 }
 
+const cache = {
+  question: "Which cache should I use?",
+  header: "Cache",
+  options: [{ label: "Redis" }, { label: "None" }],
+};
+
 test("a question of one choice is asked in blossom with its labels in order", () => {
   const scene = new Scene();
   scene.observe("PreToolUse", {
@@ -59,11 +66,17 @@ test("a question of one choice is asked in blossom with its labels in order", ()
   expect(scene.host.asked.map((asked) => asked.question)).toEqual([
     {
       sessionId: "first",
-      question: "Which database should I use?",
-      options: [
-        { optionId: "1", name: "Postgres" },
-        { optionId: "2", name: "SQLite" },
-        { optionId: "3", name: "Ask me later" },
+      message: "Database",
+      questions: [
+        {
+          question: "Which database should I use?",
+          options: [
+            { optionId: "1", name: "Postgres" },
+            { optionId: "2", name: "SQLite" },
+            { optionId: "3", name: "Ask me later" },
+          ],
+          takesText: true,
+        },
       ],
     },
   ]);
@@ -83,7 +96,7 @@ test("the answer allows the call with the input claude code sent and the label c
   const input = { questions: [database], metadata: { source: "plan" } };
   const decision = scene.ask(input);
 
-  scene.host.asked[0]?.answer({ outcome: "selected", optionId: "2" });
+  scene.host.asked[0]?.answer({ outcome: "answered", answers: [{ optionId: "2" }] });
 
   expect(await decision).toEqual({
     hookSpecificOutput: {
@@ -100,13 +113,53 @@ test("the answer allows the call with the input claude code sent and the label c
   });
 });
 
+test("several questions are asked together, and each answer is an option or what was typed", async () => {
+  const scene = new Scene();
+  const decision = scene.ask({ questions: [database, cache] });
+
+  expect(scene.host.asked.map((asked) => asked.question.message)).toEqual(["Database · Cache"]);
+  expect(scene.host.asked[0]?.question.questions.map((asked) => asked.question)).toEqual([
+    "Which database should I use?",
+    "Which cache should I use?",
+  ]);
+  scene.host.asked[0]?.answer({
+    outcome: "answered",
+    answers: [{ optionId: "1" }, { text: "Memcached, on the same host" }],
+  });
+
+  expect(await decision).toEqual({
+    hookSpecificOutput: {
+      hookEventName: "PermissionRequest",
+      decision: {
+        behavior: "allow",
+        updatedInput: {
+          questions: [database, cache],
+          answers: {
+            "Which database should I use?": "Postgres",
+            "Which cache should I use?": "Memcached, on the same host",
+          },
+        },
+      },
+    },
+  });
+});
+
+test("questions without a header of each are headed by how many they are", () => {
+  const scene = new Scene();
+  const { header: _, ...unheaded } = cache;
+  void scene.ask({ questions: [database, unheaded] });
+
+  expect(scene.host.asked.map((asked) => asked.question.message)).toEqual(["2 questions"]);
+});
+
 test("a question cancelled or answered with an option it did not offer gets no decision", async () => {
   for (const outcome of [
     { outcome: "cancelled" },
-    { outcome: "selected", optionId: "4" },
-    { outcome: "selected", optionId: "0" },
-    { outcome: "selected", optionId: "SQLite" },
-  ] as const) {
+    { outcome: "answered", answers: [{ optionId: "4" }] },
+    { outcome: "answered", answers: [{ optionId: "0" }] },
+    { outcome: "answered", answers: [] },
+    { outcome: "answered", answers: [{ optionId: "1" }, { optionId: "2" }] },
+  ] satisfies QuestionsOutcome[]) {
     const scene = new Scene();
     const decision = scene.ask({ questions: [database] });
     scene.host.asked[0]?.answer(outcome);
@@ -118,7 +171,11 @@ test("a question cancelled or answered with an option it did not offer gets no d
 test("a question blossom cannot ask is left to claude code at once", async () => {
   const unlabeled = { ...database, options: [{ label: "Postgres" }, { description: "A file" }] };
   for (const input of [
-    { questions: [database, { ...database, question: "Which cache?" }] },
+    { questions: [database, database] },
+    {
+      questions: [database, cache, { ...cache, question: "c" }, { ...cache, question: "d" }, cache],
+    },
+    { questions: [database, { ...cache, multiSelect: true }] },
     { questions: [{ ...database, multiSelect: true }] },
     { questions: [{ ...database, multiSelect: "no" }] },
     { questions: [unlabeled] },
@@ -154,7 +211,7 @@ test("a question answered in the terminal is withdrawn at the end of its batch",
 test("the run of a question answered in blossom withdraws no other question", async () => {
   const scene = new Scene();
   const answered = scene.ask({ questions: [database] });
-  scene.host.asked[0]?.answer({ outcome: "selected", optionId: "1" });
+  scene.host.asked[0]?.answer({ outcome: "answered", answers: [{ optionId: "1" }] });
   await answered;
   void scene.ask({ questions: [database] });
 

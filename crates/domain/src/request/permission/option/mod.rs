@@ -9,4 +9,5 @@ pub struct PermissionOption {
     pub identifier: OptionIdentifier,
     pub name: String,
     pub kind: PermissionOptionKind,
+    pub takes_note: bool,
 }

@@ -18,5 +18,6 @@ pub enum PreferenceChange {
     AsksCommandLinesForLimits(bool),
     CommandShortcut(Shortcut),
     ChecksForUpdates(bool),
+    ShowsWhatRequestsWouldDo(bool),
     PeekGrouping(PeekGrouping),
 }

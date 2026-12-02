@@ -1,4 +1,4 @@
-use blossom_domain::request::{OptionIdentifier, RequestIdentifier};
+use blossom_domain::request::{Answer, OptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
 use crate::acting::ActingIntent;
@@ -17,6 +17,16 @@ pub enum Intent {
         request_identifier: RequestIdentifier,
         option_identifier: OptionIdentifier,
     },
+    ResolveRequestWithNote {
+        request_identifier: RequestIdentifier,
+        option_identifier: OptionIdentifier,
+        note: String,
+    },
+    AnswerQuestions {
+        request_identifier: RequestIdentifier,
+        answers: Vec<Answer>,
+    },
+    JumpToTerminal(SessionIdentifier),
     ChangePreference(PreferenceChange),
     EngagePointer,
     RestPointer,

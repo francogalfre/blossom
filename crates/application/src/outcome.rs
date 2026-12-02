@@ -1,4 +1,4 @@
-use blossom_domain::request::{OptionIdentifier, Request, RequestIdentifier};
+use blossom_domain::request::{Answer, OptionIdentifier, Request, RequestIdentifier};
 
 use crate::event::Event;
 use crate::intent::Intent;
@@ -7,6 +7,11 @@ use crate::state::NotchState;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     Selected(OptionIdentifier),
+    Noted {
+        option_identifier: OptionIdentifier,
+        note: String,
+    },
+    Answered(Vec<Answer>),
     Cancelled,
 }
 
@@ -35,6 +40,18 @@ fn outcome(request: &Request, event: &Event) -> Outcome {
         }) if *request_identifier == request.identifier => {
             Outcome::Selected(option_identifier.clone())
         }
+        Event::IntentReceived(Intent::ResolveRequestWithNote {
+            request_identifier,
+            option_identifier,
+            note,
+        }) if *request_identifier == request.identifier => Outcome::Noted {
+            option_identifier: option_identifier.clone(),
+            note: note.clone(),
+        },
+        Event::IntentReceived(Intent::AnswerQuestions {
+            request_identifier,
+            answers,
+        }) if *request_identifier == request.identifier => Outcome::Answered(answers.clone()),
         _ => Outcome::Cancelled,
     }
 }

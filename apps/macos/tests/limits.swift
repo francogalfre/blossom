@@ -226,7 +226,8 @@ struct PlanLimitTests {
         holdsOption: true,
         holdsShift: false
       ),
-      checksForUpdates: false
+      checksForUpdates: false,
+      showsWhatRequestsWouldDo: true
     )
   }
 

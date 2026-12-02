@@ -552,6 +552,7 @@ mod tests {
                 holds_shift: true,
             },
             checks_for_updates: true,
+            shows_what_requests_would_do: false,
             peek_grouping: PeekGrouping::Project,
         };
 

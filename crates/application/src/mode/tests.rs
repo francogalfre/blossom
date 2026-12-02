@@ -2250,6 +2250,7 @@ fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
@@ -2386,6 +2387,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         row: row(&session_identifier.0, None, Priority::Routine),
         can_be_dismissed: false,
         web_address: None,
+        can_jump_to_terminal: false,
         context: Vec::new(),
         steps: Vec::new(),
         output: Vec::new(),
@@ -2433,6 +2435,7 @@ fn pending(identifier: &str, session_identifier: &str, agent_identifier: &str) -
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("run the tests"),
             options: vec![allow_option()],
+            content: None,
         }),
     }
 }
@@ -2461,6 +2464,7 @@ fn request(identifier: &str, session_identifier: &str) -> Request {
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("run the tests"),
             options: vec![allow_option()],
+            content: None,
         }),
     }
 }
@@ -2470,5 +2474,6 @@ fn allow_option() -> PermissionOption {
         identifier: OptionIdentifier("allow".to_owned()),
         name: "Allow".to_owned(),
         kind: PermissionOptionKind::AllowOnce,
+        takes_note: false,
     }
 }

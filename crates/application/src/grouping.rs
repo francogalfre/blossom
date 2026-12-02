@@ -347,6 +347,7 @@ fn session(session_identifier: &str, agent_name: &str) -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         running_subagents: 0,
         steps: Vec::new(),

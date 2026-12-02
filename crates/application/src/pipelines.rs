@@ -119,6 +119,7 @@ fn the_detail_of_a_run_lists_its_stages_and_its_page() {
     let detailed = apply([
         Event::SessionStarted(Session {
             web_address: page.clone(),
+            terminal: None,
             ..session("run", "pipeline")
         }),
         stages("run", listed),
@@ -378,6 +379,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
@@ -459,7 +461,9 @@ fn approval(session_identifier: &str) -> Request {
                 identifier: OptionIdentifier("review".to_owned()),
                 name: "Review".to_owned(),
                 kind: PermissionOptionKind::AllowOnce,
+                takes_note: false,
             }],
+            content: None,
         }),
     }
 }

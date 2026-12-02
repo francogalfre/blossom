@@ -1,10 +1,15 @@
 import type { Host } from "./host.ts";
 import type { PermissionOutcome, PermissionRequest } from "./protocol/permission.ts";
 import type {
+  AskedQuestion,
   Elicitation,
+  ElicitationProperty,
   ElicitationResult,
+  QuestionAnswer,
   QuestionOutcome,
   QuestionRequest,
+  QuestionsOutcome,
+  QuestionsRequest,
 } from "./protocol/question.ts";
 import type {
   PlanEntry,
@@ -12,11 +17,12 @@ import type {
   SessionProgress,
   SessionStarted,
   SessionStatus,
+  SessionTerminal,
   Stage,
 } from "./protocol/session.ts";
 import { OutputPacer } from "./session/pacer.ts";
 import { type Clock, systemClock } from "./system/clock.ts";
-import { contextWithinLimits, entriesWithinLimits } from "./text/limits.ts";
+import { contentWithinLimits, contextWithinLimits, entriesWithinLimits } from "./text/limits.ts";
 import type { StdioTransport } from "./transport/stdio.ts";
 import { isRecord } from "./value/record.ts";
 
@@ -53,6 +59,10 @@ export class Connection implements Host {
 
   nameSession(sessionId: string, title?: string, branch?: string, project?: string): void {
     this.#update(sessionId, { sessionUpdate: "session_info_update", title, branch, project });
+  }
+
+  placeSession(sessionId: string, terminal: SessionTerminal): void {
+    this.#update(sessionId, { sessionUpdate: "session_info_update", terminal });
   }
 
   reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void {
@@ -101,7 +111,12 @@ export class Connection implements Host {
     request: PermissionRequest,
     withdrawal?: AbortSignal,
   ): Promise<PermissionOutcome> {
-    return this.#request("session/request_permission", request, withdrawal).then(
+    const content = request.toolCall.content;
+    const toolCall =
+      content === undefined
+        ? request.toolCall
+        : { ...request.toolCall, content: contentWithinLimits(content) };
+    return this.#request("session/request_permission", { ...request, toolCall }, withdrawal).then(
       (result) => (result as { outcome: PermissionOutcome }).outcome,
     );
   }
@@ -127,6 +142,29 @@ export class Connection implements Host {
     };
     return this.#request("elicitation/create", elicitation, withdrawal).then((result) =>
       outcomeOf(result as ElicitationResult),
+    );
+  }
+
+  askQuestions(request: QuestionsRequest, withdrawal?: AbortSignal): Promise<QuestionsOutcome> {
+    const { questions } = request;
+    const names =
+      questions.length === 1
+        ? [answerProperty]
+        : questions.map((_, index) => `${answerProperty}${index + 1}`);
+    const elicitation: Elicitation = {
+      sessionId: request.sessionId,
+      mode: "form",
+      message: questions.length === 1 ? (questions[0]?.question ?? "") : request.message,
+      requestedSchema: {
+        type: "object",
+        properties: Object.fromEntries(
+          questions.map((asked, index) => [names[index], propertyOf(asked)]),
+        ),
+        required: names,
+      },
+    };
+    return this.#request("elicitation/create", elicitation, withdrawal).then((result) =>
+      answersOf(result as ElicitationResult, names, questions),
     );
   }
 
@@ -178,5 +216,40 @@ function outcomeOf(result: ElicitationResult): QuestionOutcome {
   const optionId = isRecord(answer) ? answer[answerProperty] : undefined;
   return typeof optionId === "string"
     ? { outcome: "selected", optionId }
+    : { outcome: "cancelled" };
+}
+
+function propertyOf(asked: AskedQuestion): ElicitationProperty {
+  const property: ElicitationProperty = { type: "string", title: asked.question };
+  if (asked.options.length > 0) {
+    property.oneOf = asked.options.map((option) => ({
+      const: option.optionId,
+      title: option.name,
+    }));
+    if (asked.takesText) {
+      property.takesText = true;
+    }
+  }
+  return property;
+}
+
+function answersOf(
+  result: ElicitationResult,
+  names: string[],
+  questions: AskedQuestion[],
+): QuestionsOutcome {
+  const content = isRecord(result) && result.action === "accept" ? result.content : undefined;
+  const answers = questions.map((asked, index): QuestionAnswer | undefined => {
+    const value = isRecord(content) ? content[names[index] ?? ""] : undefined;
+    if (typeof value !== "string") {
+      return undefined;
+    }
+    if (asked.options.some((option) => option.optionId === value)) {
+      return { optionId: value };
+    }
+    return asked.takesText || asked.options.length === 0 ? { text: value } : undefined;
+  });
+  return answers.every((answer) => answer !== undefined)
+    ? { outcome: "answered", answers }
     : { outcome: "cancelled" };
 }

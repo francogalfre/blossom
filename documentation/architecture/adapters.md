@@ -150,6 +150,8 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `kiro` | `hooks/hooks.json` | `.kiro/hooks/blossom.json`, a file of Blossom's own in the global hooks folder of Kiro CLI, whose `hooks` is a list |
 | `opencode`, `actions` | none | |
 
+The hook of a prompt of `claude` also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). The other templates adopt it later.
+
 Codex, Gemini CLI, Copilot CLI, Grok Build and Kiro CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME` and `KIRO_HOME`; the target is where it is without them.
 
 ## Building a package

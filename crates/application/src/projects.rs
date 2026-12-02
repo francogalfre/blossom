@@ -449,7 +449,9 @@ fn approval(session_identifier: &str) -> Request {
                 identifier: OptionIdentifier("review".to_owned()),
                 name: "Review in GitHub".to_owned(),
                 kind: PermissionOptionKind::AllowOnce,
+                takes_note: false,
             }],
+            content: None,
         }),
     }
 }
@@ -489,6 +491,7 @@ fn session(session_identifier: &str) -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,

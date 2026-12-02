@@ -542,6 +542,7 @@ fn session(identifier: &str, agent_identifier: &str) -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
@@ -577,7 +578,9 @@ fn request(identifier: &str, session_identifier: &str) -> Request {
                 identifier: OptionIdentifier("allow".to_owned()),
                 name: "Allow".to_owned(),
                 kind: PermissionOptionKind::AllowOnce,
+                takes_note: false,
             }],
+            content: None,
         }),
     }
 }
