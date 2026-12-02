@@ -4,7 +4,7 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
 use super::{Adapter, AdapterIdentifier, AdapterStatus, StopReason};
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::state::NotchState;
 
 pub(crate) fn connect(
@@ -91,16 +91,17 @@ pub(crate) fn add(state: &mut NotchState, command_line: &str) {
     let Some(command) = AdapterCommand::parse(command_line) else {
         return;
     };
+    let source = AdapterSource::Command(command);
     let is_configured = state
         .adapters
         .iter()
-        .any(|adapter| adapter.command == command);
+        .any(|adapter| adapter.source == source);
     if !is_configured {
         state.minted_adapter_count += 1;
         state.adapters.push(Adapter::new(
             state.minted_adapter_count,
             ConfiguredAdapter {
-                command,
+                source,
                 is_enabled: true,
             },
         ));
@@ -156,7 +157,7 @@ fn with_a_process<'state>(
     find(state, adapter_identifier).filter(|adapter| adapter.status.has_process())
 }
 
-fn forget_sessions(state: &mut NotchState, adapter_identifier: &AdapterIdentifier) {
+pub(crate) fn forget_sessions(state: &mut NotchState, adapter_identifier: &AdapterIdentifier) {
     let Some(adapter) = find(state, adapter_identifier) else {
         return;
     };

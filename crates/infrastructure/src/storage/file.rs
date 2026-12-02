@@ -58,9 +58,10 @@ impl ConfigurationStore for FileConfigurationStore {
         Ok(Configuration {
             adapters: document
                 .adapters
-                .into_iter()
-                .map(ConfiguredAdapter::from)
-                .collect(),
+                .iter()
+                .map(ConfiguredAdapter::try_from)
+                .collect::<Result<_, _>>()
+                .map_err(failure)?,
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
@@ -174,7 +175,7 @@ impl FileConfigurationStore {
 
 fn names(entry: &Value, adapter: &ConfiguredAdapter) -> bool {
     serde_json::from_value::<AdapterDocument>(entry.clone())
-        .is_ok_and(|document| document.names(&adapter.command))
+        .is_ok_and(|document| document.names(&adapter.source))
 }
 
 fn merge(stored: &mut Value, known: Value) {
@@ -202,7 +203,8 @@ fn replace(stored: &mut Value, known: Value) {
 
 #[cfg(test)]
 mod tests {
-    use blossom_application::configuration::AdapterCommand;
+    use blossom_application::configuration::{AdapterCommand, AdapterSource};
+    use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
@@ -589,8 +591,42 @@ mod tests {
 
     fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
         ConfiguredAdapter {
-            command: AdapterCommand::parse(command_line).unwrap(),
+            source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
             is_enabled,
+        }
+    }
+
+    #[test]
+    fn an_adapter_is_a_package_or_a_command_and_never_both() {
+        let folder = TemporaryFolder::new("sources");
+        folder.write(
+            r#"{ "adapters": [
+                { "package": "claude" },
+                { "package": "actions", "arguments": ["you/app"], "enabled": false },
+                { "command": "bun", "arguments": ["run", "main.ts"] }
+            ] }"#,
+        );
+        let adapters = folder.store().load().unwrap().adapters;
+
+        assert_eq!(
+            adapters[1],
+            ConfiguredAdapter {
+                source: AdapterSource::Package {
+                    identifier: PackageIdentifier("actions".to_owned()),
+                    arguments: vec!["you/app".to_owned()],
+                },
+                is_enabled: false,
+            }
+        );
+        folder.store().save_adapters(&adapters).unwrap();
+        assert_eq!(folder.store().load().unwrap().adapters, adapters);
+        for invalid in [
+            r#"{ "adapters": [{ "package": "claude", "command": "bun" }] }"#,
+            r#"{ "adapters": [{ "arguments": [] }] }"#,
+            r#"{ "adapters": [{ "package": "Claude Code" }] }"#,
+        ] {
+            folder.write(invalid);
+            assert!(folder.store().load().is_err(), "{invalid}");
         }
     }
 
@@ -722,7 +758,7 @@ mod tests {
             digest: "cd".repeat(32),
             revoked: vec![blossom_application::catalog::Revocation {
                 digest: "ab".repeat(32),
-                identifier: PluginIdentifier("status".to_owned()),
+                identifier: "status".to_owned(),
                 version: "0.1.0".to_owned(),
                 reason: "It sent more than it said.".to_owned(),
             }],

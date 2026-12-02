@@ -3,7 +3,7 @@ use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
 
 use crate::adapter::Adapter;
-use crate::catalog::PluginCatalog;
+use crate::catalog::{AdapterCatalog, PluginCatalog};
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
@@ -34,6 +34,7 @@ pub struct Snapshot {
     #[uniffi(default = None)]
     pub plugin_unkept_credential: Option<PluginUnkeptCredential>,
     pub catalog: PluginCatalog,
+    pub adapter_catalog: AdapterCatalog,
     #[uniffi(default = false)]
     pub keeps_the_keys_where_the_panel_was: bool,
 }
@@ -76,6 +77,7 @@ impl From<&NotchState> for Snapshot {
                 .clone()
                 .map(PluginUnkeptCredential::from),
             catalog: PluginCatalog::from(notch_state),
+            adapter_catalog: AdapterCatalog::from(notch_state),
             keeps_the_keys_where_the_panel_was,
         }
     }

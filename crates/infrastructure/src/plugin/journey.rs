@@ -33,9 +33,18 @@ use super::{CredentialMemory, ExtismPluginHost};
 use crate::catalog::fixture::Signer;
 use crate::catalog::server::{Answer, CatalogServer};
 use crate::catalog::{HttpsCatalog, digest};
+use crate::package::FolderPackages;
 use crate::storage::FileConfigurationStore;
 
 const PATIENCE: Duration = Duration::from_secs(60);
+
+fn packages(temporary: &TemporaryFolder) -> FolderPackages {
+    FolderPackages::new(
+        temporary.path().join("app"),
+        temporary.path().join("support"),
+        temporary.path().join("app").join("bun"),
+    )
+}
 const NOT_GRANTED: &str = "refused: NotGranted";
 
 #[test]
@@ -60,6 +69,7 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
             Arc::new(CredentialMemory::default()),
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
+        Arc::new(packages(&temporary)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -153,6 +163,7 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
             Arc::new(CredentialMemory::default()),
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
+        Arc::new(packages(&temporary)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -227,6 +238,7 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
             Arc::new(CredentialMemory::default()),
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
+        Arc::new(packages(&temporary)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -326,6 +338,7 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
                 Arc::new(CredentialMemory::default()),
             )),
             Arc::new(HttpsCatalog::new(Some(&server.base()), &[&signer.key()], 0)),
+            Arc::new(packages(&temporary)),
         )
         .unwrap()
     };
@@ -641,6 +654,7 @@ fn publish(
         sequence,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins,
+        adapters: Vec::new(),
         revoked,
     })
     .unwrap();

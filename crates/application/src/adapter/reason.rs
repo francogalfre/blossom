@@ -10,10 +10,15 @@ pub enum StopReason {
     TooManySessions,
     TooManyRequests,
     StoppedReading,
+    PackageNotFound,
+    Revoked,
 }
 
 impl StopReason {
     pub fn leaves_a_process(self) -> bool {
-        matches!(self, Self::TooManySessions | Self::TooManyRequests)
+        matches!(
+            self,
+            Self::TooManySessions | Self::TooManyRequests | Self::Revoked
+        )
     }
 }

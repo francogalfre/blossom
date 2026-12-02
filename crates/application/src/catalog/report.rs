@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use super::{Catalog, CatalogEntry, CatalogFailure};
+use super::{Catalog, CatalogAdapter, CatalogEntry, CatalogFailure};
+use crate::package::PackageFile;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogReport {
@@ -8,5 +9,9 @@ pub enum CatalogReport {
     Downloaded {
         entry: Box<CatalogEntry>,
         outcome: Result<Arc<[u8]>, CatalogFailure>,
+    },
+    Fetched {
+        adapter: Box<CatalogAdapter>,
+        outcome: Result<Arc<[PackageFile]>, CatalogFailure>,
     },
 }

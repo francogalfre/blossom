@@ -8,6 +8,7 @@ use blossom_domain::time::EpochMilliseconds;
 use crate::adapter::{AdapterIdentifier, StopReason};
 use crate::catalog::CatalogReport;
 use crate::intent::Intent;
+use crate::package::PackageReport;
 use crate::plugin::PluginReport;
 use crate::signal::Signal;
 
@@ -78,6 +79,7 @@ pub enum Event {
     },
     PluginReported(PluginReport),
     CatalogReported(CatalogReport),
+    PackageReported(PackageReport),
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

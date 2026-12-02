@@ -4,6 +4,7 @@ use std::sync::Arc;
 use blossom_application::notch::Notch;
 use blossom_infrastructure::adapter::StdioAdapterHost;
 use blossom_infrastructure::catalog::{HttpsCatalog, KEYS, LOWEST_SEQUENCE};
+use blossom_infrastructure::package::FolderPackages;
 use blossom_infrastructure::plugin::{ExtismPluginHost, KINDS, extension};
 use blossom_infrastructure::storage::FileConfigurationStore;
 
@@ -17,6 +18,8 @@ use crate::signal::Signal;
 use crate::snapshot::Snapshot;
 
 const PLUGIN_FOLDER: &str = "plugins";
+const INCLUDED_ADAPTERS: [&str; 2] = ["Resources", "adapters"];
+const ENGINE: [&str; 2] = ["Helpers", "bun"];
 const CATALOG_ADDRESS: Option<&str> = None;
 const CATALOG_VARIABLE: &str = "BLOSSOM_CATALOG";
 
@@ -42,11 +45,20 @@ impl Core {
             .ok()
             .or_else(|| CATALOG_ADDRESS.map(str::to_owned));
         let catalog_source = HttpsCatalog::new(catalog_address.as_deref(), &KEYS, LOWEST_SEQUENCE);
+        let contents = contents();
+        let packages = FolderPackages::new(
+            INCLUDED_ADAPTERS
+                .iter()
+                .fold(contents.clone(), |path, part| path.join(part)),
+            configuration_store.folder(),
+            ENGINE.iter().fold(contents, |path, part| path.join(part)),
+        );
         let notch = Notch::start(
             Arc::new(configuration_store),
             Arc::new(adapter_host),
             Arc::new(plugin_host),
             Arc::new(catalog_source),
+            Arc::new(packages),
         )?;
         Ok(Arc::new(Self { notch, credentials }))
     }
@@ -81,4 +93,11 @@ impl Core {
     pub fn shut_down(&self) {
         self.notch.shut_down();
     }
+}
+
+fn contents() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|executable| Some(executable.parent()?.parent()?.to_path_buf()))
+        .unwrap_or_default()
 }

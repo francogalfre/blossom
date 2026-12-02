@@ -1,6 +1,8 @@
 mod activity;
 mod reason;
 
+pub(crate) use reason::StopReason;
+
 use activity::AdapterActivity;
 use blossom_application::adapter::AdapterSummary;
 

@@ -1,5 +1,4 @@
 use blossom_application::catalog::{CatalogRecord, Revocation};
-use blossom_application::plugin::PluginIdentifier;
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Serialize, Deserialize)]
@@ -30,7 +29,7 @@ impl From<CatalogDocument> for CatalogRecord {
                 .into_iter()
                 .map(|revocation| Revocation {
                     digest: revocation.sha256,
-                    identifier: PluginIdentifier(revocation.identifier),
+                    identifier: revocation.identifier,
                     version: revocation.version,
                     reason: revocation.reason,
                 })
@@ -49,7 +48,7 @@ impl From<&CatalogRecord> for CatalogDocument {
                 .iter()
                 .map(|revocation| RevocationDocument {
                     sha256: revocation.digest.clone(),
-                    identifier: revocation.identifier.0.clone(),
+                    identifier: revocation.identifier.clone(),
                     version: revocation.version.clone(),
                     reason: revocation.reason.clone(),
                 })

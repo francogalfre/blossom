@@ -5,16 +5,18 @@ use blossom_domain::request::RequestIdentifier;
 
 use crate::adapter::limits::within_limits;
 use crate::adapter::{
-    Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
+    Adapter, AdapterIdentifier, Launch, LaunchNumber, StopReason, has_a_process, launches, owned_by,
 };
 use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
+use crate::package::{PackageTask, package_tasks};
 use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
 use crate::ports::{
-    AdapterHost, CatalogSource, ConfigurationStore, EventSink, PluginHost, StorageError,
+    AdapterHost, CatalogSource, ConfigurationStore, EventSink, PackageInstaller, PluginHost,
+    StorageError,
 };
 use crate::reducer::reduce;
 use crate::signal::Signal;
@@ -41,6 +43,7 @@ struct Shared {
     issued_launch_count: u64,
     plugin_host: Arc<dyn PluginHost>,
     catalog_source: Arc<dyn CatalogSource>,
+    installer: Arc<dyn PackageInstaller>,
 }
 
 #[derive(Default)]
@@ -50,12 +53,13 @@ struct Effects {
     starts: Vec<Start>,
     tasks: Vec<PluginTask>,
     catalog_tasks: Vec<CatalogTask>,
+    package_tasks: Vec<PackageTask>,
 }
 
 struct Start {
     launch_number: LaunchNumber,
     adapter_identifier: AdapterIdentifier,
-    command: AdapterCommand,
+    source: AdapterSource,
 }
 
 impl Effects {
@@ -65,6 +69,7 @@ impl Effects {
         self.starts.extend(later.starts);
         self.tasks.extend(later.tasks);
         self.catalog_tasks.extend(later.catalog_tasks);
+        self.package_tasks.extend(later.package_tasks);
     }
 }
 
@@ -74,6 +79,7 @@ impl Notch {
         adapter_host: Arc<dyn AdapterHost>,
         plugin_host: Arc<dyn PluginHost>,
         catalog_source: Arc<dyn CatalogSource>,
+        installer: Arc<dyn PackageInstaller>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
         let has_unsaved_preferences = configuration.is_new
@@ -110,6 +116,7 @@ impl Notch {
             issued_launch_count: 0,
             plugin_host: Arc::clone(&plugin_host),
             catalog_source: Arc::clone(&catalog_source),
+            installer: Arc::clone(&installer),
         };
         let effects = shared.launch_what_changed(&[]);
         let notch = Self {
@@ -122,6 +129,7 @@ impl Notch {
         perform(&notch.running, &notch.adapter_host, effects);
         plugin_host.start(weak_sink(&notch.running, &notch.adapter_host));
         catalog_source.start(weak_sink(&notch.running, &notch.adapter_host));
+        installer.start(weak_sink(&notch.running, &notch.adapter_host));
         Ok(notch)
     }
 
@@ -185,6 +193,7 @@ impl Shared {
             outcomes: outcomes(&previous_state.requests, &event, &self.state),
             tasks: tasks(&previous_state, &event, &self.state),
             catalog_tasks: catalog_tasks(&previous_state, &event, &self.state),
+            package_tasks: package_tasks(&previous_state, &event, &self.state),
             ..self.launch_what_changed(&previous_state.adapters)
         }
     }
@@ -281,7 +290,7 @@ impl Shared {
                 }
                 Launch::Start {
                     adapter_identifier,
-                    command,
+                    source,
                 } => {
                     self.issued_launch_count += 1;
                     let launch_number = LaunchNumber(self.issued_launch_count);
@@ -290,7 +299,7 @@ impl Shared {
                     effects.starts.push(Start {
                         launch_number,
                         adapter_identifier,
-                        command,
+                        source,
                     });
                 }
             }
@@ -335,6 +344,12 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
         let catalog_source = Arc::clone(&lock(running).catalog_source);
         for task in effects.catalog_tasks {
             catalog_source.perform(task);
+        }
+    }
+    if !effects.package_tasks.is_empty() {
+        let installer = Arc::clone(&lock(running).installer);
+        for task in effects.package_tasks {
+            installer.perform(task);
         }
     }
     notify(running);
@@ -387,12 +402,14 @@ fn launch(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, start: St
             perform(&running, &adapter_host, effects);
         })
     };
-    let launched = adapter_host.launch(
-        start.launch_number,
-        &start.adapter_identifier,
-        &start.command,
-        sink,
-    );
+    let launched = command(running, &start.source).and_then(|command| {
+        adapter_host.launch(
+            start.launch_number,
+            &start.adapter_identifier,
+            &command,
+            sink,
+        )
+    });
     match launched {
         Ok(()) => {
             let was_ended_meanwhile =
@@ -414,6 +431,26 @@ fn launch(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, start: St
             perform(running, adapter_host, effects);
         }
     }
+}
+
+fn command(running: &Running, source: &AdapterSource) -> Result<AdapterCommand, StopReason> {
+    let (identifier, arguments) = match source {
+        AdapterSource::Command(command) => return Ok(command.clone()),
+        AdapterSource::Package {
+            identifier,
+            arguments,
+        } => (identifier, arguments),
+    };
+    let installer = Arc::clone(&lock(running).installer);
+    let package = installer
+        .resolve(identifier)
+        .ok_or(StopReason::PackageNotFound)?;
+    if lock(running).state.plugins.is_revoked(&package.digest) {
+        return Err(StopReason::Revoked);
+    }
+    let mut command = package.command;
+    command.arguments.extend(arguments.iter().cloned());
+    Ok(command)
 }
 
 fn configured(adapters: &[Adapter]) -> Vec<ConfiguredAdapter> {
@@ -447,11 +484,12 @@ mod tests {
     use std::collections::BTreeMap;
 
     use crate::configuration::Configuration;
+    use crate::package::{PackageIdentifier, ResolvedPackage};
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
         PluginReport, PluginSettings,
     };
-    use crate::ports::NotSaved;
+    use crate::ports::{AdapterPackages, NotSaved};
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
     use crate::state::PendingRequest;
 
@@ -582,6 +620,20 @@ mod tests {
         ) -> bool {
             false
         }
+    }
+
+    struct NoPackages;
+
+    impl AdapterPackages for NoPackages {
+        fn resolve(&self, _identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+            None
+        }
+    }
+
+    impl PackageInstaller for NoPackages {
+        fn start(&self, _sink: EventSink) {}
+
+        fn perform(&self, _task: PackageTask) {}
     }
 
     struct NoCatalog;
@@ -726,6 +778,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             plugins.clone(),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let sink = plugins.sink.lock().unwrap().clone().unwrap();
@@ -781,6 +834,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -824,6 +878,7 @@ mod tests {
                     Arc::new(RecordingHost::default()),
                     Arc::new(NoPlugins),
                     Arc::new(NoCatalog),
+                    Arc::new(NoPackages),
                 )
                 .unwrap(),
             );
@@ -852,6 +907,7 @@ mod tests {
                 Arc::new(RecordingHost::default()),
                 Arc::new(NoPlugins),
                 Arc::new(NoCatalog),
+                Arc::new(NoPackages),
             )
             .unwrap(),
         );
@@ -903,6 +959,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
 
@@ -924,6 +981,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
 
@@ -939,6 +997,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         assert!(lock(&notch.running).state.has_unsaved_configuration());
@@ -962,6 +1021,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -1011,6 +1071,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let is_unsaved = || lock(&notch.running).state.has_unsaved_configuration();
@@ -1053,6 +1114,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
 
@@ -1080,6 +1142,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let sink = host.sink(0);
@@ -1159,6 +1222,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let (owner, intruder) = (host.sink(0), host.sink(1));
@@ -1251,6 +1315,7 @@ mod tests {
                 host.clone(),
                 Arc::new(NoPlugins),
                 Arc::new(NoCatalog),
+                Arc::new(NoPackages),
             )
             .unwrap();
             for (index, (agent, adapter_name)) in [(&codex, "Codex"), (second, second_name)]
@@ -1481,6 +1546,7 @@ mod tests {
                 host.clone(),
                 Arc::new(NoPlugins),
                 Arc::new(NoCatalog),
+                Arc::new(NoPackages),
             )
             .unwrap(),
         );
@@ -1537,6 +1603,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
 
@@ -1586,7 +1653,7 @@ mod tests {
 
     fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
         ConfiguredAdapter {
-            command: AdapterCommand::parse(command_line).unwrap(),
+            source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
             is_enabled,
         }
     }
@@ -1632,6 +1699,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoPackages),
         )
         .unwrap();
         let sink = host.sink(0);
