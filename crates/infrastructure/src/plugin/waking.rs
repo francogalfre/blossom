@@ -40,7 +40,7 @@ fn a_plugin_of_the_second_version_is_described_with_the_alerts_it_asks_for() {
 
 #[test]
 fn an_alarm_needs_the_alerts_and_falls_within_its_bounds() {
-    let (host, reports, _folder) = hosting();
+    let (host, reports, _folder) = hosting("waking-alarm");
 
     let (outcome, changes) = asked(&host, &reports, command("arm"), situation(false, ""));
     assert_eq!(said(outcome), "not granted");
@@ -61,7 +61,7 @@ fn an_alarm_needs_the_alerts_and_falls_within_its_bounds() {
 
 #[test]
 fn a_plugin_keeps_a_small_text_that_the_next_call_reads_back() {
-    let (host, reports, _folder) = hosting();
+    let (host, reports, _folder) = hosting("waking-kept");
 
     let (outcome, changes) = asked(&host, &reports, command("keep"), situation(false, ""));
     assert_eq!(said(outcome), "done");
@@ -86,7 +86,7 @@ fn a_plugin_keeps_a_small_text_that_the_next_call_reads_back() {
 
 #[test]
 fn a_plugin_of_the_first_version_keeps_nothing_and_sets_no_alarm() {
-    let (host, reports, _folder) = hosting();
+    let (host, reports, _folder) = hosting("waking-first");
     let first = Situation {
         contract_version: 1,
         is_alerting: true,
@@ -109,7 +109,7 @@ fn a_plugin_of_the_first_version_keeps_nothing_and_sets_no_alarm() {
 
 #[test]
 fn a_woken_plugin_alerts_and_its_panel_draws_a_timer() {
-    let (host, reports, _folder) = hosting();
+    let (host, reports, _folder) = hosting("waking-woken");
 
     let (outcome, _) = asked(&host, &reports, Question::Wake, situation(true, KEPT));
     assert_eq!(
@@ -135,7 +135,7 @@ fn a_woken_plugin_alerts_and_its_panel_draws_a_timer() {
 
 #[test]
 fn an_alarm_that_is_due_is_reported_once_and_one_taken_back_never() {
-    let (host, reports, _folder) = hosting();
+    let (host, reports, _folder) = hosting("waking-due");
 
     host.perform(PluginTask::Arm {
         identifier: named("later"),
@@ -161,8 +161,8 @@ fn an_alarm_that_is_due_is_reported_once_and_one_taken_back_never() {
     assert_eq!(reports.within(Duration::from_secs(1)), None);
 }
 
-fn hosting() -> (ExtismPluginHost, Reports, TemporaryFolder) {
-    let temporary = TemporaryFolder::new("waking");
+fn hosting(name: &str) -> (ExtismPluginHost, Reports, TemporaryFolder) {
+    let temporary = TemporaryFolder::new(name);
     fs::write(temporary.path().join("waking.wasm"), fixture::waking()).unwrap();
     let (sink, reports) = listening();
     let host = ExtismPluginHost::reaching(
