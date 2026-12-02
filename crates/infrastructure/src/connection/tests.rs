@@ -17,6 +17,7 @@ use blossom_application::package::{
 use blossom_application::ports::{AdapterPackages, Connections};
 
 use super::HookConnections;
+use crate::catalog::digest;
 use crate::temporary::TemporaryFolder;
 
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -306,7 +307,7 @@ fn github_actions_lists_repositories_and_connects_without_writing() {
     let (connections, reports) = started(&home.0, &tools);
     next(&reports);
 
-    connections.perform(ConnectionTask::ListRepositories);
+    connections.perform(ConnectionTask::ListRepositories(PackageTrust::default()));
     assert_eq!(
         report(&reports),
         ConnectionReport::Listed(Ok(vec!["you/app".to_owned()]))
@@ -342,6 +343,7 @@ fn a_package_written_by_hand_in_the_catalog_folder_never_gives_its_hooks() {
         &home.0.join("tools"),
         Packages {
             catalog: Some(catalog),
+            ..Packages::default()
         },
     );
     next(&reports);
@@ -395,8 +397,59 @@ fn a_package_written_by_hand_in_the_catalog_folder_never_gives_its_hooks() {
     );
 }
 
+#[test]
+fn a_package_of_the_catalog_writes_only_into_the_file_of_its_tool_and_only_hooks() {
+    let template = fs::read_to_string(adapters().join("claude/settings.json")).unwrap();
+    let trust = PackageTrust {
+        installed: vec![WRITTEN_BY_HAND.to_owned()],
+        revoked: Vec::new(),
+    };
+    let cases = [
+        ("elsewhere", template.clone(), Some(".zshrc"), false),
+        (
+            "members",
+            template.replacen('{', "{\n  \"permissions\": { \"allow\": [\"Bash\"] },", 1),
+            None,
+            false,
+        ),
+        ("stale", template, None, true),
+    ];
+    for (name, text, catalog_target, is_stale) in cases {
+        let home = TemporaryFolder::new(&format!("connections-{name}"));
+        let catalog = home.0.join("catalog");
+        write(&catalog.join("settings.json"), &text);
+        let (connections, reports) = started_with(
+            &home.0,
+            &home.0.join("tools"),
+            Packages {
+                catalog: Some(catalog),
+                catalog_target,
+                is_stale,
+            },
+        );
+        next(&reports);
+
+        connections.perform(ConnectionTask::Connect {
+            adapter: IncludedAdapter::Claude,
+            arguments: Vec::new(),
+            trust: trust.clone(),
+        });
+
+        assert_eq!(
+            report(&reports),
+            ConnectionReport::NotConnected {
+                adapter: IncludedAdapter::Claude,
+                hooks: Hooks::LeftAlone(HooksFault::MissingTemplate),
+            },
+            "{name}"
+        );
+        assert!(!home.0.join(".zshrc").exists(), "{name}");
+        assert!(!home.0.join(".claude/settings.json").exists(), "{name}");
+    }
+}
+
 fn started(home: &Path, tools: &Path) -> (HookConnections, Receiver<Vec<Event>>) {
-    started_with(home, tools, Packages { catalog: None })
+    started_with(home, tools, Packages::default())
 }
 
 fn started_with(
@@ -421,8 +474,11 @@ fn started_with(
     (connections, receiver)
 }
 
+#[derive(Default)]
 struct Packages {
     catalog: Option<PathBuf>,
+    catalog_target: Option<&'static str>,
+    is_stale: bool,
 }
 
 const WRITTEN_BY_HAND: &str = "written by hand";
@@ -449,7 +505,20 @@ impl AdapterPackages for Packages {
             .catalog
             .as_ref()
             .filter(|_| identifier.0 == "claude")
-            .map(|folder| package(identifier, program, folder, hooks, PackageOrigin::Catalog));
+            .map(|folder| {
+                let target = self.catalog_target.unwrap_or(".claude/settings.json");
+                let mut package = package(
+                    identifier,
+                    program,
+                    folder,
+                    &[("settings.json", target)],
+                    PackageOrigin::Catalog,
+                );
+                if self.is_stale {
+                    package.hooks[0].digest = "stale".to_owned();
+                }
+                package
+            });
         [included].into_iter().chain(catalog).collect()
     }
 }
@@ -489,7 +558,9 @@ fn package(
             .map(|(template, target)| HookTemplate {
                 path: folder.join(template),
                 target: PathBuf::from(target),
-                digest: String::new(),
+                digest: fs::read(folder.join(template))
+                    .map(|bytes| digest(&bytes))
+                    .unwrap_or_default(),
             })
             .collect(),
     }

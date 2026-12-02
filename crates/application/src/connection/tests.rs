@@ -302,7 +302,10 @@ fn only_listed_repositories_are_watched() {
         NotchState::default(),
         intent(ConnectionIntent::ListRepositories),
     );
-    assert_eq!(tasks, [ConnectionTask::ListRepositories]);
+    assert_eq!(
+        tasks,
+        [ConnectionTask::ListRepositories(PackageTrust::default())]
+    );
 
     let state = after(
         state,

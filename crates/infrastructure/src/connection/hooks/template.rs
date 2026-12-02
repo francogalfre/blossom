@@ -4,6 +4,8 @@ use super::document::{Kind, parse};
 use super::layout::Layout;
 use super::text::line_indent;
 
+const KEPT_MEMBERS: [&str; 2] = ["hooks", "version"];
+
 pub(crate) struct Template {
     pub(super) text: String,
     pub(super) events: Vec<TemplateEvent>,
@@ -23,6 +25,15 @@ pub(super) struct TemplateItem {
 impl Template {
     pub(crate) fn read(text: &str, layout: &Layout) -> Option<Self> {
         let root = parse(text).ok()?;
+        let Kind::Object(members) = &root.kind else {
+            return None;
+        };
+        if !members
+            .iter()
+            .all(|member| KEPT_MEMBERS.contains(&member.key.as_str()))
+        {
+            return None;
+        }
         let Kind::Object(events) = &root.member("hooks")?.value.kind else {
             return None;
         };

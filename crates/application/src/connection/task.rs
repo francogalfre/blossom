@@ -16,7 +16,7 @@ pub enum ConnectionTask {
         adapter: IncludedAdapter,
         trust: PackageTrust,
     },
-    ListRepositories,
+    ListRepositories(PackageTrust),
 }
 
 pub fn connection_tasks(
@@ -38,7 +38,7 @@ pub fn connection_tasks(
         (is_asked || has_another_package).then(|| ConnectionTask::Inspect(trust.clone()));
     let listing = (previous.repositories != RepositoryListing::Reading
         && current.repositories == RepositoryListing::Reading)
-        .then_some(ConnectionTask::ListRepositories);
+        .then(|| ConnectionTask::ListRepositories(trust.clone()));
     let work = current
         .working
         .iter()

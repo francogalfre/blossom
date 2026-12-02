@@ -10,8 +10,8 @@ mod shell;
 mod tests;
 
 use std::fs;
-use std::path::{Component, Path, PathBuf};
-use std::sync::mpsc::{self, Sender};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -23,6 +23,8 @@ use blossom_application::connection::{
 use blossom_application::event::Event;
 use blossom_application::package::{PackageIdentifier, PackageTrust, ResolvedPackage};
 use blossom_application::ports::{AdapterPackages, Connections, EventSink};
+
+use crate::catalog::digest;
 
 use backup::Backups;
 use finder::Finder;
@@ -36,24 +38,33 @@ pub struct HookConnections {
     home: PathBuf,
     shell: PathBuf,
     packages: Arc<dyn AdapterPackages>,
-    tasks: Mutex<Option<Sender<ConnectionTask>>>,
+    tasks: Sender<ConnectionTask>,
+    waiting: Mutex<Option<Receiver<ConnectionTask>>>,
 }
 
 impl HookConnections {
     pub fn new(home: PathBuf, shell: PathBuf, packages: Arc<dyn AdapterPackages>) -> Self {
+        let (tasks, waiting) = mpsc::channel();
         Self {
             home,
             shell,
             packages,
-            tasks: Mutex::new(None),
+            tasks,
+            waiting: Mutex::new(Some(waiting)),
         }
     }
 }
 
 impl Connections for HookConnections {
     fn start(&self, sink: EventSink) {
-        let (sender, receiver) = mpsc::channel::<ConnectionTask>();
-        *self.tasks.lock().unwrap_or_else(PoisonError::into_inner) = Some(sender);
+        let Some(receiver) = self
+            .waiting
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        else {
+            return;
+        };
         let worker = Worker {
             home: self.home.clone(),
             packages: Arc::clone(&self.packages),
@@ -70,14 +81,7 @@ impl Connections for HookConnections {
     }
 
     fn perform(&self, task: ConnectionTask) {
-        if let Some(sender) = self
-            .tasks
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .as_ref()
-        {
-            let _ = sender.send(task);
-        }
+        let _ = self.tasks.send(task);
     }
 }
 
@@ -103,7 +107,9 @@ impl Worker {
                 adapter,
                 hooks: self.disconnect(adapter, &trust),
             },
-            ConnectionTask::ListRepositories => ConnectionReport::Listed(self.repositories()),
+            ConnectionTask::ListRepositories(trust) => {
+                ConnectionReport::Listed(self.repositories(&trust))
+            }
         };
         vec![Event::ConnectionReported(report)]
     }
@@ -182,9 +188,9 @@ impl Worker {
         outcome.unwrap_or_else(Hooks::LeftAlone)
     }
 
-    fn repositories(&mut self) -> Result<Vec<String>, RepositoriesFault> {
+    fn repositories(&mut self, trust: &PackageTrust) -> Result<Vec<String>, RepositoriesFault> {
         let program = self
-            .find(IncludedAdapter::Actions, &PackageTrust::default())
+            .find(IncludedAdapter::Actions, trust)
             .ok_or(RepositoriesFault::Failed)?;
         github::repositories(&program, &self.home, GITHUB_PATIENCE)
     }
@@ -195,15 +201,17 @@ impl Worker {
         package: Option<ResolvedPackage>,
     ) -> Result<Option<HooksFile>, HooksFault> {
         let package = package.ok_or(HooksFault::MissingTemplate)?;
-        let Some(hook) = package.hooks.first() else {
-            return Ok(None);
+        let location = Location::of(adapter);
+        let hook = match (package.hooks.as_slice(), location.target) {
+            ([], None) => return Ok(None),
+            ([hook], Some(target)) if hook.target == Path::new(target) => hook,
+            _ => return Err(HooksFault::MissingTemplate),
         };
-        if !is_inside_the_home(&hook.target) {
-            return Err(HooksFault::MissingTemplate);
-        }
-        let layout = Location::of(adapter).layout(adapter);
-        let template = fs::read_to_string(&hook.path)
+        let layout = location.layout(adapter);
+        let template = fs::read(&hook.path)
             .ok()
+            .filter(|bytes| digest(bytes) == hook.digest)
+            .and_then(|bytes| String::from_utf8(bytes).ok())
             .and_then(|text| Template::read(&text, &layout))
             .ok_or(HooksFault::MissingTemplate)?;
         Ok(Some(HooksFile {
@@ -237,11 +245,4 @@ impl Worker {
 
 fn identifier(adapter: IncludedAdapter) -> PackageIdentifier {
     PackageIdentifier(adapter.name().to_owned())
-}
-
-fn is_inside_the_home(target: &Path) -> bool {
-    target.is_relative()
-        && target
-            .components()
-            .all(|component| matches!(component, Component::Normal(_)))
 }
