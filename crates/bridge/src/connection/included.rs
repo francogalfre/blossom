@@ -8,6 +8,7 @@ pub enum IncludedAdapter {
     Cursor,
     OpenCode,
     Copilot,
+    Grok,
     Actions,
 }
 
@@ -20,6 +21,7 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Cursor => Self::Cursor,
             connection::IncludedAdapter::OpenCode => Self::OpenCode,
             connection::IncludedAdapter::Copilot => Self::Copilot,
+            connection::IncludedAdapter::Grok => Self::Grok,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -34,6 +36,7 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Cursor => Self::Cursor,
             IncludedAdapter::OpenCode => Self::OpenCode,
             IncludedAdapter::Copilot => Self::Copilot,
+            IncludedAdapter::Grok => Self::Grok,
             IncludedAdapter::Actions => Self::Actions,
         }
     }
