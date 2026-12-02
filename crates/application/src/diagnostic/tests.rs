@@ -35,6 +35,7 @@ fn state() -> NotchState {
                 arguments: vec!["--project".to_owned(), "/Users/person/acme".to_owned()],
             }),
             is_enabled: true,
+            acting_agents: Vec::new(),
         },
     );
     own.display_name = Some("Acme helper".to_owned());
@@ -47,6 +48,7 @@ fn state() -> NotchState {
                 arguments: vec!["/Users/person/acme".to_owned()],
             },
             is_enabled: false,
+            acting_agents: Vec::new(),
         },
     );
     let typed = Adapter::new(
@@ -57,6 +59,7 @@ fn state() -> NotchState {
                 arguments: Vec::new(),
             },
             is_enabled: false,
+            acting_agents: Vec::new(),
         },
     );
     let mut state = NotchState {

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use blossom_domain::request::RequestIdentifier;
 
+use crate::acting::SessionCall;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::configuration::AdapterSource;
 use crate::event::Event;
@@ -25,4 +26,6 @@ pub trait AdapterHost: Send + Sync {
     fn shut_down(&self);
 
     fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome);
+
+    fn act(&self, launch_number: LaunchNumber, call: SessionCall);
 }

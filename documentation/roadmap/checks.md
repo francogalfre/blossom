@@ -54,7 +54,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 27 | Plugins that keep time | medium | A timer that moves without asking, the Alerts switch, a toast of a plugin next to one of a session, under a request and while hiding, a wake after sleep and after a restart, the kept text removed with the plugin |
 | 28 | Antigravity CLI | high | The seventeen checks of its guide, starting with the payloads, an empty answer of a hook and the process of a hook; nobody has run them yet |
 | 29 | Grok Build | high | The seventeen checks of its guide, starting with the raw payloads and the process of a hook; nobody has run them yet |
-| 30 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
+| 30 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
+| 31 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -619,7 +620,15 @@ Build Focus and Breaks with `bun run build` in `plugins/focus` and `plugins/brea
 
 "Checks by hand" in [`../../adapters/grok/README.md`](../../adapters/grok/README.md#checks-by-hand), seventeen steps. The adapter was written from the source of Grok Build 1.0.45 and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter: the identifiers of a turn, of a call and of a subagent, the process of a hook and the names of the fields of the tools. Check 14 looks at whether a session also shows as Claude Code. Write down the release of `grok`.
 
-### 30. Kiro CLI
+### 30. Acting on sessions
+
+No screen sends these intents yet, so the checks are of the protocol and of the mock. The checks with real agents are "Not verified" in [acting.md](acting.md#not-verified); run them before the adapter of that agent declares a capability.
+
+1. **The mock by hand.** From the root of the clone, `bun run adapters/mock/source/main.ts 1`, then type one line at a time: `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":1}}`; the manifest names `"capabilities":{"start":true,"prompt":true,"cancel":true}` for Aurora. Then `{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"agentId":"aurora","cwd":"/tmp","approval":"ask_before_edits"}}`: a `session/started` for `aurora-owned-1` comes before the answer with its `sessionId`. Then `{"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"sessionId":"aurora-owned-1","prompt":[{"type":"text","text":"Write the tests"}]}}`: the turn works and asks `Edit README.md`; answer its request with `{"jsonrpc":"2.0","id":<its id>,"result":{"outcome":{"outcome":"selected","optionId":"allow"}}}` and the answer to `2` is `end_turn`. Send another prompt and, while it works, `{"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":"aurora-owned-1"}}`: its answer is `cancelled`. A prompt to `borealis-session` is refused with `-32010`. End with `ctrl-D`.
+2. **The setting in the file.** With dev, quit, add `"acting": ["aurora"]` to the entry of the mock in `adapters/mock/local.json` and start again; turning an adapter off and on in the Agents pane keeps the line, and the file has no `acting` for an adapter where it is off.
+3. **Nothing without the setting.** Covered by the tests of `crates/application/src/acting`; with a screen, try a reply to an agent where acting is off and see that nothing leaves.
+
+### 31. Kiro CLI
 
 "Checks by hand" in [`../../adapters/kiro/README.md`](../../adapters/kiro/README.md#checks-by-hand), fifteen steps, with Kiro CLI 3.4.0 or later. The adapter was written from the documentation of Kiro and has not been run against a real Kiro CLI. The first six log the raw payloads of a session with a logger in place of the adapter: the shell and the process of a hook, the input of each tool, and whether the terminal waits for the permission hook. Write down the release of `kiro-cli`. What the research could not see is "Not verified" in [kiro.md](kiro.md#not-verified).
 

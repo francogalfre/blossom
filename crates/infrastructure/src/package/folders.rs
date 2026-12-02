@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn the_higher_version_wins_and_the_included_one_wins_a_tie() {
+    fn the_higher_version_wins_and_the_included_one_wins_a_tie_whatever_its_bytes() {
         let fixture = Fixture::new("package-versions");
         fixture.install(PackageOrigin::Included, "claude", "0.2.0");
 
@@ -194,7 +194,12 @@ mod tests {
             Some((PackageOrigin::Catalog, version(0, 10, 0)))
         );
 
-        fixture.install(PackageOrigin::Catalog, "claude", "0.2.0");
+        write_package(
+            &fixture.folder_of(PackageOrigin::Catalog, "claude"),
+            "claude",
+            "0.2.0",
+            b"console.log('the same version, other bytes')\n",
+        );
         assert_eq!(
             resolved(&fixture, "claude"),
             Some((PackageOrigin::Included, version(0, 2, 0)))

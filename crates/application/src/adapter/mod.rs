@@ -40,12 +40,19 @@ pub struct Adapter {
     pub display_name: Option<String>,
     pub agent_identifiers: Vec<AgentIdentifier>,
     pub session_identifiers: Vec<SessionIdentifier>,
+    pub acting_agents: Vec<AgentIdentifier>,
 }
 
 impl Adapter {
     pub fn new(number: u64, configured: ConfiguredAdapter) -> Self {
+        let identifier = AdapterIdentifier(number.to_string());
+        let acting_agents = configured
+            .acting_agents
+            .iter()
+            .map(|agent| AgentIdentifier(format!("{}/{}", identifier.0, agent.0)))
+            .collect();
         Self {
-            identifier: AdapterIdentifier(number.to_string()),
+            identifier,
             source: configured.source,
             status: if configured.is_enabled {
                 AdapterStatus::Starting
@@ -56,6 +63,7 @@ impl Adapter {
             display_name: None,
             agent_identifiers: Vec::new(),
             session_identifiers: Vec::new(),
+            acting_agents,
         }
     }
 
@@ -79,9 +87,16 @@ impl Adapter {
     }
 
     pub fn configured(&self) -> ConfiguredAdapter {
+        let prefix = format!("{}/", self.identifier.0);
         ConfiguredAdapter {
             source: self.source.clone(),
             is_enabled: self.status != AdapterStatus::Off,
+            acting_agents: self
+                .acting_agents
+                .iter()
+                .filter_map(|agent| agent.0.strip_prefix(&prefix))
+                .map(|agent| AgentIdentifier(agent.to_owned()))
+                .collect(),
         }
     }
 }

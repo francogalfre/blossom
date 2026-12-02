@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+mod acting;
 mod adapter;
 mod catalog;
 mod command;

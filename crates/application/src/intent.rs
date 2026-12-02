@@ -1,6 +1,7 @@
 use blossom_domain::request::{OptionIdentifier, RequestIdentifier};
 use blossom_domain::session::SessionIdentifier;
 
+use crate::acting::ActingIntent;
 use crate::adapter::AdapterIdentifier;
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
@@ -54,4 +55,5 @@ pub enum Intent {
     ManagePlugin(PluginIntent),
     ManageCatalog(CatalogIntent),
     ManageConnection(ConnectionIntent),
+    Act(ActingIntent),
 }

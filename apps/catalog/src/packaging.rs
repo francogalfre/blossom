@@ -15,6 +15,7 @@ const TEST_SCRIPT: &str = "test";
 
 pub(crate) struct Candidate {
     pub(crate) identifier: String,
+    pub(crate) version: String,
     pub(crate) folder: PathBuf,
     pub(crate) description: String,
 }
@@ -53,8 +54,13 @@ pub(crate) fn candidates(repository: &Path) -> Result<Vec<Candidate>, String> {
                     manifest.display()
                 )
             })?;
+        let version = package
+            .get("version")
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("{} has no version", manifest.display()))?;
         candidates.push(Candidate {
             identifier: name.clone(),
+            version: version.to_owned(),
             folder: folder.join(&name),
             description: description.to_owned(),
         });
@@ -148,7 +154,7 @@ mod tests {
         for (name, package) in [
             (
                 "claude",
-                r#"{ "name": "@blossom/claude", "description": "Shows the sessions of Claude Code.", "blossom": { "adapter": {} } }"#,
+                r#"{ "name": "@blossom/claude", "version": "0.1.0", "description": "Shows the sessions of Claude Code.", "blossom": { "adapter": {} } }"#,
             ),
             ("mock", r#"{ "name": "@blossom/mock" }"#),
         ] {

@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use blossom_application::acting::SessionCall;
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::catalog::{CatalogFailure, CatalogIntent, CatalogListing};
 use blossom_application::configuration::AdapterSource;
@@ -465,6 +466,8 @@ impl AdapterHost for Adapters {
     fn shut_down(&self) {}
 
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+
+    fn act(&self, _launch_number: LaunchNumber, _call: SessionCall) {}
 }
 
 struct States(Receiver<NotchState>);
