@@ -16,6 +16,7 @@ final class Composition {
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
   private var screenChanges: ScreenChanges?
+  private var screenVisibility: ScreenVisibility?
 
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
@@ -219,6 +220,14 @@ final class Composition {
     screenChanges = ScreenChanges(notificationCenter: .default) { [weak self] in
       self?.placeOverTheNotch()
     }
+    screenVisibility = ScreenVisibility(
+      workspaceCenter: NSWorkspace.shared.notificationCenter,
+      distributedCenter: DistributedNotificationCenter.default(),
+      windowCenter: .default,
+      window: panel
+    ) { [weak self] canBeSeen in
+      self?.visibilityChanged(canBeSeen: canBeSeen)
+    }
   }
 
   func openSettings() {
@@ -243,6 +252,13 @@ final class Composition {
     settings.show(isLoginItemRefused: loginItem.wasRefused)
     registerTheCommandShortcut()
     if preferences.screen != previousScreen {
+      placeOverTheNotch()
+    }
+  }
+
+  private func visibilityChanged(canBeSeen: Bool) {
+    panel.visibilityChanged(canBeSeen: canBeSeen)
+    if canBeSeen {
       placeOverTheNotch()
     }
   }

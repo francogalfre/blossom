@@ -26,6 +26,7 @@ public final class NotchPanel: NSPanel {
   private var hold = KeyboardHold()
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
+  private var canBeSeen = true
   private var takesTheKeyboard = false
   private var hasOpenedWithoutAClick = false
   private var keepsTheKeysWhereItWas = false
@@ -174,12 +175,22 @@ public final class NotchPanel: NSPanel {
     self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
     self.keepsTheKeysWhereItWas = keepsTheKeysWhereItWas
     self.subject = subject
-    if region == nil {
-      stopWatchingThePointer()
-    } else {
-      watchThePointer()
-    }
+    followThePointerWhileItMatters()
     regionChanged()
+  }
+
+  public func visibilityChanged(canBeSeen: Bool) {
+    self.canBeSeen = canBeSeen
+    followThePointerWhileItMatters()
+    regionChanged()
+  }
+
+  var isWatchingThePointer: Bool {
+    !pointerMonitors.isEmpty
+  }
+
+  var isWaitingForTheDwell: Bool {
+    pendingDwell != nil
   }
 
   private func isHeld(for subject: String) -> Bool {
@@ -192,6 +203,14 @@ public final class NotchPanel: NSPanel {
 
   private var isComposingText: Bool {
     (firstResponder as? NSTextView)?.hasMarkedText() == true
+  }
+
+  private func followThePointerWhileItMatters() {
+    if interactiveRegion == nil || !canBeSeen {
+      stopWatchingThePointer()
+    } else {
+      watchThePointer()
+    }
   }
 
   private func watchThePointer() {
@@ -342,7 +361,7 @@ public final class NotchPanel: NSPanel {
       .compactMap { $0 }
       .min()
     pendingDwell?.cancel()
-    pendingDwell = wakingInstant.map { wakingInstant in
+    pendingDwell = (canBeSeen ? wakingInstant : nil).map { wakingInstant in
       Task { [weak self] in
         try? await Task.sleep(for: .seconds(wakingInstant - instant))
         guard !Task.isCancelled else { return }

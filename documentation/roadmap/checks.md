@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager, displays that change |
+| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid |
 
 ### 1. Requests and the keyboard
 
@@ -391,6 +391,14 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 1. Connect it, set "Show on" to Main display and make it the main one: the notch moves there once, without a frame drawn stretched between the two displays.
 2. Change the resolution of either display in System Settings: the notch lands where the new notch or menu bar is, once.
 3. Close the lid with the display connected, and open it again: the notch follows each time.
+
+**Sleep, lock and the lid.** With dev and one session working in live:
+
+1. Lock the screen with `⌃⌘Q`, wait a minute and unlock: live is where it was, its time is right, and resting on it opens peek.
+2. Put the displays to sleep with `pmset displaysleepnow` and wake them: the same.
+3. Close the lid without an external display, wait, and open it: the same, and the ear is on the notch, not stretched or shifted.
+4. Switch to another user and back: the same.
+5. The cost, as "While the window cannot be seen" in [../quality.md](../quality.md) says.
 
 ## Afterwards
 
