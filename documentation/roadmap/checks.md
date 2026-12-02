@@ -399,6 +399,7 @@ The values of the motion are starting points for the maintainer to tune by eye. 
 7. **Buttons.** In the request panel at 8 s, put the pointer on an answer without pressing: it grows very slightly; press and hold: it shrinks a little and dims; release outside it: it comes back. The same on the buttons of the settings window. Growth too visible or invisible: `pointedScale`; press too strong or too weak: `pressedScale` and `pressed` in `theme/opacity.swift`.
 8. **The ring that breathes.** Open peek while a session works: its ring shrinks a little, dims and comes back, slowly; the done check and the amber dot stay still, and so does the ring with Reduce Motion. Too fast or too slow: `breathingHalfCycle`; too deep or too faint: `breathingScale` and `breathing` in `theme/opacity.swift`.
 9. **Loops out of sight.** Once the platform layer sets `canBeSeen`: with peek open on a working session, lock the screen with `⌃⌘Q` for twenty seconds and unlock; the time shows the right value at once and the ring breathes again. The rate of every loop is `loopFrameInterval`.
+10. **Live never empty.** With dev, watch live when a session ends and its toast comes, and when live gives way to the ear: the activity and the time stay drawn, cut by the shrinking shape, until the toast or the tiles appear; there is no black band without text in between. How long it stays: `contentHiddenShare`, which sets when it starts to fade.
 
 ## Afterwards
 

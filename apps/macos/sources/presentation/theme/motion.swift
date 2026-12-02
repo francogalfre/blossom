@@ -79,6 +79,18 @@ public enum ThemeMotion {
     )
   }
 
+  static func stripContent(reduceMotion: Bool) -> AnyTransition {
+    guard !reduceMotion else { return .opacity.animation(crossFade) }
+    return .asymmetric(
+      insertion: .opacity.animation(
+        contentFade.delay(closing.widthDuration * (1 - contentHiddenShare))
+      ),
+      removal: .opacity.animation(
+        contentFade.delay(opening.widthDuration * contentHiddenShare)
+      )
+    )
+  }
+
   static func pointedButton(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .spring(pointedButtonSpring)
   }

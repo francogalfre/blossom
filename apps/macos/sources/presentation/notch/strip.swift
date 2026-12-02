@@ -16,10 +16,10 @@ struct StripView: View {
         notchSize: model.notchSize,
         sideLimit: model.liveSideLimit
       )
-      .transition(ThemeMotion.compactContent(reduceMotion: reduceMotion))
+      .transition(ThemeMotion.stripContent(reduceMotion: reduceMotion))
     } else {
       sides(toast: toast, side: side)
-        .transition(ThemeMotion.compactContent(reduceMotion: reduceMotion))
+        .transition(ThemeMotion.stripContent(reduceMotion: reduceMotion))
     }
   }
 
