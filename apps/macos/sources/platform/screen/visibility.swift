@@ -56,7 +56,7 @@ public final class ScreenVisibility {
     of window: NSWindow? = nil,
     _ change: @escaping (ScreenVisibility) -> Void
   ) {
-    let notifications = center.notifications(named: name, object: window)
+    let notifications = center.notifications(named: name, object: window).map { @Sendable _ in }
     observations.append(
       Task { [weak self] in
         for await _ in notifications {

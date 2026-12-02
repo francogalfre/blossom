@@ -12,7 +12,7 @@ public final class ScreenChanges {
     self.onSettled = onSettled
     let changes = notificationCenter.notifications(
       named: NSApplication.didChangeScreenParametersNotification
-    )
+    ).map { @Sendable _ in }
     observation = Task { [weak self] in
       for await _ in changes {
         self?.changed()

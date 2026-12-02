@@ -50,6 +50,8 @@ This was measured on macOS 26 only.
 
 **The app traps at launch, `Trace/BPT trap: 5`, after adding a Combine or key-value observation.** A closure written inside a `@MainActor` declaration is isolated to the main actor, and Swift 6 checks that when it runs. A publisher may call it from another thread. Mark the closure `@Sendable` so it is not isolated, and keep it free of main actor state. `Frontmost` in the platform layer is the example, and it has a test that reads its first value.
 
+**`compatibility` fails with "non-sendable result type 'Notification?' cannot be sent from nonisolated context in call to instance method 'next()'".** A `for await` over `notifications(named:)` inside a `@MainActor` type. With the deployment target at macOS 14 the loop calls the `next()` of the sequence, which runs outside the main actor, and up to Xcode 16.4 the SDK does not mark `Notification` as `Sendable`, so handing it back to the main actor is refused; Xcode 26 accepts it, so the local build passes. Map each notification to a value that is `Sendable` with a `@Sendable` closure before the loop, `.map { @Sendable _ in }`, or the identifier of the application as `SettingsWindow` does.
+
 **The app runs and nothing shows.** Check, in order:
 
 1. No adapters. The first time Blossom starts without a configuration it introduces itself and writes one with the default preferences; from then on, without adapters in it, the notch correctly looks like hardware. Use `bun run dev`, or add an agent in the Agents pane of settings.
