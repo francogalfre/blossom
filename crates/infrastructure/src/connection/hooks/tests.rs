@@ -9,6 +9,7 @@ const GEMINI: &str = include_str!("../../../../../adapters/gemini/settings.json"
 const CURSOR: &str = include_str!("../../../../../adapters/cursor/hooks.json");
 const COPILOT: &str = include_str!("../../../../../adapters/copilot/hooks.json");
 const ANTIGRAVITY: &str = include_str!("../../../../../adapters/antigravity/hooks.json");
+const GROK: &str = include_str!("../../../../../adapters/grok/hooks.json");
 
 const THEIRS: &str = r#"{
   "model": "opus",
@@ -466,6 +467,23 @@ fn antigravity_refuses_a_hook_named_blossom_it_cannot_read() {
     }
     assert!(Template::read(COPILOT, &layout).is_none());
     assert!(Template::read(ANTIGRAVITY, &grouped("antigravity")).is_none());
+}
+
+#[test]
+fn grok_hooks_are_grouped_in_a_file_of_their_own_that_empties_to_an_object() {
+    let layout = grouped("grok");
+    let template = Template::read(GROK, &layout).unwrap();
+
+    assert_eq!(installed("", &template, &layout), Ok(Some(GROK.to_owned())));
+    assert_eq!(inspect(GROK, &template, &layout), Hooks::Complete);
+    assert_eq!(inspect(GROK, &claude().0, &claude().1), Hooks::Absent);
+    let emptied = removed(GROK, &layout, None).unwrap().unwrap();
+    assert_eq!(emptied, "{}\n");
+    assert_eq!(inspect(&emptied, &template, &layout), Hooks::Absent);
+    assert_eq!(
+        installed(&emptied, &template, &layout).unwrap().unwrap(),
+        GROK
+    );
 }
 
 #[test]

@@ -62,6 +62,9 @@
     },
     "adapters/opencode": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/grok": {
+      "entry": ["source/main.ts"]
     }
   }
 }
