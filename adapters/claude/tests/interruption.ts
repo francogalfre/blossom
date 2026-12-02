@@ -188,23 +188,16 @@ test("the same mark ends a turn once, and a new mark ends the next", async () =>
   ]);
 });
 
-test("a session that is done, or that gave no transcript, is not looked at", async () => {
+test("a session that is done is not looked at", async () => {
   const scene = new Scene();
   scene.ends = interrupted;
   scene.observe("first", "UserPromptSubmit");
   scene.observe("first", "Stop");
-  scene.observe("second", "UserPromptSubmit", { transcript_path: undefined });
-  scene.observe("third", "UserPromptSubmit", { transcript_path: 42 });
   await scene.check();
   await scene.check();
 
   expect(scene.looks).toEqual([]);
-  expect(scene.host.calls).toEqual([
-    "started first claude",
-    "completed first",
-    "started second claude",
-    "started third claude",
-  ]);
+  expect(scene.host.calls).toEqual(["started first claude", "completed first"]);
 });
 
 test("a transcript that cannot be read is not looked at again until the session reports", async () => {

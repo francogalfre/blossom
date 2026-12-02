@@ -5,6 +5,7 @@ import { readSuggestedRule } from "./rule.ts";
 interface HookPayload {
   session_id: string;
   hook_event_name: string;
+  transcript_path: string;
   tool_name?: unknown;
   tool_use_id?: unknown;
   tool_input?: unknown;
@@ -15,7 +16,6 @@ interface HookPayload {
   background_tasks?: unknown;
   cwd?: unknown;
   prompt?: unknown;
-  transcript_path?: unknown;
 }
 
 interface BackgroundTask {
@@ -40,7 +40,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
     workingDirectory: textOrNothing(body.cwd),
     promptTitle: typeof body.prompt === "string" ? titleOfPrompt(body.prompt) : undefined,
-    transcriptPath: textOrNothing(body.transcript_path),
+    transcriptPath: body.transcript_path,
     processIdentifier,
   };
 }
@@ -49,7 +49,8 @@ function isHookPayload(body: unknown): body is HookPayload {
   return (
     isRecord(body) &&
     typeof body.session_id === "string" &&
-    typeof body.hook_event_name === "string"
+    typeof body.hook_event_name === "string" &&
+    typeof body.transcript_path === "string"
   );
 }
 

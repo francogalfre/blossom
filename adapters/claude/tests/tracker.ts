@@ -424,3 +424,39 @@ test("the events cursor-agent posts through the hooks of claude code start and c
     callsAfter([hook("second", "UserPromptSubmit")]),
   );
 });
+
+function withoutATranscript(sessionIdentifier: string): unknown[] {
+  return [
+    {
+      hook_event_name: "UserPromptSubmit",
+      session_id: sessionIdentifier,
+      prompt_id: "prompt",
+      prompt: "say hello",
+    },
+    {
+      hook_event_name: "PreToolUse",
+      session_id: sessionIdentifier,
+      cwd: "/project",
+      workspace_roots: ["/project"],
+      tool_name: "RunCommand",
+      tool_input: { command: "echo hello" },
+    },
+    {
+      hookEventName: "stop",
+      hook_event_name: "Stop",
+      sessionId: sessionIdentifier,
+      cwd: "/project",
+      workspaceRoot: "/project",
+    },
+    hook(sessionIdentifier, "Stop", { transcript_path: undefined }),
+    hook(sessionIdentifier, "StopFailure", { transcript_path: null }),
+    hook(sessionIdentifier, "SessionEnd", { transcript_path: 42 }),
+  ];
+}
+
+test("a payload without the transcript claude code always sends starts and changes nothing", () => {
+  expect(callsAfter(withoutATranscript("first"))).toEqual([]);
+  expect(callsAfter([hook("second", "UserPromptSubmit"), ...withoutATranscript("second")])).toEqual(
+    callsAfter([hook("second", "UserPromptSubmit")]),
+  );
+});
