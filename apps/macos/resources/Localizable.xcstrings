@@ -31,9 +31,6 @@
     "Blossom could not find the files of this adapter." : {
       "extractionState" : "manual"
     },
-    "Blossom could not find this adapter among the ones it brings." : {
-      "extractionState" : "manual"
-    },
     "Blossom could not reach the catalog." : {
       "extractionState" : "manual"
     },
@@ -637,6 +634,9 @@
       "extractionState" : "manual"
     },
     "Blossom could not find its command in the folders it searches." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not find its package, or found it changed." : {
       "extractionState" : "manual"
     },
     "Blossom could not read it as a plugin." : {

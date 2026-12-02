@@ -20,6 +20,7 @@ final class Composition {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(
       configurationPath: Self.configurationPath,
+      applicationPath: Bundle.main.bundleURL.path,
       homePath: FileManager.default.homeDirectoryForCurrentUser.path
     )
     core.keepCredentialsIn(keeper: KeychainCredentials())

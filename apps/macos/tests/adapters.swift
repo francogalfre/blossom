@@ -26,7 +26,8 @@ struct AdapterLifecycleTests {
     let file = folder.appending(path: "configuration.json")
     try Data(Self.configuration.utf8).write(to: file)
 
-    let core = try Core.start(configurationPath: file.path, homePath: folder.path)
+    let core = try Core.start(
+      configurationPath: file.path, applicationPath: folder.path, homePath: folder.path)
     defer { core.send(intent: .switchAdapter(adapterIdentifier: "1", isOn: false)) }
     var snapshots = core.snapshots().makeAsyncIterator()
     func adapters(when isReached: ([Adapter]) -> Bool) async -> [Adapter] {
@@ -57,7 +58,8 @@ struct AdapterLifecycleTests {
     #expect(off.map(\.name) == ["Fake"])
     #expect(off.map(\.canBeRemoved) == [true])
 
-    let restarted = try Core.start(configurationPath: file.path, homePath: folder.path)
+    let restarted = try Core.start(
+      configurationPath: file.path, applicationPath: folder.path, homePath: folder.path)
     var afterRestart = restarted.snapshots().makeAsyncIterator()
     let kept = await afterRestart.next()?.adapters
     #expect(kept?.map(\.activity) == [.off])

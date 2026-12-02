@@ -8,8 +8,6 @@ use super::catalog::CatalogDocument;
 use super::plugins::PluginDocument;
 use super::preferences::PreferencesDocument;
 
-const LONGEST_IDENTIFIER: usize = 64;
-
 #[derive(Deserialize)]
 pub(super) struct ConfigurationDocument {
     #[serde(default)]
@@ -35,22 +33,22 @@ pub(super) struct AdapterDocument {
 }
 
 impl AdapterDocument {
-    pub(super) fn configured(self) -> Option<ConfiguredAdapter> {
-        let source = match (self.package, self.command) {
-            (Some(package), None) if is_an_identifier(&package) => AdapterSource::Package {
-                identifier: PackageIdentifier(package),
-                arguments: self.arguments,
-            },
-            (None, Some(program)) => AdapterSource::Command(AdapterCommand {
-                program,
-                arguments: self.arguments,
+    pub(super) fn names(&self, source: &AdapterSource) -> bool {
+        self.source().as_ref() == Ok(source)
+    }
+
+    fn source(&self) -> Result<AdapterSource, String> {
+        match (&self.package, &self.command) {
+            (Some(package), None) => Ok(AdapterSource::Package {
+                identifier: PackageIdentifier(package.clone()),
+                arguments: self.arguments.clone(),
             }),
-            _ => return None,
-        };
-        Some(ConfiguredAdapter {
-            source,
-            is_enabled: self.enabled,
-        })
+            (None, Some(command)) => Ok(AdapterSource::Command(AdapterCommand {
+                program: command.clone(),
+                arguments: self.arguments.clone(),
+            })),
+            _ => Err("an adapter names either a package or a command".to_owned()),
+        }
     }
 }
 
@@ -76,15 +74,15 @@ impl From<&ConfiguredAdapter> for AdapterDocument {
     }
 }
 
-fn is_an_identifier(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= LONGEST_IDENTIFIER
-        && name.split('-').all(|word| {
-            !word.is_empty()
-                && word
-                    .bytes()
-                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+impl TryFrom<AdapterDocument> for ConfiguredAdapter {
+    type Error = String;
+
+    fn try_from(document: AdapterDocument) -> Result<Self, Self::Error> {
+        Ok(Self {
+            source: document.source()?,
+            is_enabled: document.enabled,
         })
+    }
 }
 
 fn enabled_unless_said() -> bool {

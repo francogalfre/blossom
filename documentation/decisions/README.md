@@ -15,6 +15,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [native.md](native.md) | The macOS app is fully native and holds no business rules. |
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
+| [packages.md](packages.md) | An adapter of Blossom is a package of one JavaScript file, run by the Bun the app brings, from the app or from the catalog. |
 | [socket.md](socket.md) | Claude Code hooks reach the adapter over a socket in the user's folder. |
 | [connecting.md](connecting.md) | Blossom writes the hooks of an agent into its configuration only when the user connects it, with a copy and an atomic write. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |

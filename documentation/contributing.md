@@ -51,6 +51,8 @@ The Cursor CLI adapter runs the same way with `adapters/cursor/configuration.jso
 
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
+Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).
@@ -129,7 +131,7 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 
 ## Writing an adapter
 
-Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`.
+Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. An adapter the app includes is a package: give its `package.json` a `version`, `"build": "blossom-adapter"` and a `blossom.adapter` that names it, its tool and its templates of hooks, as [architecture/adapters.md](architecture/adapters.md) shows, and list it in the `dependencies` of `apps/macos/package.json`. The mock is a development dependency there, so it never ships.
 
 ## Writing a plugin
 

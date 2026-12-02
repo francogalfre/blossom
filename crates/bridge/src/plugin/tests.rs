@@ -2,9 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use blossom_application::plugin::{
     self, Capability, CommandIdentifier, FolderName, PluginIdentifier, SettingKey,
@@ -22,14 +20,13 @@ use super::status::PluginStatus;
 use super::{Plugin, PluginIntent, PluginPanel};
 use crate::core::Core;
 use crate::credential::CredentialKeeper;
+use crate::fixture::{Snapshots, TemporaryFolder};
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
-use crate::observer::StateObserver;
 use crate::signal::Signal;
 use crate::snapshot::Snapshot;
 use crate::stage::StageStatus;
 
-const PATIENCE: Duration = Duration::from_secs(60);
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 const TALLY_PACKAGE: &str = "blossom-tally";
 const PROBE_PACKAGE: &str = "blossom-probe";
@@ -213,6 +210,7 @@ fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() 
     let core = Core::start(
         configuration.display().to_string(),
         temporary.0.display().to_string(),
+        temporary.0.display().to_string(),
     )
     .unwrap();
     let snapshots = Snapshots::of(&core);
@@ -282,6 +280,7 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     .unwrap();
     let core = Core::start(
         configuration.display().to_string(),
+        temporary.0.display().to_string(),
         temporary.0.display().to_string(),
     )
     .unwrap();
@@ -464,6 +463,7 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
     let core = Core::start(
         configuration.display().to_string(),
         temporary.0.display().to_string(),
+        temporary.0.display().to_string(),
     )
     .unwrap();
     let snapshots = Snapshots::of(&core);
@@ -541,45 +541,6 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
     assert!(!stored(&configuration).contains(r#""tally""#));
 }
 
-struct TemporaryFolder(PathBuf);
-
-impl TemporaryFolder {
-    fn new(name: &str) -> Self {
-        let folder =
-            std::env::temp_dir().join(format!("blossom-bridge-{}-{name}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        Self(folder)
-    }
-}
-
-impl Drop for TemporaryFolder {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-struct Snapshots(Receiver<Snapshot>);
-
-impl Snapshots {
-    fn of(core: &Core) -> Self {
-        let (sender, receiver) = mpsc::channel();
-        core.subscribe(Arc::new(Forwarder(sender)));
-        Self(receiver)
-    }
-
-    fn until(&self, is_expected: impl Fn(&Snapshot) -> bool) -> Snapshot {
-        loop {
-            let snapshot = self
-                .0
-                .recv_timeout(PATIENCE)
-                .expect("the core never delivered the expected snapshot");
-            if is_expected(&snapshot) {
-                return snapshot;
-            }
-        }
-    }
-}
-
 #[derive(Default)]
 struct KeptInMemory {
     secrets: Mutex<BTreeMap<String, String>>,
@@ -597,14 +558,6 @@ impl CredentialKeeper for KeptInMemory {
 
     fn delete(&self, account: String) {
         self.secrets.lock().unwrap().remove(&account);
-    }
-}
-
-struct Forwarder(Sender<Snapshot>);
-
-impl StateObserver for Forwarder {
-    fn state_changed(&self, snapshot: Snapshot) {
-        let _ = self.0.send(snapshot);
     }
 }
 

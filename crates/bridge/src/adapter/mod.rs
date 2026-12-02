@@ -1,6 +1,8 @@
 mod activity;
 mod origin;
 mod reason;
+#[cfg(test)]
+mod tests;
 
 use activity::AdapterActivity;
 use blossom_application::adapter::AdapterSummary;

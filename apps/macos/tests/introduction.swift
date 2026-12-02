@@ -10,7 +10,8 @@ struct IntroductionTests {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let file = folder.appending(path: "configuration.json")
-    let core = try Core.start(configurationPath: file.path, homePath: folder.path)
+    let core = try Core.start(
+      configurationPath: file.path, applicationPath: folder.path, homePath: folder.path)
     var snapshots = core.snapshots().makeAsyncIterator()
     func introduction(when isReached: (Introduction?) -> Bool) async -> Introduction? {
       while let snapshot = await snapshots.next() {
@@ -56,7 +57,8 @@ struct IntroductionTests {
     _ = await introduction { $0 == nil }
 
     let restarted = try await Self.firstSnapshot(
-      of: Core.start(configurationPath: file.path, homePath: folder.path)
+      of: Core.start(
+        configurationPath: file.path, applicationPath: folder.path, homePath: folder.path)
     )
     #expect(restarted?.mode == .idle)
     #expect(restarted?.adapters.isEmpty == true)
@@ -70,7 +72,8 @@ struct IntroductionTests {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let file = folder.appending(path: "configuration.json")
-    let core = try Core.start(configurationPath: file.path, homePath: folder.path)
+    let core = try Core.start(
+      configurationPath: file.path, applicationPath: folder.path, homePath: folder.path)
     #expect(await Self.firstSnapshot(of: core).flatMap(Self.introduction) != nil)
 
     core.send(intent: .closeIntroduction)
@@ -78,7 +81,8 @@ struct IntroductionTests {
     let closed = await Self.firstSnapshot(of: core)
     #expect(closed?.mode == .idle)
     let restarted = try await Self.firstSnapshot(
-      of: Core.start(configurationPath: file.path, homePath: folder.path)
+      of: Core.start(
+        configurationPath: file.path, applicationPath: folder.path, homePath: folder.path)
     )
     #expect(restarted?.mode == .idle)
   }

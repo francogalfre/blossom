@@ -58,12 +58,9 @@ impl ConfigurationStore for FileConfigurationStore {
         let adapters = document
             .adapters
             .into_iter()
-            .map(AdapterDocument::configured)
-            .collect::<Option<Vec<ConfiguredAdapter>>>()
-            .ok_or_else(|| {
-                failure("an adapter names exactly one of a command and a package".to_owned())
-            })?;
-
+            .map(ConfiguredAdapter::try_from)
+            .collect::<Result<_, _>>()
+            .map_err(failure)?;
         Ok(Configuration {
             adapters,
             preferences: document.preferences.into(),
@@ -179,9 +176,7 @@ impl FileConfigurationStore {
 
 fn names(entry: &Value, adapter: &ConfiguredAdapter) -> bool {
     serde_json::from_value::<AdapterDocument>(entry.clone())
-        .ok()
-        .and_then(AdapterDocument::configured)
-        .is_some_and(|stored| stored.source == adapter.source)
+        .is_ok_and(|document| document.names(&adapter.source))
 }
 
 fn merge(stored: &mut Value, known: Value) {
@@ -210,6 +205,7 @@ fn replace(stored: &mut Value, known: Value) {
 #[cfg(test)]
 mod tests {
     use blossom_application::configuration::{AdapterCommand, AdapterSource};
+    use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
@@ -419,11 +415,43 @@ mod tests {
     }
 
     #[test]
+    fn an_adapter_names_a_package_or_a_command_and_never_both() {
+        let folder = TemporaryFolder::new("packages");
+        folder.write(
+            r#"{ "adapters": [
+                { "package": "claude" },
+                { "package": "actions", "arguments": ["you/app"], "enabled": false },
+                { "command": "bun", "arguments": ["run", "mock.ts"] },
+                { "package": "../claude" }
+            ] }"#,
+        );
+
+        assert_eq!(
+            folder.store().load().unwrap().adapters,
+            [
+                package("claude", &[], true),
+                package("actions", &["you/app"], false),
+                adapter("bun run mock.ts", true),
+                package("../claude", &[], true)
+            ]
+        );
+
+        for entry in [
+            r#"{ "package": "claude", "command": "bun" }"#,
+            r#"{ "arguments": ["run"] }"#,
+        ] {
+            folder.write(&format!(r#"{{ "adapters": [{entry}] }}"#));
+            assert!(folder.store().load().is_err(), "{entry}");
+        }
+    }
+
+    #[test]
     fn saved_adapters_survive_a_restart_in_a_file_that_did_not_exist() {
         let folder = TemporaryFolder::new("adapters");
         let adapters = [
             adapter("bun run mock.ts", true),
             adapter("/opt/other", false),
+            package("actions", &["you/app"], true),
         ];
 
         folder.store().save_adapters(&adapters).unwrap();
@@ -597,6 +625,16 @@ mod tests {
     fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
         ConfiguredAdapter {
             source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
+            is_enabled,
+        }
+    }
+
+    fn package(identifier: &str, arguments: &[&str], is_enabled: bool) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            source: AdapterSource::Package {
+                identifier: PackageIdentifier(identifier.to_owned()),
+                arguments: arguments.iter().map(|&word| word.to_owned()).collect(),
+            },
             is_enabled,
         }
     }

@@ -6,18 +6,17 @@ use std::time::{Duration, Instant};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::catalog::{CatalogFailure, CatalogIntent, CatalogListing};
-use blossom_application::configuration::AdapterCommand;
+use blossom_application::configuration::AdapterSource;
 use blossom_application::connection::ConnectionTask;
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
-use blossom_application::package::{PackageIdentifier, ResolvedPackage};
 use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
     PanelContent, PluginFailure, PluginIntent, PluginKind, PluginStatus,
 };
-use blossom_application::ports::{AdapterHost, AdapterPackages, Connections, EventSink};
+use blossom_application::ports::{AdapterHost, Connections, EventSink};
 use blossom_application::signal::Signal;
 use blossom_application::state::{NotchState, PanelForm};
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
@@ -63,7 +62,6 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
         Arc::new(Unconnected),
-        Arc::new(Unpackaged),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -158,7 +156,6 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
         Arc::new(Unconnected),
-        Arc::new(Unpackaged),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -234,7 +231,6 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
         Arc::new(Unconnected),
-        Arc::new(Unpackaged),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -335,7 +331,6 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
             )),
             Arc::new(HttpsCatalog::new(Some(&server.base()), &[&signer.key()], 0)),
             Arc::new(Unconnected),
-            Arc::new(Unpackaged),
         )
         .unwrap()
     };
@@ -417,14 +412,6 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
     );
 }
 
-struct Unpackaged;
-
-impl AdapterPackages for Unpackaged {
-    fn resolve(&self, _identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
-        None
-    }
-}
-
 struct Unconnected;
 
 impl Connections for Unconnected {
@@ -450,7 +437,7 @@ impl AdapterHost for Adapters {
         &self,
         _launch_number: LaunchNumber,
         _adapter_identifier: &AdapterIdentifier,
-        _command: &AdapterCommand,
+        _source: &AdapterSource,
         sink: EventSink,
     ) -> Result<(), StopReason> {
         *self.sink.lock().unwrap() = Some(sink);

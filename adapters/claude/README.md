@@ -7,8 +7,7 @@ The hooks are an entry in a Claude Code settings file. You can pass that file to
 
 You need:
 
-- A built Blossom, from a clone of this repository.
-- [Bun](https://bun.sh), which runs the adapter.
+- Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Claude Code. Tested on 2.1.333; hook payloads are not versioned, so a later version may differ.
 - `curl`, which every hook runs as `/usr/bin/curl -q`. macOS ships it.
 - `jq`, only to install or remove the hooks by hand.
@@ -36,20 +35,13 @@ The notch shows nothing until a session of Claude Code reports. Run one Blossom 
 
 ### From Finder
 
-An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`. Blossom finds `bun` by name when it is where its installer or Homebrew puts it, see [`../../documentation/decisions/commands.md`](../../documentation/decisions/commands.md); anywhere else, give its absolute path. The adapter is named by absolute path, because that configuration file is not in the clone. Create it with this content:
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json`. Name the adapter by its package, which Blossom includes, so neither a path nor Bun is needed:
 
 ```json
-{
-  "adapters": [
-    {
-      "command": "bun",
-      "arguments": ["run", "<absolute path of the clone>/adapters/claude/source/main.ts"]
-    }
-  ]
-}
+{ "adapters": [{ "package": "claude" }] }
 ```
 
-`pwd`, in the root of the clone, prints the path of the clone, and `which bun` the path of `bun` if it has to be absolute. If the file already exists, add the adapter to its `adapters` list instead. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`.
+If the file already exists, add the adapter to its `adapters` list instead. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`. The adapter runs from inside the app, so moving or updating the app changes nothing in the file; how Blossom finds a package is in [`../../documentation/architecture/adapters.md`](../../documentation/architecture/adapters.md).
 
 ## Try it in one session
 

@@ -20,18 +20,15 @@ With `gh` installed and signed in, as above, Settings > Agents lists GitHub Acti
 
 ## Run it
 
-Name the repositories to watch as the arguments of the adapter, `owner/name`, or `host/owner/name` for GitHub Enterprise. In a configuration of Blossom, with absolute paths when Blossom is opened from Finder:
+Blossom includes this adapter as the package `actions`. Name the repositories to watch as its arguments, `owner/name`, or `host/owner/name` for GitHub Enterprise, in the configuration of Blossom, `~/Library/Application Support/Blossom/configuration.json`:
 
 ```json
 {
-  "adapters": [
-    {
-      "command": "/Users/you/.bun/bin/bun",
-      "arguments": ["run", "/path/to/blossom/adapters/actions/source/main.ts", "you/app", "you/site"]
-    }
-  ]
+  "adapters": [{ "package": "actions", "arguments": ["you/app", "you/site"] }]
 }
 ```
+
+It finds `gh` where Homebrew puts it also when Blossom is opened from Finder; see [`../../documentation/decisions/commands.md`](../../documentation/decisions/commands.md).
 
 To try it from this repository, after `bun run build`, edit the repository in `adapters/actions/configuration.json` and run from the root:
 

@@ -41,10 +41,7 @@ impl AdapterSummary {
         Self {
             identifier: adapter.identifier.clone(),
             name: adapter.name(),
-            command_line: match &adapter.source {
-                AdapterSource::Command(command) => command.line(),
-                AdapterSource::Package { identifier, .. } => identifier.0.clone(),
-            },
+            command_line: adapter.source.line(),
             origin,
             agent: agent
                 .cloned()

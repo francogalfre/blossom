@@ -5,14 +5,17 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
+use blossom_application::configuration::AdapterCommand;
 use blossom_application::connection::{
     ConnectionReport, ConnectionTask, Hooks, HooksFault, IncludedAdapter, Installation,
 };
 use blossom_application::event::Event;
-use blossom_application::ports::Connections;
+use blossom_application::package::{
+    HookTemplate, PackageIdentifier, PackageOrigin, PackageTool, PackageVersion, ResolvedPackage,
+};
+use blossom_application::ports::{AdapterPackages, Connections};
 
 use super::HookConnections;
-use crate::package::ClonePackages;
 use crate::temporary::TemporaryFolder;
 
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -319,13 +322,55 @@ fn started(home: &Path, tools: &Path) -> (HookConnections, Receiver<Vec<Event>>)
     let connections = HookConnections::new(
         home.to_path_buf(),
         PathBuf::from("/bin/sh"),
-        Arc::new(ClonePackages::new(adapters())),
+        Arc::new(Clone),
     );
     let (sender, receiver) = mpsc::channel();
     connections.start(Arc::new(move |events| {
         let _ = sender.send(events);
     }));
     (connections, receiver)
+}
+
+struct Clone;
+
+impl AdapterPackages for Clone {
+    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+        let (program, hooks): (&str, &[(&str, &str)]) = match identifier.0.as_str() {
+            "claude" => ("claude", &[("settings.json", ".claude/settings.json")]),
+            "codex" => ("codex", &[("hooks.json", ".codex/hooks.json")]),
+            "gemini" => ("gemini", &[("settings.json", ".gemini/settings.json")]),
+            "cursor" => ("cursor-agent", &[("hooks.json", ".cursor/hooks.json")]),
+            "opencode" => ("opencode", &[]),
+            "actions" => ("gh", &[]),
+            _ => return None,
+        };
+        let folder = adapters().join(&identifier.0);
+        Some(ResolvedPackage {
+            identifier: identifier.clone(),
+            version: PackageVersion {
+                major: 0,
+                minor: 1,
+                patch: 0,
+            },
+            origin: PackageOrigin::Included,
+            display_name: identifier.0.clone(),
+            tool: PackageTool {
+                display_name: identifier.0.clone(),
+                program: program.to_owned(),
+            },
+            command: AdapterCommand {
+                program: "bun".to_owned(),
+                arguments: Vec::new(),
+            },
+            hooks: hooks
+                .iter()
+                .map(|(template, target)| HookTemplate {
+                    path: folder.join(template),
+                    target: PathBuf::from(target),
+                })
+                .collect(),
+        })
+    }
 }
 
 fn adapters() -> PathBuf {

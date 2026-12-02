@@ -8,8 +8,7 @@ The hooks are a `hooks.json` file that Codex reads from its folder, `~/.codex`, 
 
 You need:
 
-- A built Blossom, from a clone of this repository.
-- [Bun](https://bun.sh), which runs the adapter.
+- Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Codex, with hooks, which are on by default. Read against 0.172.0; hook payloads may change between releases.
 - `curl`, which every hook runs as `/usr/bin/curl -q`. macOS ships it.
 - `jq`, only to install or remove the hooks by hand.
@@ -31,7 +30,7 @@ BLOSSOM_CONFIGURATION=adapters/codex/configuration.json apps/macos/build/Build/P
 
 The notch shows nothing until a session of Codex reports. Run one Blossom at a time: the adapter holds the socket, and the adapter of a second Blossom logs `cannot listen for the hooks of codex` and exits.
 
-To run it next to the Claude Code adapter, or from Finder, put both in one configuration file, each with `bun` and its `source/main.ts` by absolute path, as [`../claude/README.md`](../claude/README.md) shows for one.
+To run it next to the Claude Code adapter, or from Finder, put both in one configuration file, each by its package, `{ "package": "codex" }`, as [`../claude/README.md`](../claude/README.md) shows for one.
 
 ## Install by hand
 
