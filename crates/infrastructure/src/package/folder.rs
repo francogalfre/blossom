@@ -3,10 +3,12 @@ use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-use blossom_application::package::{PackageOrigin, ResolvedPackage};
+use blossom_application::package::{PackageFile, PackageOrigin, ResolvedPackage};
 use blossom_protocol::catalog::MAXIMUM_MANIFEST_SIZE;
 
 use super::manifest::{MANIFEST, Manifest};
+
+const ENGINE: &str = "bun";
 use crate::catalog::digest;
 
 pub(crate) fn read(
@@ -14,6 +16,20 @@ pub(crate) fn read(
     origin: PackageOrigin,
     engine: &Path,
 ) -> Result<ResolvedPackage, String> {
+    let (manifest, files) = contents(folder)?;
+    Ok(manifest.resolved(folder, origin, digest(&files[0].content), engine))
+}
+
+pub fn packaged(folder: &Path) -> Result<(ResolvedPackage, Vec<PackageFile>), String> {
+    let (manifest, files) = contents(folder)?;
+    let digest = digest(&files[0].content);
+    Ok((
+        manifest.resolved(folder, PackageOrigin::Catalog, digest, Path::new(ENGINE)),
+        files,
+    ))
+}
+
+fn contents(folder: &Path) -> Result<(Manifest, Vec<PackageFile>), String> {
     if !is_a_real(folder, |kind| kind.is_dir()) {
         return Err("it is not a folder".to_owned());
     }
@@ -26,6 +42,10 @@ pub(crate) fn read(
     if !is_named_after_its_folder {
         return Err("its identifier is not the name of its folder".to_owned());
     }
+    let mut files = vec![PackageFile {
+        path: MANIFEST.to_owned(),
+        content: bytes,
+    }];
     for file in &manifest.files {
         let content = regular_file(&folder.join(&file.path), file.size)?;
         let is_the_one_named =
@@ -33,8 +53,12 @@ pub(crate) fn read(
         if !is_the_one_named {
             return Err(format!("{} is not the file its manifest names", file.path));
         }
+        files.push(PackageFile {
+            path: file.path.clone(),
+            content,
+        });
     }
-    Ok(manifest.resolved(folder, origin, digest(&bytes), engine))
+    Ok((manifest, files))
 }
 
 fn regular_file(path: &Path, limit: u64) -> Result<Vec<u8>, String> {

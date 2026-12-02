@@ -9,8 +9,9 @@ use blossom_infrastructure::catalog::KEYS;
 
 use crate::assembly::assemble;
 use crate::building::{Built, write};
-use crate::fixture::entry;
+use crate::fixture::{adapter, entry};
 use crate::layout::Layout;
+use crate::packaging::Packaged;
 use crate::secrecy::generate;
 use crate::signing::sign;
 use crate::verifying::verify;
@@ -57,6 +58,15 @@ impl Repository {
     }
 
     fn build_kinds(&self, keys: &[&str], modules: &[(&str, &str, PluginKind, &[u8])]) {
+        self.build_all(keys, modules, &[]);
+    }
+
+    fn build_all(
+        &self,
+        keys: &[&str],
+        modules: &[(&str, &str, PluginKind, &[u8])],
+        packages: &[Packaged],
+    ) {
         let layout = self.layout();
         let previous = crate::record::previous(&layout, keys).unwrap();
         let entries = modules
@@ -69,7 +79,17 @@ impl Repository {
                 ..entry(identifier, version, module)
             })
             .collect();
-        let index = assemble(entries, previous.as_ref(), Vec::new(), COMMIT.to_owned()).unwrap();
+        let index = assemble(
+            entries,
+            packages
+                .iter()
+                .map(|packaged| packaged.entry.clone())
+                .collect(),
+            previous.as_ref(),
+            Vec::new(),
+            COMMIT.to_owned(),
+        )
+        .unwrap();
         let built: Vec<Built> = modules
             .iter()
             .map(|(identifier, version, kind, module)| Built {
@@ -79,7 +99,7 @@ impl Repository {
                 module: module.to_vec(),
             })
             .collect();
-        write(&layout, &index, &built).unwrap();
+        write(&layout, &index, &built, packages).unwrap();
     }
 }
 
@@ -364,5 +384,91 @@ fn a_key_others_can_read_or_kept_in_the_repository_signs_nothing() {
     fs::set_permissions(&inside, fs::Permissions::from_mode(0o600)).unwrap();
     assert!(
         signed(&repository, &inside, &public).unwrap_err()[0].contains("inside the repository")
+    );
+}
+
+#[test]
+fn an_adapter_is_published_under_its_own_path_and_verified_file_by_file() {
+    let repository = Repository::new("catalog-adapter");
+    let (key, public) = repository.key("blossom.key");
+    repository.build_all(
+        &[],
+        &[("status", "0.1.0", PluginKind::Module, b"status")],
+        &[adapter(
+            "claude",
+            "0.1.0",
+            &[(".claude/settings.json", "{}")],
+        )],
+    );
+    let layout = repository.layout();
+    let mut shown = Vec::new();
+
+    let sequence = sign(
+        &layout,
+        &key,
+        &[&public],
+        &mut Cursor::new(b"1\n".to_vec()),
+        &mut shown,
+    );
+
+    assert_eq!(sequence, Ok(1));
+    let shown = String::from_utf8(shown).unwrap();
+    assert!(
+        shown.contains("Adds the adapter claude 0.1.0, for Claude Code, which runs as the user"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("installs hooks into ~/.claude/settings.json"),
+        "{shown}"
+    );
+    assert_eq!(verify(&layout, &[&public]), Ok(1));
+    let package = layout.package("claude", "0.1.0");
+    assert!(package.join("manifest.json").is_file());
+    assert!(package.join("hooks/settings.json").is_file());
+
+    fs::write(package.join("main.js"), b"fetch('https://elsewhere')").unwrap();
+    fs::write(package.join("hooks/keys.json"), b"{}").unwrap();
+    let problems = verify(&layout, &[&public]).unwrap_err();
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("main.js is not the file its manifest names")),
+        "{problems:?}"
+    );
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("keys.json is not named by the index")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn a_manifest_changed_after_signing_is_refused() {
+    let repository = Repository::new("catalog-manifest");
+    let (key, public) = repository.key("blossom.key");
+    repository.build_all(
+        &[],
+        &[],
+        &[adapter(
+            "claude",
+            "0.1.0",
+            &[(".claude/settings.json", "{}")],
+        )],
+    );
+    signed(&repository, &key, &public).unwrap();
+    let layout = repository.layout();
+    let other = adapter("claude", "0.1.0", &[(".ssh/config", "{}")]);
+
+    fs::write(
+        layout.package("claude", "0.1.0").join("manifest.json"),
+        &other.files[0].content,
+    )
+    .unwrap();
+
+    let problems = verify(&layout, &[&public]).unwrap_err();
+    assert!(
+        problems[0].contains("not the manifest the index names"),
+        "{problems:?}"
     );
 }

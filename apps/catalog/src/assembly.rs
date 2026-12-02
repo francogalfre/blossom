@@ -1,10 +1,13 @@
 use blossom_infrastructure::catalog::{check, is_version};
-use blossom_protocol::catalog::{CATALOG_VERSION, CatalogEntry, CatalogIndex, Revocation};
+use blossom_protocol::catalog::{
+    CATALOG_VERSION, CatalogAdapter, CatalogEntry, CatalogIndex, Revocation,
+};
 
 use crate::failure::said;
 
 pub(crate) fn assemble(
     entries: Vec<CatalogEntry>,
+    adapters: Vec<CatalogAdapter>,
     previous: Option<&CatalogIndex>,
     revoked: Vec<Revocation>,
     commit: String,
@@ -25,13 +28,42 @@ pub(crate) fn assemble(
         );
     }
     for entry in &entries {
-        problems.extend(refusal(entry, previous, &revoked));
+        let published = previous.and_then(|previous| {
+            previous
+                .plugins
+                .iter()
+                .find(|published| published.identifier == entry.identifier)
+                .map(|published| (published.version.as_str(), published.sha256.as_str()))
+        });
+        problems.extend(refusal(
+            (&entry.identifier, &entry.version, &entry.sha256),
+            published,
+            &revoked,
+        ));
+    }
+    for adapter in &adapters {
+        let published = previous.and_then(|previous| {
+            previous
+                .adapters
+                .iter()
+                .find(|published| published.identifier == adapter.identifier)
+                .map(|published| (published.version.as_str(), published.sha256.as_str()))
+        });
+        problems.extend(
+            refusal(
+                (&adapter.identifier, &adapter.version, &adapter.sha256),
+                published,
+                &revoked,
+            )
+            .map(|problem| format!("the adapter {problem}")),
+        );
     }
     let index = CatalogIndex {
         catalog_version: CATALOG_VERSION,
         sequence: previous.map_or(1, |previous| previous.sequence + 1),
         commit,
         plugins: entries,
+        adapters,
         revoked,
     };
     if problems.is_empty() {
@@ -50,39 +82,31 @@ pub(crate) fn assemble(
 }
 
 fn refusal(
-    entry: &CatalogEntry,
-    previous: Option<&CatalogIndex>,
+    (name, version, sha256): (&str, &str, &str),
+    published: Option<(&str, &str)>,
     revoked: &[Revocation],
 ) -> Option<String> {
-    let name = &entry.identifier;
-    if !is_version(&entry.version) {
+    if !is_version(version) {
         return Some(format!(
-            "{name} has the version {}, which is not three whole numbers joined by dots",
-            entry.version
+            "{name} has the version {version}, which is not three whole numbers joined by dots"
         ));
     }
     if let Some(revocation) = revoked
         .iter()
-        .find(|revocation| revocation.sha256 == entry.sha256)
+        .find(|revocation| revocation.sha256 == sha256)
     {
         return Some(format!(
-            "{name} {} builds the module {}, which is revoked: {}",
-            entry.version, entry.sha256, revocation.reason
+            "{name} {version} builds {sha256}, which is revoked: {}",
+            revocation.reason
         ));
     }
-    let published = previous?
-        .plugins
-        .iter()
-        .find(|published| &published.identifier == name)?;
-    let order = numbers(&entry.version).cmp(&numbers(&published.version));
-    match order {
+    let (published_version, published_sha256) = published?;
+    match numbers(version).cmp(&numbers(published_version)) {
         std::cmp::Ordering::Less => Some(format!(
-            "{name} goes back from {} to {}: a version only grows",
-            published.version, entry.version
+            "{name} goes back from {published_version} to {version}: a version only grows"
         )),
-        std::cmp::Ordering::Equal if published.sha256 != entry.sha256 => Some(format!(
-            "{name} {} was published as {} and now builds {}: a published version never changes, so give {name} a new version",
-            entry.version, published.sha256, entry.sha256
+        std::cmp::Ordering::Equal if published_sha256 != sha256 => Some(format!(
+            "{name} {version} was published as {published_sha256} and now builds {sha256}: a published version never changes, so give {name} a new version"
         )),
         _ => None,
     }
@@ -98,12 +122,12 @@ fn numbers(version: &str) -> Vec<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixture::{entry, revocation};
+    use crate::fixture::{adapter, entry, revocation};
 
     const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 
     fn published(entries: Vec<CatalogEntry>, revoked: Vec<Revocation>) -> CatalogIndex {
-        assemble(entries, None, revoked, COMMIT.to_owned()).unwrap()
+        assemble(entries, Vec::new(), None, revoked, COMMIT.to_owned()).unwrap()
     }
 
     #[test]
@@ -120,6 +144,7 @@ mod tests {
 
         let next = assemble(
             vec![entry("status", "0.2.0", b"status two")],
+            Vec::new(),
             Some(&first),
             Vec::new(),
             COMMIT.to_owned(),
@@ -135,6 +160,7 @@ mod tests {
 
         let problems = assemble(
             vec![entry("status", "0.1.0", b"status rebuilt")],
+            Vec::new(),
             Some(&first),
             Vec::new(),
             COMMIT.to_owned(),
@@ -150,6 +176,7 @@ mod tests {
 
         let next = assemble(
             vec![entry("status", "0.1.0", b"status")],
+            Vec::new(),
             Some(&first),
             Vec::new(),
             COMMIT.to_owned(),
@@ -164,6 +191,7 @@ mod tests {
 
         let problems = assemble(
             vec![entry("status", "0.9.0", b"status old")],
+            Vec::new(),
             Some(&first),
             Vec::new(),
             COMMIT.to_owned(),
@@ -178,8 +206,14 @@ mod tests {
         let withdrawn = revocation("status", "0.1.0", b"status");
         let first = published(Vec::new(), vec![withdrawn]);
 
-        let problems =
-            assemble(Vec::new(), Some(&first), Vec::new(), COMMIT.to_owned()).unwrap_err();
+        let problems = assemble(
+            Vec::new(),
+            Vec::new(),
+            Some(&first),
+            Vec::new(),
+            COMMIT.to_owned(),
+        )
+        .unwrap_err();
 
         assert!(problems[0].contains("never taken back"), "{problems:?}");
     }
@@ -188,6 +222,7 @@ mod tests {
     fn a_module_that_is_revoked_is_not_listed() {
         let problems = assemble(
             vec![entry("status", "0.1.0", b"status")],
+            Vec::new(),
             None,
             vec![revocation("status", "0.1.0", b"status")],
             COMMIT.to_owned(),
@@ -207,7 +242,85 @@ mod tests {
             let mut hostile = entry("status", "0.1.0", b"status");
             change(&mut hostile);
 
-            assert!(assemble(vec![hostile], None, Vec::new(), COMMIT.to_owned()).is_err());
+            assert!(
+                assemble(
+                    vec![hostile],
+                    Vec::new(),
+                    None,
+                    Vec::new(),
+                    COMMIT.to_owned()
+                )
+                .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn an_adapter_keeps_the_rules_of_a_version_as_a_plugin_does() {
+        let first = assemble(
+            Vec::new(),
+            vec![adapter("claude", "0.2.0", &[(".claude/settings.json", "{}")]).entry],
+            None,
+            Vec::new(),
+            COMMIT.to_owned(),
+        )
+        .unwrap();
+        let next = |version: &str, hooks: &str| {
+            assemble(
+                Vec::new(),
+                vec![adapter("claude", version, &[(".claude/settings.json", hooks)]).entry],
+                Some(&first),
+                Vec::new(),
+                COMMIT.to_owned(),
+            )
+        };
+
+        assert!(next("0.2.0", "{}").is_ok());
+        assert!(next("0.3.0", "{\"hooks\":{}}").is_ok());
+        let changed = next("0.2.0", "{\"hooks\":{}}").unwrap_err();
+        assert!(changed[0].contains("never changes"), "{changed:?}");
+        let older = next("0.1.0", "{}").unwrap_err();
+        assert!(older[0].contains("goes back"), "{older:?}");
+    }
+
+    #[test]
+    fn a_revoked_package_or_one_blossom_would_refuse_fails_the_build() {
+        let claude = adapter("claude", "0.1.0", &[(".claude/settings.json", "{}")]);
+        let withdrawn = Revocation {
+            sha256: claude.entry.sha256.clone(),
+            identifier: "claude".to_owned(),
+            version: "0.1.0".to_owned(),
+            reason: "It kept the prompts.".to_owned(),
+        };
+        let revoked = assemble(
+            Vec::new(),
+            vec![claude.entry.clone()],
+            None,
+            vec![withdrawn],
+            COMMIT.to_owned(),
+        )
+        .unwrap_err();
+        assert!(revoked[0].contains("is revoked"), "{revoked:?}");
+
+        for change in [
+            |entry: &mut CatalogAdapter| entry.hooks[0].target = "../.zshrc".to_owned(),
+            |entry: &mut CatalogAdapter| entry.identifier = "../claude".to_owned(),
+            |entry: &mut CatalogAdapter| {
+                entry.kind = blossom_protocol::catalog::CatalogKind::Module
+            },
+        ] {
+            let mut hostile = claude.entry.clone();
+            change(&mut hostile);
+            assert!(
+                assemble(
+                    Vec::new(),
+                    vec![hostile],
+                    None,
+                    Vec::new(),
+                    COMMIT.to_owned()
+                )
+                .is_err()
+            );
         }
     }
 }

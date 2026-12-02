@@ -14,7 +14,7 @@ use crate::catalog::{is_digest, is_program, is_target, is_version};
 use crate::plugin::naming::is_identifier;
 use crate::plugin::text::{flattened, is_plain_line};
 
-pub(crate) const MANIFEST: &str = "manifest.json";
+pub const MANIFEST: &str = "manifest.json";
 pub(crate) const ENTRY: &str = "main.js";
 const FORMAT_VERSION: u32 = 1;
 const HOOKS: &str = "hooks";
@@ -32,10 +32,10 @@ pub(crate) struct Manifest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub(crate) struct NamedFile {
-    pub(crate) path: String,
-    pub(crate) size: u64,
-    pub(crate) sha256: String,
+pub struct NamedFile {
+    pub path: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 #[derive(Deserialize)]
@@ -114,6 +114,10 @@ impl Manifest {
                 .collect(),
         }
     }
+}
+
+pub fn named_files(bytes: &[u8]) -> Result<Vec<NamedFile>, String> {
+    Manifest::checked(bytes).map(|manifest| manifest.files)
 }
 
 pub(crate) fn is_hook_path(path: &str) -> bool {

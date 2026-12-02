@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use blossom_application::catalog::Catalog;
 use blossom_infrastructure::catalog::{digest, is_configured, read};
+use blossom_infrastructure::package::{MANIFEST, named_files};
 
 use crate::failure::said;
 use crate::layout::Layout;
@@ -80,7 +81,14 @@ pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
         }
         expected.insert(path);
     }
-    let found = files_under(&layout.modules());
+    for adapter in &catalog.adapters {
+        let folder = layout.package(&adapter.identifier.0, &adapter.version.to_string());
+        let (named, package_problems) = package(&folder, &adapter.digest, adapter.size);
+        expected.extend(named);
+        problems.extend(package_problems);
+    }
+    let mut found = files_under(&layout.modules());
+    found.extend(files_under(&layout.adapters()));
     problems.extend(
         found
             .difference(&expected)
@@ -93,6 +101,7 @@ pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
         layout.index(),
         layout.signature(),
         layout.modules(),
+        layout.adapters(),
         layout.published_configuration(),
     ]
     .into_iter()
@@ -106,6 +115,57 @@ pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
         problems.push("public/vercel.json is not apps/catalog/vercel.json".to_owned());
     }
     problems
+}
+
+fn package(folder: &Path, sha256: &str, size: u64) -> (Vec<PathBuf>, Vec<String>) {
+    let manifest_path = folder.join(MANIFEST);
+    let mut named = vec![manifest_path.clone()];
+    let manifest = match fs::read(&manifest_path) {
+        Ok(manifest) if digest(&manifest) == sha256 => manifest,
+        Ok(_) => {
+            return (
+                named,
+                vec![format!(
+                    "{} is not the manifest the index names",
+                    manifest_path.display()
+                )],
+            );
+        }
+        Err(error) => return (named, vec![format!("{}: {error}", manifest_path.display())]),
+    };
+    let files = match named_files(&manifest) {
+        Ok(files) => files,
+        Err(problem) => {
+            return (
+                named,
+                vec![format!("{}: {problem}", manifest_path.display())],
+            );
+        }
+    };
+    let mut problems = Vec::new();
+    let mut total = u64::try_from(manifest.len()).unwrap_or(u64::MAX);
+    for file in files {
+        let path = folder.join(&file.path);
+        match fs::read(&path) {
+            Ok(content)
+                if u64::try_from(content.len()).ok() == Some(file.size)
+                    && digest(&content) == file.sha256 => {}
+            Ok(_) => problems.push(format!(
+                "{} is not the file its manifest names",
+                path.display()
+            )),
+            Err(error) => problems.push(format!("{}: {error}", path.display())),
+        }
+        total = total.saturating_add(file.size);
+        named.push(path);
+    }
+    if total != size {
+        problems.push(format!(
+            "{} holds {total} bytes, and the index says {size}",
+            folder.display()
+        ));
+    }
+    (named, problems)
 }
 
 fn read_file(path: &Path) -> Result<Vec<u8>, Vec<String>> {
