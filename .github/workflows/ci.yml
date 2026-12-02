@@ -279,6 +279,14 @@ jobs:
         timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: crashes-${{ github.sha }}
+          path: ~/Library/Logs/DiagnosticReports
+          if-no-files-found: ignore
+          retention-days: 7
+
   verify:
     if: always()
     needs: [changes, repository, typescript, rust, plugins, catalog, macos, compatibility]
