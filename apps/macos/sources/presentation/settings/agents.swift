@@ -16,10 +16,10 @@ struct AgentsPaneView: View {
       .opacity(model.isAddingAdapter ? ThemeOpacity.disabled : ThemeOpacity.shown)
     } groups: {
       ViewThatFits(in: .vertical) {
-        list
+        content
         ScrollViewReader { reader in
           ScrollView {
-            list
+            content
           }
           .onChange(of: model.adapters.last?.identifier) { _, last in
             if let last {
@@ -37,6 +37,13 @@ struct AgentsPaneView: View {
     }
     .onAppear {
       model.inspectAgents()
+    }
+  }
+
+  private var content: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.paneBlock) {
+      list
+      AdapterCatalogView(model: model)
     }
   }
 

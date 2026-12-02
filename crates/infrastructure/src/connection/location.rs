@@ -4,20 +4,29 @@ use super::hooks::{Layout, Shape};
 
 pub(super) struct Location {
     pub(super) folders: &'static [&'static str],
+    pub(super) target: Option<&'static str>,
     pub(super) shape: Shape,
 }
 
 impl Location {
     pub(super) fn of(adapter: IncludedAdapter) -> Self {
-        let (folders, shape): (&'static [&'static str], Shape) = match adapter {
-            IncludedAdapter::Claude => (&[".claude/local"], Shape::Grouped),
-            IncludedAdapter::Codex | IncludedAdapter::Gemini | IncludedAdapter::Actions => {
-                (&[], Shape::Grouped)
-            }
-            IncludedAdapter::Cursor => (&[], Shape::Flat),
-            IncludedAdapter::OpenCode => (&[".opencode/bin"], Shape::Grouped),
+        let (folders, target, shape): (&'static [&'static str], _, Shape) = match adapter {
+            IncludedAdapter::Claude => (
+                &[".claude/local"],
+                Some(".claude/settings.json"),
+                Shape::Grouped,
+            ),
+            IncludedAdapter::Codex => (&[], Some(".codex/hooks.json"), Shape::Grouped),
+            IncludedAdapter::Gemini => (&[], Some(".gemini/settings.json"), Shape::Grouped),
+            IncludedAdapter::Actions => (&[], None, Shape::Grouped),
+            IncludedAdapter::Cursor => (&[], Some(".cursor/hooks.json"), Shape::Flat),
+            IncludedAdapter::OpenCode => (&[".opencode/bin"], None, Shape::Grouped),
         };
-        Self { folders, shape }
+        Self {
+            folders,
+            target,
+            shape,
+        }
     }
 
     pub(super) fn layout(&self, adapter: IncludedAdapter) -> Layout {

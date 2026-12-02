@@ -50,7 +50,7 @@ struct AdapterRowView: View {
   @ViewBuilder private var notice: some View {
     if case .stopped(let reason) = adapter.activity {
       AdapterNoticeView(
-        sentence: AdapterSentences.stopped(reason),
+        sentence: reason.sentence,
         action: "Start again",
         actionLabel: Text("Start \(adapter.name) again")
       ) {

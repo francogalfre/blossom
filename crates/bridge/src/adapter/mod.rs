@@ -4,6 +4,8 @@ mod reason;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use reason::StopReason;
+
 use activity::AdapterActivity;
 use blossom_application::adapter::AdapterSummary;
 use origin::AdapterOrigin;
@@ -32,7 +34,7 @@ impl From<AdapterSummary> for Adapter {
             identifier: summary.identifier.0,
             name: summary.name,
             command_line: summary.command_line,
-            origin: summary.origin.into(),
+            origin: AdapterOrigin::of(summary.origin, summary.version),
             tile: summary.agent.map(Tile::from),
             activity: summary.activity.into(),
             is_on: summary.is_on,

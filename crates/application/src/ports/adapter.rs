@@ -6,6 +6,7 @@ use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::configuration::AdapterSource;
 use crate::event::Event;
 use crate::outcome::Outcome;
+use crate::package::PackageTrust;
 
 pub type EventSink = Arc<dyn Fn(Vec<Event>) + Send + Sync>;
 
@@ -15,6 +16,7 @@ pub trait AdapterHost: Send + Sync {
         launch_number: LaunchNumber,
         adapter_identifier: &AdapterIdentifier,
         source: &AdapterSource,
+        trust: &PackageTrust,
         sink: EventSink,
     ) -> Result<(), StopReason>;
 

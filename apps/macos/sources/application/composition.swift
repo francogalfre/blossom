@@ -216,6 +216,7 @@ final class Composition {
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(unkeptCredential: snapshot.pluginUnkeptCredential)
         settings.show(catalog: snapshot.catalog)
+        settings.show(adapterCatalog: snapshot.adapterCatalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }

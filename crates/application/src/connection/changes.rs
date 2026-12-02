@@ -81,6 +81,7 @@ pub(crate) fn record(state: &mut NotchState, report: ConnectionReport) {
                 connections.working.remove(&adapter);
                 follow(connections, adapter, hooks);
                 include(state, adapter, arguments);
+                forget_the_changed_hooks(state, adapter);
             }
         }
         ConnectionReport::NotConnected { adapter, hooks } => {
@@ -96,6 +97,7 @@ pub(crate) fn record(state: &mut NotchState, report: ConnectionReport) {
             if connections.working.get(&adapter) == Some(&Work::Disconnecting) {
                 connections.working.remove(&adapter);
                 follow(connections, adapter, hooks);
+                forget_the_changed_hooks(state, adapter);
             }
         }
         ConnectionReport::Listed(outcome) => {
@@ -141,6 +143,13 @@ fn disconnect(state: &mut NotchState, adapter: IncludedAdapter) {
     } else {
         begin(state, adapter, Work::Disconnecting);
     }
+}
+
+fn forget_the_changed_hooks(state: &mut NotchState, adapter: IncludedAdapter) {
+    state
+        .packages
+        .changed_hooks
+        .retain(|identifier| identifier.0 != adapter.name());
 }
 
 fn follow(connections: &mut ConnectionState, adapter: IncludedAdapter, hooks: Hooks) {

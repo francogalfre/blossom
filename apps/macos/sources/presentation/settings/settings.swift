@@ -23,6 +23,7 @@ public final class SettingsModel {
   private(set) var pluginRefusedSetting: PluginRefusedSetting?
   private(set) var pluginUnkeptCredential: PluginUnkeptCredential?
   private(set) var catalog: PluginCatalog?
+  private(set) var adapterCatalog: AdapterCatalog?
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
@@ -118,6 +119,12 @@ public final class SettingsModel {
   public func show(catalog: PluginCatalog) {
     if catalog != self.catalog {
       self.catalog = catalog
+    }
+  }
+
+  public func show(adapterCatalog: AdapterCatalog) {
+    if adapterCatalog != self.adapterCatalog {
+      self.adapterCatalog = adapterCatalog
     }
   }
 
@@ -273,6 +280,10 @@ public final class SettingsModel {
 
   func add(_ entry: CatalogPlugin) {
     send(.manageCatalog(intent: .add(pluginIdentifier: entry.identifier)))
+  }
+
+  func install(_ adapter: OfferedAdapter) {
+    send(.manageCatalog(intent: .install(packageIdentifier: adapter.identifier)))
   }
 
   private func manage(_ intent: PluginIntent) {

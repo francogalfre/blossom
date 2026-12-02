@@ -768,10 +768,11 @@ mod tests {
             digest: "cd".repeat(32),
             revoked: vec![blossom_application::catalog::Revocation {
                 digest: "ab".repeat(32),
-                identifier: PluginIdentifier("status".to_owned()),
+                identifier: "status".to_owned(),
                 version: "0.1.0".to_owned(),
                 reason: "It sent more than it said.".to_owned(),
             }],
+            installed: vec!["ef".repeat(32)],
         };
 
         store.save_catalog(&record).unwrap();

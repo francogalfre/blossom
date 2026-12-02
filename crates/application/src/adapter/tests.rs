@@ -52,6 +52,7 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
             name: "Mock".to_owned(),
             command_line: "bun run mock.ts".to_owned(),
             origin: AdapterOrigin::Own,
+            version: None,
             agent: Some(agent("aurora")),
             activity: AdapterActivity::Idle,
             is_on: true,

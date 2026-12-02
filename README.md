@@ -76,7 +76,7 @@ bun run build
 open apps/macos/build/Build/Products/Debug/Blossom.app
 ```
 
-The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions and adapters of your own are added in Settings > Agents.
+The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions, adapters of your own and those of the catalog are added in Settings > Agents.
 
 For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again.
 

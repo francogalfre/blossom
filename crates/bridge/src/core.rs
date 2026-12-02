@@ -5,7 +5,7 @@ use blossom_application::notch::Notch;
 use blossom_infrastructure::adapter::StdioAdapterHost;
 use blossom_infrastructure::catalog::{HttpsCatalog, KEYS, LOWEST_SEQUENCE};
 use blossom_infrastructure::connection::HookConnections;
-use blossom_infrastructure::package::PackageFolders;
+use blossom_infrastructure::package::{FolderPackages, PackageFolders};
 use blossom_infrastructure::plugin::{ExtismPluginHost, KINDS, extension};
 use blossom_infrastructure::storage::FileConfigurationStore;
 
@@ -66,12 +66,15 @@ impl Core {
                 .unwrap_or_else(|| PathBuf::from(DEFAULT_SHELL)),
             packages,
         );
+        let installer =
+            FolderPackages::new(Path::new(&application_path), &configuration_store.folder());
         let notch = Notch::start(
             Arc::new(configuration_store),
             Arc::new(adapter_host),
             Arc::new(plugin_host),
             Arc::new(catalog_source),
             Arc::new(connections),
+            Arc::new(installer),
         )?;
         Ok(Arc::new(Self { notch, credentials }))
     }

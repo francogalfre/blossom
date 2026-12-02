@@ -204,7 +204,7 @@ fn with_a_process<'state>(
     find(state, adapter_identifier).filter(|adapter| adapter.status.has_process())
 }
 
-fn forget_sessions(state: &mut NotchState, adapter_identifier: &AdapterIdentifier) {
+pub(crate) fn forget_sessions(state: &mut NotchState, adapter_identifier: &AdapterIdentifier) {
     let Some(adapter) = find(state, adapter_identifier) else {
         return;
     };

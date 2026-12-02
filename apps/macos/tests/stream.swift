@@ -55,6 +55,7 @@ struct SnapshotStreamTests {
       adapters: [],
       hasUnsavedConfiguration: false,
       catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      adapterCatalog: AdapterCatalog(installed: [], available: [], installing: nil, failure: nil),
       repositories: .closed
     )
   }
