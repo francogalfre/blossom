@@ -5,6 +5,7 @@ use blossom_domain::session::{
 };
 use blossom_domain::time::EpochMilliseconds;
 
+use crate::acting::{ActionAnswer, ActionIdentifier, Capabilities};
 use crate::adapter::{AdapterIdentifier, StopReason};
 use crate::catalog::CatalogReport;
 use crate::connection::ConnectionReport;
@@ -76,6 +77,14 @@ pub enum Event {
     AdapterStopped {
         adapter_identifier: AdapterIdentifier,
         reason: StopReason,
+    },
+    CapabilitiesDeclared {
+        agent_identifier: AgentIdentifier,
+        capabilities: Capabilities,
+    },
+    ActionAnswered {
+        action_identifier: ActionIdentifier,
+        answer: ActionAnswer,
     },
     ConfigurationSaveEnded {
         has_unsaved_preferences: bool,

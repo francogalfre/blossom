@@ -19,6 +19,7 @@ use super::preferences::PreferencesDocument;
 use super::state::StateDocument;
 
 const ADAPTERS_KEY: &str = "adapters";
+const ACTING_KEY: &str = "acting";
 const PREFERENCES_KEY: &str = "preferences";
 const PLUGINS_KEY: &str = "plugins";
 const CATALOG_KEY: &str = "catalog";
@@ -126,6 +127,11 @@ impl ConfigurationStore for FileConfigurationStore {
                     &mut entry,
                     serde_json::to_value(AdapterDocument::from(adapter))?,
                 );
+                if let Value::Object(fields) = &mut entry
+                    && adapter.acting_agents.is_empty()
+                {
+                    fields.remove(ACTING_KEY);
+                }
                 entries.push(entry);
             }
             document.insert(ADAPTERS_KEY.to_owned(), Value::Array(entries));
@@ -307,6 +313,7 @@ mod tests {
     use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
+    use blossom_domain::agent::AgentIdentifier;
 
     use super::*;
     use crate::temporary::TemporaryFolder;
@@ -638,6 +645,34 @@ mod tests {
     }
 
     #[test]
+    fn the_agents_acting_is_on_for_survive_a_restart_and_leave_the_file_when_it_is_off() {
+        let folder = TemporaryFolder::new("acting");
+        let acting = ConfiguredAdapter {
+            acting_agents: vec![AgentIdentifier("aurora".to_owned())],
+            ..adapter("bun run mock.ts", true)
+        };
+
+        folder
+            .store()
+            .save_adapters(std::slice::from_ref(&acting))
+            .unwrap();
+        assert_eq!(folder.store().load().unwrap().adapters, [acting]);
+        assert_eq!(
+            folder.document(&folder.file())["adapters"][0]["acting"],
+            serde_json::json!(["aurora"])
+        );
+
+        folder
+            .store()
+            .save_adapters(&[adapter("bun run mock.ts", true)])
+            .unwrap();
+        assert_eq!(
+            folder.document(&folder.file())["adapters"][0].get("acting"),
+            None
+        );
+    }
+
+    #[test]
     fn saving_the_adapters_keeps_what_the_file_says_about_the_ones_that_stay() {
         let folder = TemporaryFolder::new("list");
         folder.write(
@@ -795,6 +830,7 @@ mod tests {
         ConfiguredAdapter {
             source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
             is_enabled,
+            acting_agents: Vec::new(),
         }
     }
 
@@ -805,6 +841,7 @@ mod tests {
                 arguments: arguments.iter().map(|&word| word.to_owned()).collect(),
             },
             is_enabled,
+            acting_agents: Vec::new(),
         }
     }
 

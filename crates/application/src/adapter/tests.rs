@@ -454,6 +454,7 @@ fn enabled(command_line: &str) -> ConfiguredAdapter {
     ConfiguredAdapter {
         source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
         is_enabled: true,
+        acting_agents: Vec::new(),
     }
 }
 

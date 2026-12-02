@@ -1,7 +1,12 @@
+mod awaited;
+mod calls;
 mod connection;
+mod folder;
 mod host;
 mod introduction;
 mod line;
+#[cfg(test)]
+mod mock;
 mod origins;
 mod output;
 mod pace;
