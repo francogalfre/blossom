@@ -47,6 +47,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 21 | Live | low | The motion between live and the ear, a long activity |
 | 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
+| 23 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 
 ### 1. Requests and the keyboard
 
@@ -452,6 +453,22 @@ The window asks to be on every Space and to stay put while they change, `canJoin
 5. With "Natural scrolling" off in the trackpad settings: down still opens and up still closes.
 6. With a request put off: swiping down on the ear opens nothing new over the request panel the pointer brings, and a swipe on the request panel answers nothing.
 7. A mouse wheel on the ear does nothing.
+
+### 23. Motion
+
+The values of the motion are starting points for the maintainer to tune by eye. Each step says what to look at and which token of `ThemeMotion`, in `apps/macos/sources/presentation/theme/motion.swift`, to change when it does not convince; [../design/tokens.md](../design/tokens.md#motion) lists them. With dev and Reduce Motion off:
+
+1. **Arriving and leaving.** Rest on the ear: peek grows with a light bounce, its height in place a little before its width; move away and it closes sooner, without a bounce. The same with the request panel at 8 s, the command bar with `⌥ Space` and the toast at 4 s. Too bouncy or too slow on the way in: `opening`, or the arrival of one surface, such as `peekArrival`; too abrupt or too slow on the way out: `closing`, or a departure such as `peekDeparture`.
+2. **The shape first.** As peek opens, its rows appear a moment after the shape starts to grow, growing a little into place from the top; as it closes they go at once, and the tiles of the ear come back near the end. Content too early or too late: `contentHiddenShare`; its growth too visible or not enough: `contentEntryScale`.
+3. **Changing course.** Rest on the ear and leave before peek has finished opening, then come back at once; open the command bar and, while it grows, rest on the ear. The shape never stops halfway, a reversal starts from where the shape is drawn, and nothing shoots far past its place. If a shape still passes its place by too much, lower the bounce of `opening` before `overshootLimit`, which only cuts what passes it.
+4. **The ear answers the pointer.** Move the pointer onto the ear and keep it still: before peek opens, the ear grows a little away from the notch and below it; cross the ear quickly and it grows and shrinks back; on live it grows on both sides. With Reduce Motion nothing grows. Too much or too little: `pointedEarGrowth` in `theme/sizes.swift`.
+5. **Two paces to compare.** Rest on the ear, leave and come back, several times, first as it is, with `pointerPace` at `.prompt`, 150 ms to open and 300 ms to close, then with `.patient`, 250 ms and 180 ms. With `.patient` the ear has finished growing when peek opens and peek closes sooner after the pointer leaves; with `.prompt` peek opens sooner and forgives a pointer that slips out for a moment. Keep the one that feels better; both are in `theme/pace.swift`.
+6. **Peek does not open again under the pointer.** Rest on the ear, click inside peek and press `esc` with the pointer still on the ear: peek closes and stays closed while the pointer stays; move away for a moment and back, and it opens. A click does not close peek: on a row it opens its detail, elsewhere it does nothing. Built this way already; the test `peekClosedUnderThePointerDoesNotOpenAgainUntilThePointerLeavesAndComesBack` follows the pointer through it.
+7. **Buttons.** In the request panel at 8 s, put the pointer on an answer without pressing: it grows very slightly; press and hold: it shrinks a little and dims; release outside it: it comes back. The same on the buttons of the settings window. Growth too visible or invisible: `pointedScale`; press too strong or too weak: `pressedScale` and `pressed` in `theme/opacity.swift`.
+8. **The ring that breathes.** Open peek while a session works: its ring shrinks a little, dims and comes back, slowly; the done check and the amber dot stay still, and so does the ring with Reduce Motion. Too fast or too slow: `breathingHalfCycle`; too deep or too faint: `breathingScale` and `breathing` in `theme/opacity.swift`.
+9. **Loops out of sight.** With peek open on a working session, lock the screen with `⌃⌘Q` for twenty seconds and unlock; the time shows the right value at once and the ring breathes again. The rate of every loop is `loopFrameInterval`.
+10. **Live never empty.** With dev, watch live when a session ends and its toast comes, and when live gives way to the ear: the activity and the time stay drawn, cut by the shrinking shape, until the toast or the tiles appear; there is no black band without text in between. How long it stays: `contentHiddenShare`, which sets when it starts to fade.
+11. **Live on a narrow screen.** Nothing to see: a side of live is a third of the space beside the notch, never less than about 100 points on the narrowest screens macOS offers, 800 wide without a notch and 1024 with one, where the tile and the whole time fit. Live never has to drop its tile or its text. The test `aSideOfLiveHoldsTheTileAndTheWholeTimeOnEveryScreen` holds it on three screens.
 
 ## Afterwards
 

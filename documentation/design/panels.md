@@ -10,7 +10,7 @@ A panel grows from the notch, centered on it, black, 380 wide with an 18 radius 
 
 ## Peek
 
-Opens when the pointer rests on the ear. Caption: the number of sessions.
+Opens when the pointer rests on the ear. Until then the ear answers the pointer by growing a little, 10 points on its side and 5 below, without changing the region the pointer is in. Caption: the number of sessions.
 
 Sessions grouped by agent. Each group has a header and its rows. A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill. A session running subagents shows their number as a neutral chip before its trailing value, such as `3 subagents`.
 
@@ -50,7 +50,7 @@ Footer: "Keys answer only after you hover or click", then `esc` later.
 
 A hover arms the keys once the pointer has stayed inside the panel for 400 ms; a click arms them at once. When the shown request changes, answers pause for 500 ms: neither a key nor a click on a button answers, while `Tab` and `esc` keep working. A request that appears, the next one after an answer and the one `Tab` shows all start the pause. Nothing in the panel marks the dwell or the pause. Both durations are motion tokens in [tokens.md](tokens.md).
 
-The content of a request waits for the panel to settle, as content does in the ear. When the shown request changes, what belonged to the earlier one fades out at once; the header, the code block, the answers, the waiting strip and the footer of the new one start to fade in 400 ms after the change and are complete at 550 ms. Between the two the panel is its first strip over an empty shape. It is the same for a request that appears, the next one after an answer and the one `Tab` shows. The caption of the first strip changes in place. With Reduce Motion the panel cross-fades to its new size and its content with it, in 100 ms.
+The content of a request waits for the first 35% of the arrival of the panel, as content does in every shape. When the shown request changes, what belonged to the earlier one fades out at once; the header, the code block, the answers, the waiting strip and the footer of the new one start to fade in 154 ms after the change, growing from 86% of their size, and are complete at 304 ms. Between the two the panel is its first strip over an empty shape. It is the same for a request that appears, the next one after an answer and the one `Tab` shows. The caption of the first strip changes in place. With Reduce Motion the panel cross-fades to its new size and its content with it, in 100 ms.
 
 Later closes the panel and leaves the request pending; the badge stays amber and hovering the ear opens it again.
 

@@ -9,12 +9,15 @@ import Observation
 public final class NotchModel {
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
+  public var canBeSeen = true
   private var mode = Mode.idle
   private(set) var keepsTheKeysWhereThePanelWas = false
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
   private(set) var heldBackApprovalCount = 0
+  private(set) var isEarPointedAt = false
+  private var hasPointerRested = false
   private var playedApprovalNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
@@ -173,15 +176,25 @@ public final class NotchModel {
   }
 
   public func pointerEngaged() {
+    isEarPointedAt = true
+    hasPointerRested = false
     send(.engagePointer)
   }
 
   public func pointerRested() {
+    hasPointerRested = true
     send(.restPointer)
   }
 
   public func pointerLeft() {
+    isEarPointedAt = false
     send(.movePointerAway)
+  }
+
+  func earPointingEnded() {
+    if !hasPointerRested {
+      isEarPointedAt = false
+    }
   }
 
   func open(_ row: SessionRow) {

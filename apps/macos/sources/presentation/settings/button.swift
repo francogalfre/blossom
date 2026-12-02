@@ -40,7 +40,7 @@ struct WindowButtonView: View {
       .contentShape(shape)
       .modifier(FocusRing(outline: shape))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.pressing)
     .focusEffectDisabled()
     .fixedSize()
   }

@@ -27,7 +27,7 @@ struct QuestionOptionButton: View {
       .overlay(shape.strokeBorder(ThemeColors.hairline, lineWidth: ThemeSizes.hairline))
       .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.pressing)
     .accessibilityHint(AnswerLegend.hint(of: option.key))
   }
 }

@@ -2,28 +2,29 @@ import SwiftUI
 
 struct SpinnerView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var isTurning = false
+  @Environment(\.isInSight) private var isInSight
 
   var body: some View {
-    ZStack {
-      Circle()
-        .stroke(ThemeColors.statusTrack, lineWidth: ThemeSizes.statusStroke)
-      Circle()
-        .trim(from: 0, to: ThemeShapes.waitingArc)
-        .stroke(
-          ThemeColors.text,
-          style: StrokeStyle(lineWidth: ThemeSizes.statusStroke, lineCap: .round)
-        )
-        .rotationEffect(ThemeShapes.twelveOClock + (isTurning ? ThemeShapes.fullTurn : .zero))
+    TimelineView(
+      .animation(minimumInterval: ThemeMotion.loopFrameInterval, paused: reduceMotion || !isInSight)
+    ) { context in
+      ZStack {
+        Circle()
+          .stroke(ThemeColors.statusTrack, lineWidth: ThemeSizes.statusStroke)
+        Circle()
+          .trim(from: 0, to: ThemeShapes.waitingArc)
+          .stroke(
+            ThemeColors.text,
+            style: StrokeStyle(lineWidth: ThemeSizes.statusStroke, lineCap: .round)
+          )
+          .rotationEffect(
+            ThemeShapes.twelveOClock
+              + (reduceMotion ? .zero : ThemeMotion.waitingTurn(at: context.date))
+          )
+      }
     }
     .padding(ThemeSizes.statusStroke / 2)
     .frame(width: ThemeSizes.statusIcon, height: ThemeSizes.statusIcon)
     .accessibilityHidden(true)
-    .onAppear {
-      guard let turning = ThemeMotion.waiting(reduceMotion: reduceMotion) else { return }
-      withAnimation(turning) {
-        isTurning = true
-      }
-    }
   }
 }
