@@ -1,0 +1,26 @@
+# Changelog
+
+What changes in Blossom from one release to the next, written for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+This file is the one source of the release notes: a release takes the text of its section, and the update feed shows the same text. A change that someone using Blossom would notice adds a line under Unreleased in the same pull request; see [contributing.md](contributing.md).
+
+## [Unreleased]
+
+Blossom has not been released yet. This is what the first release brings. It runs on Apple silicon with macOS 14 or later. It is signed ad hoc and not notarized, so macOS asks you to allow its first launch in System Settings, under Privacy and Security. Updates are not set up yet, and most of it was not tried by hand with the real agents; the [roadmap](roadmap/README.md) says which parts.
+
+### Added
+
+- The notch becomes a control center for coding agents, CI pipelines and plugins. Agents appear as tiles beside the notch, with a badge for the one that needs you most.
+- Permission requests and questions from an agent open a panel that never takes the keyboard by itself. Answer with a click, or with a key once the pointer has been there.
+- A toast says when a session is done, fails or needs you, with an optional sound and a tap of the trackpad.
+- Peek lists the sessions under the pointer, detail shows the steps of a turn and what the agent printed, and live shows the one session at work on both sides of the notch.
+- A command bar, opened with a global shortcut, `⌥ Space` by default, searches the requests that wait for you, the sessions, the commands of your plugins and the actions of Blossom.
+- Blossom includes adapters for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and GitHub Actions, and runs them with a runtime it brings, so nothing else has to be installed.
+- The first launch introduces Blossom from the notch, finds the agents installed on the Mac and connects the ones you keep checked. Connecting writes Blossom's hooks into the configuration of each agent and keeps a copy of what it replaces; Disconnect in Settings > Agents takes them out again.
+- Runs of GitHub Actions appear next to the agents, with their jobs as stages.
+- Plugins add an indicator, commands and a panel. They run in a sandbox and reach the network or your files only once you allow it. They can be written in Rust, AssemblyScript or JavaScript, and the repository ships status, branch, todos, usage, manifest, releases, news and outdated.
+- A signed catalog can offer plugins and newer adapters. Blossom accepts only what its keys signed, and the catalog is not set up yet.
+- Settings, opened with `⌘,`, has General, Agents, Plugins, Shortcuts and About panes, in light and dark, with four accent colors.
+- Blossom follows Reduce Motion and Increase Contrast, every control can be reached with the keyboard, and VoiceOver reads them.
+
+[Unreleased]: https://github.com/galfrevn/blossom/commits/main

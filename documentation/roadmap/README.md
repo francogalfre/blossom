@@ -500,6 +500,7 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | Decided | Discarded | To revert |
 |---|---|---|
 | `Blossom --selftest` treats the marker of a catalog not set up as a key that is fine, and fails only on a key that is not a public key. A build without a catalog is still a build that works. | Failing until the maintainer sets the key, which would fail every build of `main` today. | `are_keys_readable` in `crates/infrastructure/src/selftest.rs`; the release can require a real key on its own once the catalog is set up. |
+| [../changelog.md](../changelog.md) is the one source of what a release changes, in the format of Keep a Changelog, written for people who use Blossom, with a section Unreleased that every change they would notice adds to. The release takes its notes and the text of the feed from the section of its version and fails without one; see [distribution.md](distribution.md#the-release-workflow). It lives in `documentation/` because file names are one lowercase word and `CHANGELOG.md` is not among the names a tool imposes. | `CHANGELOG.md` at the root, as an exception to the naming rule; notes written by hand on each release, or generated from the commits, which speak to contributors. | Move the file and its links, and change the step of `check` that reads it. |
 
 ## Known gaps
 

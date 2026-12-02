@@ -60,7 +60,7 @@ Those configurations run each adapter from its source with your Bun, as a comman
 3. **Branch.** From the latest `main`. Name the branch with lowercase words separated by slashes, scope first: `macos/badge`, `protocol/questions`.
 4. **Change.** The smallest change that completes the task. Follow the recipes in [architecture/overview.md](architecture/overview.md).
 5. **Verify.** Run the four commands below until they pass.
-6. **Document.** Update whatever this change made untrue, in the same change.
+6. **Document.** Update whatever this change made untrue, in the same change. A change that someone using Blossom would notice also adds a line under Unreleased in [changelog.md](changelog.md), in plain words for them: what they can do now or what behaves differently, not how it was built.
 7. **Commit.** Small, logical commits that pass the hooks.
 8. **Hand off.** Mark the pull request ready and fill in its description.
 
