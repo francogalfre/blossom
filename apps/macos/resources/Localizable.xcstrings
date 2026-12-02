@@ -142,6 +142,12 @@
     "It is not the plugin the catalog described, so it was not added." : {
       "extractionState" : "manual"
     },
+    "It is off, so Blossom does not start it, and its hooks stay in the tool and post nothing. Disconnect takes them out." : {
+      "extractionState" : "manual"
+    },
+    "It is off, so Blossom does not start it. Disconnect takes it out of this list." : {
+      "extractionState" : "manual"
+    },
     "Its configuration file belongs to another user, so Blossom left it alone." : {
       "extractionState" : "manual"
     },
@@ -170,6 +176,9 @@
       "extractionState" : "manual"
     },
     "Its hooks are not the ones this Blossom installs." : {
+      "extractionState" : "manual"
+    },
+    "Its hooks are still in the tool, though Blossom does not start its adapter. Disconnect takes them out." : {
       "extractionState" : "manual"
     },
     "Keep" : {

@@ -28,12 +28,6 @@ struct AdapterRowView: View {
           .accessibilityLabel("Remove \(adapter.name)")
           .accessibilityHint(Text(verbatim: adapter.commandLine))
         }
-        if adapter.canBeDisconnected, let included {
-          WindowButtonView(title: "Disconnect", isPrimary: false) {
-            model.disconnect(included)
-          }
-          .accessibilityLabel("Disconnect \(adapter.name)")
-        }
         SwitchView(
           label: Text(verbatim: adapter.name),
           isOn: Binding(
@@ -61,6 +55,16 @@ struct AdapterRowView: View {
         actionLabel: Text("Start \(adapter.name) again")
       ) {
         model.restartAdapter(adapter)
+      }
+    } else if adapter.canBeDisconnected, let included {
+      AdapterNoticeView(
+        sentence: adapter.connection?.hooks == .notNeeded
+          ? "It is off, so Blossom does not start it. Disconnect takes it out of this list."
+          : "It is off, so Blossom does not start it, and its hooks stay in the tool and post nothing. Disconnect takes them out.",
+        action: "Disconnect",
+        actionLabel: Text("Disconnect \(adapter.name)")
+      ) {
+        model.disconnect(included)
       }
     } else if adapter.isOn, !adapter.isWorking, let included, let connection = adapter.connection {
       if case .leftAlone(let fault) = connection.hooks {

@@ -26,12 +26,6 @@ struct AvailableAdapterRowView: View {
           }
         }
         .accessibilityElement(children: .combine)
-        if hasHooksLeft && !available.isWorking {
-          WindowButtonView(title: "Disconnect", isPrimary: false) {
-            model.disconnect(available.adapter)
-          }
-          .accessibilityLabel("Disconnect \(available.tile.displayName)")
-        }
         SwitchView(
           label: Text(verbatim: available.tile.displayName),
           isOn: Binding(
@@ -48,6 +42,15 @@ struct AvailableAdapterRowView: View {
         }
       } else if !available.isWorking, case .leftAlone(let fault) = available.connection.hooks {
         AdapterNoticeView(sentence: AdapterSentences.leftAlone(fault))
+      } else if hasHooksLeft, !available.isWorking {
+        AdapterNoticeView(
+          sentence:
+            "Its hooks are still in the tool, though Blossom does not start its adapter. Disconnect takes them out.",
+          action: "Disconnect",
+          actionLabel: Text("Disconnect \(available.tile.displayName)")
+        ) {
+          model.disconnect(available.adapter)
+        }
       }
     }
   }
