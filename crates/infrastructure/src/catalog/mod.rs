@@ -19,9 +19,7 @@ mod tests;
 use blossom_application::catalog::{Catalog, CatalogFailure};
 use blossom_protocol::catalog::MAXIMUM_INDEX_SIZE;
 
-pub(crate) use adapter::{is_program, is_target};
 pub use digest::digest;
-pub(crate) use digest::is_digest;
 pub use hexadecimal::encoded;
 pub use keys::{KEYS, LOWEST_SEQUENCE, MARKER};
 pub use signature::is_configured;

@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use blossom_application::package::{PackageFile, ResolvedPackage};
+use blossom_application::package::{PackageFile, PackageIdentifier, ResolvedPackage};
 use blossom_protocol::catalog::{CatalogAdapter, CatalogHook, CatalogKind, CatalogTool};
 use serde_json::Value;
 
@@ -127,9 +127,10 @@ fn built_files(candidate: &Candidate) -> Result<(ResolvedPackage, Vec<PackageFil
     if !runs(&candidate.folder, BUILD_SCRIPT) {
         return Err("it did not build".to_owned());
     }
-    let folder = candidate.folder.join(BUILT).join(&candidate.identifier);
-    blossom_infrastructure::package::packaged(&folder)
-        .map_err(|problem| format!("{}: {problem}", folder.display()))
+    let folder = candidate.folder.join(BUILT);
+    let identifier = PackageIdentifier(candidate.identifier.clone());
+    blossom_infrastructure::package::packaged(&folder, &identifier)
+        .ok_or_else(|| format!("{} is not a package Blossom can read", folder.display()))
 }
 
 #[cfg(test)]

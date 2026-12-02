@@ -30,6 +30,7 @@ This decision is provisional, for the maintainer to confirm, and is listed in [P
 - Started from a terminal, the adapter command is found exactly where that terminal would find it, because the inherited folders come first. What the adapter starts sees four folders more at the end.
 - Started from Finder, the order is not the one of a shell. A shell usually puts `/opt/homebrew/bin` and `~/.bun/bin` before `/usr/bin`; here the folders of the system come first, so a name that is in both, such as `python3` or `git`, is the system's, for the adapter and for what it starts. A folder the user can write to never comes before a folder of the system.
 - Nothing starts `claude` today: no adapter runs a process. `~/.local/bin` is in the list because that is where Claude Code installs itself and the first adapter that starts it would need it.
+- A package of the app or of the catalog needs none of it to start: its runtime is named by its path inside the app, see [packages.md](packages.md). The list still serves the programs that adapter runs, such as `gh` for GitHub Actions.
 - Nothing runs to build the list: no shell is started and no file is read.
 - A tool installed by a version manager that only a shell sets up, such as nvm, is not found by name. Its shim folder can join the list when someone needs it.
 - The list names folders of macOS and of Unix in general. Windows will need its own.

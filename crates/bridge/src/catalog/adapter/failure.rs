@@ -42,9 +42,8 @@ impl AdapterFailure {
 fn name(identifier: &PackageIdentifier, state: &NotchState) -> String {
     state
         .packages
-        .listing
         .package(identifier)
-        .map(|package| package.display_name.clone())
+        .map(|package| package.display_name)
         .or_else(|| {
             state
                 .catalog

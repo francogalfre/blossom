@@ -52,7 +52,7 @@ pub(crate) fn withdraw_the_revoked(state: &mut NotchState) {
         .filter(|adapter| adapter.status.has_process())
         .filter(|adapter| {
             package_of(state, &adapter.identifier)
-                .and_then(|identifier| state.packages.listing.package(&identifier).cloned())
+                .and_then(|identifier| state.packages.package(&identifier))
                 .is_some_and(|package| state.plugins.is_revoked(&package.digest))
         })
         .map(|adapter| adapter.identifier.clone())

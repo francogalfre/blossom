@@ -25,7 +25,7 @@ extension StopReason {
     case .stoppedReading:
       "It stopped reading what Blossom sends it."
     case .packageNotFound:
-      "Blossom has no package of it, neither in the app nor from the catalog."
+      "Blossom could not find its package, or found it changed."
     case .revoked:
       "Blossom's maintainer withdrew this version from the catalog, so it does not start."
     }

@@ -1,14 +1,60 @@
-use super::{PackageFailure, PackageIdentifier, PackageListing, PackageReport, Trial};
+use super::{
+    PackageFailure, PackageIdentifier, PackageListing, PackageReport, PackageTrust,
+    ResolvedPackage, Trial,
+};
 use crate::adapter::StopReason;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PackageState {
     pub listing: PackageListing,
+    pub installed: Vec<String>,
     pub changed_hooks: Vec<PackageIdentifier>,
     pub failure: Option<PackageFailure>,
 }
 
+const MOST_INSTALLED: usize = 64;
+
 impl PackageState {
+    pub fn package(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+        self.trust(Vec::new()).chosen(
+            self.listing
+                .packages
+                .iter()
+                .filter(|package| &package.identifier == identifier)
+                .cloned()
+                .collect(),
+        )
+    }
+
+    pub fn packages(&self) -> Vec<ResolvedPackage> {
+        let mut identifiers: Vec<&PackageIdentifier> = self
+            .listing
+            .packages
+            .iter()
+            .map(|package| &package.identifier)
+            .collect();
+        identifiers.sort();
+        identifiers.dedup();
+        identifiers
+            .into_iter()
+            .filter_map(|identifier| self.package(identifier))
+            .collect()
+    }
+
+    pub fn trust(&self, revoked: Vec<String>) -> PackageTrust {
+        PackageTrust {
+            installed: self.installed.clone(),
+            revoked,
+        }
+    }
+
+    pub fn install(&mut self, digest: &str) {
+        self.installed.retain(|known| known != digest);
+        self.installed.push(digest.to_owned());
+        let surplus = self.installed.len().saturating_sub(MOST_INSTALLED);
+        self.installed.drain(..surplus);
+    }
+
     pub fn record(&mut self, report: &PackageReport) {
         match report {
             PackageReport::Listed(listing) => self.listing = listing.clone(),

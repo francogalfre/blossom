@@ -1,12 +1,11 @@
-mod folder;
-mod installer;
-pub(crate) mod manifest;
-
 #[cfg(test)]
 pub(crate) mod fixture;
+mod folders;
+mod installer;
+mod manifest;
 #[cfg(test)]
 mod tests;
 
-pub use folder::packaged;
+pub use folders::PackageFolders;
 pub use installer::FolderPackages;
-pub use manifest::{MANIFEST, NamedFile, named_files};
+pub use manifest::{MANIFEST, NamedFile, named_files, packaged};

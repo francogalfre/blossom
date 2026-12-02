@@ -7,12 +7,6 @@ pub struct PackageListing {
 }
 
 impl PackageListing {
-    pub fn package(&self, identifier: &PackageIdentifier) -> Option<&ResolvedPackage> {
-        self.packages
-            .iter()
-            .find(|package| &package.identifier == identifier)
-    }
-
     pub fn trial(&self, identifier: &PackageIdentifier) -> Option<&Trial> {
         self.trials
             .iter()

@@ -4,6 +4,7 @@ use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
 use crate::adapter::{AdapterStatus, changes, packaged};
+use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
 use crate::event::Event;
 use crate::intent::Intent;
@@ -334,6 +335,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             follow_the_plugin_panel(&mut state, false);
         }
         Event::CatalogReported(report) => {
+            if let CatalogReport::Fetched {
+                adapter,
+                outcome: Ok(_),
+            } = &report
+                && state.catalog.is_installing(adapter)
+            {
+                state.packages.install(&adapter.digest);
+            }
             state.catalog.record(&report, &mut state.plugins);
             packaged::withdraw_the_revoked(&mut state);
             follow_the_plugin_panel(&mut state, false);
@@ -356,11 +365,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                     }
                     packaged::rerun(&mut state, identifier);
                 }
-                PackageReport::Restored {
-                    identifier,
-                    listing,
-                } => {
-                    if listing.package(identifier).is_some() {
+                PackageReport::Restored { identifier, .. } => {
+                    if state.packages.package(identifier).is_some() {
                         packaged::rerun(&mut state, identifier);
                     }
                 }

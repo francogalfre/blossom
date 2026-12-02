@@ -133,6 +133,13 @@ fn running_claude(installed: Option<ResolvedPackage>) -> NotchState {
             },
         )],
         minted_adapter_count: 1,
+        packages: PackageState {
+            installed: installed
+                .iter()
+                .map(|package| package.digest.clone())
+                .collect(),
+            ..PackageState::default()
+        },
         ..NotchState::default()
     };
     let state = reduce(
@@ -472,4 +479,40 @@ fn a_package_is_what_its_entry_says_or_it_is_refused() {
     let mut fewer = honest;
     fewer.hooks.clear();
     assert!(entry.admits(&fewer).is_err());
+}
+
+#[test]
+fn a_package_of_the_catalog_blossom_did_not_install_from_the_index_never_runs() {
+    let included = package(1, "hooks", PackageOrigin::Included);
+    let written_by_hand = package(99, "hooks", PackageOrigin::Catalog);
+    let mut state = running_claude(Some(included.clone()));
+    state
+        .packages
+        .listing
+        .packages
+        .push(written_by_hand.clone());
+
+    assert_eq!(state.packages.package(&identifier()), Some(included));
+    assert!(
+        !state
+            .package_trust()
+            .installed
+            .contains(&written_by_hand.digest)
+    );
+
+    state.packages.install(&written_by_hand.digest);
+    assert_eq!(state.packages.package(&identifier()), Some(written_by_hand));
+}
+
+#[test]
+fn the_digest_of_a_package_is_trusted_once_its_signed_entry_is_fetched_to_be_installed() {
+    let update = adapter(2, "hooks");
+    let state = [browse(), listed(vec![update.clone()], &[]), install()]
+        .into_iter()
+        .fold(running_claude(None), reduce);
+    assert!(!state.packages.installed.contains(&update.digest));
+
+    let state = reduce(state, fetched(update.clone(), Ok(files())));
+
+    assert!(state.packages.installed.contains(&update.digest));
 }

@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use super::catalog::CatalogDocument;
 use super::plugins::PluginDocument;
 use super::preferences::PreferencesDocument;
-use crate::plugin::naming::is_identifier;
 
 #[derive(Deserialize)]
 pub(super) struct ConfigurationDocument {
@@ -35,7 +34,21 @@ pub(super) struct AdapterDocument {
 
 impl AdapterDocument {
     pub(super) fn names(&self, source: &AdapterSource) -> bool {
-        ConfiguredAdapter::try_from(self).is_ok_and(|adapter| &adapter.source == source)
+        self.source().as_ref() == Ok(source)
+    }
+
+    fn source(&self) -> Result<AdapterSource, String> {
+        match (&self.package, &self.command) {
+            (Some(package), None) => Ok(AdapterSource::Package {
+                identifier: PackageIdentifier(package.clone()),
+                arguments: self.arguments.clone(),
+            }),
+            (None, Some(command)) => Ok(AdapterSource::Command(AdapterCommand {
+                program: command.clone(),
+                arguments: self.arguments.clone(),
+            })),
+            _ => Err("an adapter names either a package or a command".to_owned()),
+        }
     }
 }
 
@@ -61,28 +74,12 @@ impl From<&ConfiguredAdapter> for AdapterDocument {
     }
 }
 
-impl TryFrom<&AdapterDocument> for ConfiguredAdapter {
+impl TryFrom<AdapterDocument> for ConfiguredAdapter {
     type Error = String;
 
-    fn try_from(document: &AdapterDocument) -> Result<Self, Self::Error> {
-        let source = match (&document.package, &document.command) {
-            (Some(identifier), None) if is_identifier(identifier) => AdapterSource::Package {
-                identifier: PackageIdentifier(identifier.clone()),
-                arguments: document.arguments.clone(),
-            },
-            (None, Some(program)) => AdapterSource::Command(AdapterCommand {
-                program: program.clone(),
-                arguments: document.arguments.clone(),
-            }),
-            _ => {
-                return Err(
-                    "an adapter names exactly one of `package`, an identifier, and `command`"
-                        .to_owned(),
-                );
-            }
-        };
+    fn try_from(document: AdapterDocument) -> Result<Self, Self::Error> {
         Ok(Self {
-            source,
+            source: document.source()?,
             is_enabled: document.enabled,
         })
     }

@@ -10,6 +10,7 @@ mod state;
 mod task;
 mod tool;
 mod trial;
+mod trust;
 mod version;
 
 #[cfg(test)]
@@ -28,4 +29,5 @@ pub(crate) use task::package_of;
 pub use task::{PackageTask, package_tasks};
 pub use tool::PackageTool;
 pub use trial::Trial;
+pub use trust::PackageTrust;
 pub use version::PackageVersion;

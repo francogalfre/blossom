@@ -71,7 +71,7 @@ pub(super) fn translated(adapter: catalog::CatalogAdapter) -> Result<CatalogAdap
     })
 }
 
-pub(crate) fn is_target(text: &str) -> bool {
+fn is_target(text: &str) -> bool {
     let path = Path::new(text);
     is_plain_line(text, MAXIMUM_TEXT_LENGTH)
         && !text.ends_with('/')
@@ -83,7 +83,7 @@ pub(crate) fn is_target(text: &str) -> bool {
         && text.split('/').all(|part| !part.is_empty() && part != ".")
 }
 
-pub(crate) fn is_program(text: &str) -> bool {
+fn is_program(text: &str) -> bool {
     is_plain_line(text, MAXIMUM_TEXT_LENGTH)
         && !text.starts_with('-')
         && text

@@ -8,12 +8,12 @@ use blossom_application::catalog::CatalogHook;
 use blossom_application::event::Event;
 use blossom_application::package::{
     PackageFile, PackageIdentifier, PackageListing, PackageOrigin, PackageReport, PackageTask,
-    PackageVersion,
+    PackageTrust, PackageVersion, ResolvedPackage,
 };
 use blossom_application::ports::{AdapterPackages, PackageInstaller};
 
-use super::FolderPackages;
 use super::fixture::{Built, built, placed};
+use super::{FolderPackages, PackageFolders};
 use crate::temporary::TemporaryFolder;
 
 const SETTINGS: (&str, &str, &str) = ("settings", ".claude/settings.json", "{\"hooks\":{}}");
@@ -29,13 +29,21 @@ struct Home {
 
 impl Home {
     fn new(name: &str) -> Self {
-        Self {
+        let home = Self {
             folder: TemporaryFolder::new(&format!("packages-{name}")),
-        }
+        };
+        let runtime = home.application().join("Contents/Helpers/bun");
+        fs::create_dir_all(runtime.parent().unwrap()).unwrap();
+        fs::write(runtime, b"").unwrap();
+        home
+    }
+
+    fn application(&self) -> std::path::PathBuf {
+        self.folder.0.join("Blossom.app")
     }
 
     fn included(&self) -> std::path::PathBuf {
-        self.folder.0.join("app")
+        self.application().join("Contents/Resources/adapters")
     }
 
     fn support(&self) -> std::path::PathBuf {
@@ -43,12 +51,34 @@ impl Home {
     }
 
     fn packages(&self) -> FolderPackages {
-        FolderPackages::new(
-            self.included(),
-            self.support(),
-            self.folder.0.join("app").join("bun"),
-        )
+        FolderPackages::new(&self.application(), &self.support())
     }
+
+    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+        let folders = PackageFolders::new(&self.application(), &self.support());
+        let candidates = folders.candidates(identifier);
+        trusting(&candidates).chosen(candidates)
+    }
+}
+
+fn trusting(candidates: &[ResolvedPackage]) -> PackageTrust {
+    PackageTrust {
+        installed: candidates
+            .iter()
+            .map(|package| package.digest.clone())
+            .collect(),
+        revoked: Vec::new(),
+    }
+}
+
+fn chosen(listing: &PackageListing, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+    let candidates: Vec<ResolvedPackage> = listing
+        .packages
+        .iter()
+        .filter(|package| &package.identifier == identifier)
+        .cloned()
+        .collect();
+    trusting(&candidates).chosen(candidates)
 }
 
 fn claude() -> PackageIdentifier {
@@ -122,7 +152,7 @@ fn an_update_is_installed_whole_beside_the_included_one_and_tried_before_it_is_k
     assert_eq!(trial.version, version("0.2.0"));
     assert_eq!(trial.previous, Some(version("0.1.0")));
     assert!(trial.has_other_hooks);
-    let resolved = packages.resolve(&claude()).unwrap();
+    let resolved = home.resolve(&claude()).unwrap();
     assert_eq!(resolved.origin, PackageOrigin::Catalog);
     assert_eq!(resolved.digest, update.adapter.digest);
     assert!(home.support().join("previous/claude").is_dir());
@@ -133,10 +163,7 @@ fn an_update_is_installed_whole_beside_the_included_one_and_tried_before_it_is_k
         std::thread::sleep(Duration::from_millis(10));
     }
     assert!(!home.support().join("previous/claude").exists());
-    assert_eq!(
-        packages.resolve(&claude()).unwrap().version,
-        version("0.2.0")
-    );
+    assert_eq!(home.resolve(&claude()).unwrap().version, version("0.2.0"));
 }
 
 #[test]
@@ -172,7 +199,7 @@ fn an_update_that_does_not_start_goes_back_to_the_version_before() {
     };
     assert_eq!(listing.trials, []);
     assert_eq!(
-        listing.package(&claude()).unwrap().version,
+        chosen(listing, &claude()).unwrap().version,
         version("0.2.0")
     );
     assert!(!home.support().join("previous/claude").exists());
@@ -193,7 +220,7 @@ fn an_update_that_does_not_start_goes_back_to_the_version_before() {
     let PackageReport::Restored { listing, .. } = &seen[2] else {
         panic!("{:?}", seen[2]);
     };
-    let restored = listing.package(&claude()).unwrap();
+    let restored = chosen(listing, &claude()).unwrap();
     assert_eq!(
         (restored.version, restored.origin),
         (version("0.1.0"), PackageOrigin::Included)
@@ -231,7 +258,7 @@ fn a_package_that_is_not_its_entry_is_refused_and_leaves_nothing_behind() {
         let seen = reports(&packages, vec![install(&hostile)]);
 
         assert!(installed(&seen[1]).is_err(), "{index}");
-        assert_eq!(packages.resolve(&claude()), None, "{index}");
+        assert_eq!(home.resolve(&claude()), None, "{index}");
         assert!(
             files_under(&home.support().join("adapters")).is_empty()
                 && files_under(&home.support().join("staging")).is_empty()
@@ -304,7 +331,7 @@ fn a_version_that_is_not_newer_than_the_one_that_runs_is_never_installed() {
 
         assert!(installed(&seen[1]).is_err());
         assert_eq!(
-            packages.resolve(&claude()).unwrap().origin,
+            home.resolve(&claude()).unwrap().origin,
             PackageOrigin::Included
         );
     }
@@ -331,7 +358,7 @@ fn an_interrupted_installation_is_never_read_and_is_undone_at_the_next_start() {
     assert_eq!(listing.trials, []);
     assert!(!home.support().join("staging").exists());
     assert!(!home.support().join("previous/claude").exists());
-    let restored = packages.resolve(&claude()).unwrap();
+    let restored = home.resolve(&claude()).unwrap();
     assert_eq!(
         (restored.version, restored.origin),
         (version("0.2.0"), PackageOrigin::Catalog)
@@ -380,10 +407,9 @@ fn a_package_whose_files_are_not_its_manifest_resolves_to_nothing() {
         placed(&home.included(), &built("claude", "0.1.0", &[SETTINGS]));
         change(&home.included().join("claude"));
 
-        assert_eq!(home.packages().resolve(&claude()), None, "{index}");
+        assert_eq!(home.resolve(&claude()), None, "{index}");
         assert_eq!(
-            home.packages()
-                .resolve(&PackageIdentifier("codex".to_owned())),
+            home.resolve(&PackageIdentifier("codex".to_owned())),
             None,
             "{index}"
         );
@@ -401,7 +427,7 @@ fn a_hostile_identifier_names_no_folder() {
         let seen = reports(&packages, vec![install(&hostile)]);
 
         assert!(installed(&seen[1]).is_err(), "{name:?}");
-        assert_eq!(packages.resolve(&PackageIdentifier(name.to_owned())), None);
+        assert_eq!(home.resolve(&PackageIdentifier(name.to_owned())), None);
     }
     assert!(files_under(&home.support()).is_empty() || !home.support().join("adapters").exists());
 }
@@ -428,7 +454,7 @@ fn a_revoked_version_before_is_never_brought_back() {
     let PackageReport::Restored { listing, .. } = &seen[2] else {
         panic!("{:?}", seen[2]);
     };
-    let restored = listing.package(&claude()).unwrap();
+    let restored = chosen(listing, &claude()).unwrap();
     assert_eq!(
         (restored.version, restored.origin),
         (version("0.1.0"), PackageOrigin::Included)

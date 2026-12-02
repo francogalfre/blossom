@@ -12,35 +12,33 @@ use blossom_application::package::{
     PackageFile, PackageIdentifier, PackageListing, PackageOrigin, PackageReport, PackageTask,
     ResolvedPackage, Trial,
 };
-use blossom_application::ports::{AdapterPackages, EventSink, PackageInstaller};
-use blossom_protocol::catalog::{
-    MAXIMUM_HOOK_COUNT, MAXIMUM_MANIFEST_SIZE, MAXIMUM_PACKAGE_FILE_SIZE,
-};
+use blossom_application::ports::{EventSink, PackageInstaller};
 
-use super::folder::read;
-use super::manifest::{ENTRY, MANIFEST, Manifest, is_hook_path};
+use super::folders::PackageFolders;
+use super::manifest::{ENTRY, LARGEST_FILE, LARGEST_MANIFEST, MANIFEST, named_files};
 use crate::plugin::naming::is_identifier;
 use crate::plugin::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 
-const ADAPTERS: &str = "adapters";
 const STAGING: &str = "staging";
 const PREVIOUS: &str = "previous";
 const HOOKS: &str = "hooks";
+const MOST_FILES: usize = 10;
 
 pub struct FolderPackages {
-    included: PathBuf,
-    support: PathBuf,
-    engine: PathBuf,
+    packages: Arc<PackageFolders>,
+    staging: PathBuf,
+    previous: PathBuf,
     sink: Mutex<Option<EventSink>>,
     working: Arc<Mutex<()>>,
 }
 
 impl FolderPackages {
-    pub fn new(included: PathBuf, support: PathBuf, engine: PathBuf) -> Self {
+    pub fn new(application: &Path, configuration_folder: &Path) -> Self {
+        let absolute = |path: PathBuf| std::path::absolute(&path).unwrap_or(path);
         Self {
-            included,
-            support,
-            engine,
+            packages: Arc::new(PackageFolders::new(application, configuration_folder)),
+            staging: absolute(configuration_folder.join(STAGING)),
+            previous: absolute(configuration_folder.join(PREVIOUS)),
             sink: Mutex::new(None),
             working: Arc::new(Mutex::new(())),
         }
@@ -48,18 +46,10 @@ impl FolderPackages {
 
     fn folders(&self) -> Folders {
         Folders {
-            included: self.included.clone(),
-            installed: self.support.join(ADAPTERS),
-            staging: self.support.join(STAGING),
-            previous: self.support.join(PREVIOUS),
-            engine: self.engine.clone(),
+            packages: Arc::clone(&self.packages),
+            staging: self.staging.clone(),
+            previous: self.previous.clone(),
         }
-    }
-}
-
-impl AdapterPackages for FolderPackages {
-    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
-        self.folders().resolve(identifier)
     }
 }
 
@@ -117,39 +107,33 @@ impl PackageInstaller for FolderPackages {
 }
 
 struct Folders {
-    included: PathBuf,
-    installed: PathBuf,
+    packages: Arc<PackageFolders>,
     staging: PathBuf,
     previous: PathBuf,
-    engine: PathBuf,
 }
 
 impl Folders {
-    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
-        let included = self.read(&self.included, identifier, PackageOrigin::Included);
-        let installed = self.read(&self.installed, identifier, PackageOrigin::Catalog);
-        match (included, installed) {
-            (Some(included), Some(installed)) if installed.version > included.version => {
-                Some(installed)
-            }
-            (Some(included), _) => Some(included),
-            (None, installed) => installed,
-        }
-    }
-
     fn listing(&self) -> PackageListing {
-        let identifiers: BTreeSet<PackageIdentifier> = [&self.included, &self.installed]
+        let included = &self.packages.included;
+        let installed = &self.packages.catalog;
+        let identifiers: BTreeSet<PackageIdentifier> = [included, installed]
             .into_iter()
             .flat_map(|folder| identifiers_in(folder))
             .collect();
         let packages: Vec<ResolvedPackage> = identifiers
             .iter()
-            .filter_map(|identifier| self.resolve(identifier))
+            .flat_map(|identifier| {
+                [
+                    self.read(included, identifier, PackageOrigin::Included),
+                    self.read(installed, identifier, PackageOrigin::Catalog),
+                ]
+            })
+            .flatten()
             .collect();
         let trials = identifiers_in(&self.previous)
             .into_iter()
             .filter_map(|identifier| {
-                let tried = self.read(&self.installed, &identifier, PackageOrigin::Catalog)?;
+                let tried = self.read(installed, &identifier, PackageOrigin::Catalog)?;
                 Some(Trial::between(&tried, self.before(&identifier).as_ref()))
             })
             .collect();
@@ -164,18 +148,23 @@ impl Folders {
         if exists(&self.previous.join(name)) {
             return Err("a version of it is still being tried".to_owned());
         }
-        if let Some(installed) = self.resolve(&adapter.identifier)
-            && installed.version >= adapter.version
+        if let Some(included) = self.read(
+            &self.packages.included,
+            &adapter.identifier,
+            PackageOrigin::Included,
+        ) && included.version >= adapter.version
         {
             return Err(format!(
-                "version {} is installed, and an adapter never goes back to {}",
-                installed.version, adapter.version
+                "version {} comes with Blossom, and an adapter never goes back to {}",
+                included.version, adapter.version
             ));
         }
         let staging = self.staging.join(name);
         remove(&staging).map_err(said)?;
         let written = write_all(&staging, files).and_then(|()| {
-            let staged = read(&staging, PackageOrigin::Catalog, &self.engine)?;
+            let staged = self
+                .read(&self.staging, &adapter.identifier, PackageOrigin::Catalog)
+                .ok_or_else(|| "it is not a package Blossom can read".to_owned())?;
             adapter.admits(&staged)
         });
         if let Err(problem) = written {
@@ -189,9 +178,9 @@ impl Folders {
     }
 
     fn swap(&self, name: &str, staging: &Path) -> io::Result<()> {
-        let installed = self.installed.join(name);
+        let installed = self.packages.catalog.join(name);
         let previous = self.previous.join(name);
-        fs::create_dir_all(&self.installed)?;
+        fs::create_dir_all(&self.packages.catalog)?;
         fs::create_dir_all(&self.previous)?;
         match exists(&installed) {
             true => fs::rename(&installed, &previous)?,
@@ -217,14 +206,14 @@ impl Folders {
         if !exists(&previous) {
             return;
         }
-        let installed = self.installed.join(name);
+        let installed = self.packages.catalog.join(name);
         let _ = remove(&installed);
         let is_revoked = self
             .read(&self.previous, identifier, PackageOrigin::Catalog)
             .is_some_and(|package| revoked.contains(&package.digest));
         match exists(&previous.join(MANIFEST)) && !is_revoked {
             true => {
-                let _ = fs::create_dir_all(&self.installed)
+                let _ = fs::create_dir_all(&self.packages.catalog)
                     .and_then(|()| fs::rename(&previous, &installed));
             }
             false => {
@@ -236,7 +225,7 @@ impl Folders {
     fn recover(&self) {
         let _ = remove(&self.staging);
         for identifier in identifiers_in(&self.previous) {
-            if !exists(&self.installed.join(&identifier.0)) {
+            if !exists(&self.packages.catalog.join(&identifier.0)) {
                 self.restore(&identifier, &[]);
             }
         }
@@ -244,7 +233,7 @@ impl Folders {
 
     fn before(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
         self.read(&self.previous, identifier, PackageOrigin::Catalog)
-            .or_else(|| self.read(&self.included, identifier, PackageOrigin::Included))
+            .or_else(|| self.read(&self.packages.included, identifier, PackageOrigin::Included))
     }
 
     fn read(
@@ -253,23 +242,23 @@ impl Folders {
         identifier: &PackageIdentifier,
         origin: PackageOrigin,
     ) -> Option<ResolvedPackage> {
-        (is_identifier(&identifier.0) && folder.is_absolute() && self.engine.is_absolute())
-            .then(|| read(&folder.join(&identifier.0), origin, &self.engine).ok())
+        is_identifier(&identifier.0)
+            .then(|| self.packages.read(folder, identifier, origin))
             .flatten()
     }
 }
 
 fn write_all(folder: &Path, files: &[PackageFile]) -> Result<(), String> {
-    let manifest = files
+    let named = files
         .iter()
         .find(|file| file.path == MANIFEST)
-        .ok_or_else(|| "it has no manifest".to_owned())
-        .and_then(|file| Manifest::checked(&file.content))?;
+        .and_then(|file| named_files(&file.content))
+        .ok_or_else(|| "its manifest is not one Blossom can read".to_owned())?;
     let named: BTreeSet<&str> = std::iter::once(MANIFEST)
-        .chain(manifest.files.iter().map(|file| file.path.as_str()))
+        .chain(named.iter().map(|file| file.path.as_str()))
         .collect();
     let given: BTreeSet<&str> = files.iter().map(|file| file.path.as_str()).collect();
-    if files.len() > 2 + MAXIMUM_HOOK_COUNT || given.len() != files.len() || given != named {
+    if files.len() > MOST_FILES || given.len() != files.len() || given != named {
         return Err("its files are not its manifest and the files it names".to_owned());
     }
     if let Some(parent) = folder.parent() {
@@ -277,10 +266,14 @@ fn write_all(folder: &Path, files: &[PackageFile]) -> Result<(), String> {
     }
     fs::create_dir(folder).map_err(said)?;
     for file in files {
+        let is_a_hook = file.path.strip_prefix(HOOKS).is_some_and(|rest| {
+            rest.strip_prefix('/')
+                .is_some_and(|name| !name.contains('/') && !name.starts_with('.'))
+        });
         let limit = match file.path.as_str() {
-            MANIFEST => MAXIMUM_MANIFEST_SIZE,
-            ENTRY => MAXIMUM_PACKAGE_FILE_SIZE,
-            path if is_hook_path(path) => MAXIMUM_PACKAGE_FILE_SIZE,
+            MANIFEST => LARGEST_MANIFEST,
+            ENTRY => LARGEST_FILE,
+            _ if is_a_hook => LARGEST_FILE,
             path => {
                 return Err(format!(
                     "it names a file `{}` outside what a package holds",
@@ -291,7 +284,7 @@ fn write_all(folder: &Path, files: &[PackageFile]) -> Result<(), String> {
         if u64::try_from(file.content.len()).map_or(true, |size| size > limit) {
             return Err(format!("{} is larger than a package holds", file.path));
         }
-        if is_hook_path(&file.path) && !exists(&folder.join(HOOKS)) {
+        if is_a_hook && !exists(&folder.join(HOOKS)) {
             fs::create_dir(folder.join(HOOKS)).map_err(said)?;
         }
         write_new(&folder.join(&file.path), &file.content).map_err(said)?;

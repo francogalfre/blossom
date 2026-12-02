@@ -34,9 +34,6 @@
     "Blossom could not reach the catalog." : {
       "extractionState" : "manual"
     },
-    "Blossom has no package of it, neither in the app nor from the catalog." : {
-      "extractionState" : "manual"
-    },
     "Blossom keeps %@ until %@ starts, and goes back to it if it does not." : {
       "extractionState" : "manual"
     },
@@ -577,6 +574,9 @@
       "extractionState" : "manual"
     },
     "Blossom could not find its command in the folders it searches." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not find its package, or found it changed." : {
       "extractionState" : "manual"
     },
     "Blossom could not read it as a plugin." : {

@@ -40,6 +40,15 @@ Notarization, the Mac App Store, and the official Homebrew cask repository. Wind
 - The virtual notch takes its height from the screen, see [../product/notch.md](../product/notch.md). Check by hand on a display without a notch: the ear and live end where the menu bar ends, with the menu bar shown and with it set to hide.
 - Done when: pushing a tag produces a release with one download that launches on a clean Mac after the approval step, and the workflow needs no secret other than the update key below; the check of the login items above was done.
 
+### The runtime and the packages of the adapters
+
+- Layers: the macOS app resources, the repository workflows.
+- The app carries the Bun that runs its adapters, `Contents/Helpers/bun`, and the packages, `Contents/Resources/adapters`; see [../decisions/packages.md](../decisions/packages.md). Xcode signs the runtime when it copies it, with the identity of the app, and the packages are resources sealed by the signature of the app. Nothing inside the app is written while it runs: packages of the catalog go next to the configuration file.
+- Signed ad hoc, as today, `codesign --verify --deep --strict` passes and the runtime starts. Signing with a Developer ID later changes only the identity: the runtime is already a separate executable in a place `codesign` signs, and needs no other layout.
+- What notarization will need, not done: the hardened runtime on the app and on the runtime, and for the runtime the entitlements its own signature from Bun carries, which its JIT needs: `com.apple.security.cs.allow-jit`, `allow-unsigned-executable-memory`, `disable-executable-page-protection`, `disable-library-validation` and `allow-dyld-environment-variables`; each one to be checked and dropped when the adapters run without it. An entitlements file for the runtime alone, given to its copy phase, keeps them off the app.
+- Intel: the runtime of this machine is the one copied, arm64. A universal app needs the runtime for x86_64 too, `@oven/bun-darwin-x64` of the same version, about 94 MB, joined with `lipo` or shipped as a second app; nothing downloads it yet.
+- Done when: a release build of each architecture starts its adapters on a clean Mac with no Bun, and the notarized build passes `spctl --assess`.
+
 ### Updates
 
 - Layers: platform, presentation, the repository workflows.

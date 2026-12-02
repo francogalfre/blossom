@@ -9,6 +9,8 @@ pub(super) struct CatalogDocument {
     digest: String,
     #[serde(default)]
     revoked: Vec<RevocationDocument>,
+    #[serde(default)]
+    installed: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -34,6 +36,7 @@ impl From<CatalogDocument> for CatalogRecord {
                     reason: revocation.reason,
                 })
                 .collect(),
+            installed: document.installed,
         }
     }
 }
@@ -53,6 +56,7 @@ impl From<&CatalogRecord> for CatalogDocument {
                     reason: revocation.reason.clone(),
                 })
                 .collect(),
+            installed: record.installed.clone(),
         }
     }
 }

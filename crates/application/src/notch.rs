@@ -5,14 +5,14 @@ use blossom_domain::request::RequestIdentifier;
 
 use crate::adapter::limits::within_limits;
 use crate::adapter::{
-    Adapter, AdapterIdentifier, Launch, LaunchNumber, StopReason, has_a_process, launches, owned_by,
+    Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
 };
 use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
-use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
+use crate::configuration::{AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
-use crate::package::{PackageTask, package_tasks};
+use crate::package::{PackageState, PackageTask, package_tasks};
 use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
 use crate::ports::{
     AdapterHost, CatalogSource, ConfigurationStore, EventSink, PackageInstaller, PluginHost,
@@ -106,6 +106,10 @@ impl Notch {
                     sequence: configuration.catalog.sequence,
                     digest: configuration.catalog.digest,
                     ..CatalogState::default()
+                },
+                packages: PackageState {
+                    installed: configuration.catalog.installed,
+                    ..PackageState::default()
                 },
                 ..NotchState::default()
             }),
@@ -316,6 +320,7 @@ fn record(state: &NotchState) -> CatalogRecord {
         sequence: state.catalog.sequence,
         digest: state.catalog.digest.clone(),
         revoked: state.plugins.revoked.clone(),
+        installed: state.packages.installed.clone(),
     }
 }
 
@@ -402,14 +407,14 @@ fn launch(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, start: St
             perform(&running, &adapter_host, effects);
         })
     };
-    let launched = command(running, &start.source).and_then(|command| {
-        adapter_host.launch(
-            start.launch_number,
-            &start.adapter_identifier,
-            &command,
-            sink,
-        )
-    });
+    let trust = lock(running).state.package_trust();
+    let launched = adapter_host.launch(
+        start.launch_number,
+        &start.adapter_identifier,
+        &start.source,
+        &trust,
+        sink,
+    );
     match launched {
         Ok(()) => {
             let was_ended_meanwhile =
@@ -431,26 +436,6 @@ fn launch(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, start: St
             perform(running, adapter_host, effects);
         }
     }
-}
-
-fn command(running: &Running, source: &AdapterSource) -> Result<AdapterCommand, StopReason> {
-    let (identifier, arguments) = match source {
-        AdapterSource::Command(command) => return Ok(command.clone()),
-        AdapterSource::Package {
-            identifier,
-            arguments,
-        } => (identifier, arguments),
-    };
-    let installer = Arc::clone(&lock(running).installer);
-    let package = installer
-        .resolve(identifier)
-        .ok_or(StopReason::PackageNotFound)?;
-    if lock(running).state.plugins.is_revoked(&package.digest) {
-        return Err(StopReason::Revoked);
-    }
-    let mut command = package.command;
-    command.arguments.extend(arguments.iter().cloned());
-    Ok(command)
 }
 
 fn configured(adapters: &[Adapter]) -> Vec<ConfiguredAdapter> {
@@ -483,13 +468,13 @@ mod tests {
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use std::collections::BTreeMap;
 
-    use crate::configuration::Configuration;
-    use crate::package::{PackageIdentifier, ResolvedPackage};
+    use crate::configuration::{AdapterCommand, Configuration};
+    use crate::package::PackageTrust;
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
         PluginReport, PluginSettings,
     };
-    use crate::ports::{AdapterPackages, NotSaved};
+    use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
     use crate::state::PendingRequest;
 
@@ -624,12 +609,6 @@ mod tests {
 
     struct NoPackages;
 
-    impl AdapterPackages for NoPackages {
-        fn resolve(&self, _identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
-            None
-        }
-    }
-
     impl PackageInstaller for NoPackages {
         fn start(&self, _sink: EventSink) {}
 
@@ -671,16 +650,17 @@ mod tests {
             &self,
             launch_number: LaunchNumber,
             adapter_identifier: &AdapterIdentifier,
-            command: &AdapterCommand,
+            source: &AdapterSource,
+            _trust: &PackageTrust,
             sink: EventSink,
         ) -> Result<(), StopReason> {
             self.record(format!(
                 "launch {} of {}: {}",
                 launch_number.0,
                 adapter_identifier.0,
-                command.line()
+                source.line()
             ));
-            if command.program == BROKEN {
+            if source.line() == BROKEN {
                 return Err(StopReason::CommandNotFound);
             }
             self.sinks.lock().unwrap().push(sink);
@@ -1510,7 +1490,8 @@ mod tests {
                 &self,
                 launch_number: LaunchNumber,
                 adapter_identifier: &AdapterIdentifier,
-                _command: &AdapterCommand,
+                _source: &AdapterSource,
+                _trust: &PackageTrust,
                 _sink: EventSink,
             ) -> Result<(), StopReason> {
                 self.calls

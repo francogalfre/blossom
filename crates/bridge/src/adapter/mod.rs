@@ -1,5 +1,7 @@
 mod activity;
 mod reason;
+#[cfg(test)]
+mod tests;
 
 pub(crate) use reason::StopReason;
 

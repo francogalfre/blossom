@@ -1,7 +1,7 @@
-use super::{AdapterPackages, EventSink};
+use super::EventSink;
 use crate::package::PackageTask;
 
-pub trait PackageInstaller: AdapterPackages {
+pub trait PackageInstaller: Send + Sync {
     fn start(&self, sink: EventSink);
 
     fn perform(&self, task: PackageTask);

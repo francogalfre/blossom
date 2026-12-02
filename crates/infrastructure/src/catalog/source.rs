@@ -16,7 +16,7 @@ use super::address::CatalogAddress;
 use super::digest::digest;
 use super::read;
 use super::signature::is_configured;
-use crate::package::manifest::{MANIFEST, Manifest};
+use crate::package::{MANIFEST, named_files};
 use crate::plugin::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use crate::vetting::Vetting;
 
@@ -143,22 +143,21 @@ fn package(
     if digest(&manifest) != adapter.digest {
         return Err(CatalogFailure::Altered);
     }
-    let checked = Manifest::checked(&manifest).map_err(CatalogFailure::Malformed)?;
-    let total = checked.files.iter().try_fold(
+    let listed = named_files(&manifest).ok_or_else(|| {
+        CatalogFailure::Malformed("the manifest of the package cannot be read".to_owned())
+    })?;
+    let total = listed.iter().try_fold(
         u64::try_from(manifest.len()).unwrap_or(u64::MAX),
         |total, file| total.checked_add(file.size),
     );
-    let is_its_entry = checked.identifier == adapter.identifier
-        && checked.version == adapter.version
-        && total == Some(adapter.size);
-    if !is_its_entry {
+    if total != Some(adapter.size) {
         return Err(CatalogFailure::Altered);
     }
     let mut files = vec![PackageFile {
         path: MANIFEST.to_owned(),
         content: manifest,
     }];
-    for file in &checked.files {
+    for file in &listed {
         let content = named(&file.path, file.size)?;
         let is_the_one_named =
             u64::try_from(content.len()).ok() == Some(file.size) && digest(&content) == file.sha256;

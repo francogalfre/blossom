@@ -6,11 +6,12 @@ use std::time::{Duration, Instant};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::catalog::{CatalogFailure, CatalogIntent, CatalogListing};
-use blossom_application::configuration::AdapterCommand;
+use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
+use blossom_application::package::PackageTrust;
 use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
     PanelContent, PluginFailure, PluginIntent, PluginKind, PluginStatus,
@@ -40,9 +41,8 @@ const PATIENCE: Duration = Duration::from_secs(60);
 
 fn packages(temporary: &TemporaryFolder) -> FolderPackages {
     FolderPackages::new(
-        temporary.path().join("app"),
-        temporary.path().join("support"),
-        temporary.path().join("app").join("bun"),
+        &temporary.path().join("Blossom.app"),
+        &temporary.path().join("support"),
     )
 }
 const NOT_GRANTED: &str = "refused: NotGranted";
@@ -437,7 +437,8 @@ impl AdapterHost for Adapters {
         &self,
         _launch_number: LaunchNumber,
         _adapter_identifier: &AdapterIdentifier,
-        _command: &AdapterCommand,
+        _source: &AdapterSource,
+        _trust: &PackageTrust,
         sink: EventSink,
     ) -> Result<(), StopReason> {
         *self.sink.lock().unwrap() = Some(sink);

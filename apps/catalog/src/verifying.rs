@@ -133,14 +133,14 @@ fn package(folder: &Path, sha256: &str, size: u64) -> (Vec<PathBuf>, Vec<String>
         }
         Err(error) => return (named, vec![format!("{}: {error}", manifest_path.display())]),
     };
-    let files = match named_files(&manifest) {
-        Ok(files) => files,
-        Err(problem) => {
-            return (
-                named,
-                vec![format!("{}: {problem}", manifest_path.display())],
-            );
-        }
+    let Some(files) = named_files(&manifest) else {
+        return (
+            named,
+            vec![format!(
+                "{} is not a manifest Blossom can read",
+                manifest_path.display()
+            )],
+        );
     };
     let mut problems = Vec::new();
     let mut total = u64::try_from(manifest.len()).unwrap_or(u64::MAX);

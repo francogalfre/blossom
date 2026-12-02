@@ -25,3 +25,17 @@ impl AdapterSource {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_package_reads_as_its_identifier_and_its_arguments() {
+        let source = AdapterSource::Package {
+            identifier: PackageIdentifier("actions".to_owned()),
+            arguments: vec!["you/app".to_owned(), "my site".to_owned()],
+        };
+        assert_eq!(source.line(), r#"actions you/app "my site""#);
+    }
+}

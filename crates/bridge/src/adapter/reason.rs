@@ -3,6 +3,7 @@ use blossom_application::adapter;
 #[derive(uniffi::Enum)]
 pub enum StopReason {
     CommandNotFound,
+    PackageNotFound,
     LaunchFailed,
     IncompatibleVersion,
     InvalidManifest,
@@ -12,7 +13,6 @@ pub enum StopReason {
     TooManySessions,
     TooManyRequests,
     StoppedReading,
-    PackageNotFound,
     Revoked,
 }
 
@@ -20,6 +20,7 @@ impl From<adapter::StopReason> for StopReason {
     fn from(reason: adapter::StopReason) -> Self {
         match reason {
             adapter::StopReason::CommandNotFound => Self::CommandNotFound,
+            adapter::StopReason::PackageNotFound => Self::PackageNotFound,
             adapter::StopReason::LaunchFailed => Self::LaunchFailed,
             adapter::StopReason::IncompatibleVersion => Self::IncompatibleVersion,
             adapter::StopReason::InvalidManifest => Self::InvalidManifest,
@@ -29,7 +30,6 @@ impl From<adapter::StopReason> for StopReason {
             adapter::StopReason::TooManySessions => Self::TooManySessions,
             adapter::StopReason::TooManyRequests => Self::TooManyRequests,
             adapter::StopReason::StoppedReading => Self::StoppedReading,
-            adapter::StopReason::PackageNotFound => Self::PackageNotFound,
             adapter::StopReason::Revoked => Self::Revoked,
         }
     }

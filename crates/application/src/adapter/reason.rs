@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StopReason {
     CommandNotFound,
+    PackageNotFound,
     LaunchFailed,
     IncompatibleVersion,
     InvalidManifest,
@@ -10,7 +11,6 @@ pub enum StopReason {
     TooManySessions,
     TooManyRequests,
     StoppedReading,
-    PackageNotFound,
     Revoked,
 }
 

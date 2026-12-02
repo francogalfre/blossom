@@ -3,9 +3,10 @@ use std::sync::Arc;
 use blossom_domain::request::RequestIdentifier;
 
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
-use crate::configuration::AdapterCommand;
+use crate::configuration::AdapterSource;
 use crate::event::Event;
 use crate::outcome::Outcome;
+use crate::package::PackageTrust;
 
 pub type EventSink = Arc<dyn Fn(Vec<Event>) + Send + Sync>;
 
@@ -14,7 +15,8 @@ pub trait AdapterHost: Send + Sync {
         &self,
         launch_number: LaunchNumber,
         adapter_identifier: &AdapterIdentifier,
-        command: &AdapterCommand,
+        source: &AdapterSource,
+        trust: &PackageTrust,
         sink: EventSink,
     ) -> Result<(), StopReason>;
 

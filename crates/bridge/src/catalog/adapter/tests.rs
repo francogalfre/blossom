@@ -9,7 +9,7 @@ use blossom_application::event::Event;
 use blossom_application::intent::Intent;
 use blossom_application::package::{
     HookTemplate, PackageFailure, PackageIdentifier, PackageListing, PackageOrigin, PackageReport,
-    PackageTool, PackageVersion, ResolvedPackage,
+    PackageState, PackageTool, PackageVersion, ResolvedPackage,
 };
 use blossom_application::reducer::reduce;
 use blossom_application::state::NotchState;
@@ -73,6 +73,16 @@ fn offered(name: &str, minor: u64, hooks: &str) -> CatalogAdapter {
 }
 
 fn browsed(packages: Vec<ResolvedPackage>, adapters: Vec<CatalogAdapter>) -> NotchState {
+    let installed = NotchState {
+        packages: PackageState {
+            installed: packages
+                .iter()
+                .map(|package| package.digest.clone())
+                .collect(),
+            ..PackageState::default()
+        },
+        ..NotchState::default()
+    };
     [
         Event::PackageReported(PackageReport::Listed(PackageListing {
             packages,
@@ -94,7 +104,7 @@ fn browsed(packages: Vec<ResolvedPackage>, adapters: Vec<CatalogAdapter>) -> Not
         }))),
     ]
     .into_iter()
-    .fold(NotchState::default(), reduce)
+    .fold(installed, reduce)
 }
 
 #[test]

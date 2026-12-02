@@ -51,6 +51,8 @@ The Cursor CLI adapter runs the same way with `adapters/cursor/configuration.jso
 
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
+Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).
+
 ## The loop
 
 1. **Read.** `CLAUDE.md`, then the documents the task touches. Start from [README.md](README.md).
@@ -129,67 +131,8 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 
 ## Writing an adapter
 
-Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. How an adapter becomes a package is in [architecture/adapters.md](architecture/adapters.md).
+Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. An adapter the app includes is a package: give its `package.json` a `version`, `"build": "blossom-adapter"` and a `blossom.adapter` that names it, its tool and its templates of hooks, as [architecture/adapters.md](architecture/adapters.md) shows, and list it in the `dependencies` of `apps/macos/package.json`. The mock is a development dependency there, so it never ships.
 
-### Contributing an adapter
-
-An adapter joins this repository through a pull request that adds its folder under `adapters/`, and that is the only way into the catalog Blossom installs adapters from: there are no accounts and no upload, and Blossom never installs an adapter from a file. What users install is the package `bun run catalog build` packs from the code merged in `main`, once the maintainer signs it, as [roadmap/catalog.md](roadmap/catalog.md) describes. A new version raises `version` in the `package.json` of the adapter.
-
-An adapter is not a plugin. A plugin runs in a sandbox with nothing granted; an adapter is a process with the rights of the user, which can read every file the user can, reach any host, and start programs, and its hooks run inside the tools the user works with. The signature only says that the maintainer published it. So the review reads more than for a plugin, and a pull request that cannot answer every point below is not merged.
-
-#### What the project accepts
-
-- **One tool, through the protocol.** It speaks the protocol of [architecture/protocol.md](architecture/protocol.md) with the SDK in `sdks/adapter`, for one tool, and it declares that tool and the templates of its hooks in `blossom.adapter` of its `package.json`, with a `description` of one line.
-- **It reads what its tool reports, and nothing else.** What the hooks or the service of the tool hand it; no walking of the disk, no reading of the repository, of the history of a shell, of the Keychain or of the files of another tool.
-- **It keeps nothing.** No prompt, no output of a tool, no file content and no input of a tool call is written to disk, logged, or kept past the session it belongs to; [decisions/hooks.md](decisions/hooks.md) is the bar.
-- **It sends nothing out.** It talks to Blossom over its standard streams and to its tool where the tool requires it, such as a local service or the socket of its hooks under `~/Library/Application Support/Blossom/<adapter>/`. No other host, no analytics, no update of its own.
-- **Its hooks are only what it needs.** Every hook of a template exists for an event the adapter reads; each runs a program of the system by its full path, fails quietly when Blossom is not there, and names neither the app, nor Bun, nor a clone. A template goes into one file of one tool, named by its `target`.
-- **No code fetched or built at run time.** Everything it runs is in the bundle the packager makes; no `eval`, no download, no install of a package.
-- **One purpose, in English,** with a README that says how to show the tool in the notch, what the hooks do, how to install and remove them by hand, and what was tested against which version of the tool.
-
-#### What a person checks
-
-Continuous integration lints the adapter, runs its tests, and, once merged, packs it and checks that two builds give the same bytes; it cannot see what the code does with what it reads. A review reads, for every adapter and every new version:
-
-1. **What it reads.** Every input in the code: which hook payloads, which files, which answers of the tool. Nothing beyond what the README says, and no path built from what a payload says.
-2. **What it sends.** Every write to a socket, a process or the network, and to whom. Only Blossom and its tool.
-3. **What it keeps.** No prompt, output, content or input of a tool call on disk or in a log, and nothing kept past its session; the test of what is shown in the notch uses fixtures with secrets in them and checks they never come out.
-4. **What it installs.** Each template of hooks, line by line, against the target its manifest names: which events, which commands, which timeouts, and that a hook does nothing when Blossom is not there. A new version that changes a template says why, since users must reconnect the tool.
-5. **What it runs.** Every program it starts, with its arguments, and whether one can come from a payload.
-6. **Its dependencies.** Each package beyond the SDK, justified in the commit that adds it, read like the code of the adapter, since the bundle carries it; nothing that reaches the network on its own.
-7. **Its tests.** Its own behavior on fixtures read from the real tool, with the date and the version, and the hostile payloads particular to it: too long, malformed, with control characters, naming another session.
-8. **Its name and its tool.** True and plain, within [trademarks.md](trademarks.md); it does not take the name of Blossom, of another adapter or of another tool.
-9. **What only a person can try.** The steps of its README followed once on a Mac with the real tool, with what was seen written in the pull request.
-
-#### The description of the pull request
-
-```markdown
-## What it is
-
-<One or two sentences: which tool, what Blossom shows of it.>
-
-## What it reads, sends and keeps
-
-- Reads: <hook events, answers of a service, files: each one, and why>.
-- Sends: <to Blossom and to its tool only: how>.
-- Keeps: <nothing, or what and for how long>.
-- Runs: <programs it starts, with their arguments, or none>.
-
-## What it installs
-
-- <target, such as .claude/settings.json>: <events and what each hook runs>.
-- Changes from the last version: <none, or what changed and why users must reconnect>.
-
-## How it was checked
-
-- `bun run test` in its folder, and two builds with the same bytes.
-- Fixtures read from <tool and version>, on <date>, with <how>.
-- By hand: <the steps of its README that were followed, and what was seen>, or not tried by hand.
-
-## What is left open
-
-<Anything a reviewer should know: a payload not verified against the real tool, a limit, a question.>
-```
 
 ## Writing a plugin
 

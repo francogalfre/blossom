@@ -7,15 +7,15 @@ use blossom_domain::request::RequestIdentifier;
 use super::*;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::catalog::{CatalogRecord, CatalogTask};
-use crate::configuration::{AdapterCommand, Configuration, ConfiguredAdapter};
+use crate::configuration::{AdapterSource, Configuration, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::notch::Notch;
 use crate::outcome::Outcome;
-use crate::package::{PackageIdentifier, PackageTask, ResolvedPackage};
+use crate::package::{PackageTask, PackageTrust};
 use crate::ports::{
-    AdapterHost, AdapterPackages, CatalogSource, ConfigurationStore, EventSink, NotSaved,
-    PackageInstaller, PluginHost, StorageError,
+    AdapterHost, CatalogSource, ConfigurationStore, EventSink, NotSaved, PackageInstaller,
+    PluginHost, StorageError,
 };
 use crate::preferences::{PreferenceChange, Preferences};
 use crate::reducer::reduce;
@@ -426,12 +426,6 @@ impl ConfigurationStore for Store {
 
 struct NoPackages;
 
-impl AdapterPackages for NoPackages {
-    fn resolve(&self, _identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
-        None
-    }
-}
-
 impl PackageInstaller for NoPackages {
     fn start(&self, _sink: EventSink) {}
 
@@ -453,7 +447,8 @@ impl AdapterHost for NoAdapters {
         &self,
         _launch_number: LaunchNumber,
         _adapter_identifier: &AdapterIdentifier,
-        _command: &AdapterCommand,
+        _source: &AdapterSource,
+        _trust: &PackageTrust,
         _sink: EventSink,
     ) -> Result<(), StopReason> {
         Ok(())

@@ -55,13 +55,14 @@ impl ConfigurationStore for FileConfigurationStore {
         let document: ConfigurationDocument =
             serde_json::from_str(&text).map_err(|error| failure(error.to_string()))?;
 
+        let adapters = document
+            .adapters
+            .into_iter()
+            .map(ConfiguredAdapter::try_from)
+            .collect::<Result<_, _>>()
+            .map_err(failure)?;
         Ok(Configuration {
-            adapters: document
-                .adapters
-                .iter()
-                .map(ConfiguredAdapter::try_from)
-                .collect::<Result<_, _>>()
-                .map_err(failure)?,
+            adapters,
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
@@ -414,11 +415,43 @@ mod tests {
     }
 
     #[test]
+    fn an_adapter_names_a_package_or_a_command_and_never_both() {
+        let folder = TemporaryFolder::new("packages");
+        folder.write(
+            r#"{ "adapters": [
+                { "package": "claude" },
+                { "package": "actions", "arguments": ["you/app"], "enabled": false },
+                { "command": "bun", "arguments": ["run", "mock.ts"] },
+                { "package": "../claude" }
+            ] }"#,
+        );
+
+        assert_eq!(
+            folder.store().load().unwrap().adapters,
+            [
+                package("claude", &[], true),
+                package("actions", &["you/app"], false),
+                adapter("bun run mock.ts", true),
+                package("../claude", &[], true)
+            ]
+        );
+
+        for entry in [
+            r#"{ "package": "claude", "command": "bun" }"#,
+            r#"{ "arguments": ["run"] }"#,
+        ] {
+            folder.write(&format!(r#"{{ "adapters": [{entry}] }}"#));
+            assert!(folder.store().load().is_err(), "{entry}");
+        }
+    }
+
+    #[test]
     fn saved_adapters_survive_a_restart_in_a_file_that_did_not_exist() {
         let folder = TemporaryFolder::new("adapters");
         let adapters = [
             adapter("bun run mock.ts", true),
             adapter("/opt/other", false),
+            package("actions", &["you/app"], true),
         ];
 
         folder.store().save_adapters(&adapters).unwrap();
@@ -596,37 +629,13 @@ mod tests {
         }
     }
 
-    #[test]
-    fn an_adapter_is_a_package_or_a_command_and_never_both() {
-        let folder = TemporaryFolder::new("sources");
-        folder.write(
-            r#"{ "adapters": [
-                { "package": "claude" },
-                { "package": "actions", "arguments": ["you/app"], "enabled": false },
-                { "command": "bun", "arguments": ["run", "main.ts"] }
-            ] }"#,
-        );
-        let adapters = folder.store().load().unwrap().adapters;
-
-        assert_eq!(
-            adapters[1],
-            ConfiguredAdapter {
-                source: AdapterSource::Package {
-                    identifier: PackageIdentifier("actions".to_owned()),
-                    arguments: vec!["you/app".to_owned()],
-                },
-                is_enabled: false,
-            }
-        );
-        folder.store().save_adapters(&adapters).unwrap();
-        assert_eq!(folder.store().load().unwrap().adapters, adapters);
-        for invalid in [
-            r#"{ "adapters": [{ "package": "claude", "command": "bun" }] }"#,
-            r#"{ "adapters": [{ "arguments": [] }] }"#,
-            r#"{ "adapters": [{ "package": "Claude Code" }] }"#,
-        ] {
-            folder.write(invalid);
-            assert!(folder.store().load().is_err(), "{invalid}");
+    fn package(identifier: &str, arguments: &[&str], is_enabled: bool) -> ConfiguredAdapter {
+        ConfiguredAdapter {
+            source: AdapterSource::Package {
+                identifier: PackageIdentifier(identifier.to_owned()),
+                arguments: arguments.iter().map(|&word| word.to_owned()).collect(),
+            },
+            is_enabled,
         }
     }
 
@@ -762,6 +771,7 @@ mod tests {
                 version: "0.1.0".to_owned(),
                 reason: "It sent more than it said.".to_owned(),
             }],
+            installed: vec!["ef".repeat(32)],
         };
 
         store.save_catalog(&record).unwrap();

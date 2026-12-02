@@ -42,7 +42,6 @@ impl CatalogState {
         packages: &PackageState,
     ) -> bool {
         let is_newer = packages
-            .listing
             .package(&adapter.identifier)
             .is_none_or(|installed| installed.version < adapter.version);
         is_newer

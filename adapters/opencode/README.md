@@ -5,8 +5,7 @@ OpenCode 2 runs one background service per user, which the terminal, the desktop
 
 You need:
 
-- A built Blossom, from a clone of this repository.
-- [Bun](https://bun.sh), which runs the adapter.
+- Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - OpenCode 2, which runs the background service. Read from the source of `v2.4.3`, and not yet run against a real OpenCode. OpenCode 1 has no such service unless it is started with `--port`, and the adapter does not connect to it.
 
 How it is built, what was read and what is not verified is in [../../documentation/roadmap/opencode.md](../../documentation/roadmap/opencode.md).
@@ -26,22 +25,15 @@ The notch shows nothing until a session of OpenCode works. Then use OpenCode as 
 
 ### From Finder
 
-An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`, so that file names both `bun` and the adapter by absolute path:
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json`. Name the adapter by its package, which Blossom includes, so neither a path nor Bun is needed:
 
 ```json
-{
-  "adapters": [
-    {
-      "command": "<absolute path of bun>",
-      "arguments": ["run", "<absolute path of the clone>/adapters/opencode/source/main.ts"]
-    }
-  ]
-}
+{ "adapters": [{ "package": "opencode" }] }
 ```
 
-`which bun` prints the first path and `pwd`, in the root of the clone, the second. If the file already exists, add the adapter to its `adapters` list instead.
+If the file already exists, add the adapter to its `adapters` list instead. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`. The adapter runs from inside the app, so moving or updating the app changes nothing in the file; how Blossom finds a package is in [`../../documentation/architecture/adapters.md`](../../documentation/architecture/adapters.md).
 
-An app opened from Finder does not get the variables of your shell either. If you set `XDG_STATE_HOME`, the adapter started from Finder looks in `~/.local/state` and does not find the service; start Blossom from a terminal then.
+An app opened from Finder does not get the variables of your shell. If you set `XDG_STATE_HOME`, the adapter started from Finder looks in `~/.local/state` and does not find the service; start Blossom from a terminal then.
 
 ## Remove
 

@@ -26,7 +26,7 @@ impl From<&NotchState> for AdapterCatalog {
             CatalogListing::Listed(catalog) => Some(catalog),
             CatalogListing::Closed | CatalogListing::Reading => None,
         };
-        let packages = &state.packages.listing.packages;
+        let packages = state.packages.packages();
         Self {
             installed: packages
                 .iter()
