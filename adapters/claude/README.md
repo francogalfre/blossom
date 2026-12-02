@@ -10,9 +10,15 @@ You need:
 - Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Claude Code. Tested on 2.1.333; hook payloads are not versioned, so a later version may differ.
 - `curl`, which every hook runs as `/usr/bin/curl -q`. macOS ships it.
-- `jq`, only to install or remove the hooks for every session.
+- `jq`, only to install or remove the hooks by hand.
 
 How it is built, and what was tested, is in [../../documentation/roadmap/adapter.md](../../documentation/roadmap/adapter.md).
+
+## Connect from Blossom
+
+The quickest way. Blossom finds Claude Code on your Mac, and connecting it is one click: "Continue" on the second step of the introduction, with Claude Code checked, or its switch in Settings > Agents. Blossom then adds this adapter to its configuration, starts it, and puts the hooks of `adapters/claude/settings.json` in `~/.claude/settings.json`, after the hooks you already have. Nothing of yours changes, and a file that does not exist is created with the hooks alone.
+
+Before it writes over the file, Blossom keeps a copy of it in `~/Library/Application Support/Blossom/backups/claude/`, named after the moment in UTC. It writes the new content to a file next to yours and moves it into place, so a failure halfway leaves your file as it was; a symbolic link stays a link. A file that is not plain JSON, such as one with comments, or that is read-only, Blossom leaves alone and says why in its row. Claude Code runs the hooks only in folders you trusted in it, which the row reminds you of. "Repair" in the row puts the hooks back when they are missing or not the ones this Blossom installs. "Disconnect", shown while the agent is off, takes the adapter out of Blossom and its hooks out of the file, and nothing else. What Blossom writes and why is in [the decision](../../documentation/decisions/connecting.md).
 
 ## Run Blossom with the adapter
 
@@ -56,9 +62,9 @@ What you should see:
 - A permission request in the request panel when Claude Code asks before using a tool: what it wants to run, with Allow, Reject and, when Claude Code suggests a rule for it, Always. Control characters, line breaks and reordering characters are shown as their escapes, such as `\n`. Blank-looking characters and a literal backslash are not, and a long command can end below what the panel shows.
 - The tile gone when the session closes.
 
-## Install for every session
+## Install by hand
 
-The `hooks` of `adapters/claude/settings.json` go into your `~/.claude/settings.json`, next to the hooks you already have. Blossom never edits that file: the commands below write a new file, and you put its content in place.
+For a clone without the app, or a settings file Blossom leaves alone. The `hooks` of `adapters/claude/settings.json` go into your `~/.claude/settings.json`, next to the hooks you already have. The commands below write a new file, and you put its content in place.
 
 If `~/.claude/settings.json` does not exist, there is nothing to merge. Copy the file of the adapter and stop here. The copy never overwrites a file that is there:
 
@@ -92,9 +98,9 @@ Install once. Running the commands again adds every hook a second time; remove f
 
 A session started after that reports to Blossom, from its first prompt on. The documentation of Claude Code says a session that is already running picks up hooks added to a settings file; that is not tried by hand.
 
-## Remove
+## Remove by hand
 
-Write your settings without the hooks of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
+After an install by hand; after connecting from Blossom, Disconnect does it. Write your settings without the hooks of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
 
 ```sh
 jq '

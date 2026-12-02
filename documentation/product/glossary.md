@@ -21,7 +21,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Live** | The mode that shows the one working session on both sides of the notch: what it is doing and for how long. |
 | **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself and takes neither the mouse nor the keys. |
 | **Context menu** | The menu of the ear: Settings, Dismiss finished sessions, Hide until something needs you and Quit Blossom. |
-| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and opening at login. "First launch" names the occasion, the introduction what is shown. |
+| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and keyboard. "First launch" names the occasion, the introduction what is shown. |
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
@@ -102,6 +102,12 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Runtime** | The Bun executable the app brings, inside it, in which every package runs. Not the engine, which runs scripts. |
 | **Hook template** | A file of hooks a package carries for one file of one tool, merged into that file when its hooks are installed. |
 | **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI and the Cursor CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
+| **Own adapter** | An adapter the user adds by its command. Blossom downloads nothing for it. |
+| **Connect** | What the user does to have Blossom watch an agent: Blossom adds the included adapter, starts it and puts its hooks in the agent's configuration. Only an action of the user connects. |
+| **Disconnect** | Taking out exactly what connecting put in: the adapter from Blossom's configuration and Blossom's hooks from the agent's file. |
+| **Repair** | Connecting an agent again whose hooks are missing, partial or not the ones this Blossom installs. |
+| **Backup** | The copy of an agent's file Blossom keeps, under `backups` in its folder of Application Support, before it writes over it. |
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |

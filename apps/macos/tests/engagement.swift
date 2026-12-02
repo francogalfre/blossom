@@ -103,6 +103,15 @@ struct PointerEngagementTests {
     #expect(engagement.pendingArmingInstant == nil)
   }
 
+  @Test func aPanelThatOpenedByItselfIsChosenWithVoiceOverOnlyAfterThePauseAndNeverArms() {
+    let engagement = engagementOutsideTheRegion(hasOpenedWithoutAClick: true)
+
+    #expect(!engagement.hasPaused(for: "first", at: start + answerPause / 2))
+    #expect(engagement.hasPaused(for: "first", at: start + answerPause))
+    #expect(!engagement.hasPaused(for: "second", at: start + answerPause))
+    #expect(!engagement.canAnswer("first", at: start + answerPause))
+  }
+
   @Test func aRegionThatAppearsUnderARestingPointerNeitherArmsNorTakesTheMouse() {
     var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
 

@@ -11,4 +11,5 @@ enum ThemeSymbols {
   static let dismissal = "xmark.circle"
   static let hiding = "eye.slash"
   static let quitting = "power"
+  static let add = "plus"
 }

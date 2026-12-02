@@ -216,10 +216,16 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing where it is one straight line and an unintended shape elsewhere. The app does not judge what an adapter sends; the tile keeps its color and its name |
 | A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge, 3.5 of its 12 points | The design centers the mark and overlaps the tiles; it does not say which wins |
 | Peek, list at its tallest | 320 | Past it the list scrolls. The design draws a short list |
-| First launch, list of agents at its tallest | 160 | Past it the list scrolls, so the panel stays inside the canvas |
-| First launch, caption | "Step 1 of 3" | The design names the panels "Welcome, 1 of 3", which truncates beside a notch of 190 |
-| First launch, mark to text | 8; the mark at the top of the text | The design gives the mark and the title, not how they sit |
-| First launch, what it says | "Your coding agents show up next to the notch."; "When one of them needs you, a panel opens here."; "Blossom never takes the keyboard by itself."; "Your agents"; "Open Blossom at login?" | The design asks for three short sentences and gives none |
+| First launch, panel content | 14 top, 16 sides, 16 bottom; 14 between blocks; 6 between a title and its text | The design draws it. Wider than the 10 by 12 of other panels |
+| First launch, body text | 12, with 4 between lines | The design gives a line of 18 for text of 12 |
+| First launch, primary button | 32 high with 12 at the sides on the welcome; 28 high with 10 in a footer; 8 from the label to its keycap | As drawn |
+| First launch, list of agents | 6 top, 8 sides, 8 bottom; rows of 42, 2 apart, 8 inner side padding, 10 between the tile, the text and the checkbox | As drawn |
+| First launch, footer | a hairline above, 10 top, 16 sides, 12 bottom; links at caption size, secondary, underlined, primary under the pointer | As drawn |
+| Checkbox | 14, radius 4; checked, the accent with a white check; not checked, a 1 point border of white at 28% | The design draws the system's checkbox in the accent. A system control in a panel that is never the main window draws as inactive, without the accent |
+| Large keycap | 13, 24 high, 8 at the sides, radius 6, a border of white at 28%; 6 between "Press" and the keycaps | As drawn |
+| Waiting field | 32 high, 10 at the sides, 8 between the ring and the text, the raised fill and a 2 point border in the accent | As drawn |
+| Waiting ring | 14, a track of white at 18% and an arc of 35% in the text color, 2 wide, turning once a second; still under Reduce Motion | The design draws the ring still |
+| Settings, repositories of GitHub Actions at their tallest | 160 | Past it the list scrolls |
 | Peek, rows of one group apart, and the lines of a two-line row | 2 | The design gives 8 between groups |
 | Peek, group header | aligned with its rows, 8 from the edge of the list; tile to name and name to count 8 | |
 | Status icon, stroke of the working ring | 2, like the check and the cross | The design gives the track and the arc, not their thickness |

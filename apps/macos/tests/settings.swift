@@ -129,8 +129,8 @@ struct SettingsModelTests {
   @Test func theAdaptersAreTheOnesTheCoreSaidLast() {
     let model = model()
 
-    model.show([adapter("1", .idle)])
-    model.show([adapter("1", .off), adapter("2", .starting)])
+    model.show([adapter("1", .idle)], available: [], repositories: .closed)
+    model.show([adapter("1", .off), adapter("2", .starting)], available: [], repositories: .closed)
 
     #expect(model.adapters == [adapter("1", .off), adapter("2", .starting)])
   }
@@ -139,7 +139,7 @@ struct SettingsModelTests {
     var sent: [Intent] = []
     let model = model(send: { sent.append($0) })
     let stopped = adapter("7", .stopped(reason: .exited))
-    model.show([stopped])
+    model.show([stopped], available: [], repositories: .closed)
 
     model.switchAdapter(stopped, isOn: false)
     model.restartAdapter(stopped)
@@ -175,7 +175,7 @@ struct SettingsModelTests {
     model.beginAddingAdapter()
     model.adapterCommandLine = "bun run"
 
-    model.show([adapter("1", .idle)])
+    model.show([adapter("1", .idle)], available: [], repositories: .closed)
 
     #expect(model.isAddingAdapter)
     #expect(model.adapterCommandLine == "bun run")
@@ -208,10 +208,14 @@ struct SettingsModelTests {
       identifier: identifier,
       name: "Mock",
       commandLine: "bun run mock.ts",
+      origin: .own,
       tile: nil,
       activity: activity,
       isOn: activity != .off,
-      canBeRemoved: activity == .off
+      canBeRemoved: activity == .off,
+      canBeDisconnected: false,
+      connection: nil,
+      isWorking: false
     )
   }
 

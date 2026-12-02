@@ -15,12 +15,26 @@ struct NotchModelTests {
     foreground: TileColor(red: 255, green: 255, blue: 255),
     logo: nil
   )
+  private static let shortcut = Shortcut(
+    key: "Space",
+    holdsCommand: false,
+    holdsControl: false,
+    holdsOption: true,
+    holdsShift: false
+  )
+  private static let agent = IntroducedAgent(
+    adapter: .claude,
+    tile: tile,
+    installation: .found,
+    isMarked: true
+  )
   private static let welcome = Introduction(
     step: .welcome,
     position: 1,
     count: 3,
-    adapters: [],
-    opensAtLogin: false
+    agents: [agent],
+    chosen: [],
+    shortcut: shortcut
   )
   private let ear = Ear(tiles: [NotchModelTests.tile], overflowCount: 0, badge: .needsYou)
   private let request = PendingRequest(
@@ -310,8 +324,9 @@ struct NotchModelTests {
       step: .agents,
       position: 2,
       count: 3,
-      adapters: [],
-      opensAtLogin: false
+      agents: [Self.agent],
+      chosen: [Self.tile],
+      shortcut: Self.shortcut
     )
 
     model.show(snapshot(in: .panel(panel: .introduction(introduction: introduction))))
@@ -321,7 +336,7 @@ struct NotchModelTests {
     #expect(model.form == .panel)
   }
 
-  @Test func theIntroductionIsMovedAcceptedAndClosedWithIntents() {
+  @Test func theIntroductionIsMovedMarkedAndClosedWithIntents() {
     var sent: [Intent] = []
     var asked: [String] = []
     let model = model(
@@ -334,26 +349,49 @@ struct NotchModelTests {
     model.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
 
     model.continueIntroduction()
-    model.openAtLogin(true)
+    model.mark(Self.agent, isMarked: false)
     model.closeIntroduction()
 
     #expect(
       sent == [
         .continueIntroduction,
-        .changePreference(change: .opensAtLogin(opensAtLogin: true)),
+        .manageConnection(intent: .mark(adapter: .claude, isMarked: false)),
         .closeIntroduction,
       ]
     )
     #expect(asked == ["introduction 1", "introduction 1"])
   }
 
-  @Test func duringThePauseAStepIsNotPassedAndTheOfferIsNotAccepted() {
+  @Test func voiceOverChoosesOnTheIntroductionWithoutThePointerButNotDuringThePause() {
+    var sent: [Intent] = []
+    let model = model(canAnswer: false, canBeChosen: true, send: { sent.append($0) })
+    model.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
+
+    model.mark(Self.agent, isMarked: false)
+    model.continueIntroduction()
+    model.mark(Self.agent, isMarked: false, isChosenWithVoiceOver: true)
+    model.continueIntroduction(isChosenWithVoiceOver: true)
+
+    #expect(
+      sent == [
+        .manageConnection(intent: .mark(adapter: .claude, isMarked: false)),
+        .continueIntroduction,
+      ]
+    )
+
+    let paused = self.model(canAnswer: false, canBeChosen: false, send: { sent.append($0) })
+    paused.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
+    paused.continueIntroduction(isChosenWithVoiceOver: true)
+    #expect(sent.count == 2)
+  }
+
+  @Test func duringThePauseAStepIsNotPassedAndNoAgentIsMarked() {
     var sent: [Intent] = []
     let model = model(canAnswer: false, send: { sent.append($0) })
     model.show(snapshot(in: .panel(panel: .introduction(introduction: Self.welcome))))
 
     model.continueIntroduction()
-    model.openAtLogin(true)
+    model.mark(Self.agent, isMarked: false)
     model.closeIntroduction()
 
     #expect(sent == [.closeIntroduction])
@@ -376,7 +414,8 @@ struct NotchModelTests {
         preferences: preferences,
         adapters: [],
         hasUnsavedConfiguration: false,
-        catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+        catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+        repositories: .closed
       )
     )
 
@@ -498,6 +537,7 @@ struct NotchModelTests {
 
   private func model(
     canAnswer: Bool = true,
+    canBeChosen: Bool = false,
     isArmed: @escaping (String) -> Bool = { _ in true },
     answers: ((String) -> Bool)? = nil,
     send: @escaping (Intent) -> Void = { _ in },
@@ -509,10 +549,13 @@ struct NotchModelTests {
     NotchModel(
       isArmed: isArmed,
       canAnswer: answers ?? { _ in canAnswer },
+      canBeChosen: { _ in canBeChosen },
       send: send,
       report: report,
       play: play,
       showSettings: showSettings,
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: terminate
     )
   }
@@ -542,7 +585,8 @@ struct NotchModelTests {
       preferences: preferences,
       adapters: [],
       hasUnsavedConfiguration: false,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      repositories: .closed
     )
   }
 

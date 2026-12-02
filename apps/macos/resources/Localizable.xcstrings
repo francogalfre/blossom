@@ -22,7 +22,31 @@
     "Adding…" : {
       "extractionState" : "manual"
     },
+    "An agent is any program that speaks the adapter protocol." : {
+      "extractionState" : "manual"
+    },
+    "Asking gh for your repositories." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not find the files of this adapter." : {
+      "extractionState" : "manual"
+    },
     "Blossom could not reach the catalog." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not read its configuration file." : {
+      "extractionState" : "manual"
+    },
+    "Blossom could not write its configuration file, so it is as it was." : {
+      "extractionState" : "manual"
+    },
+    "Blossom launches every agent that is on and listens to what it reports." : {
+      "extractionState" : "manual"
+    },
+    "Blossom never takes your keyboard by itself. This shortcut is how you hand it over, from any app." : {
+      "extractionState" : "manual"
+    },
+    "Bring your own agent" : {
       "extractionState" : "manual"
     },
     "Browse the catalog" : {
@@ -40,13 +64,31 @@
     "Choose a folder inside your home folder." : {
       "extractionState" : "manual"
     },
+    "Choose the agents Blossom connects" : {
+      "extractionState" : "manual"
+    },
     "Choose the folder %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Choose the repositories whose runs Blossom shows." : {
       "extractionState" : "manual"
     },
     "Choose…" : {
       "extractionState" : "manual"
     },
     "Choosing a folder lets %@ read everything in it." : {
+      "extractionState" : "manual"
+    },
+    "Claude Code runs its hooks only in folders you trusted in it." : {
+      "extractionState" : "manual"
+    },
+    "Codex runs these hooks once you trust them: open /hooks in Codex." : {
+      "extractionState" : "manual"
+    },
+    "Connect %@ again" : {
+      "extractionState" : "manual"
+    },
+    "Control" : {
       "extractionState" : "manual"
     },
     "Delete" : {
@@ -58,6 +100,12 @@
     "Did not pass the checks every plugin passes" : {
       "extractionState" : "manual"
     },
+    "Disconnect" : {
+      "extractionState" : "manual"
+    },
+    "Disconnect %@" : {
+      "extractionState" : "manual"
+    },
     "Folders you choose" : {
       "extractionState" : "manual"
     },
@@ -67,19 +115,82 @@
     "Forget the folder %@ of %@" : {
       "extractionState" : "manual"
     },
+    "Found on this Mac" : {
+      "extractionState" : "manual"
+    },
+    "Gemini CLI runs its hooks only in folders you trusted in it." : {
+      "extractionState" : "manual"
+    },
+    "gh could not list your repositories." : {
+      "extractionState" : "manual"
+    },
+    "gh is not signed in to GitHub. Run gh auth login in a terminal, then try again." : {
+      "extractionState" : "manual"
+    },
     "Grants %@ reading everything in the folder you choose" : {
       "extractionState" : "manual"
     },
     "Hidden paths it reads in them" : {
       "extractionState" : "manual"
     },
+    "If its sessions do not show, your Cursor may read hooks only from a project: put them in its .cursor/hooks.json." : {
+      "extractionState" : "manual"
+    },
+    "Included with Blossom" : {
+      "extractionState" : "manual"
+    },
     "It is not the plugin the catalog described, so it was not added." : {
+      "extractionState" : "manual"
+    },
+    "It is off, so Blossom does not start it, and its hooks stay in the tool and post nothing. Disconnect takes them out." : {
+      "extractionState" : "manual"
+    },
+    "It is off, so Blossom does not start it. Disconnect takes it out of this list." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file belongs to another user, so Blossom left it alone." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file changed while Blossom was writing it, so nothing was written." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file has a shape Blossom does not know, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file has other hard links, so Blossom left it alone." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file is a folder or a link to nothing, so Blossom left it alone." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file is not plain JSON, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file is read-only, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file is too large for Blossom to change." : {
+      "extractionState" : "manual"
+    },
+    "Its hooks are not in place, so its sessions do not reach Blossom." : {
+      "extractionState" : "manual"
+    },
+    "Its hooks are not the ones this Blossom installs." : {
+      "extractionState" : "manual"
+    },
+    "Its hooks are still in the tool, though Blossom does not start its adapter. Disconnect takes them out." : {
       "extractionState" : "manual"
     },
     "Keep" : {
       "extractionState" : "manual"
     },
     "Keep the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Keyboard" : {
+      "extractionState" : "manual"
+    },
+    "Looking on this Mac" : {
       "extractionState" : "manual"
     },
     "No folder chosen" : {
@@ -91,16 +202,28 @@
     "No token kept" : {
       "extractionState" : "manual"
     },
+    "Not installed" : {
+      "extractionState" : "manual"
+    },
     "Not kept: a token is one word, and the Keychain must be open." : {
       "extractionState" : "manual"
     },
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
+    "Option" : {
+      "extractionState" : "manual"
+    },
     "Passed the checks every plugin passes" : {
       "extractionState" : "manual"
     },
     "Plugins of Blossom's repository, reviewed and signed by its maintainer. Blossom asks for the list only when you press the button, and sends nothing about you." : {
+      "extractionState" : "manual"
+    },
+    "Press" : {
+      "extractionState" : "manual"
+    },
+    "Press %@" : {
       "extractionState" : "manual"
     },
     "README" : {
@@ -119,6 +242,12 @@
       "extractionState" : "manual"
     },
     "Refresh the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Repair" : {
+      "extractionState" : "manual"
+    },
+    "Repair %@" : {
       "extractionState" : "manual"
     },
     "Replace" : {
@@ -143,6 +272,15 @@
       "extractionState" : "manual"
     },
     "Settings you fill in" : {
+      "extractionState" : "manual"
+    },
+    "Shift" : {
+      "extractionState" : "manual"
+    },
+    "Skip" : {
+      "extractionState" : "manual"
+    },
+    "Some of its hooks are missing." : {
       "extractionState" : "manual"
     },
     "That is not a folder Blossom can read." : {
@@ -196,13 +334,34 @@
     "Token of %@ for %@" : {
       "extractionState" : "manual"
     },
+    "Try again" : {
+      "extractionState" : "manual"
+    },
+    "Updating" : {
+      "extractionState" : "manual"
+    },
     "Use a token with the least access it needs." : {
+      "extractionState" : "manual"
+    },
+    "Use another shortcut" : {
       "extractionState" : "manual"
     },
     "Uses a token for %@ that you keep in the Keychain" : {
       "extractionState" : "manual"
     },
     "Uses a token for %@ that you keep in the Keychain, and sends data to it with that token" : {
+      "extractionState" : "manual"
+    },
+    "Waiting for you to press it" : {
+      "extractionState" : "manual"
+    },
+    "Watch" : {
+      "extractionState" : "manual"
+    },
+    "Welcome" : {
+      "extractionState" : "manual"
+    },
+    "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch." : {
       "extractionState" : "manual"
     },
     "With sending with its token on, %@ can do on these hosts everything its token allows, including changing or deleting data, and it reads whatever they answer. Turn it on only if you trust this plugin, and use a read-only token." : {
@@ -441,9 +600,6 @@
     "An agent failed" : {
       "extractionState" : "manual"
     },
-    "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol." : {
-      "extractionState" : "manual"
-    },
     "An agent is done" : {
       "extractionState" : "manual"
     },
@@ -501,22 +657,10 @@
     "Blossom draws what each plugin describes, and asks it only when you do something." : {
       "extractionState" : "manual"
     },
-    "Blossom is not watching any agent yet. Add one in Settings, under Agents." : {
-      "extractionState" : "manual"
-    },
     "Blossom lives up here" : {
       "extractionState" : "manual"
     },
-    "Blossom never takes the keyboard by itself." : {
-      "extractionState" : "manual"
-    },
-    "Blossom runs the adapter of each agent and shows what it is doing." : {
-      "extractionState" : "manual"
-    },
     "Blossom Settings" : {
-      "extractionState" : "manual"
-    },
-    "Blossom starts with your Mac only if you turn this on. You can change it in Settings." : {
       "extractionState" : "manual"
     },
     "Built-in display" : {
@@ -690,9 +834,6 @@
     "Keys answer only after you hover or click" : {
       "extractionState" : "manual"
     },
-    "Keys work only after you hover or click" : {
-      "extractionState" : "manual"
-    },
     "Later" : {
       "extractionState" : "manual"
     },
@@ -756,9 +897,6 @@
     "Nothing matches" : {
       "extractionState" : "manual"
     },
-    "O" : {
-      "extractionState" : "manual"
-    },
     "Off" : {
       "extractionState" : "manual"
     },
@@ -771,13 +909,7 @@
     "Open Blossom at login" : {
       "extractionState" : "manual"
     },
-    "Open Blossom at login?" : {
-      "extractionState" : "manual"
-    },
     "Open its panel" : {
-      "extractionState" : "manual"
-    },
-    "Open Settings" : {
       "extractionState" : "manual"
     },
     "Open in the browser" : {
@@ -921,9 +1053,6 @@
     "Starting" : {
       "extractionState" : "manual"
     },
-    "Step %lld of %lld" : {
-      "extractionState" : "manual"
-    },
     "Stopped" : {
       "extractionState" : "manual"
     },
@@ -940,9 +1069,6 @@
       "extractionState" : "manual"
     },
     "Theme" : {
-      "extractionState" : "manual"
-    },
-    "These are the agents Blossom watches. Add or remove one in Settings, under Agents." : {
       "extractionState" : "manual"
     },
     "These keys are fixed. They work only after you hover or click." : {
@@ -981,9 +1107,6 @@
     "Waiting for you" : {
       "extractionState" : "manual"
     },
-    "When one of them needs you, a panel opens here." : {
-      "extractionState" : "manual"
-    },
     "With both, %@ can send what it reads to these hosts." : {
       "extractionState" : "manual"
     },
@@ -1000,12 +1123,6 @@
       "extractionState" : "manual"
     },
     "Write your own plugin" : {
-      "extractionState" : "manual"
-    },
-    "Your agents" : {
-      "extractionState" : "manual"
-    },
-    "Your coding agents show up next to the notch." : {
       "extractionState" : "manual"
     }
   },

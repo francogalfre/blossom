@@ -210,6 +210,7 @@ fn a_plugin_that_is_on_runs_its_commands_and_shows_its_panel_through_the_core() 
     let core = Core::start(
         configuration.display().to_string(),
         temporary.0.display().to_string(),
+        temporary.0.display().to_string(),
     )
     .unwrap();
     let snapshots = Snapshots::of(&core);
@@ -279,6 +280,7 @@ fn what_a_plugin_asks_for_is_listed_and_granted_or_revoked_through_the_core() {
     .unwrap();
     let core = Core::start(
         configuration.display().to_string(),
+        temporary.0.display().to_string(),
         temporary.0.display().to_string(),
     )
     .unwrap();
@@ -460,6 +462,7 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
 
     let core = Core::start(
         configuration.display().to_string(),
+        temporary.0.display().to_string(),
         temporary.0.display().to_string(),
     )
     .unwrap();

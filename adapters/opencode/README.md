@@ -10,6 +10,10 @@ You need:
 
 How it is built, what was read and what is not verified is in [../../documentation/roadmap/opencode.md](../../documentation/roadmap/opencode.md).
 
+## Connect from Blossom
+
+The quickest way. Blossom finds OpenCode on your Mac, and connecting it is one click: "Continue" on the second step of the introduction, with OpenCode checked, or its switch in Settings > Agents. Blossom adds this adapter to its configuration and starts it. It writes nothing outside its own configuration: there is no hook to install. "Disconnect", shown while the agent is off, takes the adapter out. See [the decision](../../documentation/decisions/connecting.md).
+
 ## Run Blossom with the adapter
 
 From the root of the clone:
@@ -37,7 +41,7 @@ An app opened from Finder does not get the variables of your shell. If you set `
 
 ## Remove
 
-Turn the adapter off or remove it in the Agents pane of settings. There is nothing to undo in OpenCode.
+Turn the adapter off in the Agents pane of settings, then Disconnect it; one added by hand is removed there. There is nothing to undo in OpenCode.
 
 ## What to know
 

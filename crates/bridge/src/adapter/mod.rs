@@ -1,11 +1,14 @@
 mod activity;
+mod origin;
 mod reason;
 #[cfg(test)]
 mod tests;
 
 use activity::AdapterActivity;
 use blossom_application::adapter::AdapterSummary;
+use origin::AdapterOrigin;
 
+use crate::connection::AgentConnection;
 use crate::tile::Tile;
 
 #[derive(uniffi::Record)]
@@ -13,10 +16,14 @@ pub struct Adapter {
     pub identifier: String,
     pub name: String,
     pub command_line: String,
+    pub origin: AdapterOrigin,
     pub tile: Option<Tile>,
     pub activity: AdapterActivity,
     pub is_on: bool,
     pub can_be_removed: bool,
+    pub can_be_disconnected: bool,
+    pub connection: Option<AgentConnection>,
+    pub is_working: bool,
 }
 
 impl From<AdapterSummary> for Adapter {
@@ -25,10 +32,14 @@ impl From<AdapterSummary> for Adapter {
             identifier: summary.identifier.0,
             name: summary.name,
             command_line: summary.command_line,
+            origin: summary.origin.into(),
             tile: summary.agent.map(Tile::from),
             activity: summary.activity.into(),
             is_on: summary.is_on,
             can_be_removed: summary.can_be_removed,
+            can_be_disconnected: summary.can_be_disconnected,
+            connection: summary.connection.map(AgentConnection::from),
+            is_working: summary.is_working,
         }
     }
 }

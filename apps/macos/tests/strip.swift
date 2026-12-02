@@ -34,14 +34,53 @@ struct StripTests {
     #expect(trailingMargin(in: .idle) == ThemeSpacing.earTrailing)
   }
 
+  @Test(arguments: [CGFloat(185), CGFloat(190)])
+  func everyCaptionOfTheIntroductionIsDrawnWholeBesideTheNotch(notchWidth: CGFloat) {
+    let shortcut = Shortcut(
+      key: "Space", holdsCommand: false, holdsControl: false, holdsOption: true, holdsShift: false)
+    for (step, position) in [(IntroductionStep.welcome, 1), (.agents, 2), (.keyboard, 3)] {
+      let introduction = Introduction(
+        step: step, position: UInt32(position), count: 3, agents: [], chosen: [Self.tile],
+        shortcut: shortcut)
+      let model = NotchModel(
+        isArmed: { _ in false },
+        canAnswer: { _ in false },
+        canBeChosen: { _ in false },
+        send: { _ in },
+        report: { _ in },
+        play: { _ in },
+        showSettings: {},
+        bringOwnAgent: {},
+        useAnotherShortcut: {},
+        terminate: {}
+      )
+      model.notchSize = CGSize(width: notchWidth, height: notch.height)
+      model.show(snapshot(in: .panel(panel: .introduction(introduction: introduction))))
+      let caption = ImageRenderer(
+        content: Text(verbatim: IntroductionView.caption(of: introduction))
+          .font(ThemeTypography.caption)
+          .fixedSize()
+      )
+      let width = model.shapeWidth ?? 0
+      let room = (width - notchWidth) / 2 - ThemeSpacing.panelEdge
+
+      #expect((caption.nsImage?.size.width ?? .infinity) <= room, "\(step)")
+      #expect(width >= ThemeSizes.panelWidth)
+      #expect(width <= ThemeSizes.canvas.width)
+    }
+  }
+
   private func trailingMargin(in mode: Mode) -> CGFloat? {
     let model = NotchModel(
       isArmed: { _ in false },
       canAnswer: { _ in false },
+      canBeChosen: { _ in false },
       send: { _ in },
       report: { _ in },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
     model.notchSize = notch
@@ -90,7 +129,8 @@ struct StripTests {
       ),
       adapters: [],
       hasUnsavedConfiguration: false,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      repositories: .closed
     )
   }
 }

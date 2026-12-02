@@ -23,6 +23,7 @@ use blossom_domain::session::{Session, SessionIdentifier};
 
 use crate::adapter::Adapter;
 use crate::catalog::CatalogState;
+use crate::connection::ConnectionState;
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 
@@ -53,6 +54,7 @@ pub struct NotchState {
     pub is_full_screen_application_in_front: bool,
     pub plugins: PluginRegistry,
     pub catalog: CatalogState,
+    pub connections: ConnectionState,
 }
 
 impl NotchState {

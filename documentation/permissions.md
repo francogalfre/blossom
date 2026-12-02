@@ -9,7 +9,7 @@ Blossom asks for no permission under Privacy & Security: not Accessibility, not 
 | Permission or step | Optional | What it is for | If you say no |
 |---|---|---|---|
 | Opening a downloaded build | No, for a downloaded build | Blossom is signed ad hoc and not notarized, so Gatekeeper refuses its first launch until you allow it in System Settings, under Privacy & Security; see [decisions/signing.md](decisions/signing.md). A build from source needs no approval | It does not open |
-| Open at login | Yes, off by default | Starts Blossom when you log in. You turn it on in settings or on the last step of the first launch; macOS lists it under Login Items | You open Blossom yourself |
+| Open at login | Yes, off by default | Starts Blossom when you log in. You turn it on in the General pane of settings; macOS lists it under Login Items | You open Blossom yourself |
 | Keychain | Yes | Keeps the token you type for a plugin. Blossom reads its own items only, never with a dialog | The plugin works without the token, and says what it misses. A build signed ad hoc cannot keep a token at all, and the pane says so |
 | Protected folders | Yes | Desktop, Documents, Downloads and some others are protected by macOS. Reading one, for a plugin you granted a path there, may make macOS ask once. Not checked by hand yet | The plugin is refused that file, as for a path it was not granted |
 
@@ -42,4 +42,4 @@ Every plugin, granted or not, runs in a sandbox with fixed limits of time, work 
 
 ## Adapters
 
-An adapter has no permissions to grant: it runs as you, with what you can do, as [privacy.md](privacy.md#connecting-a-tool) says. Add only adapters you trust.
+An adapter has no permissions to grant: it runs as you, with what you can do, as [privacy.md](privacy.md#connecting-a-tool) says. Add only adapters you trust. Connecting a tool writes Blossom's hooks into the configuration of that tool, with your rights and only after you ask; macOS asks for nothing.

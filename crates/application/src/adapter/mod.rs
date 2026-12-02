@@ -4,6 +4,7 @@ mod identifier;
 mod launch;
 pub(crate) mod limits;
 mod number;
+mod origin;
 mod ownership;
 mod reason;
 mod status;
@@ -16,6 +17,7 @@ pub use identifier::AdapterIdentifier;
 pub use launch::{Launch, has_a_process, launches};
 pub use limits::MOST_AGENTS;
 pub use number::LaunchNumber;
+pub use origin::AdapterOrigin;
 pub(crate) use ownership::owned_by;
 pub use reason::StopReason;
 pub use status::AdapterStatus;
@@ -54,17 +56,23 @@ impl Adapter {
         }
     }
 
+    pub fn origin(&self) -> AdapterOrigin {
+        AdapterOrigin::of(&self.source)
+    }
+
     pub fn name(&self) -> String {
-        self.display_name
-            .clone()
-            .unwrap_or_else(|| match &self.source {
-                AdapterSource::Package { identifier, .. } => identifier.0.clone(),
-                AdapterSource::Command(command) => Path::new(&command.program)
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or(&command.program)
-                    .to_owned(),
-            })
+        if let Some(display_name) = &self.display_name {
+            return display_name.clone();
+        }
+        match (&self.source, self.origin()) {
+            (_, AdapterOrigin::Included(included)) => included.display_name().to_owned(),
+            (AdapterSource::Package { identifier, .. }, _) => identifier.0.clone(),
+            (AdapterSource::Command(command), _) => Path::new(&command.program)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or(&command.program)
+                .to_owned(),
+        }
     }
 
     pub fn configured(&self) -> ConfiguredAdapter {

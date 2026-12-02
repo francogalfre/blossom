@@ -5,6 +5,8 @@ use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus,
 
 use crate::adapter::changes;
 use crate::command::{Command, CommandSearch};
+use crate::configuration::AdapterSource;
+use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
@@ -301,7 +303,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             changes::add(&mut state, &command_line);
         }
         Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
-            changes::remove(&mut state, &adapter_identifier);
+            let is_own = state.adapters.iter().any(|adapter| {
+                adapter.identifier == adapter_identifier
+                    && matches!(adapter.source, AdapterSource::Command(_))
+            });
+            if is_own {
+                changes::remove(&mut state, &adapter_identifier);
+            }
         }
         Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
             changes::restart(&mut state, &adapter_identifier);
@@ -322,6 +330,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::ManageCatalog(intent)) => {
             state.catalog.manage(&intent, &mut state.plugins);
+        }
+        Event::ConnectionReported(report) => connection::changes::record(&mut state, report),
+        Event::IntentReceived(Intent::ManageConnection(intent)) => {
+            connection::changes::manage(&mut state, &intent);
         }
         Event::IntentReceived(Intent::ManagePlugin(intent)) => {
             let is_opening = matches!(intent, PluginIntent::OpenPanel(_));
@@ -388,6 +400,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::ContinueIntroduction) => {
             if is_introducing(&state) {
+                if state.introduction == Some(IntroductionStep::Agents) {
+                    connection::changes::connect_marked(&mut state);
+                }
                 state.introduction = state.introduction.and_then(IntroductionStep::next);
             }
         }
@@ -444,6 +459,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
         Event::IntentReceived(Intent::SelectPreviousSession) => select_session(&mut state, -1),
         Event::IntentReceived(Intent::ToggleCommandBar) => {
+            if is_introducing(&state) && state.introduction == Some(IntroductionStep::Keyboard) {
+                state.introduction = None;
+            }
             if matches!(state.panel, Some(PanelForm::Command(_))) {
                 close_to_the_waiting_request(&mut state);
             } else {

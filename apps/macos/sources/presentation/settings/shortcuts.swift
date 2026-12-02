@@ -65,7 +65,7 @@ struct ShortcutsPaneView: View {
   private var recorder: some View {
     let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
     let shortcut = preferences.commandShortcut
-    let modifiers = modifiers(of: shortcut)
+    let modifiers = shortcut.modifierSymbols
 
     return Button {
       model.toggleRecording()
@@ -96,13 +96,4 @@ struct ShortcutsPaneView: View {
     .accessibilityHint("Records a new shortcut")
   }
 
-  private func modifiers(of shortcut: Shortcut) -> [String] {
-    let modifiers = [
-      (shortcut.holdsControl, "⌃"),
-      (shortcut.holdsOption, "⌥"),
-      (shortcut.holdsShift, "⇧"),
-      (shortcut.holdsCommand, "⌘"),
-    ]
-    return modifiers.filter(\.0).map(\.1)
-  }
 }

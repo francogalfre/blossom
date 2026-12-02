@@ -90,10 +90,13 @@ struct PluginBlockTests {
         asked.append(subject)
         return mayAnswer
       },
+      canBeChosen: { _ in false },
       send: { sent.append($0) },
       report: { _ in },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
 
