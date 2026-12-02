@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use super::ToastContent;
+use super::{ShownLimit, ToastContent};
 use crate::state::{NotchState, ToastIdentifier, ToastKind, ToastSubject};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +40,17 @@ impl ShownToast {
                     alert: alert.clone(),
                 }
             }
+            ToastSubject::Limit {
+                agent_identifier,
+                window,
+            } => ToastContent::Limit {
+                agent: state
+                    .agents
+                    .iter()
+                    .find(|agent| &agent.identifier == agent_identifier)?
+                    .clone(),
+                limit: ShownLimit::shown(state, window.clone()),
+            },
         };
 
         Some(Self {

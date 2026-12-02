@@ -62,7 +62,8 @@ struct NotchModelTests {
         entries: [
           .session(row: NotchModelTests.row("first", isSelected: false)),
           .session(row: NotchModelTests.row("second", isSelected: true)),
-        ]
+        ],
+        limits: []
       )
     ],
     hasOpenedByItself: true
@@ -169,7 +170,8 @@ struct NotchModelTests {
       webAddress: nil,
       context: [],
       steps: [],
-      output: []
+      output: [],
+      limits: []
     )
 
     model.show(snapshot(in: .panel(panel: .detail(detail: detail))))
@@ -189,7 +191,8 @@ struct NotchModelTests {
       webAddress: nil,
       context: [],
       steps: [],
-      output: []
+      output: [],
+      limits: []
     )
 
     model.showSessions()
@@ -215,7 +218,8 @@ struct NotchModelTests {
       webAddress: nil,
       context: [],
       steps: [],
-      output: []
+      output: [],
+      limits: []
     )
 
     model.dismiss(detail)
@@ -239,7 +243,8 @@ struct NotchModelTests {
       webAddress: "https://example.com/nimbus/run",
       context: [],
       steps: [],
-      output: []
+      output: [],
+      limits: []
     )
 
     model.openInBrowser(detail) { opened.append($0) }
@@ -609,6 +614,8 @@ struct NotchModelTests {
       playsDoneSound: false,
       playsHaptics: true,
       doneThreshold: .any,
+      limitThreshold: .off,
+      asksCommandLinesForLimits: false,
       commandShortcut: Shortcut(
         key: "Space",
         holdsCommand: false,

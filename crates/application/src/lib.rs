@@ -10,6 +10,7 @@ pub mod diagnostic;
 pub mod event;
 pub mod intent;
 pub mod keys;
+pub mod limits;
 pub mod mode;
 pub mod notch;
 pub mod outcome;

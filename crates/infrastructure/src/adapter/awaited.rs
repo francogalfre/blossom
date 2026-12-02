@@ -1,21 +1,36 @@
 use blossom_application::acting::{ActionAnswer, ActionIdentifier, Refusal};
 use blossom_application::event::Event;
+use blossom_application::limits::LimitsReading;
+use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 use blossom_protocol::acting::{
     CloseSessionResult, NewSessionResult, PromptResult, SessionRefusal,
 };
 use blossom_protocol::envelope::{Failure, Response};
+use blossom_protocol::limits::LimitsResult;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use super::host::now;
+use super::translation::reading;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum AwaitedCall {
     Start(ActionIdentifier),
     Prompt(ActionIdentifier),
     Close(ActionIdentifier),
+    Limits(AgentIdentifier),
 }
 
 impl AwaitedCall {
     pub(super) fn answered_by(self, line: &str) -> Event {
         let (action_identifier, answer) = match self {
+            Self::Limits(agent_identifier) => {
+                return Event::LimitsRead {
+                    agent_identifier,
+                    reading: serde_json::from_str::<Response<LimitsResult>>(line)
+                        .map_or(LimitsReading::Failed, |response| reading(response.result)),
+                    at: now(),
+                };
+            }
             Self::Start(action_identifier) => (
                 action_identifier,
                 serde_json::from_str::<Response<NewSessionResult>>(line).map(|response| {
@@ -51,12 +66,18 @@ impl AwaitedCall {
     }
 
     pub(super) fn given_up(self) -> Event {
-        let (Self::Start(action_identifier)
-        | Self::Prompt(action_identifier)
-        | Self::Close(action_identifier)) = self;
-        Event::ActionAnswered {
-            action_identifier,
-            answer: ActionAnswer::Refused(Refusal::Unanswered),
+        match self {
+            Self::Start(action_identifier)
+            | Self::Prompt(action_identifier)
+            | Self::Close(action_identifier) => Event::ActionAnswered {
+                action_identifier,
+                answer: ActionAnswer::Refused(Refusal::Unanswered),
+            },
+            Self::Limits(agent_identifier) => Event::LimitsRead {
+                agent_identifier,
+                reading: LimitsReading::Failed,
+                at: now(),
+            },
         }
     }
 }

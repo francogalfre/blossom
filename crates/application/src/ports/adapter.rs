@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
+use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
+use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting::SessionCall;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
@@ -28,4 +30,7 @@ pub trait AdapterHost: Send + Sync {
     fn answer(&self, request_identifier: &RequestIdentifier, outcome: &Outcome);
 
     fn act(&self, launch_number: LaunchNumber, call: SessionCall);
+    fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier);
+
+    fn schedule_limits(&self, at: Option<EpochMilliseconds>, sink: EventSink);
 }

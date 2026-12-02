@@ -1,0 +1,20 @@
+# Mock adapter
+
+The adapter `bun run dev` runs. It plays a scripted set of sessions so every surface of the notch can be seen without a real agent; what it plays, second by second, is in [the contributing guide](../../documentation/contributing.md). `source/pipeline.ts` is the mock CI/CD service, Nimbus CI.
+
+## Plan limits
+
+Aurora Code offers the limits of its plan as `files`, and Borealis as `command`, so both kinds can be seen; see [the study](../../documentation/roadmap/limits.md).
+
+| Agent | 5 h window | Weekly window |
+|---|---|---|
+| Aurora Code | 74 % at the start, one point more every 90 seconds: 75 % after a minute and a half, 76 % after three | 31 %, one point more every ten minutes |
+| Borealis | 38 %, the same pace | 12 %, the same pace |
+
+The 5 h window resets 2 h 10 min after the mock starts, the weekly one 3 days and 12 hours after. Any other agent answers that its plan has no limits.
+
+- Aurora is read whenever the core asks: open peek and its line shows `5 h 74% · week 31%`, and changes as the minutes pass.
+- Borealis is read only while "Start command lines to read limits" is on in Settings > General, as an agent whose limits need its command line. With the switch off its group shows no line.
+- With "Warn when a plan limit passes" at 75 %, the first read after a minute and a half, while peek shows Aurora or after a turn of Aurora ends, raises one toast for its 5 h window. It shows once no panel is open, and that window raises no second one.
+
+`bun test ./tests/limits.ts` checks the numbers.

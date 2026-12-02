@@ -56,6 +56,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 29 | Grok Build | high | The seventeen checks of its guide, starting with the raw payloads and the process of a hook; nobody has run them yet |
 | 30 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
 | 31 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
+| 32 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
 
 ### 1. Requests and the keyboard
 
@@ -631,6 +632,25 @@ No screen sends these intents yet, so the checks are of the protocol and of the 
 ### 31. Kiro CLI
 
 "Checks by hand" in [`../../adapters/kiro/README.md`](../../adapters/kiro/README.md#checks-by-hand), fifteen steps, with Kiro CLI 3.4.0 or later. The adapter was written from the documentation of Kiro and has not been run against a real Kiro CLI. The first six log the raw payloads of a session with a logger in place of the adapter: the shell and the process of a hook, the input of each tool, and whether the terminal waits for the permission hook. Write down the release of `kiro-cli`. What the research could not see is "Not verified" in [kiro.md](kiro.md#not-verified).
+
+### 32. Plan limits
+
+Start with the mock, which plays both kinds of limits, see [`../../adapters/mock/README.md`](../../adapters/mock/README.md#plan-limits):
+
+1. **The line.** Run `bun run dev`, answer the question and the permission of the mock, and open peek: under Aurora Code, `5 h 74% · week 31%`; under Borealis, nothing. Keep peek open for three minutes: the 5 h share of Aurora goes to 75 % and then 76 %, never more often than once a minute. Open the detail of the session of Aurora: each window with "resets in", 2 hr and some minutes, and 3 days.
+2. **The switch.** Turn on "Start command lines to read limits" in Settings > General and open peek again: within a minute Borealis shows `5 h 38% · week 12%`. Turn it off: Borealis is not asked again; its line stays until the adapter starts again.
+3. **The toast.** Delete `adapters/mock/local.json`, run dev again, set "Warn when a plan limit passes" to 75 % at once, and answer what the mock asks. Open peek a minute and a half after the start and close it: one toast, "Aurora Code used 75% of its 5 h limit", "It resets in 2 hr …", with the badge of "needs you" and Tink while that sound is on. Open and close peek again a minute later: no second toast. The 5 h share of Aurora is drawn as a chip of "needs you" in peek from then on.
+4. **Hidden.** With "Hide until something needs you" on, nothing of step 3 shows.
+
+Then the real tools. Nobody has run these. The Codex adapter was tested only against transcripts written by hand, and the Claude Code probe only against a script that answers what the study read in the program: **the request `get_usage` was never sent to a real `claude`**. See [limits.md](limits.md).
+
+1. **Codex.** With Codex connected, signed in with ChatGPT, run one turn. Open peek: under Codex, `5 h N% · week M%`, the same shares as `/status` in Codex. Open the detail of the session: each window says when it resets, as Codex does. Signed in with a key of the API instead: no line.
+2. **The switch off starts nothing.** With "Start command lines to read limits" off, run a Claude Code session and keep peek open for two minutes: `pgrep -fl 'claude --print'` finds nothing, and Claude Code shows no line.
+3. **Claude Code, for the first time.** Turn it on, with Claude Code signed in to Pro or Max, and open peek on a Claude Code session. Within a few seconds `pgrep -fl 'claude --print --verbose'` finds one process and the line shows `5 h N% · week M%`, the shares of `/usage` in Claude Code. If nothing shows, run by hand `printf '%s\n' '{"type":"control_request","request_id":"1","request":{"subtype":"initialize"}}' '{"type":"control_request","request_id":"2","request":{"subtype":"get_usage","skip_behaviors":true}}' | claude --print --verbose --input-format stream-json --output-format stream-json --no-session-persistence --tools "" --strict-mcp-config --settings '{"disableAllHooks":true}'` and note what it answers: whether it needs `--verbose`, whether it answers before a message, and the shape of `rate_limits`. Write the version of Claude Code next to the result.
+4. **What the probe leaves.** After step 3: no new session in `claude --resume`, no file new under `~/.claude/projects`, no hook of yours ran, and no session of Blossom appeared for the probe. Close peek: the process ends within two minutes.
+5. **The account.** Start Blossom from Finder, not from a terminal: the shares are those of the account of your terminal sessions.
+6. **The toast.** Set "Warn when a plan limit passes" below a share you already used: after the next read, one toast, "Claude Code used N% of its 5 h limit". Another turn raises no second one. With "Hide until something needs you" on, nothing shows. With the sound of "needs you" on it plays Tink, off it plays nothing.
+7. **Failures.** Rename `claude` out of the path for a minute while peek is open: the line stays, and the adapter tries again after five minutes, not every minute.
 
 ## Afterwards
 

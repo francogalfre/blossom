@@ -7,6 +7,7 @@ const DONE_HOLD: Duration = Duration::from_secs(2);
 const NEEDS_YOU_HOLD: Duration = Duration::from_secs(2);
 const FAILED_HOLD: Duration = Duration::from_secs(2);
 const ALERT_HOLD: Duration = Duration::from_secs(4);
+const LIMIT_HOLD: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {
@@ -14,6 +15,7 @@ pub enum ToastKind {
     Failed,
     NeedsYou,
     Alert,
+    Limit,
 }
 
 impl ToastKind {
@@ -27,12 +29,12 @@ impl ToastKind {
     }
 
     pub fn is_passing(self) -> bool {
-        matches!(self, Self::Done | Self::Alert)
+        matches!(self, Self::Done | Self::Alert | Self::Limit)
     }
 
     pub fn priority(self) -> Priority {
         match self {
-            Self::Done | Self::Alert => Priority::Done,
+            Self::Done | Self::Alert | Self::Limit => Priority::Done,
             Self::Failed => Priority::Failed,
             Self::NeedsYou => Priority::NeedsYou,
         }
@@ -44,6 +46,7 @@ impl ToastKind {
             Self::Failed => FAILED_HOLD,
             Self::NeedsYou => NEEDS_YOU_HOLD,
             Self::Alert => ALERT_HOLD,
+            Self::Limit => LIMIT_HOLD,
         }
     }
 }

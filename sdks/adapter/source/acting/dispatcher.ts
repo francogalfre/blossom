@@ -1,17 +1,19 @@
+import type { Handlers } from "../handlers.ts";
 import type { NewSessionRequest, PromptRequest, SessionTarget } from "../protocol/acting.ts";
+import type { LimitsReading } from "../protocol/limits.ts";
 import type { Message } from "../protocol/message.ts";
 import type { StdioTransport } from "../transport/stdio.ts";
 import { SessionRefusal, errorOf } from "./refusal.ts";
-import type { Sessions } from "./sessions.ts";
+import { isRecord } from "../value/record.ts";
 
 export class Dispatcher {
   readonly #transport: Pick<StdioTransport, "send">;
-  readonly #sessions: Sessions;
+  readonly #handlers: Handlers;
   readonly #prompts = new Map<string, AbortController>();
 
-  constructor(transport: Pick<StdioTransport, "send">, sessions: Sessions) {
+  constructor(transport: Pick<StdioTransport, "send">, handlers: Handlers) {
     this.#transport = transport;
-    this.#sessions = sessions;
+    this.#handlers = handlers;
   }
 
   receive(message: Message): Promise<void> {
@@ -22,6 +24,8 @@ export class Dispatcher {
         return this.#answer(message.id, () => this.#prompt(message.params as PromptRequest));
       case "session/close":
         return this.#answer(message.id, () => this.#close(message.params as SessionTarget));
+      case "limits/read":
+        return this.#answer(message.id, () => this.#readLimits(message.params));
       case "session/cancel":
         this.#prompts.get((message.params as SessionTarget).sessionId)?.abort();
         return Promise.resolve();
@@ -31,7 +35,7 @@ export class Dispatcher {
   }
 
   async #start(request: NewSessionRequest): Promise<unknown> {
-    const newSession = this.#sessions.newSession?.bind(this.#sessions);
+    const newSession = this.#handlers.newSession?.bind(this.#handlers);
     if (newSession === undefined) {
       throw new SessionRefusal("unable", "This adapter starts no session");
     }
@@ -39,7 +43,7 @@ export class Dispatcher {
   }
 
   async #prompt(request: PromptRequest): Promise<unknown> {
-    const prompt = this.#sessions.prompt?.bind(this.#sessions);
+    const prompt = this.#handlers.prompt?.bind(this.#handlers);
     if (prompt === undefined) {
       throw new SessionRefusal("unable", "This adapter takes no prompt");
     }
@@ -60,12 +64,21 @@ export class Dispatcher {
   }
 
   async #close(target: SessionTarget): Promise<unknown> {
-    const closeSession = this.#sessions.closeSession?.bind(this.#sessions);
+    const closeSession = this.#handlers.closeSession?.bind(this.#handlers);
     if (closeSession === undefined) {
       throw new SessionRefusal("unable", "This adapter closes no session");
     }
     await closeSession(target.sessionId);
     return {};
+  }
+
+  async #readLimits(params: unknown): Promise<LimitsReading> {
+    const readLimits = this.#handlers.readLimits;
+    const agentId = isRecord(params) && typeof params.agentId === "string" ? params.agentId : "";
+    if (readLimits === undefined) {
+      return { status: "unavailable" };
+    }
+    return readLimits(agentId).catch((): LimitsReading => ({ status: "failed" }));
   }
 
   async #answer(id: number | undefined, work: () => Promise<unknown>): Promise<void> {

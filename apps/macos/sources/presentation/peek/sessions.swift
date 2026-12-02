@@ -23,6 +23,10 @@ struct PeekSessionsView: View {
       .padding(.horizontal, ThemeSpacing.listRowEdge)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
+      if !group.limits.isEmpty {
+        PlanLimitsView(limits: group.limits)
+          .padding(.horizontal, ThemeSpacing.listRowEdge)
+      }
       ForEach(group.entries, id: \.anchor) { entry in
         switch entry {
         case .session(let row):

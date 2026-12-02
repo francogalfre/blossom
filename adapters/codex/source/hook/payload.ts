@@ -12,6 +12,7 @@ interface HookPayload {
   status?: unknown;
   cwd?: unknown;
   prompt?: unknown;
+  transcript_path?: unknown;
 }
 
 export function readHookEvent(body: unknown, processIdentifier?: number): HookEvent | undefined {
@@ -30,6 +31,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     folder: textOrNothing(body.cwd),
     promptTitle: typeof body.prompt === "string" ? titleOfPrompt(body.prompt) : undefined,
     processIdentifier,
+    transcriptPath: textOrNothing(body.transcript_path),
   };
 }
 

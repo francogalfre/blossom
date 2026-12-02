@@ -2,6 +2,7 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { type AdapterManifest, type Host, processExists, serve } from "@blossom/adapter";
 import { listenForClaudeCodeHooks } from "./hook/server.ts";
+import { UsageProbe } from "./limits/probe.ts";
 import { SessionTracker } from "./session/tracker.ts";
 import { TranscriptReader } from "./transcript/reader.ts";
 
@@ -17,6 +18,13 @@ const transcripts = new TranscriptReader({
   longestLookInMilliseconds: 1_000,
 });
 
+const probe = new UsageProbe({
+  program: "claude",
+  environment: process.env,
+  patienceInMilliseconds: 25_000,
+  idleInMilliseconds: 90_000,
+});
+
 const manifest: AdapterManifest = {
   displayName: "Claude Code",
   agents: [
@@ -25,6 +33,7 @@ const manifest: AdapterManifest = {
       displayName: "Claude Code",
       colors: { background: "#d97757", foreground: "#ffffff" },
       logo: { catalog: "claude" },
+      limits: "command",
     },
   ],
 };
@@ -63,4 +72,4 @@ function runAfter(milliseconds: number, callback: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-await serve(manifest, (host) => void track(host));
+await serve(manifest, (host) => void track(host), { readLimits: () => probe.read() });

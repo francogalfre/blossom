@@ -1,3 +1,5 @@
+use blossom_domain::time::EpochMilliseconds;
+
 use crate::state::ToastIdentifier;
 use crate::updates::UpdateConditions;
 
@@ -10,4 +12,5 @@ pub enum Signal {
     PointerOverToastChanged { is_over: bool },
     IndicatorsAged { round: u64 },
     UpdateConditionsReported(UpdateConditions),
+    AlarmRang { at: EpochMilliseconds },
 }

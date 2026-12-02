@@ -30,7 +30,7 @@ struct ToastMessageView: View {
 
   @ViewBuilder private var content: some View {
     switch toast.content {
-    case .session:
+    case .session, .limit:
       VStack(spacing: ThemeSpacing.toastLine) {
         Text(verbatim: Self.title(of: toast))
           .font(ThemeTypography.title)
@@ -62,6 +62,11 @@ struct ToastMessageView: View {
       }
     case .alert(_, let tile, let title, _):
       String(localized: "\(tile.displayName), a plugin: \(title)")
+    case .limit(let agent, let limit):
+      String(
+        localized:
+          "\(agent.displayName) used \(Int(limit.usedPercent))% of its \(PlanLimitPhrases.window(of: limit)) limit"
+      )
     }
   }
 
@@ -98,6 +103,8 @@ struct ToastMessageView: View {
       }
     case .alert(_, _, _, let detail):
       return detail ?? ""
+    case .limit(_, let limit):
+      return String(localized: "It resets in \(PlanLimitPhrases.reset(of: limit))")
     }
   }
 }

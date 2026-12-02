@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::IdentityColors;
 use crate::acting::{self, AgentCapabilities};
+use crate::limits::{self, LimitsSource};
 use crate::logo::{self, Logo};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -24,4 +25,10 @@ pub struct AgentManifest {
         skip_serializing_if = "AgentCapabilities::is_none"
     )]
     pub capabilities: AgentCapabilities,
+    #[serde(
+        default,
+        deserialize_with = "limits::readable",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub limits: Option<LimitsSource>,
 }

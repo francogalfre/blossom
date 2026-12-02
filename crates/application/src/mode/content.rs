@@ -3,6 +3,7 @@ use std::time::Duration;
 use blossom_domain::agent::AgentIdentity;
 use blossom_domain::logo::Logo;
 
+use super::ShownLimit;
 use crate::plugin::{Alert, PluginIdentifier};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,5 +20,9 @@ pub enum ToastContent {
         display_name: String,
         logo: Option<Logo>,
         alert: Alert,
+    },
+    Limit {
+        agent: AgentIdentity,
+        limit: ShownLimit,
     },
 }

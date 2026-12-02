@@ -635,6 +635,7 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
                     Some("Refactor the reducer"),
                     Priority::Routine
                 ))],
+                limits: Vec::new(),
             },
             PeekGroup {
                 agent: agent("borealis"),
@@ -650,6 +651,7 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
                         ..row("third", None, Priority::Failed)
                     }),
                 ],
+                limits: Vec::new(),
             },
         ]
     );
@@ -2383,6 +2385,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         context: Vec::new(),
         steps: Vec::new(),
         output: Vec::new(),
+        limits: Vec::new(),
     })))
 }
 

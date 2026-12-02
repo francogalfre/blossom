@@ -1,6 +1,7 @@
 use blossom_application::acting::Capabilities;
 use blossom_application::adapter::{AdapterIdentifier, MOST_AGENTS, StopReason};
 use blossom_application::event::Event;
+use blossom_application::limits::{LimitWindow, LimitsReading, LimitsSource};
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
@@ -15,6 +16,7 @@ use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::elicitation::{ElicitationMode, ElicitationRequest};
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
+use blossom_protocol::limits::{self, LimitsResult};
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
@@ -219,7 +221,7 @@ fn announce(
         .manifest
         .agents
         .into_iter()
-        .map(agent_identity)
+        .map(|agent| Some((agent.limits, agent_identity(agent)?)))
         .collect::<Option<Vec<_>>>()
         .ok_or(StopReason::InvalidManifest)?;
     let display_name =
@@ -229,24 +231,53 @@ fn announce(
         display_name,
         agent_identifiers: agents
             .iter()
-            .map(|agent| agent.identifier.clone())
+            .map(|(_, agent)| agent.identifier.clone())
             .collect(),
     };
     let declarations: Vec<Event> = agents
         .iter()
         .zip(capabilities)
         .filter(|(_, capabilities)| !capabilities.is_none())
-        .map(|(agent, capabilities)| Event::CapabilitiesDeclared {
+        .map(|((_, agent), capabilities)| Event::CapabilitiesDeclared {
             agent_identifier: agent.identifier.clone(),
             capabilities,
         })
         .collect();
     Ok(agents
         .into_iter()
-        .map(Event::AgentAnnounced)
+        .flat_map(|(limits, agent)| {
+            let offered = limits.map(|source| Event::LimitsOffered {
+                agent_identifier: agent.identifier.clone(),
+                source: match source {
+                    limits::LimitsSource::Files => LimitsSource::Files,
+                    limits::LimitsSource::Command => LimitsSource::Command,
+                },
+            });
+            [Event::AgentAnnounced(agent)].into_iter().chain(offered)
+        })
         .chain([connected])
         .chain(declarations)
         .collect())
+}
+
+pub(super) fn reading(result: LimitsResult) -> LimitsReading {
+    match result {
+        LimitsResult::Read { windows } => LimitsReading::Read(
+            windows
+                .into_iter()
+                .filter_map(|window| {
+                    LimitWindow::read(
+                        one_line(&window.bucket, LONGEST_NAME)?,
+                        window.used_percent.as_f64()?,
+                        window.window_minutes,
+                        window.resets_at,
+                    )
+                })
+                .collect(),
+        ),
+        LimitsResult::Unavailable => LimitsReading::Unavailable,
+        LimitsResult::Failed => LimitsReading::Failed,
+    }
 }
 
 fn agent_identity(agent: AgentManifest) -> Option<AgentIdentity> {
@@ -643,6 +674,28 @@ mod tests {
 
     fn notify(call: &str) -> Vec<Event> {
         notified(&format!(r#"{{"jsonrpc":"2.0",{call}}}"#))
+    }
+
+    #[test]
+    fn an_agent_that_offers_its_limits_says_how_and_one_the_host_cannot_read_offers_none() {
+        let offers = |member: &str| {
+            let Ok(events) = answer_to_initialize(1, "#d97757", member) else {
+                panic!("the host dropped the adapter");
+            };
+            events
+                .into_iter()
+                .filter_map(|event| match event {
+                    Event::LimitsOffered { source, .. } => Some(source),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(offers(r#","limits":"files""#), [LimitsSource::Files]);
+        assert_eq!(offers(r#","limits":"command""#), [LimitsSource::Command]);
+        assert_eq!(offers(r#","limits":"radio""#), []);
+        assert_eq!(offers(r#","limits":7"#), []);
+        assert_eq!(offers(""), []);
     }
 
     #[test]

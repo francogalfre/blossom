@@ -27,6 +27,7 @@ use crate::acting::ActingState;
 use crate::adapter::Adapter;
 use crate::catalog::CatalogState;
 use crate::connection::ConnectionState;
+use crate::limits::AgentLimits;
 use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
@@ -67,6 +68,7 @@ pub struct NotchState {
     pub packages: PackageState,
     pub update_conditions: Option<UpdateConditions>,
     pub acting: ActingState,
+    pub limits: Vec<AgentLimits>,
 }
 
 impl NotchState {

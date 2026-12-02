@@ -21,6 +21,8 @@ struct AboutPaneTests {
     playsDoneSound: true,
     playsHaptics: false,
     doneThreshold: .any,
+    limitThreshold: .off,
+    asksCommandLinesForLimits: false,
     commandShortcut: Shortcut(
       key: "Space",
       holdsCommand: false,

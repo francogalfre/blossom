@@ -33,14 +33,14 @@
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -346,7 +346,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },

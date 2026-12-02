@@ -1,5 +1,6 @@
 use blossom_application::mode;
 
+use super::limit::PlanLimit;
 use crate::ear::Badge;
 use crate::plugin::PluginTile;
 use crate::tile::Tile;
@@ -28,6 +29,10 @@ pub enum ToastContent {
         tile: PluginTile,
         title: String,
         detail: Option<String>,
+    },
+    Limit {
+        agent: Tile,
+        limit: PlanLimit,
     },
 }
 
@@ -58,6 +63,10 @@ impl From<mode::ShownToast> for Toast {
                 tile: PluginTile::named(&display_name, logo.as_ref()),
                 title: alert.title,
                 detail: alert.detail,
+            },
+            mode::ToastContent::Limit { agent, limit } => ToastContent::Limit {
+                agent: agent.into(),
+                limit: limit.into(),
             },
         };
         Self {
