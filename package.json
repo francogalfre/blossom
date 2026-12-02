@@ -25,8 +25,8 @@
     "test": "turbo run test",
     "dev": "turbo run dev",
     "plugin": "bun scripts/plugin.ts",
-    "catalog": "cargo run --quiet --package blossom-catalog --",
-    "index": "cargo run --quiet --package blossom-harness --bin index && bun scripts/index.ts && oxfmt plugins/index.json"
+    "catalog": "turbo run generate --filter=@blossom/javascript --filter=@blossom/assemblyscript --output-logs=errors-only && cargo run --quiet --package blossom-catalog --",
+    "index": "turbo run generate --filter=@blossom/javascript --filter=@blossom/assemblyscript --output-logs=errors-only && cargo run --quiet --package blossom-harness --bin index && bun scripts/index.ts && oxfmt plugins/index.json"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
