@@ -194,6 +194,7 @@ dependencies = [
  "blossom-protocol",
  "ring",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

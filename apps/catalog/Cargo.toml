@@ -19,3 +19,4 @@ blossom-infrastructure.workspace = true
 blossom-protocol.workspace = true
 ring.workspace = true
 serde_json.workspace = true
+ureq.workspace = true

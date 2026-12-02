@@ -190,6 +190,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.catalog == 'true'
     runs-on: macos-latest
+    env:
+      BLOSSOM_CATALOG: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -205,8 +207,6 @@ jobs:
 
       - name: install
         run: bun install --frozen-lockfile
-
-      - uses: ./.github/actions/published
 
       - name: check
         run: bun run catalog check
