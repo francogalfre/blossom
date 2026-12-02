@@ -452,6 +452,7 @@ fn every_grant_lists_the_plugins_that_hold_it_ordered_by_grant_and_by_name() {
     let granted =
         |hosts: &[&str], sends: &[&str], paths: &[&str], folder: Option<&str>| PluginSettings {
             is_enabled: true,
+            is_alerting: false,
             granted: Access {
                 hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
                 sends: sends.iter().map(|host| (*host).to_owned()).collect(),
@@ -573,6 +574,13 @@ impl ConfigurationStore for Store {
     }
 
     fn save_catalog(&self, _record: &CatalogRecord) -> Result<(), NotSaved> {
+        Ok(())
+    }
+
+    fn save_plugin_records(
+        &self,
+        _records: &BTreeMap<PluginIdentifier, PluginRecord>,
+    ) -> Result<(), NotSaved> {
         Ok(())
     }
 
@@ -715,6 +723,8 @@ fn listed(plugins: &[InstalledPlugin]) -> Vec<(PluginIdentifier, PluginStatus)> 
 
 fn description(display_name: &str) -> PluginDescription {
     PluginDescription {
+        contract_version: 1,
+        asks_for_alerts: false,
         display_name: display_name.to_owned(),
         logo: None,
         digest: String::new(),
@@ -742,6 +752,7 @@ fn everything_granted() -> PluginSettings {
     let host = "api.example.com".to_owned();
     PluginSettings {
         is_enabled: true,
+        is_alerting: false,
         granted: Access {
             hosts: [host.clone()].into(),
             sends: [host.clone()].into(),
@@ -776,6 +787,7 @@ fn settings<const COUNT: usize>(entries: [(&str, bool); COUNT]) -> Settings {
         .map(|(name, is_enabled)| {
             let settings = PluginSettings {
                 is_enabled,
+                is_alerting: false,
                 granted: Access::default(),
                 values: Default::default(),
                 credentials: Default::default(),

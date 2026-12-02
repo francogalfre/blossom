@@ -68,10 +68,9 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     }
 
     if state.panel.is_some() {
-        state.toasts.retain(|toast| {
-            Some(toast.identifier) != shown_toast
-                || !matches!(toast.kind, ToastKind::Done | ToastKind::Limit)
-        });
+        state
+            .toasts
+            .retain(|toast| Some(toast.identifier) != shown_toast || !toast.kind.is_passing());
     }
     let new_toast = state
         .toasts
@@ -387,7 +386,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             ) {
                 state.catalog.adding = None;
             }
-            state.plugins.record(report);
+            if let Some((plugin, alert)) = state.plugins.record(report) {
+                queue(
+                    &mut state,
+                    ToastSubject::Alert { plugin, alert },
+                    ToastKind::Alert,
+                    None,
+                );
+            }
             follow_the_plugin_panel(&mut state, false);
         }
         Event::CatalogReported(report) => {
@@ -897,7 +903,7 @@ fn queue_toast(
         .session(&session_identifier)
         .is_some_and(|session| state.agent_of(session).is_some());
     if has_a_known_agent {
-        push_toast(
+        queue(
             state,
             ToastSubject::Session(session_identifier),
             kind,
@@ -916,7 +922,7 @@ fn queue_limit_toast(
         .iter()
         .any(|agent| agent.identifier == agent_identifier);
     if is_known {
-        push_toast(
+        queue(
             state,
             ToastSubject::Limit {
                 agent_identifier,
@@ -928,12 +934,7 @@ fn queue_limit_toast(
     }
 }
 
-fn push_toast(
-    state: &mut NotchState,
-    subject: ToastSubject,
-    kind: ToastKind,
-    worked: Option<Duration>,
-) {
+fn queue(state: &mut NotchState, subject: ToastSubject, kind: ToastKind, worked: Option<Duration>) {
     state.issued_toast_count += 1;
     let identifier = ToastIdentifier(state.issued_toast_count);
     state.toasts.push(Toast {
@@ -1049,26 +1050,28 @@ fn keep_offered(state: &NotchState, search: CommandSearch) -> CommandSearch {
 }
 
 fn is_still_true(state: &NotchState, toast: &Toast) -> bool {
-    let session_identifier = match &toast.subject {
-        ToastSubject::Session(session_identifier) => session_identifier,
+    match &toast.subject {
+        ToastSubject::Session(session_identifier) => {
+            let is_said_by_a_request = toast.kind == ToastKind::NeedsYou
+                && state
+                    .requests
+                    .iter()
+                    .any(|request| &request.session_identifier == session_identifier);
+            let status = state
+                .session(session_identifier)
+                .map(|session| session.status);
+            !is_said_by_a_request && status.and_then(ToastKind::of_status) == Some(toast.kind)
+        }
+        ToastSubject::Alert { plugin, .. } => {
+            state.plugins.is_enabled(plugin) && state.plugins.is_alerting(plugin)
+        }
         ToastSubject::Limit {
             agent_identifier, ..
-        } => {
-            return state
-                .agents
-                .iter()
-                .any(|agent| &agent.identifier == agent_identifier);
-        }
-    };
-    let is_said_by_a_request = toast.kind == ToastKind::NeedsYou
-        && state
-            .requests
+        } => state
+            .agents
             .iter()
-            .any(|request| &request.session_identifier == session_identifier);
-    let status = state
-        .session(session_identifier)
-        .map(|session| session.status);
-    !is_said_by_a_request && status.and_then(ToastKind::of_status) == Some(toast.kind)
+            .any(|agent| &agent.identifier == agent_identifier),
+    }
 }
 
 #[cfg(test)]

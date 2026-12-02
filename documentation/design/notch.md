@@ -31,6 +31,7 @@ The notch and the ear grow downward into one shape, 360 wide with a 16 radius.
 - First strip: the height of the notch. The agent's tile and the badge sit at the right edge, never in the middle.
 - Below: a title at title size and one secondary line at caption size, both centered.
 - A toast at a plan limit carries the badge of "needs you": "Codex used 82% of its 5 h limit", then "It resets in 2 hr 10 min".
+- **The toast of a plugin.** A plugin granted Alerts can show one, see [../architecture/plugins.md](../architecture/plugins.md). It is drawn so it can never be taken for the toast of an agent or for a request: at the right edge the plugin's tile, neutral like every plugin tile, and no badge; below, a first line with the plugin's name in secondary and a neutral chip that says "Plugin", then its title at title size and its detail at caption size, all centered. No state color, no button, no keycap. It holds and leaves like any toast and takes neither the pointer nor the keys.
 - A toast for "needs you" says what the agent wants in its secondary line. It has no hint at the trailing edge. Until the protocol carries why a session waits, the line is a fixed sentence, see the built choices in [tokens.md](tokens.md). It is not the step before the request panel: a request opens its panel by itself, see [../decisions/opening.md](../decisions/opening.md).
 
 ## Hidden

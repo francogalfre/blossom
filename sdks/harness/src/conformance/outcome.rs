@@ -7,6 +7,8 @@ use blossom_protocol::plugin::NetworkRequest;
 pub(super) struct Outcome {
     pub(super) answers: Vec<(Question, Result<Answer, PluginFailure>)>,
     pub(super) requests: Vec<NetworkRequest>,
+    pub(super) alarm: Option<u64>,
+    pub(super) kept: String,
 }
 
 impl Outcome {

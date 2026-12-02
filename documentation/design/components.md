@@ -46,6 +46,10 @@ A label with a border, 5 radius, 1 by 6 padding, label size.
 - **State chip:** text in the state color, border in the same color at 50%.
 - **Neutral chip:** secondary text, hairline border. In Geist Mono when it shows a path or a branch.
 
+## Timer
+
+A time the app draws and moves by itself, so a plugin is not asked again every second: a countdown to a moment, or the time since one. Minutes and seconds, `18:42`, and hours once past one, `1:02:03`, with tabular figures and the roll of the digits of the theme; a countdown stops at `0:00`. It ticks once a second only while the notch can be seen, as the time of live does, and never with Reduce Motion rolling. VoiceOver reads the time in words, "18 minutes, 42 seconds left". Used by an indicator chip in peek and by the timers block of a plugin panel.
+
 ## Button
 
 - **Primary:** primary fill, text on primary, no border. One per surface.

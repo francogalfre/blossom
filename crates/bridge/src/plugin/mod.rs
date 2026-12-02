@@ -14,6 +14,7 @@ mod rejection;
 mod setting;
 mod status;
 mod tile;
+mod timer;
 
 #[cfg(test)]
 mod tests;
@@ -51,6 +52,8 @@ pub struct Plugin {
     pub credentials: Vec<PluginCredential>,
     #[uniffi(default = None)]
     pub revocation: Option<String>,
+    #[uniffi(default = 0)]
+    pub kept_length: u64,
 }
 
 impl Plugin {
@@ -67,10 +70,17 @@ impl Plugin {
             identifier: plugin.identifier.0.clone(),
             is_enabled: registry.is_enabled(&plugin.identifier),
             status: plugin.status.clone().into(),
-            indicator: plugin.indicator.clone().map(PluginIndicator::from),
+            indicator: plugin
+                .indicator
+                .clone()
+                .map(|indicator| PluginIndicator::of(indicator, plugin.timer)),
             unavailability: plugin.unavailability.clone().map(PluginFailure::from),
             permissions: plugin.asks().map_or_else(Vec::new, |asks| {
-                PluginPermission::all(asks, &registry.access(&plugin.identifier))
+                let alerts = registry
+                    .description(&plugin.identifier)
+                    .filter(|description| description.asks_for_alerts)
+                    .map(|_| registry.is_alerting(&plugin.identifier));
+                PluginPermission::all(asks, &registry.access(&plugin.identifier), alerts)
             }),
             folders: registry.description(&plugin.identifier).map_or_else(
                 Vec::new,
@@ -103,6 +113,12 @@ impl Plugin {
             revocation: registry
                 .revocation(&plugin.identifier)
                 .map(|revocation| revocation.reason.clone()),
+            kept_length: registry
+                .records
+                .get(&plugin.identifier)
+                .map_or(0, |record| {
+                    u64::try_from(record.kept.len()).unwrap_or(u64::MAX)
+                }),
         }
     }
 }

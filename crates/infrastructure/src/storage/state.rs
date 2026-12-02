@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use serde_json::{Map, Value};
 
 use super::catalog::CatalogDocument;
 use super::introduction::IntroductionDocument;
@@ -9,4 +10,6 @@ pub(super) struct StateDocument {
     pub catalog: Option<CatalogDocument>,
     #[serde(default)]
     pub introduction: Option<IntroductionDocument>,
+    #[serde(default)]
+    pub plugins: Map<String, Value>,
 }

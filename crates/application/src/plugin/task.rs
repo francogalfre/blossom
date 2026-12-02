@@ -1,9 +1,10 @@
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::{
     Access, Answer, FolderName, PanelContent, PluginIdentifier, PluginIntent, PluginRegistry,
-    PluginReport, Question,
+    PluginReport, Question, Situation,
 };
 use crate::catalog::{CatalogEntry, CatalogReport};
 use crate::event::Event;
@@ -28,6 +29,11 @@ pub enum PluginTask {
         generation: u64,
         question: Question,
         access: Access,
+        situation: Situation,
+    },
+    Arm {
+        identifier: PluginIdentifier,
+        at: Option<u64>,
     },
     Choose {
         identifier: PluginIdentifier,
@@ -76,6 +82,7 @@ pub fn tasks(
         _ => Vec::new(),
     };
     tasks.extend(forgotten_credentials(previous, current));
+    tasks.extend(rearmed(previous, current));
     tasks.extend(
         current
             .installed
@@ -173,6 +180,12 @@ fn caused_by(
                 host: host.clone(),
             }]
         }
+        PluginReport::Due { identifier, .. }
+            if current.waking(identifier).is_some()
+                && current.waking(identifier) != previous.waking(identifier) =>
+        {
+            vec![ask(current, identifier, Question::Wake)]
+        }
         PluginReport::Answered {
             identifier,
             generation,
@@ -207,6 +220,22 @@ fn forgotten_credentials(previous: &PluginRegistry, current: &PluginRegistry) ->
         .collect()
 }
 
+fn rearmed(previous: &PluginRegistry, current: &PluginRegistry) -> Vec<PluginTask> {
+    let was_armed = previous.armed();
+    let is_armed = current.armed();
+    was_armed
+        .keys()
+        .chain(is_armed.keys())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter(|identifier| was_armed.get(*identifier) != is_armed.get(*identifier))
+        .map(|identifier| PluginTask::Arm {
+            identifier: identifier.clone(),
+            at: is_armed.get(identifier).copied(),
+        })
+        .collect()
+}
+
 fn is_loading_the_panel_of(registry: &PluginRegistry, identifier: &PluginIdentifier) -> bool {
     registry
         .panel
@@ -227,5 +256,6 @@ fn ask(registry: &PluginRegistry, identifier: &PluginIdentifier, question: Quest
         generation: registry.generation_of(identifier),
         question,
         access: registry.access(identifier),
+        situation: registry.situation(identifier),
     }
 }

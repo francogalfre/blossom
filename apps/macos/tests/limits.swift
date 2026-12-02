@@ -65,15 +65,9 @@ struct PlanLimitTests {
     let toast = Toast(
       identifier: 3,
       arrival: 3,
-      agent: Self.tile,
-      badge: .needsYou,
-      line: nil,
-      stage: nil,
-      isRun: false,
       holdMilliseconds: 4000,
       isHeld: false,
-      workedSeconds: nil,
-      limit: Self.fiveHours
+      content: .limit(agent: Self.tile, limit: Self.fiveHours)
     )
 
     #expect(ToastMessageView.title(of: toast) == "Codex used 82% of its 5 h limit")

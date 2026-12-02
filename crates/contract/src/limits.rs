@@ -1,0 +1,2 @@
+pub const MAXIMUM_KEPT_LENGTH: usize = 4096;
+pub const LATEST_MOMENT: u64 = 253_402_300_799;

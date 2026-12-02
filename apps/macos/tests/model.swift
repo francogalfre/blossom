@@ -48,15 +48,11 @@ struct NotchModelTests {
   private let toast = Toast(
     identifier: 7,
     arrival: 7,
-    agent: NotchModelTests.tile,
-    badge: .done,
-    line: nil,
-    stage: nil,
-    isRun: false,
     holdMilliseconds: 4000,
     isHeld: false,
-    workedSeconds: nil,
-    limit: nil
+    content: .session(
+      agent: NotchModelTests.tile, badge: .done, line: nil, stage: nil, isRun: false,
+      workedSeconds: nil)
   )
   private let peek = Peek(
     groups: [

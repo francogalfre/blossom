@@ -13,7 +13,7 @@ use blossom_domain::time::EpochMilliseconds;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{
-    CurrentStage, LiveSession, Mode, Panel, Peek, PeekEntry, SessionRow, ShownToast,
+    CurrentStage, LiveSession, Mode, Panel, Peek, PeekEntry, SessionRow, ShownToast, ToastContent,
 };
 use crate::reducer::reduce;
 use crate::state::{Ear, NotchState, ToastIdentifier, ToastKind};
@@ -233,11 +233,15 @@ fn a_toast_says_whether_it_is_about_a_run() {
         started("session", "aurora"),
         updated("session", SessionStatus::Completed),
     ]);
-    let Mode::Toast(toast) = Mode::from(&finished) else {
+    let Mode::Toast(ShownToast {
+        content: ToastContent::Session { is_run, .. },
+        ..
+    }) = Mode::from(&finished)
+    else {
         panic!("no toast was shown");
     };
 
-    assert!(!toast.is_run);
+    assert!(!is_run);
 }
 
 #[test]
@@ -430,15 +434,16 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
     Mode::Toast(ShownToast {
         identifier: ToastIdentifier(1),
         arrival: ToastIdentifier(1),
-        agent: service(),
         kind,
-        line: None,
-        stage: stage.map(str::to_owned),
-        is_run: true,
         hold: kind.hold(),
         is_held: false,
-        worked: None,
-        limit: None,
+        content: ToastContent::Session {
+            agent: service(),
+            line: None,
+            stage: stage.map(str::to_owned),
+            is_run: true,
+            worked: None,
+        },
     })
 }
 

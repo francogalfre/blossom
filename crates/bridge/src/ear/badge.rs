@@ -24,7 +24,7 @@ impl From<ToastKind> for Badge {
         match kind {
             ToastKind::NeedsYou | ToastKind::Limit => Self::NeedsYou,
             ToastKind::Failed => Self::Failed,
-            ToastKind::Done => Self::Done,
+            ToastKind::Done | ToastKind::Alert => Self::Done,
         }
     }
 }

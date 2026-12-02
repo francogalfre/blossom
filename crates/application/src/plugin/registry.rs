@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
 use super::{
-    Access, Answer, Capability, CommandIdentifier, Contributions, FolderName, Grant, GrantHolders,
-    InstalledPlugin, OpenPanel, Panel, PanelContent, PluginDescription, PluginFailure,
-    PluginIdentifier, PluginIntent, PluginReport, PluginSettings, PluginStatus, Question,
-    RefusedFolder, RefusedSetting, Rejection, UnkeptCredential, is_setting_value,
+    ALERTS_PER_HOUR, AN_HOUR, Access, AlarmChange, Alert, Answer, Capability, Changes,
+    CommandIdentifier, Contributions, FolderName, Grant, GrantHolders, InstalledPlugin, OpenPanel,
+    Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier, PluginIntent,
+    PluginRecord, PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder,
+    RefusedSetting, Rejection, Situation, UnkeptCredential, WAKES_PER_HOUR, is_setting_value,
 };
 use crate::catalog::Revocation;
 
@@ -14,6 +15,7 @@ const UNDECLARED_BUTTON: &str = "a button of its panel names a command it does n
 pub struct PluginRegistry {
     pub installed: Vec<InstalledPlugin>,
     pub settings: BTreeMap<PluginIdentifier, PluginSettings>,
+    pub records: BTreeMap<PluginIdentifier, PluginRecord>,
     pub rejection: Option<Rejection>,
     pub refused_folder: Option<RefusedFolder>,
     pub refused_setting: Option<RefusedSetting>,
@@ -92,6 +94,43 @@ impl PluginRegistry {
         }
     }
 
+    pub fn is_alerting(&self, identifier: &PluginIdentifier) -> bool {
+        self.description(identifier)
+            .is_some_and(|description| description.asks_for_alerts)
+            && self
+                .settings
+                .get(identifier)
+                .is_some_and(|settings| settings.is_alerting)
+    }
+
+    pub fn waking(&self, identifier: &PluginIdentifier) -> Option<u64> {
+        self.plugin(identifier).and_then(|plugin| plugin.waking)
+    }
+
+    pub fn armed(&self) -> BTreeMap<PluginIdentifier, u64> {
+        self.records
+            .iter()
+            .filter(|(identifier, _)| {
+                self.contributions(identifier).is_some() && self.is_alerting(identifier)
+            })
+            .filter_map(|(identifier, record)| record.alarm.map(|at| (identifier.clone(), at)))
+            .collect()
+    }
+
+    pub fn situation(&self, identifier: &PluginIdentifier) -> Situation {
+        Situation {
+            contract_version: self
+                .description(identifier)
+                .map_or(0, |description| description.contract_version),
+            is_alerting: self.is_alerting(identifier),
+            kept: self
+                .records
+                .get(identifier)
+                .map(|record| record.kept.clone())
+                .unwrap_or_default(),
+        }
+    }
+
     pub fn grants(&self) -> Vec<GrantHolders> {
         let mut holders: BTreeMap<Grant, Vec<&InstalledPlugin>> = BTreeMap::new();
         for plugin in &self.installed {
@@ -111,7 +150,11 @@ impl PluginRegistry {
                         .map(Grant::SendingWithToken),
                 )
                 .chain(access.paths.iter().cloned().map(Grant::File))
-                .chain(access.folders.values().cloned().map(Grant::Folder));
+                .chain(access.folders.values().cloned().map(Grant::Folder))
+                .chain(
+                    self.is_alerting(&plugin.identifier)
+                        .then_some(Grant::Alerts),
+                );
             for grant in grants {
                 let plugins = holders.entry(grant).or_default();
                 if !plugins.contains(&plugin) {
@@ -168,7 +211,7 @@ impl PluginRegistry {
             .is_some_and(|open| &open.plugin == identifier)
     }
 
-    pub fn record(&mut self, report: PluginReport) {
+    pub fn record(&mut self, report: PluginReport) -> Option<(PluginIdentifier, Alert)> {
         match report {
             PluginReport::Found(identifiers) => {
                 for settings in self
@@ -179,6 +222,8 @@ impl PluginRegistry {
                 {
                     *settings = settings.of_a_removed_plugin();
                 }
+                self.records
+                    .retain(|identifier, _| identifiers.contains(identifier));
                 self.installed = identifiers
                     .into_iter()
                     .map(|identifier| InstalledPlugin::new(identifier, PluginStatus::Loading))
@@ -208,6 +253,7 @@ impl PluginRegistry {
                                 settings
                                     .credentials
                                     .retain(|host| description.declares_credential(host));
+                                settings.is_alerting &= description.asks_for_alerts;
                             }
                             PluginStatus::Loaded(Box::new(description))
                         }
@@ -229,6 +275,7 @@ impl PluginRegistry {
                     },
                 };
                 self.settings.insert(identifier.clone(), settings);
+                self.records.remove(&identifier);
                 self.place(InstalledPlugin::new(
                     identifier,
                     PluginStatus::Loaded(Box::new(description)),
@@ -244,6 +291,7 @@ impl PluginRegistry {
                     .kept_settings_of(&identifier, &description)
                     .unwrap_or_default();
                 self.settings.insert(identifier.clone(), settings);
+                self.records.remove(&identifier);
                 self.place(InstalledPlugin::new(
                     identifier,
                     PluginStatus::Loaded(Box::new(description)),
@@ -309,16 +357,30 @@ impl PluginRegistry {
                 generation,
                 question,
                 outcome,
+                changes,
             } => {
                 let is_current = generation == self.generation_of(&identifier);
                 if is_current && self.contributions(&identifier).is_some() {
                     match outcome.and_then(|answer| self.checked(&identifier, answer)) {
-                        Ok(answer) => self.keep(&identifier, answer),
+                        Ok(answer) => {
+                            self.change(&identifier, changes);
+                            return self.keep(&identifier, answer);
+                        }
                         Err(failure) => self.fail(&identifier, &question, failure),
                     }
                 }
             }
+            PluginReport::Due {
+                identifier,
+                at,
+                moment,
+            } => {
+                if self.armed().get(&identifier) == Some(&at) {
+                    self.wake(&identifier, at, moment);
+                }
+            }
         }
+        None
     }
 
     pub fn manage(&mut self, intent: PluginIntent) {
@@ -335,6 +397,7 @@ impl PluginRegistry {
             PluginIntent::Install(_) => self.rejection = None,
             PluginIntent::Remove(identifier) => {
                 self.forget_the_answers_of(&identifier);
+                self.records.remove(&identifier);
                 if self
                     .refused_folder
                     .as_ref()
@@ -433,6 +496,19 @@ impl PluginRegistry {
                 self.panel = None;
                 self.command_panel = None;
             }
+            PluginIntent::Grant {
+                plugin,
+                capability: Capability::Alerts,
+            } => {
+                let asks_for_alerts = self
+                    .description(&plugin)
+                    .is_some_and(|description| description.asks_for_alerts);
+                if asks_for_alerts {
+                    self.renew(&plugin);
+                    self.make_stale(&plugin);
+                    self.settings.entry(plugin).or_default().is_alerting = true;
+                }
+            }
             PluginIntent::Grant { plugin, capability } => {
                 let asked = self.plugin(&plugin).and_then(InstalledPlugin::asks);
                 if let Some(asks) = asked.cloned() {
@@ -452,6 +528,7 @@ impl PluginRegistry {
                     revoked.indicator = None;
                 }
                 if let Some(settings) = self.settings.get_mut(&plugin) {
+                    settings.is_alerting &= capability != Capability::Alerts;
                     settings.granted.set(capability, Default::default());
                     if capability == Capability::Network {
                         settings.granted.sends.clear();
@@ -516,6 +593,48 @@ impl PluginRegistry {
         self.installed
             .sort_by(|one, other| one.identifier.cmp(&other.identifier));
         self.renew(&identifier);
+    }
+
+    fn change(&mut self, identifier: &PluginIdentifier, changes: Changes) {
+        let record = self.records.entry(identifier.clone()).or_default();
+        match changes.alarm {
+            Some(AlarmChange::Set(at)) => record.alarm = Some(at),
+            Some(AlarmChange::Cleared) => record.alarm = None,
+            None => {}
+        }
+        if let Some(kept) = changes.kept {
+            record.kept = kept;
+        }
+        if record.is_empty() {
+            self.records.remove(identifier);
+        }
+    }
+
+    fn wake(&mut self, identifier: &PluginIdentifier, at: u64, moment: u64) {
+        let Some(plugin) = self.plugin_mut(identifier) else {
+            return;
+        };
+        plugin
+            .wakes
+            .retain(|woken| woken.saturating_add(AN_HOUR) > moment);
+        let postponed = match plugin.wakes.first() {
+            Some(oldest) if plugin.wakes.len() >= WAKES_PER_HOUR => {
+                Some(oldest.saturating_add(AN_HOUR).max(at))
+            }
+            _ => {
+                plugin.wakes.push(moment);
+                plugin.waking = Some(moment);
+                plugin.is_indicator_fresh = false;
+                None
+            }
+        };
+        self.change(
+            identifier,
+            Changes {
+                alarm: Some(postponed.map_or(AlarmChange::Cleared, AlarmChange::Set)),
+                kept: None,
+            },
+        );
     }
 
     fn kept_settings_of(
@@ -584,6 +703,8 @@ impl PluginRegistry {
         }
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.indicator = None;
+            plugin.timer = None;
+            plugin.waking = None;
             plugin.is_indicator_fresh = false;
             plugin.unavailability = None;
         }
@@ -596,7 +717,10 @@ impl PluginRegistry {
     ) -> Result<Answer, PluginFailure> {
         let panel = match &answer {
             Answer::Command(Some(panel)) | Answer::Panel(panel) => Some(panel),
-            Answer::Indicator(_) | Answer::Command(None) => None,
+            Answer::Indicator(_)
+            | Answer::TimedIndicator { .. }
+            | Answer::Wake(_)
+            | Answer::Command(None) => None,
         };
         let names_only_its_commands = panel
             .into_iter()
@@ -609,12 +733,39 @@ impl PluginRegistry {
         }
     }
 
-    fn keep(&mut self, identifier: &PluginIdentifier, answer: Answer) {
+    fn keep(
+        &mut self,
+        identifier: &PluginIdentifier,
+        answer: Answer,
+    ) -> Option<(PluginIdentifier, Alert)> {
         let shows_its_panel = self.shows_the_panel_of(identifier);
+        let is_alerting = self.is_alerting(identifier);
+        let mut raised = None;
         match answer {
             Answer::Indicator(indicator) => {
                 if let Some(plugin) = self.plugin_mut(identifier) {
                     plugin.indicator = indicator;
+                    plugin.timer = None;
+                }
+            }
+            Answer::TimedIndicator { indicator, timer } => {
+                if let Some(plugin) = self.plugin_mut(identifier) {
+                    plugin.indicator = Some(indicator);
+                    plugin.timer = Some(timer);
+                }
+            }
+            Answer::Wake(alert) => {
+                if let Some(plugin) = self.plugin_mut(identifier)
+                    && let Some(moment) = plugin.waking.take()
+                    && let Some(alert) = alert.filter(|_| is_alerting)
+                {
+                    plugin
+                        .alerts
+                        .retain(|alerted| alerted.saturating_add(AN_HOUR) > moment);
+                    if plugin.alerts.len() < ALERTS_PER_HOUR {
+                        plugin.alerts.push(moment);
+                        raised = Some((identifier.clone(), alert));
+                    }
                 }
             }
             Answer::Command(panel) => {
@@ -633,16 +784,20 @@ impl PluginRegistry {
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.unavailability = None;
         }
+        raised
     }
 
     fn fail(&mut self, identifier: &PluginIdentifier, question: &Question, failure: PluginFailure) {
         let leaves_its_panel_without_content =
-            *question != Question::Indicator && self.shows_the_panel_of(identifier);
+            matches!(question, Question::Command(_) | Question::Panel)
+                && self.shows_the_panel_of(identifier);
         if leaves_its_panel_without_content {
             self.show(identifier, PanelContent::Unavailable);
         }
         if let Some(plugin) = self.plugin_mut(identifier) {
             plugin.indicator = None;
+            plugin.timer = None;
+            plugin.waking = None;
             plugin.is_indicator_fresh = false;
             plugin.unavailability = Some(failure);
         }

@@ -7,7 +7,7 @@ use crate::adapter::{Adapter, AdapterIdentifier, AdapterStatus};
 use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{Mode, Panel, ShownLimit};
+use crate::mode::{Mode, Panel, ShownLimit, ToastContent};
 use crate::preferences::{LimitThreshold, PreferenceChange};
 use crate::reducer::reduce;
 use crate::signal::Signal;
@@ -215,12 +215,13 @@ fn a_window_past_the_threshold_raises_one_toast_until_it_resets() {
     let Mode::Toast(toast) = Mode::from(&crossed) else {
         panic!("no toast");
     };
-    assert_eq!(toast.agent.identifier, agent_identifier());
+    let ToastContent::Limit { agent, limit } = toast.content else {
+        panic!("the toast is not of a limit");
+    };
+    assert_eq!(agent.identifier, agent_identifier());
     assert_eq!(
-        toast
-            .limit
-            .map(|limit| (limit.window.used_percent, limit.is_past_the_threshold)),
-        Some((80, true))
+        (limit.window.used_percent, limit.is_past_the_threshold),
+        (80, true)
     );
 
     let again = reduce(

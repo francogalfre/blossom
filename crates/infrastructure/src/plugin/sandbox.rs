@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use blossom_application::plugin::{
-    Access, Answer, PluginDescription, PluginFailure, PluginKind, Question,
+    Access, Answer, Changes, PluginDescription, PluginFailure, PluginKind, Question, Situation,
 };
 use blossom_protocol::plugin::{CommandInvocation, Refusal};
 
@@ -19,9 +19,11 @@ const DESCRIBE_EXPORT: &str = "describe";
 const INDICATOR_EXPORT: &str = "indicator";
 const COMMAND_EXPORT: &str = "command";
 const PANEL_EXPORT: &str = "panel";
+const WAKE_EXPORT: &str = "wake";
 
 pub(super) struct Sandbox {
     runtime: Box<dyn Runtime>,
+    capabilities: Arc<Capabilities>,
     clock: Arc<dyn Clock>,
     call_time: CallTime,
     hosts: BTreeSet<String>,
@@ -38,10 +40,15 @@ impl Sandbox {
         let capabilities = Arc::new(Capabilities::new(access, surroundings, &call_time));
         let runtime: Box<dyn Runtime> = match kind {
             PluginKind::Module => Box::new(WasmRuntime::open(source, &capabilities)?),
-            PluginKind::Script => Box::new(ScriptRuntime::open(source, capabilities, &call_time)?),
+            PluginKind::Script => Box::new(ScriptRuntime::open(
+                source,
+                Arc::clone(&capabilities),
+                &call_time,
+            )?),
         };
         Ok(Self {
             runtime,
+            capabilities,
             clock: Arc::clone(&surroundings.clock),
             call_time,
             hosts: access.hosts.clone(),
@@ -52,17 +59,42 @@ impl Sandbox {
         translation::read(&self.call(DESCRIBE_EXPORT, &[])?)
     }
 
-    pub(super) fn ask(&mut self, question: &Question) -> Result<Answer, PluginFailure> {
+    pub(super) fn ask(
+        &mut self,
+        question: &Question,
+        situation: Situation,
+    ) -> (Result<Answer, PluginFailure>, Changes) {
+        let version = situation.contract_version;
+        self.capabilities.begin(situation);
+        let answer = self.answer(question, version);
+        (answer, self.capabilities.end())
+    }
+
+    #[cfg(test)]
+    pub(super) fn asked(&mut self, question: &Question) -> Result<Answer, PluginFailure> {
+        self.ask(question, Situation::default()).0
+    }
+
+    fn answer(&mut self, question: &Question, version: u32) -> Result<Answer, PluginFailure> {
         match question {
-            Question::Indicator => translation::indicator(&self.call(INDICATOR_EXPORT, &[])?),
+            Question::Indicator => {
+                translation::indicator(&self.call(INDICATOR_EXPORT, &[])?, version)
+            }
             Question::Command(command) => {
                 let invocation = serde_json::to_vec(&CommandInvocation {
                     command_identifier: command.0.clone(),
                 })
                 .map_err(|error| PluginFailure::Unreadable(error.to_string()))?;
-                translation::command(&self.call(COMMAND_EXPORT, &invocation)?, &self.hosts)
+                translation::command(
+                    &self.call(COMMAND_EXPORT, &invocation)?,
+                    &self.hosts,
+                    version,
+                )
             }
-            Question::Panel => translation::panel(&self.call(PANEL_EXPORT, &[])?, &self.hosts),
+            Question::Panel => {
+                translation::panel(&self.call(PANEL_EXPORT, &[])?, &self.hosts, version)
+            }
+            Question::Wake => translation::wake(&self.call(WAKE_EXPORT, &[])?),
         }
     }
 

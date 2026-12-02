@@ -6,11 +6,13 @@ use std::thread;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Access, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Question, Secret,
+    Access, Changes, PluginFailure, PluginIdentifier, PluginReport, PluginTask, Question, Secret,
+    Situation,
 };
 use blossom_application::ports::{CredentialStore, EventSink, PluginHost};
 
 use super::addition::Addition;
+use super::alarms::Alarms;
 use super::clock::Clock;
 use super::files;
 use super::folder::PluginFolder;
@@ -27,6 +29,7 @@ pub struct ExtismPluginHost {
     sink: Mutex<Option<EventSink>>,
     additions: Mutex<Option<Sender<Addition>>>,
     workers: Mutex<BTreeMap<PluginIdentifier, Worker>>,
+    alarms: Alarms,
 }
 
 impl ExtismPluginHost {
@@ -63,6 +66,7 @@ impl ExtismPluginHost {
             sink: Mutex::new(None),
             additions: Mutex::new(None),
             workers: Mutex::new(BTreeMap::new()),
+            alarms: Alarms::default(),
         }
     }
 
@@ -78,6 +82,7 @@ impl ExtismPluginHost {
         generation: u64,
         question: Question,
         access: Access,
+        situation: Situation,
     ) {
         let sink = lock(&self.sink).clone();
         let (Some(sink), Some(module)) = (sink, self.folder.plugin(&identifier)) else {
@@ -101,7 +106,7 @@ impl ExtismPluginHost {
                     self.surroundings.clone(),
                 )
             })
-            .ask(question, access, sink.clone());
+            .ask(question, access, situation, sink.clone());
         drop(workers);
         if let Err(question) = refused {
             thread::spawn(move || {
@@ -110,6 +115,7 @@ impl ExtismPluginHost {
                     generation,
                     question,
                     Err(PluginFailure::Exhausted),
+                    Changes::default(),
                 )]);
             });
         }
@@ -119,6 +125,8 @@ impl ExtismPluginHost {
 impl PluginHost for ExtismPluginHost {
     fn start(&self, sink: EventSink) {
         *lock(&self.sink) = Some(sink.clone());
+        self.alarms
+            .start(Arc::clone(&self.surroundings.clock), sink.clone());
         *lock(&self.additions) = Some(loader::start(self.folder.clone(), sink));
     }
 
@@ -151,7 +159,9 @@ impl PluginHost for ExtismPluginHost {
                 generation,
                 question,
                 access,
-            } => self.ask(identifier, generation, question, access),
+                situation,
+            } => self.ask(identifier, generation, question, access, situation),
+            PluginTask::Arm { identifier, at } => self.alarms.arm(identifier, at),
             PluginTask::ForgetCredential { identifier, host } => {
                 self.surroundings.credentials.delete(&identifier, &host);
             }
