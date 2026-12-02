@@ -80,12 +80,12 @@ A package from the catalog is installed by writing it whole into a new folder be
 
 ## Choosing a package
 
-The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs. A revoked package writes none, and its agent stays unconnected until a version that is not revoked runs; Disconnect still takes out the hooks that are there. A package writes only into the one file of its tool, and its template may hold only `hooks`, and `version`, which the Cursor CLI and Copilot CLI need.
+The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs. A revoked package writes none, and its agent stays unconnected until a version that is not revoked runs; Disconnect still takes out the hooks that are there. A package writes only into the one file of its tool, and its template may hold only `hooks`, or for Antigravity the key `blossom`, and `version`, which the Cursor CLI and Copilot CLI need.
 
 1. It reads the included package and the one from the catalog, when each exists.
 2. It keeps one from the catalog only when its digest is one Blossom trusts: the digest of an entry of the signed index that the user installed, which `state.json`, next to the configuration file, keeps under `catalog.installed`. A folder written there by hand, a version raised by hand, or a manifest changed after the installation is passed over, and the included package runs instead.
 3. It keeps one only when it is well formed: the manifest reads, its `formatVersion` is `1`, its `identifier` is the name of its folder, and every file it names is a regular file of its size and its SHA-256.
-4. **The higher `version` wins. On the same version, the included package wins.** An update of the app that brings a newer adapter replaces an older one from the catalog without anything to remove, and a package of the catalog never stands in for the one the app brings with the same version.
+4. **The higher `version` wins. On the same version, the included package wins, whatever the bytes of each.** An update of the app that brings a newer adapter replaces an older one from the catalog without anything to remove, and a package of the catalog never stands in for the one the app brings with the same version. The two can differ with the same version: the app builds the adapters it includes from their source, with the SDK of the day, while the catalog keeps a version as it first published it; see [../decisions/catalog.md](../decisions/catalog.md#keeping-what-is-published).
 5. When neither is kept, or the app has no runtime, the adapter stops with the reason `PackageNotFound`, as a command that cannot be found stops with `CommandNotFound`.
 
 Every file is opened without following a link in its last part and without waiting, so a link or a pipe in place of a file is passed over; a folder above the package that is a link is followed, and the hashes still hold. The core checks the bytes it reads, and the runtime opens `main.js` again to run it: a process of the user that swaps the file between the two runs its own code, as it could by changing the configuration.
@@ -136,7 +136,7 @@ The three origins are the source and the answer together: `AdapterSource::Comman
 
 ## The hooks
 
-A template is the file a tool reads, with the hooks of the adapter in it; installing it means merging its `hooks` into the target, after the hooks the user already has, as the README of each adapter does with `jq`. Every hook command names programs of the system by their full path under `/usr/bin` and `/bin`, and the socket of the adapter through `$HOME`, `$HOME/Library/Application Support/Blossom/<adapter>/socket`. No template names the app, the runtime, Bun or a clone, so hooks installed once keep working when Blossom moves or updates.
+A template is the file a tool reads, with the hooks of the adapter in it; installing it means merging its `hooks`, or for Antigravity its key `blossom`, into the target, after the hooks the user already has, as the README of each adapter does with `jq`. Every hook command names programs of the system by their full path under `/usr/bin` and `/bin`, and the socket of the adapter through `$HOME`, `$HOME/Library/Application Support/Blossom/<adapter>/socket`. No template names the app, the runtime, Bun or a clone, so hooks installed once keep working when Blossom moves or updates.
 
 | Package | Template | Target |
 |---|---|---|
@@ -145,9 +145,11 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `gemini` | `hooks/settings.json` | `.gemini/settings.json` |
 | `cursor` | `hooks/hooks.json` | `.cursor/hooks.json` |
 | `copilot` | `hooks/hooks.json` | `.copilot/hooks/blossom.json`, a file of Blossom's own in the hooks folder of Copilot CLI |
+| `antigravity` | `hooks/hooks.json` | `.gemini/config/hooks.json`, the hooks file of Antigravity, where its hooks are the key `blossom` |
+| `grok` | `hooks/hooks.json` | `.grok/hooks/blossom.json`, a file of Blossom's own in the hooks folder of Grok Build |
 | `opencode`, `actions` | none | |
 
-Codex, Gemini CLI and Copilot CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME` and `COPILOT_HOME`; the target is where it is without them.
+Codex, Gemini CLI, Copilot CLI and Grok Build move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME` and `GROK_HOME`; the target is where it is without them.
 
 ## Building a package
 

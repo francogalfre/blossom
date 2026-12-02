@@ -24,6 +24,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/antigravity": {
+      "name": "@blossom/antigravity",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/claude": {
       "name": "@blossom/claude",
       "version": "0.3.2",
@@ -59,6 +66,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/grok": {
+      "name": "@blossom/grok",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/mock": {
       "name": "@blossom/mock",
       "dependencies": {
@@ -86,12 +100,14 @@
       "name": "@blossom/macos",
       "dependencies": {
         "@blossom/actions": "workspace:*",
+        "@blossom/antigravity": "workspace:*",
         "@blossom/bridge": "workspace:*",
         "@blossom/claude": "workspace:*",
         "@blossom/codex": "workspace:*",
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
+        "@blossom/grok": "workspace:*",
         "@blossom/opencode": "workspace:*",
       },
       "devDependencies": {
@@ -556,6 +572,8 @@
 
     "@blossom/adapter": ["@blossom/adapter@workspace:sdks/adapter"],
 
+    "@blossom/antigravity": ["@blossom/antigravity@workspace:adapters/antigravity"],
+
     "@blossom/application": ["@blossom/application@workspace:crates/application"],
 
     "@blossom/assemblyscript": ["@blossom/assemblyscript@workspace:sdks/assemblyscript"],
@@ -597,6 +615,8 @@
     "@blossom/focus": ["@blossom/focus@workspace:plugins/focus"],
 
     "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
+
+    "@blossom/grok": ["@blossom/grok@workspace:adapters/grok"],
 
     "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
 

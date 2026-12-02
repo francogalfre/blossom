@@ -42,6 +42,9 @@
     "@blossom/actions#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/antigravity#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/claude#build": {
       "outputs": ["build/**"]
     },
@@ -55,6 +58,9 @@
       "outputs": ["build/**"]
     },
     "@blossom/gemini#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/grok#build": {
       "outputs": ["build/**"]
     },
     "@blossom/opencode#build": {

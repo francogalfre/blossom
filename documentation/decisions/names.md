@@ -66,6 +66,7 @@ A permission request still shows the whole command, since that is what the user 
 | Claude Code | `prompt` of `UserPromptSubmit` | `cwd` | Description of `Bash`, `Task` and `Agent`; the file of `Read`, `Edit`, `MultiEdit`, `Write` and `NotebookEdit`; a label for the rest |
 | Codex | `prompt` of `UserPromptSubmit` | `cwd` | Sends no steps |
 | Copilot CLI | `prompt` of `userPromptSubmitted` | `cwd` | Description of `bash` and `task`; the file of `view`, `edit` and `create`, from `toolArgs`, an object or a string of JSON of 64 KiB at most; a label for the rest. From the documentation, not seen in a run |
+| Grok Build | `prompt` of `UserPromptSubmit` | `cwd` | Description of `run_terminal_command` and `spawn_subagent`; the file of `read_file`, `search_replace` and `write`, from `toolInput`; a label for the rest. From the source, not seen in a run |
 | Gemini CLI | None: its hooks send no payload | `GEMINI_CWD`, which the hook of `BeforeAgent` adds when it is an absolute path of plain characters, 256 at most | Sends no steps |
 | Cursor CLI | None: its hooks cut the payload down to a few fields | The folder of the workspace | A label from the name of the tool |
 | OpenCode | None: its events do not carry the prompt the adapter reads | The folder of the session | A label from the name of the tool |
