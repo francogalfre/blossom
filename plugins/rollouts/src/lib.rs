@@ -7,7 +7,7 @@ mod limits;
 mod prices;
 mod window;
 
-use blossom_ledger::{Logs, Span, Tally};
+use blossom_ledger::{Logs, Period, Span, Tally};
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, FolderPermission, Indicator,
     MAXIMUM_INDICATOR_LENGTH, Panel, Permissions, Plugin, PluginManifest, Refusal, clock,
@@ -47,7 +47,7 @@ impl Plugin for Rollouts {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: Vec::new(),
+                commands: Period::commands(),
                 has_panel: true,
             },
             permissions: Permissions {
@@ -65,7 +65,7 @@ impl Plugin for Rollouts {
     }
 
     fn indicator(&mut self) -> Option<Indicator> {
-        let value = match reading() {
+        let value = match reading(Period::Today) {
             Reading::Refused(Refusal::NotGranted) => "Not granted".to_owned(),
             Reading::Refused(_) | Reading::Empty => "No logs".to_owned(),
             Reading::Counted(counted) => counted.indicator(),
@@ -76,8 +76,12 @@ impl Plugin for Rollouts {
         })
     }
 
+    fn command(&mut self, command_identifier: &str) -> Option<Panel> {
+        Period::named(command_identifier).map(panel)
+    }
+
     fn panel(&mut self) -> Option<Panel> {
-        Some(panel())
+        Some(panel(Period::Today))
     }
 }
 
@@ -105,8 +109,8 @@ impl Counted {
     }
 }
 
-fn panel() -> Panel {
-    let (subtitle, blocks) = match reading() {
+fn panel(period: Period) -> Panel {
+    let (subtitle, blocks) = match reading(period) {
         Reading::Refused(Refusal::NotGranted) => (
             "Turn on its files or choose its folder in Settings to read the logs of Codex"
                 .to_owned(),
@@ -126,7 +130,7 @@ fn panel() -> Panel {
     }
 }
 
-fn reading() -> Reading {
+fn reading(period: Period) -> Reading {
     let roots: Vec<&str> = PATHS.into_iter().chain([CHOSEN]).collect();
     let found = match Logs::found(&roots) {
         Ok(found) => found,
@@ -139,7 +143,7 @@ fn reading() -> Reading {
         Ok(now) => now,
         Err(refusal) => return Reading::Refused(refusal),
     };
-    let mut tally = Tally::new(Span::of(now), &OPENAI);
+    let mut tally = Tally::new(Span::of(period, now), &OPENAI);
     let logs = found.written_for(&mut tally);
     let (tally, limits) = Count::of(&logs, tally);
     Reading::Counted(Box::new(Counted {

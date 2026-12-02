@@ -5,12 +5,14 @@ use blossom_plugin::{Block, Chip, MAXIMUM_TEXT_LENGTH, Meter, Progress, Row, tex
 
 use crate::cost::Cost;
 use crate::list::PriceList;
+use crate::period::Period;
 use crate::response::Response;
 use crate::span::Span;
 use crate::tokens::Tokens;
 
 const SHOWN: usize = 20;
 const UNNAMED_PROJECT: &str = "A project with no readable name";
+const UNNAMED_MODEL: &str = "A model the logs do not name";
 
 #[derive(Debug)]
 pub struct Tally {
@@ -20,6 +22,8 @@ pub struct Tally {
     cost: Cost,
     saved: Cost,
     projects: BTreeMap<String, u64>,
+    models: BTreeMap<String, (u64, Cost)>,
+    days: BTreeMap<i64, (u64, Cost)>,
     read_in_part_before: Option<i64>,
 }
 
@@ -32,6 +36,8 @@ impl Tally {
             cost: Cost::default(),
             saved: Cost::default(),
             projects: BTreeMap::new(),
+            models: BTreeMap::new(),
+            days: BTreeMap::new(),
             read_in_part_before: None,
         }
     }
@@ -56,6 +62,18 @@ impl Tally {
             .entry(response.project.to_owned())
             .or_default();
         *project = project.saturating_add(used);
+        let model = self
+            .models
+            .entry(response.model.unwrap_or_default().to_owned())
+            .or_default();
+        model.0 = model.0.saturating_add(used);
+        model.1.add(cost);
+        let day = self
+            .days
+            .entry(self.span.day_of(response.seconds).start_seconds())
+            .or_default();
+        day.0 = day.0.saturating_add(used);
+        day.1.add(cost);
     }
 
     pub fn read_in_part_before(&mut self, seconds: i64) {
@@ -80,10 +98,17 @@ impl Tally {
 
     pub fn blocks(&self) -> Vec<Block> {
         let mut blocks = vec![self.summary()];
+        if !self.models.is_empty() {
+            blocks.push(self.by_model());
+        }
+        if self.span.period() != Period::Today {
+            blocks.push(self.by_day());
+        }
         if !self.projects.is_empty() {
             blocks.push(self.by_project());
         }
         blocks.push(self.kinds());
+        blocks.push(self.span.period().others());
         blocks
     }
 
@@ -108,6 +133,59 @@ impl Tally {
             ));
         }
         Block::Rows { rows }
+    }
+
+    fn by_model(&self) -> Block {
+        let is_partial = self.is_partial();
+        let mut models: Vec<(&String, &(u64, Cost))> = self.models.iter().collect();
+        models.sort_by_key(|(_, (used, _))| Reverse(*used));
+        Block::Rows {
+            rows: models
+                .into_iter()
+                .take(SHOWN)
+                .map(|(model, (used, cost))| {
+                    row(
+                        &text::line(model, MAXIMUM_TEXT_LENGTH)
+                            .unwrap_or_else(|| UNNAMED_MODEL.to_owned()),
+                        Some(format!(
+                            "{}{} tokens",
+                            shortened(*used),
+                            self.mark(is_partial)
+                        )),
+                        cost.shown(is_partial),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn by_day(&self) -> Block {
+        let total = self.total();
+        Block::Meters {
+            meters: self
+                .span
+                .days()
+                .into_iter()
+                .map(|day| {
+                    let (used, cost) = self
+                        .days
+                        .get(&day.start_seconds())
+                        .copied()
+                        .unwrap_or_default();
+                    let is_partial = self.is_partial_after(day.start_seconds());
+                    Meter {
+                        label: day.named(),
+                        value: Some(format!(
+                            "{}{}, {}",
+                            shortened(used),
+                            self.mark(is_partial),
+                            cost.shown(is_partial)
+                        )),
+                        progress: Some(share(used, total)),
+                    }
+                })
+                .collect(),
+        }
     }
 
     fn by_project(&self) -> Block {

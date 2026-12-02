@@ -317,7 +317,7 @@ A plugin that asks for both capabilities can send what it reads to the hosts it 
 A call has a time, an amount of work and a memory it may not pass, listed in "Loading" of [architecture/plugins.md](architecture/plugins.md); past any of them it is cut off and the plugin is unavailable until its next answer. A request of the network shares the time of its call. Keep each call bounded by what it reads, not by what it finds:
 
 - `plugins/todos` stops at 1 000 folders, 20 000 entries listed, 2 000 files and 8 MiB opened, and 12 levels, and adds `+` to its count when it stopped.
-- `plugins/usage` and `plugins/rollouts` read only the logs of one day, back from their end, at most 8 MiB.
+- `plugins/usage` and `plugins/rollouts` read only the logs of one period, back from their end, at most 8 MiB, and read a longer period in a command of its own.
 - `plugins/outdated` asks npm three names at most in one call and remembers the answers, so a project of many dependencies is compared over several looks.
 
 Requests run one after another and share the two seconds of their call, each with the time left less a quarter of a second. Each opens its own connection, about half a second on a usual network, so three fit in a call and six do not: `plugins/news` and `plugins/outdated` send three at most. A server that hangs costs the call its time and every request after it fails at once. Bound how many requests a call sends, and say what was left unread instead of failing.
@@ -676,7 +676,7 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work, with a state and a link to each page |
 | [`plugins/branch`](../plugins/branch/README.md) | Files, one repository the user chooses | Its branch, from `.git/HEAD` |
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
-| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code, and one folder of them the user may choose | The tokens of today, by project, and their cost at the dated list prices of Anthropic |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code, and one folder of them the user may choose | The tokens of today, the last 7 days and this month, by project, model and day, and their cost at the dated list prices of Anthropic |
 | [`plugins/rollouts`](../plugins/rollouts/README.md) | Files, the logs of Codex, and one folder of them the user may choose | The same for Codex at the list prices of OpenAI, and the limits of the plan as Codex last read them |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
 | [`plugins/releases`](../plugins/releases/README.md) | The network, the API and the pages of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default, with a link to each |

@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, FolderName, LoadedPlugin, Meter, Moment, Panel, Progress, Question,
-    Recorded, Row, TemporaryFolder,
+    Access, Answer, Block, CommandIdentifier, FolderName, LoadedPlugin, Meter, Moment, Panel,
+    Progress, Question, Recorded, Row, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-usage";
@@ -96,7 +96,19 @@ fn it_asks_to_read_only_the_folders_of_the_logs_of_claude_code() {
     );
     assert!(description.contributions.has_indicator);
     assert!(description.contributions.has_panel);
-    assert!(description.contributions.commands.is_empty());
+    assert_eq!(
+        description
+            .contributions
+            .commands
+            .iter()
+            .map(|command| (command.identifier.0.as_str(), command.title.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("today", "Today"),
+            ("week", "Last 7 days"),
+            ("month", "This month")
+        ]
+    );
 }
 
 #[test]
@@ -133,11 +145,13 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
     );
     let [
         Block::Rows(summary),
+        Block::Rows(models),
         Block::Meters(meters),
         Block::Chips(chips),
+        Block::Buttons(buttons),
     ] = panel.blocks.as_slice()
     else {
-        panic!("the panel is not a summary, meters and chips: {panel:?}");
+        panic!("the panel is not a summary, models, meters, chips and buttons: {panel:?}");
     };
     assert_eq!(
         rows(summary),
@@ -152,6 +166,14 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
         Some("Anthropic prices of 2 December 2026; an estimate, not a bill")
     );
     assert_eq!(
+        rows(models),
+        [
+            ("claude-haiku-4-5", "$0.10".to_owned()),
+            ("claude-opus-4-6", "$0.00".to_owned())
+        ]
+    );
+    assert_eq!(models[1].subtitle.as_deref(), Some("4.5k tokens"));
+    assert_eq!(
         meters
             .iter()
             .map(|meter| (
@@ -160,6 +182,13 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
             ))
             .collect::<Vec<_>>(),
         [("notch", "1.0M"), ("blossom", "4.5k")]
+    );
+    assert_eq!(
+        buttons
+            .iter()
+            .map(|button| button.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Last 7 days", "This month"]
     );
     let progresses: Vec<Progress> = meters.iter().filter_map(|meter| meter.progress).collect();
     let [notch, blossom] = progresses.as_slice() else {
@@ -191,11 +220,13 @@ fn a_response_written_on_several_lines_counts_the_largest_of_each_kind_once() {
     let panel = panel(&home.path(), &granted());
     let [
         Block::Rows(summary),
+        Block::Rows(_),
         Block::Meters(meters),
         Block::Chips(chips),
+        Block::Buttons(_),
     ] = panel.blocks.as_slice()
     else {
-        panic!("the panel is not a summary, meters and chips: {panel:?}");
+        panic!("the panel is not a summary, models, meters, chips and buttons: {panel:?}");
     };
     assert_eq!(summary[1].value.as_deref(), Some("\u{2265} $0.04"));
     assert_eq!(meters.len(), 1);
@@ -447,10 +478,100 @@ fn a_project_without_its_folder_in_the_log_is_named_by_the_last_word_of_its_fold
 
     let panel = panel(&home.path(), &granted());
     assert_eq!(meters(&panel)[0].label, "notch");
-    let [Block::Rows(summary), ..] = panel.blocks.as_slice() else {
-        panic!("the panel has no summary: {panel:?}");
+    let [Block::Rows(summary), Block::Rows(models), ..] = panel.blocks.as_slice() else {
+        panic!("the panel has no summary and models: {panel:?}");
     };
     assert_eq!(summary[1].value.as_deref(), Some("No price"));
+    assert_eq!(
+        rows(models),
+        [("A model the logs do not name", "No price".to_owned())]
+    );
+}
+
+#[test]
+fn the_last_7_days_and_this_month_are_counted_by_day_and_priced() {
+    let home = Home::new("usage-periods").log(
+        &format!(".claude/projects/{BLOSSOM}/periods.jsonl"),
+        &[
+            modeled("2026-11-26T10:00:00.000Z", "msg_before", 1_000_000),
+            modeled("2026-11-28T10:00:00.000Z", "msg_week", 2_000_000),
+            modeled("2026-12-01T09:00:00.000Z", "msg_month", 300_000),
+            modeled("2026-12-03T08:00:00.000Z", "msg_today", 40_000),
+        ]
+        .concat(),
+        0,
+    );
+    let usage = loaded(&home.path());
+    usage.set_time(Moment {
+        seconds: NOON_OF_THE_FIRST_OF_DECEMBER + 2 * SECONDS_IN_A_DAY,
+        offset_seconds: 0,
+    });
+
+    let week = commanded(&usage, "week");
+    assert_eq!(
+        week.subtitle.as_deref(),
+        Some("Claude Code in the last 7 days, to 3 December 2026")
+    );
+    let [
+        Block::Rows(summary),
+        Block::Rows(models),
+        Block::Meters(days),
+        Block::Meters(_),
+        Block::Chips(_),
+        Block::Buttons(buttons),
+    ] = week.blocks.as_slice()
+    else {
+        panic!("the week is not a summary, models, days, projects, chips and buttons: {week:?}");
+    };
+    assert_eq!(
+        rows(summary),
+        [
+            ("Tokens", "2.3M".to_owned()),
+            ("At list prices", "$7.02".to_owned())
+        ]
+    );
+    assert_eq!(rows(models), [("claude-sonnet-4-6", "$7.02".to_owned())]);
+    assert_eq!(
+        days.iter()
+            .map(|meter| (
+                meter.label.as_str(),
+                meter.value.as_deref().unwrap_or_default()
+            ))
+            .collect::<Vec<_>>(),
+        [
+            ("Friday 27 November", "0, $0.00"),
+            ("Saturday 28 November", "2.0M, $6.00"),
+            ("Sunday 29 November", "0, $0.00"),
+            ("Monday 30 November", "0, $0.00"),
+            ("Tuesday 1 December", "300.0k, $0.90"),
+            ("Wednesday 2 December", "0, $0.00"),
+            ("Thursday 3 December", "40.0k, $0.12"),
+        ]
+    );
+    assert_eq!(
+        buttons
+            .iter()
+            .map(|button| button.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Today", "This month"]
+    );
+
+    let month = commanded(&usage, "month");
+    assert_eq!(
+        month.subtitle.as_deref(),
+        Some("Claude Code in December 2026")
+    );
+    let [Block::Rows(summary), _, Block::Meters(days), ..] = month.blocks.as_slice() else {
+        panic!("the month has no summary and days: {month:?}");
+    };
+    assert_eq!(
+        rows(summary),
+        [
+            ("Tokens", "340.0k".to_owned()),
+            ("At list prices", "$1.02".to_owned())
+        ]
+    );
+    assert_eq!(days.len(), 3);
 }
 
 #[test]
@@ -501,6 +622,13 @@ fn line(timestamp: &str, message: &str, cwd: &str, input: u64) -> Vec<u8> {
     .into_bytes()
 }
 
+fn modeled(timestamp: &str, message: &str, input: u64) -> Vec<u8> {
+    format!(
+        "{{\"cwd\":\"/a/periods\",\"message\":{{\"id\":\"{message}\",\"model\":\"claude-sonnet-4-6\",\"role\":\"assistant\",\"usage\":{{\"input_tokens\":{input},\"output_tokens\":0}}}},\"requestId\":\"req_{message}\",\"type\":\"assistant\",\"timestamp\":\"{timestamp}\"}}\n"
+    )
+    .into_bytes()
+}
+
 fn rows(rows: &[Row]) -> Vec<(&str, String)> {
     rows.iter()
         .map(|row| (row.title.as_str(), row.value.clone().unwrap_or_default()))
@@ -516,6 +644,16 @@ fn meters(panel: &Panel) -> &[Meter] {
             _ => None,
         })
         .unwrap_or_else(|| panic!("the panel has no meters: {panel:?}"))
+}
+
+fn commanded(usage: &LoadedPlugin, command: &str) -> Panel {
+    match usage.ask(
+        Question::Command(CommandIdentifier(command.to_owned())),
+        &granted(),
+    ) {
+        Ok(Answer::Command(Some(panel))) => panel,
+        other => panic!("the command {command} was not answered with a panel: {other:?}"),
+    }
 }
 
 fn quoted(text: &str) -> String {

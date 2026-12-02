@@ -1,6 +1,6 @@
 [package]
 name = "blossom-usage"
-description = "Blossom plugin: the tokens of Claude Code today and their cost at list prices, by project, from its logs."
+description = "Blossom plugin: the tokens of Claude Code and their cost at list prices, today, in the last 7 days and this month, from logs."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

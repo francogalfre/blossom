@@ -28,12 +28,28 @@ impl Day {
         self.date
     }
 
+    pub fn earlier(self, days: i64) -> Self {
+        Self {
+            date: Date::of(self.date.days() - days),
+            start_seconds: self.start_seconds - days * SECONDS_IN_A_DAY,
+        }
+    }
+
     pub fn long(self) -> String {
         format!(
             "{} {} {}",
             self.date.day,
             self.date.month_name(),
             self.date.year
+        )
+    }
+
+    pub fn named(self) -> String {
+        format!(
+            "{} {} {}",
+            self.date.weekday(),
+            self.date.day,
+            self.date.month_name()
         )
     }
 }

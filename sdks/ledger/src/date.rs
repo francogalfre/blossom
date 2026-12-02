@@ -15,6 +15,15 @@ const MONTHS: [&str; 12] = [
     "November",
     "December",
 ];
+const WEEKDAYS_FROM_THURSDAY: [&str; 7] = [
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+];
 const DAYS_FROM_MARCH_OF_YEAR_ZERO_TO_1970: i64 = 719_468;
 const DAYS_IN_FOUR_HUNDRED_YEARS: i64 = 146_097;
 const TIMESTAMP_FIELD: &str = "\"timestamp\":\"";
@@ -64,6 +73,10 @@ impl Date {
 
     pub fn month_name(self) -> &'static str {
         MONTHS[(self.month - 1).clamp(0, 11) as usize]
+    }
+
+    pub fn weekday(self) -> &'static str {
+        WEEKDAYS_FROM_THURSDAY[self.days().rem_euclid(7) as usize]
     }
 }
 

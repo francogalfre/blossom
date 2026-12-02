@@ -5,9 +5,10 @@ A Blossom plugin that adds up the tokens Codex used, from the logs Codex writes 
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Codex usage`, the total of today and, when Codex read its limits today, the most used of them, such as `185.6k today, 42% of 5 hours`; `+` after the total when it could read only part of the logs; or `Not granted`, `No logs` |
-| Panel | The limits of the plan, when the logs of today hold them: one meter per window, named by its length, with the share used and when it resets; the tokens of today and their cost at list prices, with the date of the prices and what the cache saved; one meter per project, the 20 that used most; chips with the input, output, cache written and cache read tokens |
+| Panel | The limits of the plan, when the logs read hold them: one meter per window, named by its length, with the share used and when it resets; the tokens and their cost at list prices, with the date of the prices; one row per model with its tokens and cost; for the last 7 days and this month, one meter per day; one meter per project, the 20 that used most; chips with the input, output, cache written and cache read tokens; buttons for the other periods |
+| Commands | "Today", "Last 7 days" and "This month", each the panel of that period |
 
-It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
+The panel reads again each time it opens, and the indicator each time peek asks for it. Today is the panel; each other period is read by its own command, in a call of its own.
 
 **What it is not.** The cost is an estimate at the list prices of the OpenAI API, standard processing, as the page of prices read on the date the panel shows. It is not a bill: a ChatGPT plan is not charged by the token, and batch, flex, fast or regional processing and discounts are not seen in the logs. See [the decision](../../documentation/decisions/prices.md).
 
@@ -23,7 +24,7 @@ It never asks for `~/.codex` itself, where Codex keeps `auth.json`. The two path
 
 ## What it reads
 
-Every `.jsonl` log under those paths, three levels deep, written since the local midnight that began today, newest first, each back from its end. A folder or a file whose name starts with a dot is never listed into or read. Each line of a log is one JSON object, `{"timestamp", "type", "payload"}`, and the plugin keeps only:
+Every `.jsonl` log under those paths, three levels deep, written since the start of the period, newest first, each back from its end. A folder or a file whose name starts with a dot is never listed into or read. Each line of a log is one JSON object, `{"timestamp", "type", "payload"}`, and the plugin keeps only:
 
 - lines of type `turn_context`: the model, and the last folder of `cwd` as the name of the project;
 - lines of type `token_usage_record`: the identifier of the thread, the identifier of the response, the model and `usage`, the tokens of one response;
@@ -33,9 +34,9 @@ Of `usage` it keeps `input_tokens`, `cached_input_tokens`, `cache_write_input_to
 
 **Each response once.** A response is counted by its `token_usage_record`, once by its identifier, whatever log it is read from. A record that names another thread than the one in the name of its log is a copy of the history of the thread it was forked from, and is not counted. A log without any record, written by a version of Codex before them, is counted by its `token_count` events instead: each adds its `last_token_usage`, once for each pair of `last_token_usage` and `total_token_usage`, so an event that only repeats the totals while the limits change adds nothing. The logs of subagents and reviews are logs of their own threads, and count their own responses.
 
-**The limits.** Each `token_count` may carry `rate_limits`, the limits the server of OpenAI gave with that response: up to two windows, each with `used_percent`, `window_minutes` and `resets_at`. The plugin keeps the newest reading of the main limit, `limit_id` `codex` or none, among the lines it read for the day, names each window by its length, never by its place, and shows its share and when it resets in the local time. A window whose reset has passed says "Reset at" and no share, since the logs say nothing of it since; a window without a time of reset is shown with its share but never in the indicator, since nothing tells whether it reset. The reading is as old as the last response of Codex, and the panel says at what time it was read; a day without Codex has no reading. The limits of other buckets, the credits and the plan are not shown.
+**The limits.** Each `token_count` may carry `rate_limits`, the limits the server of OpenAI gave with that response: up to two windows, each with `used_percent`, `window_minutes` and `resets_at`. The plugin keeps the newest reading of the main limit, `limit_id` `codex` or none, among the lines it read for the period, names each window by its length, never by its place, and shows its share and when it resets in the local time. A window whose reset has passed says "Reset at" and no share, since the logs say nothing of it since; a window without a time of reset is shown with its share but never in the indicator, since nothing tells whether it reset. The reading is as old as the last response of Codex, and the panel says at what time it was read; a day without Codex has no reading. The limits of other buckets, the credits and the plan are not shown.
 
-**Which day.** Today, in the local time of the Mac, which the plugin reads from the host with `clock::now`. The midnight is worked out with the offset of the local time now, so on the two days a year summer time starts or ends the day it counts is an hour off at its start.
+**Which day.** The day of the local time of the Mac, which the plugin reads from the host with `clock::now`. The last 7 days are today and the six before it; this month starts at the local midnight of its first day. Midnights are worked out with the offset of the local time now, so across a change of summer time the edges of the period are an hour off.
 
 ## What it sends, and to whom
 
@@ -43,7 +44,7 @@ Nothing. It asks for no host.
 
 ## Limits
 
-Each call lists at most 1 500 folders, reads at most 8 MiB in windows of 1 MiB, 400 windows and 100 000 lines that could hold an entry, and skips a line shorter than that unread, and a line longer than 1 MiB, which gives the total its `+`. When a limit stops it, a log cannot be read or a folder listed, the total gets its `+`, the chip "Some logs read in part" shows, the cost reads `≥`. Codex compresses a log it has not touched for seven days into `.jsonl.zst`, which a plugin cannot read: such a log changed today makes it read in part the same way, which a log Codex just compressed can.
+Each call, for each period, lists at most 1 500 folders, reads at most 8 MiB in windows of 1 MiB, 400 windows and 100 000 lines that could hold an entry, and skips a line shorter than that unread, and a line longer than 1 MiB, which gives the total its `+`. When a limit stops it, a log cannot be read or a folder listed, the total gets its `+`, the chip "Some logs read in part" shows, the cost reads `≥`, and in the last 7 days and this month each day that began before the last change of a log left unread gets its `+`, and the days after it are whole. Codex compresses a log it has not touched for seven days into `.jsonl.zst`, which a plugin cannot read: such a log changed within the period makes it read in part the same way. A heavy month is read in part; today almost never is.
 
 ## Prices
 
@@ -101,5 +102,6 @@ The tests load the plugin through the real host with a home folder they make und
 ## Trying it by hand
 
 1. With Codex used today, add the plugin and turn on its files. Hover the ear: the chip says `Codex usage` and a total on today, and the most used limit when Codex read one today.
-2. Open its panel: the limits, with the time they were read; compare them with `/status` in Codex, which shows the same windows. The projects should be the ones you worked in.
+2. Open its panel: the limits, with the time they were read; compare them with `/status` in Codex, which shows the same windows. The projects should be the ones you worked in, and the models those you used.
 3. Compare the tokens with the usage page of your OpenAI account or a tool that reads the same logs; the total should be close. A large difference means the format differs from what the code of Codex says.
+4. Press "Last 7 days" and "This month": one meter per day; a `+` on a day means part of the logs of that day was not read.

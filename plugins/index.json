@@ -136,7 +136,7 @@
       "identifier": "rollouts",
       "package": "blossom-rollouts",
       "displayName": "Codex usage",
-      "description": "Blossom plugin: the tokens of Codex today, their cost at list prices and the limits of its plan, from its logs.",
+      "description": "Blossom plugin: the tokens, cost at list prices and limits of Codex, today, in the last 7 days and this month, from its logs.",
       "network": [],
       "sends": [],
       "tokens": [],
@@ -146,7 +146,20 @@
       "settings": [],
       "hidden": [],
       "indicator": true,
-      "commands": [],
+      "commands": [
+        {
+          "identifier": "today",
+          "title": "Today"
+        },
+        {
+          "identifier": "week",
+          "title": "Last 7 days"
+        },
+        {
+          "identifier": "month",
+          "title": "This month"
+        }
+      ],
       "panel": true,
       "conformance": true
     },
@@ -195,7 +208,7 @@
       "identifier": "usage",
       "package": "blossom-usage",
       "displayName": "Usage",
-      "description": "Blossom plugin: the tokens of Claude Code today and their cost at list prices, by project, from its logs.",
+      "description": "Blossom plugin: the tokens of Claude Code and their cost at list prices, today, in the last 7 days and this month, from logs.",
       "network": [],
       "sends": [],
       "tokens": [],
@@ -205,7 +218,20 @@
       "settings": [],
       "hidden": [],
       "indicator": true,
-      "commands": [],
+      "commands": [
+        {
+          "identifier": "today",
+          "title": "Today"
+        },
+        {
+          "identifier": "week",
+          "title": "Last 7 days"
+        },
+        {
+          "identifier": "month",
+          "title": "This month"
+        }
+      ],
       "panel": true,
       "conformance": true
     }

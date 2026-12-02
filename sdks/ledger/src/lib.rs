@@ -10,6 +10,7 @@ mod log;
 #[cfg(target_family = "wasm")]
 mod logs;
 mod longer;
+mod period;
 mod price;
 mod rates;
 #[cfg(target_family = "wasm")]
@@ -28,6 +29,7 @@ pub use log::Log;
 #[cfg(target_family = "wasm")]
 pub use logs::Logs;
 pub use longer::Longer;
+pub use period::Period;
 pub use price::Price;
 pub use rates::Rates;
 #[cfg(target_family = "wasm")]

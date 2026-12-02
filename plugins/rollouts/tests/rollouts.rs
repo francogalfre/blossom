@@ -5,14 +5,14 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded, Row,
-    TemporaryFolder,
+    Access, Answer, Block, CommandIdentifier, LoadedPlugin, Moment, Panel, Progress, Question,
+    Recorded, Row, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-rollouts";
 const PATHS: [&str; 2] = ["~/.codex/sessions", "~/.codex/archived_sessions"];
 const NOON_OF_THE_FIRST_OF_DECEMBER: u64 = 1_796_126_400;
-const SECONDS_IN_AN_HOUR: u64 = 3_600;
+const SECONDS_IN_A_DAY: u64 = 86_400;
 const CURRENT: &str = ".codex/sessions/2026/12/01/rollout-2026-12-01T09-00-00-0199aaaa-0000-7000-8000-000000000001.jsonl";
 const FORMER: &str = ".codex/archived_sessions/rollout-2026-12-01T08-00-00-0199bbbb-0000-7000-8000-000000000002.jsonl";
 
@@ -66,7 +66,15 @@ fn it_asks_only_for_the_logs_of_codex_and_says_what_it_needs() {
             .collect::<Vec<_>>(),
         [("sessions", "Sessions folder of Codex")]
     );
-    assert!(description.contributions.commands.is_empty());
+    assert_eq!(
+        description
+            .contributions
+            .commands
+            .iter()
+            .map(|command| command.identifier.0.as_str())
+            .collect::<Vec<_>>(),
+        ["today", "week", "month"]
+    );
     assert_eq!(indicator(&rollouts, &Access::default()), "Not granted");
     assert_eq!(indicator(&rollouts, &granted()), "No logs");
 }
@@ -99,11 +107,15 @@ fn it_counts_each_response_once_prices_it_and_reads_the_newest_limits() {
         Block::Rows(header),
         Block::Meters(limits),
         Block::Rows(summary),
+        Block::Rows(models),
         Block::Meters(projects),
         Block::Chips(chips),
+        Block::Buttons(_),
     ] = panel.blocks.as_slice()
     else {
-        panic!("the panel is not limits, a summary, projects and chips: {panel:?}");
+        panic!(
+            "the panel is not limits, a summary, models, projects, chips and buttons: {panel:?}"
+        );
     };
     assert_eq!(
         header[0].subtitle.as_deref(),
@@ -144,6 +156,13 @@ fn it_counts_each_response_once_prices_it_and_reads_the_newest_limits() {
         Some("OpenAI prices of 2 December 2026; an estimate, not a bill")
     );
     assert_eq!(
+        rows(models),
+        [
+            ("gpt-5.4", "$0.24".to_owned()),
+            ("gpt-5.1-codex", "No price".to_owned())
+        ]
+    );
+    assert_eq!(
         projects
             .iter()
             .map(|meter| (
@@ -165,8 +184,8 @@ fn it_counts_each_response_once_prices_it_and_reads_the_newest_limits() {
 }
 
 #[test]
-fn a_compressed_log_changed_today_makes_today_read_in_part() {
-    let late = NOON_OF_THE_FIRST_OF_DECEMBER + 11 * SECONDS_IN_AN_HOUR;
+fn a_compressed_log_of_the_month_makes_the_month_read_in_part() {
+    let twentieth = NOON_OF_THE_FIRST_OF_DECEMBER + 19 * SECONDS_IN_A_DAY;
     let home = Home::new("rollouts-compressed")
         .log(
             CURRENT,
@@ -174,25 +193,25 @@ fn a_compressed_log_changed_today_makes_today_read_in_part() {
             NOON_OF_THE_FIRST_OF_DECEMBER,
         )
         .log(
-            ".codex/sessions/2026/12/01/rollout-2026-12-01T13-00-00-0199dddd-0000-7000-8000-000000000004.jsonl.zst",
+            ".codex/sessions/2026/12/10/rollout-2026-12-10T09-00-00-0199dddd-0000-7000-8000-000000000004.jsonl.zst",
             &[0x28, 0xb5, 0x2f, 0xfd],
-            NOON_OF_THE_FIRST_OF_DECEMBER + SECONDS_IN_AN_HOUR,
+            NOON_OF_THE_FIRST_OF_DECEMBER + 9 * SECONDS_IN_A_DAY,
         );
-    let rollouts = loaded(&home.path(), late);
+    let rollouts = loaded(&home.path(), twentieth);
 
-    assert_eq!(
-        indicator(&rollouts, &granted()),
-        "173.0k+ today, 13% of 7 days"
+    assert_eq!(indicator(&rollouts, &granted()), "0 today");
+    let month = answered(
+        &rollouts,
+        Question::Command(CommandIdentifier("month".to_owned())),
     );
-    let panel = answered(&rollouts, Question::Panel);
     let [
         Block::Rows(_),
         Block::Meters(limits),
         Block::Rows(summary),
         ..,
-    ] = panel.blocks.as_slice()
+    ] = month.blocks.as_slice()
     else {
-        panic!("the panel has no limits and summary: {panel:?}");
+        panic!("the month has no limits and summary: {month:?}");
     };
     assert_eq!(
         limits
@@ -200,11 +219,8 @@ fn a_compressed_log_changed_today_makes_today_read_in_part() {
             .map(|meter| (meter.value.as_deref().unwrap_or_default(), meter.progress))
             .collect::<Vec<_>>(),
         [
-            ("Reset at 13:30", None),
-            (
-                "13% used, resets 5 December 00:00",
-                Some(Progress::new(13, 100).unwrap())
-            )
+            ("Reset at 1 December 13:30", None),
+            ("Reset at 5 December 00:00", None)
         ]
     );
     assert_eq!(
@@ -244,7 +260,7 @@ fn indicator(rollouts: &LoadedPlugin, access: &Access) -> String {
 
 fn answered(rollouts: &LoadedPlugin, question: Question) -> Panel {
     match rollouts.ask(question, &granted()) {
-        Ok(Answer::Panel(panel)) => panel,
+        Ok(Answer::Panel(panel) | Answer::Command(Some(panel))) => panel,
         other => panic!("the panel was not answered: {other:?}"),
     }
 }

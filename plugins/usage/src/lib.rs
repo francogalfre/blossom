@@ -5,7 +5,7 @@ mod count;
 mod prices;
 mod record;
 
-use blossom_ledger::{Logs, Span, Tally};
+use blossom_ledger::{Logs, Period, Span, Tally};
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, FolderPermission, Indicator,
     Panel, Permissions, Plugin, PluginManifest, Refusal, clock,
@@ -38,7 +38,7 @@ impl Plugin for Usage {
             logo: None,
             contributions: Contributions {
                 has_indicator: true,
-                commands: Vec::new(),
+                commands: Period::commands(),
                 has_panel: true,
             },
             permissions: Permissions {
@@ -56,7 +56,7 @@ impl Plugin for Usage {
     }
 
     fn indicator(&mut self) -> Option<Indicator> {
-        let value = match reading() {
+        let value = match reading(Period::Today) {
             Reading::Refused(Refusal::NotGranted) => "Not granted".to_owned(),
             Reading::Refused(_) | Reading::Empty => "No logs".to_owned(),
             Reading::Counted(tally) => format!("{} today", tally.indicator()),
@@ -67,13 +67,17 @@ impl Plugin for Usage {
         })
     }
 
+    fn command(&mut self, command_identifier: &str) -> Option<Panel> {
+        Period::named(command_identifier).map(panel)
+    }
+
     fn panel(&mut self) -> Option<Panel> {
-        Some(panel())
+        Some(panel(Period::Today))
     }
 }
 
-fn panel() -> Panel {
-    let (subtitle, blocks) = match reading() {
+fn panel(period: Period) -> Panel {
+    let (subtitle, blocks) = match reading(period) {
         Reading::Refused(Refusal::NotGranted) => (
             "Turn on its files or choose its folder in Settings to read the logs of Claude Code"
                 .to_owned(),
@@ -93,7 +97,7 @@ fn panel() -> Panel {
     }
 }
 
-fn reading() -> Reading {
+fn reading(period: Period) -> Reading {
     let roots: Vec<&str> = PATHS.into_iter().chain([CHOSEN]).collect();
     let found = match Logs::found(&roots) {
         Ok(found) => found,
@@ -103,7 +107,7 @@ fn reading() -> Reading {
         return Reading::Empty;
     }
     let span = match clock::now() {
-        Ok(now) => Span::of(now),
+        Ok(now) => Span::of(period, now),
         Err(refusal) => return Reading::Refused(refusal),
     };
     let mut tally = Tally::new(span, &ANTHROPIC);
