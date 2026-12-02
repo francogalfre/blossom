@@ -18,7 +18,7 @@ Blossom has not been released yet. This is what the first release brings. It run
 - Blossom includes adapters for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and GitHub Actions, and runs them with a runtime it brings, so nothing else has to be installed.
 - The first launch introduces Blossom from the notch, finds the agents installed on the Mac and connects the ones you keep checked. Connecting writes Blossom's hooks into the configuration of each agent and keeps a copy of what it replaces; Disconnect in Settings > Agents takes them out again.
 - Runs of GitHub Actions appear next to the agents, with their jobs as stages.
-- Plugins add an indicator, commands and a panel. They run in a sandbox and reach the network or your files only once you allow it. They can be written in Rust, AssemblyScript or JavaScript, and the repository ships status, branch, todos, usage, manifest, releases, news and outdated.
+- Plugins add an indicator, commands and a panel. They run in a sandbox and reach the network or your files only once you allow it. They can be written in Rust, AssemblyScript or JavaScript, and the repository ships status, branch, todos, usage, manifest, releases, news, outdated and linear. A plugin that needs a token, such as linear, gets it from the Keychain, where Blossom keeps it, and never sees it.
 - A signed catalog can offer plugins and newer adapters. Blossom accepts only what its keys signed, and the catalog is not set up yet.
 - Settings, opened with `⌘,`, has General, Agents, Plugins, Shortcuts and About panes, in light and dark, with four accent colors.
 - Blossom follows Reduce Motion and Increase Contrast, every control can be reached with the keyboard, and VoiceOver reads them.
