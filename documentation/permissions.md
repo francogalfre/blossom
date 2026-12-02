@@ -1,0 +1,45 @@
+# Permissions
+
+What Blossom asks of macOS, and what a plugin can ask of you. What Blossom reads, keeps and sends is in [privacy.md](privacy.md).
+
+## Permissions of macOS
+
+Blossom asks for no permission under Privacy & Security: not Accessibility, not Input Monitoring, not Screen Recording, not Automation and not Full Disk Access. It does what it does without them, and some things it does not do because they would need one.
+
+| Permission or step | Optional | What it is for | If you say no |
+|---|---|---|---|
+| Opening a downloaded build | No, for a downloaded build | Blossom is signed ad hoc and not notarized, so Gatekeeper refuses its first launch until you allow it in System Settings, under Privacy & Security; see [decisions/signing.md](decisions/signing.md). A build from source needs no approval | It does not open |
+| Open at login | Yes, off by default | Starts Blossom when you log in. You turn it on in settings or on the last step of the first launch; macOS lists it under Login Items | You open Blossom yourself |
+| Keychain | Yes | Keeps the token you type for a plugin. Blossom reads its own items only, never with a dialog | The plugin works without the token, and says what it misses. A build signed ad hoc cannot keep a token at all, and the pane says so |
+| Protected folders | Yes | Desktop, Documents, Downloads and some others are protected by macOS. Reading one, for a plugin you granted a path there, may make macOS ask once. Not checked by hand yet | The plugin is refused that file, as for a path it was not granted |
+
+What Blossom does without a permission:
+
+- **The global shortcut** is a hot key registered with the system. It needs no permission and Blossom sees no other key outside its own panels.
+- **The pointer.** Following the pointer and seeing a click elsewhere, to know when the pointer reaches the notch, needs no permission.
+- **Recording a shortcut** leaves the system's own shortcuts on, because turning them off would need Accessibility; see [decisions/recording.md](decisions/recording.md).
+
+An adapter runs as a process Blossom started. If something an adapter does makes macOS ask for a permission, the dialog may name Blossom, since Blossom started it. The adapters of this repository need none.
+
+## Permissions of plugins
+
+A plugin starts with nothing. It can only ask, in its manifest, and gets what it asked for **and** you granted, one capability at a time, in the Plugins pane of settings. A new version that asks for more gets the rest only when you grant again. Removing a plugin, or adding a module over it, drops everything granted to it. The rules are in [decisions/permissions.md](decisions/permissions.md).
+
+| Capability | Optional | What it allows | If you do not grant it |
+|---|---|---|---|
+| Network | Yes, off | `GET` over `https` to the hosts the manifest names, exactly, on port 443. `localhost` and `127.0.0.1` only when named; never another address of your network. No redirect is followed | Every request answers `not_granted` |
+| Sending | Yes, comes with the network | `POST` of JSON, 64 KiB at most, to the hosts the manifest says it sends to. The pane names each, after "Sends data to"; see [decisions/sending.md](decisions/sending.md) | It cannot post |
+| Token | Yes | A token you type, kept in the Keychain and added by Blossom to requests to that one host. The plugin never sees it; see [decisions/credentials.md](decisions/credentials.md) | Requests go without it |
+| Sending with its token | Yes, off, a switch of its own | Posting to that host with the token, which lets the plugin do there whatever the token allows, deleting included | Requests with the token are `GET` only |
+| Files | Yes, off | Reading, never writing, the paths under your home folder that the manifest names, and listing a granted folder one level deep; see [decisions/listing.md](decisions/listing.md) | Every read answers `not_granted` |
+| Folders | Yes, nothing chosen | Reading everything in a folder you choose with "Choose…"; choosing is the grant; see [decisions/folders.md](decisions/folders.md) | The plugin reads nothing there |
+| Settings | Needs no grant | Reading the values you typed in its settings. A value never widens what the plugin may reach; see [decisions/settings.md](decisions/settings.md) | — |
+| Clock | Needs no grant | The current time and the offset of the local time; see [decisions/clock.md](decisions/clock.md) | — |
+
+A plugin with both the network and files can send what it reads to the hosts it was granted. The pane shows the paths and the hosts next to each switch so you can judge that.
+
+Every plugin, granted or not, runs in a sandbox with fixed limits of time, work and memory per call, and is asked only when you do something; see [decisions/asking.md](decisions/asking.md). A plugin cannot start a program, open a socket, write a file or reach the clipboard.
+
+## Adapters
+
+An adapter has no permissions to grant: it runs as you, with what you can do, as [privacy.md](privacy.md#connecting-a-tool) says. Add only adapters you trust.

@@ -35,6 +35,8 @@ Read the rest when the task touches it.
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
+| [privacy.md](privacy.md) | What does Blossom read, keep and send, and to whom? |
+| [permissions.md](permissions.md) | Which permissions does Blossom ask of macOS, and which can a plugin ask of me? |
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |
 | [licenses.md](licenses.md) | Under which license is Blossom, and what it ships? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, and where does each shape come from? |
