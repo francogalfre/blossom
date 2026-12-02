@@ -94,15 +94,17 @@ struct SessionRowView: View {
           color: ThemeColors.textSecondary,
           border: ThemeColors.hairline
         )
+        .rollingDigits(Double(subagents))
       }
       Group {
         if let stage = row.stage {
           Text("\(stage.name) · \(Int(stage.position)) of \(Int(stage.count))")
+            .rollingDigits(Double(stage.position))
             .accessibilityLabel(Text(verbatim: stage.name))
         } else if let progress = row.progress {
           ProgressCountView(progress: progress)
         } else {
-          Text(row.statusBeginning, style: .timer)
+          ElapsedView(beginning: row.statusBeginning, rollsOnlyMinutes: false)
         }
       }
       .font(ThemeTypography.caption)

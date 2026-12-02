@@ -346,6 +346,12 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
 
+**Digits that roll.** With dev, and a session working without a progress:
+
+1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
+2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
+3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
 ## Afterwards
 
 Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.

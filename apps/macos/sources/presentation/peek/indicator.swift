@@ -26,5 +26,6 @@ struct PeekIndicatorView: View {
       color: ThemeColors.textSecondary,
       border: ThemeColors.hairline
     )
+    .rollingDigits(indicator.value)
   }
 }

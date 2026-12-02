@@ -26,7 +26,7 @@ struct RequestAnswerButton: View {
       .background(isPrimary ? ThemeColors.primaryFill : ThemeColors.raised, in: shape)
       .overlay(
         shape.strokeBorder(
-          isPrimary ? ThemeColors.primaryFill : ThemeColors.hairline,
+          isPrimary ? AnyShapeStyle(ThemeColors.primaryFill) : AnyShapeStyle(ThemeColors.hairline),
           lineWidth: ThemeSizes.hairline
         )
       )

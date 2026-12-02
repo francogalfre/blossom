@@ -21,17 +21,35 @@ enum ThemeWindowColors {
     dark: Color(hexadecimal: 0xA1A1A6),
     light: Color(hexadecimal: 0x63636A)
   )
-  static let textTertiary = AdaptiveColor(
-    dark: Color(hexadecimal: 0x7D7D85),
-    light: Color(hexadecimal: 0x6F6F76)
+  static let textTertiary = ContrastColor(
+    standard: AdaptiveColor(
+      dark: Color(hexadecimal: 0x7D7D85),
+      light: Color(hexadecimal: 0x6F6F76)
+    ),
+    increased: AdaptiveColor(
+      dark: Color(hexadecimal: 0x909097),
+      light: Color(hexadecimal: 0x68686F)
+    )
   )
-  static let border = AdaptiveColor(
-    dark: Color.white.opacity(0.10),
-    light: Color.black.opacity(0.10)
+  static let border = ContrastColor(
+    standard: AdaptiveColor(
+      dark: Color.white.opacity(0.10),
+      light: Color.black.opacity(0.10)
+    ),
+    increased: AdaptiveColor(
+      dark: Color.white.opacity(0.40),
+      light: Color.black.opacity(0.46)
+    )
   )
-  static let rowSeparator = AdaptiveColor(
-    dark: Color.white.opacity(0.08),
-    light: Color.black.opacity(0.07)
+  static let rowSeparator = ContrastColor(
+    standard: AdaptiveColor(
+      dark: Color.white.opacity(0.08),
+      light: Color.black.opacity(0.07)
+    ),
+    increased: AdaptiveColor(
+      dark: Color.white.opacity(0.40),
+      light: Color.black.opacity(0.46)
+    )
   )
   static let selectedItem = AdaptiveColor(
     dark: Color.white.opacity(0.08),
@@ -54,9 +72,15 @@ enum ThemeWindowColors {
     dark: Color.white.opacity(0.16),
     light: Color.white
   )
-  static let keycapBorder = AdaptiveColor(
-    dark: Color.white.opacity(0.18),
-    light: Color.black.opacity(0.18)
+  static let keycapBorder = ContrastColor(
+    standard: AdaptiveColor(
+      dark: Color.white.opacity(0.18),
+      light: Color.black.opacity(0.18)
+    ),
+    increased: AdaptiveColor(
+      dark: Color.white.opacity(0.40),
+      light: Color.black.opacity(0.46)
+    )
   )
   static let controlFill = AdaptiveColor(
     dark: Color.white.opacity(0.08),

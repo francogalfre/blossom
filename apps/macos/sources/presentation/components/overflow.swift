@@ -7,6 +7,7 @@ struct OverflowView: View {
     Text("+\(count)")
       .font(ThemeTypography.label)
       .foregroundStyle(ThemeColors.textSecondary)
+      .rollingDigits(Double(count))
       .accessibilityLabel(Text("\(count) more agents"))
   }
 }

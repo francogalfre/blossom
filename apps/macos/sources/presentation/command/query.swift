@@ -63,7 +63,7 @@ struct QueryFieldView: NSViewRepresentable {
       string: placeholder,
       attributes: [
         .font: ThemeTypography.query,
-        .foregroundColor: NSColor(ThemeColors.textTertiary),
+        .foregroundColor: NSColor(ThemeColors.textTertiary.resolve(in: context.environment)),
       ]
     )
     textField.setAccessibilityLabel(String(localized: "Search commands"))

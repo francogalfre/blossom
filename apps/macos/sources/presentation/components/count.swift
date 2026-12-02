@@ -9,6 +9,7 @@ struct ProgressCountView: View {
     let total = Int(clamping: progress.total)
 
     Text("\(completed) / \(total)")
+      .rollingDigits(Double(completed))
       .accessibilityLabel(Text("\(completed) of \(total)"))
   }
 }
