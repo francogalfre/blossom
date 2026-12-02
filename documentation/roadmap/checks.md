@@ -398,6 +398,7 @@ The values of the motion are starting points for the maintainer to tune by eye. 
 6. **Peek does not open again under the pointer.** Rest on the ear, click inside peek and press `esc` with the pointer still on the ear: peek closes and stays closed while the pointer stays; move away for a moment and back, and it opens. A click does not close peek: on a row it opens its detail, elsewhere it does nothing. Built this way already; the test `peekClosedUnderThePointerDoesNotOpenAgainUntilThePointerLeavesAndComesBack` follows the pointer through it.
 7. **Buttons.** In the request panel at 8 s, put the pointer on an answer without pressing: it grows very slightly; press and hold: it shrinks a little and dims; release outside it: it comes back. The same on the buttons of the settings window. Growth too visible or invisible: `pointedScale`; press too strong or too weak: `pressedScale` and `pressed` in `theme/opacity.swift`.
 8. **The ring that breathes.** Open peek while a session works: its ring shrinks a little, dims and comes back, slowly; the done check and the amber dot stay still, and so does the ring with Reduce Motion. Too fast or too slow: `breathingHalfCycle`; too deep or too faint: `breathingScale` and `breathing` in `theme/opacity.swift`.
+9. **Loops out of sight.** Once the platform layer sets `canBeSeen`: with peek open on a working session, lock the screen with `⌃⌘Q` for twenty seconds and unlock; the time shows the right value at once and the ring breathes again. The rate of every loop is `loopFrameInterval`.
 
 ## Afterwards
 

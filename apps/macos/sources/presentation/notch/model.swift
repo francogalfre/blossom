@@ -9,6 +9,7 @@ import Observation
 public final class NotchModel {
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
+  public var canBeSeen = true
   private var mode = Mode.idle
   private(set) var keepsTheKeysWhereThePanelWas = false
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)

@@ -39,6 +39,7 @@ public enum ThemeMotion {
   static let pressedScale = 0.965
   static let breathingHalfCycle: TimeInterval = 1.2
   static let breathingScale = 0.84
+  static let loopFrameInterval: TimeInterval = 1.0 / 30
 
   static func shape(_ kind: SurfaceKind, isArriving: Bool, reduceMotion: Bool) -> Animation? {
     guard !reduceMotion else { return nil }
@@ -90,8 +91,10 @@ public enum ThemeMotion {
     reduceMotion ? nil : contentFade
   }
 
-  static func waiting(reduceMotion: Bool) -> Animation? {
-    reduceMotion ? nil : .linear(duration: waitingTurn).repeatForever(autoreverses: false)
+  static func waitingTurn(at date: Date) -> Angle {
+    let turn = date.timeIntervalSinceReferenceDate.truncatingRemainder(
+      dividingBy: waitingTurnDuration)
+    return ThemeShapes.fullTurn * (turn / waitingTurnDuration)
   }
 
   static var crossFadeFill: AnyTransition {
@@ -118,7 +121,7 @@ public enum ThemeMotion {
     return value.map { .numericText(value: $0) } ?? .numericText()
   }
 
-  private static let waitingTurn: TimeInterval = 1
+  private static let waitingTurnDuration: TimeInterval = 1
   private static let pointedButtonSpring = Spring(duration: 0.2, bounce: 0.2)
   private static let pressSpring = Spring(duration: 0.12, bounce: 0)
   private static let contentFade = Animation.easeInOut(duration: 0.15)

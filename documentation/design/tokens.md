@@ -164,6 +164,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | A button under the pointer | grows to 102.2% of its size, `pointedScale`, with a spring of 0.2 s and bounce 0.2 |
 | A button pressed | shrinks to 96.5%, `pressedScale`, at 80% opacity, `pressed`, with a spring of 0.12 s without bounce |
 | A session that works | its status icon breathes, from 84% of its size at 70% opacity to its whole and back, a half cycle of 1.2 s, `breathingScale`, `breathing` in `ThemeOpacity` and `breathingHalfCycle`; still with Reduce Motion |
+| Loops: the breath, the waiting ring | at most 30 updates a second, `loopFrameInterval`; the breath, the waiting ring and the time of a session stop while the notch cannot be seen |
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
 | Request, answers pause | 500 ms after the shown request changes |
 | Digits of a time or a count | roll as they change, a smooth curve of 300 ms; the time in live rolls only when its minutes change |

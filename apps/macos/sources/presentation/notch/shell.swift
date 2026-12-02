@@ -51,6 +51,7 @@ public struct ShellView: View {
 
   private var shaped: some View {
     content
+      .environment(\.isInSight, model.canBeSeen)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .backgroundPreferenceValue(ShapeBoundsKey.self) { bounds in
         surface(at: bounds, crossFade: ThemeMotion.crossFadeFill)
