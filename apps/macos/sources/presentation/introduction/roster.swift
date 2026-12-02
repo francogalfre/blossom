@@ -7,16 +7,26 @@ struct IntroductionRosterView: View {
   let mark: (_ agent: IntroducedAgent, _ isMarked: Bool, _ isChosenWithVoiceOver: Bool) -> Void
   let bringOwnAgent: () -> Void
   let proceed: (_ isChosenWithVoiceOver: Bool) -> Void
+  @State private var rowsHeight: CGFloat = 0
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      VStack(spacing: ThemeSpacing.listRow) {
-        ForEach(agents, id: \.tile.identifier) { agent in
-          row(of: agent)
+      ScrollView {
+        VStack(spacing: ThemeSpacing.listRow) {
+          ForEach(agents, id: \.tile.identifier) { agent in
+            row(of: agent)
+          }
+        }
+        .padding(.horizontal, ThemeSpacing.listHorizontal)
+        .onGeometryChange(for: CGFloat.self) { geometry in
+          geometry.size.height
+        } action: { height in
+          rowsHeight = height
         }
       }
+      .scrollBounceBehavior(.basedOnSize)
+      .frame(height: min(rowsHeight, ThemeSizes.introductionListLimit))
       .padding(.top, ThemeSpacing.introductionListTop)
-      .padding(.horizontal, ThemeSpacing.listHorizontal)
       .padding(.bottom, ThemeSpacing.introductionListBottom)
       IntroductionFooterView {
         IntroductionLinkView(title: "Bring your own agent") { _ in
