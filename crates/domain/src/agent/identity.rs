@@ -151,7 +151,7 @@ mod tests {
     }
 
     #[test]
-    fn a_tile_drawn_in_letters_from_a_name_the_catalog_does_not_ship_is_still_compared() {
+    fn a_tile_that_names_a_catalog_logo_is_still_compared_by_its_letters_and_colors() {
         let claude = tile("Claude Code", Some(catalog("claude")), "#d97757", "#ffffff");
 
         assert!(claude.looks_like(&tile("Cloud Crafter", None, "#d97757", "#ffffff")));
