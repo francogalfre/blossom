@@ -1,0 +1,29 @@
+name: Idea
+description: Something Blossom does not do yet, or could do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the roadmap first, `documentation/roadmap/README.md`: the idea may already be planned, decided or set aside there. A new adapter or plugin can also be written outside this repository.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were doing, and what got in the way.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: What Blossom would do. Leave out how it would be built, unless that is the point.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead

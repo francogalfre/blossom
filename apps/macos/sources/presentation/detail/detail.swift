@@ -93,7 +93,7 @@ struct DetailView: View {
       .lineLimit(1)
       Spacer(minLength: ThemeSpacing.headerItem)
       if detail.row.badge == nil {
-        Text(detail.row.statusBeginning, style: .timer)
+        ElapsedView(beginning: detail.row.statusBeginning, rollsOnlyMinutes: false)
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeColors.textSecondary)
       }

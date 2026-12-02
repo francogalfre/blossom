@@ -33,6 +33,7 @@ struct PluginRowsView: View {
               .font(ThemeTypography.caption)
               .foregroundStyle(ThemeColors.textSecondary)
               .lineLimit(1)
+              .rollingDigits(value)
           }
         }
         .frame(height: row.subtitle == nil ? ThemeSizes.row : ThemeSizes.tallRow)

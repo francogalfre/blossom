@@ -4,20 +4,35 @@ enum ThemeColors {
   static let notch = Color.black
   static let text = Color(hexadecimal: 0xF5F5F7)
   static let textSecondary = Color(hexadecimal: 0xA1A1A6)
-  static let textTertiary = Color(hexadecimal: 0x7D7D85)
+  static let textTertiary = ContrastColor(
+    standard: Color(hexadecimal: 0x7D7D85),
+    increased: Color(hexadecimal: 0x909097)
+  )
   static let raised = Color.white.opacity(0.07)
-  static let hairline = Color.white.opacity(0.10)
+  static let hairline = ContrastColor(
+    standard: Color.white.opacity(0.10),
+    increased: Color.white.opacity(0.40)
+  )
   static let escapedFill = Color.white.opacity(0.16)
   static let primaryFill = Color(hexadecimal: 0xF5F5F7)
   static let onPrimary = Color(hexadecimal: 0x0E0E10)
-  static let keycapBorder = Color.white.opacity(0.18)
-  static let keycapBorderOnPrimary = Color.black.opacity(0.22)
+  static let keycapBorder = ContrastColor(
+    standard: Color.white.opacity(0.18),
+    increased: Color.white.opacity(0.40)
+  )
+  static let keycapBorderOnPrimary = ContrastColor(
+    standard: Color.black.opacity(0.22),
+    increased: Color.black.opacity(0.50)
+  )
   static let needsYou = Color(hexadecimal: 0xF5B544)
-  static let needsYouChipBorder = needsYou.opacity(0.5)
+  static let needsYouChipBorder = ContrastColor(
+    standard: needsYou.opacity(0.5),
+    increased: needsYou
+  )
   static let failed = Color(hexadecimal: 0xF0685C)
-  static let failedChipBorder = failed.opacity(0.5)
+  static let failedChipBorder = ContrastColor(standard: failed.opacity(0.5), increased: failed)
   static let done = Color(hexadecimal: 0x46C28A)
-  static let doneChipBorder = done.opacity(0.5)
+  static let doneChipBorder = ContrastColor(standard: done.opacity(0.5), increased: done)
   static let statusTrack = Color.white.opacity(0.18)
   static let ringTrack = Color.white.opacity(0.14)
   static let stageFinished = text

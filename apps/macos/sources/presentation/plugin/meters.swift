@@ -19,6 +19,7 @@ struct PluginMetersView: View {
                 .font(ThemeTypography.caption)
                 .foregroundStyle(ThemeColors.textSecondary)
                 .lineLimit(1)
+                .rollingDigits(value)
             }
           }
           bar(filling: meter.fraction)

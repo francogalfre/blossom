@@ -23,7 +23,7 @@ struct AdapterActivityView: View {
     }
   }
 
-  private func label(_ text: LocalizedStringKey, in color: AdaptiveColor) -> some View {
+  private func label(_ text: LocalizedStringKey, in color: some ShapeStyle) -> some View {
     Text(text)
       .font(ThemeTypography.caption)
       .foregroundStyle(color)
