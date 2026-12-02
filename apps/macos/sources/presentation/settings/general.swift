@@ -38,6 +38,16 @@ struct GeneralPaneView: View {
           )
         }
         RowSeparatorView()
+        SettingsRowView(label: "Hide over apps that fill the screen") {
+          SwitchView(
+            label: Text("Hide over apps that fill the screen"),
+            isOn: binding(preferences.countsAppsThatFillTheScreen) {
+              .countsAppsThatFillTheScreen(countsAppsThatFillTheScreen: $0)
+            }
+          )
+          .disabled(!preferences.hidesInFullScreen)
+        }
+        RowSeparatorView()
         SettingsRowView(label: "Hide until something needs you") {
           SwitchView(
             label: Text("Hide until something needs you"),

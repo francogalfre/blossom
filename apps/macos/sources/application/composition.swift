@@ -14,6 +14,7 @@ final class Composition {
   private let shortcutRecorder: ShortcutRecorder
   private let globalShortcut: GlobalShortcut
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
+  private let screenFilling: ScreenFilling
   private var preferences: Preferences?
   private var screenChanges: ScreenChanges?
   private var screenVisibility: ScreenVisibility?
@@ -190,6 +191,9 @@ final class Composition {
     self.settingsWindow = settingsWindow
     self.shortcutRecorder = shortcutRecorder
     self.globalShortcut = globalShortcut
+    screenFilling = ScreenFilling { isInFront in
+      core.report(signal: .screenFillingChanged(isInFront: isInFront))
+    }
     shortcutRecorder.onOutcome = { [weak self] outcome in
       self?.recordingEnded(with: outcome)
     }
@@ -255,10 +259,18 @@ final class Composition {
     if preferences.screen != previousScreen {
       placeOverTheNotch()
     }
+    watchTheAppsThatFillTheScreen()
+  }
+
+  private func watchTheAppsThatFillTheScreen() {
+    let isCounted =
+      preferences.map { $0.hidesInFullScreen && $0.countsAppsThatFillTheScreen } ?? false
+    screenFilling.follow(isCounted: isCounted, canBeSeen: screenVisibility?.canBeSeen != false)
   }
 
   private func visibilityChanged(canBeSeen: Bool) {
     panel.visibilityChanged(canBeSeen: canBeSeen)
+    watchTheAppsThatFillTheScreen()
     if canBeSeen {
       placeOverTheNotch()
     }

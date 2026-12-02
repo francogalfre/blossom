@@ -121,11 +121,11 @@ In a full screen app Blossom hides with the menu bar and follows the same rule. 
 
 Built. The app tells the core when a full screen app comes to the front or leaves it, and the core decides, see [../decisions/modes.md](../decisions/modes.md).
 
-- **What counts as in front.** *Built choice:* the app that is active presents itself in native full screen, as the system reports it. An app that only hides the menu bar, such as a game with its own full screen, does not count.
+- **What counts as in front.** *Built choice:* the app that is active presents itself in native full screen, as the system reports it. An app that draws its own full screen, such as a game or a video player, does not count, unless "Hide over apps that fill the screen" is on. That setting, off by default and only with "Hide in full screen apps" on, counts the active app when one of its windows at the level of ordinary windows covers a whole display, exactly, on any display, as for native full screen; an overlay above the other windows does not count. The app reads the place and size of the windows of the app in front from the window list of the system once a second, and reports to the core when that changes. With the setting off nothing is read and no timer runs; while the notch cannot be seen nothing is read either, and what was read last holds, so the notch does not show for a moment when the displays wake. The core decides, as for native full screen.
 - **Two displays.** *Built choice:* the rule follows the active app, not the display of the notch. The notch hides while the active app is in full screen on the other display, and it stays while a full screen app sits on its own display and the user works in another app elsewhere.
 - **The menu bar that comes down.** *Built choice:* while the full screen app stays active the notch stays hidden, also when the pointer brings the menu bar down. Only a session that needs you or fails brings it back.
 
-None of this is tried by hand with a real full screen app. It rests on the presentation options the system documents. To check by hand, with `bun run dev` and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is; a request still opens its panel there; swiping between two full screen Spaces does not flash the ear.
+None of this is tried by hand with a real full screen app, or a game. It rests on the presentation options the system documents. To check by hand, with `bun run dev` and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is; a request still opens its panel there; swiping between two full screen Spaces does not flash the ear.
 
 ## Peek
 

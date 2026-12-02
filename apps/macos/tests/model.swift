@@ -595,6 +595,7 @@ struct NotchModelTests {
       opensAtLogin: true,
       screen: .builtIn,
       hidesInFullScreen: true,
+      countsAppsThatFillTheScreen: false,
       hidesUntilNeeded: false,
       scheme: .system,
       accent: .sky,

@@ -503,6 +503,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
             state.is_full_screen_application_in_front = is_in_front;
         }
+        Event::SignalReceived(Signal::ScreenFillingChanged { is_in_front }) => {
+            state.is_screen_filling_application_in_front = is_in_front;
+        }
         Event::SignalReceived(Signal::IndicatorsAged { round }) => {
             state.plugins.age_indicators(round);
         }
@@ -1259,6 +1262,7 @@ mod tests {
                 opens_at_login: false,
                 screen: Screen::BuiltIn,
                 hides_in_full_screen: true,
+                counts_apps_that_fill_the_screen: false,
                 hides_until_needed: false,
                 scheme: Scheme::System,
                 accent: Accent::Bloom,
@@ -1311,6 +1315,7 @@ mod tests {
                 PreferenceChange::OpensAtLogin(true),
                 PreferenceChange::Screen(Screen::Main),
                 PreferenceChange::HidesInFullScreen(false),
+                PreferenceChange::CountsAppsThatFillTheScreen(true),
                 PreferenceChange::HidesUntilNeeded(true),
                 PreferenceChange::Scheme(Scheme::Light),
                 PreferenceChange::Accent(Accent::Graphite),
@@ -1330,6 +1335,7 @@ mod tests {
                 opens_at_login: true,
                 screen: Screen::Main,
                 hides_in_full_screen: false,
+                counts_apps_that_fill_the_screen: true,
                 hides_until_needed: true,
                 scheme: Scheme::Light,
                 accent: Accent::Graphite,

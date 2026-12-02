@@ -318,6 +318,7 @@ mod tests {
             opens_at_login: true,
             screen: Screen::Main,
             hides_in_full_screen: false,
+            counts_apps_that_fill_the_screen: true,
             hides_until_needed: true,
             scheme: Scheme::Light,
             accent: Accent::Violet,

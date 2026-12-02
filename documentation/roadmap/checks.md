@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click |
+| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen |
 
 ### 1. Requests and the keyboard
 
@@ -421,6 +421,13 @@ The window asks to be on every Space and to stay put while they change, `canJoin
 1. Rest on the ear until peek opens, move into it and click a row at once, without waiting: detail opens with that one click.
 2. Click a chip at the foot of peek: its plugin panel opens with that one click.
 3. With a request open by itself, move into it and click an answer after the pause: it answers with that one click, and the app you typed in keeps its keyboard until then.
+
+**Apps that fill the screen.** With dev, live shown, and a game or a video player such as VLC in its own full screen, not the green button:
+
+1. With "Hide over apps that fill the screen" off, the default: the notch stays over it. Activity Monitor shows Blossom idle.
+2. Turn it on: within a second the notch hides; leaving the app, or its full screen, brings it back within a second. A request still opens its panel.
+3. Turn "Hide in full screen apps" off: the row below is dimmed and the notch stays over the app.
+4. A window zoomed to fill the space under the menu bar, not the whole display, does not hide the notch.
 
 ## Afterwards
 

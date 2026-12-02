@@ -1664,6 +1664,44 @@ fn a_full_screen_application_in_front_hides_the_notch_while_the_preference_is_on
 }
 
 #[test]
+fn an_application_that_fills_the_screen_hides_the_notch_only_while_it_is_counted() {
+    let filling = Event::SignalReceived(Signal::ScreenFillingChanged { is_in_front: true });
+    let counting = intent(Intent::ChangePreference(
+        PreferenceChange::CountsAppsThatFillTheScreen(true),
+    ));
+
+    let not_counted = apply([started("first", "aurora"), filling.clone()]);
+    assert_eq!(Mode::from(&not_counted), live("aurora"));
+
+    let hidden = after(not_counted, [counting.clone()]);
+    assert_eq!(Mode::from(&hidden), Mode::Hidden);
+
+    let failed = after(hidden.clone(), [updated("first", SessionStatus::Failed)]);
+    assert_eq!(Mode::from(&failed), toast(1, "aurora", ToastKind::Failed));
+
+    let restored = after(
+        hidden,
+        [Event::SignalReceived(Signal::ScreenFillingChanged {
+            is_in_front: false,
+        })],
+    );
+    assert_eq!(Mode::from(&restored), live("aurora"));
+
+    let shown_while_full_screen_is_not_hidden = apply([
+        intent(Intent::ChangePreference(
+            PreferenceChange::HidesInFullScreen(false),
+        )),
+        counting,
+        started("first", "aurora"),
+        filling,
+    ]);
+    assert_eq!(
+        Mode::from(&shown_while_full_screen_is_not_hidden),
+        live("aurora")
+    );
+}
+
+#[test]
 fn a_new_notch_introduces_itself_one_step_at_a_time_and_only_once() {
     let welcome = introducing();
     assert_eq!(
