@@ -37,6 +37,7 @@ impl Location {
                 Some(".kimi-code/config.toml"),
                 Shape::Flat,
             ),
+            IncludedAdapter::Vibe => (&[], Some(".vibe/hooks.toml"), Shape::Flat),
         };
         Self {
             folders,

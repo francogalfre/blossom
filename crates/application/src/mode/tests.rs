@@ -2015,7 +2015,8 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Antigravity CLI",
             "Grok Build",
             "Kiro CLI",
-            "Kimi Code"
+            "Kimi Code",
+            "Mistral Vibe"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));

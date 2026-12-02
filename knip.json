@@ -71,6 +71,9 @@
     },
     "adapters/kimi": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/vibe": {
+      "entry": ["source/main.ts"]
     }
   }
 }

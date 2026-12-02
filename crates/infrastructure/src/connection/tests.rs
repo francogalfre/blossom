@@ -348,6 +348,17 @@ fn kimi_is_found_in_its_folder_and_its_entries_follow_those_of_the_user_and_leav
     );
 }
 
+#[test]
+fn vibe_is_found_and_its_entries_follow_those_of_the_user_and_leave_again() {
+    connects_in_toml(
+        IncludedAdapter::Vibe,
+        ".local/bin/vibe",
+        ".vibe/hooks.toml",
+        "# guards\n[[hooks]]\nname = \"deny-rm-rf\"\ntype = \"pre_tool\"\nmatch = \"bash\"\ncommand = \"uv run python /path/to/guard-bash\"\ntimeout = 60.0\n",
+        "\n",
+    );
+}
+
 fn connects_in_toml(
     adapter: IncludedAdapter,
     program_path: &str,
@@ -767,6 +778,7 @@ impl AdapterPackages for Packages {
             "grok" => ("grok", &[("hooks.json", ".grok/hooks/blossom.json")]),
             "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
             "kimi" => ("kimi", &[("hooks.toml", ".kimi-code/config.toml")]),
+            "vibe" => ("vibe", &[("hooks.toml", ".vibe/hooks.toml")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

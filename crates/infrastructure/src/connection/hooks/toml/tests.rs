@@ -382,10 +382,16 @@ fn a_template_that_holds_anything_but_entries_of_blossom_is_refused() {
 
 #[test]
 fn the_templates_of_the_agents_that_keep_their_hooks_in_toml_are_read_and_written_whole() {
-    for (name, text) in [(
-        "kimi",
-        include_str!("../../../../../../adapters/kimi/hooks.toml"),
-    )] {
+    for (name, text) in [
+        (
+            "kimi",
+            include_str!("../../../../../../adapters/kimi/hooks.toml"),
+        ),
+        (
+            "vibe",
+            include_str!("../../../../../../adapters/vibe/hooks.toml"),
+        ),
+    ] {
         let layout = layout(name);
         let template = Template::read(text, &layout).unwrap();
 

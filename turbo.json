@@ -72,6 +72,9 @@
     "@blossom/opencode#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/vibe#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/scripts#lint": {
       "cache": false
     },

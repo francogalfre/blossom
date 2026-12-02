@@ -13,11 +13,12 @@ pub enum IncludedAdapter {
     Grok,
     Kiro,
     Kimi,
+    Vibe,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -28,10 +29,11 @@ impl IncludedAdapter {
         Self::Grok,
         Self::Kiro,
         Self::Kimi,
+        Self::Vibe,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 10] = [
+    pub const AGENTS: [Self; 11] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -42,6 +44,7 @@ impl IncludedAdapter {
         Self::Grok,
         Self::Kiro,
         Self::Kimi,
+        Self::Vibe,
     ];
 
     pub fn name(self) -> &'static str {
@@ -56,6 +59,7 @@ impl IncludedAdapter {
             Self::Grok => "grok",
             Self::Kiro => "kiro",
             Self::Kimi => "kimi",
+            Self::Vibe => "vibe",
             Self::Actions => "actions",
         }
     }
@@ -76,7 +80,15 @@ impl IncludedAdapter {
             Self::Grok => "Grok Build",
             Self::Kiro => "Kiro CLI",
             Self::Kimi => "Kimi Code",
+            Self::Vibe => "Mistral Vibe",
             Self::Actions => "GitHub Actions",
+        }
+    }
+
+    fn logo_name(self) -> &'static str {
+        match self {
+            Self::Vibe => "mistral",
+            _ => self.name(),
         }
     }
 
@@ -95,6 +107,7 @@ impl IncludedAdapter {
             | Self::Grok
             | Self::Kiro
             | Self::Kimi => (0x00f2_f2f0, 0x0000_0000),
+            Self::Vibe => (0x00fa_520f, 0x0000_0000),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
             Self::Actions => (0x0020_88ff, 0x00ff_ffff),
         };
@@ -105,7 +118,7 @@ impl IncludedAdapter {
                 background: color(background),
                 foreground: color(foreground),
             },
-            logo: Logo::from_catalog(self.name()),
+            logo: Logo::from_catalog(self.logo_name()),
         }
     }
 }
