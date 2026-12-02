@@ -41,6 +41,7 @@ public struct ShellView: View {
       .animation(shape(.ear, isArriving: model.visibleEar != nil), value: model.visibleEar)
       .animation(shape(.ear, isArriving: model.shownLive != nil), value: model.shownLive)
       .animation(model.isHidden ? shape(.ear, isArriving: false) : nil, value: model.isHidden)
+      .animation(shape(.ear, isArriving: model.isEarPointedAt), value: model.isEarPointedAt)
       .onChange(of: regionReport, initial: true) { _, report in
         if report.isOfTheShapeThatIsDrawn {
           onInteractiveRegionChange(report.region)
@@ -74,6 +75,12 @@ public struct ShellView: View {
         try? await Task.sleep(for: .seconds(ThemeMotion.pluginIndicatorInterval))
         guard !Task.isCancelled else { return }
         model.indicatorsAged(round)
+      }
+      .task(id: model.isEarPointedAt) {
+        guard model.isEarPointedAt else { return }
+        try? await Task.sleep(for: .seconds(ThemeMotion.peekRestDelay))
+        guard !Task.isCancelled else { return }
+        model.earPointingEnded()
       }
       .task(id: model.playedCueNumber) {
         guard let number = model.playedCueNumber else { return }
@@ -165,14 +172,15 @@ public struct ShellView: View {
   private func surface(at bounds: Anchor<CGRect>?, crossFade: AnyTransition) -> some View {
     GeometryReader { geometry in
       if let bounds {
+        let notch = CGRect(
+          x: (geometry.size.width - model.notchSize.width) / 2,
+          y: 0,
+          width: model.notchSize.width,
+          height: model.notchSize.height
+        )
         SurfaceView(
-          bounds: geometry[bounds],
-          notch: CGRect(
-            x: (geometry.size.width - model.notchSize.width) / 2,
-            y: 0,
-            width: model.notchSize.width,
-            height: model.notchSize.height
-          ),
+          bounds: swollen(geometry[bounds], notch: notch),
+          notch: notch,
           radius: model.form.radius,
           carvedDepth: model.form.carvedDepth,
           kind: kind,
@@ -180,6 +188,11 @@ public struct ShellView: View {
         )
       }
     }
+  }
+
+  private func swollen(_ bounds: CGRect, notch: CGRect) -> CGRect {
+    guard model.isEarPointedAt, !reduceMotion else { return bounds }
+    return EarSwell.bounds(bounds, notch: notch, form: model.form, freeSide: model.liveSideLimit)
   }
 
   private var isOpen: Bool {

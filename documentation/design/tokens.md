@@ -160,6 +160,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | Content inside a shape | hidden for the first 35% of the arrival of its shape, `contentHiddenShare`, then a 150 ms fade while it grows from 86% of its size, `contentEntryScale`; it leaves at once. What appears in the ear as a shape closes into it waits for the last 35% of the closing |
 | Toast | arrives and leaves as a shape, holds 4 s |
 | Peek | 150 ms hover delay, closes 300 ms after the pointer leaves |
+| The ear under the pointer | grows 10 points on its visible sides and 5 below, `pointedEarGrowth`, from the moment the pointer enters until peek opens or the hover delay passes; nothing with Reduce Motion |
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
 | Request, answers pause | 500 ms after the shown request changes |
 | Digits of a time or a count | roll as they change, a smooth curve of 300 ms; the time in live rolls only when its minutes change |
@@ -200,6 +201,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Content that appears, how | fades in and grows from 86% of its size, anchored at the top center of its block, with the 150 ms curve of the fade; nothing is blurred | The maintainer decided the fade and the growth and left out a blur on the way in |
 | A shape, two springs | the height and the width of a shape move with springs of their own, the height the shorter; each surface arrives with a bounce and leaves sooner without one, from the two pairs `opening` and `closing` | The design gives one spring per surface, the same to open and to close. The maintainer asked for a light bounce on the way in, a shorter way out, and the height first |
 | A shape that changes where it goes while it moves | keeps its speed towards the new place, so going on in the same direction does not slow down and a reversal starts from what is drawn; it is held to 12 points past its new place, and a shape that leaves never passes its end | The springs of SwiftUI keep the speed, which twice in a row can carry a shape far past its place |
+| The ear under the pointer, how | the ear grows on its side away from the notch and live on both, each side never wider than the free space beside the notch that live may take; with the arrival of the ear while it grows and its departure while it shrinks. Only the drawn shape grows: the region of the pointer stays the ear | The maintainer asked for the ear to answer before peek opens. The hidden side of the ear is under the notch, so it does not grow |
 | A panel that takes the place of another | the two overlap, aligned at the top, while the first fades out, so the shape grows only to the taller of the two | Stacked, the shape grew for a moment to both together |
 | Content fade, curve | ease in and out | The design gives its duration |
 | "More below", pointed out | turns primary with the content fade, holds 800 ms, and turns secondary again; at once with Reduce Motion | The design has no sound and no motion for a key that is held back; a key that allows before the end was shown makes no sound |
