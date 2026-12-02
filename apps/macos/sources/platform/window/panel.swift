@@ -65,6 +65,10 @@ public final class NotchPanel: NSPanel {
 
   public override var canBecomeMain: Bool { false }
 
+  public override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+    .unknown
+  }
+
   public func isArmed(for subject: String) -> Bool {
     engagement.isArmed(for: subject) || isHeld(for: subject)
   }

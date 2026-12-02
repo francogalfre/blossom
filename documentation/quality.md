@@ -123,7 +123,7 @@ A pass with VoiceOver; Blossom is not tried with VoiceOver. With `bun run dev`, 
 
 1. Wait for the first toast, about four seconds in. Expect to hear "Aurora Code is done. Refactor the reducer", or its own words if the mock changed.
 2. Wait for the request, eight seconds in. Expect "Borealis needs permission. From adapter 1 in Agents settings, “Mock”. Run the test suite". Check that VoiceOver says it although the panel took no focus, and that the keys of the app in front still go there.
-3. Open the window chooser (`VO-F2` twice) and find Blossom's panel. Move through it: expect a heading "Borealis needs permission, Needs you", the description, a button per answer, "Show the request of" when two wait, and "later". Note whether the buttons say their keys.
+3. Open the window chooser (`VO-F2` twice) and find Blossom's panel. The panel calls itself a window of no known kind, so tiling window managers leave it alone; check that the chooser still lists it, and that the request of step 2 was still said. Move through it: expect a heading "Borealis needs permission, Needs you", the description, a button per answer, "Show the request of" when two wait, and "later". Note whether the buttons say their keys.
 4. Answer it with its key after a click inside. Rest the pointer on the ear and find peek: expect a heading per agent with "N sessions", and each row as one button that says its state.
 5. Press `↓` after a click in peek: VoiceOver says the selected row, its title, its state and its second line as drawn, while its cursor stays where it was. Opening peek and coming back from detail say nothing.
 6. Find the ear itself with the panel closed: expect one element, "Aurora Code, Borealis, An agent needs you" or as many as run.

@@ -45,6 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
+| 19 | The window and the system | medium | A tiling window manager |
 
 ### 1. Requests and the keyboard
 
@@ -377,6 +378,13 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
 2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
 3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
+### 19. The window and the system
+
+**A tiling window manager.** With yabai or AeroSpace running and dev:
+
+1. Wait for the ear and for the request: neither the ear nor the panel is moved, resized or tiled, and no other window makes room for them.
+2. With VoiceOver, step 3 of "Manual checks" in [../quality.md](../quality.md): the window chooser lists the panel, and the request is said when it opens.
 
 ## Afterwards
 
