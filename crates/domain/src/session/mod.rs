@@ -26,6 +26,7 @@ pub struct Session {
     pub agent_identifier: AgentIdentifier,
     pub status: SessionStatus,
     pub title: Option<String>,
+    pub given_title: Option<String>,
     pub branch: Option<String>,
     pub project: Option<String>,
     pub reason: Option<String>,
@@ -42,10 +43,14 @@ pub struct Session {
 
 impl Session {
     pub fn name(&self) -> Option<String> {
-        match (&self.project, &self.title) {
+        match (&self.project, self.current_title()) {
             (Some(project), Some(title)) => Some(format!("{project} · {title}")),
-            (project, title) => title.clone().or_else(|| project.clone()),
+            (project, title) => title.cloned().or_else(|| project.clone()),
         }
+    }
+
+    pub fn current_title(&self) -> Option<&String> {
+        self.given_title.as_ref().or(self.title.as_ref())
     }
 
     pub fn current_stage(&self) -> Option<(usize, &Stage)> {
@@ -82,6 +87,23 @@ mod tests {
 
         session.project = None;
         assert_eq!(session.name().as_deref(), Some("ci"));
+    }
+
+    #[test]
+    fn a_given_title_takes_the_place_of_the_title_of_the_adapter() {
+        let mut session = run(&[]);
+        session.project = Some("blossom".to_owned());
+        session.title = Some("ci".to_owned());
+        session.given_title = Some("release checks".to_owned());
+
+        assert_eq!(
+            session.current_title().map(String::as_str),
+            Some("release checks")
+        );
+        assert_eq!(session.name().as_deref(), Some("blossom · release checks"));
+
+        session.given_title = None;
+        assert_eq!(session.name().as_deref(), Some("blossom · ci"));
     }
 
     #[test]
@@ -151,6 +173,7 @@ mod tests {
                 .collect(),
             web_address: None,
             context: Vec::new(),
+            given_title: None,
             running_subagents: 0,
             steps: Vec::new(),
             output: Output::default(),

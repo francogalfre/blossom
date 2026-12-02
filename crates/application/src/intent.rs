@@ -8,7 +8,7 @@ use crate::command::Command;
 use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
-use crate::project::Project;
+use crate::project::{Project, ProjectName};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
@@ -34,6 +34,12 @@ pub enum Intent {
     SelectNextRow,
     SelectPreviousRow,
     ToggleProject(Project),
+    ToggleFoldedProject(ProjectName),
+    BeginRenaming,
+    RenameSession {
+        session_identifier: SessionIdentifier,
+        title: String,
+    },
     SwitchAdapter {
         adapter_identifier: AdapterIdentifier,
         is_on: bool,

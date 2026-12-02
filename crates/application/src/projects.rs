@@ -24,7 +24,7 @@ use crate::state::{NotchState, PanelForm, PeekSelection};
 fn two_sessions_of_one_project_stack_in_one_row_and_one_session_stays_alone() {
     let state = peeking(runs());
 
-    let entries = &peek(&state).groups[0].entries;
+    let entries = &peek(&state).listing.agent_groups()[0].entries;
     let [PeekEntry::Project(blossom), PeekEntry::Session(website)] = entries.as_slice() else {
         panic!("one project and one session: {entries:?}");
     };
@@ -36,7 +36,7 @@ fn two_sessions_of_one_project_stack_in_one_row_and_one_session_stays_alone() {
     assert!(blossom.rows.is_empty());
     assert_eq!(website.title.as_deref(), Some("website · deploy"));
     assert_eq!(website.branch.as_deref(), Some("main"));
-    assert_eq!(peek(&state).groups[0].session_count, 4);
+    assert_eq!(peek(&state).listing.agent_groups()[0].session_count, 4);
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn an_open_project_is_forgotten_when_the_panel_closes_or_the_group_ends() {
     );
     assert!(ended.open_projects.is_empty());
     assert!(matches!(
-        peek(&ended).groups[0].entries[0],
+        peek(&ended).listing.agent_groups()[0].entries[0],
         PeekEntry::Session(ref row) if row.title.as_deref() == Some("blossom · ci")
     ));
     let grown_again = after(ended, named("again", "ci", "blossom"));
@@ -379,7 +379,8 @@ fn peek(state: &NotchState) -> Peek {
 
 fn project_row(state: &NotchState) -> ProjectRow {
     peek(state)
-        .groups
+        .listing
+        .agent_groups()
         .into_iter()
         .flat_map(|group| group.entries)
         .find_map(|entry| match entry {
@@ -489,6 +490,7 @@ fn session(session_identifier: &str) -> Session {
         stages: Vec::new(),
         web_address: None,
         context: Vec::new(),
+        given_title: None,
         running_subagents: 0,
         steps: Vec::new(),
         output: Output::default(),

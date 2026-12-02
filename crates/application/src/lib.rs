@@ -2,12 +2,15 @@
 
 pub mod acting;
 pub mod adapter;
+pub mod attention;
 pub mod catalog;
 pub mod command;
 pub mod configuration;
 pub mod connection;
 pub mod diagnostic;
 pub mod event;
+#[cfg(test)]
+mod grouping;
 pub mod intent;
 pub mod keys;
 pub mod limits;

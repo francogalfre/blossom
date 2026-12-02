@@ -178,7 +178,8 @@ fn after(state: NotchState, events: impl IntoIterator<Item = Event>) -> NotchSta
 
 fn row_of(state: &NotchState) -> SessionRow {
     Peek::project(state)
-        .groups
+        .listing
+        .agent_groups()
         .into_iter()
         .flat_map(|group| group.entries)
         .filter_map(|entry| match entry {
@@ -229,6 +230,7 @@ fn started(session_identifier: &str) -> Event {
         stages: Vec::new(),
         web_address: None,
         context: Vec::new(),
+        given_title: None,
         running_subagents: 0,
         steps: Vec::new(),
         output: Output::default(),

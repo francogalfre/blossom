@@ -4,6 +4,7 @@ use std::time::Duration;
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
+use blossom_domain::text::one_line;
 
 use crate::acting;
 use crate::adapter::{AdapterStatus, changes, packaged};
@@ -16,15 +17,16 @@ use crate::limits::{self, LimitWindow};
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
 use crate::package::{PackageReport, package_of};
 use crate::plugin::{PluginIntent, PluginReport};
-use crate::preferences::PreferenceChange;
-use crate::project::Project;
+use crate::preferences::{PeekGrouping, PreferenceChange};
+use crate::project::{Project, ProjectName};
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, Toast,
-    ToastIdentifier, ToastKind, ToastSubject,
+    Cue, Ear, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, Renaming,
+    Toast, ToastIdentifier, ToastKind, ToastSubject,
 };
 
 const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
+const LONGEST_GIVEN_TITLE: usize = 60;
 
 pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let issued_toast_count = state.issued_toast_count;
@@ -479,6 +481,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state.preferences.apply(change);
         }
         Event::IntentReceived(Intent::EngagePointer) => {
+            if let Some(renaming) = &mut state.renaming {
+                renaming.has_pointer_left = false;
+            }
             if state.panel.is_none() && state.shown_request.is_some() && !is_introducing(&state) {
                 state.panel = Some(PanelForm::Request);
             }
@@ -501,7 +506,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::MovePointerAway) => {
-            if matches!(
+            if let Some(renaming) = &mut state.renaming {
+                renaming.has_pointer_left = true;
+            } else if matches!(
                 state.panel,
                 Some(
                     PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Menu | PanelForm::Plugin(_)
@@ -580,12 +587,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::ChooseSelectedRow) => {
-            if state.panel == Some(PanelForm::Peek) {
+            if is_browsing_peek(&state) {
                 match state.peek_selection.clone() {
                     Some(PeekSelection::Session(session_identifier)) => {
                         open_session(&mut state, session_identifier);
                     }
                     Some(PeekSelection::Project(project)) => toggle_project(&mut state, project),
+                    Some(PeekSelection::Folded(name)) => toggle_folded_project(&mut state, name),
                     None => {}
                 }
             }
@@ -593,8 +601,37 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::SelectNextRow) => select_row(&mut state, 1),
         Event::IntentReceived(Intent::SelectPreviousRow) => select_row(&mut state, -1),
         Event::IntentReceived(Intent::ToggleProject(project)) => {
-            if state.panel == Some(PanelForm::Peek) {
+            if is_browsing_peek(&state) {
                 toggle_project(&mut state, project);
+            }
+        }
+        Event::IntentReceived(Intent::ToggleFoldedProject(name)) => {
+            if is_browsing_peek(&state) {
+                toggle_folded_project(&mut state, name);
+            }
+        }
+        Event::IntentReceived(Intent::BeginRenaming) => {
+            if let Some(PeekSelection::Session(session_identifier)) = state.peek_selection.clone()
+                && is_browsing_peek(&state)
+            {
+                state.renaming = Some(Renaming {
+                    session_identifier,
+                    has_pointer_left: false,
+                });
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::RenameSession {
+            session_identifier,
+            title,
+        }) => {
+            let is_renamed = state
+                .renaming
+                .as_ref()
+                .is_some_and(|renaming| renaming.session_identifier == session_identifier);
+            if is_renamed && let Some(session) = state.known_session_mut(&session_identifier) {
+                session.given_title = one_line(&title, LONGEST_GIVEN_TITLE);
+                end_renaming(&mut state);
             }
         }
         Event::IntentReceived(Intent::ToggleCommandBar) => {
@@ -701,6 +738,13 @@ fn show_sessions(state: &mut NotchState, session_identifier: SessionIdentifier) 
     {
         state.open_projects.push(project);
     }
+    let name = state.session(&session_identifier).map(ProjectName::of);
+    if let Some(name) = name
+        && name.is_folded(state)
+        && !state.unfolded_projects.contains(&name)
+    {
+        state.unfolded_projects.push(name);
+    }
     state.peek_selection = Some(PeekSelection::Session(session_identifier));
     state.panel = Some(PanelForm::Peek);
     state.has_panel_opened_by_itself = false;
@@ -713,6 +757,10 @@ fn can_peek(state: &NotchState) -> bool {
 }
 
 fn step_back(state: &mut NotchState) {
+    if state.renaming.is_some() {
+        end_renaming(state);
+        return;
+    }
     match state.panel.clone() {
         Some(PanelForm::Detail(session_identifier)) => show_sessions(state, session_identifier),
         Some(PanelForm::Request) => state.panel = None,
@@ -790,7 +838,24 @@ fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
     state.has_panel_opened_by_itself = false;
 }
 
+fn is_browsing_peek(state: &NotchState) -> bool {
+    state.panel == Some(PanelForm::Peek) && state.renaming.is_none()
+}
+
+fn end_renaming(state: &mut NotchState) {
+    if state
+        .renaming
+        .take()
+        .is_some_and(|renaming| renaming.has_pointer_left)
+    {
+        close_to_the_waiting_request(state);
+    }
+}
+
 fn select_row(state: &mut NotchState, step: isize) {
+    if !is_browsing_peek(state) {
+        return;
+    }
     let Some(Panel::Peek(peek)) = Panel::open(state) else {
         return;
     };
@@ -813,11 +878,18 @@ fn toggle_project(state: &mut NotchState, project: Project) {
     toggle(&mut state.open_projects, project);
 }
 
-fn toggle(open_projects: &mut Vec<Project>, project: Project) {
-    if open_projects.contains(&project) {
-        open_projects.retain(|open| *open != project);
+fn toggle_folded_project(state: &mut NotchState, name: ProjectName) {
+    if !name.is_folded(state) {
+        return;
+    }
+    toggle(&mut state.unfolded_projects, name);
+}
+
+fn toggle<Key: PartialEq>(open: &mut Vec<Key>, key: Key) {
+    if open.contains(&key) {
+        open.retain(|opened| *opened != key);
     } else {
-        open_projects.push(project);
+        open.push(key);
     }
 }
 
@@ -1015,17 +1087,28 @@ fn settle(mut state: NotchState) -> NotchState {
         .into_iter()
         .filter(|project| keeps_open_projects && project.is_grouped(&state))
         .collect();
+    let unfolded_projects = std::mem::take(&mut state.unfolded_projects);
+    state.unfolded_projects = unfolded_projects
+        .into_iter()
+        .filter(|name| keeps_open_projects && name.is_folded(&state))
+        .collect();
     state.peek_selection = state
         .peek_selection
         .take()
         .filter(|_| is_peeking)
         .and_then(|selection| listed_selection(&state, selection));
+    let is_renaming_the_selection = state.renaming.as_ref().is_some_and(|renaming| {
+        state.peek_selection == Some(PeekSelection::Session(renaming.session_identifier.clone()))
+    });
+    if !is_renaming_the_selection {
+        end_renaming(&mut state);
+    }
     state
 }
 
 fn listed_selection(state: &NotchState, selection: PeekSelection) -> Option<PeekSelection> {
-    match selection {
-        PeekSelection::Session(session_identifier) => {
+    match (state.preferences.peek_grouping, selection) {
+        (PeekGrouping::Agent, PeekSelection::Session(session_identifier)) => {
             let session = state.session(&session_identifier)?;
             match Project::of(session) {
                 Some(project)
@@ -1036,9 +1119,22 @@ fn listed_selection(state: &NotchState, selection: PeekSelection) -> Option<Peek
                 _ => Some(PeekSelection::Session(session_identifier)),
             }
         }
-        PeekSelection::Project(project) => project
+        (PeekGrouping::Agent, PeekSelection::Project(project)) => project
             .is_grouped(state)
             .then_some(PeekSelection::Project(project)),
+        (PeekGrouping::Project, PeekSelection::Session(session_identifier)) => {
+            let name = ProjectName::of(state.session(&session_identifier)?);
+            if name.is_folded(state) && !state.unfolded_projects.contains(&name) {
+                Some(PeekSelection::Folded(name))
+            } else {
+                Some(PeekSelection::Session(session_identifier))
+            }
+        }
+        (PeekGrouping::Project, PeekSelection::Folded(name)) => {
+            name.is_folded(state).then_some(PeekSelection::Folded(name))
+        }
+        (PeekGrouping::Agent, PeekSelection::Folded(_))
+        | (PeekGrouping::Project, PeekSelection::Project(_)) => None,
     }
 }
 
@@ -1100,8 +1196,8 @@ mod tests {
     use super::*;
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::{
-        Accent, DoneThreshold, LimitThreshold, PreferenceChange, Preferences, Scheme, Screen,
-        Shortcut,
+        Accent, DoneThreshold, LimitThreshold, PeekGrouping, PreferenceChange, Preferences, Scheme,
+        Screen, Shortcut,
     };
     use crate::state::{Cue, Ear, PendingRequest, RequestSource, ToastKind};
 
@@ -1560,6 +1656,7 @@ mod tests {
                     holds_shift: false,
                 },
                 checks_for_updates: false,
+                peek_grouping: PeekGrouping::Agent,
             }
         );
     }
@@ -1610,6 +1707,7 @@ mod tests {
                 PreferenceChange::AsksCommandLinesForLimits(true),
                 PreferenceChange::CommandShortcut(command_and_shift_with_k()),
                 PreferenceChange::ChecksForUpdates(true),
+                PreferenceChange::PeekGrouping(PeekGrouping::Project),
             ]
             .map(|change| Event::IntentReceived(Intent::ChangePreference(change))),
         );
@@ -1633,6 +1731,7 @@ mod tests {
                 asks_command_lines_for_limits: true,
                 command_shortcut: command_and_shift_with_k(),
                 checks_for_updates: true,
+                peek_grouping: PeekGrouping::Project,
             }
         );
     }
@@ -2168,6 +2267,7 @@ mod tests {
             stages: Vec::new(),
             web_address: None,
             context: Vec::new(),
+            given_title: None,
             running_subagents: 0,
             steps: Vec::new(),
             output: Output::default(),

@@ -295,6 +295,7 @@ fn with_focus() -> NotchState {
             stages: Vec::new(),
             web_address: None,
             context: Vec::new(),
+            given_title: None,
             running_subagents: 0,
             steps: Vec::new(),
             output: Output::default(),

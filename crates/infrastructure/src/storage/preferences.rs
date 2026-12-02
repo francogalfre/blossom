@@ -1,5 +1,5 @@
 use blossom_application::preferences::{
-    Accent, DoneThreshold, LimitThreshold, Preferences, Scheme, Screen, Shortcut,
+    Accent, DoneThreshold, LimitThreshold, PeekGrouping, Preferences, Scheme, Screen, Shortcut,
 };
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +22,7 @@ pub(super) struct PreferencesDocument {
     asks_command_lines_for_limits: bool,
     command_shortcut: ShortcutDocument,
     checks_for_updates: bool,
+    peek_grouping: PeekGroupingDocument,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -29,6 +30,13 @@ pub(super) struct PreferencesDocument {
 enum ScreenDocument {
     BuiltIn,
     Main,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum PeekGroupingDocument {
+    Agent,
+    Project,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -148,6 +156,10 @@ impl From<&Preferences> for PreferencesDocument {
                 shift: preferences.command_shortcut.holds_shift,
             },
             checks_for_updates: preferences.checks_for_updates,
+            peek_grouping: match preferences.peek_grouping {
+                PeekGrouping::Agent => PeekGroupingDocument::Agent,
+                PeekGrouping::Project => PeekGroupingDocument::Project,
+            },
         }
     }
 }
@@ -189,6 +201,10 @@ impl From<PreferencesDocument> for Preferences {
                 holds_shift: document.command_shortcut.shift,
             },
             checks_for_updates: document.checks_for_updates,
+            peek_grouping: match document.peek_grouping {
+                PeekGroupingDocument::Agent => PeekGrouping::Agent,
+                PeekGroupingDocument::Project => PeekGrouping::Project,
+            },
         }
     }
 }

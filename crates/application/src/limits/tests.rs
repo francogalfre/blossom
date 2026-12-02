@@ -55,14 +55,14 @@ fn peek_asks_for_the_limits_of_an_agent_it_shows_and_draws_them() {
     let Mode::Panel(Panel::Peek(peek)) = Mode::from(&read) else {
         panic!("peek closed");
     };
-    let shares: Vec<u8> = peek.groups[0]
+    let shares: Vec<u8> = peek.listing.agent_groups()[0]
         .limits
         .iter()
         .map(|limit| limit.window.used_percent)
         .collect();
     assert_eq!(shares, [62, 31]);
     assert!(
-        peek.groups[0]
+        peek.listing.agent_groups()[0]
             .limits
             .iter()
             .all(|limit| !limit.is_past_the_threshold)
@@ -409,6 +409,7 @@ fn session() -> Session {
         stages: Vec::new(),
         web_address: None,
         context: Vec::new(),
+        given_title: None,
         running_subagents: 0,
         steps: Vec::new(),
         output: Output::default(),
