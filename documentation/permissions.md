@@ -42,4 +42,4 @@ Every plugin, granted or not, runs in a sandbox with fixed limits of time, work 
 
 ## Adapters
 
-An adapter has no permissions to grant: it runs as you, with what you can do, as [privacy.md](privacy.md#connecting-a-tool) says. Add only adapters you trust.
+An adapter has no permissions to grant: it runs as you, outside the sandbox, with what you can do, as [privacy.md](privacy.md#connecting-a-tool) says. Blossom brings the adapters of this repository, and installs others or newer versions only from the signed catalog, when you press Install or Update; each says there that it runs as you. A command you write in settings runs a program of your own, which nobody reviewed. Add only adapters you trust.
