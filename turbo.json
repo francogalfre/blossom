@@ -76,6 +76,10 @@
       "dependsOn": ["@blossom/macos#generate", "^build"],
       "cache": false
     },
+    "@blossom/macos#release": {
+      "dependsOn": ["@blossom/macos#generate", "^build"],
+      "cache": false
+    },
     "@blossom/macos#lint": {
       "dependsOn": ["@blossom/macos#test"]
     },
