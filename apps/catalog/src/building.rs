@@ -204,7 +204,15 @@ fn git(repository: &Path, arguments: &[&str]) -> Result<String, String> {
 fn passes_its_tests(repository: &Path, package: &str) -> Result<(), String> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo"));
     let passed = Command::new(cargo)
-        .args(["test", "--package", package, "--", "--skip", BATTERY_TEST])
+        .args([
+            "test",
+            "--package",
+            package,
+            "--",
+            "--skip",
+            BATTERY_TEST,
+            "--test-threads=1",
+        ])
         .current_dir(repository)
         .status()
         .is_ok_and(|status| status.success());

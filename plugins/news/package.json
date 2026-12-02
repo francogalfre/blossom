@@ -5,7 +5,7 @@
     "build": "cargo build --package blossom-news --target wasm32-unknown-unknown",
     "lint": "cargo clippy --package blossom-news --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-news --tests -- -D warnings && cargo machete . && cargo run --quiet --package blossom-harness --bin index -- blossom-news",
     "format": "cargo fmt --package blossom-news",
-    "test": "cargo test --package blossom-news"
+    "test": "cargo test --package blossom-news -- --test-threads=1"
   },
   "dependencies": {
     "@blossom/plugin": "workspace:*"
