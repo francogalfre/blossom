@@ -635,7 +635,14 @@ No screen sends these intents yet, so the checks are of the protocol and of the 
 
 ### 32. Plan limits
 
-Nobody has run these. The Codex adapter was tested only against transcripts written by hand, and the Claude Code probe only against a script that answers what the study read in the program: **the request `get_usage` was never sent to a real `claude`**. See [limits.md](limits.md).
+Start with the mock, which plays both kinds of limits, see [`../../adapters/mock/README.md`](../../adapters/mock/README.md#plan-limits):
+
+1. **The line.** Run `bun run dev`, answer the question and the permission of the mock, and open peek: under Aurora Code, `5 h 74% · week 31%`; under Borealis, nothing. Keep peek open for three minutes: the 5 h share of Aurora goes to 75 % and then 76 %, never more often than once a minute. Open the detail of the session of Aurora: each window with "resets in", 2 hr and some minutes, and 3 days.
+2. **The switch.** Turn on "Start command lines to read limits" in Settings > General and open peek again: within a minute Borealis shows `5 h 38% · week 12%`. Turn it off: Borealis is not asked again; its line stays until the adapter starts again.
+3. **The toast.** Delete `adapters/mock/local.json`, run dev again, set "Warn when a plan limit passes" to 75 % at once, and answer what the mock asks. Open peek a minute and a half after the start and close it: one toast, "Aurora Code used 75% of its 5 h limit", "It resets in 2 hr …", with the badge of "needs you" and Tink while that sound is on. Open and close peek again a minute later: no second toast. The 5 h share of Aurora is drawn as a chip of "needs you" in peek from then on.
+4. **Hidden.** With "Hide until something needs you" on, nothing of step 3 shows.
+
+Then the real tools. Nobody has run these. The Codex adapter was tested only against transcripts written by hand, and the Claude Code probe only against a script that answers what the study read in the program: **the request `get_usage` was never sent to a real `claude`**. See [limits.md](limits.md).
 
 1. **Codex.** With Codex connected, signed in with ChatGPT, run one turn. Open peek: under Codex, `5 h N% · week M%`, the same shares as `/status` in Codex. Open the detail of the session: each window says when it resets, as Codex does. Signed in with a key of the API instead: no line.
 2. **The switch off starts nothing.** With "Start command lines to read limits" off, run a Claude Code session and keep peek open for two minutes: `pgrep -fl 'claude --print'` finds nothing, and Claude Code shows no line.

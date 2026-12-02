@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "tsc --project tsconfig.json"
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test ./tests/limits.ts"
   },
   "dependencies": {
     "@blossom/adapter": "workspace:*"
