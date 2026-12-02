@@ -237,7 +237,7 @@ Blossom adds a plugin of this repository from a catalog signed by the maintainer
 - **The digest** of every module, from the catalog or a file, is computed when it is described and kept in its description, so a revocation reaches a module however it arrived.
 - **The floor.** `LOWEST_SEQUENCE` of `keys.rs`, raised by the maintainer at every release, is the lowest `sequence` the source accepts, so a Blossom that never browsed is not served an older index; an index with the `sequence` accepted and other bytes is refused as `rewritten`.
 - **A refused module** is reported `Unadmitted`, which only an addition from the catalog ends, so a file refused meanwhile does not let the catalog be read again while a module is being admitted.
-- **Kept** in the configuration file, under `catalog`: `{ "sequence": 4, "digest": "…", "revoked": [{ "sha256", "identifier", "version", "reason" }] }`, written like the settings of the plugins, and reported as not saved like them.
+- **Kept** in `state.json`, next to the configuration file, under `catalog`: `{ "sequence": 4, "digest": "…", "revoked": [{ "sha256", "identifier", "version", "reason" }] }`, written like the settings of the plugins, and reported as not saved like them.
 
 ## What the bridge delivers
 

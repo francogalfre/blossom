@@ -8,7 +8,7 @@ The checks are grouped by surface, with the surfaces in order of value and the c
 
 | Word | Means |
 |---|---|
-| dev | `bun run dev`: the mock with two agents. It writes `adapters/mock/configuration.json` when a setting changes; restore it with `git restore adapters/mock/configuration.json`. |
+| dev | `bun run dev`: the mock with two agents. It starts from a copy of `adapters/mock/configuration.json`, `adapters/mock/local.json`, which git ignores and which it writes when a setting changes; delete it to start over. |
 | the app | `apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom`, after `bun run build`, run from the root of the clone. |
 | five agents | `BLOSSOM_CONFIGURATION=adapters/mock/overflow.json` before the app. |
 | pipeline | `BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json` before the app. |
@@ -37,7 +37,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
-| 13 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
+| 13 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 14 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
 | 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
 | 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
@@ -273,7 +273,7 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 3. Turn it off and remove it: the row leaves.
 4. "Add agent", then `esc`: the row closes. Note where the keyboard goes after "Add" and after "Cancel".
 5. Click near the top edge of "Add agent": it answers, although the title bar is close.
-6. "Edit the configuration file": Finder shows `adapters/mock/configuration.json`.
+6. "Edit the configuration file": Finder shows `adapters/mock/local.json`.
 7. With a long list, it scrolls. With VoiceOver, a row reads as one element, then "Remove", then the switch with the name and the command.
 
 **Plugins.** "Installing and managing" in [plugins.md](plugins.md#installing-and-managing) holds the script: build the sample with `cargo build --package blossom-tally --target wasm32-unknown-unknown --release`, start with a configuration of your own, add `target/wasm32-unknown-unknown/release/blossom_tally.wasm` with "Add plugin", turn it off and remove it, add the probe of `crates/infrastructure/fixtures/probe` and grant and revoke its network while watching `grants` in the file, add a text file renamed `.wasm`, and reach everything with `Tab` and VoiceOver.
@@ -470,7 +470,7 @@ The window asks to be on every Space and to stay put while they change, `canJoin
 Only with a Debug build, which removes only what is its own; see [../decisions/removal.md](../decisions/removal.md). Quit every Blossom first.
 
 1. Run `apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --uninstall`: it lists the entries of `~/Library/Application Support/Blossom Development`, `state.json` among them, says that the hooks in the files of your tools and `~/Library/Application Support/Blossom` belong to the installed Blossom and stay, counts the tokens of "Blossom Development plugin credential" and asks. Answer `no`: nothing changes.
-2. With a Blossom running, run it again: it asks you to quit first and removes nothing.
+2. With the Debug build running, from dev or Finder, run it again: it asks you to quit first and removes nothing. A release Blossom that runs does not stop it.
 3. Run it again and answer `yes`: the folder of Blossom Development is gone, its tokens are gone from Keychain Access, the files of your tools are as they were, and the Debug app is in the Trash. Build again afterwards.
 
 
@@ -502,4 +502,4 @@ The values of the motion are starting points for the maintainer to tune by eye. 
 
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom Development/configuration.json` and `state.json` the first time; `--uninstall` of that build, surface 22, removes them.
+Delete `adapters/mock/local.json` and `adapters/mock/state.json` to start dev over; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom Development/configuration.json` and `state.json` the first time; `--uninstall` of that build, surface 22, removes them.

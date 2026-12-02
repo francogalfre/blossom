@@ -102,7 +102,7 @@ Notarization, the Mac App Store, and the official Homebrew cask repository. Inte
 - Layers: a separate repository for the tap.
 - A cask in the project's own tap installs the release build. Its caveats explain the approval step.
 - The cask names the archive of the release by its version and its `sha256`, says `depends_on arch: :arm64` and `depends_on macos: ">= :sonoma"`, `auto_updates true`, and caveats that say, first, that macOS will block the first launch and where to allow it, and then that `brew uninstall` removes only the app.
-- **Taking everything out.** `brew uninstall --zap` runs the `zap` of the cask. An uninstall mode of the app itself, `Blossom --uninstall`, which says what it will remove before it removes it, is being built apart from this phase. The caveats point to it, and the `zap` stays a list of paths Homebrew deletes, kept short and owned by Blossom alone: never the files of the tools whose hooks Blossom wrote, which only the app knows how to edit. Until that mode exists, the caveats point to "Removing it" in [../privacy.md](../privacy.md).
+- **Taking everything out.** `brew uninstall --zap` runs the `zap` of the cask. An uninstall mode of the app itself, `Blossom --uninstall`, says what it will remove before it removes it; see [../decisions/removal.md](../decisions/removal.md). The caveats point to it, and the `zap` stays a list of paths Homebrew deletes, kept short and owned by Blossom alone: never the files of the tools whose hooks Blossom wrote, which only the app knows how to edit.
 - Done when: `brew install` from the tap puts Blossom in Applications, and the caveats are shown at the end.
 
 ### Homebrew, against a notarized disk image
