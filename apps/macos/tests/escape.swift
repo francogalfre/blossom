@@ -72,6 +72,23 @@ struct EscapeTests {
     #expect(backs == 1)
   }
 
+  @Test func aHeldArrowKeepsMovingTheSelectionAndAHeldLetterActsOnce() {
+    var pressed = 0
+    let panel = panel(holding: Self.heldPanels[1])
+    panel.onKeyPressed = { _ in
+      pressed += 1
+      return true
+    }
+
+    for keyCode in [kVK_DownArrow, kVK_UpArrow, kVK_ANSI_A] {
+      #expect(panel.takes(press(keyCode)))
+      #expect(panel.takes(press(keyCode, isARepeat: true)))
+      #expect(panel.takes(press(keyCode, isARepeat: true)))
+    }
+
+    #expect(pressed == 7)
+  }
+
   @Test func theLeftArrowGoesOnToTheQueryWhenTheNotchLetsItGo() {
     let panel = panel(holding: Self.heldPanels[0])
     panel.onLeftArrowPressed = { false }
