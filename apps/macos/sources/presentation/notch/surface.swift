@@ -35,7 +35,6 @@ struct SurfaceView: View {
       )
       .animation(height, value: bottom)
     }
-    .blendMode(.plusLighter)
     .crossFading(
       at: [left, right, bottom, radius, carvedDepth],
       with: ThemeMotion.crossFadeShape,

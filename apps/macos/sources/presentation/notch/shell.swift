@@ -5,7 +5,7 @@ public struct ShellView: View {
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
   private let onToastRegionChange: (CGRect?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var measure = ShapeMeasure(form: .ear, frame: .zero)
+  @State private var measure = ShapeMeasure(form: .ear, kind: .ear, frame: .zero)
 
   public init(
     model: NotchModel,
@@ -57,20 +57,11 @@ public struct ShellView: View {
       .environment(\.isInSight, model.canBeSeen)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .background(ThemeColors.notch)
-      .overlayPreferenceValue(ShapeBoundsKey.self) { bounds in
-        ZStack {
-          Rectangle()
-          surface(at: bounds)
-            .compositingGroup()
-            .blendMode(.destinationOut)
-        }
-        .compositingGroup()
-        .blendMode(.destinationOut)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-      }
-      .compositingGroup()
+      .mask { surface }
       .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
+      .onChange(of: toastRegion, initial: true) { _, region in
+        onToastRegionChange(region)
+      }
       .task(id: model.indicatorRound) {
         let round = model.indicatorRound
         guard round > 0 else { return }
@@ -94,6 +85,7 @@ public struct ShellView: View {
 
   private var content: some View {
     let form = model.form
+    let kind = kind
     let notchCenter = model.notchSize.width / 2
 
     return VStack(spacing: 0) {
@@ -103,11 +95,12 @@ public struct ShellView: View {
       }
     }
     .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : model.shapeWidth)
-    .anchorPreference(key: ShapeBoundsKey.self, value: .bounds) { $0 }
     .onGeometryChange(for: ShapeMeasure.self) { geometry in
-      ShapeMeasure(form: form, frame: geometry.frame(in: .global))
+      ShapeMeasure(form: form, kind: kind, frame: geometry.frame(in: .global))
     } action: { measure in
-      self.measure = measure
+      withAnimation(shape(towards: measure)) {
+        self.measure = measure
+      }
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
@@ -171,9 +164,10 @@ public struct ShellView: View {
     ThemeMotion.shape(kind, isArriving: isArriving, reduceMotion: reduceMotion)
   }
 
-  private func surface(at bounds: Anchor<CGRect>?) -> some View {
+  private var surface: some View {
     GeometryReader { geometry in
-      if let bounds {
+      if !measure.frame.isEmpty {
+        let canvas = geometry.frame(in: .global)
         let notch = CGRect(
           x: (geometry.size.width - model.notchSize.width) / 2,
           y: 0,
@@ -181,17 +175,23 @@ public struct ShellView: View {
           height: model.notchSize.height
         )
         SurfaceView(
-          bounds: swollen(geometry[bounds], notch: notch),
+          bounds: swollen(
+            measure.frame.offsetBy(dx: -canvas.minX, dy: -canvas.minY), notch: notch),
           notch: notch,
-          radius: model.form.radius,
-          carvedDepth: model.form.carvedDepth,
-          kind: kind
+          radius: measure.form.radius,
+          carvedDepth: measure.form.carvedDepth,
+          kind: measure.kind
         )
       }
     }
-    .onChange(of: toastRegion, initial: true) { _, region in
-      onToastRegionChange(region)
-    }
+  }
+
+  private func shape(towards measure: ShapeMeasure) -> Animation? {
+    let drawn = self.measure.frame
+    let isArriving =
+      measure.frame.height > drawn.height
+      || (measure.frame.height == drawn.height && measure.frame.width >= drawn.width)
+    return shape(isArriving ? measure.kind : self.measure.kind, isArriving: isArriving)
   }
 
   private var toastRegion: CGRect? {
