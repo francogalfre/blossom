@@ -462,3 +462,64 @@ fn a_revoked_version_before_is_never_brought_back() {
     assert!(!home.support().join("previous/claude").exists());
     assert!(!home.support().join("adapters/claude").exists());
 }
+
+#[test]
+fn a_trust_moved_into_the_state_keeps_its_package_and_trusts_none_written_by_hand() {
+    let home = Home::new("moved-trust");
+    super::fixture::write_package(
+        &home.included().join("claude"),
+        "claude",
+        "0.1.0",
+        b"included\n",
+    );
+    let catalog = home.support().join("adapters");
+    super::fixture::write_package(&catalog.join("claude"), "claude", "0.2.0", b"signed\n");
+    super::fixture::write_package(&catalog.join("codex"), "codex", "0.2.0", b"by hand\n");
+    let folders = PackageFolders::new(&home.application(), &home.support());
+    let trusted = folders
+        .candidates(&PackageIdentifier("claude".to_owned()))
+        .into_iter()
+        .find(|package| package.origin == PackageOrigin::Catalog)
+        .unwrap();
+    let configuration = home.support().join("configuration.json");
+    fs::write(
+        &configuration,
+        format!(
+            r#"{{ "catalog": {{ "sequence": 3, "digest": "", "revoked": [], "installed": ["{}"] }} }}"#,
+            trusted.digest
+        ),
+    )
+    .unwrap();
+    let store = crate::storage::FileConfigurationStore::new(configuration.clone());
+
+    for _ in 0..2 {
+        let record = blossom_application::ports::ConfigurationStore::load(&store)
+            .unwrap()
+            .catalog;
+        let trust = PackageTrust {
+            installed: record.installed,
+            revoked: Vec::new(),
+        };
+
+        assert_eq!(
+            folders
+                .resolve(&PackageIdentifier("claude".to_owned()), &trust)
+                .map(|package| (package.origin, package.digest)),
+            Some((PackageOrigin::Catalog, trusted.digest.clone()))
+        );
+        assert_eq!(
+            folders.resolve(&PackageIdentifier("codex".to_owned()), &trust),
+            None
+        );
+    }
+    assert!(
+        !fs::read_to_string(&configuration)
+            .unwrap()
+            .contains("installed")
+    );
+    assert!(
+        fs::read_to_string(home.support().join("state.json"))
+            .unwrap()
+            .contains(&trusted.digest)
+    );
+}

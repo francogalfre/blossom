@@ -33,6 +33,11 @@ fn the_installed_blossom_takes_out_its_hooks_and_its_folder_and_keeps_the_backup
     write(&settings, &with_blossom("claude"));
     write(&home.0.join(".codex/hooks.json"), THEIRS);
     write(&folder.join("configuration.json"), "{}");
+    write(
+        &folder.join("state.json"),
+        r#"{ "catalog": { "installed": ["ab"] } }"#,
+    );
+    write(&folder.join("adapters/claude/manifest.json"), "{}");
     write(&folder.join("plugins/tally.wasm"), "module");
     write(&folder.join("backups/claude/20261201T214530Z.json"), THEIRS);
     write(&outside.0.join("dotfile.json"), "{}");
@@ -47,9 +52,16 @@ fn the_installed_blossom_takes_out_its_hooks_and_its_folder_and_keeps_the_backup
     assert_eq!(plan.hooks[0].fault, None);
     assert_eq!(
         plan.removed,
-        ["claude", "configuration.json", "linked.json", "plugins"]
-            .map(|name| folder.join(name))
-            .to_vec()
+        [
+            "adapters",
+            "claude",
+            "configuration.json",
+            "linked.json",
+            "plugins",
+            "state.json"
+        ]
+        .map(|name| folder.join(name))
+        .to_vec()
     );
     assert_eq!(
         plan.kept,
