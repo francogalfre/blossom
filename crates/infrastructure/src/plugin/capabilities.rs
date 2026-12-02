@@ -3,8 +3,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use blossom_application::plugin::{Access, CredentialKind, PluginIdentifier};
+use blossom_application::plugin::{
+    Access, AlarmChange, Changes, CredentialKind, PluginIdentifier, Situation, is_alarm_allowed,
+};
 use blossom_application::ports::CredentialStore;
+use blossom_contract::{self as second, Alarm, KeptText, MAXIMUM_KEPT_LENGTH};
 use blossom_protocol::plugin::{
     FileContent, FolderContent, HostReply, Moment, NetworkRequest, NetworkResponse, Refusal,
     SettingValues,
@@ -28,6 +31,13 @@ pub(super) struct Capabilities {
     reach: Option<Reach>,
     values: SettingValues,
     call_time: CallTime,
+    call: Mutex<Call>,
+}
+
+#[derive(Default)]
+struct Call {
+    situation: Situation,
+    changes: Changes,
 }
 
 struct Fetching {
@@ -72,7 +82,25 @@ impl Capabilities {
             reach,
             values,
             call_time: Arc::clone(call_time),
+            call: Mutex::default(),
         }
+    }
+
+    pub(super) fn begin(&self, situation: Situation) {
+        *self.call.lock().unwrap_or_else(PoisonError::into_inner) = Call {
+            situation,
+            changes: Changes::default(),
+        };
+    }
+
+    pub(super) fn end(&self) -> Changes {
+        std::mem::take(
+            &mut self
+                .call
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .changes,
+        )
     }
 
     pub(super) fn answer(
@@ -99,7 +127,65 @@ impl Capabilities {
                 encoded(&settled(told))
             }
             HostFunction::Settings => encoded(&HostReply::Answered(self.values.clone())),
+            HostFunction::Alarm => {
+                let alarm: Alarm = parsed(request)?;
+                encoded(&settled(self.alarm(alarm)))
+            }
+            HostFunction::Recall => encoded(&settled(self.recall())),
+            HostFunction::Remember => {
+                let kept: KeptText = parsed(request)?;
+                encoded(&settled(self.remember(kept)))
+            }
         }
+    }
+
+    fn alarm(&self, alarm: Alarm) -> Result<Alarm, Refusal> {
+        let mut call = self.call.lock().unwrap_or_else(PoisonError::into_inner);
+        if !call.situation.is_alerting || !speaks_the_second_version(&call.situation) {
+            return Err(Refusal::NotGranted);
+        }
+        let change = match alarm.at {
+            Some(at) => {
+                let moment = self
+                    .call_time
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .map_err(|_| Refusal::Failed)?;
+                if !is_alarm_allowed(moment.seconds, at) {
+                    return Err(Refusal::NotAllowed);
+                }
+                AlarmChange::Set(at)
+            }
+            None => AlarmChange::Cleared,
+        };
+        call.changes.alarm = Some(change);
+        Ok(alarm)
+    }
+
+    fn recall(&self) -> Result<KeptText, Refusal> {
+        let call = self.call.lock().unwrap_or_else(PoisonError::into_inner);
+        if !speaks_the_second_version(&call.situation) {
+            return Err(Refusal::NotGranted);
+        }
+        Ok(KeptText {
+            text: call
+                .changes
+                .kept
+                .clone()
+                .unwrap_or_else(|| call.situation.kept.clone()),
+        })
+    }
+
+    fn remember(&self, kept: KeptText) -> Result<KeptText, Refusal> {
+        let mut call = self.call.lock().unwrap_or_else(PoisonError::into_inner);
+        if !speaks_the_second_version(&call.situation) {
+            return Err(Refusal::NotGranted);
+        }
+        if kept.text.len() > MAXIMUM_KEPT_LENGTH {
+            return Err(Refusal::TooLarge);
+        }
+        call.changes.kept = Some(kept.text.clone());
+        Ok(kept)
     }
 
     fn visit<Request: DeserializeOwned, Answer: Serialize>(
@@ -145,6 +231,10 @@ impl Fetching {
         let secret = self.store.read(self.plugin.as_ref()?, &host)?;
         Some(kind.header(&secret))
     }
+}
+
+fn speaks_the_second_version(situation: &Situation) -> bool {
+    situation.contract_version >= second::CONTRACT_VERSION
 }
 
 fn parsed<Request: DeserializeOwned>(request: &[u8]) -> Result<Request, String> {

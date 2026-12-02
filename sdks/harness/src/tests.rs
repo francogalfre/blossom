@@ -181,6 +181,42 @@ fn a_plugin_that_keeps_a_token_and_asks_another_host_is_refused_by_the_host() {
 }
 
 #[test]
+fn a_plugin_that_trusts_what_it_kept_and_the_alarms_it_asks_for_breaks_them() {
+    let breaches = breaches("blossom-brittle");
+    assert_eq!(rules(&breaches), [Rule::Failure]);
+    for failed in ["a kept text that is not JSON, Indicator", "a project, Wake"] {
+        assert!(
+            breaches.iter().any(|breach| breach.detail.contains(failed)),
+            "{failed} was not seen: {breaches:?}"
+        );
+    }
+}
+
+#[test]
+fn a_plugin_of_the_second_version_is_woken_with_its_alerts_and_keeps_what_it_remembers() {
+    let home = TemporaryFolder::new("waking");
+    let waking = LoadedPlugin::start("blossom-waking", home.path(), Arc::new(Recorded::new([])));
+    let arm = Question::Command(CommandIdentifier("arm".to_owned()));
+    let keep = Question::Command(CommandIdentifier("keep".to_owned()));
+    waking.set_time(Moment {
+        seconds: 1_764_583_200,
+        offset_seconds: 0,
+    });
+
+    assert!(waking.ask(arm.clone(), &Access::default()).is_ok());
+    assert_eq!(waking.alarm(), None);
+    waking.allow_alerts(true);
+    assert!(waking.ask(arm, &Access::default()).is_ok());
+    assert_eq!(waking.alarm(), Some(1_764_583_260));
+    assert!(waking.ask(keep, &Access::default()).is_ok());
+    assert_eq!(waking.kept(), "kept by waking");
+    assert!(matches!(
+        waking.ask(Question::Wake, &Access::default()),
+        Ok(Answer::Wake(Some(_)))
+    ));
+}
+
+#[test]
 fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
     assert_eq!(rules(&breaches("blossom-stall")), [Rule::Failure]);
 }

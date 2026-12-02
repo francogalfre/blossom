@@ -1,7 +1,7 @@
 use blossom_application::connection::{Hooks, HooksFault};
 use serde_json::Value;
 
-use super::{Layout, Shape, Template, inspect, installed, removed};
+use super::{Format, Layout, Shape, Template, inspect, installed, removed};
 
 const CLAUDE: &str = include_str!("../../../../../adapters/claude/settings.json");
 const CODEX: &str = include_str!("../../../../../adapters/codex/hooks.json");
@@ -54,7 +54,7 @@ fn a_missing_or_blank_file_becomes_the_hooks_of_blossom_alone() {
         Ok(Some(CLAUDE.to_owned()))
     );
     assert_eq!(inspect(CLAUDE, &template, &layout), Hooks::Complete);
-    assert_eq!(removed("", &layout), Ok(None));
+    assert_eq!(removed("", &layout, None), Ok(None));
 }
 
 #[test]
@@ -79,8 +79,11 @@ fn connecting_twice_writes_once_and_disconnecting_gives_the_file_back_as_it_was(
     let written = installed(THEIRS, &template, &layout).unwrap().unwrap();
 
     assert_eq!(installed(&written, &template, &layout), Ok(None));
-    assert_eq!(removed(&written, &layout), Ok(Some(THEIRS.to_owned())));
-    assert_eq!(removed(THEIRS, &layout), Ok(None));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(THEIRS.to_owned()))
+    );
+    assert_eq!(removed(THEIRS, &layout, None), Ok(None));
 }
 
 #[test]
@@ -91,7 +94,10 @@ fn a_file_without_hooks_gets_them_and_loses_them_again_byte_for_byte() {
     let written = installed(original, &template, &layout).unwrap().unwrap();
 
     assert!(written.contains("\n    \"hooks\": {\n        \"UserPromptSubmit\": [\n"));
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
 }
 
 #[test]
@@ -107,7 +113,7 @@ fn a_hook_of_the_user_inside_a_group_of_blossom_stays_where_it_is() {
     let edited = serde_json::to_string_pretty(&value).unwrap();
 
     assert_eq!(inspect(&edited, &template, &layout), Hooks::Outdated);
-    let cleaned = removed(&edited, &layout).unwrap().unwrap();
+    let cleaned = removed(&edited, &layout, None).unwrap().unwrap();
     assert_eq!(commands(&cleaned, "Stop"), ["say mine"]);
     assert!(!cleaned.contains("Blossom/claude/socket"));
 
@@ -126,7 +132,7 @@ fn hooks_of_blossom_the_user_edited_are_still_taken_out() {
     let edited = written.replacen("--max-time 1", "--max-time 3", 1);
 
     assert_eq!(inspect(&edited, &template, &layout), Hooks::Outdated);
-    assert_eq!(removed(&edited, &layout), Ok(Some(THEIRS.to_owned())));
+    assert_eq!(removed(&edited, &layout, None), Ok(Some(THEIRS.to_owned())));
 }
 
 #[test]
@@ -153,7 +159,7 @@ fn hooks_of_the_user_before_and_after_those_of_blossom_keep_their_order() {
         .push(serde_json::json!({"hooks": [{"type": "command", "command": "say later"}]}));
     let later = serde_json::to_string_pretty(&value).unwrap();
 
-    let cleaned = removed(&later, &layout).unwrap().unwrap();
+    let cleaned = removed(&later, &layout, None).unwrap().unwrap();
 
     assert_eq!(commands(&cleaned, "Stop"), ["say done", "say later"]);
 }
@@ -169,7 +175,10 @@ fn the_spacing_between_entries_of_the_user_survives_connecting_and_disconnecting
     assert!(written.contains(
         "{\"hooks\": [{\"command\": \"two\"}]},\n\n      {\"hooks\": [{\"command\": \"three\"}]}"
     ));
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
 }
 
 #[test]
@@ -193,7 +202,7 @@ fn a_hook_that_only_mentions_the_socket_is_the_users() {
     let original = r#"{"hooks": {"Stop": [{"hooks": [{"command": "test -S \"$HOME/Library/Application Support/Blossom/claude/socket\" && say up"}]}]}}"#;
 
     assert_eq!(inspect(original, &template, &layout), Hooks::Absent);
-    assert_eq!(removed(original, &layout), Ok(None));
+    assert_eq!(removed(original, &layout, None), Ok(None));
     let written = installed(original, &template, &layout).unwrap().unwrap();
     assert!(commands(&written, "Stop")[0].ends_with("&& say up"));
 }
@@ -210,7 +219,7 @@ fn a_file_that_is_not_strict_json_is_left_alone() {
             installed(text, &template, &layout),
             Err(HooksFault::NotJson)
         );
-        assert_eq!(removed(text, &layout), Err(HooksFault::NotJson));
+        assert_eq!(removed(text, &layout, None), Err(HooksFault::NotJson));
     }
 }
 
@@ -244,7 +253,10 @@ fn an_event_blossom_does_not_use_may_hold_anything() {
         parsed(&written)["hooks"]["Custom"],
         parsed(original)["hooks"]["Custom"]
     );
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
 }
 
 #[test]
@@ -256,7 +268,10 @@ fn a_file_on_one_line_stays_valid_and_keeps_what_it_held() {
 
     assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
     assert_eq!(without_blossom(&written, "claude"), parsed(original));
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
 }
 
 #[test]
@@ -271,7 +286,7 @@ fn line_endings_and_tabs_of_the_file_are_kept() {
         "{\r\n\t\"model\": \"opus\",\r\n\t\"hooks\": {\r\n\t\t\"Stop\": [\r\n\t\t\t{"
     ));
     assert!(!written.replace("\r\n", "").contains('\n'));
-    let cleaned = removed(&written, &layout).unwrap().unwrap();
+    let cleaned = removed(&written, &layout, None).unwrap().unwrap();
     assert_eq!(cleaned, "{\r\n\t\"model\": \"opus\"\r\n}\r\n");
 }
 
@@ -285,7 +300,7 @@ fn a_large_file_is_handled_whole() {
 
     let written = installed(&original, &template, &layout).unwrap().unwrap();
 
-    assert_eq!(removed(&written, &layout), Ok(Some(original)));
+    assert_eq!(removed(&written, &layout, None), Ok(Some(original)));
 }
 
 #[test]
@@ -297,7 +312,10 @@ fn codex_uses_the_same_shape_with_its_own_socket() {
 
     assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
     assert_eq!(inspect(&written, &claude().0, &claude().1), Hooks::Absent);
-    assert_eq!(removed(&written, &layout), Ok(Some(THEIRS.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(THEIRS.to_owned()))
+    );
 }
 
 #[test]
@@ -311,7 +329,10 @@ fn gemini_keeps_its_named_hooks_and_the_settings_around_them() {
 
     assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
     assert!(written.contains("\"name\": \"blossom\""));
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
 }
 
 #[test]
@@ -319,6 +340,7 @@ fn cursor_hooks_are_flat_and_its_version_is_the_users() {
     let layout = Layout {
         marker: marker("cursor"),
         shape: Shape::Flat,
+        format: Format::Json,
     };
     let template = Template::read(CURSOR, &layout).unwrap();
     let original = "{\n  \"version\": 1,\n  \"hooks\": {\n    \"stop\": [\n      {\n        \"command\": \"./audit.sh\"\n      }\n    ]\n  }\n}\n";
@@ -337,7 +359,10 @@ fn cursor_hooks_are_flat_and_its_version_is_the_users() {
             .unwrap()
             .contains("Blossom/cursor/socket")
     );
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
     assert_eq!(
         installed("", &template, &layout),
         Ok(Some(CURSOR.to_owned()))
@@ -349,6 +374,7 @@ fn copilot_hooks_are_flat_in_a_file_of_their_own_that_keeps_its_version_when_emp
     let layout = Layout {
         marker: marker("copilot"),
         shape: Shape::Flat,
+        format: Format::Json,
     };
     let template = Template::read(COPILOT, &layout).unwrap();
 
@@ -358,7 +384,7 @@ fn copilot_hooks_are_flat_in_a_file_of_their_own_that_keeps_its_version_when_emp
     );
     assert_eq!(inspect(COPILOT, &template, &layout), Hooks::Complete);
     assert_eq!(inspect(COPILOT, &claude().0, &claude().1), Hooks::Absent);
-    let emptied = removed(COPILOT, &layout).unwrap().unwrap();
+    let emptied = removed(COPILOT, &layout, None).unwrap().unwrap();
     assert_eq!(emptied, "{\n  \"version\": 1\n}\n");
     assert_eq!(inspect(&emptied, &template, &layout), Hooks::Absent);
     assert_eq!(
@@ -454,6 +480,7 @@ fn grouped(name: &str) -> Layout {
     Layout {
         marker: marker(name),
         shape: Shape::Grouped,
+        format: Format::Json,
     }
 }
 
@@ -461,6 +488,7 @@ fn named(name: &str) -> Layout {
     Layout {
         marker: marker(name),
         shape: Shape::Named,
+        format: Format::Json,
     }
 }
 

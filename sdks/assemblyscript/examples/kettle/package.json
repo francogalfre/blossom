@@ -1,0 +1,18 @@
+{
+  "name": "@blossom/assemblyscript-kettle",
+  "private": true,
+  "description": "Blossom plugin: a kettle that alerts when the tea has steeped for three minutes, in AssemblyScript.",
+  "scripts": {
+    "build": "blossom-assemblyscript",
+    "test": "blossom-assemblyscript && cargo run --quiet --package blossom-harness --bin conform -- @blossom/assemblyscript-kettle"
+  },
+  "dependencies": {
+    "@blossom/assemblyscript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/kettle.wasm"
+  }
+}

@@ -9,6 +9,7 @@ public enum ThemeMotion {
   static let pointedOutNoteHold: TimeInterval = 0.8
   static let cueHold: TimeInterval = 2
   static let pluginIndicatorInterval: TimeInterval = 60
+  static let timerTick: TimeInterval = 1
   static let opening = ShapeSprings(
     widthDuration: 0.44,
     widthBounce: 0.25,

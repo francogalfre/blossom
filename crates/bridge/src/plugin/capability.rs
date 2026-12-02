@@ -5,6 +5,7 @@ pub enum PluginCapability {
     Network,
     Files,
     SendingWithCredential,
+    Alerts,
 }
 
 impl From<PluginCapability> for Capability {
@@ -13,6 +14,7 @@ impl From<PluginCapability> for Capability {
             PluginCapability::Network => Self::Network,
             PluginCapability::Files => Self::Files,
             PluginCapability::SendingWithCredential => Self::SendingWithCredential,
+            PluginCapability::Alerts => Self::Alerts,
         }
     }
 }
@@ -23,6 +25,7 @@ impl From<Capability> for PluginCapability {
             Capability::Network => Self::Network,
             Capability::Files => Self::Files,
             Capability::SendingWithCredential => Self::SendingWithCredential,
+            Capability::Alerts => Self::Alerts,
         }
     }
 }

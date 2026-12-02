@@ -1,4 +1,5 @@
 mod command;
+mod content;
 mod detail;
 mod introduction;
 mod live;
@@ -14,6 +15,7 @@ mod tests;
 mod toast;
 
 pub use command::{CommandBar, CommandGroup, CommandGroupKind, CommandResult};
+pub use content::ToastContent;
 pub use detail::SessionDetail;
 pub use introduction::{IntroducedAgent, Introduction};
 pub use live::LiveSession;

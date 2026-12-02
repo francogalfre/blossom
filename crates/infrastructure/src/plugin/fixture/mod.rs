@@ -23,6 +23,8 @@ const PROBE_PACKAGE: &str = "blossom-probe";
 const PROBE_MODULE: &str = "blossom_probe.wasm";
 const KEYED_PACKAGE: &str = "blossom-keyed";
 const KEYED_MODULE: &str = "blossom_keyed.wasm";
+const WAKING_PACKAGE: &str = "blossom-waking";
+const WAKING_MODULE: &str = "blossom_waking.wasm";
 const KERNEL_IMPORTS: &str = r#"
     (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
     (import "extism:host/env" "store_u8" (func $store (param i64 i32)))
@@ -71,6 +73,13 @@ pub(super) fn keyed() -> Vec<u8> {
     static MODULE: OnceLock<Vec<u8>> = OnceLock::new();
     MODULE
         .get_or_init(|| build(KEYED_PACKAGE, KEYED_MODULE, OPTIMIZED))
+        .clone()
+}
+
+pub(super) fn waking() -> Vec<u8> {
+    static MODULE: OnceLock<Vec<u8>> = OnceLock::new();
+    MODULE
+        .get_or_init(|| build(WAKING_PACKAGE, WAKING_MODULE, OPTIMIZED))
         .clone()
 }
 

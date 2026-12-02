@@ -5,15 +5,21 @@ pub(super) enum HostFunction {
     List,
     Now,
     Settings,
+    Alarm,
+    Recall,
+    Remember,
 }
 
 impl HostFunction {
-    pub(super) const ALL: [Self; 5] = [
+    pub(super) const ALL: [Self; 8] = [
         Self::Fetch,
         Self::Read,
         Self::List,
         Self::Now,
         Self::Settings,
+        Self::Alarm,
+        Self::Recall,
+        Self::Remember,
     ];
 
     pub(super) fn name(self) -> &'static str {
@@ -23,6 +29,9 @@ impl HostFunction {
             Self::List => "list",
             Self::Now => "now",
             Self::Settings => "settings",
+            Self::Alarm => "alarm",
+            Self::Recall => "recall",
+            Self::Remember => "remember",
         }
     }
 
@@ -33,6 +42,9 @@ impl HostFunction {
     }
 
     pub(super) fn takes_a_request(self) -> bool {
-        matches!(self, Self::Fetch | Self::Read | Self::List)
+        matches!(
+            self,
+            Self::Fetch | Self::Read | Self::List | Self::Alarm | Self::Remember
+        )
     }
 }

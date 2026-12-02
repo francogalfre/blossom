@@ -1,4 +1,5 @@
 mod addition;
+mod alarms;
 mod capabilities;
 mod clock;
 mod credentialed;
@@ -37,6 +38,8 @@ mod journey;
 mod server;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod waking;
 
 pub use clock::Clock;
 pub use file::{KINDS, extension, kind_of};
