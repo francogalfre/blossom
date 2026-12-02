@@ -1830,6 +1830,23 @@ mod tests {
     }
 
     #[test]
+    fn a_session_an_adapter_announces_already_finished_raises_no_toast_and_no_cue() {
+        for status in [SessionStatus::Completed, SessionStatus::Failed] {
+            let announced = apply([
+                Event::AgentAnnounced(agent("aurora")),
+                Event::SessionStarted(Session {
+                    status,
+                    ..session("first", "aurora")
+                }),
+            ]);
+
+            assert!(announced.toasts.is_empty(), "{status:?}");
+            assert_eq!(announced.cue, None, "{status:?}");
+            assert_eq!(Ear::from(&announced).tiles, [agent("aurora")]);
+        }
+    }
+
+    #[test]
     fn a_request_that_cannot_be_shown_raises_no_cue() {
         let asked = apply([
             Event::SessionStarted(session("first", "unannounced")),

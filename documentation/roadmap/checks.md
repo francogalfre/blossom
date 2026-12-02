@@ -367,6 +367,8 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 
 **GitHub Actions.** "Checks by hand" in [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand), six steps, with a workflow of two jobs started by `workflow_dispatch` and an environment that requires a review. Not tried by hand.
 
+**No toast for what ended before Blossom watched.** Checked with tests, not by hand, and nothing needed to change: the adapter does not start a session for a run that had finished when it first listed the runs, the test `runs that finished before the adapter watched are not shown` of `adapters/actions/tests/watcher.ts`, and the core raises no toast for a session that any adapter announces already done or failed, `a_session_an_adapter_announces_already_finished_raises_no_toast_and_no_cue` of the reducer; only a status that changes while Blossom runs raises one. By hand: with a run that finished a minute ago, start Blossom watching its repository: no toast and no sound. Start a run and let it finish: one toast.
+
 **The stage bar.** With the pipeline:
 
 1. Rest on the notch while the first run works: peek shows "CI main", the bar and `Test · 2 of 4`.
