@@ -46,6 +46,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 21 | Live | low | The motion between live and the ear, a long activity |
+| 22 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 
 ### 1. Requests and the keyboard
 
@@ -384,6 +385,14 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
 2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
 3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
+### 22. Motion
+
+The values of the motion are starting points for the maintainer to tune by eye. Each step says what to look at and which token of `ThemeMotion`, in `apps/macos/sources/presentation/theme/motion.swift`, to change when it does not convince; [../design/tokens.md](../design/tokens.md#motion) lists them. With dev and Reduce Motion off:
+
+1. **Arriving and leaving.** Rest on the ear: peek grows with a light bounce, its height in place a little before its width; move away and it closes sooner, without a bounce. The same with the request panel at 8 s, the command bar with `⌥ Space` and the toast at 4 s. Too bouncy or too slow on the way in: `opening`, or the arrival of one surface, such as `peekArrival`; too abrupt or too slow on the way out: `closing`, or a departure such as `peekDeparture`.
+2. **The shape first.** As peek opens, its rows appear a moment after the shape starts to grow, growing a little into place from the top; as it closes they go at once, and the tiles of the ear come back near the end. Content too early or too late: `contentHiddenShare`; its growth too visible or not enough: `contentEntryScale`.
+3. **Changing course.** Rest on the ear and leave before peek has finished opening, then come back at once; open the command bar and, while it grows, rest on the ear. The shape never stops halfway, a reversal starts from where the shape is drawn, and nothing shoots far past its place. If a shape still passes its place by too much, lower the bounce of `opening` before `overshootLimit`, which only cuts what passes it.
 
 ## Afterwards
 
