@@ -1,0 +1,15 @@
+[package]
+name = "blossom-ledger"
+description = "The calendar, the reading of logs, the prices and the panel shared by the Blossom plugins that count what agents used."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+blossom-plugin.workspace = true
