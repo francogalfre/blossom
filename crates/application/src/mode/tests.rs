@@ -186,6 +186,48 @@ fn each_kind_of_toast_is_held_for_its_own_time() {
 }
 
 #[test]
+fn the_pointer_over_a_toast_holds_it_and_leaving_gives_it_its_whole_time_again() {
+    let shown = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Failed),
+    ]);
+    assert_eq!(Mode::from(&shown), toast(1, "aurora", ToastKind::Failed));
+
+    let pointed = after(shown, [pointer_over_the_toast(true)]);
+    let Mode::Toast(held) = Mode::from(&pointed) else {
+        panic!("no toast is shown");
+    };
+    assert!(held.is_held);
+
+    let elapsed_under_the_pointer = after(pointed.clone(), [elapsed(1)]);
+    assert_eq!(elapsed_under_the_pointer, pointed);
+
+    let left = after(pointed, [pointer_over_the_toast(false)]);
+    assert_eq!(Mode::from(&left), toast(1, "aurora", ToastKind::Failed));
+
+    let gone = after(left, [elapsed(1)]);
+    assert_eq!(Mode::from(&gone), Mode::Idle);
+}
+
+#[test]
+fn the_pointer_holds_only_the_toast_it_is_over() {
+    let nothing_shown = apply([pointer_over_the_toast(true)]);
+    assert!(!nothing_shown.is_pointer_over_the_toast);
+
+    let interrupted = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        updated("first", SessionStatus::Failed),
+        pointer_over_the_toast(true),
+        Event::RequestRaised(request("tests", "second")),
+    ]);
+    assert!(!interrupted.is_pointer_over_the_toast);
+
+    let back = after(interrupted, [intent(resolve("tests"))]);
+    assert_eq!(Mode::from(&back), toast(1, "aurora", ToastKind::Failed));
+}
+
+#[test]
 fn a_toast_that_follows_one_of_its_kind_takes_its_place_without_arriving_again() {
     let three = apply([
         started("first", "aurora"),
@@ -2026,6 +2068,10 @@ fn elapsed(toast_identifier: u64) -> Event {
     Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(toast_identifier)))
 }
 
+fn pointer_over_the_toast(is_over: bool) -> Event {
+    Event::SignalReceived(Signal::PointerOverToastChanged { is_over })
+}
+
 fn intent(intent: Intent) -> Event {
     Event::IntentReceived(intent)
 }
@@ -2067,6 +2113,7 @@ fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: Toa
         stage: None,
         is_run: false,
         hold: kind.hold(),
+        is_held: false,
     })
 }
 

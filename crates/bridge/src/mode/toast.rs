@@ -13,6 +13,7 @@ pub struct Toast {
     pub stage: Option<String>,
     pub is_run: bool,
     pub hold_milliseconds: u64,
+    pub is_held: bool,
 }
 
 impl From<mode::ShownToast> for Toast {
@@ -26,6 +27,7 @@ impl From<mode::ShownToast> for Toast {
             stage: toast.stage,
             is_run: toast.is_run,
             hold_milliseconds: u64::try_from(toast.hold.as_millis()).unwrap_or(u64::MAX),
+            is_held: toast.is_held,
         }
     }
 }

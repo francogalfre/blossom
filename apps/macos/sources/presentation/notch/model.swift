@@ -418,6 +418,10 @@ public final class NotchModel {
     report(.toastElapsed(toastIdentifier: toast.identifier))
   }
 
+  public func pointerOverToastChanged(_ isOver: Bool) {
+    report(.pointerOverToastChanged(isOver: isOver))
+  }
+
   func cueHeld(_ number: UInt64) {
     report(.cueElapsed(number: number))
   }

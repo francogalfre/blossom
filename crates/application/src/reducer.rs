@@ -43,6 +43,9 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     let was_peeking = state.panel == Some(PanelForm::Peek);
 
     let mut state = settle(advance(state, event));
+    if state.is_pointer_over_the_toast && !matches!(Mode::from(&state), Mode::Toast(_)) {
+        state.is_pointer_over_the_toast = false;
+    }
 
     let has_replaced_the_request = shown_request.is_some() && state.shown_request != shown_request;
     if has_replaced_the_request && state.panel == Some(PanelForm::Request) {
@@ -545,7 +548,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .toasts
                 .first()
                 .is_some_and(|toast| toast.identifier == toast_identifier);
-            if is_first {
+            if is_first && !state.is_pointer_over_the_toast {
                 let elapsed = state.toasts.remove(0);
                 if let Some(next) = state.toasts.first_mut()
                     && next.kind == elapsed.kind
@@ -561,6 +564,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
             state.is_full_screen_application_in_front = is_in_front;
+        }
+        Event::SignalReceived(Signal::PointerOverToastChanged { is_over }) => {
+            state.is_pointer_over_the_toast = is_over;
         }
         Event::SignalReceived(Signal::IndicatorsAged { round }) => {
             state.plugins.age_indicators(round);

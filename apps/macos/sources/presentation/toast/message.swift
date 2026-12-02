@@ -23,7 +23,8 @@ struct ToastMessageView: View {
     .onChange(of: toast.identifier, initial: true) {
       SpokenAnnouncement.post(Self.title(of: toast), Self.line(of: toast))
     }
-    .task(id: toast.identifier) {
+    .task(id: toast.isHeld ? nil : toast.identifier) {
+      guard !toast.isHeld else { return }
       try? await Task.sleep(for: .milliseconds(toast.holdMilliseconds))
       guard !Task.isCancelled else { return }
       model.toastHeld(toast)

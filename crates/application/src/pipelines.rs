@@ -427,6 +427,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
         stage: stage.map(str::to_owned),
         is_run: true,
         hold: kind.hold(),
+        is_held: false,
     })
 }
 

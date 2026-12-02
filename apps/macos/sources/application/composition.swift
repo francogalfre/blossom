@@ -95,6 +95,9 @@ final class Composition {
         )
       )
     }
+    panel.onPointerOverToastChange = { isOver in
+      model.pointerOverToastChanged(isOver)
+    }
     panel.onEscapePressed = {
       model.stepBack()
     }
@@ -111,6 +114,8 @@ final class Composition {
           keepsTheKeysWhereItWas: region?.keepsTheKeysWhereItWas ?? false,
           showing: region?.subject
         )
+      } onToastRegionChange: { [weak panel] region in
+        panel?.watchThePointer(overTheToastIn: region)
       }
       .environment(\.logoCatalog, catalog)
     )

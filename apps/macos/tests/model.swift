@@ -53,7 +53,8 @@ struct NotchModelTests {
     line: nil,
     stage: nil,
     isRun: false,
-    holdMilliseconds: 4000
+    holdMilliseconds: 4000,
+    isHeld: false
   )
   private let peek = Peek(
     groups: [

@@ -53,6 +53,7 @@ pub struct NotchState {
     pub selected_session: Option<SessionIdentifier>,
     pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
+    pub is_pointer_over_the_toast: bool,
     pub plugins: PluginRegistry,
     pub catalog: CatalogState,
     pub connections: ConnectionState,

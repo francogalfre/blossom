@@ -3,15 +3,18 @@ import SwiftUI
 public struct ShellView: View {
   private let model: NotchModel
   private let onInteractiveRegionChange: (InteractiveRegion?) -> Void
+  private let onToastRegionChange: (CGRect?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var measure = ShapeMeasure(form: .ear, frame: .zero)
 
   public init(
     model: NotchModel,
-    onInteractiveRegionChange: @escaping (InteractiveRegion?) -> Void
+    onInteractiveRegionChange: @escaping (InteractiveRegion?) -> Void,
+    onToastRegionChange: @escaping (CGRect?) -> Void
   ) {
     self.model = model
     self.onInteractiveRegionChange = onInteractiveRegionChange
+    self.onToastRegionChange = onToastRegionChange
   }
 
   public var body: some View {
@@ -134,6 +137,13 @@ public struct ShellView: View {
         onInteractiveRegionChange(report.region)
       }
     }
+    .onChange(of: toastRegion, initial: true) { _, region in
+      onToastRegionChange(region)
+    }
+  }
+
+  private var toastRegion: CGRect? {
+    model.form == .toast && measure.form == .toast ? measure.frame : nil
   }
 
   private var isOpen: Bool {

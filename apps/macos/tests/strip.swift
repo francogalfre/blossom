@@ -85,7 +85,10 @@ struct StripTests {
     )
     model.notchSize = notch
     model.show(snapshot(in: mode))
-    let renderer = ImageRenderer(content: ShellView(model: model) { _ in })
+    let shell = ShellView(model: model) { _ in
+    } onToastRegionChange: { _ in
+    }
+    let renderer = ImageRenderer(content: shell)
     renderer.proposedSize = ProposedViewSize(ThemeSizes.canvas)
     renderer.scale = scale
     guard let image = renderer.cgImage else { return nil }

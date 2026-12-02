@@ -116,7 +116,8 @@ struct SpokenAnnouncementTests {
       line: line,
       stage: stage,
       isRun: isRun,
-      holdMilliseconds: 4000
+      holdMilliseconds: 4000,
+      isHeld: false
     )
   }
 
