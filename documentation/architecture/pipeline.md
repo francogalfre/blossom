@@ -105,3 +105,19 @@ Two caches keep repeated work out:
 - **Cargo.** `Swatinem/rust-cache` keeps the compiled dependencies and `~/.cargo`, one cache per job, keyed by the toolchain and the lockfiles. It is saved only by a job that passed, and only when no cache with that key exists, so `main` seeds it and pull requests read it; a pull request that changes `Cargo.lock` saves one of its own. A cancelled or failed job saves nothing, because a cache with an exact key is never saved again and a half-built one would stay until the lockfile changes. The crates of the workspace are always compiled.
 - **Turbo.** `.turbo/cache` is kept with `actions/cache` in the Rust, plugin and macOS jobs, so a task whose inputs did not change replays its log instead of running. That is what spares a pull request that does not touch the bridge the release build of the xcframework. Entries older than seven days are evicted. The app's own build, tests and lint are never cached, as on a laptop; Xcode's derived data is not cached either, since building the app takes well under a minute.
 
+
+### Actions and permissions
+
+Every action from outside the repository is pinned to the full SHA of a commit, never to a tag, so a tag moved upstream changes nothing here. The workflows carry no comments, so the version each SHA stands for is kept in this table:
+
+| Action | Version | Commit |
+|---|---|---|
+| `actions/checkout` | v4.4.0 | `11d5960a326750d5838078e36cf38b85af677262` |
+| `actions/cache` | v4.3.0 | `0057852bfaa89a56745cba8c7296529d2fc39830` |
+| `actions/upload-artifact` | v4.6.2 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+| `oven-sh/setup-bun` | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6` |
+| `Swatinem/rust-cache` | v2.9.3 | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` |
+
+A change that moves an action, one from Dependabot included, updates its row in the same pull request. To check a row, `gh api repos/<owner>/<action>/tags` lists the tags of an action with the commit of each.
+
+Every workflow gives its token `contents: read` and nothing more, and `verify`, which checks nothing out, gets no permission at all. Every checkout sets `persist-credentials: false`, so the token is not left in the git configuration of the runner for later steps to read. No job pushes, comments or publishes.
