@@ -37,11 +37,15 @@ export function stepsAfter(
     return withCallEnded(steps, event, "failed");
   }
   if (eventsThatEndEveryCall.has(event.name) || isIdle(event)) {
-    return steps.map((step) =>
-      step.status === "in_progress" ? { ...step, status: "failed" } : step,
-    );
+    return withEveryRunningCallFailed(steps);
   }
   return steps;
+}
+
+export function withEveryRunningCallFailed(steps: readonly ToolStep[]): readonly ToolStep[] {
+  return steps.map((step) =>
+    step.status === "in_progress" ? { ...step, status: "failed" } : step,
+  );
 }
 
 export function planOf(steps: readonly ToolStep[]): PlanEntry[] {

@@ -7,6 +7,7 @@ struct SnapshotStreamTests {
     opensAtLogin: false,
     screen: .builtIn,
     hidesInFullScreen: true,
+    countsAppsThatFillTheScreen: false,
     hidesUntilNeeded: false,
     scheme: .system,
     accent: .bloom,

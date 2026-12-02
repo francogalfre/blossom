@@ -81,7 +81,10 @@ struct EscapeTests {
 
   @Test func aPanelWithoutTheKeyboardNeverSeesEsc() {
     var escapes = 0
-    let panel = NotchPanel(armingDwell: 0, answerPause: 0, restDelay: 0, leaveDelay: 0) { _ in }
+    let panel = NotchPanel(
+      armingDwell: 0, answerPause: 0, restDelay: 0, leaveDelay: 0, swipeAxisLock: 4,
+      swipeDominance: 1.5, swipeDistance: 16
+    ) { _ in }
     panel.onEscapePressed = { escapes += 1 }
     panel.interact(
       within: Self.region,
@@ -130,7 +133,7 @@ struct EscapeTests {
       armingDwell: 0,
       answerPause: held.answerPause,
       restDelay: 0,
-      leaveDelay: 0
+      leaveDelay: 0, swipeAxisLock: 4, swipeDominance: 1.5, swipeDistance: 16
     ) { _ in }
     for (index, subject) in held.subjects.enumerated() {
       panel.interact(

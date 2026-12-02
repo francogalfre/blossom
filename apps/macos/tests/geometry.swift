@@ -46,6 +46,42 @@ struct NotchGeometryTests {
     #expect(height == 22)
   }
 
+  @Test func aMenuBarThatHidesKeepsTheHeightLastMeasuredOnItsScreen() {
+    var heights = MenuBarHeights()
+    let builtIn = MenuBarHeights.Screen(displayIdentifier: 1, width: 1512, height: 982, scale: 2)
+
+    #expect(heights.height(shown: 25, statusBarThickness: 22, on: builtIn) == 24)
+    #expect(heights.height(shown: 0, statusBarThickness: 22, on: builtIn) == 24)
+  }
+
+  @Test func aMenuBarThatHidesOnAScreenNeverMeasuredIsAsThinAsTheStatusBar() {
+    var heights = MenuBarHeights()
+    let builtIn = MenuBarHeights.Screen(displayIdentifier: 1, width: 1512, height: 982, scale: 2)
+    let external = MenuBarHeights.Screen(displayIdentifier: 2, width: 2560, height: 1440, scale: 1)
+    _ = heights.height(shown: 25, statusBarThickness: 22, on: builtIn)
+
+    #expect(heights.height(shown: 0, statusBarThickness: 22, on: external) == 22)
+  }
+
+  @Test func aScreenWithAnotherSizeOrScaleIsMeasuredAgain() {
+    var heights = MenuBarHeights()
+    let builtIn = MenuBarHeights.Screen(displayIdentifier: 1, width: 1512, height: 982, scale: 2)
+    let scaledDown = MenuBarHeights.Screen(
+      displayIdentifier: 1, width: 1800, height: 1169, scale: 2)
+    _ = heights.height(shown: 25, statusBarThickness: 22, on: builtIn)
+
+    #expect(heights.height(shown: 0, statusBarThickness: 22, on: scaledDown) == 22)
+  }
+
+  @Test func theLatestMeasureOfAScreenIsTheOneKept() {
+    var heights = MenuBarHeights()
+    let builtIn = MenuBarHeights.Screen(displayIdentifier: 1, width: 1512, height: 982, scale: 2)
+    _ = heights.height(shown: 25, statusBarThickness: 22, on: builtIn)
+    _ = heights.height(shown: 33, statusBarThickness: 22, on: builtIn)
+
+    #expect(heights.height(shown: 0, statusBarThickness: 22, on: builtIn) == 32)
+  }
+
   @Test func theMenuBarIsNeverTakenThinnerThanTheStatusBar() {
     let height = NotchGeometry.menuBarHeight(shown: 22, statusBarThickness: 22)
 

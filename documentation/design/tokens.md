@@ -167,6 +167,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | Loops: the breath, the waiting ring | at most 30 updates a second, `loopFrameInterval`; the breath, the waiting ring and the time of a session stop while the notch cannot be seen |
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
 | Request, answers pause | 500 ms after the shown request changes |
+| Swipe on the ear | the axis is fixed once the fingers traveled 4 points, when one axis is 1.5 times the other; 16 points down or up act, once a gesture. `ThemeGesture` |
 | Digits of a time or a count | roll as they change, a smooth curve of 300 ms; the time in live rolls only when its minutes change |
 | Reduce Motion | every spring becomes a 100 ms cross-fade, and digits change in place |
 

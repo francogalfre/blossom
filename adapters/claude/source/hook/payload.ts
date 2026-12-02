@@ -14,6 +14,7 @@ interface HookPayload {
   agent_type?: unknown;
   background_tasks?: unknown;
   cwd?: unknown;
+  transcript_path?: unknown;
 }
 
 interface BackgroundTask {
@@ -37,6 +38,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     agentType: textOrNothing(body.agent_type),
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
     workingDirectory: textOrNothing(body.cwd),
+    transcriptPath: textOrNothing(body.transcript_path),
     processIdentifier,
   };
 }
