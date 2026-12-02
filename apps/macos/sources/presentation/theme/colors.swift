@@ -12,6 +12,9 @@ enum ThemeColors {
   static let onPrimary = Color(hexadecimal: 0x0E0E10)
   static let keycapBorder = Color.white.opacity(0.18)
   static let keycapBorderOnPrimary = Color.black.opacity(0.22)
+  static let largeKeycapBorder = Color.white.opacity(0.28)
+  static let checkboxBorder = Color.white.opacity(0.28)
+  static let onAccent = Color.white
   static let needsYou = Color(hexadecimal: 0xF5B544)
   static let needsYouChipBorder = needsYou.opacity(0.5)
   static let failed = Color(hexadecimal: 0xF0685C)

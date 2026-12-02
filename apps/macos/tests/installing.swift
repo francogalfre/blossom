@@ -24,7 +24,7 @@ struct PluginsThroughTheCoreTests {
     try built(package: "blossom-keyed", module: "blossom_keyed.wasm").write(to: keyed)
     let configuration = folder.appending(path: "configuration.json")
 
-    let core = try Core.start(configurationPath: configuration.path)
+    let core = try Core.start(configurationPath: configuration.path, homePath: folder.path)
     let picked = await PickedFile(path: tally.path)
     let model = await MainActor.run {
       SettingsModel(

@@ -42,6 +42,8 @@ struct StripTests {
       report: { _ in },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
     model.notchSize = notch
@@ -90,7 +92,8 @@ struct StripTests {
       ),
       adapters: [],
       hasUnsavedConfiguration: false,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      repositories: .closed
     )
   }
 }

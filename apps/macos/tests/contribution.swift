@@ -111,6 +111,8 @@ struct PluginPanelModelTests {
       report: { reported.append($0) },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
 
@@ -172,6 +174,8 @@ struct PluginPanelModelTests {
       report: { _ in },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
   }
@@ -211,7 +215,8 @@ struct PluginPanelModelTests {
       plugins: plugins,
       pluginRejection: nil,
       pluginIndicatorRound: round,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      repositories: .closed
     )
   }
 }

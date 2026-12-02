@@ -182,6 +182,8 @@ struct CommandBarModelTests {
       report: { _ in },
       play: { _ in },
       showSettings: showSettings,
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: terminate
     )
   }
@@ -225,7 +227,8 @@ struct CommandBarModelTests {
       ),
       adapters: [],
       hasUnsavedConfiguration: false,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      repositories: .closed
     )
   }
 }

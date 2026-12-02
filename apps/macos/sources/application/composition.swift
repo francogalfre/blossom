@@ -18,10 +18,14 @@ final class Composition {
 
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
-    let core = try Core.start(configurationPath: Self.configurationPath)
+    let core = try Core.start(
+      configurationPath: Self.configurationPath,
+      homePath: FileManager.default.homeDirectoryForCurrentUser.path
+    )
     core.keepCredentialsIn(keeper: KeychainCredentials())
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?
+    weak var openedSettings: SettingsModel?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       isArmed: { subject in
@@ -46,6 +50,14 @@ final class Composition {
       },
       showSettings: {
         openedSettingsWindow?.open()
+      },
+      bringOwnAgent: {
+        openedSettings?.showAgents(addingOne: true)
+        openedSettingsWindow?.open()
+      },
+      useAnotherShortcut: {
+        openedSettingsWindow?.open()
+        openedSettings?.showShortcuts()
       },
       terminate: {
         NSApplication.shared.terminate(nil)
@@ -148,6 +160,7 @@ final class Composition {
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
     openedSettingsWindow = settingsWindow
+    openedSettings = settings
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
       quitTitle: String(localized: "Quit Blossom"),
@@ -177,7 +190,11 @@ final class Composition {
     Task { [weak self] in
       for await snapshot in core.snapshots() {
         model.show(snapshot)
-        settings.show(snapshot.adapters)
+        settings.show(
+          snapshot.adapters,
+          available: snapshot.availableAdapters,
+          repositories: snapshot.repositories
+        )
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)

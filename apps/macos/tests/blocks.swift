@@ -94,6 +94,8 @@ struct PluginBlockTests {
       report: { _ in },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
 

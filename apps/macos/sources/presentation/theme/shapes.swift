@@ -8,6 +8,8 @@ enum ThemeShapes {
   )
   static let workingArc = 0.25
   static let twelveOClock = Angle.degrees(-90)
+  static let fullTurn = Angle.degrees(360)
+  static let waitingArc = 0.35
   static let check = [
     [
       UnitPoint(x: 0.2, y: 0.54),

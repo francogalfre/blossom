@@ -24,6 +24,8 @@ public final class NotchModel {
   private let report: (Signal) -> Void
   private let play: (Cue) -> Void
   private let showSettings: () -> Void
+  let bringOwnAgent: () -> Void
+  let useAnotherShortcut: () -> Void
   private let terminate: () -> Void
 
   public init(
@@ -33,6 +35,8 @@ public final class NotchModel {
     report: @escaping (Signal) -> Void,
     play: @escaping (Cue) -> Void,
     showSettings: @escaping () -> Void,
+    bringOwnAgent: @escaping () -> Void,
+    useAnotherShortcut: @escaping () -> Void,
     terminate: @escaping () -> Void
   ) {
     self.isArmed = isArmed
@@ -41,6 +45,8 @@ public final class NotchModel {
     self.report = report
     self.play = play
     self.showSettings = showSettings
+    self.bringOwnAgent = bringOwnAgent
+    self.useAnotherShortcut = useAnotherShortcut
     self.terminate = terminate
   }
 
@@ -306,9 +312,9 @@ public final class NotchModel {
     send(.closeIntroduction)
   }
 
-  func openAtLogin(_ opensAtLogin: Bool) {
+  func mark(_ agent: IntroducedAgent, isMarked: Bool) {
     guard let subject = introductionSubject, canAnswer(subject) else { return }
-    send(.changePreference(change: .opensAtLogin(opensAtLogin: opensAtLogin)))
+    send(.manageConnection(intent: .mark(adapter: agent.adapter, isMarked: isMarked)))
   }
 
   func press(_ button: PluginButton, in panel: PluginPanel) {

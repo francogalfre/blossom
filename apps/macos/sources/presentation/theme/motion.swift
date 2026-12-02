@@ -41,6 +41,10 @@ public enum ThemeMotion {
     reduceMotion ? nil : contentFade
   }
 
+  static func waiting(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .linear(duration: waitingTurn).repeatForever(autoreverses: false)
+  }
+
   static func peek(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .spring(response: peekResponse, dampingFraction: 0.85)
   }
@@ -77,6 +81,7 @@ public enum ThemeMotion {
   private static let toastResponse: TimeInterval = 0.4
   private static let peekResponse: TimeInterval = 0.35
   private static let commandResponse: TimeInterval = 0.3
+  private static let waitingTurn: TimeInterval = 1
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
 

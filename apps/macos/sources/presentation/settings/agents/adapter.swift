@@ -8,21 +8,17 @@ struct AdapterRowView: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: ThemeSpacing.adapterRowItem) {
-        tile
+        AdapterTileView(tile: adapter.tile, isOn: adapter.isOn)
           .accessibilityHidden(true)
         HStack(spacing: ThemeSpacing.adapterRowItem) {
-          VStack(alignment: .leading, spacing: ThemeSpacing.adapterLine) {
-            Text(verbatim: adapter.name)
-              .font(ThemeTypography.rowTitle)
-              .foregroundStyle(ThemeWindowColors.text)
-            Text(verbatim: adapter.commandLine)
-              .font(ThemeTypography.code)
-              .foregroundStyle(ThemeWindowColors.textTertiary)
-              .truncationMode(.middle)
-          }
-          .lineLimit(1)
+          AdapterNameView(
+            name: adapter.name, origin: adapter.origin, commandLine: adapter.commandLine)
           Spacer(minLength: 0)
-          AdapterActivityView(activity: adapter.activity)
+          if adapter.isWorking {
+            AdapterStateView(label: "Updating")
+          } else {
+            AdapterActivityView(activity: adapter.activity)
+          }
         }
         .accessibilityElement(children: .combine)
         if adapter.canBeRemoved {
@@ -32,8 +28,14 @@ struct AdapterRowView: View {
           .accessibilityLabel("Remove \(adapter.name)")
           .accessibilityHint(Text(verbatim: adapter.commandLine))
         }
+        if adapter.canBeDisconnected, let included {
+          WindowButtonView(title: "Disconnect", isPrimary: false) {
+            model.disconnect(included)
+          }
+          .accessibilityLabel("Disconnect \(adapter.name)")
+        }
         SwitchView(
-          label: Text(verbatim: "\(adapter.name), \(adapter.commandLine)"),
+          label: Text(verbatim: adapter.name),
           isOn: Binding(
             get: { adapter.isOn },
             set: { model.switchAdapter(adapter, isOn: $0) }
@@ -42,24 +44,46 @@ struct AdapterRowView: View {
       }
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.adapterRow)
-      if case .stopped(let reason) = adapter.activity {
-        StoppedAdapterView(name: adapter.name, reason: reason) {
-          model.restartAdapter(adapter)
-        }
-        .padding(.horizontal, ThemeSpacing.rowEdge)
-        .padding(.bottom, ThemeSpacing.rowEdge)
-      }
+      notice
     }
   }
 
-  @ViewBuilder private var tile: some View {
-    if let tile = adapter.tile {
-      TileView(tile: tile, size: .settings)
-        .opacity(adapter.isOn ? ThemeOpacity.shown : ThemeOpacity.disabled)
-    } else {
-      RoundedRectangle(cornerRadius: TileSize.settings.radius, style: .continuous)
-        .strokeBorder(ThemeWindowColors.border, lineWidth: ThemeSizes.hairline)
-        .frame(width: TileSize.settings.side, height: TileSize.settings.side)
+  private var included: IncludedAdapter? {
+    guard case .included(let included) = adapter.origin else { return nil }
+    return included
+  }
+
+  @ViewBuilder private var notice: some View {
+    if case .stopped(let reason) = adapter.activity {
+      AdapterNoticeView(
+        sentence: AdapterSentences.stopped(reason),
+        action: "Start again",
+        actionLabel: Text("Start \(adapter.name) again")
+      ) {
+        model.restartAdapter(adapter)
+      }
+    } else if adapter.isOn, !adapter.isWorking, let included, let connection = adapter.connection {
+      if case .leftAlone(let fault) = connection.hooks {
+        AdapterNoticeView(
+          sentence: AdapterSentences.leftAlone(fault),
+          action: "Try again",
+          actionLabel: Text("Connect \(adapter.name) again")
+        ) {
+          model.connect(included)
+        }
+      } else if let repair = AdapterSentences.repair(connection.hooks) {
+        AdapterNoticeView(
+          sentence: repair,
+          action: "Repair",
+          actionLabel: Text("Repair \(adapter.name)")
+        ) {
+          model.connect(included)
+        }
+      } else if adapter.activity == .idle,
+        let requirement = AdapterSentences.requirement(of: included)
+      {
+        AdapterNoticeView(sentence: requirement)
+      }
     }
   }
 }

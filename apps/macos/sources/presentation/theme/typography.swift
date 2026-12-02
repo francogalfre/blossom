@@ -18,6 +18,9 @@ enum ThemeTypography {
   static let label = Font.system(size: 11, weight: .medium).monospacedDigit()
   static let caption = Font.system(size: 11).monospacedDigit()
   static let code = geistMono(size: 11)
+  static let largeKeycap = Font.system(size: 13)
+  static let checkboxMark = Font.system(size: 9, weight: .bold)
+  static let addSymbol = Font.system(size: 10, weight: .bold)
   static let requestCode = geistMono(size: 12)
 
   private static func geistMono(size: CGFloat) -> Font {

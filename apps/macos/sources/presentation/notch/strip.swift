@@ -67,6 +67,12 @@ struct StripView: View {
           .fixedSize()
           .frame(width: side, alignment: .trailing)
           .transition(toastContent)
+      } else if let chosen = model.shownIntroduction?.chosen, !chosen.isEmpty {
+        StackView(tiles: chosen, transition: requestContent)
+          .padding(.trailing, ThemeSpacing.panelEdge)
+          .fixedSize()
+          .frame(width: side, alignment: .trailing)
+          .accessibilityHidden(true)
       } else if let ear = model.visibleEar {
         IdleView(
           ear: ear,

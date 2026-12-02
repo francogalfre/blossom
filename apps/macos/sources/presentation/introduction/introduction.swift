@@ -6,83 +6,65 @@ struct IntroductionView: View {
   let introduction: Introduction
 
   var body: some View {
-    VStack(spacing: 0) {
-      VStack(alignment: .leading, spacing: ThemeSpacing.panelBlock) {
-        switch introduction.step {
-        case .welcome:
-          IntroductionGreetingView(accent: model.accent)
-        case .agents:
-          IntroductionRosterView(adapters: introduction.adapters) {
-            model.openSettings()
-          }
-        case .login:
-          IntroductionOfferView(opensAtLogin: introduction.opensAtLogin) {
-            model.openAtLogin(!introduction.opensAtLogin)
-          }
+    VStack(alignment: .leading, spacing: 0) {
+      switch introduction.step {
+      case .welcome:
+        IntroductionGreetingView(accent: model.accent) {
+          model.continueIntroduction()
         }
-        advance
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.top, ThemeSpacing.panelTop)
-      .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
-      FooterHintView(hint: "Keys work only after you hover or click") {
-        Button {
-          model.closeIntroduction()
-        } label: {
-          HStack(spacing: ThemeSpacing.keycapMeaning) {
-            KeycapView(key: "esc", isOnPrimary: false)
-            Text("close")
+      case .agents:
+        IntroductionRosterView(
+          agents: introduction.agents,
+          accent: model.accent,
+          mark: { agent, isMarked in
+            model.mark(agent, isMarked: isMarked)
+          },
+          bringOwnAgent: {
+            model.bringOwnAgent()
+          },
+          proceed: {
+            model.continueIntroduction()
           }
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        )
+      case .keyboard:
+        IntroductionKeyboardView(
+          shortcut: introduction.shortcut,
+          accent: model.accent,
+          useAnotherShortcut: {
+            model.useAnotherShortcut()
+          },
+          skip: {
+            model.continueIntroduction()
+          }
+        )
       }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityAction(.escape) {
+      model.closeIntroduction()
     }
     .onAppear {
-      SpokenAnnouncement.post(Self.caption(of: introduction), Self.heading(of: introduction.step))
-    }
-  }
-
-  static func heading(of step: IntroductionStep) -> String {
-    switch step {
-    case .welcome: String(localized: "Blossom lives up here")
-    case .agents: String(localized: "Your agents")
-    case .login: String(localized: "Open Blossom at login?")
+      SpokenAnnouncement.post(Self.caption(of: introduction), Self.heading(of: introduction))
     }
   }
 
   static func caption(of introduction: Introduction) -> String {
-    String(localized: "Step \(Int(introduction.position)) of \(Int(introduction.count))")
-  }
-
-  private var advance: some View {
-    let shape = RoundedRectangle(cornerRadius: ThemeRadii.control, style: .continuous)
-
-    return Button {
-      model.continueIntroduction()
-    } label: {
-      HStack(spacing: ThemeSpacing.controlItem) {
-        Text(advanceTitle)
-          .font(ThemeTypography.button)
-          .lineLimit(1)
-        KeycapView(key: "↩", isOnPrimary: true)
+    let name =
+      switch introduction.step {
+      case .welcome: String(localized: "Welcome")
+      case .agents: String(localized: "Agents")
+      case .keyboard: String(localized: "Keyboard")
       }
-      .padding(.horizontal, ThemeSpacing.controlEdge)
-      .frame(maxWidth: .infinity)
-      .frame(height: ThemeSizes.requestControl)
-      .foregroundStyle(ThemeColors.onPrimary)
-      .background(ThemeColors.primaryFill, in: shape)
-      .contentShape(shape)
-    }
-    .buttonStyle(.plain)
-    .keyboardShortcut(.return, modifiers: [])
+    return String(
+      localized: "\(name) · \(Int(introduction.position)) of \(Int(introduction.count))")
   }
 
-  private var advanceTitle: LocalizedStringKey {
+  static func heading(of introduction: Introduction) -> String {
     switch introduction.step {
-    case .welcome: "Find my agents"
-    case .agents: "Continue"
-    case .login: "Done"
+    case .welcome: String(localized: "Blossom lives up here")
+    case .agents: String(localized: "Choose the agents Blossom connects")
+    case .keyboard:
+      String(localized: "Press \(introduction.shortcut.spokenKeys)")
     }
   }
 }

@@ -2,91 +2,83 @@ import Bridge
 import SwiftUI
 
 struct IntroductionRosterView: View {
-  let adapters: [Adapter]
-  let openSettings: () -> Void
-  @State private var listHeight: CGFloat = 0
+  let agents: [IntroducedAgent]
+  let accent: Accent
+  let mark: (IntroducedAgent, Bool) -> Void
+  let bringOwnAgent: () -> Void
+  let proceed: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: ThemeSpacing.panelBlock) {
-      VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-        Text(verbatim: IntroductionView.heading(of: .agents))
-          .font(ThemeTypography.title)
-          .foregroundStyle(ThemeColors.text)
-          .accessibilityAddTraits(.isHeader)
-        Text(
-          adapters.isEmpty
-            ? "Blossom is not watching any agent yet. Add one in Settings, under Agents."
-            : "These are the agents Blossom watches. Add or remove one in Settings, under Agents."
-        )
-        .font(ThemeTypography.body)
-        .foregroundStyle(ThemeColors.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-      }
-      if !adapters.isEmpty {
-        ScrollView {
-          VStack(spacing: ThemeSpacing.listRow) {
-            ForEach(adapters, id: \.identifier) { adapter in
-              row(of: adapter)
-            }
-          }
-          .onGeometryChange(for: CGFloat.self) { geometry in
-            geometry.size.height
-          } action: { height in
-            listHeight = height
-          }
+    VStack(alignment: .leading, spacing: 0) {
+      VStack(spacing: ThemeSpacing.listRow) {
+        ForEach(agents, id: \.tile.identifier) { agent in
+          row(of: agent)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: min(listHeight, ThemeSizes.introductionListLimit))
       }
-      MenuEntryView(label: "Open Settings", accent: nil, choose: openSettings) {
-        KeycapView(key: "⌘,", isOnPrimary: false)
+      .padding(.top, ThemeSpacing.introductionListTop)
+      .padding(.horizontal, ThemeSpacing.listHorizontal)
+      .padding(.bottom, ThemeSpacing.introductionListBottom)
+      IntroductionFooterView {
+        IntroductionLinkView(title: "Bring your own agent", action: bringOwnAgent)
+      } trailing: {
+        IntroductionButtonView(
+          title: "Continue",
+          height: ThemeSizes.control,
+          edge: ThemeSpacing.introductionFooterButtonEdge,
+          action: proceed
+        )
       }
     }
   }
 
-  private func row(of adapter: Adapter) -> some View {
-    HStack(spacing: ThemeSpacing.rowItem) {
-      tile(of: adapter)
-        .accessibilityHidden(true)
-      Text(verbatim: adapter.name)
-        .font(ThemeTypography.body)
-        .foregroundStyle(ThemeColors.text)
+  private func row(of agent: IntroducedAgent) -> some View {
+    let isFound = agent.installation == .found
+
+    return Button {
+      mark(agent, !agent.isMarked)
+    } label: {
+      HStack(spacing: ThemeSpacing.introductionRowItem) {
+        TileView(tile: agent.tile, size: .regular)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
+          Text(verbatim: agent.tile.displayName)
+            .font(ThemeTypography.body)
+            .foregroundStyle(isFound ? ThemeColors.text : ThemeColors.textSecondary)
+          Text(finding(of: agent))
+            .font(ThemeTypography.caption)
+            .foregroundStyle(isFound ? ThemeColors.textSecondary : ThemeColors.textTertiary)
+        }
         .lineLimit(1)
-      Spacer(minLength: ThemeSpacing.rowItem)
-      activity(of: adapter)
+        Spacer(minLength: 0)
+        CheckboxView(isChecked: agent.isMarked, accent: ThemeAccents.color(of: accent))
+          .opacity(isFound ? ThemeOpacity.shown : ThemeOpacity.disabled)
+      }
+      .padding(.horizontal, ThemeSpacing.listRowEdge)
+      .frame(height: ThemeSizes.tallRow)
+      .contentShape(Rectangle())
     }
-    .padding(.horizontal, ThemeSpacing.listRowEdge)
-    .frame(height: ThemeSizes.row)
-    .accessibilityElement(children: .combine)
-  }
-
-  @ViewBuilder
-  private func tile(of adapter: Adapter) -> some View {
-    if let tile = adapter.tile {
-      TileView(tile: tile, size: .regular)
-    } else {
-      RoundedRectangle(cornerRadius: TileSize.regular.radius, style: .continuous)
-        .strokeBorder(ThemeColors.hairline, lineWidth: ThemeSizes.hairline)
-        .frame(width: TileSize.regular.side, height: TileSize.regular.side)
-    }
-  }
-
-  @ViewBuilder
-  private func activity(of adapter: Adapter) -> some View {
-    switch adapter.activity {
-    case .off: state("Off")
-    case .starting: state("Starting")
-    case .idle: state("Idle")
-    case .active(let sessionCount): state("\(Int(sessionCount)) sessions")
-    case .stopped:
-      ChipView(label: "Stopped", color: ThemeColors.failed, border: ThemeColors.failedChipBorder)
+    .buttonStyle(.plain)
+    .disabled(!isFound)
+    .accessibilityRepresentation {
+      Toggle(
+        isOn: Binding(
+          get: { agent.isMarked },
+          set: { mark(agent, $0) }
+        )
+      ) {
+        Text(verbatim: agent.tile.displayName)
+      }
+      .toggleStyle(.checkbox)
+      .disabled(!isFound)
+      .accessibilityValue(Text(finding(of: agent)))
     }
   }
 
-  private func state(_ label: LocalizedStringKey) -> some View {
-    Text(label)
-      .font(ThemeTypography.caption)
-      .foregroundStyle(ThemeColors.textSecondary)
-      .fixedSize()
+  private func finding(of agent: IntroducedAgent) -> LocalizedStringKey {
+    switch agent.installation {
+    case .looking: "Looking on this Mac"
+    case .found: "Found on this Mac"
+    case .missing: "Not installed"
+    }
   }
 }

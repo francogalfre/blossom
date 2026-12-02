@@ -2,34 +2,19 @@ import Bridge
 import Foundation
 import Testing
 
-@testable import Platform
-
 @MainActor
 struct IntroductionTests {
-  @MainActor
-  private final class System {
-    var calls: [String] = []
-  }
-
   @Test(.timeLimit(.minutes(1)))
-  func aNotchWithoutAConfigurationIntroducesItselfOnceAndOpensAtLoginOnlyWhenAccepted()
-    async throws
-  {
+  func aNotchWithoutAConfigurationIntroducesItselfOnceAndConnectsOnlyWhatIsMarked() async throws {
     let folder = FileManager.default.temporaryDirectory
       .appending(path: "blossom-introduction-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let file = folder.appending(path: "configuration.json")
-    let system = System()
-    let loginItem = LoginItem(
-      reconcilesAtLaunch: false,
-      isRegistered: { false },
-      register: { system.calls.append("register") },
-      unregister: { system.calls.append("unregister") }
-    )
-    let core = try Core.start(configurationPath: file.path)
+    let core = try Core.start(configurationPath: file.path, homePath: folder.path)
+    var snapshots = core.snapshots().makeAsyncIterator()
     func introduction(when isReached: (Introduction?) -> Bool) async -> Introduction? {
-      for await snapshot in core.snapshots() {
-        loginItem.follow(snapshot.preferences.opensAtLogin)
+      while let snapshot = await snapshots.next() {
         let shown = Self.introduction(of: snapshot)
         if isReached(shown) {
           return shown
@@ -45,43 +30,54 @@ struct IntroductionTests {
     #expect(FileManager.default.fileExists(atPath: file.path))
 
     core.send(intent: .continueIntroduction)
-    let agents = await introduction { $0?.step == .agents }
-    #expect(agents?.adapters.isEmpty == true)
+    let agents = await introduction {
+      $0?.step == .agents && $0?.agents.allSatisfy { $0.installation != .looking } == true
+    }
+    #expect(
+      agents?.agents.map(\.tile.displayName)
+        == ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode"]
+    )
+    #expect(agents?.agents.allSatisfy { $0.isMarked == ($0.installation == .found) } == true)
+    for agent in agents?.agents ?? [] where agent.isMarked {
+      core.send(intent: .manageConnection(intent: .mark(adapter: agent.adapter, isMarked: false)))
+    }
+    let unmarked = await introduction { $0?.agents.allSatisfy { !$0.isMarked } == true }
+    #expect(unmarked?.chosen.isEmpty == true)
 
     core.send(intent: .continueIntroduction)
-    let login = await introduction { $0?.step == .login }
-    #expect(login?.opensAtLogin == false)
-    #expect(system.calls.isEmpty)
+    let keyboard = await introduction { $0?.step == .keyboard }
+    #expect(keyboard?.shortcut.key == "Space")
+    #expect(keyboard?.shortcut.holdsOption == true)
+    #expect(keyboard?.chosen.isEmpty == true)
 
-    core.send(intent: .changePreference(change: .opensAtLogin(opensAtLogin: true)))
-    let accepted = await introduction { $0?.opensAtLogin == true }
-    #expect(accepted?.step == .login)
-    #expect(system.calls == ["register"])
-
-    core.send(intent: .continueIntroduction)
+    core.send(intent: .toggleCommandBar)
     _ = await introduction { $0 == nil }
 
-    let restarted = try await Self.firstSnapshot(of: Core.start(configurationPath: file.path))
+    let restarted = try await Self.firstSnapshot(
+      of: Core.start(configurationPath: file.path, homePath: folder.path)
+    )
     #expect(restarted?.mode == .idle)
-    #expect(restarted?.preferences.opensAtLogin == true)
-    #expect(system.calls == ["register"])
+    #expect(restarted?.adapters.isEmpty == true)
+    #expect(!FileManager.default.fileExists(atPath: folder.appending(path: ".claude").path))
   }
 
   @Test(.timeLimit(.minutes(1)))
-  func anIntroductionThatIsClosedDoesNotComeBackAndAcceptsNothing() async throws {
+  func anIntroductionThatIsClosedDoesNotComeBack() async throws {
     let folder = FileManager.default.temporaryDirectory
       .appending(path: "blossom-introduction-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let file = folder.appending(path: "configuration.json")
-    let core = try Core.start(configurationPath: file.path)
+    let core = try Core.start(configurationPath: file.path, homePath: folder.path)
     #expect(await Self.firstSnapshot(of: core).flatMap(Self.introduction) != nil)
 
     core.send(intent: .closeIntroduction)
 
     let closed = await Self.firstSnapshot(of: core)
     #expect(closed?.mode == .idle)
-    #expect(closed?.preferences.opensAtLogin == false)
-    let restarted = try await Self.firstSnapshot(of: Core.start(configurationPath: file.path))
+    let restarted = try await Self.firstSnapshot(
+      of: Core.start(configurationPath: file.path, homePath: folder.path)
+    )
     #expect(restarted?.mode == .idle)
   }
 
