@@ -11,7 +11,7 @@ import type {
 export interface Host {
   startSession(session: SessionStarted): void;
   updateSession(sessionId: string, status: SessionStatus, reason?: string): void;
-  nameSession(sessionId: string, title: string, branch?: string): void;
+  nameSession(sessionId: string, title: string, branch?: string, project?: string): void;
   reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void;
   updateStages(sessionId: string, stages: Stage[]): void;
   reportSubagents(sessionId: string, running: number): void;

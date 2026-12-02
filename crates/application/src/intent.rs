@@ -7,6 +7,7 @@ use crate::command::Command;
 use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
+use crate::project::Project;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
@@ -24,13 +25,14 @@ pub enum Intent {
     ShowNextRequest(RequestIdentifier),
     PutOffRequest,
     OpenSession(SessionIdentifier),
-    OpenSelectedSession,
+    ChooseSelectedRow,
     ShowSessions,
     OpenMenu,
     CloseMenu,
     DismissSession(SessionIdentifier),
-    SelectNextSession,
-    SelectPreviousSession,
+    SelectNextRow,
+    SelectPreviousRow,
+    ToggleProject(Project),
     SwitchAdapter {
         adapter_identifier: AdapterIdentifier,
         is_on: bool,

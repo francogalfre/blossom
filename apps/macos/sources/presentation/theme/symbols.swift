@@ -12,4 +12,6 @@ enum ThemeSymbols {
   static let hiding = "eye.slash"
   static let quitting = "power"
   static let add = "plus"
+  static let closedProject = "chevron.right"
+  static let openProject = "chevron.down"
 }

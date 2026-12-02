@@ -18,6 +18,9 @@ mod pipelines;
 pub mod plugin;
 pub mod ports;
 pub mod preferences;
+pub mod project;
+#[cfg(test)]
+mod projects;
 pub mod reducer;
 pub mod signal;
 pub mod state;

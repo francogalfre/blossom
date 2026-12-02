@@ -1,9 +1,10 @@
 use blossom_domain::agent::AgentIdentity;
 
-use super::SessionRow;
+use super::PeekEntry;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PeekGroup {
     pub agent: AgentIdentity,
-    pub rows: Vec<SessionRow>,
+    pub session_count: usize,
+    pub entries: Vec<PeekEntry>,
 }

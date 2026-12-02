@@ -9,8 +9,9 @@ pub use group::CommandGroup;
 pub use kind::CommandGroupKind;
 pub use result::CommandResult;
 
-use super::Menu;
+use super::{Menu, ProjectSummary};
 use crate::command::{Command, CommandSearch};
+use crate::project::Listing;
 use crate::state::{NotchState, PanelForm, PendingRequest};
 use candidate::Candidate;
 
@@ -31,7 +32,10 @@ impl CommandBar {
             .into_iter()
             .chain(Self::plugins(state))
             .chain([
-                (CommandGroupKind::Sessions, Self::sessions(state)),
+                (
+                    CommandGroupKind::Sessions,
+                    Self::sessions(state, search, query.is_empty()),
+                ),
                 (CommandGroupKind::Blossom, Self::blossom(state)),
             ])
             .map(|(kind, candidates)| CommandGroup {
@@ -73,16 +77,13 @@ impl CommandBar {
     fn requests(state: &NotchState) -> Vec<Candidate> {
         PendingRequest::all(state)
             .into_iter()
-            .map(|request| Candidate {
-                words: format!("{} {}", request.agent.display_name, request.description()),
-                result: CommandResult {
-                    title: Some(request.description()),
-                    command: Command::ShowRequest(request.identifier),
-                    agent: Some(request.agent),
-                    count: None,
-                    is_on: false,
-                    is_selected: false,
-                },
+            .map(|request| {
+                let description = request.description();
+                Candidate::of_request(
+                    request.agent,
+                    description,
+                    Command::ShowRequest(request.identifier),
+                )
             })
             .collect()
     }
@@ -122,30 +123,36 @@ impl CommandBar {
             .collect()
     }
 
-    fn sessions(state: &NotchState) -> Vec<Candidate> {
+    fn sessions(state: &NotchState, search: &CommandSearch, is_grouped: bool) -> Vec<Candidate> {
         state
             .agents
             .iter()
             .flat_map(|agent| {
-                state
+                let sessions = state
                     .sessions
                     .iter()
                     .filter(|session| session.agent_identifier == agent.identifier)
-                    .map(|session| Candidate {
-                        words: format!(
-                            "{} {}",
-                            agent.display_name,
-                            session.title.as_deref().unwrap_or_default()
-                        ),
-                        result: CommandResult {
-                            command: Command::OpenSession(session.identifier.clone()),
-                            agent: Some(agent.clone()),
-                            title: session.title.clone(),
-                            count: None,
-                            is_on: false,
-                            is_selected: false,
-                        },
-                    })
+                    .map(AsRef::as_ref);
+                let listings = if is_grouped {
+                    Listing::of(sessions)
+                } else {
+                    sessions.map(Listing::Alone).collect()
+                };
+                listings.into_iter().flat_map(|listing| match listing {
+                    Listing::Alone(session) => vec![Candidate::of_session(agent, session, false)],
+                    Listing::Grouped(project, grouped) => {
+                        let is_open = search.open_projects.contains(&project);
+                        let summary = ProjectSummary::project(state, project, &grouped, is_open);
+                        let rows = grouped
+                            .iter()
+                            .filter(|_| is_open)
+                            .map(|session| Candidate::of_session(agent, session, true));
+                        [Candidate::of_project(agent, summary)]
+                            .into_iter()
+                            .chain(rows)
+                            .collect()
+                    }
+                })
             })
             .collect()
     }

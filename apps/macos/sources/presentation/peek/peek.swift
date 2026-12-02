@@ -19,15 +19,14 @@ struct PeekView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: min(sessionsHeight, ThemeSizes.peekListLimit))
-        .onChange(of: selectedIdentifier, initial: true) { _, identifier in
-          if let identifier {
-            list.scrollTo(identifier)
+        .onChange(of: selected?.anchor, initial: true) { _, anchor in
+          if let anchor {
+            list.scrollTo(anchor)
           }
         }
-        .onChange(of: selectedIdentifier) { _, identifier in
-          let rows = peek.groups.flatMap(\.rows)
-          if let identifier, let selected = rows.first(where: { $0.identifier == identifier }) {
-            SpokenAnnouncement.say(SpokenSelection.sentence(of: selected))
+        .onChange(of: selected?.anchor) {
+          if let selected {
+            SpokenAnnouncement.say(selected.sentence)
           }
         }
       }
@@ -49,8 +48,8 @@ struct PeekView: View {
 
   }
 
-  private var selectedIdentifier: String? {
-    peek.groups.flatMap(\.rows).first(where: \.isSelected)?.identifier
+  private var selected: PeekSelected? {
+    PeekSelected.find(in: peek)
   }
 
   private var sessions: some View {
@@ -65,16 +64,16 @@ struct PeekView: View {
 
   private var keys: some View {
     Group {
-      Button("Select the next session") {
-        model.selectNextSession()
+      Button("Select the next row") {
+        model.selectNextRow()
       }
       .keyboardShortcut(.downArrow, modifiers: [])
-      Button("Select the previous session") {
-        model.selectPreviousSession()
+      Button("Select the previous row") {
+        model.selectPreviousRow()
       }
       .keyboardShortcut(.upArrow, modifiers: [])
-      Button("Open the selected session") {
-        model.openSelectedSession()
+      Button("Choose the selected row") {
+        model.chooseSelectedRow()
       }
       .keyboardShortcut(.return, modifiers: [])
     }
