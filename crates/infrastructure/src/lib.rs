@@ -8,6 +8,7 @@ pub mod plugin;
 pub mod selftest;
 pub mod storage;
 
+mod bounded;
 mod logo;
 mod stage;
 #[cfg(test)]

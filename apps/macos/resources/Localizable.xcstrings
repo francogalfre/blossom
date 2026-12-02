@@ -400,7 +400,7 @@
     "This version also uses a token for %@" : {
       "extractionState" : "manual"
     },
-    "A key of the catalog is not a public key." : {
+    "A key of the catalog is not one Blossom can trust." : {
       "extractionState" : "manual"
     },
     "Self test passed." : {
@@ -418,7 +418,7 @@
     "The package of the adapter %@ is missing or does not match its manifest." : {
       "extractionState" : "manual"
     },
-    "The runtime in Contents/Helpers does not start." : {
+    "The runtime in Contents/Helpers is not the Bun that Blossom pins." : {
       "extractionState" : "manual"
     },
     "The temporary folder of the self test could not be made." : {

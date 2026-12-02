@@ -29,9 +29,9 @@ enum SelfTest {
     case .engine:
       String(localized: "The JavaScript engine is not the one Blossom pins.")
     case .keys:
-      String(localized: "A key of the catalog is not a public key.")
+      String(localized: "A key of the catalog is not one Blossom can trust.")
     case .runtime:
-      String(localized: "The runtime in Contents/Helpers does not start.")
+      String(localized: "The runtime in Contents/Helpers is not the Bun that Blossom pins.")
     case .package(let identifier):
       String(
         localized:
