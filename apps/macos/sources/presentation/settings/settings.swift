@@ -18,6 +18,7 @@ public final class SettingsModel {
   var adapterCommandLine = ""
   private(set) var wasShortcutTaken = false
   private(set) var plugins: [Plugin] = []
+  private(set) var pluginGrants: [PluginGrant] = []
   private(set) var pluginRejection: PluginRejection?
   private(set) var pluginRefusedFolder: PluginRefusedFolder?
   private(set) var pluginRefusedSetting: PluginRefusedSetting?
@@ -100,6 +101,12 @@ public final class SettingsModel {
     }
     if rejection != pluginRejection {
       pluginRejection = rejection
+    }
+  }
+
+  public func show(grants: [PluginGrant]) {
+    if grants != pluginGrants {
+      pluginGrants = grants
     }
   }
 

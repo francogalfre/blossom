@@ -17,3 +17,4 @@ The core reads one JSON file through a port. The app only tells it where the fil
 - An app launched from Finder does not inherit the shell `PATH`, so commands had to be absolute until [commands.md](commands.md) gave adapters a longer path.
 - An adapter the app includes, or the catalog installed, is named by the identifier of its package, never by a path; see [packages.md](packages.md).
 - The format will change when settings arrive. It is not a public contract yet.
+- What belongs to the Mac rather than to the user, today the record of the catalog, lives in `state.json` next to the file, so the file can be kept in a repository of dotfiles through a symbolic link; see [../roadmap/dotfiles.md](../roadmap/dotfiles.md).

@@ -5,6 +5,7 @@ mod live;
 mod menu;
 mod panel;
 mod peek;
+mod preview;
 mod progress;
 mod request;
 mod toast;

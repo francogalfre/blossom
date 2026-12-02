@@ -225,6 +225,7 @@ final class Composition {
           repositories: snapshot.repositories
         )
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
+        settings.show(grants: snapshot.pluginGrants)
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(unkeptCredential: snapshot.pluginUnkeptCredential)

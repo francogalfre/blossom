@@ -34,6 +34,8 @@ Three groups, with rows 38 tall: the label on the left, the control on the right
 | Feedback | Play a sound when an agent | three toggle buttons: needs you, fails, is done | needs you and fails |
 | | Trackpad tap when a panel opens or you approve | switch | on |
 
+Appearance opens with a preview of the notch drawn by its own views: a panel with two agents that are done in its ear and a selected row with the accent ring, under a band in the window's theme.
+
 A label may carry a short clarification after a middle dot, in tertiary. The selected swatch is 20 points with a 2 point ring in the text color; the others are 16. A pressed toggle button has a 1.5 point accent border.
 
 ## Agents

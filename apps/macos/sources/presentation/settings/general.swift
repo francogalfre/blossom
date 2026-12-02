@@ -10,6 +10,22 @@ struct GeneralPaneView: View {
 
   var body: some View {
     SettingsPaneView(title: "General") {
+      ViewThatFits(in: .vertical) {
+        groups
+        ScrollView {
+          groups
+        }
+      }
+    }
+    .onChange(of: model.isLoginItemRefused) { _, isRefused in
+      if isRefused {
+        AccessibilityNotification.Announcement(String(localized: Self.refusedLoginItem)).post()
+      }
+    }
+  }
+
+  private var groups: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.paneBlock) {
       SettingsGroupView(
         caption: "Notch",
         note: model.isLoginItemRefused ? Self.refusedLoginItem : nil
@@ -58,6 +74,8 @@ struct GeneralPaneView: View {
         }
       }
       SettingsGroupView(caption: "Appearance") {
+        AppearancePreviewView(accent: preferences.accent)
+        RowSeparatorView()
         SettingsRowView(label: "Theme") {
           SegmentedView(
             label: "Theme",
@@ -106,11 +124,6 @@ struct GeneralPaneView: View {
             isOn: binding(preferences.playsHaptics) { .playsHaptics(playsHaptics: $0) }
           )
         }
-      }
-    }
-    .onChange(of: model.isLoginItemRefused) { _, isRefused in
-      if isRefused {
-        AccessibilityNotification.Announcement(String(localized: Self.refusedLoginItem)).post()
       }
     }
   }

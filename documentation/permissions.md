@@ -36,7 +36,7 @@ A plugin starts with nothing. It can only ask, in its manifest, and gets what it
 | Settings | Needs no grant | Reading the values you typed in its settings. A value never widens what the plugin may reach; see [decisions/settings.md](decisions/settings.md) | — |
 | Clock | Needs no grant | The current time and the offset of the local time; see [decisions/clock.md](decisions/clock.md) | — |
 
-A plugin with both the network and files can send what it reads to the hosts it was granted. The pane shows the paths and the hosts next to each switch so you can judge that.
+A plugin with both the network and files can send what it reads to the hosts it was granted. The pane shows the paths and the hosts next to each switch so you can judge that. Under the list, "By permission" turns it around: each host, path, folder and token you granted, with the plugins that hold it.
 
 Every plugin, granted or not, runs in a sandbox with fixed limits of time, work and memory per call, and is asked only when you do something; see [decisions/asking.md](decisions/asking.md). A plugin cannot start a program, open a socket, write a file or reach the clipboard.
 

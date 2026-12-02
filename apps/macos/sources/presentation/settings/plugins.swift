@@ -38,6 +38,9 @@ struct PluginsPaneView: View {
         PluginRejectionView(rejection: rejection)
           .modifier(SettingsContainer())
       }
+      if !model.pluginGrants.isEmpty {
+        PluginGrantsView(grants: model.pluginGrants)
+      }
       PluginCatalogView(model: model)
     }
   }
