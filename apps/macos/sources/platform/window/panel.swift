@@ -147,8 +147,16 @@ public final class NotchPanel: NSPanel {
       width: canvas.width,
       height: canvas.height
     )
-    setFrame(frame, display: true)
-    orderFrontRegardless()
+    if isVisible, !self.frame.intersects(frame) {
+      orderOut(nil)
+      setFrame(frame, display: false)
+      Task { [weak self] in
+        self?.orderFrontRegardless()
+      }
+    } else {
+      setFrame(frame, display: true)
+      orderFrontRegardless()
+    }
     regionChanged()
   }
 

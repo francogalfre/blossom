@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager |
+| 19 | The window and the system | medium | A tiling window manager, displays that change |
 
 ### 1. Requests and the keyboard
 
@@ -385,6 +385,12 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 
 1. Wait for the ear and for the request: neither the ear nor the panel is moved, resized or tiled, and no other window makes room for them.
 2. With VoiceOver, step 3 of "Manual checks" in [../quality.md](../quality.md): the window chooser lists the panel, and the request is said when it opens.
+
+**Displays that change.** With dev and a display without a notch:
+
+1. Connect it, set "Show on" to Main display and make it the main one: the notch moves there once, without a frame drawn stretched between the two displays.
+2. Change the resolution of either display in System Settings: the notch lands where the new notch or menu bar is, once.
+3. Close the lid with the display connected, and open it again: the notch follows each time.
 
 ## Afterwards
 

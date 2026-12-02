@@ -15,6 +15,7 @@ final class Composition {
   private let globalShortcut: GlobalShortcut
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
   private var preferences: Preferences?
+  private var screenChanges: ScreenChanges?
 
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
@@ -215,13 +216,8 @@ final class Composition {
       }
     }
 
-    Task { [weak self] in
-      let screenChanges = NotificationCenter.default.notifications(
-        named: NSApplication.didChangeScreenParametersNotification
-      )
-      for await _ in screenChanges {
-        self?.placeOverTheNotch()
-      }
+    screenChanges = ScreenChanges(notificationCenter: .default) { [weak self] in
+      self?.placeOverTheNotch()
     }
   }
 
