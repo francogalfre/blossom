@@ -37,6 +37,8 @@ public enum ThemeMotion {
   static let contentEntryScale = 0.86
   static let pointedScale = 1.022
   static let pressedScale = 0.965
+  static let breathingHalfCycle: TimeInterval = 1.2
+  static let breathingScale = 0.84
 
   static func shape(_ kind: SurfaceKind, isArriving: Bool, reduceMotion: Bool) -> Animation? {
     guard !reduceMotion else { return nil }
@@ -63,6 +65,16 @@ public enum ThemeMotion {
         contentFade.delay(closing.widthDuration * (1 - contentHiddenShare))
       ),
       removal: .opacity.animation(contentFade)
+    )
+  }
+
+  static func breath(at date: Date) -> Breath {
+    let cycle = breathingHalfCycle * 2
+    let turn = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle) / cycle
+    let fullness = (1 - cos(turn * 2 * .pi)) / 2
+    return Breath(
+      scale: breathingScale + (1 - breathingScale) * fullness,
+      opacity: ThemeOpacity.breathing + (ThemeOpacity.shown - ThemeOpacity.breathing) * fullness
     )
   }
 
