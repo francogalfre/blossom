@@ -16,6 +16,7 @@ This page describes `main`. When a change makes a sentence here untrue, that cha
 | The pointer | Where it moves and where it is pressed, anywhere on the screen | While the ear is drawn, to know when the pointer reaches the notch |
 | One shortcut | The global shortcut you chose, `⌥ Space` by default | Always; no other key is read outside Blossom's own panels |
 | Full screen | Whether the app in front fills the screen | Always, to hide the ear |
+| Windows of the app in front | The place and size of each window the app in front shows, from the window list of the system; not their names or what they show, and nothing is kept | Once a second, only while "Hide in full screen apps" and "Hide over apps that fill the screen" are both on and the notch can be seen |
 | Tokens of plugins | The Keychain | When a plugin's request to that host needs it |
 | Where your tools are | The `PATH` your login shell prints, `$SHELL -l -c`, run once per launch for 3 seconds at most, and a few usual folders | At start, to find Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and `gh`; nothing found is run |
 | The hooks file of each tool | `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.gemini/settings.json`, `~/.cursor/hooks.json` | At start and when the Agents pane opens, to say whether Blossom's hooks are there; only Blossom's entries are looked at, and nothing read is shown |

@@ -72,7 +72,10 @@ struct ChosenRequestTests {
   }
 
   private func panel(answerPause: TimeInterval = 0) -> NotchPanel {
-    NotchPanel(armingDwell: 0, answerPause: answerPause, restDelay: 0, leaveDelay: 0) { _ in }
+    NotchPanel(
+      armingDwell: 0, answerPause: answerPause, restDelay: 0, leaveDelay: 0, swipeAxisLock: 4,
+      swipeDominance: 1.5, swipeDistance: 16
+    ) { _ in }
   }
 
   private func show(
