@@ -211,7 +211,8 @@ struct PluginPanelModelTests {
       plugins: plugins,
       pluginRejection: nil,
       pluginIndicatorRound: round,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      adapterCatalog: AdapterCatalog(installed: [], available: [], installing: nil, failure: nil)
     )
   }
 }
