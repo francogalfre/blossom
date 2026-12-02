@@ -22,6 +22,9 @@ interface Surroundings {
   SHELLOPTS?: string;
   PPID?: string;
   CLAUDE_PID?: string;
+  GROK_HOOK_EVENT?: string;
+  DEVIN_PROJECT_DIR?: string;
+  TRAE_PROJECT_DIR?: string;
 }
 
 interface HookRun {
@@ -53,8 +56,21 @@ const processThatRunsTheHooks = String(process.pid);
 const quiet: HookRun = { exitCode: 0, output: "" };
 const longerThanAnyTest = 75_000;
 const skippedInAHeadlessRun = '/bin/test "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli || ';
+const skippedInAnotherAgent =
+  '/bin/test -n "${GROK_HOOK_EVENT-}${DEVIN_PROJECT_DIR-}${TRAE_PROJECT_DIR-}" || ';
 const headless: Partial<Surroundings> = { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
 const entrypointsThatReport: Partial<Surroundings>[] = [{}, { CLAUDE_CODE_ENTRYPOINT: "cli" }];
+const otherAgents: Partial<Surroundings>[] = [
+  { GROK_HOOK_EVENT: "pre_tool_use" },
+  { DEVIN_PROJECT_DIR: "/project" },
+  { TRAE_PROJECT_DIR: "/project" },
+];
+const otherAgentsLeftEmpty: Partial<Surroundings> = {
+  GROK_HOOK_EVENT: "",
+  DEVIN_PROJECT_DIR: "",
+  TRAE_PROJECT_DIR: "",
+};
+const shells = ["/bin/sh", "/bin/bash", "/bin/zsh"];
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "settings.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
@@ -93,8 +109,9 @@ function surroundingsWith(name: string, configuration: string): Surroundings[] {
 async function run(
   { eventName, command }: HookCommand,
   surroundings: Surroundings,
+  shellPath = "/bin/sh",
 ): Promise<HookRun> {
-  const shell = Bun.spawn(["/bin/sh", "-c", command], {
+  const shell = Bun.spawn([shellPath, "-c", command], {
     env: { ...surroundings },
     stdin: new Blob([payloadOf(eventName)]),
     stdout: "pipe",
@@ -157,10 +174,10 @@ test("every event the adapter translates has one hook", () => {
   ]);
 });
 
-test("every hook skips a headless run, then runs the curl of the system without the configuration of the user", () => {
+test("every hook skips a headless run and another agent, then runs the curl of the system without the configuration of the user", () => {
   for (const { eventName, command } of commands) {
     const trap = eventName === "StopFailure" ? "trap '' TERM; " : "";
-    const start = `${trap}${skippedInAHeadlessRun}${processThatIsOnlyDigits}/usr/bin/curl -q `;
+    const start = `${trap}${skippedInAHeadlessRun}${skippedInAnotherAgent}${processThatIsOnlyDigits}/usr/bin/curl -q `;
 
     const bound =
       eventName === "PermissionRequest"
@@ -335,5 +352,51 @@ test("a headless run posts no hook and prints nothing, with a listener on the so
     });
   }
   expect(listener.received).toEqual([]);
+  await listener.stop();
+});
+
+test("a hook run by another agent posts nothing and prints nothing in sh, bash and zsh, with a listener on the socket", async () => {
+  const surroundings = hostileSurroundings("other");
+  const listener = listenIn(surroundings.HOME, allowance);
+
+  for (const shellPath of shells) {
+    for (const agent of otherAgents) {
+      for (const entrypoint of entrypointsThatReport) {
+        for (const command of commands) {
+          expect(
+            await run(command, { ...surroundings, ...entrypoint, ...agent }, shellPath),
+          ).toEqual(quiet);
+        }
+      }
+    }
+  }
+  expect(listener.received).toEqual([]);
+  await listener.stop();
+});
+
+test("a hook run by another agent does not fail in a shell that refuses a variable that is not set", async () => {
+  const strict = { HOME: join(root, "strict"), SHELLOPTS: "nounset" };
+
+  for (const agent of otherAgents) {
+    for (const command of commands) {
+      expect(await run(command, { ...strict, ...agent })).toEqual(quiet);
+    }
+  }
+});
+
+test("variables of another agent left empty do not skip a session of claude code in sh, bash and zsh", async () => {
+  const answer = allowance.replace("allow", "deny");
+  const surroundings = hostileSurroundings("empty");
+  const listener = listenIn(surroundings.HOME, answer);
+
+  for (const shellPath of shells) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...otherAgentsLeftEmpty }, shellPath)).toEqual({
+        exitCode: 0,
+        output: isAnObservation(command) ? "" : answer,
+      });
+    }
+  }
+  expect(listener.received).toEqual(shells.flatMap(() => eventNames.map(payloadOf)));
   await listener.stop();
 });
