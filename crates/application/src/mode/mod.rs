@@ -8,6 +8,7 @@ mod peek;
 mod plugin;
 mod request;
 mod stage;
+mod summary;
 #[cfg(test)]
 mod tests;
 mod toast;
@@ -18,10 +19,11 @@ pub use introduction::{IntroducedAgent, Introduction};
 pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;
-pub use peek::{Peek, PeekGroup, SessionRow};
+pub use peek::{Peek, PeekEntry, PeekGroup, ProjectRow, SessionRow};
 pub use plugin::ShownPluginPanel;
 pub use request::ShownRequest;
 pub use stage::CurrentStage;
+pub use summary::ProjectSummary;
 pub use toast::ShownToast;
 
 use crate::state::{NotchState, PanelForm};

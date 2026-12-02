@@ -57,14 +57,16 @@ struct ReachTests {
     window.orderBack(nil)
     defer { window.orderOut(nil) }
     let peek = Peek(
-      groups: [PeekGroup(agent: Self.tile, rows: [Self.row])], hasOpenedByItself: false)
+      groups: [PeekGroup(agent: Self.tile, sessionCount: 1, entries: [.session(row: Self.row)])],
+      hasOpenedByItself: false)
 
     model.show(snapshot(in: .idle))
     try await Task.sleep(for: .milliseconds(300))
     model.show(snapshot(in: .panel(panel: .peek(peek: peek))))
     try await Task.sleep(for: .milliseconds(900))
 
-    let region = try #require(regions.last ?? nil)
+    let reported: CGRect? = regions.last ?? nil
+    let region = try #require(reported)
     let rowDepth = canvas.height - region.minY - region.height * 0.55
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       let press = try #require(

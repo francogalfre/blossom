@@ -16,6 +16,12 @@
     "%@ was not installed: it is not what the catalog says it is." : {
       "extractionState" : "manual"
     },
+    "%@, %lld runs" : {
+      "extractionState" : "manual"
+    },
+    "%@, %lld sessions" : {
+      "extractionState" : "manual"
+    },
     "%@, off" : {
       "extractionState" : "manual"
     },
@@ -38,6 +44,9 @@
       "extractionState" : "manual"
     },
     "%@: the copies of the files of your tools from before each time Blossom wrote them. Delete it yourself, or run this again with --remove-backups." : {
+      "extractionState" : "manual"
+    },
+    "%lld failed" : {
       "extractionState" : "manual"
     },
     "A token is kept" : {
@@ -136,10 +145,16 @@
     "Choose the repositories whose runs Blossom shows." : {
       "extractionState" : "manual"
     },
+    "Choose the selected row" : {
+      "extractionState" : "manual"
+    },
     "Choose…" : {
       "extractionState" : "manual"
     },
     "Choosing a folder lets %@ read everything in it." : {
+      "extractionState" : "manual"
+    },
+    "Closed" : {
       "extractionState" : "manual"
     },
     "Comes with Blossom, for %@" : {
@@ -337,6 +352,9 @@
     "Nothing was removed." : {
       "extractionState" : "manual"
     },
+    "Open" : {
+      "extractionState" : "manual"
+    },
     "Passed its tests in the build that published it" : {
       "extractionState" : "manual"
     },
@@ -401,6 +419,12 @@
       "extractionState" : "manual"
     },
     "Replacing it turns it off and takes back what you granted." : {
+      "extractionState" : "manual"
+    },
+    "Select the next row" : {
+      "extractionState" : "manual"
+    },
+    "Select the previous row" : {
       "extractionState" : "manual"
     },
     "Send data with its token to these hosts" : {
@@ -589,6 +613,12 @@
     "Withdrawn from the catalog. It stays off until you remove it." : {
       "extractionState" : "manual"
     },
+    "· %lld runs" : {
+      "extractionState" : "manual"
+    },
+    "· %lld sessions" : {
+      "extractionState" : "manual"
+    },
     "⇧" : {
       "extractionState" : "manual"
     },
@@ -616,7 +646,7 @@
     "⌘" : {
       "extractionState" : "manual"
     },
-    "⌘," : {
+    "," : {
       "extractionState" : "manual"
     },
     "⌥" : {
@@ -1190,9 +1220,6 @@
     "Open in the browser" : {
       "extractionState" : "manual"
     },
-    "Open the selected session" : {
-      "extractionState" : "manual"
-    },
     "Open source, MIT" : {
       "extractionState" : "manual"
     },
@@ -1277,16 +1304,10 @@
     "Select the next item" : {
       "extractionState" : "manual"
     },
-    "Select the next session" : {
-      "extractionState" : "manual"
-    },
     "Select the previous button" : {
       "extractionState" : "manual"
     },
     "Select the previous item" : {
-      "extractionState" : "manual"
-    },
-    "Select the previous session" : {
       "extractionState" : "manual"
     },
     "Sessions" : {

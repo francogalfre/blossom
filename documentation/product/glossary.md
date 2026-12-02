@@ -72,6 +72,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Current stage** | The stage a run is at: the first that works, or else the first that has not started. |
 | **Service** | The CI/CD product a pipeline runs on. It has a tile, like an agent, and is announced like one. |
 | **Branch** | The branch of a repository a session works on, or a run runs for. An adapter may send it next to the title; peek shows it after the title. |
+| **Project** | The repository or folder a session belongs to, as its adapter names it, such as `blossom`. An adapter may send it next to the title; a session named alone reads `blossom · ci`. |
+| **Project group** | Two or more sessions of one agent with the same project, stacked in one row of peek and of the command bar that opens in place. One session is never a group. |
 | **Web address** | The page of a session in its own service, such as the page of a pipeline. Blossom opens it in the browser and never loads it. Only an `https:` address is kept. |
 
 ## Application

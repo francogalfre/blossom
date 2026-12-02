@@ -27,6 +27,7 @@ pub struct Session {
     pub status: SessionStatus,
     pub title: Option<String>,
     pub branch: Option<String>,
+    pub project: Option<String>,
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
     pub turn_began: EpochMilliseconds,
@@ -40,6 +41,13 @@ pub struct Session {
 }
 
 impl Session {
+    pub fn name(&self) -> Option<String> {
+        match (&self.project, &self.title) {
+            (Some(project), Some(title)) => Some(format!("{project} · {title}")),
+            (project, title) => title.clone().or_else(|| project.clone()),
+        }
+    }
+
     pub fn current_stage(&self) -> Option<(usize, &Stage)> {
         self.first_stage(StageStatus::Working)
             .or_else(|| self.first_stage(StageStatus::Pending))
@@ -60,6 +68,21 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_session_is_named_after_its_project_and_its_title() {
+        let mut session = run(&[]);
+        assert_eq!(session.name(), None);
+
+        session.project = Some("blossom".to_owned());
+        assert_eq!(session.name().as_deref(), Some("blossom"));
+
+        session.title = Some("ci".to_owned());
+        assert_eq!(session.name().as_deref(), Some("blossom · ci"));
+
+        session.project = None;
+        assert_eq!(session.name().as_deref(), Some("ci"));
+    }
 
     #[test]
     fn the_current_stage_is_the_first_that_works() {
@@ -113,6 +136,7 @@ mod tests {
             status: SessionStatus::Working,
             title: None,
             branch: None,
+            project: None,
             reason: None,
             since: EpochMilliseconds(0),
             turn_began: EpochMilliseconds(0),

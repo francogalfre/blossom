@@ -18,6 +18,7 @@ mod mode;
 mod observer;
 mod plugin;
 mod preferences;
+mod project;
 mod request;
 mod selftest;
 mod signal;

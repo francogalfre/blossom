@@ -201,8 +201,12 @@ public final class NotchModel {
     send(.openSession(sessionIdentifier: row.identifier))
   }
 
-  func openSelectedSession() {
-    send(.openSelectedSession)
+  func toggle(_ project: ProjectRow) {
+    send(.toggleProject(project: project.summary.project))
+  }
+
+  func chooseSelectedRow() {
+    send(.chooseSelectedRow)
   }
 
   public func secondaryPressed() {
@@ -257,12 +261,12 @@ public final class NotchModel {
     open(address)
   }
 
-  func selectNextSession() {
-    send(.selectNextSession)
+  func selectNextRow() {
+    send(.selectNextRow)
   }
 
-  func selectPreviousSession() {
-    send(.selectPreviousSession)
+  func selectPreviousRow() {
+    send(.selectPreviousRow)
   }
 
   func answer(_ request: PendingRequest, with optionIdentifier: String) {
@@ -417,8 +421,8 @@ public final class NotchModel {
     switch command {
     case .openSettings: showSettings()
     case .quit: terminate()
-    case .showRequest, .openSession, .askPlugin, .openPluginPanel, .dismissFinishedSessions,
-      .hideUntilNeeded:
+    case .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel,
+      .dismissFinishedSessions, .hideUntilNeeded:
       break
     }
   }

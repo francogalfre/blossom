@@ -41,7 +41,7 @@ BLOSSOM_CONFIGURATION="$(mktemp -d)/configuration.json" apps/macos/build/Build/P
 
 Its last step offers "Open Blossom at login". Taking it is real in a Debug build too, see [troubleshooting.md](troubleshooting.md).
 
-The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its runs are named `CI`, on `main` and then on `feature/stages`. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
+The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its first run, `CI` of the project `blossom` on `main`, passes four stages, three seconds each. Six seconds later three runs start, one stage apart: `CI` of `blossom` on `feature/stages`, which fails at the third stage, or at the one its first argument names, from 1 to 4, `Lint` of `blossom` and `Deploy` of `website`. Peek then stacks the three runs of `blossom` in one row:
 
 ```sh
 BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom

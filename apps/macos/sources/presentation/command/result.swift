@@ -15,9 +15,6 @@ struct CommandResultView: View {
       HStack(spacing: ThemeSpacing.rowItem) {
         leading
         label
-          .font(ThemeTypography.body)
-          .foregroundStyle(ThemeColors.text)
-          .lineLimit(1)
         Spacer(minLength: ThemeSpacing.rowItem)
         trailing
       }
@@ -58,6 +55,7 @@ struct CommandResultView: View {
     switch result.command {
     case .showRequest, .askPlugin: result.title ?? ""
     case .openSession: result.title ?? String(localized: "Untitled session")
+    case .toggleProject: result.project.map { ProjectWords.spoken(of: $0) } ?? result.title ?? ""
     case .openPluginPanel: String(localized: "Open its panel")
     case .dismissFinishedSessions: String(localized: "Dismiss finished sessions")
     case .openSettings: String(localized: "Settings")
@@ -66,13 +64,29 @@ struct CommandResultView: View {
     }
   }
 
-  private var label: Text {
-    Text(verbatim: Self.words(of: result))
+  @ViewBuilder private var label: some View {
+    if let summary = result.project {
+      ProjectTitleView(summary: summary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: ProjectWords.spoken(of: summary)))
+    } else {
+      HStack(spacing: ThemeSpacing.rowBranch) {
+        Text(verbatim: Self.words(of: result))
+          .foregroundStyle(ThemeColors.text)
+          .layoutPriority(1)
+        if let branch = result.branch {
+          Text(verbatim: branch)
+            .foregroundStyle(ThemeColors.textSecondary)
+        }
+      }
+      .font(ThemeTypography.body)
+      .lineLimit(1)
+    }
   }
 
   private var symbol: String? {
     switch result.command {
-    case .showRequest, .openSession, .askPlugin, .openPluginPanel: nil
+    case .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel: nil
     case .openSettings: ThemeSymbols.general
     case .dismissFinishedSessions: ThemeSymbols.dismissal
     case .hideUntilNeeded: ThemeSymbols.hiding
@@ -81,12 +95,15 @@ struct CommandResultView: View {
   }
 
   @ViewBuilder private var trailing: some View {
-    if let count = result.count {
+    if let summary = result.project {
+      ProjectUrgencyView(summary: summary)
+        .accessibilityHidden(true)
+    } else if let count = result.count {
       Text("\(Int(count))")
         .font(ThemeTypography.label)
         .foregroundStyle(ThemeColors.textSecondary)
     } else if result.command == .openSettings {
-      KeycapView(key: "⌘,", isOnPrimary: false)
+      KeysView.settings
     } else if result.isOn {
       Image(systemName: ThemeSymbols.check)
         .font(ThemeTypography.label)

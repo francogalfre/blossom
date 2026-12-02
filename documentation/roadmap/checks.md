@@ -43,7 +43,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 17 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 18 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
-| 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
+| 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar, a project opened and closed with `↩`, with a click and with VoiceOver |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 21 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 | 22 | Removing Blossom | medium | `--uninstall` of a Debug build: the plan, `no`, then `yes`, and what it leaves |
@@ -334,6 +334,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
 
+**Reviews.** Pending, and only in a signed build, since the Keychain refuses an unsigned development build: follow "Trying it by hand" in `plugins/reviews/README.md` with a fine-grained token of GitHub that only reads pull requests and commit statuses. Check that the two groups match the searches `is:pr is:open review-requested:@me` and `is:pr is:open author:@me` on GitHub, that a pull request with failing checks adds `1 failing` to the chip and the red cross to its row, that the links open the pull requests, that "Only within" narrows both groups, and that the field of `github.com` can stay empty. Write down what GitHub answers without a token and whether the checks show with a fine-grained token, which its README lists as not verified.
+
 **In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
@@ -393,10 +395,19 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 
 **The stage bar.** With the pipeline:
 
-1. Rest on the notch while the first run works: peek shows "CI main", the bar and `Test · 2 of 4`.
+1. Rest on the notch while the first run works: peek shows "blossom · CI main", the bar and `Test · 2 of 4`.
 2. Click the row: detail lists Build, Test, Package and Deploy, "waiting" on the stages that have not started. `↩` after the dwell opens `https://example.com/nimbus/nimbus-main`. A quick `↩ ↩` on a row of peek opens detail and not the browser.
-3. When the second run fails: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
+3. When the second run of `blossom` fails, open its project: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
 4. VoiceOver reads "Stage 2 of 4". With Reduce Motion on, nothing new moves.
+
+**A project.** With the pipeline, once the three later runs started, about 22 seconds in:
+
+1. Rest on the notch: under Nimbus CI, one row "blossom · 3 runs" with a chevron to the right and the position of its run furthest along at the trailing edge, and "website · Deploy main" alone. Once the second run failed the trailing edge says "1 failed" in the Failed chip.
+2. Click "blossom · 3 runs": the chevron turns down and "CI main", "CI feature/stages" and "Lint feature/stages" follow it, indented. Peek grows with them; click "Lint": its detail opens, so the last row of the open project takes the click. `←`: peek is back with the project open and "Lint" selected.
+3. Click the row of the project: it closes and the selection is on it. Press `↓` until the accent is on it, `↩`: it opens; `↓` walks its three runs, then "website"; `↑` back to the project and `↩`: it closes.
+4. Move away and rest again: the project is closed.
+5. `⌥ Space`: under Sessions, "blossom · 3 runs" and "website · Deploy". `↓ ↩` opens the project in place and the bar stays; `↩` again closes it. Type `lint`: one result, "blossom · Lint feature/stages", not stacked.
+6. With VoiceOver, move to the row of the project: "blossom, 3 runs. 1 failed. Closed, button". VO-Space opens it, and it then says Open. In the bar, `↓` to it is announced the same way.
 
 ### 20. Full screen and displays
 
