@@ -184,9 +184,7 @@ jobs:
 
       - name: index
         if: matrix.group == 'harness' && (success() || failure())
-        run: |
-          bunx turbo run generate --filter=@blossom/javascript --filter=@blossom/assemblyscript
-          cargo run --quiet --package blossom-harness --bin index -- --check
+        run: cargo run --quiet --package blossom-harness --bin index -- --check
 
   catalog:
     needs: changes

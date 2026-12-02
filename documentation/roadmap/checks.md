@@ -40,7 +40,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
 | 14 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 15 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins in dev with its network and settings |
+| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins, Clocks and Countdown in dev with their network and settings |
 | 17 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 18 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 19 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
@@ -345,7 +345,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **A token of Vercel.** Pending, and only in a build signed with a team, since the development build cannot keep a token: follow "Trying it by hand" in `plugins/vercel/README.md` with a token scoped to one team or one project. Keep the token for `api.vercel.com` only and leave the field of `vercel.com` empty. See the chip say "Needs the network", then "Needs its token", then what is building, queued or failed; compare the panel with the Deployments tab of the dashboard and open a link; fill Team for a token of the whole account; push a commit and see "1 building"; revoke the token in Vercel and see "Token refused"; delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left for `api.vercel.com`. Its fixtures were written by hand from the documentation, never read from the real API, so note any field, state or order that differs.
 
-**In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
+**In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin tides assemblyscript`, `bun install`, `bun run build` in `plugins/tides` and add `plugins/tides/build/tides.wasm`: a chip "Tides Ready"; delete `plugins/tides` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
@@ -371,6 +371,41 @@ Remove both plugins afterwards.
 7. Turn its network off: the chip says `Needs the network` again at the next look.
 
 Remove Coins afterwards.
+
+**Weather**, in JavaScript too. It needs no token and no Keychain, so dev is enough; it reaches `geocoding-api.open-meteo.com` and `api.open-meteo.com`, so the Mac needs the internet.
+
+1. `cd plugins/weather && bun run build`, then start dev. In the Plugins pane, "Add plugin", and pick `plugins/weather/build/weather.js`: Weather is added and on, with one switch of the network naming `api.open-meteo.com`, `geocoding-api.open-meteo.com` and `open-meteo.com`, off, and two settings, City, empty, and Unit with `celsius` as its placeholder.
+2. Hover the ear: the chip says `Weather` and `Choose a city`. Open its panel from the command bar: `Type a city in its settings`.
+3. Type `Berlin` in City and hover the ear: `Needs the network`. Turn on its network, close peek and hover again: the temperature in Berlin in whole degrees and a word, such as `4° Rain`, close to what the page of Berlin on `open-meteo.com` shows.
+4. Open its panel: `Berlin, Germany`; rows Now with the state in words and the temperature in `°C`, Feels like, Wind in km/h, and Today with its high and low; a meter of the chance of precipitation today; chips of sunrise and sunset in the time of Berlin; three rows named after the next three days; the link `Weather data by Open-Meteo.com`, which opens `https://open-meteo.com/`; and a chip `Location data by GeoNames`. VoiceOver reads each row, the meter with its percentage, and the link.
+5. Open the panel again within ten minutes: the same figures, kept. With Little Snitch or the log of a proxy, if you have one, see one request to `geocoding-api.open-meteo.com` for the city and one to `api.open-meteo.com` at most every ten minutes.
+6. Type `fahrenheit` in Unit: `°F` and mph. Type `kelvin`: a chip says it is shown in celsius. Type `Zürich` in City: `Zurich, Switzerland`, the English name Open-Meteo gives. Type `Zzqxv`: `City not found`. Type `<b>`: `Not a city name`, with nothing sent.
+7. Empty City: `Choose a city` again, with nothing sent though the network is on. Type `Berlin` again and turn its network off: `Needs the network` at the next look.
+
+Remove Weather afterwards.
+**Clocks**, the time in other cities. It needs no token, so dev is enough; it reaches Open-Meteo, so the Mac needs the internet. Keep a page such as `time.is` open to compare.
+
+1. `cd plugins/clocks && bun run build`, then start dev. Add `plugins/clocks/build/clocks.js` from the Plugins pane: Clocks is added and on, with one switch of the network naming `geocoding-api.open-meteo.com`, `api.open-meteo.com` and `open-meteo.com`, off, and one setting, Cities, with `Tokyo, London, New York` as its placeholder.
+2. Hover the ear: the chip says `Clocks` and `Needs the network`. Open its panel from the command bar: it says to turn on its network, and no row has a time.
+3. Turn on its network, close peek and hover the ear again: the chip says `Tokyo` and the time in Tokyo, to the minute, as `time.is/Tokyo` shows it. Leave peek open across a change of minute and open it again a minute later: the minute moved, and no second is ever shown.
+4. Open its panel: `Here`, the time of the Mac and its offset from UTC, then Tokyo, London and New York, each with its country, its zone, how many hours ahead or behind the Mac it is, its time, and `+1 day` or `-1 day` where its date differs from the Mac. Check each against `time.is`. The two links at the foot open `open-meteo.com` and its licence page in the browser. VoiceOver reads each row, its time and its difference.
+5. Type `Kathmandu, Qwxzv, x, kathmandu, Adelaide` in Cities and open the panel twice: Kathmandu with a difference that ends in 45 minutes, Adelaide with one that ends in 30, and chips that say `Qwxzv` was not found and `x` was ignored; Kathmandu shows once.
+6. Type seven cities: a chip says only the first six are shown. Empty the field: the default is back.
+7. Turn its network off and open the panel: it says to turn it on, and no row has a time.
+
+Summer time can only be checked on a day it changes in one of the cities: set Cities to a city whose clocks change that day, open the panel before the change and again more than three hours after it, and see its time and difference move by an hour.
+
+Remove Clocks afterwards.
+
+**Countdown**, how long until a date. It asks for nothing, so dev is enough and no internet is needed.
+
+1. `cd plugins/countdown && bun run build`, then start dev. Add `plugins/countdown/build/countdown.js` from the Plugins pane: Countdown is added and on, with no switch of a capability and two settings, Name with `Launch` as its placeholder and Date with none.
+2. Hover the ear: the chip says `Launch` and `No date set`. Open its panel from the command bar: it says how to write a date.
+3. Type a date about two weeks ahead in Date, such as `2026-12-20`, and hover the ear again: the chip reads `Launch in` and the days left as a calendar counts them from today. Its panel writes the date whole with its weekday, says `From the start of the day, local time of this Mac` and the offset of the Mac, `Ahead` with the pending icon, and the days, hours and minutes left. VoiceOver reads the state and `Ahead`.
+4. Type a time five minutes ahead today, such as `2026-12-02T16:05`: the chip says `in 5 min`, then a minute less at each look a minute apart, then `is now` and `was 1 min ago`; it never shows seconds. The panel then says `Reached` with the completed icon and `Since`.
+5. Type `2026-12-20T15:00Z`: the panel says `UTC, as written`. Type `2026-02-30`, `tomorrow` and a long line: the chip says `Date unreadable` and the panel shows what was typed, made plain. Type `Product launch` in Name: the chip takes that label. Empty both fields: the defaults are back.
+
+Remove Countdown afterwards.
 
 ### 17. The catalog
 

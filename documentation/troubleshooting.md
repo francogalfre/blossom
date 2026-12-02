@@ -30,7 +30,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
 
-**`could not be read: … did not build with bun run build`.** A plugin in JavaScript or AssemblyScript is read from its built module, and the harness builds it when the module is missing. That build imports the types of its SDK, which a clean checkout does not have until `bun run generate`. `bun run catalog` and `bun run index` generate them first; a direct `cargo run --package blossom-harness` needs `bunx turbo run generate --filter=@blossom/javascript --filter=@blossom/assemblyscript` before it.
+**`could not be read: … did not build with turbo`.** A plugin in JavaScript or AssemblyScript is read from its built module. When the module is missing, as in a clean checkout, the harness builds it through turbo, which first generates the types of its SDK; that needs `bun install` to have run. A plain `bun run build` inside the plugin fails on a clean checkout with `Could not resolve: "./generated/contract"`, since nothing generated those types yet.
 
 ## Bridge and app
 
