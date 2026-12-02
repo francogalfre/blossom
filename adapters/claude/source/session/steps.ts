@@ -1,14 +1,15 @@
 import type { PlanEntry, PlanEntryStatus } from "@blossom/adapter";
 import type { HookEvent } from "../hook/event.ts";
+import { labelOfToolCall } from "./label.ts";
 
 export interface ToolStep {
   toolUseIdentifier: string | undefined;
   toolName: string;
+  label: string;
   status: PlanEntryStatus;
 }
 
 const keptStepCount = 50;
-const longestToolNameTheHostCuts = 241;
 const eventsThatEndEveryCall = new Set(["PostToolBatch", "Stop", "StopFailure"]);
 
 export function stepsAfter(
@@ -25,7 +26,8 @@ export function stepsAfter(
   if (event.name === "PreToolUse" && event.toolName !== undefined) {
     const started: ToolStep = {
       toolUseIdentifier: event.toolUseIdentifier,
-      toolName: shortened(event.toolName),
+      toolName: event.toolName,
+      label: labelOfToolCall(event.toolName, event.toolInput),
       status: "in_progress",
     };
     return [...steps, started].slice(-keptStepCount);
@@ -49,18 +51,7 @@ export function withEveryRunningCallFailed(steps: readonly ToolStep[]): readonly
 }
 
 export function planOf(steps: readonly ToolStep[]): PlanEntry[] {
-  return steps.map((step) => ({ content: step.toolName, status: step.status }));
-}
-
-function shortened(toolName: string): string {
-  const kept: string[] = [];
-  for (const character of toolName) {
-    if (kept.length === longestToolNameTheHostCuts) {
-      break;
-    }
-    kept.push(character);
-  }
-  return kept.join("");
+  return steps.map((step) => ({ content: step.label, status: step.status }));
 }
 
 function isIdle(event: HookEvent): boolean {

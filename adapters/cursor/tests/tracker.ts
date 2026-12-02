@@ -17,13 +17,13 @@ function tool(sessionIdentifier: string, eventName: string, toolName: string): o
   return hookBody(sessionIdentifier, eventName, { tool_name: toolName });
 }
 
-test("a prompt starts the session, named and placed after its folder, working", () => {
+test("a prompt starts the session, named after its folder, working", () => {
   const { host, tracker } = scene();
 
   tracker.observe(eventOf(prompt("first")));
 
   expect(host.calls).toEqual(["started first cursor"]);
-  expect(host.work).toEqual(["first titled blossom", "first in blossom"]);
+  expect(host.work).toEqual(["first titled blossom"]);
 });
 
 test("a turn goes from working to done, with its tool as the activity and a step", () => {
@@ -37,10 +37,9 @@ test("a turn goes from working to done, with its tool as the activity and a step
   expect(host.calls).toEqual(["started first cursor", "completed first"]);
   expect(host.work).toEqual([
     "first titled blossom",
-    "first in blossom",
-    "first plans Shell:in_progress",
-    'first does "Shell"',
-    "first plans Shell:completed",
+    "first plans Running a command:in_progress",
+    'first does "Running a command"',
+    "first plans Running a command:completed",
     'first does ""',
   ]);
 });
@@ -53,7 +52,7 @@ test("a turn that stops on an error fails, and the steps still running fail with
   tracker.observe(eventOf(hookBody("first", "stop", { status: "error" })));
 
   expect(host.calls).toEqual(["started first cursor", "failed first"]);
-  expect(host.work.at(-1)).toBe("first plans Read:failed");
+  expect(host.work.at(-1)).toBe("first plans Reading a file:failed");
 });
 
 test("an aborted turn is done: it is the user's turn", () => {
@@ -73,7 +72,9 @@ test("a failed tool ends its step failed, and a second call of a tool ends the o
   tracker.observe(eventOf(tool("first", "preToolUse", "Shell")));
   tracker.observe(eventOf(tool("first", "postToolUseFailure", "Shell")));
 
-  expect(host.work.at(-1)).toBe("first plans Shell:failed Shell:in_progress");
+  expect(host.work.at(-1)).toBe(
+    "first plans Running a command:failed Running a command:in_progress",
+  );
 });
 
 test("the tool in use is the one that started last and still runs", () => {
@@ -85,9 +86,9 @@ test("the tool in use is the one that started last and still runs", () => {
   tracker.observe(eventOf(tool("first", "postToolUse", "Grep")));
 
   expect(host.work.filter((line) => line.includes(" does "))).toEqual([
-    'first does "Read"',
-    'first does "Grep"',
-    'first does "Read"',
+    'first does "Reading a file"',
+    'first does "Searching the code"',
+    'first does "Reading a file"',
   ]);
 });
 
@@ -228,7 +229,7 @@ test("a tool after the turn stopped, with no prompt, works again with the steps 
   tracker.observe(eventOf(tool("first", "preToolUse", "Shell")));
 
   expect(host.calls).toEqual(["started first cursor", "completed first", "working first"]);
-  expect(host.work.at(-2)).toBe("first plans Shell:in_progress");
+  expect(host.work.at(-2)).toBe("first plans Running a command:in_progress");
 });
 
 test("a step that still runs is kept when fifty later ones push the list past its limit", () => {
@@ -242,7 +243,7 @@ test("a step that still runs is kept when fifty later ones push the list past it
   }
 
   const plan = host.work.filter((line) => line.includes(" plans ")).at(-1) ?? "";
-  expect(plan.split(" ").filter((step) => step.includes(":"))).toHaveLength(50);
-  expect(plan).toContain("Task:in_progress");
+  expect(plan.match(/:(in_progress|completed)/g)).toHaveLength(50);
+  expect(plan).toContain("Running a subagent:in_progress");
   expect(host.work.filter((line) => line.includes(" runs "))).toEqual(["first runs 1"]);
 });

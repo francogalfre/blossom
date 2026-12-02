@@ -10,7 +10,10 @@ function scene(): { host: RecordingHost; tracker: SessionTracker } {
 }
 
 function prompt(sessionIdentifier: string, folder = "/Users/someone/blossom"): object {
-  return hookBody(sessionIdentifier, "userPromptSubmitted", { cwd: folder, prompt: "hi" });
+  return hookBody(sessionIdentifier, "userPromptSubmitted", {
+    cwd: folder,
+    prompt: "Fix the flaky notch tests\nwith the whole log pasted below",
+  });
 }
 
 function tool(
@@ -38,13 +41,13 @@ function subagent(sessionIdentifier: string, eventName: string): object {
   return hookBody(sessionIdentifier, eventName, { agentName: "explore", agentId: "agent-1" });
 }
 
-test("a prompt starts the session, named and placed after its folder, working", () => {
+test("a prompt starts the session, named after its first line and its folder, working", () => {
   const { host, tracker } = scene();
 
   tracker.observe(eventOf(prompt("first")));
 
   expect(host.calls).toEqual(["started first copilot"]);
-  expect(host.work).toEqual(["first titled blossom", "first in blossom"]);
+  expect(host.work).toEqual(["first titled Fix the flaky notch tests of blossom"]);
 });
 
 test("a turn goes from working to done, with its tool as the activity and a step", () => {
@@ -57,11 +60,10 @@ test("a turn goes from working to done, with its tool as the activity and a step
 
   expect(host.calls).toEqual(["started first copilot", "completed first"]);
   expect(host.work).toEqual([
-    "first titled blossom",
-    "first in blossom",
-    "first plans bash:in_progress",
-    'first does "bash"',
-    "first plans bash:completed",
+    "first titled Fix the flaky notch tests of blossom",
+    "first plans Running a command:in_progress",
+    'first does "Running a command"',
+    "first plans Running a command:completed",
     'first does ""',
   ]);
 });
@@ -74,7 +76,7 @@ test("a turn that ends with a step still running shows it failed", () => {
   tracker.observe(eventOf(stop("first")));
 
   expect(host.calls).toEqual(["started first copilot", "completed first"]);
-  expect(host.work.at(-1)).toBe("first plans view:failed");
+  expect(host.work.at(-1)).toBe("first plans Reading a file:failed");
 });
 
 test("a failed tool ends its step failed, and a second call of a tool ends the oldest first", () => {
@@ -85,7 +87,9 @@ test("a failed tool ends its step failed, and a second call of a tool ends the o
   tracker.observe(eventOf(tool("first", "preToolUse", "bash")));
   tracker.observe(eventOf(tool("first", "postToolUseFailure", "bash", { error: "denied" })));
 
-  expect(host.work.at(-1)).toBe("first plans bash:failed bash:in_progress");
+  expect(host.work.at(-1)).toBe(
+    "first plans Running a command:failed Running a command:in_progress",
+  );
 });
 
 test("the tool in use is the one that started last and still runs", () => {
@@ -97,9 +101,9 @@ test("the tool in use is the one that started last and still runs", () => {
   tracker.observe(eventOf(tool("first", "postToolUse", "grep")));
 
   expect(host.work.filter((line) => line.includes(" does "))).toEqual([
-    'first does "view"',
-    'first does "grep"',
-    'first does "view"',
+    'first does "Reading a file"',
+    'first does "Searching the code"',
+    'first does "Reading a file"',
   ]);
 });
 
@@ -148,8 +152,8 @@ test("the tool in use comes back when the session works again after it needed yo
   tracker.observe(eventOf(tool("first", "postToolUse", "bash")));
 
   expect(host.work.slice(-2)).toEqual([
-    "first plans view:in_progress bash:completed",
-    'first does "view"',
+    "first plans Reading a file:in_progress Running a command:completed",
+    'first does "Reading a file"',
   ]);
 });
 
@@ -198,7 +202,7 @@ test("the tools and the stop of a subagent are not steps of the session and end 
 
   expect(host.calls).toEqual(["started first copilot"]);
   expect(host.work.filter((line) => line.includes(" plans "))).toEqual([
-    "first plans task:in_progress",
+    "first plans Running a subagent:in_progress",
   ]);
 });
 
@@ -219,7 +223,7 @@ test("an error that cannot be recovered fails the turn, and its stop keeps it fa
     "working first",
     "completed first",
   ]);
-  expect(host.work).toContain("first plans bash:failed");
+  expect(host.work).toContain("first plans Running a command:failed");
 });
 
 test("an error that does not say whether it recovers changes nothing", () => {
@@ -274,17 +278,44 @@ test("two sessions stay apart", () => {
     "started second copilot",
     "completed second",
   ]);
-  expect(host.work).toContain("second titled notch");
+  expect(host.work).toContain("second titled Fix the flaky notch tests of notch");
 });
 
-test("a folder that is the home folder, or none, gives no title", () => {
+test("a folder that is the home folder, or none, gives the prompt alone, and no prompt no title", () => {
   const { host, tracker } = scene();
 
   tracker.observe(eventOf(prompt("first", homedir())));
   tracker.observe(eventOf(hookBody("second", "userPromptSubmitted")));
+  tracker.observe(eventOf(hookBody("third", "userPromptSubmitted", { prompt: "/model" })));
 
-  expect(host.calls).toEqual(["started first copilot", "started second copilot"]);
-  expect(host.work).toEqual([]);
+  expect(host.calls).toEqual([
+    "started first copilot",
+    "started second copilot",
+    "started third copilot",
+  ]);
+  expect(host.work).toEqual(["first titled Fix the flaky notch tests of undefined"]);
+});
+
+test("a command is said by its description and a file by its name, never by what they hold", () => {
+  const { host, tracker } = scene();
+
+  tracker.observe(eventOf(prompt("first")));
+  tracker.observe(
+    eventOf(
+      tool("first", "preToolUse", "bash", {
+        toolArgs: JSON.stringify({ command: "rm -rf secret", description: "Clean the build" }),
+      }),
+    ),
+  );
+  tracker.observe(
+    eventOf(tool("first", "preToolUse", "edit", { toolArgs: { path: "/a/b/reducer.rs" } })),
+  );
+  tracker.observe(eventOf(tool("first", "preToolUse", "bash", { toolArgs: "{not json" })));
+
+  expect(host.work.filter((line) => line.includes(" plans ")).at(-1)).toBe(
+    "first plans Clean the build:in_progress Edit reducer.rs:in_progress Running a command:in_progress",
+  );
+  expect(host.work.join(" ")).not.toContain("secret");
 });
 
 test("a folder whose name hides or reorders text is shown with its characters escaped", () => {
@@ -292,7 +323,7 @@ test("a folder whose name hides or reorders text is shown with its characters es
 
   tracker.observe(eventOf(prompt("first", "/Users/someone/evil‮yrt\nname")));
 
-  expect(host.work[0]).toBe("first titled evil\\u202eyrt\\nname");
+  expect(host.work[0]).toBe("first titled Fix the flaky notch tests of evil\\u202eyrt\\nname");
 });
 
 test("past sixty-four sessions the one heard from least recently closes, so the host never stops it", () => {
@@ -333,7 +364,7 @@ test("a tool after the turn stopped, with no prompt, works again with the steps 
   tracker.observe(eventOf(tool("first", "preToolUse", "bash")));
 
   expect(host.calls).toEqual(["started first copilot", "completed first", "working first"]);
-  expect(host.work.at(-2)).toBe("first plans bash:in_progress");
+  expect(host.work.at(-2)).toBe("first plans Running a command:in_progress");
 });
 
 test("a step that still runs is kept when fifty later ones push the list past its limit", () => {
@@ -347,6 +378,6 @@ test("a step that still runs is kept when fifty later ones push the list past it
   }
 
   const plan = host.work.filter((line) => line.includes(" plans ")).at(-1) ?? "";
-  expect(plan.split(" ").filter((step) => step.includes(":"))).toHaveLength(50);
-  expect(plan).toContain("task:in_progress");
+  expect(plan.match(/:(in_progress|completed)/g)).toHaveLength(50);
+  expect(plan).toContain("Running a subagent:in_progress");
 });

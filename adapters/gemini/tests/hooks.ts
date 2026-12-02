@@ -48,9 +48,14 @@ afterAll(() => {
 });
 
 function commandFor(eventName: string): string {
-  const body = `{\\"session_id\\":\\"\${GEMINI_SESSION_ID}\\",\\"hook_event_name\\":\\"${eventName}\\"}`;
+  const isTheFirstOfATurn = eventName === "BeforeAgent";
+  const folder = isTheFirstOfATurn ? "${blossom_folder}" : "";
+  const body = `{\\"session_id\\":\\"\${GEMINI_SESSION_ID}\\",\\"hook_event_name\\":\\"${eventName}\\"${folder}}`;
+  const readFolder = isTheFirstOfATurn
+    ? `case \${GEMINI_CWD-} in ''|[!/]*|*[!\\ +,./0123456789@ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz~-]*|${"?".repeat(257)}*) blossom_folder=;; *) blossom_folder=",\\"cwd\\":\\"\${GEMINI_CWD}\\"";; esac; `
+    : "";
   const curl = `/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json "${body}" http://localhost/`;
-  return `{ case \${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|${"?".repeat(65)}*) ;; *) ${curl} || /usr/bin/true;; esac; } >/dev/null 2>&1`;
+  return `{ case \${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|${"?".repeat(65)}*) ;; *) ${readFolder}${curl} || /usr/bin/true;; esac; } >/dev/null 2>&1`;
 }
 
 function homeNamed(name: string): string {
@@ -175,6 +180,38 @@ test("a hook sends the session and its event and nothing of what gemini cli gave
     ),
   );
   expect(received.join("")).not.toContain(secret);
+});
+
+test("the first hook of a turn adds its folder only when it is a plain absolute path", async () => {
+  const home = homeNamed("folders");
+  const received = listenerIn(home, "");
+  const accepted = ["/Users/someone/blossom", "/Users/someone/My Project", "/a/b-c_d.e+f@g,h~i"];
+  const refused = [
+    "",
+    "relative/blossom",
+    '/a"b',
+    "/a\\b",
+    "/a\nb",
+    "/café",
+    "/a$(true)",
+    "/a*b",
+    `/${"a".repeat(256)}`,
+  ];
+  const [beforeAgent] = commands.filter(({ eventName }) => eventName === "BeforeAgent");
+  if (beforeAgent === undefined) {
+    throw new Error("there is no hook for BeforeAgent");
+  }
+
+  for (const folder of [...accepted, ...refused]) {
+    expect(
+      await run(beforeAgent, { HOME: home, LC_ALL: "en_US.UTF-8", GEMINI_CWD: folder }),
+    ).toEqual(quiet);
+  }
+
+  expect(received.map((body) => JSON.parse(body).cwd)).toEqual([
+    ...accepted,
+    ...refused.map(() => undefined),
+  ]);
 });
 
 test("a session identifier that is not a short word of safe characters sends nothing", async () => {

@@ -1,6 +1,4 @@
-import { homedir } from "node:os";
-import { basename, resolve } from "node:path";
-import { type Host, type SessionStatus, withEveryCharacterVisible } from "@blossom/adapter";
+import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
 import type { HookEvent } from "../hook/event.ts";
 import { planOf, runningSubagentsOf, type ToolStep, stepsAfter, toolInUseOf } from "./steps.ts";
 
@@ -18,6 +16,7 @@ export class SessionTracker {
   readonly #host: Host;
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
+  readonly #names: SessionNames;
   readonly #processExists: (processIdentifier: number) => boolean;
 
   constructor(
@@ -27,6 +26,7 @@ export class SessionTracker {
   ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
+    this.#names = new SessionNames(host);
     this.#processExists = processExists;
   }
 
@@ -39,6 +39,7 @@ export class SessionTracker {
     if (session === undefined) {
       return;
     }
+    this.#names.observe(event.sessionIdentifier, { folder: event.folder });
     const status = statusAfter(event, session.status);
     const steps = stepsAfter(event, session.steps, isFinished(session.status));
     this.#sessions.delete(event.sessionIdentifier);
@@ -80,11 +81,6 @@ export class SessionTracker {
       }
     }
     this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
-    const folder = folderTitle(event.folder);
-    if (folder !== undefined) {
-      this.#host.nameSession(event.sessionIdentifier, folder);
-      this.#host.reportContext(event.sessionIdentifier, [folder]);
-    }
     return {
       status: "working",
       processIdentifier: undefined,
@@ -112,18 +108,11 @@ export class SessionTracker {
   }
 
   #close(sessionIdentifier: string): void {
+    this.#names.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }
   }
-}
-
-function folderTitle(folder: string | undefined): string | undefined {
-  if (folder === undefined || resolve(folder) === homedir()) {
-    return undefined;
-  }
-  const name = basename(resolve(folder));
-  return name === "" ? undefined : withEveryCharacterVisible(name);
 }
 
 function isFinished(status: SessionStatus): boolean {

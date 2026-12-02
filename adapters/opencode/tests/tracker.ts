@@ -32,7 +32,7 @@ test("a session starts with its execution, named and placed after its folder, an
   await tracker.observe(execution("first", "succeeded"));
 
   expect(host.calls).toEqual(["started first opencode", "completed first"]);
-  expect(host.work).toEqual(["first titled blossom", "first in blossom"]);
+  expect(host.work).toEqual(["first titled blossom"]);
 });
 
 test("a session it did not see created is described, and one that cannot be described is left out", async () => {
@@ -46,7 +46,7 @@ test("a session it did not see created is described, and one that cannot be desc
 
   expect(service.described).toEqual(["first", "unknown", "unknown"]);
   expect(host.calls).toEqual(["started first opencode", "completed first"]);
-  expect(host.work).toEqual(["first titled notch", "first in notch"]);
+  expect(host.work).toEqual(["first titled notch"]);
 });
 
 test("a failed execution fails and ends the steps that ran", async () => {
@@ -58,7 +58,7 @@ test("a failed execution fails and ends the steps that ran", async () => {
   await tracker.observe(execution("first", "failed"));
 
   expect(host.calls).toEqual(["started first opencode", "failed first"]);
-  expect(host.work.at(-1)).toBe("first plans shell:failed");
+  expect(host.work.at(-1)).toBe("first plans Running a command:failed");
 });
 
 test("an interrupted execution is done, and the next one starts a new turn", async () => {
@@ -85,14 +85,14 @@ test("tools are steps by their identifier, and the newest running one is the act
   await tracker.observe(toolEnded("first", "one"));
   await tracker.observe(toolEnded("first", "unknown"));
 
-  expect(host.work.slice(2)).toEqual([
-    "first plans read:in_progress",
-    'first does "read"',
-    "first plans read:in_progress shell:in_progress",
-    'first does "shell"',
-    "first plans read:in_progress shell:failed",
-    'first does "read"',
-    "first plans read:completed shell:failed",
+  expect(host.work.slice(1)).toEqual([
+    "first plans Reading a file:in_progress",
+    'first does "Reading a file"',
+    "first plans Reading a file:in_progress Running a command:in_progress",
+    'first does "Running a command"',
+    "first plans Reading a file:in_progress Running a command:failed",
+    'first does "Reading a file"',
+    "first plans Reading a file:completed Running a command:failed",
     'first does ""',
   ]);
 });

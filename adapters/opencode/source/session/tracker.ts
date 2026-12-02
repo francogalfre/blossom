@@ -1,6 +1,4 @@
-import { homedir } from "node:os";
-import { basename, resolve } from "node:path";
-import { type Host, type SessionStatus, withEveryCharacterVisible } from "@blossom/adapter";
+import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
 import { PendingRequests } from "../request/pending.ts";
 import type { ServiceEvent } from "../service/event.ts";
 import type { SessionLineage } from "./lineage.ts";
@@ -32,6 +30,7 @@ export class SessionTracker {
   readonly #agentIdentifier: string;
   readonly #service: OpencodeService;
   readonly #requests: PendingRequests;
+  readonly #names: SessionNames;
   readonly #sessions = new Map<string, TrackedSession>();
   readonly #lineages = new Map<string, SessionLineage>();
 
@@ -40,6 +39,7 @@ export class SessionTracker {
     this.#agentIdentifier = agentIdentifier;
     this.#service = service;
     this.#requests = new PendingRequests(host, service);
+    this.#names = new SessionNames(host);
   }
 
   async observe(event: ServiceEvent): Promise<void> {
@@ -215,6 +215,9 @@ export class SessionTracker {
     if (before === undefined) {
       return;
     }
+    this.#names.observe(sessionIdentifier, {
+      folder: this.#lineages.get(sessionIdentifier)?.directory,
+    });
     const after = change(before);
     this.#sessions.delete(sessionIdentifier);
     this.#sessions.set(sessionIdentifier, after);
@@ -240,11 +243,6 @@ export class SessionTracker {
       }
     }
     this.#host.startSession({ sessionId: sessionIdentifier, agentId: this.#agentIdentifier });
-    const folder = folderTitle(this.#lineages.get(sessionIdentifier)?.directory);
-    if (folder !== undefined) {
-      this.#host.nameSession(sessionIdentifier, folder);
-      this.#host.reportContext(sessionIdentifier, [folder]);
-    }
     const session: TrackedSession = {
       status: "working",
       steps: [],
@@ -318,6 +316,7 @@ export class SessionTracker {
 
   #close(sessionIdentifier: string): void {
     this.#requests.settleEverythingOf(sessionIdentifier);
+    this.#names.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }
@@ -358,12 +357,4 @@ function withMember(
     changed.delete(member);
   }
   return changed;
-}
-
-function folderTitle(directory: string | undefined): string | undefined {
-  if (directory === undefined || resolve(directory) === homedir()) {
-    return undefined;
-  }
-  const name = basename(resolve(directory));
-  return name === "" ? undefined : withEveryCharacterVisible(name);
 }

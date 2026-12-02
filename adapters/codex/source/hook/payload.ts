@@ -1,4 +1,4 @@
-import { isRecord } from "@blossom/adapter";
+import { isRecord, titleOfPrompt } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
 
 interface HookPayload {
@@ -10,6 +10,8 @@ interface HookPayload {
   agent_type?: unknown;
   kind?: unknown;
   status?: unknown;
+  cwd?: unknown;
+  prompt?: unknown;
 }
 
 export function readHookEvent(body: unknown, processIdentifier?: number): HookEvent | undefined {
@@ -25,6 +27,8 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     agentType: textOrNothing(body.agent_type),
     modelRequestKind: textOrNothing(body.kind),
     modelRequestStatus: textOrNothing(body.status),
+    folder: textOrNothing(body.cwd),
+    promptTitle: typeof body.prompt === "string" ? titleOfPrompt(body.prompt) : undefined,
     processIdentifier,
   };
 }
