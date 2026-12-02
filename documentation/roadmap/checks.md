@@ -36,16 +36,16 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
 | 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
-| 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 13a | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
-| 13b | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
-| 13c | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks, a revocation, keyboard and VoiceOver; waits for the packager |
-| 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
-| 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
-| 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
-| 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 18 | Live | low | The motion between live and the ear, a long activity |
+| 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks, a revocation, keyboard and VoiceOver; waits for the packager |
+| 13 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
+| 14 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
+| 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
+| 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
+| 17 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
+| 18 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
+| 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
+| 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
+| 21 | Live | low | The motion between live and the ear, a long activity |
 
 ### 1. Requests and the keyboard
 
@@ -240,7 +240,19 @@ The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nin
 
 Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the ear read by the name of its agent like a tile of initials, check 2 of "Manual checks" in [logos.md](logos.md#manual-checks).
 
-### 12. Settings
+### 12. Adapters from the catalog
+
+Not tried by hand: the section was rendered off screen in both themes and its rules have tests. It needs the packager of [../architecture/adapters.md](../architecture/adapters.md) and a build that brings packages inside the app, so it waits for that work. With the scratch checkout and the server of 16, a configuration folder of your own and no real tool connected:
+
+1. **Checking.** Open the Agents pane: "From the catalog" reads nothing until "Check the catalog" is pressed; the server prints no request before.
+2. **An update.** Give `adapters/claude` a higher `version` in the scratch checkout, build and sign again, and press "Refresh": Claude Code shows "Update", the version it replaces, whether its hooks change, that it runs as you outside the sandbox, and the file its hooks go into. Press it: "Installing…", then "Starting <version>…", then the row goes away once it introduced itself, and `~/Library/Application Support/Blossom/previous/claude` of your folder is gone.
+3. **An update that does not start.** Publish a version whose `main.js` exits at once: after "Update", the pane says it did not start and that Blossom went back to the version before, and the adapter runs again on it.
+4. **Hooks.** Publish a version with another template of hooks: the row says that its hooks change before the update, and after it that Repair in the row of the agent puts them right; the file of the tool is not touched until you press Repair, which then writes the hooks of the new version and the note goes away.
+5. **A revocation.** Revoke the digest of the version that runs, sign and serve again, and press "Refresh": the adapter stops, its row says "Withdrawn" with the reason, and "Start again" stops it again; restart Blossom, and it is still withdrawn.
+6. **Keyboard and VoiceOver.** Reach "Check the catalog", "Update", "Install" and "README" with `Tab`; VoiceOver reads "From the catalog" as a heading, "Update Claude Code to <version>" and "Install <name>, which runs as you, outside the sandbox".
+7. **A package written by hand.** Put a copy of `adapters/claude` with a higher `version` and another hook command in `adapters/claude` of your folder, without the catalog: Claude Code keeps running the version that came with Blossom, and "Repair" or "Continue" in the introduction write the hooks of that version, never those of the copy.
+
+### 13. Settings
 
 **Agents.** See "Agents" in [settings.md](settings.md#agents). With dev, rest on the request panel until armed, press `⌘,` and open Agents:
 
@@ -264,7 +276,7 @@ Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the e
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
-### 13. Plugins in the notch
+### 14. Plugins in the notch
 
 Add the sample and turn it on as under Settings above. The scripts are in "Drawing the contributions" of [plugins.md](plugins.md#drawing-the-contributions); in short:
 
@@ -303,7 +315,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
-### 13a. Plugins in JavaScript
+### 15. Plugins in JavaScript
 
 1. `cd sdks/javascript/examples/status && bun run build`. In the Plugins pane, "Add plugin": the panel of the system offers `.wasm` and `.js` files. Pick `build/status.js`: Status is added and on, and its network switch is off.
 2. Hover the ear: the chip says `Status` and `Needs the network`. Turn on its network: the next look says how the three services are, and its panel lists them with their links and "Refresh", as the plugin in Rust does.
@@ -314,7 +326,7 @@ Remove the links under `~/.config/blossom` that the manifest and outdated checks
 
 Remove both plugins afterwards.
 
-### 13b. The catalog
+### 16. The catalog
 
 Until the maintainer publishes, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
 
@@ -328,18 +340,7 @@ Until the maintainer publishes, try it with a catalog of your own on the Mac, si
 
 Delete the scratch checkout, its key and the folder of the configuration afterwards.
 
-### 13c. Adapters from the catalog
-
-Not tried by hand: the section was rendered off screen in both themes and its rules have tests. It needs the packager of [../architecture/adapters.md](../architecture/adapters.md) and a build that brings packages inside the app, so it waits for that work. With the scratch checkout and the server of 13b, a configuration folder of your own and no real tool connected:
-
-1. **Checking.** Open the Agents pane: "From the catalog" reads nothing until "Check the catalog" is pressed; the server prints no request before.
-2. **An update.** Give `adapters/claude` a higher `version` in the scratch checkout, build and sign again, and press "Refresh": Claude Code shows "Update", the version it replaces, whether its hooks change, that it runs as you outside the sandbox, and the file its hooks go into. Press it: "Installing…", then "Starting <version>…", then the row goes away once it introduced itself, and `~/Library/Application Support/Blossom/previous/claude` of your folder is gone.
-3. **An update that does not start.** Publish a version whose `main.js` exits at once: after "Update", the pane says it did not start and that Blossom went back to the version before, and the adapter runs again on it.
-4. **Hooks.** Publish a version with another template of hooks: the row says that its hooks change before the update, and after it that connecting the tool again repairs them; the file of the tool is not touched.
-5. **A revocation.** Revoke the digest of the version that runs, sign and serve again, and press "Refresh": the adapter stops, its row says "Withdrawn" with the reason, and "Start again" stops it again; restart Blossom, and it is still withdrawn.
-6. **Keyboard and VoiceOver.** Reach "Check the catalog", "Update", "Install" and "README" with `Tab`; VoiceOver reads "From the catalog" as a heading, "Update Claude Code to <version>" and "Install <name>, which runs as you, outside the sandbox".
-
-### 14. Login item and opening again
+### 17. Login item and opening again
 
 **A release build reconciles.** See "Release builds" in [distribution.md](distribution.md#release-builds). Build Release and start it with `opensAtLogin` set to `true`: Blossom shows in the login items of System Settings. Take it out there and start it again: it is back. Turn the switch off in settings: it leaves and stays out after the next start. Note which status the system reports for an app signed ad hoc.
 
@@ -350,14 +351,14 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 3. With settings open, switch app, open Blossom again and `⌘W`: the other app gets the keyboard.
 4. Log in with "Open Blossom at login" on: settings does not open by itself.
 
-### 15. Toast, sound and tap
+### 18. Toast, sound and tap
 
 1. **The cues.** With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
 4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
 
-### 16. GitHub Actions and the mock pipeline
+### 19. GitHub Actions and the mock pipeline
 
 **GitHub Actions.** "Checks by hand" in [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand), six steps, with a workflow of two jobs started by `workflow_dispatch` and an environment that requires a review. Not tried by hand.
 
@@ -368,13 +369,13 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 3. When the second run fails: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
 4. VoiceOver reads "Stage 2 of 4". With Reduce Motion on, nothing new moves.
 
-### 17. Full screen and displays
+### 20. Full screen and displays
 
 1. **Full screen.** With dev and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is. A request still opens its panel. Swiping between two full screen spaces does not flash the ear.
 2. **A display without a notch.** The ear and live end where the menu bar ends, with the menu bar shown and set to hide.
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
 
-### 18. Live
+### 21. Live
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
 

@@ -21,7 +21,9 @@ Only after an explicit action of the user:
 - **Continue** on the agents step of the introduction connects every agent that is marked, see [introduction.md](introduction.md).
 - In Settings > Agents: the switch of an agent that is found but not connected connects it; **Repair** and **Try again** connect it again; **Disconnect**, in the block an included agent shows while its switch is off, removes what Blossom put there. Turning the switch off only stops the adapter: the hooks stay and post nothing.
 
-Nothing else writes: not a launch, not an inspection, not opening a pane. Inspecting reads.
+Nothing else writes: not a launch, not an inspection, not opening a pane, not an update from the catalog. Inspecting reads.
+
+The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog that is not revoked. A package written by hand in the folder of the catalog is never used, and a revoked one writes nothing. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
 
 ### What it writes, and where
 

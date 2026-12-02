@@ -80,7 +80,7 @@ A package from the catalog is installed by writing it whole into a new folder be
 
 ## Choosing a package
 
-The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter.
+The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs; a revoked package writes none.
 
 1. It reads the included package and the one from the catalog, when each exists.
 2. It keeps one from the catalog only when its digest is one Blossom trusts: the digest of an entry of the signed index that the user installed, which the configuration keeps under `catalog.installed`. A folder written there by hand, a version raised by hand, or a manifest changed after the installation is passed over, and the included package runs instead.
@@ -124,7 +124,7 @@ A configuration written before packages existed keeps working: each of its entri
 |---|---|
 | Types | `crates/application/src/package`: `PackageIdentifier`, `PackageVersion`, `PackageOrigin` (`Included`, `Catalog`), `PackageTool`, `HookTemplate`, `ResolvedPackage` |
 | Source of an adapter | `AdapterSource` in `crates/application/src/configuration`: `Package { identifier, arguments }` or `Command(AdapterCommand)` |
-| Port | `AdapterPackages` in `crates/application/src/ports`: `resolve(&PackageIdentifier) -> Option<ResolvedPackage>` |
+| Port | `AdapterPackages` in `crates/application/src/ports`: `candidates(&PackageIdentifier) -> Vec<ResolvedPackage>`, and `resolve(&PackageIdentifier, &PackageTrust) -> Option<ResolvedPackage>`, the candidate `PackageTrust::chosen` keeps |
 
 `ResolvedPackage` is the answer to "for the adapter `claude`, how is it run and where are its hooks": its identifier, its version, its origin, its name, its tool, its `command`, the runtime and `main.js` by absolute path with the three options before it and without the arguments of the configuration, and its `hooks`, each a `HookTemplate` with the absolute `path` of the template inside the package and its `target` relative to the home folder. The paths are valid until the app is moved or updated; ask again rather than keep them.
 
