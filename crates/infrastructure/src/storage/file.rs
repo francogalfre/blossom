@@ -14,12 +14,14 @@ use super::catalog::CatalogDocument;
 use super::document::{AdapterDocument, ConfigurationDocument};
 use super::plugins;
 use super::preferences::PreferencesDocument;
+use super::state::StateDocument;
 
 const ADAPTERS_KEY: &str = "adapters";
 const PREFERENCES_KEY: &str = "preferences";
 const PLUGINS_KEY: &str = "plugins";
 const CATALOG_KEY: &str = "catalog";
 const TEMPORARY_EXTENSION: &str = "temporary";
+const STATE_FILE: &str = "state.json";
 
 pub struct FileConfigurationStore {
     path: PathBuf,
@@ -46,9 +48,11 @@ impl ConfigurationStore for FileConfigurationStore {
             reason,
         };
 
-        let Some(text) = self.read().map_err(|error| failure(error.to_string()))? else {
+        let state = self.state()?;
+        let Some(text) = read(&self.path).map_err(|error| failure(error.to_string()))? else {
             return Ok(Configuration {
                 is_new: true,
+                catalog: state.map(|state| state.catalog.into()).unwrap_or_default(),
                 ..Configuration::default()
             });
         };
@@ -66,7 +70,7 @@ impl ConfigurationStore for FileConfigurationStore {
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
-            catalog: document.catalog.into(),
+            catalog: state.map_or(document.catalog, |state| state.catalog).into(),
         })
     }
 
@@ -127,51 +131,88 @@ impl ConfigurationStore for FileConfigurationStore {
     }
 
     fn save_catalog(&self, record: &CatalogRecord) -> Result<(), NotSaved> {
-        self.update(|document| {
+        let earlier = read(&self.path)
+            .ok()
+            .flatten()
+            .and_then(|text| serde_json::from_str::<Map<String, Value>>(&text).ok())
+            .and_then(|mut document| document.remove(CATALOG_KEY));
+        let has_earlier = earlier.is_some();
+        update(&self.state_path(), |document| {
             let known = serde_json::to_value(CatalogDocument::from(record))?;
             match document.get_mut(CATALOG_KEY) {
                 Some(stored) => merge(stored, known),
                 None => {
-                    document.insert(CATALOG_KEY.to_owned(), known);
+                    let mut stored = earlier.unwrap_or_else(|| Value::Object(Map::new()));
+                    merge(&mut stored, known);
+                    document.insert(CATALOG_KEY.to_owned(), stored);
                 }
             }
             Ok(())
         })
-        .map_err(|_| NotSaved)
+        .map_err(|_| NotSaved)?;
+        if has_earlier {
+            let _ = self.update(|document| {
+                document.remove(CATALOG_KEY);
+                Ok(())
+            });
+        }
+        Ok(())
     }
 }
 
 impl FileConfigurationStore {
-    fn read(&self) -> io::Result<Option<String>> {
-        match fs::read_to_string(&self.path) {
-            Ok(text) => Ok(Some(text)),
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(error),
-        }
+    fn state_path(&self) -> PathBuf {
+        self.folder().join(STATE_FILE)
+    }
+
+    fn state(&self) -> Result<Option<StateDocument>, StorageError> {
+        let failure = |reason: String| StorageError {
+            location: self.state_path().display().to_string(),
+            reason,
+        };
+        read(&self.state_path())
+            .map_err(|error| failure(error.to_string()))?
+            .map(|text| serde_json::from_str(&text).map_err(|error| failure(error.to_string())))
+            .transpose()
     }
 
     fn update(
         &self,
         change: impl FnOnce(&mut Map<String, Value>) -> serde_json::Result<()>,
     ) -> io::Result<()> {
-        let mut document: Map<String, Value> = match self.read()? {
-            Some(text) => serde_json::from_str(&text)?,
-            None => Map::new(),
-        };
-        change(&mut document)?;
-        let mut text = serde_json::to_string_pretty(&document)?;
-        text.push('\n');
-
-        if let Some(folder) = self.path.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let destination = fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
-        let temporary = destination.with_extension(TEMPORARY_EXTENSION);
-        let mut file = File::create(&temporary)?;
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        fs::rename(temporary, destination)
+        update(&self.path, change)
     }
+}
+
+fn read(path: &Path) -> io::Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+fn update(
+    path: &Path,
+    change: impl FnOnce(&mut Map<String, Value>) -> serde_json::Result<()>,
+) -> io::Result<()> {
+    let mut document: Map<String, Value> = match read(path)? {
+        Some(text) => serde_json::from_str(&text)?,
+        None => Map::new(),
+    };
+    change(&mut document)?;
+    let mut text = serde_json::to_string_pretty(&document)?;
+    text.push('\n');
+
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let destination = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let temporary = destination.with_extension(TEMPORARY_EXTENSION);
+    let mut file = File::create(&temporary)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    fs::rename(temporary, destination)
 }
 
 fn names(entry: &Value, adapter: &ConfiguredAdapter) -> bool {
@@ -224,6 +265,14 @@ mod tests {
         fn write(&self, text: &str) {
             fs::create_dir_all(self.file().parent().unwrap()).unwrap();
             fs::write(self.file(), text).unwrap();
+        }
+
+        fn state(&self) -> PathBuf {
+            self.0.join("nested").join("state.json")
+        }
+
+        fn document(&self, path: &Path) -> Value {
+            serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
         }
     }
 
@@ -777,10 +826,95 @@ mod tests {
         store.save_catalog(&record).unwrap();
 
         assert_eq!(store.load().unwrap().catalog, record);
-        let document: Value =
-            serde_json::from_str(&fs::read_to_string(folder.file()).unwrap()).unwrap();
-        assert_eq!(document["catalog"]["sequence"], 4);
-        assert_eq!(document["catalog"]["later"], "kept");
+        let state = folder.document(&folder.state());
+        assert_eq!(state["catalog"]["sequence"], 4);
+        assert_eq!(state["catalog"]["later"], "kept");
+        let configuration = folder.document(&folder.file());
+        assert_eq!(configuration.get("catalog"), None);
+        assert_eq!(configuration["plugins"], serde_json::json!({}));
+    }
+
+    #[test]
+    fn the_record_of_the_catalog_lives_next_to_the_configuration_and_not_in_it() {
+        let folder = TemporaryFolder::new("catalog-state");
+        let store = folder.store();
+
+        store.save_preferences(&Preferences::default()).unwrap();
+        store.save_catalog(&record(7)).unwrap();
+
+        assert_eq!(folder.state(), folder.0.join("nested").join("state.json"));
+        assert!(
+            !fs::read_to_string(folder.file())
+                .unwrap()
+                .contains("sequence")
+        );
+        assert_eq!(store.load().unwrap().catalog, record(7));
+    }
+
+    #[test]
+    fn a_configuration_brought_from_another_mac_never_changes_the_trust_of_this_one() {
+        let folder = TemporaryFolder::new("catalog-brought");
+        let store = folder.store();
+        store.save_catalog(&record(9)).unwrap();
+
+        folder.write(
+            r#"{ "catalog": { "sequence": 2, "digest": "", "revoked": [], "installed": [] } }"#,
+        );
+
+        assert_eq!(store.load().unwrap().catalog, record(9));
+        folder.write(
+            r#"{ "catalog": { "sequence": 40, "digest": "", "revoked": [], "installed": [] } }"#,
+        );
+        assert_eq!(store.load().unwrap().catalog, record(9));
+    }
+
+    #[test]
+    fn the_record_of_the_catalog_outlives_a_configuration_that_is_gone() {
+        let folder = TemporaryFolder::new("catalog-alone");
+        let store = folder.store();
+        folder.write("{}");
+        store.save_catalog(&record(5)).unwrap();
+        fs::remove_file(folder.file()).unwrap();
+
+        let configuration = store.load().unwrap();
+
+        assert!(configuration.is_new);
+        assert_eq!(configuration.catalog, record(5));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_configuration_keeps_the_record_of_the_catalog_on_this_mac() {
+        let folder = TemporaryFolder::new("catalog-linked");
+        let dotfiles = folder.0.join("dotfiles");
+        fs::create_dir_all(&dotfiles).unwrap();
+        fs::write(dotfiles.join("configuration.json"), "{}").unwrap();
+        fs::create_dir_all(folder.file().parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(dotfiles.join("configuration.json"), folder.file()).unwrap();
+
+        folder.store().save_catalog(&record(3)).unwrap();
+
+        assert!(folder.state().is_file());
+        assert!(!dotfiles.join("state.json").exists());
+        assert!(folder.file().is_symlink());
+    }
+
+    #[test]
+    fn a_state_that_cannot_be_read_as_json_is_reported() {
+        let folder = TemporaryFolder::new("catalog-broken");
+        folder.write("{}");
+        fs::write(folder.state(), "{ not json").unwrap();
+
+        assert!(folder.store().load().is_err());
+    }
+
+    fn record(sequence: u64) -> CatalogRecord {
+        CatalogRecord {
+            sequence,
+            digest: "cd".repeat(32),
+            revoked: Vec::new(),
+            installed: Vec::new(),
+        }
     }
 
     fn plugin_settings<const COUNT: usize>(

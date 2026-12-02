@@ -10,7 +10,7 @@ This page describes `main`. When a change makes a sentence here untrue, that cha
 
 | What | From | When |
 |---|---|---|
-| Its configuration | `~/Library/Application Support/Blossom/configuration.json`, or the file `BLOSSOM_CONFIGURATION` names | At start |
+| Its configuration | `~/Library/Application Support/Blossom/configuration.json`, or the file `BLOSSOM_CONFIGURATION` names, and `state.json` next to it | At start |
 | Its plugins | The folder `plugins` next to the configuration | At start, and when you add one |
 | What the adapters report | The standard output of each adapter Blossom started | While the adapter runs |
 | The pointer | Where it moves and where it is pressed, anywhere on the screen | While the ear is drawn, to know when the pointer reaches the notch |
@@ -38,7 +38,8 @@ A permission request shows what the agent asks to do, such as the command it wan
 
 | What | Where | Holds |
 |---|---|---|
-| The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose, and the highest sequence of a catalog index it accepted |
+| The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose |
+| What belongs to this Mac | `state.json`, next to the configuration file | The highest sequence of a catalog index it accepted, its digest, the revocations it listed and the digests of the packages installed from it; see [roadmap/dotfiles.md](roadmap/dotfiles.md) |
 | Plugins | The folder `plugins` | The modules you added |
 | Sockets | One folder per hook adapter, mode `0700` | Nothing at rest; the socket only carries the hooks of a running session |
 | Tokens | The Keychain, one item per plugin and host, service `Blossom plugin credential` | The token, on this Mac only, never synchronized; see [decisions/credentials.md](decisions/credentials.md) |
