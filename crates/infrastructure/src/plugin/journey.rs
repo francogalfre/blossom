@@ -132,7 +132,8 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
 
     notch.send(manage(PluginIntent::Remove(named("tally"))));
     let removed = states.until(|state| state.plugins.installed.is_empty());
-    assert!(removed.plugins.settings.is_empty());
+    assert!(!removed.plugins.is_enabled(&named("tally")));
+    assert_eq!(removed.plugins.access(&named("tally")), Default::default());
     let asked = Instant::now();
     while plugins.join("tally.wasm").exists() {
         assert!(asked.elapsed() < PATIENCE, "the module was not deleted");

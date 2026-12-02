@@ -123,8 +123,14 @@ impl PluginRegistry {
     pub fn record(&mut self, report: PluginReport) {
         match report {
             PluginReport::Found(identifiers) => {
-                self.settings
-                    .retain(|identifier, _| identifiers.contains(identifier));
+                for settings in self
+                    .settings
+                    .iter_mut()
+                    .filter(|(identifier, _)| !identifiers.contains(identifier))
+                    .map(|(_, settings)| settings)
+                {
+                    *settings = settings.of_a_removed_plugin();
+                }
                 self.installed = identifiers
                     .into_iter()
                     .map(|identifier| InstalledPlugin::new(identifier, PluginStatus::Loading))
@@ -167,9 +173,12 @@ impl PluginRegistry {
                 identifier,
                 description,
             } => {
-                let settings = PluginSettings {
-                    is_enabled: true,
-                    ..PluginSettings::default()
+                let settings = match self.kept_settings_of(&identifier, &description) {
+                    Some(kept) => kept,
+                    None => PluginSettings {
+                        is_enabled: true,
+                        ..PluginSettings::default()
+                    },
                 };
                 self.settings.insert(identifier.clone(), settings);
                 self.place(InstalledPlugin::new(
@@ -183,8 +192,10 @@ impl PluginRegistry {
                 identifier,
                 description,
             } => {
-                self.settings
-                    .insert(identifier.clone(), PluginSettings::default());
+                let settings = self
+                    .kept_settings_of(&identifier, &description)
+                    .unwrap_or_default();
+                self.settings.insert(identifier.clone(), settings);
                 self.place(InstalledPlugin::new(
                     identifier,
                     PluginStatus::Loaded(Box::new(description)),
@@ -299,7 +310,9 @@ impl PluginRegistry {
                 }
                 self.installed
                     .retain(|plugin| plugin.identifier != identifier);
-                self.settings.remove(&identifier);
+                if let Some(settings) = self.settings.get_mut(&identifier) {
+                    *settings = settings.of_a_removed_plugin();
+                }
             }
             PluginIntent::RunCommand { plugin, command } => {
                 if self.offers(&plugin, &command) {
@@ -455,6 +468,27 @@ impl PluginRegistry {
         self.installed
             .sort_by(|one, other| one.identifier.cmp(&other.identifier));
         self.renew(&identifier);
+    }
+
+    fn kept_settings_of(
+        &self,
+        identifier: &PluginIdentifier,
+        description: &PluginDescription,
+    ) -> Option<PluginSettings> {
+        let kept = self
+            .settings
+            .get(identifier)
+            .filter(|_| !self.is_installed(identifier))?;
+        let values = kept
+            .values
+            .iter()
+            .filter(|(key, _)| description.declares(key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        Some(PluginSettings {
+            values,
+            ..PluginSettings::default()
+        })
     }
 
     fn turn(&mut self, identifier: PluginIdentifier, is_enabled: bool) {

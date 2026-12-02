@@ -538,7 +538,7 @@ fn a_plugin_in_the_folder_is_managed_through_the_core_without_a_restart() {
     assert!(!plugins.join("tally.wasm").exists());
     assert!(plugins.join("broken.wasm").exists());
     assert!(stored(&configuration).contains("second-tally"));
-    assert!(!stored(&configuration).contains(r#""tally""#));
+    assert!(stored(&configuration).contains(r#""tally": {"#));
 }
 
 #[derive(Default)]

@@ -223,7 +223,7 @@ Both happen at once, without a restart.
 
 - **Adding.** The user picks a file, a `.wasm` or a `.js`, which the extension of its name decides. The host reads it, describes it inside the limits, and only then copies it into the folder, under an identifier made from the letters and digits of the name of the file: `Weather Plugin.wasm` becomes `weather-plugin`, and a name with none of them is refused. A file of the other kind with that identifier is removed. The copy is written next to its destination and renamed over it, and a file of the same name in other capitals is removed first. The plugin is loaded and on. If a plugin with that identifier was there, the new one takes its place and its settings start again. Files are added one at a time, after the folder was read.
 - **A file that cannot be added.** It never reaches the folder. The registry keeps a *rejection*: the name of the file and the failure. It stays until the user adds another file.
-- **Removing.** The plugin and its settings leave the state at once and the host deletes the module. A module that cannot be deleted comes back at the next start, off.
+- **Removing.** The plugin leaves the state at once and the host deletes the module. Its settings stay, off, without its grants, its chosen folders and its tokens, and come back when the same identifier is added again, off. A module that cannot be deleted comes back at the next start, off.
 - **From the catalog.** See The catalog: the module arrives as bytes already checked against the index, goes through the same thread, inspection and description as a file of the kind its entry says, and is stored under the identifier of its entry, with the extension of that kind, off and with nothing granted.
 
 ## The catalog

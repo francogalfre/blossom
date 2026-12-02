@@ -85,13 +85,24 @@ fn a_plugin_that_is_not_installed_cannot_be_turned_on() {
 }
 
 #[test]
-fn the_settings_of_a_plugin_that_is_gone_are_forgotten() {
+fn a_plugin_that_is_gone_keeps_only_its_settings_and_is_off() {
     let mut state = NotchState::default();
-    state.plugins.settings = settings([("tally", true), ("gone", true)]);
+    state.plugins.settings = settings([("tally", true)]);
+    state
+        .plugins
+        .settings
+        .insert(identifier("gone"), everything_granted());
 
     let state = reduce(state, found(["tally"]));
 
-    assert_eq!(state.plugins.settings, settings([("tally", true)]));
+    assert!(state.plugins.is_enabled(&identifier("tally")));
+    assert_eq!(
+        state.plugins.settings[&identifier("gone")],
+        PluginSettings {
+            values: everything_granted().values,
+            ..PluginSettings::default()
+        }
+    );
 }
 
 #[test]
@@ -157,18 +168,65 @@ fn a_file_that_could_not_be_added_says_why_until_the_next_one_is_tried() {
 }
 
 #[test]
-fn removing_a_plugin_forgets_it_and_its_settings() {
-    let state = apply([
-        found(["tally", "weather"]),
-        manage(PluginIntent::Enable(identifier("tally"))),
-        manage(PluginIntent::Remove(identifier("tally"))),
-    ]);
+fn removing_a_plugin_keeps_only_its_settings_and_adding_it_again_brings_it_back_off() {
+    let mut state = apply([found(["tally", "weather"])]);
+    state
+        .plugins
+        .settings
+        .insert(identifier("tally"), everything_granted());
 
+    let removal = manage(PluginIntent::Remove(identifier("tally")));
+    let removed = reduce(state.clone(), removal.clone());
     assert_eq!(
-        listed(&state.plugins.installed),
+        listed(&removed.plugins.installed),
         [installed("weather", PluginStatus::Loading)]
     );
-    assert!(state.plugins.settings.is_empty());
+    assert_eq!(
+        removed.plugins.settings[&identifier("tally")],
+        PluginSettings {
+            values: everything_granted().values,
+            ..PluginSettings::default()
+        }
+    );
+    assert_eq!(
+        tasks_after(&state, removal),
+        [
+            PluginTask::Remove(identifier("tally")),
+            PluginTask::ForgetCredential {
+                identifier: identifier("tally"),
+                host: "api.example.com".to_owned(),
+            },
+        ]
+    );
+
+    let added_again = reduce(
+        removed,
+        Event::PluginReported(PluginReport::Installed {
+            identifier: identifier("tally"),
+            description: description_with_one_setting("Tally"),
+        }),
+    );
+    assert_eq!(
+        added_again.plugins.settings[&identifier("tally")],
+        PluginSettings {
+            values: [(SettingKey("unit".to_owned()), "km".to_owned())].into(),
+            ..PluginSettings::default()
+        }
+    );
+    assert!(!added_again.plugins.is_enabled(&identifier("tally")));
+    assert_eq!(
+        added_again.plugins.access(&identifier("tally")).hosts,
+        Default::default()
+    );
+
+    let new = reduce(
+        added_again,
+        Event::PluginReported(PluginReport::Installed {
+            identifier: identifier("weather"),
+            description: description("Weather"),
+        }),
+    );
+    assert!(new.plugins.is_enabled(&identifier("weather")));
 }
 
 #[test]
@@ -230,7 +288,7 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
         *store.saved.lock().unwrap(),
         [
             settings([("tally", true), ("weather", true)]),
-            settings([("weather", true)]),
+            settings([("tally", false), ("weather", true)]),
         ]
     );
     assert_eq!(
@@ -557,6 +615,43 @@ fn description(display_name: &str) -> PluginDescription {
         folders: Vec::new(),
         settings: Vec::new(),
         credentials: Vec::new(),
+    }
+}
+
+fn description_with_one_setting(display_name: &str) -> PluginDescription {
+    PluginDescription {
+        settings: vec![Setting {
+            key: SettingKey("unit".to_owned()),
+            title: "Unit".to_owned(),
+            help: None,
+            default: "mi".to_owned(),
+        }],
+        ..description(display_name)
+    }
+}
+
+fn everything_granted() -> PluginSettings {
+    let host = "api.example.com".to_owned();
+    PluginSettings {
+        is_enabled: true,
+        granted: Access {
+            hosts: [host.clone()].into(),
+            sends: [host.clone()].into(),
+            paths: ["~/notes".to_owned()].into(),
+            folders: [(
+                FolderName("repository".to_owned()),
+                "/Users/someone/code".to_owned(),
+            )]
+            .into(),
+            sends_with_credential: [host.clone()].into(),
+            ..Access::default()
+        },
+        values: [
+            (SettingKey("unit".to_owned()), "km".to_owned()),
+            (SettingKey("retired".to_owned()), "yes".to_owned()),
+        ]
+        .into(),
+        credentials: [host].into(),
     }
 }
 
