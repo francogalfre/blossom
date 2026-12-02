@@ -1,6 +1,6 @@
 [package]
 name = "blossom-usage"
-description = "Blossom plugin: the tokens Claude Code used on its latest day, read from its local logs."
+description = "Blossom plugin: the tokens of Claude Code and their cost at list prices, today, in the last 7 days and this month, from logs."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,6 +13,7 @@ test = false
 doctest = false
 
 [dependencies]
+blossom-ledger.workspace = true
 blossom-plugin.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,0 +1,13 @@
+{
+  "name": "@blossom/ledger",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-ledger",
+    "lint": "cargo clippy --package blossom-ledger --all-targets -- -D warnings && cargo clippy --package blossom-ledger --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-ledger",
+    "test": "cargo test --package blossom-ledger"
+  },
+  "dependencies": {
+    "@blossom/plugin": "workspace:*"
+  }
+}

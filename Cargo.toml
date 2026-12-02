@@ -6,6 +6,7 @@ members = [
     "crates/infrastructure/fixtures/*",
     "sdks/harness",
     "sdks/harness/fixtures/*",
+    "sdks/ledger",
     "sdks/parity",
     "sdks/plugin",
     "sdks/template",
@@ -24,6 +25,7 @@ blossom-application = { path = "crates/application" }
 blossom-domain = { path = "crates/domain" }
 blossom-harness = { path = "sdks/harness" }
 blossom-infrastructure = { path = "crates/infrastructure" }
+blossom-ledger = { path = "sdks/ledger" }
 blossom-plugin = { path = "sdks/plugin" }
 blossom-protocol = { path = "crates/protocol" }
 extism = { version = "1", default-features = false, features = ["wasmtime-default-features"] }
