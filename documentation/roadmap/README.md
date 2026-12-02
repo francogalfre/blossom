@@ -486,6 +486,12 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | The OpenCode adapter keeps sixty-four sessions and sixteen pending requests at most: a sixty-fifth session closes the one heard from least recently, and a seventeenth request leaves its session needing you. The host stops an adapter past 128 sessions or 32 requests. | Raising everything. | `mostSessionsKept` and `mostRequestsPending` in the tracker. |
 | The OpenCode tile names the logo `opencode` of the catalog on `#f2f2f0`, the light neutral the catalog suggests, with a black mark. The brand page of OpenCode forbids suggesting endorsement and altering the logo, and allows neither more nor less for a tile in so many words. | Initials. | The manifest in `adapters/opencode/source/main.ts`. |
 
+### Release, identity and support
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| A Debug build has an identity of its own: bundle identifier `dev.blossom.macos.development`, name Blossom Development, folder of its data and Keychain service named after it, and the commit in its `Info.plist`; `bun run dev` keeps its configuration of the mock, which also moves the global shortcut to `⌃⌥Space`. The sockets of the hook adapters and the backups of the tools' files stay in `~/Library/Application Support/Blossom`, shared: the hooks a tool runs name that socket, so a Debug build and an installed Blossom never run the adapter of one tool at the same time, see [../contributing.md](../contributing.md). | A socket folder per identity, which needs the hooks of each package written for the identity that installs them and a rule of what is Blossom's per identity; one identity for every build, as before. | `BLOSSOM_IDENTITY` and `PRODUCT_BUNDLE_IDENTIFIER` in `apps/macos/project.yml`, `Identity` in `apps/macos/sources/application/identity.swift`, and the preferences of `adapters/mock/configuration.json`. |
+
 ### Accessibility
 
 | Decided | Discarded | To revert |

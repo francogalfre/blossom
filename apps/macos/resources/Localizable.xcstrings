@@ -385,6 +385,9 @@
     "The hooks of this version are not those of the one before. If you connected %@, press Repair in its row so its hooks match." : {
       "extractionState" : "manual"
     },
+    "This build of Blossom does not say which identity it has." : {
+      "extractionState" : "manual"
+    },
     "This build of Blossom has no catalog set up, so it reads nothing." : {
       "extractionState" : "manual"
     },

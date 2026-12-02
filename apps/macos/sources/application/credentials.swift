@@ -2,15 +2,21 @@ import Bridge
 import Platform
 
 final class KeychainCredentials: CredentialKeeper {
+  private let keychain: Keychain
+
+  init(keychain: Keychain) {
+    self.keychain = keychain
+  }
+
   func read(account: String) -> String? {
-    Keychain.read(account: account)
+    keychain.read(account: account)
   }
 
   func write(account: String, secret: String) -> Bool {
-    Keychain.write(account: account, secret: secret)
+    keychain.write(account: account, secret: secret)
   }
 
   func delete(account: String) {
-    Keychain.delete(account: account)
+    keychain.delete(account: account)
   }
 }

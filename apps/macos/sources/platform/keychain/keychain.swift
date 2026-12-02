@@ -2,10 +2,14 @@ import Foundation
 import LocalAuthentication
 import Security
 
-public enum Keychain {
-  private static let service = "Blossom plugin credential"
+public struct Keychain: Sendable {
+  private let service: String
 
-  public static func read(account: String) -> String? {
+  public init(service: String) {
+    self.service = service
+  }
+
+  public func read(account: String) -> String? {
     var query = item(account: account)
     query[kSecReturnData as String] = true
     query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -16,7 +20,7 @@ public enum Keychain {
     return String(data: data, encoding: .utf8)
   }
 
-  public static func write(account: String, secret: String) -> Bool {
+  public func write(account: String, secret: String) -> Bool {
     let data = Data(secret.utf8)
     let updated = SecItemUpdate(
       item(account: account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
@@ -27,11 +31,11 @@ public enum Keychain {
     return SecItemAdd(added as CFDictionary, nil) == errSecSuccess
   }
 
-  public static func delete(account: String) {
+  public func delete(account: String) {
     SecItemDelete(item(account: account) as CFDictionary)
   }
 
-  private static func item(account: String) -> [String: Any] {
+  private func item(account: String) -> [String: Any] {
     let context = LAContext()
     context.interactionNotAllowed = true
     return [
