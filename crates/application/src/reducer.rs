@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
@@ -40,9 +41,16 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         )
     );
     let is_from_the_user = matches!(event, Event::IntentReceived(_));
+    let is_opening_peek = matches!(
+        event,
+        Event::IntentReceived(Intent::RestPointer | Intent::OpenPeek)
+    );
     let was_peeking = state.panel == Some(PanelForm::Peek);
 
     let mut state = settle(advance(state, event));
+    if state.is_pointer_over_the_toast && !matches!(Mode::from(&state), Mode::Toast(_)) {
+        state.is_pointer_over_the_toast = false;
+    }
 
     let has_replaced_the_request = shown_request.is_some() && state.shown_request != shown_request;
     if has_replaced_the_request && state.panel == Some(PanelForm::Request) {
@@ -76,8 +84,10 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         state.cue = Some(Cue { number, kind });
         state.is_cue_held = true;
     }
-    if is_approval {
-        state.approval_count += 1;
+    let has_the_pointer_opened_peek =
+        is_opening_peek && !was_peeking && state.panel == Some(PanelForm::Peek);
+    if is_approval || has_the_pointer_opened_peek {
+        state.tap_count += 1;
     }
     state
 }
@@ -145,11 +155,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 bring_back(&mut state, &session_identifier);
             }
             let session = state.known_session_mut(&session_identifier);
-            let has_changed = session.is_some_and(|session| {
+            let change = session.map(|session| {
                 let has_changed = session.status != status;
+                let worked = (!session.status.is_finished())
+                    .then(|| Duration::from_millis(at.0.saturating_sub(session.turn_began.0)));
                 if status == SessionStatus::Working && session.status.is_finished() {
                     session.steps.clear();
                     session.output = Output::default();
+                    session.turn_began = at;
                 }
                 session.status = status;
                 session.reason = reason;
@@ -157,10 +170,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                     session.since = at;
                     session.activity = None;
                 }
-                has_changed
+                (has_changed, worked)
             });
-            if has_changed && let Some(kind) = ToastKind::of_status(status) {
-                queue_toast(&mut state, session_identifier, kind);
+            if let Some((true, worked)) = change
+                && let Some(kind) = ToastKind::of_status(status)
+                && !is_shorter_than_the_threshold(&state, kind, worked)
+            {
+                queue_toast(&mut state, session_identifier, kind, worked);
             }
         }
         Event::SessionActed {
@@ -554,8 +570,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .toasts
                 .first()
                 .is_some_and(|toast| toast.identifier == toast_identifier);
-            if is_first {
-                state.toasts.remove(0);
+            if is_first && !state.is_pointer_over_the_toast {
+                let elapsed = state.toasts.remove(0);
+                if let Some(next) = state.toasts.first_mut()
+                    && next.kind == elapsed.kind
+                {
+                    next.arrival = elapsed.arrival;
+                }
             }
         }
         Event::SignalReceived(Signal::CueElapsed(number)) => {
@@ -568,6 +589,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::SignalReceived(Signal::ScreenFillingChanged { is_in_front }) => {
             state.is_screen_filling_application_in_front = is_in_front;
+        }
+        Event::SignalReceived(Signal::PointerOverToastChanged { is_over }) => {
+            state.is_pointer_over_the_toast = is_over;
         }
         Event::SignalReceived(Signal::IndicatorsAged { round }) => {
             state.plugins.age_indicators(round);
@@ -782,16 +806,33 @@ fn run_command(state: &mut NotchState, command: Command) {
     }
 }
 
-fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, kind: ToastKind) {
+fn is_shorter_than_the_threshold(
+    state: &NotchState,
+    kind: ToastKind,
+    worked: Option<Duration>,
+) -> bool {
+    let least = state.preferences.done_threshold.least_working_time();
+    kind == ToastKind::Done && worked.is_some_and(|worked| worked < least)
+}
+
+fn queue_toast(
+    state: &mut NotchState,
+    session_identifier: SessionIdentifier,
+    kind: ToastKind,
+    worked: Option<Duration>,
+) {
     let has_a_known_agent = state
         .session(&session_identifier)
         .is_some_and(|session| state.agent_of(session).is_some());
     if has_a_known_agent {
         state.issued_toast_count += 1;
+        let identifier = ToastIdentifier(state.issued_toast_count);
         state.toasts.push(Toast {
-            identifier: ToastIdentifier(state.issued_toast_count),
+            identifier,
+            arrival: identifier,
             session_identifier,
             kind,
+            worked: worked.filter(|worked| kind == ToastKind::Done && worked.as_secs() > 0),
         });
     }
 }
@@ -892,7 +933,9 @@ mod tests {
 
     use super::*;
     use crate::outcome::{Outcome, outcomes};
-    use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme, Screen, Shortcut};
+    use crate::preferences::{
+        Accent, DoneThreshold, PreferenceChange, Preferences, Scheme, Screen, Shortcut,
+    };
     use crate::state::{Cue, Ear, PendingRequest, RequestSource, ToastKind};
 
     #[test]
@@ -1136,7 +1179,7 @@ mod tests {
             Event::IntentReceived(resolve("long", "allow")),
         );
         assert_eq!(allowed.requests, waiting.requests);
-        assert_eq!(allowed.approval_count, waiting.approval_count);
+        assert_eq!(allowed.tap_count, waiting.tap_count);
 
         let rejected = reduce(waiting, Event::IntentReceived(resolve("long", "reject")));
         assert!(rejected.requests.is_empty());
@@ -1216,7 +1259,7 @@ mod tests {
         let answered = reduce(asked.clone(), answer.clone());
         assert!(answered.requests.is_empty());
         assert_eq!(answered.panel, None);
-        assert_eq!(answered.approval_count, asked.approval_count);
+        assert_eq!(answered.tap_count, asked.tap_count);
         assert_eq!(Ear::from(&answered).priority, Priority::Routine);
         assert_eq!(
             outcomes(&asked.requests, &answer, &answered),
@@ -1339,6 +1382,7 @@ mod tests {
                 plays_failed_sound: true,
                 plays_done_sound: false,
                 plays_haptics: true,
+                done_threshold: DoneThreshold::Any,
                 command_shortcut: Shortcut {
                     key: "Space".to_owned(),
                     holds_command: false,
@@ -1392,6 +1436,7 @@ mod tests {
                 PreferenceChange::PlaysFailedSound(false),
                 PreferenceChange::PlaysDoneSound(true),
                 PreferenceChange::PlaysHaptics(false),
+                PreferenceChange::DoneThreshold(DoneThreshold::TwoMinutes),
                 PreferenceChange::CommandShortcut(command_and_shift_with_k()),
                 PreferenceChange::ChecksForUpdates(true),
             ]
@@ -1412,6 +1457,7 @@ mod tests {
                 plays_failed_sound: false,
                 plays_done_sound: true,
                 plays_haptics: false,
+                done_threshold: DoneThreshold::TwoMinutes,
                 command_shortcut: command_and_shift_with_k(),
                 checks_for_updates: true,
             }
@@ -1465,7 +1511,7 @@ mod tests {
 
         let answered = reduce(asked, Event::IntentReceived(resolve("tests", "allow")));
         assert_eq!(answered.cue, Some(needs_you));
-        assert_eq!(answered.approval_count, 1);
+        assert_eq!(answered.tap_count, 1);
     }
 
     #[test]
@@ -1484,18 +1530,63 @@ mod tests {
 
         let rejected = reduce(asked, Event::IntentReceived(resolve("tests", "reject")));
         assert_eq!(rejected.requests.len(), 1);
-        assert_eq!(rejected.approval_count, 0);
+        assert_eq!(rejected.tap_count, 0);
 
         let unknown = reduce(rejected, Event::IntentReceived(resolve("tests", "allow")));
-        assert_eq!(unknown.approval_count, 0);
+        assert_eq!(unknown.tap_count, 0);
 
         let approved = reduce(unknown, Event::IntentReceived(resolve("deploy", "allow")));
         assert!(approved.requests.is_empty());
-        assert_eq!(approved.approval_count, 1);
+        assert_eq!(approved.tap_count, 1);
         assert_eq!(approved.cue, Some(needs_you));
 
         let done_at_once = reduce(approved, updated("first", SessionStatus::Completed));
         assert_eq!(done_at_once.cue, Some(needs_you));
+    }
+
+    #[test]
+    fn the_pointer_that_opens_peek_taps_once_and_a_panel_it_brings_back_does_not() {
+        let working = apply([
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+            Event::SessionStarted(session("second", "aurora")),
+        ]);
+
+        let peeking = reduce(working.clone(), Event::IntentReceived(Intent::RestPointer));
+        assert_eq!(peeking.panel, Some(PanelForm::Peek));
+        assert_eq!(peeking.tap_count, 1);
+        assert_eq!(peeking.cue, None);
+
+        let rested_again = reduce(peeking, Event::IntentReceived(Intent::RestPointer));
+        assert_eq!(rested_again.tap_count, 1);
+
+        let swiped = reduce(working.clone(), Event::IntentReceived(Intent::OpenPeek));
+        assert_eq!(swiped.panel, Some(PanelForm::Peek));
+        assert_eq!(swiped.tap_count, 1);
+        let closed = reduce(swiped, Event::IntentReceived(Intent::ClosePeek));
+        assert_eq!(closed.tap_count, 1);
+
+        let put_off = [
+            Event::RequestRaised(request("tests", "first")),
+            Event::IntentReceived(Intent::PutOffRequest),
+            Event::IntentReceived(Intent::EngagePointer),
+            Event::IntentReceived(Intent::RestPointer),
+        ]
+        .into_iter()
+        .fold(working.clone(), reduce);
+        assert_eq!(put_off.panel, Some(PanelForm::Request));
+        assert_eq!(put_off.tap_count, 0);
+
+        let hidden = [
+            Event::IntentReceived(Intent::ChangePreference(
+                PreferenceChange::HidesUntilNeeded(true),
+            )),
+            Event::IntentReceived(Intent::RestPointer),
+        ]
+        .into_iter()
+        .fold(working, reduce);
+        assert_eq!(hidden.panel, None);
+        assert_eq!(hidden.tap_count, 0);
     }
 
     #[test]
@@ -1525,10 +1616,81 @@ mod tests {
             asked.clone(),
             Event::IntentReceived(resolve("tests", "never")),
         );
-        assert_eq!(rejected.approval_count, 0);
+        assert_eq!(rejected.tap_count, 0);
 
         let approved = reduce(asked, Event::IntentReceived(resolve("tests", "always")));
-        assert_eq!(approved.approval_count, 1);
+        assert_eq!(approved.tap_count, 1);
+    }
+
+    #[test]
+    fn a_session_done_sooner_than_the_threshold_raises_no_toast_and_no_cue() {
+        for (threshold, worked_seconds, is_said) in [
+            (DoneThreshold::Any, 1, true),
+            (DoneThreshold::HalfAMinute, 29, false),
+            (DoneThreshold::OneMinute, 59, false),
+            (DoneThreshold::OneMinute, 60, true),
+            (DoneThreshold::TwoMinutes, 600, true),
+            (DoneThreshold::FiveMinutes, 299, false),
+            (DoneThreshold::FiveMinutes, 300, true),
+        ] {
+            let done = apply([
+                Event::IntentReceived(Intent::ChangePreference(PreferenceChange::DoneThreshold(
+                    threshold,
+                ))),
+                Event::AgentAnnounced(agent("aurora")),
+                Event::SessionStarted(session("first", "aurora")),
+                updated_at("first", SessionStatus::Completed, worked_seconds * 1000),
+            ]);
+
+            assert_eq!(done.toasts.len(), usize::from(is_said), "{threshold:?}");
+            assert_eq!(done.cue.is_some(), is_said, "{threshold:?}");
+            assert_eq!(done.sessions[0].status, SessionStatus::Completed);
+        }
+    }
+
+    #[test]
+    fn the_threshold_counts_the_whole_turn_and_leaves_failures_and_waits_alone() {
+        let threshold = Event::IntentReceived(Intent::ChangePreference(
+            PreferenceChange::DoneThreshold(DoneThreshold::FiveMinutes),
+        ));
+        let started = [
+            threshold,
+            Event::AgentAnnounced(agent("aurora")),
+            Event::SessionStarted(session("first", "aurora")),
+        ];
+
+        for status in [SessionStatus::Failed, SessionStatus::Waiting] {
+            let quick = apply(
+                started
+                    .clone()
+                    .into_iter()
+                    .chain([updated_at("first", status, 1000)]),
+            );
+            assert_eq!(quick.toasts.len(), 1, "{status:?}");
+        }
+
+        let after_a_wait = apply(started.clone().into_iter().chain([
+            updated_at("first", SessionStatus::Waiting, 1000),
+            Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
+            updated_at("first", SessionStatus::Completed, 2000),
+        ]));
+        assert!(after_a_wait.toasts.is_empty());
+
+        let next_turn = apply(started.clone().into_iter().chain([
+            updated_at("first", SessionStatus::Completed, 400_000),
+            Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
+            updated_at("first", SessionStatus::Working, 500_000),
+            updated_at("first", SessionStatus::Completed, 510_000),
+        ]));
+        assert!(next_turn.toasts.is_empty());
+
+        let long_with_a_wait = apply(started.into_iter().chain([
+            updated_at("first", SessionStatus::Waiting, 600_000),
+            Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
+            updated_at("first", SessionStatus::Working, 601_000),
+            updated_at("first", SessionStatus::Completed, 602_000),
+        ]));
+        assert_eq!(long_with_a_wait.toasts.len(), 1);
     }
 
     #[test]
@@ -1713,6 +1875,23 @@ mod tests {
     }
 
     #[test]
+    fn a_session_an_adapter_announces_already_finished_raises_no_toast_and_no_cue() {
+        for status in [SessionStatus::Completed, SessionStatus::Failed] {
+            let announced = apply([
+                Event::AgentAnnounced(agent("aurora")),
+                Event::SessionStarted(Session {
+                    status,
+                    ..session("first", "aurora")
+                }),
+            ]);
+
+            assert!(announced.toasts.is_empty(), "{status:?}");
+            assert_eq!(announced.cue, None, "{status:?}");
+            assert_eq!(Ear::from(&announced).tiles, [agent("aurora")]);
+        }
+    }
+
+    #[test]
     fn a_request_that_cannot_be_shown_raises_no_cue() {
         let asked = apply([
             Event::SessionStarted(session("first", "unannounced")),
@@ -1789,11 +1968,15 @@ mod tests {
     }
 
     fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+        updated_at(session_identifier, status, 0)
+    }
+
+    fn updated_at(session_identifier: &str, status: SessionStatus, at: u64) -> Event {
         Event::SessionUpdated {
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             status,
             reason: None,
-            at: EpochMilliseconds(0),
+            at: EpochMilliseconds(at),
         }
     }
 
@@ -1806,6 +1989,7 @@ mod tests {
             branch: None,
             reason: None,
             since: EpochMilliseconds(0),
+            turn_began: EpochMilliseconds(0),
             activity: None,
             stages: Vec::new(),
             web_address: None,

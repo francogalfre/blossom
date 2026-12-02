@@ -8,7 +8,7 @@ struct RequestPanelView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let transition = ThemeMotion.requestContent(reduceMotion: reduceMotion)
+    let transition = ThemeMotion.content(of: .request, reduceMotion: reduceMotion)
 
     VStack(spacing: 0) {
       VStack(spacing: ThemeSpacing.panelBlock) {

@@ -9,13 +9,16 @@ import Observation
 public final class NotchModel {
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
+  public var canBeSeen = true
   private var mode = Mode.idle
   private(set) var keepsTheKeysWhereThePanelWas = false
   private var ear = Ear(tiles: [], overflowCount: 0, badge: nil)
   private(set) var accent = Accent.bloom
   private(set) var playedCueNumber: UInt64?
   private(set) var heldBackApprovalCount = 0
-  private var playedApprovalNumber: UInt64?
+  private(set) var isEarPointedAt = false
+  private var hasPointerRested = false
+  private var playedTapNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
@@ -166,22 +169,32 @@ public final class NotchModel {
       playedCueNumber = cue.number
       play(cue)
     }
-    if let approval = snapshot.approval, approval.number != playedApprovalNumber {
-      playedApprovalNumber = approval.number
-      play(approval)
+    if let tap = snapshot.tap, tap.number != playedTapNumber {
+      playedTapNumber = tap.number
+      play(tap)
     }
   }
 
   public func pointerEngaged() {
+    isEarPointedAt = true
+    hasPointerRested = false
     send(.engagePointer)
   }
 
   public func pointerRested() {
+    hasPointerRested = true
     send(.restPointer)
   }
 
   public func pointerLeft() {
+    isEarPointedAt = false
     send(.movePointerAway)
+  }
+
+  func earPointingEnded() {
+    if !hasPointerRested {
+      isEarPointedAt = false
+    }
   }
 
   func open(_ row: SessionRow) {
@@ -416,6 +429,10 @@ public final class NotchModel {
 
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
+  }
+
+  public func pointerOverToastChanged(_ isOver: Bool) {
+    report(.pointerOverToastChanged(isOver: isOver))
   }
 
   func cueHeld(_ number: UInt64) {

@@ -643,6 +643,9 @@
     "%@ is done" : {
       "extractionState" : "manual"
     },
+    "%@ is done · %@" : {
+      "extractionState" : "manual"
+    },
     "%@ needs permission" : {
       "extractionState" : "manual"
     },
@@ -656,6 +659,15 @@
       "extractionState" : "manual"
     },
     "%lld / %lld" : {
+      "extractionState" : "manual"
+    },
+    "%lld hr" : {
+      "extractionState" : "manual"
+    },
+    "%lld hr %lld min" : {
+      "extractionState" : "manual"
+    },
+    "%lld min" : {
       "extractionState" : "manual"
     },
     "%lld of %lld" : {
@@ -683,6 +695,32 @@
           }
         }
       }
+    },
+    "%lld more sessions working" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more session working"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more sessions working"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sec" : {
+      "extractionState" : "manual"
     },
     "%lld sessions" : {
       "extractionState" : "manual",
@@ -759,13 +797,25 @@
     "1" : {
       "extractionState" : "manual"
     },
+    "1 min" : {
+      "extractionState" : "manual"
+    },
     "2" : {
+      "extractionState" : "manual"
+    },
+    "2 min" : {
       "extractionState" : "manual"
     },
     "3" : {
       "extractionState" : "manual"
     },
+    "30 sec" : {
+      "extractionState" : "manual"
+    },
     "4" : {
+      "extractionState" : "manual"
+    },
+    "5 min" : {
       "extractionState" : "manual"
     },
     "A" : {
@@ -826,6 +876,9 @@
       "extractionState" : "manual"
     },
     "Answers to %@" : {
+      "extractionState" : "manual"
+    },
+    "Any" : {
       "extractionState" : "manual"
     },
     "Appearance" : {
@@ -931,6 +984,9 @@
       "extractionState" : "manual"
     },
     "Done" : {
+      "extractionState" : "manual"
+    },
+    "Done for work of at least" : {
       "extractionState" : "manual"
     },
     "esc" : {
@@ -1293,7 +1349,7 @@
     "Too long to show whole, so it cannot be allowed here. Answer it in the agent." : {
       "extractionState" : "manual"
     },
-    "Trackpad tap when a panel opens or you approve" : {
+    "Trackpad tap on alerts, peek and approvals" : {
       "extractionState" : "manual"
     },
     "Type a shortcut" : {

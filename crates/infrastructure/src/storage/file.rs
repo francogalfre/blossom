@@ -8,10 +8,12 @@ use blossom_application::configuration::{Configuration, ConfiguredAdapter};
 use blossom_application::plugin::{PluginIdentifier, PluginSettings};
 use blossom_application::ports::{ConfigurationStore, NotSaved, StorageError};
 use blossom_application::preferences::Preferences;
+use blossom_application::state::IntroductionStep;
 use serde_json::{Map, Value};
 
 use super::catalog::CatalogDocument;
 use super::document::{AdapterDocument, ConfigurationDocument};
+use super::introduction::IntroductionDocument;
 use super::plugins;
 use super::preferences::PreferencesDocument;
 use super::state::StateDocument;
@@ -20,6 +22,7 @@ const ADAPTERS_KEY: &str = "adapters";
 const PREFERENCES_KEY: &str = "preferences";
 const PLUGINS_KEY: &str = "plugins";
 const CATALOG_KEY: &str = "catalog";
+const INTRODUCTION_KEY: &str = "introduction";
 const TEMPORARY_EXTENSION: &str = "temporary";
 const STATE_FILE: &str = "state.json";
 
@@ -81,6 +84,7 @@ impl ConfigurationStore for FileConfigurationStore {
             is_new: false,
             plugins: plugins::settings(document.plugins),
             catalog: catalog.into(),
+            introduction: document.introduction.map(IntroductionStep::from),
         })
     }
 
@@ -147,6 +151,22 @@ impl ConfigurationStore for FileConfigurationStore {
                 Some(stored) => merge(stored, known),
                 None => {
                     document.insert(CATALOG_KEY.to_owned(), known);
+                }
+            }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
+    }
+
+    fn save_introduction(&self, introduction: Option<IntroductionStep>) -> Result<(), NotSaved> {
+        self.update(|document| {
+            match introduction {
+                Some(step) => {
+                    let known = serde_json::to_value(IntroductionDocument::from(step))?;
+                    document.insert(INTRODUCTION_KEY.to_owned(), known);
+                }
+                None => {
+                    document.remove(INTRODUCTION_KEY);
                 }
             }
             Ok(())
@@ -264,7 +284,7 @@ mod tests {
     use blossom_application::configuration::{AdapterCommand, AdapterSource};
     use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
-    use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
+    use blossom_application::preferences::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
 
     use super::*;
     use crate::temporary::TemporaryFolder;
@@ -338,6 +358,7 @@ mod tests {
                 is_new: false,
                 plugins: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
+                introduction: None,
             }
         );
     }
@@ -347,6 +368,47 @@ mod tests {
         let folder = TemporaryFolder::new("unknown");
         folder.write(r#"{ "preferences": { "accent": "amber" } }"#);
 
+        assert!(folder.store().load().is_err());
+    }
+
+    #[test]
+    fn the_step_of_an_introduction_left_halfway_survives_a_restart_and_leaves_when_it_ends() {
+        let folder = TemporaryFolder::new("introduction");
+        folder.write(r#"{ "preferences": { "scheme": "dark" }, "mine": 1 }"#);
+
+        folder
+            .store()
+            .save_introduction(Some(IntroductionStep::Agents))
+            .unwrap();
+        assert_eq!(
+            folder.store().load().unwrap().introduction,
+            Some(IntroductionStep::Agents)
+        );
+
+        folder.store().save_introduction(None).unwrap();
+        let text = fs::read_to_string(folder.file()).unwrap();
+        assert!(!text.contains("introduction"));
+        assert!(text.contains(r#""mine": 1"#));
+        assert_eq!(folder.store().load().unwrap().introduction, None);
+        assert_eq!(
+            folder.store().load().unwrap().preferences.scheme,
+            Scheme::Dark
+        );
+
+        folder.write(r#"{ "introduction": "later" }"#);
+        assert!(folder.store().load().is_err());
+    }
+
+    #[test]
+    fn the_threshold_for_done_is_one_of_five_numbers_of_seconds() {
+        let folder = TemporaryFolder::new("threshold");
+        folder.write(r#"{ "preferences": { "doneThreshold": 120 } }"#);
+        assert_eq!(
+            folder.store().load().unwrap().preferences.done_threshold,
+            DoneThreshold::TwoMinutes
+        );
+
+        folder.write(r#"{ "preferences": { "doneThreshold": 45 } }"#);
         assert!(folder.store().load().is_err());
     }
 
@@ -372,6 +434,7 @@ mod tests {
                 is_new: false,
                 plugins: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
+                introduction: None,
             }
         );
     }
@@ -391,6 +454,7 @@ mod tests {
             plays_failed_sound: false,
             plays_done_sound: true,
             plays_haptics: false,
+            done_threshold: DoneThreshold::OneMinute,
             command_shortcut: Shortcut {
                 key: "K".to_owned(),
                 holds_command: true,
@@ -411,6 +475,7 @@ mod tests {
                 is_new: false,
                 plugins: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
+                introduction: None,
             }
         );
         assert!(!folder.file().with_extension(TEMPORARY_EXTENSION).exists());
@@ -530,6 +595,7 @@ mod tests {
                 is_new: false,
                 plugins: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
+                introduction: None,
             }
         );
     }

@@ -362,6 +362,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         branch: None,
         reason: None,
         since: EpochMilliseconds(0),
+        turn_began: EpochMilliseconds(0),
         activity: None,
         stages: Vec::new(),
         web_address: None,
@@ -414,17 +415,22 @@ fn live(stage: Option<CurrentStage>) -> Mode {
         progress: None,
         since: EpochMilliseconds(0),
         stage,
+        others_working: 0,
     })
 }
 
 fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
     Mode::Toast(ShownToast {
         identifier: ToastIdentifier(1),
+        arrival: ToastIdentifier(1),
         agent: service(),
         kind,
         line: None,
         stage: stage.map(str::to_owned),
         is_run: true,
+        hold: kind.hold(),
+        is_held: false,
+        worked: None,
     })
 }
 

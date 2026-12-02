@@ -155,7 +155,7 @@ struct PointerEngagement {
 
   private static let topEdgeThickness: CGFloat = 1
 
-  private static func isInside(_ region: CGRect?, _ location: CGPoint) -> Bool {
+  static func isInside(_ region: CGRect?, _ location: CGPoint) -> Bool {
     guard let region else { return false }
     let isInsideHorizontally = region.minX <= location.x && location.x < region.maxX
     let isInsideUpToTheTopEdge = region.minY <= location.y && location.y <= region.maxY

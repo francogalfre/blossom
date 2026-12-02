@@ -15,6 +15,7 @@ struct SnapshotStreamTests {
     playsFailedSound: true,
     playsDoneSound: false,
     playsHaptics: true,
+    doneThreshold: .any,
     commandShortcut: Shortcut(
       key: "Space",
       holdsCommand: false,
@@ -50,7 +51,7 @@ struct SnapshotStreamTests {
       mode: mode,
       ear: Ear(tiles: [], overflowCount: 0, badge: nil),
       cue: nil,
-      approval: nil,
+      tap: nil,
       preferences: Self.preferences,
       adapters: [],
       hasUnsavedConfiguration: false,

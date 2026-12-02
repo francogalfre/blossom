@@ -29,6 +29,7 @@ pub struct Session {
     pub branch: Option<String>,
     pub reason: Option<String>,
     pub since: EpochMilliseconds,
+    pub turn_began: EpochMilliseconds,
     pub activity: Option<Activity>,
     pub stages: Vec<Stage>,
     pub web_address: Option<WebAddress>,
@@ -114,6 +115,7 @@ mod tests {
             branch: None,
             reason: None,
             since: EpochMilliseconds(0),
+            turn_began: EpochMilliseconds(0),
             activity: None,
             stages: statuses
                 .iter()

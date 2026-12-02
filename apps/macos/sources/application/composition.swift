@@ -107,6 +107,9 @@ final class Composition {
         )
       )
     }
+    panel.onPointerOverToastChange = { isOver in
+      model.pointerOverToastChanged(isOver)
+    }
     panel.onEscapePressed = {
       model.stepBack()
     }
@@ -123,6 +126,8 @@ final class Composition {
           keepsTheKeysWhereItWas: region?.keepsTheKeysWhereItWas ?? false,
           showing: region?.subject
         )
+      } onToastRegionChange: { [weak panel] region in
+        panel?.watchThePointer(overTheToastIn: region)
       }
       .environment(\.logoCatalog, catalog)
     )
@@ -291,6 +296,7 @@ final class Composition {
 
   private func visibilityChanged(canBeSeen: Bool) {
     panel.visibilityChanged(canBeSeen: canBeSeen)
+    model.canBeSeen = canBeSeen
     watchTheAppsThatFillTheScreen()
     if canBeSeen {
       placeOverTheNotch()

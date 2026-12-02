@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{
@@ -30,18 +32,34 @@ fn nothing_running_is_idle() {
 }
 
 #[test]
-fn exactly_one_working_session_is_live() {
+fn the_session_working_longest_is_live_and_says_how_many_more_work() {
     let one = apply([started("first", "aurora")]);
     assert_eq!(Mode::from(&one), live("aurora"));
 
-    let several = after(one, [started("second", "borealis")]);
-    assert_eq!(Mode::from(&several), Mode::Idle);
+    let two = after(one, [started_at("second", "borealis", 5_000)]);
+    assert_eq!(Mode::from(&two), live_beside("aurora", 1));
 
-    let one_again = after(
-        several,
+    let three = after(two, [started_at("third", "aurora", 10_000)]);
+    assert_eq!(Mode::from(&three), live_beside("aurora", 2));
+
+    let one_asks = after(
+        three.clone(),
+        [Event::RequestRaised(request("tests", "third"))],
+    );
+    assert!(matches!(Mode::from(&one_asks), Mode::Panel(_)));
+    let put_off = after(one_asks, [intent(Intent::PutOffRequest)]);
+    assert_eq!(Mode::from(&put_off), live_beside("aurora", 1));
+
+    let first_done = after(
+        three,
         [updated("first", SessionStatus::Completed), elapsed(1)],
     );
-    assert_eq!(Mode::from(&one_again), live("borealis"));
+    let Mode::Live(longest_now) = Mode::from(&first_done) else {
+        panic!("no session is live");
+    };
+    assert_eq!(longest_now.agent, agent("borealis"));
+    assert_eq!(longest_now.since, EpochMilliseconds(5_000));
+    assert_eq!(longest_now.others_working, 1);
 }
 
 #[test]
@@ -167,6 +185,90 @@ fn toasts_are_shown_one_at_a_time_and_in_order() {
 }
 
 #[test]
+fn each_kind_of_toast_is_held_for_its_own_time() {
+    for (status, kind, seconds) in [
+        (SessionStatus::Completed, ToastKind::Done, 4),
+        (SessionStatus::Waiting, ToastKind::NeedsYou, 6),
+        (SessionStatus::Failed, ToastKind::Failed, 6),
+    ] {
+        let state = apply([started("first", "aurora"), updated("first", status)]);
+
+        let Mode::Toast(shown) = Mode::from(&state) else {
+            panic!("no toast is shown");
+        };
+        assert_eq!(shown.kind, kind);
+        assert_eq!(shown.hold, Duration::from_secs(seconds));
+    }
+}
+
+#[test]
+fn the_pointer_over_a_toast_holds_it_and_leaving_gives_it_its_whole_time_again() {
+    let shown = apply([
+        started("first", "aurora"),
+        updated("first", SessionStatus::Failed),
+    ]);
+    assert_eq!(Mode::from(&shown), toast(1, "aurora", ToastKind::Failed));
+
+    let pointed = after(shown, [pointer_over_the_toast(true)]);
+    let Mode::Toast(held) = Mode::from(&pointed) else {
+        panic!("no toast is shown");
+    };
+    assert!(held.is_held);
+
+    let elapsed_under_the_pointer = after(pointed.clone(), [elapsed(1)]);
+    assert_eq!(elapsed_under_the_pointer, pointed);
+
+    let left = after(pointed, [pointer_over_the_toast(false)]);
+    assert_eq!(Mode::from(&left), toast(1, "aurora", ToastKind::Failed));
+
+    let gone = after(left, [elapsed(1)]);
+    assert_eq!(Mode::from(&gone), Mode::Idle);
+}
+
+#[test]
+fn the_pointer_holds_only_the_toast_it_is_over() {
+    let nothing_shown = apply([pointer_over_the_toast(true)]);
+    assert!(!nothing_shown.is_pointer_over_the_toast);
+
+    let interrupted = apply([
+        started("first", "aurora"),
+        started("second", "aurora"),
+        updated("first", SessionStatus::Failed),
+        pointer_over_the_toast(true),
+        Event::RequestRaised(request("tests", "second")),
+    ]);
+    assert!(!interrupted.is_pointer_over_the_toast);
+
+    let back = after(interrupted, [intent(resolve("tests"))]);
+    assert_eq!(Mode::from(&back), toast(1, "aurora", ToastKind::Failed));
+}
+
+#[test]
+fn a_toast_that_follows_one_of_its_kind_takes_its_place_without_arriving_again() {
+    let three = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "aurora"),
+        updated("first", SessionStatus::Completed),
+        updated("second", SessionStatus::Completed),
+        updated("third", SessionStatus::Failed),
+    ]);
+    assert_eq!(Mode::from(&three), toast(1, "aurora", ToastKind::Done));
+
+    let same_kind = after(three, [elapsed(1)]);
+    assert_eq!(
+        Mode::from(&same_kind),
+        arrived_with(2, 1, "borealis", ToastKind::Done)
+    );
+
+    let other_kind = after(same_kind, [elapsed(2)]);
+    assert_eq!(
+        Mode::from(&other_kind),
+        toast(3, "aurora", ToastKind::Failed)
+    );
+}
+
+#[test]
 fn a_toast_that_left_gives_way_to_live() {
     let state = apply([
         started("first", "aurora"),
@@ -186,7 +288,7 @@ fn a_toast_that_stopped_being_true_leaves_the_queue() {
         updated("first", SessionStatus::Completed),
         updated("first", SessionStatus::Working),
     ]);
-    assert_eq!(Mode::from(&working_again), Mode::Idle);
+    assert_eq!(Mode::from(&working_again), live_beside("aurora", 1));
     assert!(working_again.toasts.is_empty());
 
     let dismissed = apply([
@@ -285,7 +387,7 @@ fn later_closes_the_panel_and_the_next_request_that_arrives_opens_it() {
         Event::RequestRaised(request("tests", "first")),
         intent(Intent::PutOffRequest),
     ]);
-    assert_eq!(Mode::from(&put_off), Mode::Idle);
+    assert_eq!(Mode::from(&put_off), live_beside("borealis", 1));
     assert_eq!(put_off.requests, [request("tests", "first")]);
 
     let arrived = after(
@@ -409,7 +511,7 @@ fn the_panel_closes_with_the_last_request() {
         intent(resolve("tests")),
     ]);
 
-    assert_eq!(Mode::from(&state), Mode::Idle);
+    assert_eq!(Mode::from(&state), live_beside("aurora", 1));
     assert_eq!(state.panel, None);
 }
 
@@ -431,7 +533,7 @@ fn a_toast_waits_while_a_panel_is_open() {
     assert_eq!(Mode::from(&answered), toast(1, "borealis", ToastKind::Done));
 
     let reported_meanwhile = after(answering, [elapsed(1), intent(resolve("tests"))]);
-    assert_eq!(Mode::from(&reported_meanwhile), Mode::Idle);
+    assert_eq!(Mode::from(&reported_meanwhile), live_beside("aurora", 1));
 }
 
 #[test]
@@ -444,7 +546,7 @@ fn a_panel_that_interrupts_a_toast_drops_it_only_when_it_says_done() {
         Event::RequestRaised(request("tests", "first")),
         intent(resolve("tests")),
     ]);
-    assert_eq!(Mode::from(&done), Mode::Idle);
+    assert_eq!(Mode::from(&done), live_beside("aurora", 1));
 
     let failed = apply([
         started("first", "aurora"),
@@ -576,6 +678,56 @@ fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
             row("first", None, Priority::Done),
             row("second", None, Priority::Routine)
         ]
+    );
+}
+
+#[test]
+fn a_toast_of_done_says_how_long_its_session_worked_and_no_other_does() {
+    let worked = |events: Vec<Event>| match Mode::from(&apply(events)) {
+        Mode::Toast(shown) => shown.worked,
+        mode => panic!("no toast is shown: {mode:?}"),
+    };
+
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Completed, 720_400),
+        ]),
+        Some(Duration::from_millis(720_400))
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Failed, 720_400),
+        ]),
+        None
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Waiting, 60_000),
+            elapsed(1),
+            updated_at("first", SessionStatus::Working, 700_000),
+            updated_at("first", SessionStatus::Completed, 720_400),
+        ]),
+        Some(Duration::from_millis(720_400))
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Completed, 100_000),
+            elapsed(1),
+            updated_at("first", SessionStatus::Working, 700_000),
+            updated_at("first", SessionStatus::Completed, 712_000),
+        ]),
+        Some(Duration::from_secs(12))
+    );
+    assert_eq!(
+        worked(vec![
+            started("first", "aurora"),
+            updated_at("first", SessionStatus::Completed, 400),
+        ]),
+        None
     );
 }
 
@@ -831,7 +983,7 @@ fn opening_a_session_row_shows_its_detail() {
     assert!(matches!(Mode::from(&gone), Mode::Panel(Panel::Peek(_))));
 
     let left = after(detailed, [intent(Intent::MovePointerAway)]);
-    assert_eq!(Mode::from(&left), Mode::Idle);
+    assert_eq!(Mode::from(&left), live_beside("aurora", 1));
 }
 
 #[test]
@@ -1042,7 +1194,7 @@ fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
         (_, introduction_again, _),
     ] = <[_; 9]>::try_from(outcomes).expect("one outcome per panel");
 
-    assert_eq!(peek_closed, Mode::Idle);
+    assert_eq!(peek_closed, live_beside("aurora", 1));
     assert!(matches!(back_in_peek, Mode::Panel(Panel::Peek(_))));
     assert_eq!(
         from_detail.selected_session,
@@ -1054,13 +1206,13 @@ fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
     );
     assert_eq!(put_off, Mode::Idle);
     assert_eq!(with_two_pending.requests.len(), 2);
-    assert_eq!(menu_closed, Mode::Idle);
+    assert_eq!(menu_closed, live_beside("aurora", 1));
     assert!(matches!(
         menu_over_the_request_closed,
         Mode::Panel(Panel::Request(_))
     ));
     assert!(over_the_request.has_panel_opened_by_itself);
-    assert_eq!(bar_closed, Mode::Idle);
+    assert_eq!(bar_closed, live_beside("aurora", 1));
     assert_eq!(introduction_closed, Mode::Idle);
     assert_eq!(
         introduction_again,
@@ -1372,7 +1524,7 @@ fn the_menu_opens_over_a_request_that_was_put_off_and_leaves_it_put_off() {
     assert!(matches!(Mode::from(&put_off), Mode::Panel(Panel::Menu(_))));
 
     let closed = after(put_off, [intent(Intent::CloseMenu)]);
-    assert_eq!(Mode::from(&closed), Mode::Idle);
+    assert_eq!(Mode::from(&closed), live_beside("borealis", 1));
     assert_eq!(closed.requests.len(), 1);
 }
 
@@ -1583,7 +1735,7 @@ fn a_request_that_waited_under_the_menu_opens_and_one_that_left_does_not() {
             intent(Intent::CloseMenu),
         ],
     );
-    assert_eq!(Mode::from(&withdrawn), Mode::Idle);
+    assert_eq!(Mode::from(&withdrawn), live_beside("aurora", 1));
     assert_eq!(withdrawn.requests.len(), 1);
 }
 
@@ -2057,6 +2209,10 @@ fn after(state: NotchState, events: impl IntoIterator<Item = Event>) -> NotchSta
 }
 
 fn started(identifier: &str, agent_identifier: &str) -> Event {
+    started_at(identifier, agent_identifier, 0)
+}
+
+fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
     Event::SessionStarted(Session {
         identifier: SessionIdentifier(identifier.to_owned()),
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
@@ -2064,7 +2220,8 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         title: None,
         branch: None,
         reason: None,
-        since: EpochMilliseconds(0),
+        since: EpochMilliseconds(since),
+        turn_began: EpochMilliseconds(since),
         activity: None,
         stages: Vec::new(),
         web_address: None,
@@ -2076,16 +2233,24 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
 }
 
 fn updated(session_identifier: &str, status: SessionStatus) -> Event {
+    updated_at(session_identifier, status, 0)
+}
+
+fn updated_at(session_identifier: &str, status: SessionStatus, at: u64) -> Event {
     Event::SessionUpdated {
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         status,
         reason: None,
-        at: EpochMilliseconds(0),
+        at: EpochMilliseconds(at),
     }
 }
 
 fn elapsed(toast_identifier: u64) -> Event {
     Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(toast_identifier)))
+}
+
+fn pointer_over_the_toast(is_over: bool) -> Event {
+    Event::SignalReceived(Signal::PointerOverToastChanged { is_over })
 }
 
 fn intent(intent: Intent) -> Event {
@@ -2106,23 +2271,36 @@ fn resolve(request_identifier: &str) -> Intent {
 }
 
 fn live(agent_identifier: &str) -> Mode {
+    live_beside(agent_identifier, 0)
+}
+
+fn live_beside(agent_identifier: &str, others_working: usize) -> Mode {
     Mode::Live(LiveSession {
         agent: agent(agent_identifier),
         activity: None,
         progress: None,
         since: EpochMilliseconds(0),
         stage: None,
+        others_working,
     })
 }
 
 fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
+    arrived_with(identifier, identifier, agent_identifier, kind)
+}
+
+fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
     Mode::Toast(ShownToast {
         identifier: ToastIdentifier(identifier),
+        arrival: ToastIdentifier(arrival),
         agent: agent(agent_identifier),
         kind,
         line: None,
         stage: None,
         is_run: false,
+        hold: kind.hold(),
+        is_held: false,
+        worked: None,
     })
 }
 

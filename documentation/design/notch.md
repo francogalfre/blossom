@@ -19,7 +19,7 @@ Every other shape is centered on the notch: live, toasts, panels and the command
 
 One session, promoted. The notch grows to both sides by the same amount and stays as tall as the menu bar, so it covers no window.
 
-- Left of the hardware: the agent's tile at 20, against the notch.
+- Left of the hardware: the agent's tile at 20, against the notch. While other sessions work too, `+N` follows the tile, as the overflow of the ear, in secondary at label size, with digits that roll.
 - Right of the hardware: what it is doing at live size, then the elapsed time in secondary with tabular figures. When the agent reports a measurable step, the progress as `118 / 240` and a ring replace the time.
 
 The side that needs more room sets the width of both. The text truncates with an ellipsis. Neither side grows past a third of the space beside the notch.

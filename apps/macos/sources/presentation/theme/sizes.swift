@@ -36,6 +36,7 @@ public enum ThemeSizes {
   static let liveRing: CGFloat = 14
   static let ringStroke: CGFloat = 3
   static let liveSideShare: CGFloat = 1 / 3
+  static let pointedEarGrowth = CGSize(width: 10, height: 5)
   static let statusDot: CGFloat = 8
   static let statusStroke: CGFloat = 2
   static let stageSegment = CGSize(width: 30, height: 3)

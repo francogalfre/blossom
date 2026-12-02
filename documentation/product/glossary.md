@@ -18,14 +18,14 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered; the panel of a plugin and the introduction are two more. |
 | **Peek** | The panel that lists the sessions, grouped by agent, when the pointer rests on the ear. |
 | **Detail** | The panel of one session: its header, its context, the steps of its turn and its output, or the stages of a run. |
-| **Live** | The mode that shows the one working session on both sides of the notch: what it is doing and for how long. |
-| **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself and takes neither the mouse nor the keys. |
+| **Live** | The mode that shows a working session on both sides of the notch: what it is doing and for how long, and how many more work when there are several. |
+| **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself after the time the core gives its kind, stays while the pointer is over it, and takes neither the mouse nor the keys. |
 | **Context menu** | The menu of the ear: Settings, Dismiss finished sessions, Hide until something needs you and Quit Blossom. |
-| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and keyboard. "First launch" names the occasion, the introduction what is shown. |
+| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and keyboard, which comes back at its step if Blossom quit before it ended. "First launch" names the occasion, the introduction what is shown. |
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
-| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request taps too, but that tap is counted apart and is not a cue: no hold applies to it. |
+| **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request, and the pointer that opens peek, tap too, but that tap is counted apart and is not a cue: no hold applies to it. |
 | **Later** | Putting a request off: the panel closes and the request stays pending. |
 | **Step back** | What `esc` does wherever the notch has the keyboard: detail returns to peek, a request is put off with later, and any other panel closes. It never answers anything. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
@@ -79,7 +79,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Notch state** | The single source of truth: agents, sessions, requests, preferences, adapters and plugins, and what the mode follows from: the toasts that wait, the panel that is open, the request it shows and the step of the introduction. |
 | **Event** | Anything that can change the notch state. |
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
-| **Signal** | Something the app observed and the user did not ask for: a toast was held for its duration, a full screen app came to the front. A signal enters the reducer as an event. |
+| **Signal** | Something the app observed and the user did not ask for: a toast was held for its duration, the pointer moved onto a toast or off it, a full screen app came to the front. A signal enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
 | **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
 | **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and answers no one. |

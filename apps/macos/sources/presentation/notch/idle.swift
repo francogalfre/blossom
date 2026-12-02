@@ -11,7 +11,8 @@ struct IdleView: View {
     HStack(spacing: ThemeSpacing.earItem) {
       StackView(tiles: ear.tiles, transition: transition)
       if ear.overflowCount > 0 {
-        OverflowView(count: Int(ear.overflowCount))
+        let count = Int(ear.overflowCount)
+        OverflowView(count: count, label: "\(count) more agents")
           .transition(transition)
       }
       if let badge = ear.badge {

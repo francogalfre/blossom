@@ -9,3 +9,12 @@ pub struct PluginSettings {
     pub values: BTreeMap<SettingKey, String>,
     pub credentials: BTreeSet<String>,
 }
+
+impl PluginSettings {
+    pub fn of_a_removed_plugin(&self) -> Self {
+        Self {
+            values: self.values.clone(),
+            ..Self::default()
+        }
+    }
+}

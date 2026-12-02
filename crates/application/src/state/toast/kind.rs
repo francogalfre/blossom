@@ -1,5 +1,11 @@
+use std::time::Duration;
+
 use blossom_domain::priority::Priority;
 use blossom_domain::session::SessionStatus;
+
+const DONE_HOLD: Duration = Duration::from_secs(4);
+const NEEDS_YOU_HOLD: Duration = Duration::from_secs(6);
+const FAILED_HOLD: Duration = Duration::from_secs(6);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {
@@ -23,6 +29,14 @@ impl ToastKind {
             Self::Done => Priority::Done,
             Self::Failed => Priority::Failed,
             Self::NeedsYou => Priority::NeedsYou,
+        }
+    }
+
+    pub fn hold(self) -> Duration {
+        match self {
+            Self::Done => DONE_HOLD,
+            Self::Failed => FAILED_HOLD,
+            Self::NeedsYou => NEEDS_YOU_HOLD,
         }
     }
 }

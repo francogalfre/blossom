@@ -11,7 +11,7 @@ struct PeekIndicatorView: View {
         chip
           .contentShape(RoundedRectangle(cornerRadius: ThemeRadii.chip, style: .continuous))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.pressing)
       .accessibilityHint(Text("Opens the panel of its plugin"))
     } else {
       chip

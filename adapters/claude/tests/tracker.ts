@@ -353,6 +353,17 @@ test("a cleared session closes and the next one starts with its first prompt", (
   ]);
 });
 
+test("a session cleared while it works closes without a completion", () => {
+  expect(
+    callsAfter([
+      hook("first", "UserPromptSubmit"),
+      hook("first", "PreToolUse", { tool_name: "Bash" }),
+      hook("first", "SessionEnd", { reason: "clear" }),
+      hook("second", "SessionStart", { source: "clear" }),
+    ]),
+  ).toEqual(["started first claude", "closed first"]);
+});
+
 test("unknown events, unknown fields and malformed payloads are tolerated", () => {
   const calls = callsAfter([
     hook("first", "PreModelSwitch", { tool_name: 7, background_tasks: "none", effort: {} }),

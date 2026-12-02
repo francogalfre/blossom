@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -107,6 +108,68 @@ struct PointerRestTests {
     rest.follow(isEngaged: false, isStaying: false, at: start + leaveDelay)
 
     #expect(!rest.isResting)
+  }
+
+  @Test func peekClosedUnderThePointerDoesNotOpenAgainUntilThePointerLeavesAndComesBack() {
+    let ear = CGRect(x: 360, y: 950, width: 60, height: 32)
+    let panel = CGRect(x: 170, y: 754, width: 380, height: 228)
+    let onTheEar = CGPoint(x: 390, y: 960)
+    let away = CGPoint(x: 900, y: 500)
+    var engagement = PointerEngagement(armingDwell: 0.4, answerPause: 0.5)
+    var rest = PointerRest(restDelay: restDelay, leaveDelay: leaveDelay)
+    var rested = 0
+    var instant = start
+    func follow(_ change: (inout PointerEngagement) -> Void) {
+      let wasResting = rest.isResting
+      change(&engagement)
+      rest.follow(
+        isEngaged: engagement.isEngaged, isStaying: engagement.isPointerStaying, at: instant)
+      if rest.isResting, !wasResting {
+        rested += 1
+      }
+    }
+    func show(_ region: CGRect, canTakeKeys: Bool, at location: CGPoint) {
+      follow {
+        $0.regionChanged(
+          to: region,
+          canTakeKeys: canTakeKeys,
+          hasOpenedWithoutAClick: canTakeKeys,
+          showing: nil,
+          pointerAt: location,
+          at: instant
+        )
+      }
+    }
+    func move(to location: CGPoint, after seconds: TimeInterval) {
+      instant += seconds
+      follow { $0.pointerMoved(to: location, at: instant) }
+    }
+    func wait(_ seconds: TimeInterval, at location: CGPoint) {
+      instant += seconds
+      follow { $0.timePassed(until: instant, pointerAt: location) }
+    }
+
+    show(ear, canTakeKeys: false, at: away)
+    move(to: onTheEar, after: 1)
+    wait(restDelay, at: onTheEar)
+    #expect(rested == 1)
+
+    show(panel, canTakeKeys: true, at: onTheEar)
+    move(to: onTheEar, after: 0.5)
+    show(ear, canTakeKeys: false, at: onTheEar)
+    for _ in 0..<10 {
+      move(to: onTheEar, after: 0.1)
+      wait(restDelay, at: onTheEar)
+    }
+    #expect(rested == 1)
+
+    move(to: away, after: 0.1)
+    wait(leaveDelay, at: away)
+    #expect(!rest.isResting)
+
+    move(to: onTheEar, after: 0.5)
+    wait(restDelay, at: onTheEar)
+    #expect(rested == 2)
   }
 
   private func restingPointer() -> PointerRest {

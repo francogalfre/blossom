@@ -191,7 +191,7 @@ struct PluginPanelModelTests {
       mode: mode,
       ear: Ear(tiles: [], overflowCount: 0, badge: nil),
       cue: nil,
-      approval: nil,
+      tap: nil,
       preferences: Preferences(
         opensAtLogin: false,
         screen: .builtIn,
@@ -204,6 +204,7 @@ struct PluginPanelModelTests {
         playsFailedSound: true,
         playsDoneSound: false,
         playsHaptics: true,
+        doneThreshold: .any,
         commandShortcut: Shortcut(
           key: "Space",
           holdsCommand: false,

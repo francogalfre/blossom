@@ -39,6 +39,7 @@ struct StatusIconView: View {
         .rotationEffect(ThemeShapes.twelveOClock)
     }
     .padding(ThemeSizes.statusStroke / 2)
+    .breathing()
   }
 
   static func words(of badge: Badge?) -> String {
