@@ -1,7 +1,7 @@
 [package]
 name = "blossom-manifest"
 description = "Blossom plugin: the kind, the name and the version of the project the user chose, read from its manifest."
-version.workspace = true
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

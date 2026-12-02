@@ -19,7 +19,7 @@
     },
     "adapters/actions": {
       "name": "@blossom/actions",
-      "version": "0.3.0",
+      "version": "0.3.2",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -40,21 +40,21 @@
     },
     "adapters/copilot": {
       "name": "@blossom/copilot",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/cursor": {
       "name": "@blossom/cursor",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/gemini": {
       "name": "@blossom/gemini",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -67,7 +67,7 @@
     },
     "adapters/opencode": {
       "name": "@blossom/opencode",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },

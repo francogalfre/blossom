@@ -1,7 +1,7 @@
 [package]
 name = "blossom-reviews"
 description = "Blossom plugin: the pull requests of GitHub that wait for the user's review, and the user's own with their checks."
-version.workspace = true
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
