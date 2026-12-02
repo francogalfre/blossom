@@ -29,6 +29,8 @@ pub mod project;
 #[cfg(test)]
 mod projects;
 pub mod reducer;
+#[cfg(test)]
+mod renaming;
 pub mod signal;
 pub mod state;
 #[cfg(test)]
