@@ -14,7 +14,24 @@ Opens when the pointer rests on the ear. Until then the ear answers the pointer 
 
 Sessions grouped by agent. Each group has a header and its rows. An agent that offers the limits of its plan has, under its header, the plan limits of [components.md](components.md): `5 h 62% · week 31%` in tertiary, a window past the threshold as a chip of "needs you". A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill. A session running subagents shows their number as a neutral chip before its trailing value, such as `3 subagents`.
 
-Footer: "Opened by hovering the ear", then `↑↓` move, `↩` open and `esc` close.
+Under the first strip, 6 below it and with the side margin of the panel, "Grouped by" at label size in secondary and, at the trailing edge, a segmented control with Agent and Project: the track in the raised fill, the selected item in the primary fill with dark text, as a light button is.
+
+Footer: `↑↓` move, `↩` open, `G` group and `esc` close, and `R` rename after `↩` open while a session row is selected. The hint "Opened by hovering the ear" gave its place to the keys: with `G` the five keys and the hint do not fit the 380 of the panel. While a name is typed: "Typing a name", then `↩` save and `esc` cancel.
+
+### Peek by project
+
+Built from the approved design "Peek by project". Caption: `3 projects`, not counting "No project". The design says `3 projects · 6 sessions`, which does not fit beside a hardware notch: a side of the strip of 380 beside a notch of 185 holds 85 points after its margin, so the count of sessions gives way, as the caption gives way first, and each project says its own count.
+
+- **Plan limits:** one line per agent that offers them, above the first project: the tile at 20, the name at label size in secondary, and the plan limits of [components.md](components.md) at the trailing edge.
+- **Project:** its name at body size, semibold, then in secondary the branch most of its sessions are on and the count, `main · 3`, with the row edge padding. Its rows follow it with the 2 between rows, and projects are 8 apart, as groups are.
+- **Row:** the row of peek, with the tile of its agent at 20 in place of the status icon, the title of the session alone, its branch in secondary when it is not the one of the project, and the same trailing value: the time, the progress or the stage while it works, or the chip of its state.
+- **Folded project:** a row of 32 that is a button, a chevron in tertiary, the project semibold and `1 session, done yesterday` in secondary. It opens in place like the project row, its chevron turned down, and takes the raised fill and the accent border when selected. Times are written with the words of the catalog: `done 12 min ago`, `done yesterday`, `done 3 days ago`.
+- **No project:** the sessions without a project, under that name, last.
+- The folder of a project, drawn at the trailing edge of its header in the design, is not drawn: the core does not know it. "N new here" in the footer of the design is not built.
+
+### Renaming
+
+The title of the selected row becomes a field of one line at body size on the same row, which keeps its raised fill and its accent border; the rest of the row stays. Empty, it shows "Leave empty for the automatic name" in tertiary.
 
 Two or more sessions of one agent with the same project are one row, the project row of [components.md](components.md): `blossom · 5 runs` and a chevron, the most urgent state at the trailing edge. `↩` or a click opens it in place, and its sessions follow it, indented, each by its title and branch.
 

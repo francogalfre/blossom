@@ -81,6 +81,12 @@ The adapter keeps the title, never the prompt: the hook payload is read, the tit
 - The hook of `BeforeAgent` of Gemini CLI changed, so its users connect it again to get the folder; until then a session is unnamed, as before.
 - Rejected: the folder as the title, which says nothing in a worktree and does not stack; the branch as the only title, which says what changed and not what the session is about; the whole prompt, or more than its first line; the title OpenCode generates, which comes from a model and is not what the user typed; running `git`, which costs a process per read and runs the configuration of the repository; leaving out the tools that serve only the agent.
 
-## Next
+## A title given by hand
 
-Renaming a session from the notch, a title the user types, which the core keeps over the one the adapter sends. It waits for the changes to the core and the app in progress.
+Added on 2 December 2026, asked for by the maintainer. The key and the rule of the pointer are provisional, see [Provisional decisions](../roadmap/README.md#provisional-decisions).
+
+- **From peek.** With the row of a session selected, `R` turns its title into a field of one line, by agent and by project alike. `↩` saves what it holds, `esc` cancels, and a field left empty gives the session back the title of its adapter.
+- **In the core.** `BeginRenaming` starts on the selected row, and `RenameSession` saves. The title given by hand wins over the one the adapter sends, now and when it sends another, everywhere the session is named: peek, the command bar, detail, live and the toast, `blossom · Release checks`. It is cleaned as one line, as above, and cut at 60 characters with an ellipsis.
+- **Kept with the session.** It lives in the notch state with its session, in memory, like the rest of a session: nothing of a session is written to disk, so a title given by hand is gone when Blossom quits or the session closes. It never reaches the adapter.
+- **While a name is typed.** The field holds the keyboard as the command bar does, so the keys go to it wherever the pointer is, and `↑`, `↓` and `↩` do not move the selection or open a row. The pointer that leaves peek does not close it: peek waits for the name, and closes once the name is saved or cancelled if the pointer is still away; coming back before keeps it open. A click on another row of peek saves the name first and then does what the click does. The keyboard going elsewhere, a click outside Blossom or another app in front, saves what was typed, as a rename in Finder does. A session that leaves while its name is typed ends the edit.
+- **Rejected:** a name that closes with peek and loses what was typed; keeping the name in the view, which forgets it at each snapshot and decides what the core should; writing it to `state.json`, which would keep words of a session past its life; sending it to the adapter, which the protocol does not carry.
