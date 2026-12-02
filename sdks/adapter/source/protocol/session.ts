@@ -31,7 +31,7 @@ export type SessionChange =
   | { sessionUpdate: "activity_update"; activity: string; progress?: SessionProgress | undefined }
   | {
       sessionUpdate: "session_info_update";
-      title: string;
+      title?: string | undefined;
       branch?: string | undefined;
       project?: string | undefined;
     }
