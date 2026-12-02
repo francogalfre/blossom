@@ -1,6 +1,6 @@
 {
   "name": "@blossom/copilot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Shows the sessions of GitHub Copilot CLI: its status, the tool in use, its folder, its steps and its subagents.",
   "type": "module",
