@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Access, Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginKind, PluginReport,
-    PluginTask, Question, Secret,
+    Access, AlarmChange, Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginKind,
+    PluginRecord, PluginReport, PluginTask, Question, Secret, Situation,
 };
 use blossom_application::ports::{CredentialStore, EventSink, PluginHost};
 use blossom_infrastructure::plugin::{CredentialMemory, ExtismPluginHost, Network, extension};
@@ -20,7 +20,7 @@ use crate::stopped::StoppedClock;
 use crate::temporary::TemporaryFolder;
 
 const IDENTIFIER: &str = "plugin";
-const GENERATION: u64 = 1;
+const FIRST_GENERATION: u64 = 1;
 const PATIENCE: Duration = Duration::from_secs(60);
 const STOPPED_AT: Moment = Moment {
     seconds: 0,
@@ -36,6 +36,9 @@ pub struct LoadedPlugin {
     description: PluginDescription,
     clock: Arc<StoppedClock>,
     credentials: Arc<CredentialMemory>,
+    record: Mutex<PluginRecord>,
+    is_alerting: Mutex<bool>,
+    generation: Mutex<u64>,
     _folder: TemporaryFolder,
 }
 
@@ -90,6 +93,9 @@ impl LoadedPlugin {
             description,
             clock,
             credentials,
+            record: Mutex::default(),
+            is_alerting: Mutex::new(false),
+            generation: Mutex::new(FIRST_GENERATION),
             _folder: folder,
         }
     }
@@ -108,15 +114,54 @@ impl LoadedPlugin {
         self.clock.set(moment);
     }
 
+    pub fn allow_alerts(&self, is_alerting: bool) {
+        *lock(&self.is_alerting) = is_alerting;
+    }
+
+    pub fn keep(&self, text: &str) {
+        *lock(&self.generation) += 1;
+        *lock(&self.record) = PluginRecord {
+            alarm: None,
+            kept: text.to_owned(),
+        };
+    }
+
+    pub fn kept(&self) -> String {
+        lock(&self.record).kept.clone()
+    }
+
+    pub fn alarm(&self) -> Option<u64> {
+        lock(&self.record).alarm
+    }
+
     pub fn ask(&self, question: Question, access: &Access) -> Result<Answer, PluginFailure> {
         self.host.perform(PluginTask::Ask {
             identifier: PluginIdentifier(IDENTIFIER.to_owned()),
-            generation: GENERATION,
+            generation: *lock(&self.generation),
             question,
             access: access.clone(),
+            situation: Situation {
+                contract_version: self.description.contract_version,
+                is_alerting: *lock(&self.is_alerting),
+                kept: self.kept(),
+            },
         });
         loop {
-            if let PluginReport::Answered { outcome, .. } = next(&self.reports) {
+            if let PluginReport::Answered {
+                outcome, changes, ..
+            } = next(&self.reports)
+            {
+                if outcome.is_ok() {
+                    let mut record = lock(&self.record);
+                    match changes.alarm {
+                        Some(AlarmChange::Set(at)) => record.alarm = Some(at),
+                        Some(AlarmChange::Cleared) => record.alarm = None,
+                        None => {}
+                    }
+                    if let Some(kept) = changes.kept {
+                        record.kept = kept;
+                    }
+                }
                 return outcome;
             }
         }
@@ -137,6 +182,10 @@ fn loaded(package: &str) -> (Vec<u8>, PluginKind) {
         .entry(package.to_owned())
         .or_insert_with(|| built(package))
         .clone()
+}
+
+fn lock<Locked>(mutex: &Mutex<Locked>) -> std::sync::MutexGuard<'_, Locked> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn next(reports: &Receiver<PluginReport>) -> PluginReport {

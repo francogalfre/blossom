@@ -16,11 +16,19 @@ use blossom_application::package::{
 };
 use blossom_application::ports::{AdapterPackages, Connections};
 
-use super::HookConnections;
+use super::hooks::{Format, Layout, Shape, Template, inspect};
+use super::{HookConnections, HooksFile, removal};
 use crate::catalog::digest;
 use crate::temporary::TemporaryFolder;
 
 const PATIENCE: Duration = Duration::from_secs(10);
+const STAMP_LENGTH: usize = "20261201T214530Z".len();
+const TOML_TEMPLATE: &str = "[[hooks]]\nevent = \"Stop\"\ncommand = 'curl --unix-socket \"$HOME/Library/Application Support/Blossom/kimi/socket\" http://localhost/stop'\ntimeout = 5\n";
+const TOML_OF_THE_USER: &str =
+    "# mine\nmodel = \"kimi\"\n\n[[hooks]]\nevent = \"Stop\"\ncommand = \"say done\"\n";
+const YAML_TEMPLATE: &str = "hooks:\n  on_session_end:\n    - command: 'curl --unix-socket \"$HOME/Library/Application Support/Blossom/hermes/socket\" http://localhost/stop'\n      timeout: 5\n";
+const YAML_OF_THE_USER: &str =
+    "# mine\nmodel: hermes\nhooks:\n  on_session_end:\n    - command: say done\n";
 const THEIRS: &str = "{\n  \"model\": \"opus\",\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"say done\"\n          }\n        ]\n      }\n    ]\n  }\n}\n";
 
 #[test]
@@ -724,4 +732,211 @@ fn program(path: &Path) {
 fn write(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, text).unwrap();
+}
+
+#[test]
+fn a_toml_and_a_yaml_file_make_the_whole_trip_with_dated_copies_and_come_back_byte_for_byte() {
+    let home = TemporaryFolder::new("connections-formats");
+    for (name, target, template, original) in [
+        (
+            "kimi",
+            ".kimi-code/config.toml",
+            TOML_TEMPLATE,
+            TOML_OF_THE_USER,
+        ),
+        (
+            "hermes",
+            ".hermes/config.yaml",
+            YAML_TEMPLATE,
+            YAML_OF_THE_USER,
+        ),
+    ] {
+        let hooks = hooks_file(&home.0, name, target, template);
+        write(&hooks.path, original);
+
+        hooks.connect(&home.0, name).unwrap();
+        let connected = fs::read_to_string(&hooks.path).unwrap();
+        assert!(connected.starts_with(original.trim_end()));
+        assert!(connected.contains(&format!("Blossom/{name}/socket")));
+        assert_eq!(inspected(&hooks), Hooks::Complete);
+        hooks.connect(&home.0, name).unwrap();
+        assert_eq!(backups(&home.0, name), [original]);
+
+        let edited = connected.replacen("timeout: 5", "timeout: 9", 1).replacen(
+            "timeout = 5",
+            "timeout = 9",
+            1,
+        );
+        fs::write(&hooks.path, &edited).unwrap();
+        assert_eq!(inspected(&hooks), Hooks::Outdated);
+        hooks.connect(&home.0, name).unwrap();
+        assert_eq!(fs::read_to_string(&hooks.path).unwrap(), connected);
+
+        hooks.disconnect(&home.0, name).unwrap();
+        assert_eq!(fs::read_to_string(&hooks.path).unwrap(), original);
+        let mut kept = backups(&home.0, name);
+        kept.sort();
+        let mut expected = [original, edited.as_str(), connected.as_str()];
+        expected.sort_unstable();
+        assert_eq!(kept, expected);
+        let extension = format!(".{}", hooks.layout.format.extension());
+        assert!(backup_names(&home.0, name).iter().all(|backup| {
+            backup.as_bytes()[STAMP_LENGTH - 1] == b'Z' && backup.ends_with(&extension)
+        }));
+        assert!(leftovers(hooks.path.parent().unwrap()).is_empty());
+    }
+}
+
+#[test]
+fn a_missing_toml_file_is_created_with_the_template_and_emptied_on_disconnect() {
+    let home = TemporaryFolder::new("connections-formats-missing");
+    let hooks = hooks_file(&home.0, "kimi", ".kimi-code/config.toml", TOML_TEMPLATE);
+
+    hooks.connect(&home.0, "kimi").unwrap();
+
+    assert_eq!(fs::read_to_string(&hooks.path).unwrap(), TOML_TEMPLATE);
+    assert_eq!(
+        fs::metadata(&hooks.path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert!(backups(&home.0, "kimi").is_empty());
+    hooks.disconnect(&home.0, "kimi").unwrap();
+    assert_eq!(fs::read_to_string(&hooks.path).unwrap(), "");
+}
+
+#[test]
+fn a_linked_toml_or_yaml_file_is_written_where_the_link_leads_and_the_link_stays() {
+    let home = TemporaryFolder::new("connections-formats-link");
+    for (name, target, template, original) in [
+        (
+            "kimi",
+            ".kimi-code/config.toml",
+            TOML_TEMPLATE,
+            TOML_OF_THE_USER,
+        ),
+        (
+            "hermes",
+            ".hermes/config.yaml",
+            YAML_TEMPLATE,
+            YAML_OF_THE_USER,
+        ),
+    ] {
+        let hooks = hooks_file(&home.0, name, target, template);
+        let real = home.0.join("dotfiles").join(name);
+        write(&real, original);
+        fs::create_dir_all(hooks.path.parent().unwrap()).unwrap();
+        symlink(&real, &hooks.path).unwrap();
+
+        hooks.connect(&home.0, name).unwrap();
+
+        assert!(
+            fs::symlink_metadata(&hooks.path)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert!(
+            fs::read_to_string(&real)
+                .unwrap()
+                .contains(&format!("Blossom/{name}/socket"))
+        );
+        hooks.disconnect(&home.0, name).unwrap();
+        assert_eq!(fs::read_to_string(&real).unwrap(), original);
+    }
+}
+
+#[test]
+fn a_toml_or_yaml_file_blossom_cannot_or_may_not_write_is_left_as_it_was() {
+    let home = TemporaryFolder::new("connections-formats-refused");
+    let toml = hooks_file(&home.0, "kimi", ".kimi-code/config.toml", TOML_TEMPLATE);
+    let yaml = hooks_file(&home.0, "hermes", ".hermes/config.yaml", YAML_TEMPLATE);
+    write(&toml.path, TOML_OF_THE_USER);
+    fs::set_permissions(&toml.path, fs::Permissions::from_mode(0o444)).unwrap();
+    fs::create_dir_all(yaml.path.parent().unwrap()).unwrap();
+    fs::write(&yaml.path, b"model: \xff\n").unwrap();
+
+    assert_eq!(toml.connect(&home.0, "kimi"), Err(HooksFault::ReadOnly));
+    assert_eq!(yaml.connect(&home.0, "hermes"), Err(HooksFault::NotYaml));
+    assert_eq!(fs::read_to_string(&toml.path).unwrap(), TOML_OF_THE_USER);
+    assert_eq!(fs::read(&yaml.path).unwrap(), b"model: \xff\n");
+
+    fs::set_permissions(&toml.path, fs::Permissions::from_mode(0o644)).unwrap();
+    fs::hard_link(&toml.path, home.0.join("copy.toml")).unwrap();
+    fs::remove_file(&yaml.path).unwrap();
+    fs::create_dir_all(&yaml.path).unwrap();
+    assert_eq!(toml.connect(&home.0, "kimi"), Err(HooksFault::HardLinked));
+    assert_eq!(yaml.connect(&home.0, "hermes"), Err(HooksFault::NotAFile));
+    assert!(!home.0.join("Library").exists());
+}
+
+#[test]
+fn the_uninstaller_lists_and_takes_out_what_blossom_wrote_in_toml_and_yaml() {
+    let home = TemporaryFolder::new("connections-formats-uninstall");
+    for (name, target, template, original, broken) in [
+        (
+            "kimi",
+            ".kimi-code/config.toml",
+            TOML_TEMPLATE,
+            TOML_OF_THE_USER,
+            "model = \n",
+        ),
+        (
+            "hermes",
+            ".hermes/config.yaml",
+            YAML_TEMPLATE,
+            YAML_OF_THE_USER,
+            "model: [\n",
+        ),
+    ] {
+        let hooks = hooks_file(&home.0, name, target, template);
+        write(&hooks.path, original);
+        assert_eq!(removal::leftover(&hooks.path, &hooks.layout), None);
+        hooks.connect(&home.0, name).unwrap();
+
+        assert_eq!(removal::leftover(&hooks.path, &hooks.layout), Some(Ok(())));
+        removal::take_out(&home.0, name, &hooks.path, &hooks.layout, None).unwrap();
+        assert_eq!(fs::read_to_string(&hooks.path).unwrap(), original);
+        assert_eq!(removal::leftover(&hooks.path, &hooks.layout), None);
+
+        hooks.connect(&home.0, name).unwrap();
+        let connected = fs::read_to_string(&hooks.path).unwrap();
+        fs::write(&hooks.path, format!("{broken}{connected}")).unwrap();
+        assert_eq!(
+            removal::leftover(&hooks.path, &hooks.layout),
+            Some(Err(hooks.layout.format.malformed()))
+        );
+    }
+}
+
+fn hooks_file(home: &Path, name: &str, target: &str, template: &str) -> HooksFile {
+    let layout = Layout {
+        marker: format!(
+            "--unix-socket \"$HOME/Library/Application Support/Blossom/{name}/socket\""
+        ),
+        shape: Shape::Flat,
+        format: Format::of(Path::new(target)).unwrap(),
+    };
+    HooksFile {
+        template: Template::read(template, &layout).unwrap(),
+        layout,
+        path: home.join(target),
+    }
+}
+
+fn inspected(hooks: &HooksFile) -> Hooks {
+    inspect(
+        &fs::read_to_string(&hooks.path).unwrap(),
+        &hooks.template,
+        &hooks.layout,
+    )
+}
+
+fn backup_names(home: &Path, name: &str) -> Vec<String> {
+    fs::read_dir(
+        home.join("Library/Application Support/Blossom/backups")
+            .join(name),
+    )
+    .unwrap()
+    .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+    .collect()
 }

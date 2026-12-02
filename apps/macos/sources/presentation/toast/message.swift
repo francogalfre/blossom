@@ -9,38 +9,59 @@ struct ToastMessageView: View {
   let toast: Toast
 
   var body: some View {
-    VStack(spacing: ThemeSpacing.toastLine) {
-      Text(verbatim: Self.title(of: toast))
-        .font(ThemeTypography.title)
-        .foregroundStyle(ThemeColors.text)
-      Text(verbatim: Self.line(of: toast))
-        .font(ThemeTypography.caption)
-        .foregroundStyle(ThemeColors.textSecondary)
-    }
-    .lineLimit(1)
-    .frame(maxWidth: .infinity)
-    .padding(.top, ThemeSpacing.toastTop)
-    .padding(.horizontal, ThemeSpacing.panelEdge)
-    .padding(.bottom, ThemeSpacing.toastBottom)
-    .accessibilityElement(children: .combine)
-    .onChange(of: toast.identifier, initial: true) {
-      SpokenAnnouncement.post(Self.title(of: toast), Self.line(of: toast))
-    }
-    .task(id: toast.isHeld ? nil : toast.identifier) {
-      guard !toast.isHeld else { return }
-      try? await Task.sleep(for: .milliseconds(toast.holdMilliseconds))
-      guard !Task.isCancelled else { return }
-      model.toastHeld(toast)
+    content
+      .lineLimit(1)
+      .frame(maxWidth: .infinity)
+      .padding(.top, ThemeSpacing.toastTop)
+      .padding(.horizontal, ThemeSpacing.panelEdge)
+      .padding(.bottom, ThemeSpacing.toastBottom)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(verbatim: Self.spoken(of: toast)))
+      .onChange(of: toast.identifier, initial: true) {
+        SpokenAnnouncement.say(Self.spoken(of: toast))
+      }
+      .task(id: toast.isHeld ? nil : toast.identifier) {
+        guard !toast.isHeld else { return }
+        try? await Task.sleep(for: .milliseconds(toast.holdMilliseconds))
+        guard !Task.isCancelled else { return }
+        model.toastHeld(toast)
+      }
+  }
+
+  @ViewBuilder private var content: some View {
+    switch toast.content {
+    case .session:
+      VStack(spacing: ThemeSpacing.toastLine) {
+        Text(verbatim: Self.title(of: toast))
+          .font(ThemeTypography.title)
+          .foregroundStyle(ThemeColors.text)
+        Text(verbatim: Self.line(of: toast))
+          .font(ThemeTypography.caption)
+          .foregroundStyle(ThemeColors.textSecondary)
+      }
+    case .alert(_, let tile, let title, let detail):
+      AlertToastView(name: tile.displayName, title: title, detail: detail)
     }
   }
 
+  static func spoken(of toast: Toast) -> String {
+    let line = line(of: toast)
+    return line.isEmpty
+      ? title(of: toast) : SpokenAnnouncement.sentence(title(of: toast), line)
+  }
+
   static func title(of toast: Toast) -> String {
-    switch (toast.badge, toast.workedSeconds) {
-    case (.needsYou, _): String(localized: "\(toast.agent.displayName) needs you")
-    case (.failed, _): String(localized: "\(toast.agent.displayName) failed")
-    case (.done, .some(let seconds)):
-      String(localized: "\(toast.agent.displayName) is done · \(worked(seconds))")
-    case (.done, .none): String(localized: "\(toast.agent.displayName) is done")
+    switch toast.content {
+    case .session(let agent, let badge, _, _, _, let workedSeconds):
+      switch (badge, workedSeconds) {
+      case (.needsYou, _): String(localized: "\(agent.displayName) needs you")
+      case (.failed, _): String(localized: "\(agent.displayName) failed")
+      case (.done, .some(let seconds)):
+        String(localized: "\(agent.displayName) is done · \(worked(seconds))")
+      case (.done, .none): String(localized: "\(agent.displayName) is done")
+      }
+    case .alert(_, let tile, let title, _):
+      String(localized: "\(tile.displayName), a plugin: \(title)")
     }
   }
 
@@ -61,17 +82,22 @@ struct ToastMessageView: View {
   }
 
   static func line(of toast: Toast) -> String {
-    if let stage = toast.stage {
-      return String(localized: "Stopped at \(stage)")
-    }
-    if let line = toast.line {
-      return line
-    }
-    return switch toast.badge {
-    case .needsYou: String(localized: "It is waiting for you")
-    case .failed: String(localized: "It stopped on an error")
-    case .done:
-      toast.isRun ? String(localized: "The run finished") : String(localized: "It is your turn")
+    switch toast.content {
+    case .session(_, let badge, let line, let stage, let isRun, _):
+      if let stage {
+        return String(localized: "Stopped at \(stage)")
+      }
+      if let line {
+        return line
+      }
+      return switch badge {
+      case .needsYou: String(localized: "It is waiting for you")
+      case .failed: String(localized: "It stopped on an error")
+      case .done:
+        isRun ? String(localized: "The run finished") : String(localized: "It is your turn")
+      }
+    case .alert(_, _, _, let detail):
+      return detail ?? ""
     }
   }
 }

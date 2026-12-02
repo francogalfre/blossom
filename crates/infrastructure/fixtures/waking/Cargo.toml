@@ -1,0 +1,16 @@
+[package]
+name = "blossom-waking"
+description = "Plugin of the second version of the contract that sets alarms, keeps a text, draws timers and alerts when woken. Only the tests of the plugin host load it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-second.workspace = true

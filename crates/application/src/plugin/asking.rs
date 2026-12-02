@@ -1087,6 +1087,8 @@ fn loaded(name: &str, contributions: Contributions) -> Event {
 
 fn description(contributions: Contributions) -> PluginDescription {
     PluginDescription {
+        contract_version: 1,
+        asks_for_alerts: false,
         display_name: "Plugin".to_owned(),
         logo: None,
         digest: String::new(),
@@ -1109,6 +1111,7 @@ fn answered(
         generation: state.plugins.generation_of(&named(name)),
         question,
         outcome,
+        changes: Default::default(),
     })
 }
 
@@ -1137,6 +1140,7 @@ fn ask(state: &NotchState, name: &str, question: Question) -> PluginTask {
         generation: state.plugins.generation_of(&named(name)),
         question,
         access: Access::default(),
+        situation: state.plugins.situation(&named(name)),
     }
 }
 

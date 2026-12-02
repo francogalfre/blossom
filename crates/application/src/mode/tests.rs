@@ -13,7 +13,7 @@ use blossom_domain::time::EpochMilliseconds;
 
 use super::{
     IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, PeekEntry, PeekGroup,
-    SessionDetail, SessionRow, ShownRequest, ShownToast,
+    SessionDetail, SessionRow, ShownRequest, ShownToast, ToastContent,
 };
 use crate::connection::{IncludedAdapter, Installation};
 use crate::event::Event;
@@ -686,7 +686,10 @@ fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
 #[test]
 fn a_toast_of_done_says_how_long_its_session_worked_and_no_other_does() {
     let worked = |events: Vec<Event>| match Mode::from(&apply(events)) {
-        Mode::Toast(shown) => shown.worked,
+        Mode::Toast(ShownToast {
+            content: ToastContent::Session { worked, .. },
+            ..
+        }) => worked,
         mode => panic!("no toast is shown: {mode:?}"),
     };
 
@@ -743,10 +746,7 @@ fn a_toast_says_the_reason_of_its_session_or_its_title() {
         },
         updated("first", SessionStatus::Completed),
     ]);
-    let Mode::Toast(done) = Mode::from(&titled) else {
-        panic!("no toast is shown");
-    };
-    assert_eq!(done.line, Some("Refactor the reducer".to_owned()));
+    assert_eq!(line(&titled), Some("Refactor the reducer".to_owned()));
 
     let explained = after(
         titled,
@@ -757,10 +757,7 @@ fn a_toast_says_the_reason_of_its_session_or_its_title() {
             at: EpochMilliseconds(0),
         }],
     );
-    let Mode::Toast(failed) = Mode::from(&explained) else {
-        panic!("no toast is shown");
-    };
-    assert_eq!(failed.line, Some("the build broke".to_owned()));
+    assert_eq!(line(&explained), Some("the build broke".to_owned()));
 }
 
 #[test]
@@ -2314,15 +2311,27 @@ fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: Toa
     Mode::Toast(ShownToast {
         identifier: ToastIdentifier(identifier),
         arrival: ToastIdentifier(arrival),
-        agent: agent(agent_identifier),
         kind,
-        line: None,
-        stage: None,
-        is_run: false,
         hold: kind.hold(),
         is_held: false,
-        worked: None,
+        content: ToastContent::Session {
+            agent: agent(agent_identifier),
+            line: None,
+            stage: None,
+            is_run: false,
+            worked: None,
+        },
     })
+}
+
+fn line(state: &NotchState) -> Option<String> {
+    match Mode::from(state) {
+        Mode::Toast(ShownToast {
+            content: ToastContent::Session { line, .. },
+            ..
+        }) => line,
+        mode => panic!("no toast is shown: {mode:?}"),
+    }
 }
 
 fn shown(

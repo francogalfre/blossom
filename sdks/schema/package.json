@@ -10,6 +10,6 @@
     "lint": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@blossom/protocol": "workspace:*"
+    "@blossom/contract": "workspace:*"
   }
 }

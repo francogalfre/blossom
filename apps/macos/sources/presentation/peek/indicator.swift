@@ -18,14 +18,34 @@ struct PeekIndicatorView: View {
     }
   }
 
-  private var chip: some View {
+  @ViewBuilder private var chip: some View {
+    if let timer = indicator.timer {
+      TimerView(timer: timer) { reading in
+        if reading.hasEnded {
+          chip(saying: indicator.value)
+            .rollingDigits(indicator.value)
+        } else {
+          chip(saying: reading.clock)
+            .rollingDigits(reading.count)
+            .accessibilityLabel(
+              Text(verbatim: indicator.label) + Text(verbatim: ", ")
+                + Text(verbatim: reading.spoken)
+            )
+        }
+      }
+    } else {
+      chip(saying: indicator.value)
+        .rollingDigits(indicator.value)
+    }
+  }
+
+  private func chip(saying value: String) -> some View {
     ChipView(
       clipped: Text(verbatim: indicator.label).foregroundStyle(ThemeColors.textSecondary)
         + Text(verbatim: " ")
-        + Text(verbatim: indicator.value).foregroundStyle(ThemeColors.text),
+        + Text(verbatim: value).foregroundStyle(ThemeColors.text),
       color: ThemeColors.textSecondary,
       border: ThemeColors.hairline
     )
-    .rollingDigits(indicator.value)
   }
 }

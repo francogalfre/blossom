@@ -25,6 +25,7 @@ impl PluginGrant {
                     Grant::SendingWithToken(host) => (PluginGrantKind::SendingWithToken, host),
                     Grant::File(path) => (PluginGrantKind::File, path),
                     Grant::Folder(path) => (PluginGrantKind::Folder, path),
+                    Grant::Alerts => (PluginGrantKind::Alerts, String::new()),
                 };
                 Self {
                     kind,

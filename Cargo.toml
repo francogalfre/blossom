@@ -9,6 +9,7 @@ members = [
     "sdks/ledger",
     "sdks/parity",
     "sdks/plugin",
+    "sdks/second",
     "sdks/template",
     "plugins/*",
 ]
@@ -16,6 +17,8 @@ exclude = [
     "plugins/weather",
     "plugins/countdown",
     "plugins/clocks",
+    "plugins/breaks",
+    "plugins/focus",
     "plugins/coins",
 ]
 
@@ -28,21 +31,25 @@ publish = false
 
 [workspace.dependencies]
 blossom-application = { path = "crates/application" }
+blossom-contract = { path = "crates/contract" }
 blossom-domain = { path = "crates/domain" }
 blossom-harness = { path = "sdks/harness" }
 blossom-infrastructure = { path = "crates/infrastructure" }
 blossom-ledger = { path = "sdks/ledger" }
 blossom-plugin = { path = "sdks/plugin" }
 blossom-protocol = { path = "crates/protocol" }
+blossom-second = { path = "sdks/second" }
 extism = { version = "1", default-features = false, features = ["wasmtime-default-features"] }
 extism-pdk = "1"
 icu_properties = "2"
 libc = "0.2"
 ring = { version = "0.17", default-features = false }
+saphyr-parser = "0.4"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 uniffi = "0.33"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 wasmparser = "0.258"

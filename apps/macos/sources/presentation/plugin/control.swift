@@ -9,7 +9,7 @@ enum PluginControl: Equatable {
       switch block {
       case .buttons(let buttons): buttons.map(PluginControl.button)
       case .links(let links): links.map(PluginControl.link)
-      case .rows, .chips, .code, .meters: []
+      case .rows, .chips, .code, .meters, .timers: []
       }
     }
   }

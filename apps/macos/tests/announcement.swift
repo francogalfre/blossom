@@ -43,6 +43,21 @@ struct SpokenAnnouncementTests {
     #expect(said(finished) == "Aurora Code is done. The run finished")
   }
 
+  @Test func anAlertIsSaidAsComingFromItsPlugin() {
+    let tile = PluginTile(displayName: "Focus", initials: "F", logo: nil)
+    let detailed = Toast(
+      identifier: 9, arrival: 9, holdMilliseconds: 4000, isHeld: false,
+      content: .alert(
+        pluginIdentifier: "focus", tile: tile, title: "Focus is over",
+        detail: "Take 5 minutes."))
+    let short = Toast(
+      identifier: 10, arrival: 10, holdMilliseconds: 4000, isHeld: false,
+      content: .alert(pluginIdentifier: "focus", tile: tile, title: "Break is over", detail: nil))
+
+    #expect(said(detailed) == "Focus, a plugin: Focus is over. Take 5 minutes.")
+    #expect(said(short) == "Focus, a plugin: Break is over")
+  }
+
   @Test func aStepOfTheIntroductionIsSaidWithItsPlace() {
     let shortcut = Shortcut(
       key: "Space", holdsCommand: false, holdsControl: false, holdsOption: true, holdsShift: false)
@@ -122,18 +137,20 @@ struct SpokenAnnouncementTests {
     Toast(
       identifier: identifier,
       arrival: identifier,
-      agent: tile,
-      badge: badge,
-      line: line,
-      stage: stage,
-      isRun: isRun,
       holdMilliseconds: 4000,
       isHeld: false,
-      workedSeconds: workedSeconds
+      content: .session(
+        agent: tile,
+        badge: badge,
+        line: line,
+        stage: stage,
+        isRun: isRun,
+        workedSeconds: workedSeconds
+      )
     )
   }
 
   private func said(_ toast: Toast) -> String {
-    SpokenAnnouncement.sentence(ToastMessageView.title(of: toast), ToastMessageView.line(of: toast))
+    ToastMessageView.spoken(of: toast)
   }
 }

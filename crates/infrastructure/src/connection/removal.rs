@@ -5,7 +5,7 @@ use blossom_application::connection::{HooksFault, IncludedAdapter};
 
 use super::backup::Backups;
 use super::file;
-use super::hooks::{Layout, removed};
+use super::hooks::{Layout, Template, removed};
 use super::location::Location;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,21 +21,7 @@ pub fn blossom_hooks(home: &Path) -> Vec<HooksRemoval> {
         .filter_map(|adapter| {
             let location = Location::of(adapter);
             let path = home.join(location.target?);
-            let layout = location.layout(adapter);
-            let fault =
-                match file::read(&path).and_then(|contents| removed(contents.text(), &layout)) {
-                    Ok(Some(_)) => None,
-                    Ok(None) => return None,
-                    Err(fault) => {
-                        let written = layout.marker.replace('"', "\\\"");
-                        let mentions = fs::read(&path)
-                            .is_ok_and(|bytes| String::from_utf8_lossy(&bytes).contains(&written));
-                        if !mentions {
-                            return None;
-                        }
-                        Some(fault)
-                    }
-                };
+            let fault = leftover(&path, &location.layout(adapter)?)?.err();
             Some(HooksRemoval {
                 adapter,
                 path,
@@ -47,21 +33,45 @@ pub fn blossom_hooks(home: &Path) -> Vec<HooksRemoval> {
 
 pub fn take_out_blossom_hooks(home: &Path, adapter: IncludedAdapter) -> Result<(), HooksFault> {
     let location = Location::of(adapter);
-    let Some(target) = location.target else {
+    let (Some(target), Some(layout)) = (location.target, location.layout(adapter)) else {
         return Ok(());
     };
-    take_out(home, adapter, &home.join(target), &location.layout(adapter))
+    take_out(home, adapter.name(), &home.join(target), &layout, None)
+}
+
+pub(super) fn leftover(path: &Path, layout: &Layout) -> Option<Result<(), HooksFault>> {
+    match file::read(path, layout.format)
+        .and_then(|contents| removed(contents.text(), layout, None))
+    {
+        Ok(Some(_)) => Some(Ok(())),
+        Ok(None) => None,
+        Err(fault) => {
+            let escaped = layout.marker.replace('"', "\\\"");
+            fs::read(path)
+                .is_ok_and(|bytes| {
+                    let text = String::from_utf8_lossy(&bytes);
+                    text.contains(&escaped) || text.contains(&layout.marker)
+                })
+                .then_some(Err(fault))
+        }
+    }
 }
 
 pub(super) fn take_out(
     home: &Path,
-    adapter: IncludedAdapter,
+    name: &str,
     path: &Path,
     layout: &Layout,
+    template: Option<&Template>,
 ) -> Result<(), HooksFault> {
-    let contents = file::read(path)?;
-    if let Some(text) = removed(contents.text(), layout)? {
-        file::write(path, &contents, &text, &Backups::of(home, adapter.name()))?;
+    let contents = file::read(path, layout.format)?;
+    if let Some(text) = removed(contents.text(), layout, template)? {
+        file::write(
+            path,
+            &contents,
+            &text,
+            &Backups::of(home, name, layout.format.extension()),
+        )?;
     }
     Ok(())
 }
