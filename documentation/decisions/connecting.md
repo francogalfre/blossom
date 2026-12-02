@@ -27,14 +27,14 @@ Nothing else writes: not a launch, not an inspection, not opening a pane. Inspec
 
 | Agent | File | What goes there |
 |---|---|---|
-| Claude Code | `~/.claude/settings.json` | The `hooks` of `adapters/claude/settings.json` |
-| Codex | `~/.codex/hooks.json` | The `hooks` of `adapters/codex/hooks.json`. `CODEX_HOME` is not followed |
-| Gemini CLI | `~/.gemini/settings.json` | The `hooks` of `adapters/gemini/settings.json`. `GEMINI_CLI_HOME` is not followed |
-| Cursor CLI | `~/.cursor/hooks.json` | The `hooks` of `adapters/cursor/hooks.json` |
+| Claude Code | `~/.claude/settings.json` | The `hooks` of the template of the `claude` package, `adapters/claude/settings.json` in this repository |
+| Codex | `~/.codex/hooks.json` | The `hooks` of the template of the `codex` package, `adapters/codex/hooks.json` in this repository. `CODEX_HOME` is not followed |
+| Gemini CLI | `~/.gemini/settings.json` | The `hooks` of the template of the `gemini` package, `adapters/gemini/settings.json` in this repository. `GEMINI_CLI_HOME` is not followed |
+| Cursor CLI | `~/.cursor/hooks.json` | The `hooks` of the template of the `cursor` package, `adapters/cursor/hooks.json` in this repository |
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
 
-Connecting also adds the adapter to Blossom's own configuration, as an included adapter, and starts it. It is added only once its hooks are in place.
+Connecting also adds the adapter to Blossom's own configuration, as `{ "package": "<name>" }`, and starts it. It is added only once its hooks are in place. The file each template goes into, the template itself and the program looked for come from the package, through the port of [../architecture/adapters.md](../architecture/adapters.md); Blossom also refuses a target that is absolute or leaves the home folder.
 
 ### What is Blossom's
 
