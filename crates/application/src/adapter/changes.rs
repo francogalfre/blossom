@@ -4,7 +4,8 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
 use super::{Adapter, AdapterIdentifier, AdapterStatus, StopReason};
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterOrigin, ConfiguredAdapter};
+use crate::connection::IncludedAdapter;
 use crate::state::NotchState;
 
 pub(crate) fn connect(
@@ -96,15 +97,58 @@ pub(crate) fn add(state: &mut NotchState, command_line: &str) {
         .iter()
         .any(|adapter| adapter.command == command);
     if !is_configured {
-        state.minted_adapter_count += 1;
-        state.adapters.push(Adapter::new(
-            state.minted_adapter_count,
-            ConfiguredAdapter {
-                command,
-                is_enabled: true,
-            },
-        ));
+        let adapter = mint(state, command, AdapterOrigin::Own);
+        state.adapters.push(adapter);
     }
+}
+
+pub(crate) fn include(state: &mut NotchState, included: IncludedAdapter, command: AdapterCommand) {
+    let origin = AdapterOrigin::Included(included);
+    let Some(position) = state
+        .adapters
+        .iter()
+        .position(|adapter| adapter.origin == origin)
+    else {
+        let adapter = mint(state, command, origin);
+        state.adapters.push(adapter);
+        return;
+    };
+    let configured = &mut state.adapters[position];
+    if configured.command == command {
+        if configured.status == AdapterStatus::Off {
+            configured.status = AdapterStatus::Starting;
+        }
+        return;
+    }
+    let identifier = configured.identifier.clone();
+    remove(state, &identifier);
+    let adapter = mint(state, command, origin);
+    let position = position.min(state.adapters.len());
+    state.adapters.insert(position, adapter);
+}
+
+pub(crate) fn exclude(state: &mut NotchState, included: IncludedAdapter) {
+    let identifiers: Vec<AdapterIdentifier> = state
+        .adapters
+        .iter()
+        .filter(|adapter| adapter.origin == AdapterOrigin::Included(included))
+        .map(|adapter| adapter.identifier.clone())
+        .collect();
+    for identifier in identifiers {
+        remove(state, &identifier);
+    }
+}
+
+fn mint(state: &mut NotchState, command: AdapterCommand, origin: AdapterOrigin) -> Adapter {
+    state.minted_adapter_count += 1;
+    Adapter::new(
+        state.minted_adapter_count,
+        ConfiguredAdapter {
+            command,
+            is_enabled: true,
+            origin,
+        },
+    )
 }
 
 pub(crate) fn remove(state: &mut NotchState, adapter_identifier: &AdapterIdentifier) {

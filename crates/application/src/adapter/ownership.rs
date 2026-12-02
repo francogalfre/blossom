@@ -64,6 +64,7 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
         | Event::ConfigurationSaveEnded { .. }
         | Event::PluginReported(_)
         | Event::CatalogReported(_)
+        | Event::ConnectionReported(_)
         | Event::IntentReceived(_)
         | Event::SignalReceived(_) => return None,
     }

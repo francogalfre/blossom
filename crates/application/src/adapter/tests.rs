@@ -11,7 +11,7 @@ use blossom_domain::time::EpochMilliseconds;
 use super::{
     Adapter, AdapterActivity, AdapterIdentifier, AdapterSummary, Launch, StopReason, launches,
 };
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterOrigin, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
@@ -50,10 +50,14 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
             identifier: identifier("1"),
             name: "Mock".to_owned(),
             command_line: "bun run mock.ts".to_owned(),
+            origin: AdapterOrigin::Own,
             agent: Some(agent("aurora")),
             activity: AdapterActivity::Idle,
             is_on: true,
             can_be_removed: false,
+            can_be_disconnected: false,
+            connection: None,
+            is_working: false,
         }
     );
     assert!(launches(&starting.adapters, &running.adapters).is_empty());
@@ -448,6 +452,7 @@ fn enabled(command_line: &str) -> ConfiguredAdapter {
     ConfiguredAdapter {
         command: AdapterCommand::parse(command_line).unwrap(),
         is_enabled: true,
+        origin: AdapterOrigin::Own,
     }
 }
 

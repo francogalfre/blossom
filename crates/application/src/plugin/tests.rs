@@ -8,12 +8,14 @@ use super::*;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::catalog::{CatalogRecord, CatalogTask};
 use crate::configuration::{AdapterCommand, Configuration, ConfiguredAdapter};
+use crate::connection::ConnectionTask;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::notch::Notch;
 use crate::outcome::Outcome;
 use crate::ports::{
-    AdapterHost, CatalogSource, ConfigurationStore, EventSink, NotSaved, PluginHost, StorageError,
+    AdapterHost, CatalogSource, ConfigurationStore, Connections, EventSink, NotSaved, PluginHost,
+    StorageError,
 };
 use crate::preferences::{PreferenceChange, Preferences};
 use crate::reducer::reduce;
@@ -202,6 +204,7 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
         Arc::new(NoAdapters),
         host.clone(),
         Arc::new(NoCatalog),
+        Arc::new(NoConnections),
     )
     .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -250,6 +253,7 @@ fn a_credential_is_kept_through_the_host_only_for_a_host_the_plugin_declares_and
         Arc::new(NoAdapters),
         host.clone(),
         Arc::new(NoCatalog),
+        Arc::new(NoConnections),
     )
     .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -323,6 +327,7 @@ fn settings_that_cannot_be_saved_are_said_and_saved_with_the_next_change() {
         Arc::new(NoAdapters),
         host.clone(),
         Arc::new(NoCatalog),
+        Arc::new(NoConnections),
     )
     .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -360,6 +365,7 @@ fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
         Arc::new(NoAdapters),
         host.clone(),
         Arc::new(NoCatalog),
+        Arc::new(NoConnections),
     )
     .unwrap();
 
@@ -424,6 +430,14 @@ impl CatalogSource for NoCatalog {
     fn start(&self, _sink: EventSink) {}
 
     fn perform(&self, _task: CatalogTask) {}
+}
+
+struct NoConnections;
+
+impl Connections for NoConnections {
+    fn start(&self, _sink: EventSink) {}
+
+    fn perform(&self, _task: ConnectionTask) {}
 }
 
 struct NoAdapters;

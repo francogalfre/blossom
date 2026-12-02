@@ -2,11 +2,11 @@
 pub enum IntroductionStep {
     Welcome,
     Agents,
-    Login,
+    Keyboard,
 }
 
 impl IntroductionStep {
-    pub const ALL: [Self; 3] = [Self::Welcome, Self::Agents, Self::Login];
+    pub const ALL: [Self; 3] = [Self::Welcome, Self::Agents, Self::Keyboard];
 
     pub fn position(self) -> usize {
         Self::ALL.iter().take_while(|&&step| step != self).count() + 1

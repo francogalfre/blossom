@@ -9,12 +9,14 @@ use crate::adapter::{
 };
 use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
 use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::connection::{ConnectionTask, connection_tasks};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
 use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
 use crate::ports::{
-    AdapterHost, CatalogSource, ConfigurationStore, EventSink, PluginHost, StorageError,
+    AdapterHost, CatalogSource, ConfigurationStore, Connections, EventSink, PluginHost,
+    StorageError,
 };
 use crate::reducer::reduce;
 use crate::signal::Signal;
@@ -41,6 +43,7 @@ struct Shared {
     issued_launch_count: u64,
     plugin_host: Arc<dyn PluginHost>,
     catalog_source: Arc<dyn CatalogSource>,
+    connections: Arc<dyn Connections>,
 }
 
 #[derive(Default)]
@@ -50,6 +53,7 @@ struct Effects {
     starts: Vec<Start>,
     tasks: Vec<PluginTask>,
     catalog_tasks: Vec<CatalogTask>,
+    connection_tasks: Vec<ConnectionTask>,
 }
 
 struct Start {
@@ -65,6 +69,7 @@ impl Effects {
         self.starts.extend(later.starts);
         self.tasks.extend(later.tasks);
         self.catalog_tasks.extend(later.catalog_tasks);
+        self.connection_tasks.extend(later.connection_tasks);
     }
 }
 
@@ -74,6 +79,7 @@ impl Notch {
         adapter_host: Arc<dyn AdapterHost>,
         plugin_host: Arc<dyn PluginHost>,
         catalog_source: Arc<dyn CatalogSource>,
+        connections: Arc<dyn Connections>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
         let has_unsaved_preferences = configuration.is_new
@@ -110,6 +116,7 @@ impl Notch {
             issued_launch_count: 0,
             plugin_host: Arc::clone(&plugin_host),
             catalog_source: Arc::clone(&catalog_source),
+            connections: Arc::clone(&connections),
         };
         let effects = shared.launch_what_changed(&[]);
         let notch = Self {
@@ -122,6 +129,7 @@ impl Notch {
         perform(&notch.running, &notch.adapter_host, effects);
         plugin_host.start(weak_sink(&notch.running, &notch.adapter_host));
         catalog_source.start(weak_sink(&notch.running, &notch.adapter_host));
+        connections.start(weak_sink(&notch.running, &notch.adapter_host));
         Ok(notch)
     }
 
@@ -185,6 +193,7 @@ impl Shared {
             outcomes: outcomes(&previous_state.requests, &event, &self.state),
             tasks: tasks(&previous_state, &event, &self.state),
             catalog_tasks: catalog_tasks(&previous_state, &event, &self.state),
+            connection_tasks: connection_tasks(&previous_state, &event, &self.state),
             ..self.launch_what_changed(&previous_state.adapters)
         }
     }
@@ -337,6 +346,12 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
             catalog_source.perform(task);
         }
     }
+    if !effects.connection_tasks.is_empty() {
+        let connections = Arc::clone(&lock(running).connections);
+        for task in effects.connection_tasks {
+            connections.perform(task);
+        }
+    }
     notify(running);
 }
 
@@ -446,7 +461,7 @@ mod tests {
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use std::collections::BTreeMap;
 
-    use crate::configuration::Configuration;
+    use crate::configuration::{AdapterOrigin, Configuration};
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
         PluginReport, PluginSettings,
@@ -592,6 +607,14 @@ mod tests {
         fn perform(&self, _task: CatalogTask) {}
     }
 
+    struct NoConnections;
+
+    impl Connections for NoConnections {
+        fn start(&self, _sink: EventSink) {}
+
+        fn perform(&self, _task: ConnectionTask) {}
+    }
+
     #[derive(Default)]
     struct RecordingHost {
         sinks: Mutex<Vec<EventSink>>,
@@ -726,6 +749,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             plugins.clone(),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let sink = plugins.sink.lock().unwrap().clone().unwrap();
@@ -781,6 +805,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -824,6 +849,7 @@ mod tests {
                     Arc::new(RecordingHost::default()),
                     Arc::new(NoPlugins),
                     Arc::new(NoCatalog),
+                    Arc::new(NoConnections),
                 )
                 .unwrap(),
             );
@@ -852,6 +878,7 @@ mod tests {
                 Arc::new(RecordingHost::default()),
                 Arc::new(NoPlugins),
                 Arc::new(NoCatalog),
+                Arc::new(NoConnections),
             )
             .unwrap(),
         );
@@ -903,6 +930,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
 
@@ -924,6 +952,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
 
@@ -939,6 +968,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         assert!(lock(&notch.running).state.has_unsaved_configuration());
@@ -962,6 +992,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -1011,6 +1042,7 @@ mod tests {
             Arc::new(RecordingHost::default()),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let is_unsaved = || lock(&notch.running).state.has_unsaved_configuration();
@@ -1053,6 +1085,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
 
@@ -1080,6 +1113,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let sink = host.sink(0);
@@ -1159,6 +1193,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let (owner, intruder) = (host.sink(0), host.sink(1));
@@ -1251,6 +1286,7 @@ mod tests {
                 host.clone(),
                 Arc::new(NoPlugins),
                 Arc::new(NoCatalog),
+                Arc::new(NoConnections),
             )
             .unwrap();
             for (index, (agent, adapter_name)) in [(&codex, "Codex"), (second, second_name)]
@@ -1481,6 +1517,7 @@ mod tests {
                 host.clone(),
                 Arc::new(NoPlugins),
                 Arc::new(NoCatalog),
+                Arc::new(NoConnections),
             )
             .unwrap(),
         );
@@ -1537,6 +1574,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
 
@@ -1588,6 +1626,7 @@ mod tests {
         ConfiguredAdapter {
             command: AdapterCommand::parse(command_line).unwrap(),
             is_enabled,
+            origin: AdapterOrigin::Own,
         }
     }
 
@@ -1632,6 +1671,7 @@ mod tests {
             host.clone(),
             Arc::new(NoPlugins),
             Arc::new(NoCatalog),
+            Arc::new(NoConnections),
         )
         .unwrap();
         let sink = host.sink(0);

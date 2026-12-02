@@ -26,12 +26,13 @@ use std::path::Path;
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterOrigin, ConfiguredAdapter};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Adapter {
     pub identifier: AdapterIdentifier,
     pub command: AdapterCommand,
+    pub origin: AdapterOrigin,
     pub status: AdapterStatus,
     pub display_name: Option<String>,
     pub agent_identifiers: Vec<AgentIdentifier>,
@@ -43,6 +44,7 @@ impl Adapter {
         Self {
             identifier: AdapterIdentifier(number.to_string()),
             command: configured.command,
+            origin: configured.origin,
             status: if configured.is_enabled {
                 AdapterStatus::Starting
             } else {
@@ -55,19 +57,24 @@ impl Adapter {
     }
 
     pub fn name(&self) -> String {
-        self.display_name.clone().unwrap_or_else(|| {
-            Path::new(&self.command.program)
+        if let Some(display_name) = &self.display_name {
+            return display_name.clone();
+        }
+        match self.origin {
+            AdapterOrigin::Included(included) => included.display_name().to_owned(),
+            AdapterOrigin::Own => Path::new(&self.command.program)
                 .file_name()
                 .and_then(|name| name.to_str())
                 .unwrap_or(&self.command.program)
-                .to_owned()
-        })
+                .to_owned(),
+        }
     }
 
     pub fn configured(&self) -> ConfiguredAdapter {
         ConfiguredAdapter {
             command: self.command.clone(),
             is_enabled: self.status != AdapterStatus::Off,
+            origin: self.origin,
         }
     }
 }

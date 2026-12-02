@@ -4,6 +4,7 @@ pub mod adapter;
 pub mod catalog;
 pub mod command;
 pub mod configuration;
+pub mod connection;
 pub mod event;
 pub mod intent;
 pub mod keys;
