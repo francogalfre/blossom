@@ -52,6 +52,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 | 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
 | 27 | Plugins that keep time | medium | A timer that moves without asking, the Alerts switch, a toast of a plugin next to one of a session, under a request and while hiding, a wake after sleep and after a restart, the kept text removed with the plugin |
+| 28 | Grok Build | high | The seventeen checks of its guide, starting with the raw payloads and the process of a hook; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -606,6 +607,10 @@ Build Focus and Breaks with `bun run build` in `plugins/focus` and `plugins/brea
 6. **The kept text.** After a segment, quit and open Blossom: the chip goes on from where it was. The pane says how many bytes Focus keeps; `state.json` holds `plugins.focus`. Remove Focus: the entry leaves `state.json`.
 7. **Breaks.** Set its hours to the next few minutes and its interval to 1: an alert comes within the hours and none outside them; "Snooze" and "Skip the next" change the time on its chip.
 8. **An older Blossom.** Add `build/focus.js` to a build from before version 2: it stays under the list as "It speaks version 2 of the plugin contract, which this Blossom does not."
+
+### 28. Grok Build
+
+"Checks by hand" in [`../../adapters/grok/README.md`](../../adapters/grok/README.md#checks-by-hand), seventeen steps. The adapter was written from the source of Grok Build 1.0.45 and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter: the identifiers of a turn, of a call and of a subagent, the process of a hook and the names of the fields of the tools. Check 14 looks at whether a session also shows as Claude Code. Write down the release of `grok`.
 
 ## Afterwards
 
