@@ -173,7 +173,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 ### Credentials a plugin never sees
 
 - Layers: protocol, application, infrastructure, bridge, presentation, platform, plugin SDK, harness.
-- Built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads, with sending it in a `POST` as a grant of its own; and `plugins/linear`, the first plugin with a token. See [credentials.md](credentials.md) and [../decisions/credentials.md](../decisions/credentials.md). The Keychain itself was never written by a test: the tests of Rust keep tokens in memory, those of Swift in a double, and the steps with a real key are in the README of `plugins/linear` and in [checks.md](checks.md).
+- Built: a token the user types in settings, kept in the Keychain and added by Blossom to the requests of one plugin to one host, which the plugin never reads, with sending it in a `POST` as a grant of its own; and `plugins/linear`, the first plugin with a token, then `plugins/reviews`, the pull requests of GitHub waiting for your review and yours with their checks, in one GraphQL query with a bearer token; its fixtures are written by hand from the documentation of GitHub. See [credentials.md](credentials.md) and [../decisions/credentials.md](../decisions/credentials.md). The Keychain itself was never written by a test: the tests of Rust keep tokens in memory, those of Swift in a double, and the steps with a real key are in the README of `plugins/linear` and in [checks.md](checks.md).
 
 ### Plugins in TypeScript
 
