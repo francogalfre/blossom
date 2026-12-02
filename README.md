@@ -75,4 +75,4 @@ bun install && bun run bootstrap && bun run dev
 - [Roadmap](documentation/roadmap/README.md): what is built, what was tried by hand and what is left.
 - [Contributing](documentation/contributing.md): setup, the loop, commits and pull requests.
 - [Privacy](documentation/privacy.md) and [permissions](documentation/permissions.md): what Blossom reads, keeps and sends, and what it asks of macOS and plugins ask of you. No telemetry.
-- [License](LICENSE): MIT. The logos of other products are trademarks of their holders; see [trademarks.md](documentation/trademarks.md).
+- [License](LICENSE): MIT. The logos of other products are trademarks of their holders; see [trademarks.md](documentation/trademarks.md). A fork takes a name and an icon of its own; see [forks.md](documentation/forks.md).
