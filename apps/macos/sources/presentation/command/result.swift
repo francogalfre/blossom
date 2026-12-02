@@ -102,8 +102,6 @@ struct CommandResultView: View {
       Text("\(Int(count))")
         .font(ThemeTypography.label)
         .foregroundStyle(ThemeColors.textSecondary)
-    } else if result.command == .openSettings {
-      KeysView.settings
     } else if result.isOn {
       Image(systemName: ThemeSymbols.check)
         .font(ThemeTypography.label)
