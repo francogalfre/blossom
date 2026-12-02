@@ -159,7 +159,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | A shape past where it goes | 12 points at most, `overshootLimit` |
 | Content inside a shape | hidden for the first 35% of the arrival of its shape, `contentHiddenShare`, then a 150 ms fade while it grows from 86% of its size, `contentEntryScale`; it leaves at once. What appears in the ear as a shape closes into it waits for the last 35% of the closing |
 | Toast | arrives and leaves as a shape, holds 4 s |
-| Peek | 150 ms hover delay, closes 300 ms after the pointer leaves |
+| Peek | 150 ms hover delay, closes 300 ms after the pointer leaves: the pair `.prompt` of `pointerPace`. The other pair, `.patient`, waits 250 ms and closes 180 ms after the pointer leaves |
 | The ear under the pointer | grows 10 points on its visible sides and 5 below, `pointedEarGrowth`, from the moment the pointer enters until peek opens or the hover delay passes; nothing with Reduce Motion |
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
 | Request, answers pause | 500 ms after the shown request changes |
