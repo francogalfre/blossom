@@ -32,6 +32,9 @@ const mandatedFileNames = new Set([
   ".oxfmtrc.json",
   ".editorconfig",
   "PULL_REQUEST_TEMPLATE.md",
+  "SECURITY.md",
+  "SUPPORT.md",
+  "CODEOWNERS",
 ]);
 
 const mandatedFolderNames = new Set([".github", ".claude", "ISSUE_TEMPLATE"]);
