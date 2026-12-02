@@ -149,7 +149,9 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 
 Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. An adapter the app includes is a package: give its `package.json` a `version`, `"build": "blossom-adapter"` and a `blossom.adapter` that names it, its tool and its templates of hooks, as [architecture/adapters.md](architecture/adapters.md) shows, and list it in the `dependencies` of `apps/macos/package.json`. The mock is a development dependency there, so it never ships.
 
+Merging an adapter publishes it to the catalog, with no other step: a change to an adapter that declares `blossom.adapter` raises its `version`, and the job `catalog` of CI fails a pull request that changes a published version without raising it. The review reads it as what users will install; see [roadmap/catalog.md](roadmap/catalog.md).
+
 
 ## Writing a plugin
 
-Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there.
+Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there. Merging a plugin publishes it to the catalog, so a new version of a published plugin raises its `version` in the same pull request.

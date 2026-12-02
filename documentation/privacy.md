@@ -59,12 +59,12 @@ Settings > About shows a short text for reports of problems and a button that co
 
 | Connection | To | When | Carries |
 |---|---|---|---|
-| The catalog | The one address compiled into Blossom, over `https` | Only when you open the catalog in settings, press Check the catalog or Refresh, and when you add a plugin or install or update an adapter from it; never by itself | No cookie, no identifier, a fixed user agent; see [decisions/catalog.md](decisions/catalog.md). The catalog serves plugins and adapters: a plugin runs in a sandbox, an adapter runs as you, outside the sandbox |
+| The catalog | `https://galfrevn.github.io/blossom/`, GitHub Pages of this repository, or the address `BLOSSOM_CATALOG` names | Only when you open the catalog in settings, press Check the catalog or Refresh, and when you add a plugin or install or update an adapter from it; never by itself | `GET` of `index.json` and `index.sig`, then of the files of what you add, with no cookie, no identifier and a fixed user agent; GitHub sees the address of your Mac, as any site does, and its terms apply to what it logs; see [decisions/catalog.md](decisions/catalog.md). The catalog serves plugins and adapters: a plugin runs in a sandbox, an adapter runs as you, outside the sandbox |
 | Plugins | Only the hosts the plugin asks for and you granted, over `https` on port 443, or `localhost` when granted | When the plugin is asked for its indicator, its panel or a command | What the plugin sends; posting needs its own grant, and a token another; see [decisions/permissions.md](decisions/permissions.md) and [decisions/sending.md](decisions/sending.md) |
 | Adapters | Whatever the adapter reaches, as you | While it runs | The GitHub Actions adapter asks GitHub through `gh` every sixty seconds; the hook adapters use only their local socket; OpenCode's uses only the loopback |
 | Links | Your browser | When you open a page from a panel | Blossom hands the address to macOS |
 
-The catalog is not set up yet in `main`: until the maintainer sets its address and key, Blossom says so and reads nothing. Updates are not set up either: Sparkle is linked with its automatic checks off and no feed, so Blossom checks for nothing. When either is turned on, this table says what it sends.
+The catalog is published to that address by continuous integration whenever a change to a plugin or an adapter is merged; until the first publication, Blossom says that nothing is published yet. Updates are not set up: Sparkle is linked with its automatic checks off and no feed, so Blossom checks for nothing. When either is turned on, this table says what it sends.
 
 ## Connecting a tool
 

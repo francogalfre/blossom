@@ -54,7 +54,7 @@ The tile of each of these tools shows its logo, to identify it. The logos are tr
 
 ## Plugins
 
-The repository ships [status](plugins/status/README.md), [branch](plugins/branch/README.md), [todos](plugins/todos/README.md), [usage](plugins/usage/README.md), [manifest](plugins/manifest/README.md), [releases](plugins/releases/README.md), [news](plugins/news/README.md) and [outdated](plugins/outdated/README.md), with what each asks for in [plugins/README.md](plugins/README.md), and `plugins/tally` as the sample.
+The repository ships [status](plugins/status/README.md), [branch](plugins/branch/README.md), [todos](plugins/todos/README.md), [usage](plugins/usage/README.md), [manifest](plugins/manifest/README.md), [releases](plugins/releases/README.md), [news](plugins/news/README.md), [outdated](plugins/outdated/README.md), [linear](plugins/linear/README.md) and [reviews](plugins/reviews/README.md), with what each asks for in [plugins/README.md](plugins/README.md), and `plugins/tally` as the sample.
 
 To write your own, `bun run plugin <name>` starts one in `plugins/<name>` from the template, and [the guide](documentation/plugins.md) goes from that command to a module added in settings. A plugin is a Rust crate built for `wasm32-unknown-unknown`, a package in AssemblyScript, the syntax of TypeScript compiled to WebAssembly, which `bun run plugin <name> assemblyscript` starts, or one file of JavaScript, written in TypeScript or JavaScript and run by the engine Blossom brings, which `bun run plugin <name> javascript` starts.
 

@@ -187,6 +187,15 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/reviews": {
+      "name": "@blossom/reviews",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/rollouts": {
       "name": "@blossom/rollouts",
       "dependencies": {
@@ -521,6 +530,8 @@
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
 
     "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
+
+    "@blossom/reviews": ["@blossom/reviews@workspace:plugins/reviews"],
 
     "@blossom/rollouts": ["@blossom/rollouts@workspace:plugins/rollouts"],
 

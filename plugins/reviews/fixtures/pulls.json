@@ -1,0 +1,55 @@
+{
+  "data": {
+    "waiting": {
+      "issueCount": 2,
+      "nodes": [
+        {
+          "number": 128,
+          "title": "Read the settings once per call",
+          "updatedAt": "2026-12-02T09:30:00Z",
+          "isDraft": false,
+          "repository": { "nameWithOwner": "example-org/service" }
+        },
+        {
+          "number": 7,
+          "title": "Document the cache",
+          "updatedAt": "2026-11-29T12:00:00Z",
+          "isDraft": true,
+          "repository": { "nameWithOwner": "example-org/handbook" }
+        }
+      ]
+    },
+    "yours": {
+      "issueCount": 3,
+      "nodes": [
+        {
+          "number": 42,
+          "title": "Add a page for the release notes",
+          "updatedAt": "2026-12-01T16:00:00Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "statusCheckRollup": { "state": "SUCCESS" },
+          "repository": { "nameWithOwner": "example-user/notes" }
+        },
+        {
+          "number": 131,
+          "title": "Retry the upload once",
+          "updatedAt": "2026-12-02T11:15:00Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "statusCheckRollup": { "state": "FAILURE" },
+          "repository": { "nameWithOwner": "example-org/service" }
+        },
+        {
+          "number": 9,
+          "title": "Try a smaller image",
+          "updatedAt": "2026-12-02T11:59:30Z",
+          "isDraft": true,
+          "reviewDecision": null,
+          "statusCheckRollup": { "state": "PENDING" },
+          "repository": { "nameWithOwner": "example-user/notes" }
+        }
+      ]
+    }
+  }
+}

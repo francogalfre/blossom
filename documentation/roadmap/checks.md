@@ -340,6 +340,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
 
+**Reviews.** Pending, and only in a signed build, since the Keychain refuses an unsigned development build: follow "Trying it by hand" in `plugins/reviews/README.md` with a fine-grained token of GitHub that only reads pull requests and commit statuses. Check that the two groups match the searches `is:pr is:open review-requested:@me` and `is:pr is:open author:@me` on GitHub, that a pull request with failing checks adds `1 failing` to the chip and the red cross to its row, that the links open the pull requests, that "Only within" narrows both groups, and that the field of `github.com` can stay empty. Write down what GitHub answers without a token and whether the checks show with a fine-grained token, which its README lists as not verified.
+
 **In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
@@ -357,9 +359,9 @@ Remove both plugins afterwards.
 
 ### 17. The catalog
 
-Until the maintainer publishes, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
+Without the catalog published, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
 
-1. In a scratch checkout: `bun run catalog key --private <a folder outside it>/test.key`, paste the public half in `KEYS`, commit it there, and `bun run catalog build` then `bun run catalog sign --key <that file>`.
+1. In a scratch checkout: `bun run catalog key --private <a folder outside it>/test.key`, paste the public half in `KEYS`, commit it there, and `bun run catalog build`; then sign it as the workflow does, from `apps/catalog/public`, with an OpenSSL 3 or later first in `PATH` and `CATALOG_KEY="$(base64 < <that file>)"` exported: the lines of the step `sign` of `.github/workflows/catalog.yml`.
 2. Serve the folder: `cd apps/catalog/public && python3 -m http.server 8137 --bind 127.0.0.1`, and start that build of Blossom with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own and `BLOSSOM_CATALOG=http://127.0.0.1:8137/`.
 3. **Browsing.** Open the Plugins pane: nothing is read until "Browse the catalog" is pressed; the server prints no request before. Press it: the plugins of the repository, each with what it asks for, "Passed the checks every plugin passes", its size and "README".
 4. **Adding.** "Add" on Status: "Adding…", then Status in the list above, off, with its network switch off. "Added" in the catalog.
