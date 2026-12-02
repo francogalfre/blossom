@@ -63,6 +63,8 @@ The Gemini CLI adapter runs the same way with `adapters/gemini/configuration.jso
 
 The Cursor CLI adapter runs the same way with `adapters/cursor/configuration.json`. A session of `agent` in a folder whose `.cursor/hooks.json` is a copy of `adapters/cursor/hooks.json` shows up with its first prompt; see [`../adapters/cursor/README.md`](../adapters/cursor/README.md).
 
+The GitHub Copilot CLI adapter runs the same way with `adapters/copilot/configuration.json`. A session of `copilot` in a folder whose `.github/hooks/blossom.json` is a copy of `adapters/copilot/hooks.json`, once Copilot CLI trusts the folder, shows up with its first prompt; see [`../adapters/copilot/README.md`](../adapters/copilot/README.md).
+
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
 Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).
@@ -147,7 +149,9 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 
 Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. An adapter the app includes is a package: give its `package.json` a `version`, `"build": "blossom-adapter"` and a `blossom.adapter` that names it, its tool and its templates of hooks, as [architecture/adapters.md](architecture/adapters.md) shows, and list it in the `dependencies` of `apps/macos/package.json`. The mock is a development dependency there, so it never ships.
 
+Merging an adapter publishes it to the catalog, with no other step: a change to an adapter that declares `blossom.adapter` raises its `version`, and the job `catalog` of CI fails a pull request that changes a published version without raising it. The review reads it as what users will install; see [roadmap/catalog.md](roadmap/catalog.md).
+
 
 ## Writing a plugin
 
-Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there.
+Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there. Merging a plugin publishes it to the catalog, so a new version of a published plugin raises its `version` in the same pull request.

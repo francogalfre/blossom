@@ -15,6 +15,7 @@
     "@blossom/bridge": "workspace:*",
     "@blossom/claude": "workspace:*",
     "@blossom/codex": "workspace:*",
+    "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",
     "@blossom/gemini": "workspace:*",
     "@blossom/opencode": "workspace:*"

@@ -38,6 +38,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/copilot": {
+      "name": "@blossom/copilot",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/cursor": {
       "name": "@blossom/cursor",
       "version": "0.1.0",
@@ -82,6 +89,7 @@
         "@blossom/bridge": "workspace:*",
         "@blossom/claude": "workspace:*",
         "@blossom/codex": "workspace:*",
+        "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/opencode": "workspace:*",
@@ -134,6 +142,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/coins": {
+      "name": "@blossom/coins",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/linear": {
       "name": "@blossom/linear",
       "dependencies": {
@@ -179,6 +197,15 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/reviews": {
+      "name": "@blossom/reviews",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/rollouts": {
       "name": "@blossom/rollouts",
       "dependencies": {
@@ -217,6 +244,15 @@
       "name": "@blossom/usage",
       "dependencies": {
         "@blossom/ledger": "workspace:*",
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/vercel": {
+      "name": "@blossom/vercel",
+      "dependencies": {
         "@blossom/plugin": "workspace:*",
       },
       "devDependencies": {
@@ -456,6 +492,10 @@
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
+    "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
+
+    "@blossom/copilot": ["@blossom/copilot@workspace:adapters/copilot"],
+
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
@@ -512,6 +552,8 @@
 
     "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
 
+    "@blossom/reviews": ["@blossom/reviews@workspace:plugins/reviews"],
+
     "@blossom/rollouts": ["@blossom/rollouts@workspace:plugins/rollouts"],
 
     "@blossom/schema": ["@blossom/schema@workspace:sdks/schema"],
@@ -531,6 +573,8 @@
     "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
 
     "@blossom/usage": ["@blossom/usage@workspace:plugins/usage"],
+
+    "@blossom/vercel": ["@blossom/vercel@workspace:plugins/vercel"],
 
     "@commitlint/cli": ["@commitlint/cli@21.3.0", "", { "dependencies": { "@commitlint/config-conventional": "^21.3.0", "@commitlint/format": "^21.3.0", "@commitlint/lint": "^21.3.0", "@commitlint/load": "^21.3.0", "@commitlint/read": "^21.3.0", "@commitlint/types": "^21.3.0", "tinyexec": "^1.0.0", "yargs": "^18.0.0" }, "bin": { "commitlint": "cli.js" } }, "sha512-64hJOwbVJJHG22QtHtJyyvksh9cvNN8fS6LhazEayjaR0vY20uug9RL5wMqyA7FV5sqfXC5PunyPMsxHqATRPA=="],
 

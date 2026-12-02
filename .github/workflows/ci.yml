@@ -24,6 +24,7 @@ jobs:
       typescript: ${{ steps.scope.outputs.typescript }}
       rust: ${{ steps.scope.outputs.rust }}
       plugins: ${{ steps.scope.outputs.plugins }}
+      catalog: ${{ steps.scope.outputs.catalog }}
       macos: ${{ steps.scope.outputs.macos }}
       compatibility: ${{ steps.scope.outputs.compatibility }}
     steps:
@@ -68,6 +69,7 @@ jobs:
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$(grep -v '^apps/macos$' <<< "$affected")" '^(crates/|apps/)')"
             echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^plugins/index\.json$' <<< "$changed" || true)" '^(plugins/|sdks/)')"
+            echo "catalog=$(matches "$affected" '^(plugins/|adapters/|sdks/|apps/catalog$)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/(bootstrap\.sh|bundle\.ts)$)')"
             echo "compatibility=$(matches "$changed" '^(\.github/|apps/macos/project\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
@@ -184,6 +186,31 @@ jobs:
         if: matrix.group == 'harness' && (success() || failure())
         run: cargo run --quiet --package blossom-harness --bin index -- --check
 
+  catalog:
+    needs: changes
+    if: needs.changes.outputs.catalog == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - uses: ./.github/actions/published
+
+      - name: check
+        run: bun run catalog check
+
   macos:
     needs: changes
     if: needs.changes.outputs.macos == 'true'
@@ -256,7 +283,7 @@ jobs:
 
   verify:
     if: always()
-    needs: [changes, repository, typescript, rust, plugins, macos, compatibility]
+    needs: [changes, repository, typescript, rust, plugins, catalog, macos, compatibility]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

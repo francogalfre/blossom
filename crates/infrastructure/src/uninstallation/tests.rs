@@ -115,6 +115,29 @@ fn asked_to_the_backups_go_too_with_the_folder() {
 }
 
 #[test]
+fn the_hooks_file_of_copilot_is_emptied_of_blossom_and_keeps_its_version() {
+    let home = TemporaryFolder::new("uninstallation-copilot");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".copilot/hooks/blossom.json");
+    write(
+        &hooks,
+        include_str!("../../../../adapters/copilot/hooks.json"),
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Copilot);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(
+        fs::read_to_string(&hooks).unwrap(),
+        "{\n  \"version\": 1\n}\n"
+    );
+}
+
+#[test]
 fn a_development_build_leaves_the_hooks_and_the_folder_it_shares_with_the_installed_one() {
     let home = TemporaryFolder::new("uninstallation-development");
     let folder = data(&home.0, "Blossom Development");

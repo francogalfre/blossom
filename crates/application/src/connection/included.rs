@@ -8,25 +8,28 @@ pub enum IncludedAdapter {
     Gemini,
     Cursor,
     OpenCode,
+    Copilot,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
         Self::Cursor,
         Self::OpenCode,
+        Self::Copilot,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 5] = [
+    pub const AGENTS: [Self; 6] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
         Self::Cursor,
         Self::OpenCode,
+        Self::Copilot,
     ];
 
     pub fn name(self) -> &'static str {
@@ -36,6 +39,7 @@ impl IncludedAdapter {
             Self::Gemini => "gemini",
             Self::Cursor => "cursor",
             Self::OpenCode => "opencode",
+            Self::Copilot => "copilot",
             Self::Actions => "actions",
         }
     }
@@ -51,6 +55,7 @@ impl IncludedAdapter {
             Self::Gemini => "Gemini CLI",
             Self::Cursor => "Cursor",
             Self::OpenCode => "OpenCode",
+            Self::Copilot => "Copilot CLI",
             Self::Actions => "GitHub Actions",
         }
     }
@@ -62,7 +67,9 @@ impl IncludedAdapter {
     pub fn identity(self) -> AgentIdentity {
         let (background, foreground) = match self {
             Self::Claude => (0x00d9_7757, 0x00ff_ffff),
-            Self::Codex | Self::Cursor | Self::OpenCode => (0x00f2_f2f0, 0x0000_0000),
+            Self::Codex | Self::Cursor | Self::OpenCode | Self::Copilot => {
+                (0x00f2_f2f0, 0x0000_0000)
+            }
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
             Self::Actions => (0x0020_88ff, 0x00ff_ffff),
         };

@@ -3,6 +3,7 @@
     {
       "identifier": "branch",
       "package": "blossom-branch",
+      "language": "Rust",
       "displayName": "Branch",
       "description": "Blossom plugin: the branch of the repository the user chose, read from its git metadata.",
       "network": [],
@@ -19,8 +20,28 @@
       "conformance": true
     },
     {
+      "identifier": "coins",
+      "package": "@blossom/coins",
+      "language": "JavaScript",
+      "displayName": "Coins",
+      "description": "Blossom plugin: the price and the change over 24 hours of the coins the user chose, from CoinGecko.",
+      "network": ["api.coingecko.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["coins", "currency"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "linear",
       "package": "blossom-linear",
+      "language": "Rust",
       "displayName": "Linear",
       "description": "Blossom plugin: the issues of Linear assigned to the user, read with a token Blossom keeps.",
       "network": ["api.linear.app"],
@@ -44,6 +65,7 @@
     {
       "identifier": "manifest",
       "package": "blossom-manifest",
+      "language": "Rust",
       "displayName": "Manifest",
       "description": "Blossom plugin: the kind, the name and the version of the project the user chose, read from its manifest.",
       "network": [],
@@ -66,6 +88,7 @@
     {
       "identifier": "news",
       "package": "blossom-news",
+      "language": "Rust",
       "displayName": "News",
       "description": "Blossom plugin: the headlines of the front page of Hacker News.",
       "network": ["hacker-news.firebaseio.com"],
@@ -89,6 +112,7 @@
     {
       "identifier": "outdated",
       "package": "blossom-outdated",
+      "language": "Rust",
       "displayName": "Outdated",
       "description": "Blossom plugin: how many direct dependencies of the project the user chose have a newer major version on npm.",
       "network": ["registry.npmjs.org"],
@@ -112,6 +136,7 @@
     {
       "identifier": "releases",
       "package": "blossom-releases",
+      "language": "Rust",
       "displayName": "Releases",
       "description": "Blossom plugin: the latest release of a few tools a developer of agents uses, from GitHub.",
       "network": ["api.github.com", "github.com"],
@@ -133,8 +158,33 @@
       "conformance": true
     },
     {
+      "identifier": "reviews",
+      "package": "blossom-reviews",
+      "language": "Rust",
+      "displayName": "Reviews",
+      "description": "Blossom plugin: the pull requests of GitHub that wait for the user's review, and the user's own with their checks.",
+      "network": ["api.github.com", "github.com"],
+      "sends": ["api.github.com"],
+      "tokens": ["api.github.com bearer", "github.com bearer"],
+      "sendsWithToken": ["api.github.com"],
+      "files": [],
+      "folders": [],
+      "settings": ["within"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "rollouts",
       "package": "blossom-rollouts",
+      "language": "Rust",
       "displayName": "Codex usage",
       "description": "Blossom plugin: the tokens, cost at list prices and limits of Codex, today, in the last 7 days and this month, from its logs.",
       "network": [],
@@ -166,6 +216,7 @@
     {
       "identifier": "status",
       "package": "blossom-status",
+      "language": "Rust",
       "displayName": "Status",
       "description": "Blossom plugin: the public status of the services a developer depends on.",
       "network": ["status.claude.com", "status.openai.com", "www.githubstatus.com"],
@@ -189,6 +240,7 @@
     {
       "identifier": "todos",
       "package": "blossom-todos",
+      "language": "Rust",
       "displayName": "Todos",
       "description": "Blossom plugin: the TODO and FIXME marks of a folder the user chose.",
       "network": [],
@@ -207,6 +259,7 @@
     {
       "identifier": "usage",
       "package": "blossom-usage",
+      "language": "Rust",
       "displayName": "Usage",
       "description": "Blossom plugin: the tokens of Claude Code and their cost at list prices, today, in the last 7 days and this month, from logs.",
       "network": [],
@@ -230,6 +283,30 @@
         {
           "identifier": "month",
           "title": "This month"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "vercel",
+      "package": "blossom-vercel",
+      "language": "Rust",
+      "displayName": "Vercel",
+      "description": "Blossom plugin: the latest deployments of Vercel of the user, read with a token Blossom keeps.",
+      "network": ["api.vercel.com", "vercel.com"],
+      "sends": [],
+      "tokens": ["api.vercel.com bearer", "vercel.com bearer"],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["team", "deployments"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
         }
       ],
       "panel": true,

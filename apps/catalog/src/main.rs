@@ -7,7 +7,6 @@ mod layout;
 mod packaging;
 mod record;
 mod secrecy;
-mod signing;
 mod summary;
 mod verifying;
 
@@ -16,36 +15,36 @@ mod fixture;
 #[cfg(test)]
 mod tests;
 
-use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 
 use blossom_infrastructure::catalog::KEYS;
 
+use building::Outcome;
 use layout::Layout;
 
-const USAGE: &str = "usage: bun run catalog build | sign --key <private key> | verify | key --private <path outside the repository>";
+const USAGE: &str =
+    "usage: bun run catalog build | check | verify | key --private <path outside the repository>";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     let layout = Layout::of_this_repository();
     let outcome = match arguments.as_slice() {
-        ["build"] => building::build(&layout).map(|index| {
-            format!(
-                "Built sequence {} in apps/catalog/public, unsigned. Sign it with bun run catalog sign --key <private key>.",
-                index.sequence
-            )
+        ["build"] => building::build(&layout).map(|outcome| match outcome {
+            Outcome::Changed(summary) => format!(
+                "{}\nBuilt in apps/catalog/public, unsigned.",
+                summary.join("\n")
+            ),
+            Outcome::Unchanged(sequence) => format!(
+                "Nothing changed since sequence {sequence}, the one published: nothing to sign."
+            ),
         }),
-        ["sign", "--key", key] => building::build(&layout).and_then(|_| {
-            signing::sign(
-                &layout,
-                Path::new(key),
-                &KEYS,
-                &mut io::stdin().lock(),
-                &mut io::stdout(),
+        ["check"] => building::check(&layout).map(|summary| {
+            format!(
+                "{}\nEvery plugin and adapter keeps the rules of the catalog published.",
+                summary.join("\n")
             )
-            .map(|_| String::new())
         }),
         ["verify"] => verifying::verify(&layout, &KEYS).map(|sequence| {
             format!("apps/catalog/public holds sequence {sequence}, signed and whole: ready to deploy.")

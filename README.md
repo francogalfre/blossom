@@ -45,6 +45,7 @@ Each agent connects through an adapter, a small process that speaks JSON-RPC ove
 | [Codex](adapters/codex/README.md) | Sessions and status | Approvals | Not run against the real tool yet |
 | [Gemini CLI](adapters/gemini/README.md) | Sessions, status, and when it waits for a confirmation | Nothing: confirmations are answered in Gemini CLI | Not run against the real tool yet |
 | [Cursor CLI](adapters/cursor/README.md) | Sessions, status, the tool in use, steps, subagents | Nothing: approvals and questions stay in Cursor, unseen | Not run against the real tool yet |
+| [GitHub Copilot CLI](adapters/copilot/README.md) | Sessions, status, the tool in use, steps, subagents, and when it waits for a permission or a question | Nothing: permissions and questions are answered in Copilot CLI | Written from its documentation; not run against the real tool yet |
 | [OpenCode 2](adapters/opencode/README.md) | Sessions, status, the tool in use, steps, subagents | Permission requests and questions of one choice | Not run against the real tool yet |
 | [GitHub Actions](adapters/actions/README.md) | Runs of the repositories you name, jobs as stages | Nothing: a run waiting for a review raises a request that opens GitHub | Read from real repositories, not yet followed in the notch |
 | Mock | Invented agents and a pipeline, to try Blossom without one | Its own requests and questions | Ships in `adapters/mock` |
@@ -53,7 +54,7 @@ The tile of each of these tools shows its logo, to identify it. The logos are tr
 
 ## Plugins
 
-The repository ships [status](plugins/status/README.md), [branch](plugins/branch/README.md), [todos](plugins/todos/README.md), [usage](plugins/usage/README.md), [manifest](plugins/manifest/README.md), [releases](plugins/releases/README.md), [news](plugins/news/README.md) and [outdated](plugins/outdated/README.md), with what each asks for in [plugins/README.md](plugins/README.md), and `plugins/tally` as the sample.
+The repository ships [status](plugins/status/README.md), [branch](plugins/branch/README.md), [todos](plugins/todos/README.md), [usage](plugins/usage/README.md), [manifest](plugins/manifest/README.md), [releases](plugins/releases/README.md), [news](plugins/news/README.md), [outdated](plugins/outdated/README.md), [linear](plugins/linear/README.md) and [reviews](plugins/reviews/README.md), with what each asks for in [plugins/README.md](plugins/README.md), and `plugins/tally` as the sample.
 
 To write your own, `bun run plugin <name>` starts one in `plugins/<name>` from the template, and [the guide](documentation/plugins.md) goes from that command to a module added in settings. A plugin is a Rust crate built for `wasm32-unknown-unknown`, a package in AssemblyScript, the syntax of TypeScript compiled to WebAssembly, which `bun run plugin <name> assemblyscript` starts, or one file of JavaScript, written in TypeScript or JavaScript and run by the engine Blossom brings, which `bun run plugin <name> javascript` starts.
 
@@ -86,7 +87,7 @@ bun run build
 open apps/macos/build/Build/Products/Debug/Blossom.app
 ```
 
-The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions, adapters of your own and those of the catalog are added in Settings > Agents.
+The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor, OpenCode and Copilot CLI and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions, adapters of your own and those of the catalog are added in Settings > Agents.
 
 For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again. A build from source is a Debug build named Blossom Development, with a bundle identifier, a folder of its data and a Keychain service of its own, so it runs next to an installed Blossom; see [contributing.md](documentation/contributing.md).
 

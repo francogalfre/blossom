@@ -8,8 +8,10 @@ use blossom_application::plugin::{CredentialKind, PluginKind};
 use blossom_domain::logo::Logo;
 use blossom_harness::catalog::{Listed, listed};
 use blossom_harness::{BunPackage, breaches, bun_package, kind, module};
-use blossom_infrastructure::catalog::{KEYS, digest};
-use blossom_protocol::catalog::{CatalogCommand, CatalogEntry, CatalogIndex, CatalogKind};
+use blossom_infrastructure::catalog::{KEYS, LOWEST_SEQUENCE, digest};
+use blossom_protocol::catalog::{
+    CatalogAdapter, CatalogCommand, CatalogEntry, CatalogIndex, CatalogKind, Revocation,
+};
 use blossom_protocol::logo;
 use blossom_protocol::plugin::{self, CredentialPermission};
 
@@ -17,6 +19,7 @@ use crate::assembly::assemble;
 use crate::layout::Layout;
 use crate::packaging::{Packaged, candidates, package};
 use crate::record;
+use crate::summary::summary;
 
 const BATTERY_TEST: &str = "it_keeps_the_rules_every_plugin_keeps";
 const BUILD_SCRIPT: &str = "build";
@@ -29,10 +32,70 @@ pub(crate) struct Built {
     pub(crate) module: Vec<u8>,
 }
 
-pub(crate) fn build(layout: &Layout) -> Result<CatalogIndex, Vec<String>> {
+struct Gathered {
+    entries: Vec<CatalogEntry>,
+    built: Vec<Built>,
+    packages: Vec<Packaged>,
+}
+
+pub(crate) enum Outcome {
+    Changed(Vec<String>),
+    Unchanged(u64),
+}
+
+pub(crate) fn build(layout: &Layout) -> Result<Outcome, Vec<String>> {
     let commit = clean_commit(&layout.repository()).map_err(|problem| vec![problem])?;
-    let previous = record::previous(layout, &KEYS).map_err(|problem| vec![problem])?;
+    let (previous, revoked) = published(layout)?;
+    let gathered = gathered(layout, true)?;
+    let index = assemble(
+        gathered.entries,
+        adapters(&gathered.packages),
+        previous.as_ref(),
+        revoked,
+        commit,
+    )?;
+    if let Some(previous) = previous
+        .as_ref()
+        .filter(|previous| is_unchanged(previous, &index))
+    {
+        remove(&layout.public()).map_err(|problem| vec![problem])?;
+        return Ok(Outcome::Unchanged(previous.sequence));
+    }
+    write(layout, &index, &gathered.built, &gathered.packages).map_err(|problem| vec![problem])?;
+    Ok(Outcome::Changed(summary(previous.as_ref(), &index)))
+}
+
+pub(crate) fn check(layout: &Layout) -> Result<Vec<String>, Vec<String>> {
+    let commit =
+        git(&layout.repository(), &["rev-parse", "HEAD"]).map_err(|problem| vec![problem])?;
+    let (previous, revoked) = published(layout)?;
+    let gathered = gathered(layout, false)?;
+    let index = assemble(
+        gathered.entries,
+        adapters(&gathered.packages),
+        previous.as_ref(),
+        revoked,
+        commit,
+    )?;
+    Ok(summary(previous.as_ref(), &index))
+}
+
+pub(crate) fn is_unchanged(previous: &CatalogIndex, index: &CatalogIndex) -> bool {
+    previous.catalog_version == index.catalog_version
+        && previous.plugins == index.plugins
+        && previous.adapters == index.adapters
+        && previous.revoked == index.revoked
+}
+
+fn published(layout: &Layout) -> Result<(Option<CatalogIndex>, Vec<Revocation>), Vec<String>> {
+    let previous = record::previous(layout, &KEYS)
+        .and_then(|previous| record::continues(previous, LOWEST_SEQUENCE))
+        .map_err(|problem| vec![problem])?;
     let revoked = record::revoked(layout).map_err(|problem| vec![problem])?;
+    Ok((previous, revoked))
+}
+
+fn gathered(layout: &Layout, should_test: bool) -> Result<Gathered, Vec<String>> {
     let mut entries = Vec::new();
     let mut built = Vec::new();
     let mut problems = Vec::new();
@@ -47,22 +110,24 @@ pub(crate) fn build(layout: &Layout) -> Result<CatalogIndex, Vec<String>> {
         }
         let module = module(&package);
         let kind = kind(&package);
-        let breaches = breaches(&package);
-        if !breaches.is_empty() {
-            let listed: Vec<String> = breaches.iter().map(ToString::to_string).collect();
-            problems.push(format!(
-                "{package} breaks the rules every plugin keeps:\n{}",
-                listed.join("\n")
-            ));
-            continue;
-        }
-        let tested = match &bun {
-            Some(bun) => passes_its_script(bun, &module),
-            None => passes_its_tests(&layout.repository(), &package),
-        };
-        if let Err(problem) = tested {
-            problems.push(format!("{package}: {problem}"));
-            continue;
+        if should_test {
+            let breaches = breaches(&package);
+            if !breaches.is_empty() {
+                let listed: Vec<String> = breaches.iter().map(ToString::to_string).collect();
+                problems.push(format!(
+                    "{package} breaks the rules every plugin keeps:\n{}",
+                    listed.join("\n")
+                ));
+                continue;
+            }
+            let tested = match &bun {
+                Some(bun) => passes_its_script(bun, &module),
+                None => passes_its_tests(&layout.repository(), &package),
+            };
+            if let Err(problem) = tested {
+                problems.push(format!("{package}: {problem}"));
+                continue;
+            }
         }
         entries.push(entry(&plugin, kind, &module));
         built.push(Built {
@@ -74,21 +139,26 @@ pub(crate) fn build(layout: &Layout) -> Result<CatalogIndex, Vec<String>> {
     }
     let mut packages = Vec::new();
     for candidate in candidates(&layout.repository()).map_err(|problem| vec![problem])? {
-        match package(&candidate) {
+        match package(&candidate, should_test) {
             Ok(packaged) => packages.push(packaged),
             Err(problem) => problems.push(format!("adapters/{}: {problem}", candidate.identifier)),
         }
     }
-    if !problems.is_empty() {
-        return Err(problems);
+    match problems.is_empty() {
+        true => Ok(Gathered {
+            entries,
+            built,
+            packages,
+        }),
+        false => Err(problems),
     }
-    let adapters = packages
+}
+
+fn adapters(packages: &[Packaged]) -> Vec<CatalogAdapter> {
+    packages
         .iter()
         .map(|packaged| packaged.entry.clone())
-        .collect();
-    let index = assemble(entries, adapters, previous.as_ref(), revoked, commit)?;
-    write(layout, &index, &built, &packages).map_err(|problem| vec![problem])?;
-    Ok(index)
+        .collect()
 }
 
 pub(crate) fn write(
@@ -98,10 +168,7 @@ pub(crate) fn write(
     packages: &[Packaged],
 ) -> Result<(), String> {
     let failed = |error: std::io::Error| error.to_string();
-    match fs::remove_dir_all(layout.public()) {
-        Err(error) if error.kind() != ErrorKind::NotFound => return Err(failed(error)),
-        _ => {}
-    }
+    remove(&layout.public())?;
     fs::create_dir_all(layout.modules()).map_err(failed)?;
     let text = serde_json::to_string_pretty(index).map_err(|error| error.to_string())?;
     fs::write(layout.index(), format!("{text}\n")).map_err(failed)?;
@@ -122,8 +189,14 @@ pub(crate) fn write(
             fs::write(path, &file.content).map_err(failed)?;
         }
     }
-    fs::copy(layout.configuration(), layout.published_configuration()).map_err(failed)?;
     Ok(())
+}
+
+fn remove(folder: &Path) -> Result<(), String> {
+    match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error.to_string()),
+        _ => Ok(()),
+    }
 }
 
 fn entry(plugin: &Listed, kind: PluginKind, module: &[u8]) -> CatalogEntry {

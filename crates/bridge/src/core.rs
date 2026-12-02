@@ -20,7 +20,7 @@ use crate::signal::Signal;
 use crate::snapshot::Snapshot;
 
 const PLUGIN_FOLDER: &str = "plugins";
-const CATALOG_ADDRESS: Option<&str> = None;
+const CATALOG_ADDRESS: Option<&str> = Some("https://galfrevn.github.io/blossom/");
 const CATALOG_VARIABLE: &str = "BLOSSOM_CATALOG";
 const SHELL_VARIABLE: &str = "SHELL";
 const DEFAULT_SHELL: &str = "/bin/zsh";
