@@ -44,6 +44,7 @@ fn entry() -> CatalogEntry {
         commands: Vec::new(),
         panel: false,
         passed: true,
+        alerts: false,
     }
 }
 

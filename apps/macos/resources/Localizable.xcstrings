@@ -1432,6 +1432,45 @@
     },
     "Write your own plugin" : {
       "extractionState" : "manual"
+    },
+    "Plugin" : {
+      "extractionState" : "manual"
+    },
+    "%@, a plugin: %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ left" : {
+      "extractionState" : "manual"
+    },
+    "Alerts" : {
+      "extractionState" : "manual"
+    },
+    "Lets it wake at a time it sets and show a short message as a toast, at most 6 an hour." : {
+      "extractionState" : "manual"
+    },
+    "Wakes at a time it sets and shows a short message" : {
+      "extractionState" : "manual"
+    },
+    "Alerts: it can wake at a time it sets and show a short message" : {
+      "extractionState" : "manual"
+    },
+    "This version also asks for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Keeps %@ of its own, removed with it" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network, to read files and for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network and for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Asks to read files and for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Asks for alerts" : {
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

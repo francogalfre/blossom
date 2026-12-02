@@ -281,6 +281,15 @@
         "binaryen": "131.0.0-nightly.20260721",
       },
     },
+    "sdks/assemblyscript/examples/kettle": {
+      "name": "@blossom/assemblyscript-kettle",
+      "dependencies": {
+        "@blossom/assemblyscript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "sdks/assemblyscript/examples/manifest": {
       "name": "@blossom/assemblyscript-manifest",
       "dependencies": {
@@ -341,6 +350,15 @@
       "dependencies": {
         "@blossom/protocol": "workspace:*",
         "@blossom/schema": "workspace:*",
+      },
+    },
+    "sdks/javascript/examples/kettle": {
+      "name": "@blossom/javascript-kettle",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
       },
     },
     "sdks/javascript/examples/manifest": {
@@ -476,6 +494,8 @@
 
     "@blossom/assemblyscript": ["@blossom/assemblyscript@workspace:sdks/assemblyscript"],
 
+    "@blossom/assemblyscript-kettle": ["@blossom/assemblyscript-kettle@workspace:sdks/assemblyscript/examples/kettle"],
+
     "@blossom/assemblyscript-manifest": ["@blossom/assemblyscript-manifest@workspace:sdks/assemblyscript/examples/manifest"],
 
     "@blossom/assemblyscript-memory": ["@blossom/assemblyscript-memory@workspace:sdks/assemblyscript/fixtures/memory"],
@@ -515,6 +535,8 @@
     "@blossom/javascript-hoarding": ["@blossom/javascript-hoarding@workspace:sdks/javascript/fixtures/hoarding"],
 
     "@blossom/javascript-huge": ["@blossom/javascript-huge@workspace:sdks/javascript/fixtures/huge"],
+
+    "@blossom/javascript-kettle": ["@blossom/javascript-kettle@workspace:sdks/javascript/examples/kettle"],
 
     "@blossom/javascript-leak": ["@blossom/javascript-leak@workspace:sdks/javascript/fixtures/leak"],
 

@@ -5,7 +5,7 @@ use std::time::Duration;
 use blossom_application::catalog::CatalogEntry;
 use blossom_application::plugin::{
     Access, Answer, Block, Button, CommandIdentifier, Contributions, Indicator, Panel,
-    PluginFailure, PluginKind, PluginReport, PluginTask, Question, Rejection, Row,
+    PluginFailure, PluginKind, PluginReport, PluginTask, Question, Rejection, Row, Situation,
 };
 use blossom_application::ports::PluginHost;
 
@@ -181,6 +181,7 @@ fn a_script_from_the_catalog_is_stored_as_a_script_once_it_is_what_its_entry_say
             has_panel: false,
         },
         has_passed: true,
+        asks_for_alerts: false,
     };
 
     host.perform(PluginTask::Admit {
@@ -390,7 +391,7 @@ fn a_call_that_traps_or_is_not_exported_fails_with_a_plain_reason() {
     .unwrap();
 
     for question in [Question::Indicator, Question::Panel] {
-        let Err(PluginFailure::Unreadable(detail)) = sandbox.ask(&question) else {
+        let Err(PluginFailure::Unreadable(detail)) = sandbox.asked(&question) else {
             panic!("the call did not fail as unreadable");
         };
         assert!(!detail.is_empty());
@@ -436,6 +437,7 @@ fn ask_in(host: &ExtismPluginHost, generation: u64, name: &str, question: Questi
         generation,
         question,
         access: Access::default(),
+        situation: Situation::default(),
     });
 }
 
@@ -460,7 +462,7 @@ fn answer(export: &str, answer: &str, question: &Question) -> Result<Answer, Plu
         &Access::default(),
         &Surroundings::default(),
     )?
-    .ask(question)
+    .asked(question)
 }
 
 fn command(identifier: &str) -> Question {

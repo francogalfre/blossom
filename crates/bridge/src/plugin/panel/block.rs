@@ -4,6 +4,7 @@ use super::button::PluginButton;
 use super::link::PluginLink;
 use super::meter::PluginMeter;
 use super::row::PluginRow;
+use super::timed::PluginTimedRow;
 
 #[derive(uniffi::Enum)]
 pub enum PluginBlock {
@@ -13,6 +14,7 @@ pub enum PluginBlock {
     Buttons { buttons: Vec<PluginButton> },
     Meters { meters: Vec<PluginMeter> },
     Links { links: Vec<PluginLink> },
+    Timers { timers: Vec<PluginTimedRow> },
 }
 
 impl From<plugin::Block> for PluginBlock {
@@ -31,6 +33,9 @@ impl From<plugin::Block> for PluginBlock {
             },
             plugin::Block::Links(links) => Self::Links {
                 links: links.into_iter().map(PluginLink::from).collect(),
+            },
+            plugin::Block::Timers(timers) => Self::Timers {
+                timers: timers.into_iter().map(PluginTimedRow::from).collect(),
             },
         }
     }

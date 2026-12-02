@@ -45,6 +45,7 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
         hidden: Vec::new(),
         contributions: Contributions::default(),
         has_passed: true,
+        asks_for_alerts: false,
     }
 }
 
@@ -54,6 +55,8 @@ fn installed(digest: &str, asked: &[&str]) -> Vec<Event> {
         Event::PluginReported(PluginReport::Described {
             identifier: named("status"),
             outcome: Ok(PluginDescription {
+                contract_version: 1,
+                asks_for_alerts: false,
                 display_name: "Status".to_owned(),
                 logo: None,
                 digest: digest.to_owned(),

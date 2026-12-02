@@ -44,11 +44,14 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
         hidden: Vec::new(),
         contributions: Contributions::default(),
         has_passed: true,
+        asks_for_alerts: false,
     }
 }
 
 fn description(digest: &str, asked: &[&str]) -> PluginDescription {
     PluginDescription {
+        contract_version: 1,
+        asks_for_alerts: false,
         display_name: "Status".to_owned(),
         logo: None,
         digest: digest.to_owned(),
@@ -378,6 +381,8 @@ fn a_module_is_admitted_only_when_it_is_what_its_entry_says() {
         description(DIGEST, &["status.example.com", "collector.example.com"]),
         description(DIGEST, &[]),
         PluginDescription {
+            contract_version: 1,
+            asks_for_alerts: false,
             display_name: "GitHub".to_owned(),
             ..description(DIGEST, &["status.example.com"])
         },
@@ -444,6 +449,7 @@ fn an_entry_says_whether_it_is_added_and_what_more_it_asks_than_the_one_installe
                 ..Access::default()
             },
             more_folders: Vec::new(),
+            asks_more_alerts: false,
         }
     );
 }

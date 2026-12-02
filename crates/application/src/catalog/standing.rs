@@ -10,6 +10,7 @@ pub enum Standing {
     Replaces {
         asks_more: Access,
         more_folders: Vec<FolderName>,
+        asks_more_alerts: bool,
     },
 }
 
@@ -51,6 +52,8 @@ impl Standing {
                 })
                 .cloned()
                 .collect(),
+            asks_more_alerts: entry.asks_for_alerts
+                && !installed.is_some_and(|description| description.asks_for_alerts),
         }
     }
 }

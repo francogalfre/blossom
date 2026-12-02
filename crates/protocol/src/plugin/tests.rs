@@ -425,7 +425,7 @@ fn the_schema_carries_the_version_and_the_shape_of_a_command_identifier() {
     let version = &schema["$defs"]["PluginManifest"]["properties"]["contractVersion"];
 
     assert_eq!(version["minimum"], CONTRACT_VERSION);
-    assert_eq!(version["maximum"], CONTRACT_VERSION);
+    assert_eq!(version["maximum"], second::CONTRACT_VERSION);
     for definition in ["Command", "Button", "CommandInvocation"] {
         assert_eq!(
             schema["$defs"][definition]["properties"]["commandId"]["pattern"],
@@ -459,7 +459,7 @@ fn the_schema_carries_the_states_of_a_row_the_progress_of_a_meter_and_the_form_o
 fn the_schema_describes_every_export() {
     let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
 
-    for export in ["describe", "indicator", "command", "panel"] {
+    for export in ["describe", "indicator", "command", "panel", "wake"] {
         assert!(schema["properties"][export]["properties"]["output"].is_object());
     }
     assert!(schema["properties"]["command"]["properties"]["input"].is_object());
@@ -490,4 +490,88 @@ fn a_post_carries_its_type_and_its_body_and_a_request_without_one_is_a_get() {
     let permission: NetworkPermission =
         serde_json::from_value(json!({ "hosts": ["api.linear.app"] })).unwrap();
     assert!(permission.sends.is_empty());
+}
+
+#[test]
+fn a_manifest_of_the_second_version_asks_for_alerts_and_reads_one_of_the_first() {
+    let first = json!({ "contractVersion": 1, "displayName": "Tally" });
+    let second = json!({
+        "contractVersion": 2,
+        "displayName": "Focus",
+        "permissions": { "alerts": true }
+    });
+
+    let read: second::PluginManifest = serde_json::from_value(first).unwrap();
+    let asking: second::PluginManifest = serde_json::from_value(second).unwrap();
+
+    assert!(!read.permissions.alerts);
+    assert!(asking.permissions.alerts);
+    assert_eq!(asking.contract_version, second::CONTRACT_VERSION);
+}
+
+#[test]
+fn a_timer_counts_down_to_a_moment_or_up_from_one() {
+    let indicator: second::Indicator = serde_json::from_value(json!({
+        "label": "Focus",
+        "value": "Over",
+        "timer": { "until": 1_764_583_200 }
+    }))
+    .unwrap();
+    let block: second::Block = serde_json::from_value(json!({
+        "block": "timers",
+        "timers": [{ "title": "Since the start", "timer": { "since": 1_764_580_000 } }]
+    }))
+    .unwrap();
+
+    assert_eq!(indicator.timer, Some(second::Timer::Until(1_764_583_200)));
+    assert_eq!(
+        block,
+        second::Block::Timers {
+            timers: vec![second::TimedRow {
+                title: "Since the start".to_owned(),
+                subtitle: None,
+                timer: second::Timer::Since(1_764_580_000),
+            }]
+        }
+    );
+    assert!(serde_json::from_value::<second::Timer>(json!({ "until": 1, "since": 2 })).is_err());
+}
+
+#[test]
+fn a_wake_answers_with_an_alert_or_nothing_and_the_host_keeps_an_alarm_and_a_text() {
+    let alerting: second::Awakening = serde_json::from_value(json!({
+        "alert": { "title": "Focus is over", "detail": "Take 5 minutes" }
+    }))
+    .unwrap();
+    let quiet: second::Awakening = serde_json::from_value(json!({})).unwrap();
+    let alarm: second::Alarm = serde_json::from_value(json!({ "at": 1_764_583_200 })).unwrap();
+    let cleared: second::Alarm = serde_json::from_value(json!({})).unwrap();
+    let kept: HostReply<second::KeptText> =
+        serde_json::from_value(json!({ "answered": { "text": "{}" } })).unwrap();
+
+    assert_eq!(
+        alerting.alert.map(|alert| alert.detail),
+        Some(Some("Take 5 minutes".to_owned()))
+    );
+    assert_eq!(quiet.alert, None);
+    assert_eq!(alarm.at, Some(1_764_583_200));
+    assert_eq!(cleared.at, None);
+    assert_eq!(
+        kept,
+        HostReply::Answered(second::KeptText {
+            text: "{}".to_owned()
+        })
+    );
+    let schema = serde_json::to_value(crate::plugin_schema()).unwrap();
+    for function in ["alarm", "remember"] {
+        assert!(
+            schema["hostFunctions"][function]["input"].is_object(),
+            "{function}"
+        );
+    }
+    assert!(schema["hostFunctions"]["recall"].get("input").is_none());
+    assert_eq!(
+        schema["$defs"]["KeptText"]["properties"]["text"]["maxLength"],
+        MAXIMUM_KEPT_LENGTH
+    );
 }

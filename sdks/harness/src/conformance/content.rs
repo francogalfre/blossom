@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use blossom_protocol::plugin::NetworkResponse;
+use blossom_protocol::plugin::{MAXIMUM_KEPT_LENGTH, NetworkResponse};
 
 pub(super) const READABLE: &str = "amberfox";
 pub(super) const UNREADABLE: &str = "cedartop";
@@ -203,6 +203,40 @@ pub(super) fn full_json(size: usize) -> String {
 
 pub(super) fn deep_json() -> String {
     format!("{}{}", "[".repeat(DEPTH), "]".repeat(DEPTH))
+}
+
+pub(super) fn kept_texts() -> Vec<(&'static str, String)> {
+    let json = hostile_json();
+    vec![
+        (
+            "a kept text cut in half",
+            json.chars().take(json.chars().count() / 2).collect(),
+        ),
+        ("a kept text that is not JSON", hostile()),
+        (
+            "a kept text whose numbers are at and past their limits",
+            json_at_limits(),
+        ),
+        (
+            "a kept text of another shape",
+            "[{\"until\":\"soon\",\"count\":-1},null,true]".to_owned(),
+        ),
+        ("a kept text nested deep", "[".repeat(MAXIMUM_KEPT_LENGTH)),
+        ("a kept text at its limit", "W".repeat(MAXIMUM_KEPT_LENGTH)),
+        ("a kept text of controls", binary_text()),
+    ]
+    .into_iter()
+    .map(|(name, text)| (name, within_the_limit(text)))
+    .collect()
+}
+
+fn within_the_limit(mut text: String) -> String {
+    let mut end = text.len().min(MAXIMUM_KEPT_LENGTH);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text
 }
 
 pub(super) fn binary_text() -> String {

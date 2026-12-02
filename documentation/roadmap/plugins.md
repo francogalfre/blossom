@@ -18,7 +18,7 @@ Start after phases 5, 6 and 7: plugins need the settings window, peek and the co
 
 ## Out of scope
 
-A registry or a store. Plugins that draw their own interface. Anything in the ear, and anything a plugin does by itself: toasts, opening panels, sounds.
+A registry or a store. Plugins that draw their own interface. Anything in the ear, and anything a plugin does by itself: opening panels, and toasts and sounds other than the alert of a plugin the user granted Alerts, which version 2 of the contract adds; see [../decisions/alerts.md](../decisions/alerts.md).
 
 ## Tasks
 

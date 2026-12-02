@@ -233,6 +233,7 @@ fn entry(plugin: &Listed, kind: PluginKind, module: &[u8]) -> CatalogEntry {
             })
             .collect(),
         sends_with_token: listed.sends_with_token.clone(),
+        alerts: listed.alerts,
         files: listed.files.clone(),
         folders: listed.folders.clone(),
         settings: listed.settings.clone(),

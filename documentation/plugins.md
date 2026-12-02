@@ -16,7 +16,7 @@ The rules that shape every plugin, from [decisions/contributions.md](decisions/c
 
 - **It describes, Blossom draws.** No markup, no image, no color, no font. The panel is rows, chips, a code block, buttons, meters and links.
 - **Never in the ear.** The ear belongs to agents. A plugin has no way into it.
-- **It never acts by itself.** It has no timer and cannot start a call or wake the host: the host calls it when the user opens peek, picks a command or opens its panel, and only during such a call can it use the network or files. See [decisions/asking.md](decisions/asking.md).
+- **It never acts by itself.** It has no timer of its own and cannot start a call: the host calls it when the user opens peek, picks a command or opens its panel, and only during such a call can it use the network or files. A plugin of version 2 the user granted Alerts may ask to be woken once at a time it sets; see [Timers, alarms, alerts and a kept text](#timers-alarms-alerts-and-a-kept-text) and [decisions/asking.md](decisions/asking.md).
 - **It asks for what it needs, and works without it.** It starts with nothing. The network and files are capabilities the manifest asks for and the user grants, one by one, in settings. Until then every function of the host answers `not_granted`, and a good plugin says what it is missing instead of failing.
 
 Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the sample of the contract, reaches nothing; the plugins at the end of this guide are the ones to copy from, `plugins/status` for the network and `plugins/manifest`, whose grant is the narrowest, for files.
@@ -224,6 +224,7 @@ A plugin asks for a capability in its manifest with the scope it needs, and noth
 |---|---|---|
 | Network | `hosts`, the exact names of the hosts, and `sends`, those it posts to | `network::get(url, headers)`, `network::get_answering(url, headers, names)`, `network::post(url, headers, content_type, body)` |
 | Files | `paths` under the home folder, written `~/…`, and `folders` the user chooses, read as `@name/…` | `files::read_text(path)`, `files::read_window(path, from)`, `files::entries(path)` |
+| Alerts, version 2 | `alerts: true` | `alarm::set(at)`, `alarm::clear()`, and the method `wake` |
 
 What each function reaches, and the four refusals it answers with, are in "Permissions" of [architecture/plugins.md](architecture/plugins.md). Handle every refusal. Status turns `NotGranted` into "Needs the network" and every other refusal into "Unreachable", and never panics: a panic makes the plugin unavailable and loads it again. An answer of `network::get` is a status and a body; `network::get_answering` adds the headers it names, see Limits; a redirect is a status of its own, never followed.
 
@@ -311,6 +312,110 @@ settings: vec![Setting {
 A setting never widens what the plugin may reach: an address built from it goes through the check of the hosts like any other. Keep the host and the shape of the address in your code and put only a checked part of the value in it: releases accepts `owner/name` with an owner of letters, digits and hyphens and a name of letters, digits, `-`, `_` and `.`, never `..`, and leaves out anything else, so a value cannot become another path, a query or another host. A setting is shown in the pane and stored in plain text: never ask for a secret in one. See [decisions/settings.md](decisions/settings.md). In a test, put the values in `Access::settings`.
 
 A plugin that asks for both capabilities can send what it reads to the hosts it asks for, and settings says so to the user. Ask for both only when the plugin cannot work otherwise, and then for the least of each: `plugins/outdated` asks for one `package.json` and one host, and sends only plain names with no scope, never the file; an unscoped name may still be private, and its README says so.
+
+## Timers, alarms, alerts and a kept text
+
+Version 2 of the contract adds three things for plugins that keep time, such as `plugins/focus`, a pomodoro, and `plugins/breaks`, reminders to stand up. A plugin that uses any of them says `contractVersion: 2`; one that does not stays at version 1, which every Blossom loads. An older Blossom refuses a plugin of version 2 and says which version it speaks. Why, and the threats with their tests, are in [decisions/alerts.md](decisions/alerts.md); the contract is "Version 2" of [architecture/plugins.md](architecture/plugins.md).
+
+| Capability | The manifest asks with | The plugin calls | Limits |
+|---|---|---|---|
+| A timer Blossom draws | nothing | `timer` on the indicator, `{ "until": T }` or `{ "since": T }`, and the block `timers` | whole seconds since 1970, up to the year 9999 |
+| An alarm and an alert | `permissions.alerts: true`, granted by the user, off by default | `alarm` during any call, then the export `wake` answers an alert or nothing | one alarm, 60 seconds to a day ahead; 12 wakes and 6 alerts an hour |
+| A kept text | nothing | `remember` and `recall` | 4096 bytes |
+
+**A timer.** Send the moment, not the time left: Blossom draws `18:42` and moves it every second while peek is in sight, without asking the plugin. The value of an indicator with a timer is what the chip says once a countdown reached zero, until the indicator is asked again. Rows whose value is a timer are a block of their own, `timers`.
+
+**An alarm.** Set it in the call that starts something, a command or a wake, at the moment it ends; one alarm at a time, a new one replaces it. Without the grant `alarm` answers `not_granted`, and sooner than 60 seconds or later than a day `not_allowed`: say so in the indicator, and keep the timer, which needs no grant. When the time comes Blossom asks `wake` once; answer with an alert, two plain lines, and set the next alarm there. A wake may come late, after the Mac slept or Blossom was closed, so compare the kept moment with `clock::now()` rather than trusting that the time is exactly up, and catch up on every segment that ended meanwhile. The alert is drawn as a toast of the plugin, with its tile and its name, the word "Plugin", no badge and no button: never write it as if an agent said it.
+
+**A kept text.** `remember(text)` keeps up to 4096 bytes, `recall()` reads them back in this call, later ones and after a restart. Keep JSON of your own and read it as untrusted: an older version of the plugin, a hand-edited file or a text cut short may hold anything, and the battery tries those. A text changed in a call that fails is not kept.
+
+In Rust, with the types of `blossom_plugin::second`:
+
+```rust
+use blossom_plugin::second::{Alert, CONTRACT_VERSION, Indicator, Plugin, PluginManifest, Timer};
+use blossom_plugin::{alarm, clock, storage};
+
+impl Plugin for Focus {
+    fn describe(&self) -> PluginManifest { … }
+
+    fn indicator(&mut self) -> Option<Indicator> {
+        let ends = self.ends();
+        Some(Indicator {
+            label: "Focus".to_owned(),
+            value: "Over".to_owned(),
+            timer: Some(Timer::Until(ends)),
+        })
+    }
+
+    fn command(&mut self, _command_identifier: &str) -> Option<Panel> {
+        let now = clock::now().map_or(0, |moment| moment.seconds);
+        let _ = storage::remember(&format!("{{\"ends\":{}}}", now + 25 * 60));
+        let _ = alarm::set(now + 25 * 60);
+        None
+    }
+
+    fn wake(&mut self) -> Option<Alert> {
+        Some(Alert {
+            title: "Focus is over".to_owned(),
+            detail: Some("Take 5 minutes.".to_owned()),
+        })
+    }
+}
+
+blossom_plugin::plugin!(Focus, second);
+```
+
+`crates/infrastructure/fixtures/waking` is a complete plugin of version 2 in Rust.
+
+In AssemblyScript:
+
+```ts
+import { Alert, Indicator, Plugin, PluginManifest, SECOND_CONTRACT_VERSION, Timer, alarm, clock, register, storage } from "@blossom/assemblyscript";
+
+export { command, describe, indicator, panel, wake } from "@blossom/assemblyscript";
+
+class Focus extends Plugin {
+  describe(): PluginManifest {
+    const manifest = new PluginManifest();
+    manifest.contractVersion = SECOND_CONTRACT_VERSION;
+    manifest.permissions.alerts = true;
+    …
+  }
+
+  wake(): Alert | null {
+    const alert = new Alert();
+    alert.title = "Focus is over";
+    alert.detail = "Take 5 minutes.";
+    return alert;
+  }
+}
+```
+
+In JavaScript:
+
+```ts
+import { SECOND_CONTRACT_VERSION, alarm, clock, plugin, storage, waking } from "@blossom/javascript";
+
+export const { describe, indicator, command, panel } = plugin({
+  describe: () => ({
+    contractVersion: SECOND_CONTRACT_VERSION,
+    displayName: "Focus",
+    contributions: { indicator: true, commands: [{ commandId: "start", title: "Start" }] },
+    permissions: { alerts: true },
+  }),
+  indicator: () => ({ label: "Focus", value: "Over", timer: { until: ends() } }),
+  command: () => {
+    const now = "answered" in clock.now() ? … : 0;
+    storage.remember(JSON.stringify({ ends: now + 25 * 60 }));
+    alarm.set(now + 25 * 60);
+    return null;
+  },
+});
+
+export const wake = waking(() => ({ title: "Focus is over", detail: "Take 5 minutes." }));
+```
+
+In a test, `LoadedPlugin::allow_alerts(true)` grants Alerts, `keep(text)` starts the plugin from a kept text with no alarm, `kept()` and `alarm()` read back what it left, and `ask(Question::Wake, &access)` wakes it. The battery asks a plugin of version 2 `wake` when it asks for alerts, tries it with hostile kept texts, and checks that it held no alarm without its alerts and none outside the bounds of the host.
 
 ## Limits
 
@@ -415,7 +520,7 @@ This pull request is also the only way into the catalog that Blossom adds plugin
 
 - **It describes, Blossom draws.** Rows with their state, chips, a code block, buttons, meters and links; no attempt to draw through text, such as art made of characters or a line padded to look like a layout, a bar of block characters, or a label that writes a key to press.
 - **Never in the ear.** The ear belongs to agents, and a plugin has no way into it; nor does it imitate an agent, a session or a request elsewhere, in its name, its words or its logo.
-- **It never acts by itself.** It does its work when the host asks, and a command does what its title says, nothing more.
+- **It never acts by itself.** It does its work when the host asks, and a command does what its title says, nothing more. One that asks for alerts wakes only at the time its work needs, and its alerts are plain words of its own: never an imitation of an agent, a request or Blossom.
 - **It asks for the least.** The fewest hosts and paths, files rather than a folder when it knows which files it reads, one capability when one is enough. Both capabilities only when the plugin cannot work otherwise, with every host it sends to declared under `sends`.
 - **It says what it misses.** Without a grant, or when what it reads is missing, broken or too large, it answers with words of its own that say why.
 - **No credential, no tracking.** It asks for no place that holds credentials, reads no token, and sends nothing to measure its users; what it sends is only what its work needs, and its README says all of it.

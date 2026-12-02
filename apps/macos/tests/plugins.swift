@@ -22,7 +22,8 @@ struct PluginsPaneTests {
     let model = model(send: { sent.append($0) })
     let probe = plugin("probe", isEnabled: false)
     let network = PluginPermission(capability: .network, asked: ["api.example.com"], granted: [])
-    let files = PluginPermission(capability: .files, asked: ["~/notes"], granted: ["~/notes"])
+    let files = PluginPermission(
+      capability: .files, asked: ["~/notes"], granted: ["~/notes"], isGranted: true)
     model.show([probe], rejection: nil)
 
     model.switchPlugin(probe, isOn: true)
@@ -73,7 +74,8 @@ struct PluginsPaneTests {
     var granted = probe
     granted.permissions = [
       PluginPermission(
-        capability: .network, asked: ["api.example.com"], granted: ["api.example.com"])
+        capability: .network, asked: ["api.example.com"], granted: ["api.example.com"],
+        isGranted: true)
     ]
     model.show([granted], rejection: nil)
     #expect(!model.isGranted(network, of: granted))

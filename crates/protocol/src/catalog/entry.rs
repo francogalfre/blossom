@@ -28,4 +28,6 @@ pub struct CatalogEntry {
     pub commands: Vec<CatalogCommand>,
     pub panel: bool,
     pub passed: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub alerts: bool,
 }

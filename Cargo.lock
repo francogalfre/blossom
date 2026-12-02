@@ -184,6 +184,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-brittle"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-catalog"
 version = "0.1.0"
 dependencies = [
@@ -463,6 +470,13 @@ dependencies = [
  "blossom-plugin",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "blossom-waking"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
 ]
 
 [[package]]
