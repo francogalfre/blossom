@@ -8,10 +8,11 @@ Blossom ships outside the App Store: it needs a non-sandboxed process that launc
 
 ## Decision
 
-Distribution is a Homebrew cask. Updates use Sparkle. Both are prepared, not active: Sparkle is linked and embedded with automatic checks disabled in the `Info.plist`, and there is no feed, signing key or cask yet.
+Distribution is a Homebrew cask in a tap of the project, `galfrevn/homebrew-blossom`, which installs the archive of a GitHub release. Updates use Sparkle, pinned to one version, reading the feed of the latest release and checking the EdDSA signature only the maintainer can make. A release is built, checked and signed by `.github/workflows/release.yml` and published by the maintainer; see [../roadmap/distribution.md](../roadmap/distribution.md), which also records each choice the maintainer made and what was rejected.
 
 ## Consequences
 
-- No update code runs today.
-- Activating updates needs a feed URL and an EdDSA key. There is no Developer ID and no notarization: see [signing.md](signing.md).
-- No Swift updater class exists until it is used, because unused declarations fail the lint.
+- The core decides whether a build may update: a development build, a build without the maintainer's key and an app that runs from where it cannot be replaced never check. The app only reports the facts and starts Sparkle when the snapshot allows it.
+- No update is ever checked before the maintainer pastes the public half of the key into `project.yml`; a release fails until then.
+- There is no Developer ID and no notarization: see [signing.md](signing.md). Every way of installing says how to allow the first launch.
+- The cask declares `auto_updates true`, so Sparkle updates every install and Homebrew lists the version of the tap until the maintainer updates it.

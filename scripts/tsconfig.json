@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["*.ts", "../commitlint.config.ts", "../.claude/hooks/*.ts"]
+  "include": ["*.ts", "tests/*.ts", "../commitlint.config.ts", "../.claude/hooks/*.ts"]
 }

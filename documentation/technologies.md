@@ -66,4 +66,4 @@ swift-format comes with Xcode and is called through `xcrun`. xcodegen and periph
 
 ## Distribution
 
-Planned: a Homebrew cask, with updates through Sparkle. Sparkle is linked today with automatic checks disabled and no feed. See the roadmap.
+A Homebrew cask in the tap `galfrevn/homebrew-blossom` installs the archive of a GitHub release, which `.github/workflows/release.yml` builds and signs; Sparkle 2.10.1, pinned in `apps/macos/project.yml`, updates it from the feed of the latest release. See [installation.md](installation.md) and [roadmap/distribution.md](roadmap/distribution.md).

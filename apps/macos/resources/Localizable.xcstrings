@@ -974,6 +974,18 @@
     "Check for Updates…" : {
       "extractionState" : "manual"
     },
+    "A development build does not update itself. Build it again from the source instead." : {
+      "extractionState" : "manual"
+    },
+    "This build has no key to check updates with, so it never looks for them." : {
+      "extractionState" : "manual"
+    },
+    "Blossom cannot update itself from where it is. Move it to the Applications folder, open it from there, and check again." : {
+      "extractionState" : "manual"
+    },
+    "Blossom cannot update itself in this folder. Move it to a folder you can change, such as Applications." : {
+      "extractionState" : "manual"
+    },
     "Choose the selected item" : {
       "extractionState" : "manual"
     },

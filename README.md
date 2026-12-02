@@ -7,7 +7,7 @@ Blossom turns the MacBook notch into a control center for your coding agents, yo
 
 <img src="documentation/media/hero.gif" width="880" alt="The notch of a MacBook running Blossom: an agent works in the ear, a toast says it is done, then a panel asks which database to use, with three options and a second request waiting">
 
-**Status: pre-release.** There is no installer yet: you build it from source. Much of it was not tried by hand, and the [roadmap](documentation/roadmap/README.md) says what. Every image here comes from the mock adapter of this repository: the animations are recorded from the running app, and the stills are its own views drawn off screen.
+**Status: pre-release.** The installation below works from the first release on; until it is published, build it from source. Much of it was not tried by hand, and the [roadmap](documentation/roadmap/README.md) says what. Every image here comes from the mock adapter of this repository: the animations are recorded from the running app, and the stills are its own views drawn off screen.
 
 ## What it does
 
@@ -58,9 +58,19 @@ The repository ships [status](plugins/status/README.md), [branch](plugins/branch
 
 To write your own, `bun run plugin <name>` starts one in `plugins/<name>` from the template, and [the guide](documentation/plugins.md) goes from that command to a module added in settings. A plugin is a Rust crate built for `wasm32-unknown-unknown`, a package in AssemblyScript, the syntax of TypeScript compiled to WebAssembly, which `bun run plugin <name> assemblyscript` starts, or one file of JavaScript, written in TypeScript or JavaScript and run by the engine Blossom brings, which `bun run plugin <name> javascript` starts.
 
+## Install
+
+Blossom runs on a Mac with Apple silicon and macOS 14 or later. It is signed ad hoc and not notarized, so macOS blocks its first launch: open it once, then in System Settings > Privacy & Security, under Security, click Open Anyway next to the line about Blossom and confirm. Nothing else asks again.
+
+```sh
+brew install galfrevn/blossom/blossom
+```
+
+Or download `Blossom-<version>.zip` from the [latest release](https://github.com/galfrevn/blossom/releases/latest) and move `Blossom.app` to Applications before opening it. Blossom updates itself from Settings > About. Updating, the download and removing it are in [installation.md](documentation/installation.md).
+
 ## Try it
 
-You need macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rustup](https://rustup.rs) and [Homebrew](https://brew.sh).
+To build it from the source, you need macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rustup](https://rustup.rs) and [Homebrew](https://brew.sh).
 
 ```sh
 git clone https://github.com/galfrevn/blossom.git

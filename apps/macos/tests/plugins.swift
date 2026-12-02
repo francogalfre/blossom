@@ -104,7 +104,8 @@ struct PluginsPaneTests {
       pickPlugin: { _ in },
       keepCredential: { _, _, _ in },
       pickFolder: { picking = $0 },
-      copy: { _ in }
+      copy: { _ in },
+      checkUpdates: {}
     )
     let repository = PluginFolder(name: "repository", title: "Repository", chosen: nil)
     var branch = plugin("branch", isEnabled: true)
@@ -171,7 +172,8 @@ struct PluginsPaneTests {
       pickPlugin: { _ in },
       keepCredential: { kept.append([$0, $1, $2]) },
       pickFolder: { _ in },
-      copy: { _ in }
+      copy: { _ in },
+      checkUpdates: {}
     )
     let credential = PluginCredential(host: "api.linear.app", kind: .authorization, isKept: true)
     var linear = plugin("linear", isEnabled: true)
@@ -255,7 +257,8 @@ struct PluginsPaneTests {
       pickPlugin: pickPlugin,
       keepCredential: { _, _, _ in },
       pickFolder: { _ in },
-      copy: { _ in }
+      copy: { _ in },
+      checkUpdates: {}
     )
   }
 }

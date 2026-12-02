@@ -26,11 +26,17 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **A variable set in a workflow or a shell does not reach a task.** Turbo runs tasks in strict mode: a task sees only the variables named in `globalEnv` or `env` of `turbo.json`, besides a few of its own such as `PATH` and `HOME`. Name the variable there, as `DEVELOPER_DIR` is, which picks the Xcode of the `compatibility` job; a name in `globalEnv` also enters the hash of every task, so a cached result made with another value is not reused.
 
+**The rehearsal of the release fails in a pull request.** `bun scripts/release.ts check --sparkle 2.10.1` says why without a tag; `bunx turbo run release --filter=@blossom/macos` and `bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app <folder>` repeat `build`, with the same checks of the archive. "pins Sparkle … and the workflow signs with …" means `exactVersion` in `project.yml` and `SPARKLE_VERSION` in `release.yml` disagree: change both, with the SHA-256 of the new archive of Sparkle. A tag also fails on the marker of `keys.rs` or of `SUPublicEDKey`, which a rehearsal skips; see [roadmap/distribution.md](roadmap/distribution.md#the-release-workflow).
+
 **The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
 
 ## Bridge and app
 
 **Swift does not see a new function or field of the core.** Run `bun run generate`, then build. The bindings and the xcframework are derived from the bridge crate.
+
+**About says Blossom cannot update itself.** The core refused updates and says why. "A development build" and "no key" are what every build from source says, and a release before the maintainer's key. "From where it is" means the app runs translocated, from the read-only copy macOS makes of an app opened where it was downloaded, or from a read-only volume such as a disk image: quit it, move it to Applications with Finder and open it from there. "In this folder" means the user cannot write the folder that holds the app: move it to one they can.
+
+**A downloaded Blossom does not open.** It is signed ad hoc, so macOS blocks its first launch; allow it once in System Settings > Privacy & Security, see [installation.md](installation.md).
 
 **A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
 

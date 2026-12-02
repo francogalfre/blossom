@@ -30,7 +30,7 @@
       "ignoreDependencies": ["@blossom/protocol"]
     },
     "scripts": {
-      "entry": ["bundle.ts"]
+      "entry": ["bundle.ts", "release.ts", "tests/*.ts"]
     },
     "sdks/schema": {
       "ignoreDependencies": ["@blossom/protocol"]

@@ -50,6 +50,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 23 | Removing Blossom | medium | `--uninstall` of a Debug build: the plan, `no`, then `yes`, and what it leaves |
 | 24 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
+| 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
 
 ### 1. Requests and the keyboard
 
@@ -530,6 +531,20 @@ The values of the motion are starting points for the maintainer to tune by eye. 
 9. **Loops out of sight.** With peek open on a working session, lock the screen with `⌃⌘Q` for twenty seconds and unlock; the time shows the right value at once and the ring turns again. The rate of every loop is `loopFrameInterval`.
 10. **Live never empty.** With dev, watch live when a session ends and its toast comes, and when live gives way to the ear: the activity and the time stay drawn, cut by the shrinking shape, until the toast or the tiles appear; there is no black band without text in between. How long it stays: `contentHiddenShare`, which sets when it starts to fade.
 11. **Live on a narrow screen.** Nothing to see: a side of live is a third of the space beside the notch, never less than about 100 points on the narrowest screens macOS offers, 800 wide without a notch and 1024 with one, where the tile and the whole time fit. Live never has to drop its tile or its text. The test `aSideOfLiveHoldsTheTileAndTheWholeTimeOnEveryScreen` holds it on three screens.
+
+### 26. The first release
+
+Only the maintainer can run these, with a tag and the draft it leaves; the steps that lead there are "What only the maintainer does" in [distribution.md](distribution.md#what-only-the-maintainer-does). Use a Mac with Apple silicon where no Blossom was installed, or a new user account.
+
+1. **The workflow.** In the run of the tag, `check` and `build` pass and `sign` waits for approval in the environment `release`; once approved it signs and `publish` leaves a draft with `Blossom-<version>.zip` and `appcast.xml`. No step prints the key: search the logs for its first characters. Then push a tag on a commit of another branch, `v0.0.1` deleted after: `check` stops.
+2. **First launch from the archive.** Download the archive of the draft, open it in Downloads and open the app: macOS blocks it. Allow it in System Settings > Privacy & Security, Open Anyway: it opens. Settings > About says it cannot update itself from where it is. Quit it, move it to Applications with Finder and open it again: About offers Check for Updates….
+3. **From a disk image.** `hdiutil create -srcfolder Blossom.app -volname Blossom blossom.dmg`, open the image and the app inside: About says it cannot update itself from where it is.
+4. **A folder that cannot be written.** Copy the app into a folder, `chmod a-w` the folder, open the app: About says it cannot update itself in this folder. `chmod u+w` the folder after.
+5. **The runtime.** With no Bun installed, connect an agent: its tile appears, so the adapters run with the runtime inside the app. `codesign --verify --deep --strict /Applications/Blossom.app` passes after.
+6. **Nothing until asked.** With "Check for updates automatically" off, watch the connections of Blossom for a minute, in Little Snitch or `nettop -p <pid>`: none to github.com. Press Check for Updates…: one request, and Sparkle says Blossom is up to date.
+7. **Homebrew.** Publish the draft and update the cask. `brew install galfrevn/blossom/blossom` on a Mac without Blossom: the caveats show, the app is in Applications, and its first launch asks for approval as in 2. Note whether it ran translocated before the approval: About says so if it did. `brew uninstall --zap galfrevn/blossom/blossom` after `Blossom --uninstall`: the four paths of the `zap` are in the Trash.
+8. **The second release.** With the next release published, an installed build finds it, shows its notes as the changelog section, downloads, verifies and installs it, and starts again in the new version with its settings. Write down whether Sparkle refused the update for its code signature, an ad hoc signature of another build; see "Updates" in [distribution.md](distribution.md#updates). Then, with the older build installed again, serve from the Mac a copy of the feed with one character of `sparkle:edSignature` changed, point Sparkle at it with `defaults write dev.blossom.macos SUFeedURL http://localhost:<port>/appcast.xml`, which Sparkle still reads for tests, and check: Sparkle refuses the update. `defaults delete dev.blossom.macos SUFeedURL` after.
+9. **Release builds.** The checks of the login items, of opening Blossom again and of the virtual notch in "Release builds" of [distribution.md](distribution.md#release-builds), and 17 above.
 
 ## Afterwards
 

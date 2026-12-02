@@ -36,7 +36,8 @@ struct PluginsThroughTheCoreTests {
         pickPlugin: { $0(picked.path) },
         keepCredential: { _, _, _ in },
         pickFolder: { _ in },
-        copy: { _ in }
+        copy: { _ in },
+        checkUpdates: {}
       )
     }
     var snapshots = core.snapshots().makeAsyncIterator()

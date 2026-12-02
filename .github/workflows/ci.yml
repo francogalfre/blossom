@@ -88,8 +88,8 @@ jobs:
       - name: install
         run: bun install --frozen-lockfile
 
-      - name: lint
-        run: bunx turbo run lint --filter=@blossom/scripts
+      - name: verify
+        run: bunx turbo run lint test --filter=@blossom/scripts
 
   typescript:
     needs: changes
@@ -214,7 +214,9 @@ jobs:
   macos:
     needs: changes
     if: needs.changes.outputs.macos == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

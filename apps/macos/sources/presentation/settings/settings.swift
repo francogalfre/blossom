@@ -27,6 +27,7 @@ public final class SettingsModel {
   private(set) var adapterCatalog: AdapterCatalog?
   private(set) var diagnostic = ""
   private(set) var hasCopiedDiagnostic = false
+  private(set) var updates: Updates?
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
@@ -35,6 +36,7 @@ public final class SettingsModel {
   private let pickFolder: @MainActor (@escaping @MainActor (String) -> Void) -> Void
   private let keepCredential: (String, String, String) -> Void
   private let copy: (String) -> Void
+  private let checkUpdates: () -> Void
 
   public init(
     version: String,
@@ -44,7 +46,8 @@ public final class SettingsModel {
     pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
     keepCredential: @escaping (String, String, String) -> Void,
     pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
-    copy: @escaping (String) -> Void
+    copy: @escaping (String) -> Void,
+    checkUpdates: @escaping () -> Void
   ) {
     self.version = version
     self.send = send
@@ -54,6 +57,7 @@ public final class SettingsModel {
     self.pickFolder = pickFolder
     self.keepCredential = keepCredential
     self.copy = copy
+    self.checkUpdates = checkUpdates
   }
 
   public func show(_ preferences: Preferences) {
@@ -156,6 +160,18 @@ public final class SettingsModel {
   func copyDiagnostic() {
     copy(diagnostic)
     hasCopiedDiagnostic = true
+  }
+
+  public func show(updates: Updates?) {
+    if updates != self.updates {
+      self.updates = updates
+    }
+  }
+
+  func checkForUpdates() {
+    if case .allowed = updates {
+      checkUpdates()
+    }
   }
 
   public func show(isLoginItemRefused: Bool) {
