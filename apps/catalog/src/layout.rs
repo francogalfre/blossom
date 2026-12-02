@@ -4,11 +4,10 @@ use blossom_application::plugin::PluginKind;
 use blossom_infrastructure::plugin::extension;
 
 const PUBLIC: &str = "public";
-const PUBLISHED: &str = "published";
 const MODULES: &str = "modules";
 const ADAPTERS: &str = "adapters";
-const INDEX: &str = "index.json";
-const SIGNATURE: &str = "index.sig";
+pub(crate) const INDEX: &str = "index.json";
+pub(crate) const SIGNATURE: &str = "index.sig";
 const REVOKED: &str = "revoked.json";
 
 pub(crate) struct Layout {
@@ -58,14 +57,6 @@ impl Layout {
 
     pub(crate) fn package(&self, identifier: &str, version: &str) -> PathBuf {
         self.adapters().join(identifier).join(version)
-    }
-
-    pub(crate) fn published_index(&self) -> PathBuf {
-        self.root.join(PUBLISHED).join(INDEX)
-    }
-
-    pub(crate) fn published_signature(&self) -> PathBuf {
-        self.root.join(PUBLISHED).join(SIGNATURE)
     }
 
     pub(crate) fn revoked(&self) -> PathBuf {

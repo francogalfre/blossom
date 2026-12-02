@@ -1,6 +1,6 @@
 # Build pipeline
 
-One monorepo, three languages, one entry point. Every workspace has a `package.json` whose scripts turbo runs. The root `package.json` delegates to `turbo run <task>`, except `plugin`, which runs `scripts/plugin.ts` once to start a plugin, and `index`, which writes `plugins/index.json` and `plugins/README.md`; neither is a task of the graph.
+One monorepo, three languages, one entry point. Every workspace has a `package.json` whose scripts turbo runs. The root `package.json` delegates to `turbo run <task>`, except `plugin`, which runs `scripts/plugin.ts` once to start a plugin, and `index`, which runs `scripts/index.ts` to write `plugins/index.json` and `plugins/README.md`, or with `bun run index -- --check` to check both against the plugins and write nothing; neither is a task of the graph.
 
 ## Workspaces
 
@@ -88,7 +88,7 @@ The home goes under `/tmp` because the path of a socket holds 103 bytes at most.
 | Swift | periphery | unused declarations |
 | All | `scripts/naming.ts` | names that are not one lowercase word |
 | Plugins | `cargo run --package blossom-harness --bin index -- <package>` in the lint of each plugin | an entry of `plugins/index.json` that no longer says what the plugin asks for and contributes |
-| All | `scripts/index.ts --check` | a table of `plugins/README.md`, or a list of folders, that `plugins/index.json` does not match |
+| All | `scripts/table.ts --check` | a table of `plugins/README.md`, or a list of folders, that `plugins/index.json` does not match |
 
 periphery does not build. It reads the index that `@blossom/macos#test` writes while it builds for testing, in `apps/macos/build/Index.noindex/DataStore`, which is why `@blossom/macos#lint` depends on that task. Every checkout has its own `build/`, so worktrees that lint at the same time never see each other's declarations.
 
@@ -121,7 +121,7 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 | `repository` | Linux | always | `@blossom/scripts#lint`: naming, oxlint, oxfmt, knip and `tsc` of the scripts, over the whole repository; and `@blossom/scripts#test`, the tests of `scripts/release.ts`. |
 | `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`; the `build` of an adapter is its package. |
 | `rust` | Linux | a crate in `crates/` or an app in `apps/` other than `apps/macos` is affected | `lint`, `build` and `test` of every crate and of those apps, such as `apps/catalog`; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
-| `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected, or `plugins/index.json` changed | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`, then the index of the plugins checked against every manifest. Three legs of one matrix, each on its own runner: `plugins` for `plugins/*`, `harness` for `sdks/harness` and the check of the index, `sdks` for the rest. |
+| `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected, or `plugins/index.json` changed | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`, then the index of the plugins checked against every manifest with `bun run index -- --check`. Three legs of one matrix, each on its own runner: `plugins` for `plugins/*`, `harness` for `sdks/harness` and the check of the index, `sdks` for the rest. |
 | `macos` | macOS 26, Xcode 26.5 | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json`, `scripts/bootstrap.sh` or `scripts/bundle.ts` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the packages of the adapters, the app with them and the runtime, its tests, swift-format and periphery; then `--selftest` on the app it built. |
 | `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json`, `scripts/bootstrap.sh` or `scripts/bundle.ts` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the packages of the adapters, the app with them and the runtime, its tests, swift-format and periphery; then `--selftest` on the app it built. |
 | `compatibility` | macOS 15, Xcode 16.0 | a push to `main`, and a pull request that changes `.github/` or `apps/macos/project.yml` | The same app built and tested with the oldest Xcode Blossom supports, then `--selftest` on it. No lint: swift-format and periphery follow the Xcode of `macos`. When it fails it keeps the crash reports of the runner, `~/Library/Logs/DiagnosticReports`, as the artifact `crashes-<commit>` for seven days, since a test bundle that traps leaves only `Trace/BPT trap: 5` in the log. |

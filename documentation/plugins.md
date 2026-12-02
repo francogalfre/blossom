@@ -512,10 +512,10 @@ A plugin joins this repository through a pull request that adds its folder under
 
 This pull request is also the only way into the catalog that Blossom adds plugins from. There are no accounts and no upload of a module: what users download is always built from the code merged in `main`.
 
-1. **Whoever contributes** opens the pull request with the source, the README with every section, the tests and the battery, and the description below. A new version of a plugin already published raises `version` in its `Cargo.toml`, or in its `package.json` for a plugin in AssemblyScript or JavaScript.
-2. **Continuous integration** builds, lints and tests it with the battery, and its job `catalog` compares it with the catalog published: a plugin published before whose module changed without a new version fails there.
+1. **Whoever contributes** opens the pull request with the source, the README with every section, the tests and the battery, and the description below. A change to the folder of a plugin already published, its `README.md` aside, raises `version` in its `Cargo.toml`, or in its `package.json` for a plugin in AssemblyScript or JavaScript; a crate that inherits the version of the workspace writes its own there. A change to an SDK or to the core raises no version: what is published stays as it was.
+2. **Continuous integration** builds, lints and tests it with the battery, and its job `catalog` compares it with the catalog published: a plugin published before whose folder changed since the commit of that publication without a new version fails there, with the files that changed.
 3. **The maintainer** reviews it with the list below, and merges it.
-4. **Merging is publishing.** The workflow of the catalog builds it again from `main`, signs the index and deploys it to the catalog, with no other step; users see it the next time they browse. See [roadmap/catalog.md](roadmap/catalog.md).
+4. **Merging is publishing.** The workflow of the catalog builds the new version from `main`, keeps every version already published as it was, signs the index and deploys it to the catalog, with no other step; users see it the next time they browse. See [roadmap/catalog.md](roadmap/catalog.md).
 
 ### What the project accepts
 
