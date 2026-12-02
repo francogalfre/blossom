@@ -23,6 +23,7 @@ use crate::vetting::Vetting;
 const USER_AGENT: &str = "blossom";
 const INDEX_TIME: Duration = Duration::from_secs(15);
 const MODULE_TIME: Duration = Duration::from_secs(60);
+const NOT_FOUND: u16 = 404;
 const LATE: &str = "it did not answer in time";
 const NOT_PUBLIC: &str = "its name leads to an address that is not public";
 
@@ -91,7 +92,13 @@ impl CatalogSource for HttpsCatalog {
 
 fn index(address: Option<&CatalogAddress>, keys: &[String]) -> Result<Catalog, CatalogFailure> {
     let address = address.ok_or(CatalogFailure::Unconfigured)?;
-    let index = fetch(address, &address.index(), MAXIMUM_INDEX_SIZE, INDEX_TIME)?;
+    let index =
+        fetch(address, &address.index(), MAXIMUM_INDEX_SIZE, INDEX_TIME).map_err(|failure| {
+            match failure {
+                CatalogFailure::Answered(NOT_FOUND) => CatalogFailure::Unpublished,
+                failure => failure,
+            }
+        })?;
     let signature = fetch(
         address,
         &address.signature(),

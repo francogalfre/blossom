@@ -3,6 +3,7 @@ use blossom_application::catalog;
 #[derive(uniffi::Enum)]
 pub enum CatalogFailure {
     Unconfigured,
+    Unpublished,
     Unreachable { detail: String },
     Answered { status: u16 },
     TooLarge,
@@ -17,6 +18,7 @@ impl From<catalog::CatalogFailure> for CatalogFailure {
     fn from(failure: catalog::CatalogFailure) -> Self {
         match failure {
             catalog::CatalogFailure::Unconfigured => Self::Unconfigured,
+            catalog::CatalogFailure::Unpublished => Self::Unpublished,
             catalog::CatalogFailure::Unreachable(detail) => Self::Unreachable { detail },
             catalog::CatalogFailure::Answered(status) => Self::Answered { status },
             catalog::CatalogFailure::TooLarge => Self::TooLarge,

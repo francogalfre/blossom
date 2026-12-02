@@ -331,6 +331,9 @@
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
+    "Nothing is published in the catalog yet." : {
+      "extractionState" : "manual"
+    },
     "Nothing was removed." : {
       "extractionState" : "manual"
     },

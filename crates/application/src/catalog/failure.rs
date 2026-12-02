@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogFailure {
     Unconfigured,
+    Unpublished,
     Unreachable(String),
     Answered(u16),
     TooLarge,

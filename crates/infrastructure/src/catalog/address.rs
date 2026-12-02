@@ -83,9 +83,15 @@ mod tests {
                 "http://localhost:9/catalog/",
                 true,
             ),
+            (
+                "https://owner.github.io/blossom",
+                "https://owner.github.io/blossom/",
+                false,
+            ),
         ] {
             let address = CatalogAddress::parsed(text).unwrap();
             assert_eq!(address.index(), format!("{base}index.json"), "{text}");
+            assert_eq!(address.signature(), format!("{base}index.sig"), "{text}");
             assert_eq!(address.is_local, is_local, "{text}");
         }
     }
