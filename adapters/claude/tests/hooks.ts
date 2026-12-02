@@ -48,8 +48,8 @@ const configurationsThatAllow = [
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
 const processThatIsOnlyDigits =
-  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*|???????????*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; ";
-const processOfClaudeCode = '--header "Blossom-Process: $process"';
+  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*|???????????*) process=${PPID-};; *) process=${CLAUDE_PID-};; esac; ";
+const processOfClaudeCode = '--header "Blossom-Process: ${process-}"';
 const forgedPayload = JSON.stringify({ session_id: "forged", hook_event_name: "SessionEnd" });
 const bodyInTheProcess = `4821\r\nContent-Length: ${forgedPayload.length}\r\n\r\n${forgedPayload}`;
 const processThatRunsTheHooks = String(process.pid);
@@ -71,6 +71,7 @@ const otherAgentsLeftEmpty: Partial<Surroundings> = {
   TRAE_PROJECT_DIR: "",
 };
 const shells = ["/bin/sh", "/bin/bash", "/bin/zsh"];
+const variablesAnotherAgentChecksBeforeAHookRuns = /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/gu;
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "settings.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
@@ -188,6 +189,15 @@ test("every hook skips a headless run and another agent, then runs the curl of t
     expect(command).toContain(bound);
     expect(command).toContain(` --unix-socket ${socketOfTheUser} ${processOfClaudeCode} `);
     expect(command.endsWith(" --json @- http://localhost/; } || /usr/bin/true")).toBe(true);
+  }
+});
+
+test("the only variable a hook names without a default is HOME, so an agent that checks them runs it", () => {
+  for (const { command } of commands) {
+    const named = [...command.matchAll(variablesAnotherAgentChecksBeforeAHookRuns)].map(
+      (match) => match[1] ?? match[2],
+    );
+    expect(named).toEqual(["HOME"]);
   }
 });
 
