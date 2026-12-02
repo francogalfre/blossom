@@ -45,11 +45,17 @@ targets:
         LSUIElement: true
         SUEnableAutomaticChecks: false
         ATSApplicationFontsPath: "."
+        CFBundleDisplayName: $(BLOSSOM_IDENTITY)
+        BlossomIdentity: $(BLOSSOM_IDENTITY)
+        BlossomCommit: $(BLOSSOM_COMMIT)
     settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.blossom.macos
       configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: dev.blossom.macos.development
+          BLOSSOM_IDENTITY: Blossom Development
         Release:
+          PRODUCT_BUNDLE_IDENTIFIER: dev.blossom.macos
+          BLOSSOM_IDENTITY: Blossom
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: RELEASE
     dependencies:
       - target: Presentation

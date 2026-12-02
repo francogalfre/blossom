@@ -10,6 +10,7 @@ use crate::adapter::{
 use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
 use crate::configuration::{AdapterSource, ConfiguredAdapter};
 use crate::connection::{ConnectionTask, connection_tasks};
+use crate::diagnostic::{DiagnosticContext, diagnostic};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
@@ -187,6 +188,11 @@ impl Notch {
             &self.adapter_host,
             Event::SignalReceived(signal),
         );
+    }
+
+    pub fn diagnostic(&self, context: &DiagnosticContext) -> String {
+        let state = Arc::clone(&lock(&self.running).state);
+        diagnostic(&state, context)
     }
 
     pub fn shut_down(&self) {

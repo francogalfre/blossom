@@ -78,7 +78,9 @@ open apps/macos/build/Build/Products/Debug/Blossom.app
 
 The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions, adapters of your own and those of the catalog are added in Settings > Agents.
 
-For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again.
+For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again. A build from source is a Debug build named Blossom Development, with a bundle identifier, a folder of its data and a Keychain service of its own, so it runs next to an installed Blossom; see [contributing.md](documentation/contributing.md).
+
+To remove Blossom and everything it put on the Mac, hooks included, quit it and run `Blossom.app/Contents/MacOS/Blossom --uninstall`; see [Removing it](documentation/privacy.md#removing-it).
 
 ## More
 

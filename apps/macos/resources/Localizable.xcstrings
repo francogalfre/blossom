@@ -16,7 +16,25 @@
     "%@ was not installed: it is not what the catalog says it is." : {
       "extractionState" : "manual"
     },
+    "%@, moved to the Trash" : {
+      "extractionState" : "manual"
+    },
+    "%@, once nothing is left in it" : {
+      "extractionState" : "manual"
+    },
     "%@, sends data to it" : {
+      "extractionState" : "manual"
+    },
+    "%@, the file of %@, as it is: Blossom cannot change it safely. Take its hooks out by hand, as the guide of its adapter says." : {
+      "extractionState" : "manual"
+    },
+    "%@: it belongs to the installed Blossom, whose own uninstall removes it." : {
+      "extractionState" : "manual"
+    },
+    "%@: it is a link, so what it leads to is left alone. Remove it yourself." : {
+      "extractionState" : "manual"
+    },
+    "%@: the copies of the files of your tools from before each time Blossom wrote them. Delete it yourself, or run this again with --remove-backups." : {
       "extractionState" : "manual"
     },
     "A token is kept" : {
@@ -43,7 +61,22 @@
     "Blossom could not reach the catalog." : {
       "extractionState" : "manual"
     },
+    "Blossom could not tell which folder holds its data, so it removes nothing." : {
+      "extractionState" : "manual"
+    },
+    "Blossom from the login items" : {
+      "extractionState" : "manual"
+    },
+    "Blossom in the login items" : {
+      "extractionState" : "manual"
+    },
+    "Blossom is removed." : {
+      "extractionState" : "manual"
+    },
     "Blossom keeps %@ until %@ starts, and goes back to it if it does not." : {
+      "extractionState" : "manual"
+    },
+    "Blossom will remove:" : {
       "extractionState" : "manual"
     },
     "Blossom's maintainer withdrew this version from the catalog, so it does not start." : {
@@ -118,10 +151,25 @@
     "Control" : {
       "extractionState" : "manual"
     },
+    "Copied" : {
+      "extractionState" : "manual"
+    },
+    "Copy Diagnostics" : {
+      "extractionState" : "manual"
+    },
+    "Copy puts exactly the text above on the clipboard. Blossom sends it nowhere: paste it where you choose, such as an issue." : {
+      "extractionState" : "manual"
+    },
     "Delete" : {
       "extractionState" : "manual"
     },
     "Delete the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Diagnostics" : {
+      "extractionState" : "manual"
+    },
+    "Diagnostics to copy" : {
       "extractionState" : "manual"
     },
     "Did not pass its tests" : {
@@ -194,6 +242,12 @@
       "extractionState" : "manual"
     },
     "It runs as you, outside the sandbox: it can read your files and reach the network like any program you start." : {
+      "extractionState" : "manual"
+    },
+    "It will keep:" : {
+      "extractionState" : "manual"
+    },
+    "Its hooks from %@, the file of %@" : {
       "extractionState" : "manual"
     },
     "Its hooks go into these files of %@" : {
@@ -271,6 +325,9 @@
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
+    "Nothing was removed." : {
+      "extractionState" : "manual"
+    },
     "Passed its tests in the build that published it" : {
       "extractionState" : "manual"
     },
@@ -289,6 +346,9 @@
     "Press %@" : {
       "extractionState" : "manual"
     },
+    "Quit %@ first, then run this again." : {
+      "extractionState" : "manual"
+    },
     "README" : {
       "extractionState" : "manual"
     },
@@ -305,6 +365,9 @@
       "extractionState" : "manual"
     },
     "Refresh the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Removed, except what follows. Remove it by hand, or run this again; the app stays until the rest is gone:" : {
       "extractionState" : "manual"
     },
     "Repair" : {
@@ -385,6 +448,12 @@
     "The hooks of this version are not those of the one before. If you connected %@, press Repair in its row so its hooks match." : {
       "extractionState" : "manual"
     },
+    "The tokens of plugins in the Keychain" : {
+      "extractionState" : "manual"
+    },
+    "This build of Blossom does not say which identity it has." : {
+      "extractionState" : "manual"
+    },
     "This build of Blossom has no catalog set up, so it reads nothing." : {
       "extractionState" : "manual"
     },
@@ -404,6 +473,12 @@
       "extractionState" : "manual"
     },
     "Token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Tokens of plugins in the Keychain: %lld" : {
+      "extractionState" : "manual"
+    },
+    "Type yes and press Return to remove all of this, or anything else to keep it:" : {
       "extractionState" : "manual"
     },
     "Update" : {

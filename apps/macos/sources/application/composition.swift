@@ -21,13 +21,16 @@ final class Composition {
   private var menuBarHeights = MenuBarHeights()
 
   init() throws {
+    let identity = try Identity(bundle: .main)
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
+    let configurationPath = Self.configurationPath(in: identity)
     let core = try Core.start(
-      configurationPath: Self.configurationPath,
+      configurationPath: configurationPath,
       applicationPath: Bundle.main.bundleURL.path,
       homePath: FileManager.default.homeDirectoryForCurrentUser.path
     )
-    core.keepCredentialsIn(keeper: KeychainCredentials())
+    core.keepCredentialsIn(
+      keeper: KeychainCredentials(keychain: Keychain(service: identity.credentialService)))
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?
     weak var openedSettings: SettingsModel?
@@ -134,6 +137,13 @@ final class Composition {
       },
       keyCode: ShortcutKeys.codeOnTheCurrentLayout
     )
+    let diagnosticContext = DiagnosticContext(
+      identity: identity.name,
+      version: Self.version,
+      commit: identity.commit,
+      systemVersion: Machine.systemVersion,
+      model: Machine.model
+    )
     let settings = SettingsModel(
       version: Self.version,
       send: { intent in
@@ -148,7 +158,7 @@ final class Composition {
         }
       },
       revealConfiguration: {
-        FileViewer.reveal(URL(fileURLWithPath: Self.configurationPath))
+        FileViewer.reveal(URL(fileURLWithPath: configurationPath))
       },
       pickPlugin: { [weak settingsWindow] picked in
         guard let settingsWindow else { return }
@@ -169,6 +179,9 @@ final class Composition {
           in: settingsWindow,
           picked: picked
         )
+      },
+      copy: { text in
+        Pasteboard.copy(text)
       }
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
@@ -218,6 +231,7 @@ final class Composition {
         settings.show(catalog: snapshot.catalog)
         settings.show(adapterCatalog: snapshot.adapterCatalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
+        settings.show(diagnostic: core.diagnostic(context: diagnosticContext))
         self?.follow(snapshot.preferences)
       }
     }
@@ -352,10 +366,10 @@ final class Composition {
     Bundle.main.bundleURL.appending(path: "Contents/Resources/catalog.json")
   }
 
-  private static var configurationPath: String {
+  private static func configurationPath(in identity: Identity) -> String {
     if let override = ProcessInfo.processInfo.environment["BLOSSOM_CONFIGURATION"] {
       return URL(fileURLWithPath: override).standardizedFileURL.path
     }
-    return URL.applicationSupportDirectory.appending(path: "Blossom/configuration.json").path
+    return identity.dataFolder.appending(path: "configuration.json").path
   }
 }

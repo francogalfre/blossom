@@ -6,6 +6,7 @@ pub mod connection;
 pub mod package;
 pub mod plugin;
 pub mod storage;
+pub mod uninstallation;
 
 mod logo;
 mod stage;

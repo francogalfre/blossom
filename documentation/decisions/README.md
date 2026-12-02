@@ -18,6 +18,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [packages.md](packages.md) | An adapter of Blossom is a package of one JavaScript file, run by the Bun the app brings, from the app or from the catalog. |
 | [socket.md](socket.md) | Claude Code hooks reach the adapter over a socket in the user's folder. |
 | [connecting.md](connecting.md) | Blossom writes the hooks of an agent into its configuration only when the user connects it, with a copy and an atomic write. |
+| [removal.md](removal.md) | `Blossom --uninstall` says what it will remove, asks, and takes out the hooks with the code of Disconnect; the backups stay. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [contract.md](contract.md) | A plugin exports four functions and builds a panel from four kinds of block. |

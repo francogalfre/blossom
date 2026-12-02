@@ -7,6 +7,7 @@ mod connection;
 mod core;
 mod credential;
 mod cue;
+mod diagnostic;
 mod ear;
 mod error;
 #[cfg(test)]
@@ -23,5 +24,6 @@ mod snapshot;
 mod stage;
 mod step;
 mod tile;
+mod uninstallation;
 
 uniffi::setup_scaffolding!();

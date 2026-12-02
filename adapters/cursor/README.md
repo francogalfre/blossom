@@ -101,7 +101,7 @@ Install once. Running the commands again adds every hook a second time, and `cur
 
 ## Remove by hand
 
-After an install by hand; after connecting from Blossom, Disconnect does it. Write your hooks without the hooks of the adapter to a new file. The command drops every hook whose command names the socket of the adapter and the events it leaves empty. Every other hook stays as it is.
+After an install by hand; after connecting from Blossom, Disconnect does it, and removing Blossom takes out the hooks of every tool, see [Removing it](../../documentation/privacy.md#removing-it). Write your hooks without the hooks of the adapter to a new file. The command drops every hook whose command names the socket of the adapter and the events it leaves empty. Every other hook stays as it is.
 
 ```sh
 (umask 077 && jq '

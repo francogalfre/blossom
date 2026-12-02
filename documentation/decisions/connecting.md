@@ -66,7 +66,7 @@ Connecting makes Blossom's hooks equal to the template of the adapter.
 
 ### Copy and atomic write
 
-- **Backup.** Before any write over a file that exists, its bytes are copied to `~/Library/Application Support/Blossom/backups/<name>/<stamp>.json`, where the stamp is the moment in UTC, such as `20261201T214530Z`. The copy has the mode `0600` in a folder of `0700`, is never overwritten, and is not deleted by Blossom. When `backups`, its folder or the folder of the agent is a symbolic link, nothing is created and nothing is written; when the copy fails, nothing is written.
+- **Backup.** Before any write over a file that exists, its bytes are copied to `~/Library/Application Support/Blossom/backups/<name>/<stamp>.json`, where the stamp is the moment in UTC, such as `20261201T214530Z`. The copy has the mode `0600` in a folder of `0700`, is never overwritten, and is not deleted by Blossom unless the user removes Blossom with `--remove-backups`, see [removal.md](removal.md). When `backups`, its folder or the folder of the agent is a symbolic link, nothing is created and nothing is written; when the copy fails, nothing is written.
 - **Atomic.** The new content goes to a temporary file, `.<file>.blossom-<pid>`, next to the real file, created only if no file has that name, with the same mode, and flushed to disk. Before the rename the original is read again; if it changed meanwhile, the temporary file is removed and nothing is written. A file that did not exist is put in place with a link that fails if a file appeared meanwhile, so it never replaces one. A symbolic link is resolved: the file it leads to is replaced, and the link stays a link.
 
 ### Disconnecting
