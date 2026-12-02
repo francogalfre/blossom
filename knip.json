@@ -53,6 +53,9 @@
     "adapters/copilot": {
       "entry": ["source/main.ts"]
     },
+    "adapters/kiro": {
+      "entry": ["source/main.ts"]
+    },
     "adapters/cursor": {
       "entry": ["source/main.ts"]
     },

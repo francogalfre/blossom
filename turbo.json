@@ -57,6 +57,9 @@
     "@blossom/gemini#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/kiro#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/opencode#build": {
       "outputs": ["build/**"]
     },

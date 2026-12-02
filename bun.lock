@@ -59,6 +59,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/kiro": {
+      "name": "@blossom/kiro",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/mock": {
       "name": "@blossom/mock",
       "dependencies": {
@@ -92,6 +99,7 @@
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
+        "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
       },
       "devDependencies": {
@@ -561,6 +569,8 @@
     "@blossom/javascript-status": ["@blossom/javascript-status@workspace:sdks/javascript/examples/status"],
 
     "@blossom/javascript-throwing": ["@blossom/javascript-throwing@workspace:sdks/javascript/fixtures/throwing"],
+
+    "@blossom/kiro": ["@blossom/kiro@workspace:adapters/kiro"],
 
     "@blossom/ledger": ["@blossom/ledger@workspace:sdks/ledger"],
 
