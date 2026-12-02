@@ -24,6 +24,7 @@ public enum ThemeSizes {
   static let aboutMark: CGFloat = 44
   static let introductionMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
+  static let previewNotchHeight: CGFloat = 32
   static let toastWidth: CGFloat = 360
   static let menuWidth: CGFloat = 240
   static let commandBarWidth: CGFloat = 440

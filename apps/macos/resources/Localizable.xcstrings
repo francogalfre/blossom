@@ -295,6 +295,9 @@
     "Press %@" : {
       "extractionState" : "manual"
     },
+    "Preview of the notch in this theme and accent" : {
+      "extractionState" : "manual"
+    },
     "README" : {
       "extractionState" : "manual"
     },
