@@ -26,14 +26,14 @@
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },

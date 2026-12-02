@@ -8,4 +8,5 @@ export interface HookEvent {
   modelRequestKind: string | undefined;
   modelRequestStatus: string | undefined;
   processIdentifier: number | undefined;
+  transcriptPath: string | undefined;
 }

@@ -125,6 +125,10 @@ If the file the copy made holds only the hooks of the adapter, what is left is `
 - **The socket is yours alone.** It lives in a folder only your user can open, as for Claude Code; see [../../documentation/decisions/socket.md](../../documentation/decisions/socket.md). A process that runs as you can still post events or listen in Blossom's place while it is closed, and could then answer an approval. Such a process can also rewrite `hooks.json`.
 - **The hooks find the socket through `$HOME`.** A Codex started with another `HOME` does not report.
 
+## Plan limits
+
+The adapter offers the limits of the plan. When Blossom asks, it reads the end of the transcript the last hook named, at most its last MiB, and answers the last `token_count` of the bucket `codex`: the share, the length and the reset of its primary and secondary windows. It reaches no network and starts nothing. Codex writes those values from the headers of its last model response, so they are as old as that response and miss usage on another device. A key of the API writes none: Blossom then shows nothing. Tested against transcripts written by hand with the shape of Codex `rust-v0.172.0`, never against a real one; see [the study](../../documentation/roadmap/limits.md).
+
 ## Checks by hand
 
 Not run against a real Codex. Each check needs a Codex that works and is signed in, Blossom running with this adapter, and the hooks installed and trusted. Work in a temporary folder:

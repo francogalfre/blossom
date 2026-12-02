@@ -10,6 +10,7 @@ interface HookPayload {
   agent_type?: unknown;
   kind?: unknown;
   status?: unknown;
+  transcript_path?: unknown;
 }
 
 export function readHookEvent(body: unknown, processIdentifier?: number): HookEvent | undefined {
@@ -26,6 +27,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     modelRequestKind: textOrNothing(body.kind),
     modelRequestStatus: textOrNothing(body.status),
     processIdentifier,
+    transcriptPath: textOrNothing(body.transcript_path),
   };
 }
 
