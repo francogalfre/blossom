@@ -173,6 +173,13 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 
 Afterwards delete the folders and the backups you made, and put back the copies you kept.
 
+**Files in TOML and YAML.** No included agent keeps its hooks in one yet, so the tests of `crates/infrastructure/src/connection/hooks/toml`, `hooks/yaml` and `connection/tests.rs` stand for these steps. When the first one is added, on a copy of its file with comments and hooks of yours:
+
+1. Connect: your lines are as they were, `diff` against the copy in `backups/<name>/` shows only lines added, and the agent shows its sessions.
+2. Change a value in one entry of Blossom's: the row offers "Repair", and Repair puts the entry back after yours.
+3. Disconnect: `cmp` against the first copy in `backups/<name>/` finds no difference.
+4. For an agent whose template turns its hooks on, such as `enabled = true`, set it to `false`: the row says the hooks are turned off, and connecting writes nothing.
+
 ### 4. Peek, detail and the context menu
 
 **Peek.** See "Peek" in [modes.md](modes.md). With dev:

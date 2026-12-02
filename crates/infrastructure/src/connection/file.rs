@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use blossom_application::connection::HooksFault;
 
 use super::backup::Backups;
+use super::hooks::Format;
 
 const LARGEST_FILE: u64 = 8 * 1024 * 1024;
 const OWNER_WRITES: u32 = 0o200;
@@ -30,7 +31,7 @@ impl Contents {
     }
 }
 
-pub(super) fn read(path: &Path) -> Result<Contents, HooksFault> {
+pub(super) fn read(path: &Path, format: Format) -> Result<Contents, HooksFault> {
     let metadata = match fs::symlink_metadata(path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Contents::Missing),
@@ -55,7 +56,7 @@ pub(super) fn read(path: &Path) -> Result<Contents, HooksFault> {
         return Err(HooksFault::HardLinked);
     }
     let bytes = fs::read(&real).map_err(|_| HooksFault::Unreadable)?;
-    let text = String::from_utf8(bytes).map_err(|_| HooksFault::NotJson)?;
+    let text = String::from_utf8(bytes).map_err(|_| format.malformed())?;
     Ok(Contents::Present {
         real,
         text,

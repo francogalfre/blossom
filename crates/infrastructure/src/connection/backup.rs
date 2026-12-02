@@ -13,12 +13,14 @@ const SECONDS_IN_A_DAY: u64 = 86_400;
 
 pub(super) struct Backups {
     folder: PathBuf,
+    extension: &'static str,
 }
 
 impl Backups {
-    pub(super) fn of(home: &Path, name: &str) -> Self {
+    pub(super) fn of(home: &Path, name: &str, extension: &'static str) -> Self {
         Self {
             folder: home.join(SHARED_FOLDER).join(BACKUPS).join(name),
+            extension,
         }
     }
 
@@ -39,10 +41,11 @@ impl Backups {
             .create(&self.folder)?;
         let stamp = stamp(SystemTime::now());
         for attempt in 0..MOST_TRIES {
+            let extension = self.extension;
             let name = if attempt == 0 {
-                format!("{stamp}.json")
+                format!("{stamp}.{extension}")
             } else {
-                format!("{stamp}-{attempt}.json")
+                format!("{stamp}-{attempt}.{extension}")
             };
             let path = self.folder.join(name);
             match OpenOptions::new()
