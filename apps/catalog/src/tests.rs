@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use blossom_application::plugin::PluginKind;
 use blossom_harness::TemporaryFolder;
-use blossom_infrastructure::catalog::KEYS;
+use blossom_infrastructure::catalog::MARKER;
 
 use crate::assembly::assemble;
 use crate::building::{Built, write};
@@ -193,14 +193,14 @@ fn publishing_is_refused_while_blossom_ships_the_marker() {
     repository.build(&[], &[("status", "0.1.0", b"status")]);
     signed(&repository, &key, &public).unwrap();
 
-    let problems = verify(&repository.layout(), &KEYS).unwrap_err();
+    let problems = verify(&repository.layout(), &[MARKER]).unwrap_err();
 
     assert!(problems[0].contains("marker"), "{problems:?}");
     let mut shown = Vec::new();
     let refused = sign(
         &repository.layout(),
         &key,
-        &KEYS,
+        &[MARKER],
         &mut Cursor::new(b"1\n".to_vec()),
         &mut shown,
     )

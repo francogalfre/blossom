@@ -160,11 +160,11 @@ mod tests {
     fn without_a_key_nothing_is_trusted_and_the_marker_is_no_key() {
         let signer = Signer::new();
 
-        assert!(!is_configured(&KEYS));
+        assert!(!is_configured(&[MARKER]));
         assert!(!is_configured(&[]));
         assert!(!is_configured(&["00"]));
         assert_eq!(
-            verify(b"index", signer.sign(b"index").as_bytes(), &KEYS),
+            verify(b"index", signer.sign(b"index").as_bytes(), &[MARKER]),
             Err(CatalogFailure::Unconfigured)
         );
     }

@@ -130,12 +130,18 @@ public final class NotchPanel: NSPanel {
     super.noResponder(for: eventSelector)
   }
 
+  static func movesTheSelection(_ keyDown: NSEvent) -> Bool {
+    [kVK_UpArrow, kVK_DownArrow].contains(Int(keyDown.keyCode))
+  }
+
   static func isQuiet(_ eventSelector: Selector) -> Bool {
     eventSelector == #selector(NSResponder.keyDown(with:))
   }
 
   func takes(_ keyDown: NSEvent) -> Bool {
-    guard hasTheKeyboard, !keyDown.isARepeat else { return true }
+    guard hasTheKeyboard, !keyDown.isARepeat || Self.movesTheSelection(keyDown) else {
+      return true
+    }
     switch Int(keyDown.keyCode) {
     case kVK_Escape where isComposingText:
       return false
