@@ -400,6 +400,30 @@
     "This version also uses a token for %@" : {
       "extractionState" : "manual"
     },
+    "A key of the catalog is not a public key." : {
+      "extractionState" : "manual"
+    },
+    "Self test passed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog of logos could not be read: %@" : {
+      "extractionState" : "manual"
+    },
+    "The core did not start: %@" : {
+      "extractionState" : "manual"
+    },
+    "The JavaScript engine is not the one Blossom pins." : {
+      "extractionState" : "manual"
+    },
+    "The package of the adapter %@ is missing or does not match its manifest." : {
+      "extractionState" : "manual"
+    },
+    "The runtime in Contents/Helpers does not start." : {
+      "extractionState" : "manual"
+    },
+    "The temporary folder of the self test could not be made." : {
+      "extractionState" : "manual"
+    },
     "Token for %@" : {
       "extractionState" : "manual"
     },

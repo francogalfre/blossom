@@ -45,6 +45,16 @@ Packaging is cheap, so it runs with every build of the app rather than only on `
 
 ### Checking a built app
 
+The app checks itself without opening a window:
+
+```sh
+apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
+```
+
+It starts the core through the bridge with a configuration and a home of its own in a temporary folder, which it removes after, so it never reads or writes the configuration of the user. Then it checks that the JavaScript engine compiles and is the one `ENGINE_DIGEST` pins, that every key of the catalog in `keys.rs` is a public key, the marker of a catalog not set up being allowed, that the runtime in `Contents/Helpers/bun` is executable and answers `--version`, that the package of each adapter Blossom includes is in `Contents/Resources/adapters` and matches its manifest, and that the catalog of logos reads. It prints one line per failure and exits with 1, or prints that it passed and exits with 0. The checks are in `crates/infrastructure/src/selftest.rs` and `crates/bridge/src/selftest.rs`; the app adds only the catalog of logos, which Swift reads. CI runs it on every app it builds, and the release workflow, once it exists, runs it on the app inside what it publishes; see [../roadmap/distribution.md](../roadmap/distribution.md).
+
+The test below goes further: it starts every adapter.
+
 `a_built_app_starts_every_adapter_it_includes_with_its_own_runtime`, in `crates/bridge/src/adapter/tests.rs`, starts the core as the app does with a configuration that names every included package and expects each to introduce itself. It is ignored by `cargo test`, because it needs a built app and a home of its own: copy the app out of the repository and run the test binary with nothing else in its environment.
 
 ```sh
@@ -111,7 +121,7 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 | `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`; the `build` of an adapter is its package. |
 | `rust` | Linux | a crate in `crates/` or an app in `apps/` other than `apps/macos` is affected | `lint`, `build` and `test` of every crate and of those apps, such as `apps/catalog`; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
 | `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected, or `plugins/index.json` changed | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`, then the index of the plugins checked against every manifest. |
-| `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json`, `scripts/bootstrap.sh` or `scripts/bundle.ts` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the packages of the adapters, the app with them and the runtime, its tests, swift-format and periphery. |
+| `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json`, `scripts/bootstrap.sh` or `scripts/bundle.ts` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the packages of the adapters, the app with them and the runtime, its tests, swift-format and periphery; then `--selftest` on the app it built. |
 | `verify` | Linux | always | Fails if any job above failed or was cancelled. A job skipped because the change cannot break it counts as passed. This is the one check a pull request needs. |
 
 What "affected" means is turbo's: a workspace with a changed file, every workspace that depends on it, and every workspace when a file in `globalDependencies`, `turbo.json` or `bun.lock` changed. In a pull request the comparison is with the first parent of the merge commit GitHub tests, which is the tip of `main`, so a pull request is checked against what it would merge into. No build, lint or test reads a Markdown file, so a change made only of Markdown files, the `README.md` of a workspace included, starts only `repository`.

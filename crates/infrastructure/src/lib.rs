@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod connection;
 pub mod package;
 pub mod plugin;
+pub mod selftest;
 pub mod storage;
 
 mod logo;

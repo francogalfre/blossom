@@ -201,6 +201,9 @@ jobs:
       - name: verify
         run: bunx turbo run generate lint build test --continue --concurrency=100% --filter=@blossom/macos ${{ needs.changes.outputs.scope == '--force' && '--force' || '' }}
 
+      - name: selftest
+        run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
+
   verify:
     if: always()
     needs: [changes, repository, typescript, rust, plugins, macos]
