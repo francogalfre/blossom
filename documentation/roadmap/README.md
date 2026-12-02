@@ -483,6 +483,14 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | The OpenCode adapter keeps sixty-four sessions and sixteen pending requests at most: a sixty-fifth session closes the one heard from least recently, and a seventeenth request leaves its session needing you. The host stops an adapter past 128 sessions or 32 requests. | Raising everything. | `mostSessionsKept` and `mostRequestsPending` in the tracker. |
 | The OpenCode tile names the logo `opencode` of the catalog on `#f2f2f0`, the light neutral the catalog suggests, with a black mark. The brand page of OpenCode forbids suggesting endorsement and altering the logo, and allows neither more nor less for a tile in so many words. | Initials. | The manifest in `adapters/opencode/source/main.ts`. |
 
+### Motion
+
+Decided by the maintainer, with starting values he tunes by eye; [checks.md](checks.md) says what to look at and which token to change.
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| A shape arrives with a light bounce and leaves sooner without one, and its height moves with a spring of its own that arrives before its width: arriving, 0.44 s wide with bounce 0.25 and 0.38 s tall with bounce 0.22; leaving, 0.30 s wide and 0.26 s tall. Each surface, the ear, peek, a request, the command bar and a toast, has its own arrival and departure, all starting from those two pairs. Nothing passes the place it goes by more than 12 points. | One spring per surface, the same to open and to close, for height and width together, as the design gives. | Make `closing` equal to `opening`, and the height of each equal to its width, in `ThemeMotion`; `SurfaceView` draws the shape with the two springs. |
+
 ### Accessibility
 
 | Decided | Discarded | To revert |

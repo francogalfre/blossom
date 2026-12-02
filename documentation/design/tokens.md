@@ -153,27 +153,28 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 
 | Transition | Value |
 |---|---|
-| Ear grows or shrinks | spring, response 0.35, damping 0.80 |
-| Content inside a shape | 150 ms fade, after the shape settles |
-| Toast | spring 0.40 and 0.82 in, holds 4 s, 200 ms out |
-| Peek | 150 ms hover delay, spring 0.35 and 0.85, closes 300 ms after the pointer leaves |
-| Request | spring 0.40 and 0.80 |
+| A shape arrives, `opening` | its width with a spring of 0.44 s and bounce 0.25, its height with one of 0.38 s and bounce 0.22 |
+| A shape leaves, `closing` | its width with a spring of 0.30 s, its height with one of 0.26 s, neither with bounce |
+| Ear, peek, request, command bar and toast | each has its own arrival and departure, `earArrival` and `earDeparture` and so on; all five start as `opening` and `closing` |
+| A shape past where it goes | 12 points at most, `overshootLimit` |
+| Content inside a shape | 150 ms fade, once the width of its shape has arrived |
+| Toast | arrives and leaves as a shape, holds 4 s |
+| Peek | 150 ms hover delay, closes 300 ms after the pointer leaves |
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
 | Request, answers pause | 500 ms after the shown request changes |
-| Command bar | spring 0.30 and 0.90 |
 | Digits of a time or a count | roll as they change, a smooth curve of 300 ms; the time in live rolls only when its minutes change |
 | Reduce Motion | every spring becomes a 100 ms cross-fade, and digits change in place |
 
 Shapes animate their size. They do not fade in, except with Reduce Motion.
 
-- **Content waits for its shape.** What appears in the ear fades in once the ear has settled, 350 ms after it starts to move. The content of a request does the same in the request panel: it starts to fade in 400 ms after the shown request changes and is complete at 550 ms. A request that appears, the next one after an answer and the one `Tab` shows behave the same: what belonged to the earlier request fades out at once, and the new one fades in after those 400 ms.
-- **One shape.** The notch, the ear and a panel move as one shape, with one spring. Under the context menu the shape is cut away below the notch; the cut grows and shrinks with the shape, so a panel that closes into the ear keeps its body whole until it is gone, and nothing behind the notch shows between the ear and the panel.
+- **Content waits for its shape.** What appears in the ear fades in once the width of the ear has arrived, 440 ms after it starts to move. The content of a request does the same in the request panel: it starts to fade in 440 ms after the shown request changes and is complete at 590 ms. A request that appears, the next one after an answer and the one `Tab` shows behave the same: what belonged to the earlier request fades out at once, and the new one fades in after those 440 ms.
+- **One shape, two springs.** The notch, the ear and a panel move as one shape. Its height moves with one spring and its width with another, so the height arrives first; a shape arrives with a light bounce and leaves sooner, without one. Under the context menu the shape is cut away below the notch; the cut grows and shrinks with the shape, so a panel that closes into the ear keeps its body whole until it is gone, and nothing behind the notch shows between the ear and the panel.
 - **With Reduce Motion a shape cross-fades to its new size.** Nothing moves. Over 100 ms the part only the new shape covers fades in, the part only the old shape covered fades out with what was in it, and the part both cover stays solid. What stays and has to move does the same: it fades out where it was and fades in where it goes. So a badge, a count, a tile, the whole ear or a panel that leaves is seen fading, never gone in one frame, also when another tile takes its place.
 
 The two request durations are not animations and do not change with Reduce Motion.
 
-- **400 ms to arm.** It is the response of the request spring, so a panel that opens under the pointer has settled before its keys answer. A pointer crossing 380 points on its way elsewhere is gone well before that, and a user who stops to read never notices the wait. Peek waits 150 ms because opening a list costs nothing; arming a key that can approve does.
-- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the response of the request spring, so the pause ends after the panel has settled. The new request is then two thirds into its fade and complete 50 ms later. No one reads a request in less.
+- **400 ms to arm.** It is about as long as the request panel takes to arrive, 380 ms for its height and 440 ms for its width, so a panel that opens under the pointer has reached its size before its keys answer. A pointer crossing 380 points on its way elsewhere is gone well before that, and a user who stops to read never notices the wait. Peek waits 150 ms because opening a list costs nothing; arming a key that can approve does.
+- **500 ms of pause.** It is the default double-click interval of macOS, and longer than the gap between the two presses of a doubled key, so the second half of a double press or double click never answers the next request. It also outlasts the arrival of the request panel, so the pause ends after the panel has reached its size. The new request is then a third into its fade and complete 90 ms later. No one reads a request in less.
 
 ## Built choices
 
@@ -195,7 +196,10 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Button, label to keycap | 6 | |
 | Buttons of one row, apart | 6 | The design gives 6 between rows. One token holds both |
 | Keycap to its meaning | 4 | The footer keeps at least twice this between its hint and its keycaps, from the same token |
-| A shape has settled | a fixed time after it starts to move, the response of its spring: 350 ms for the ear, 400 ms for the request panel and for the toast | The design reads the 400 ms of arming the same way. A second change within that time does not restart the wait of the first |
+| A shape has settled | a fixed time after it starts to move, the duration of the width of its arrival: 440 ms for every surface | The design reads the 400 ms of arming the same way. A second change within that time does not restart the wait of the first |
+| A shape, two springs | the height and the width of a shape move with springs of their own, the height the shorter; each surface arrives with a bounce and leaves sooner without one, from the two pairs `opening` and `closing` | The design gives one spring per surface, the same to open and to close. The maintainer asked for a light bounce on the way in, a shorter way out, and the height first |
+| A shape that changes where it goes while it moves | keeps its speed towards the new place, so going on in the same direction does not slow down and a reversal starts from what is drawn; it is held to 12 points past its new place, and a shape that leaves never passes its end | The springs of SwiftUI keep the speed, which twice in a row can carry a shape far past its place |
+| A panel that takes the place of another | the two overlap, aligned at the top, while the first fades out, so the shape grows only to the taller of the two | Stacked, the shape grew for a moment to both together |
 | Content fade, curve | ease in and out | The design gives its duration |
 | "More below", pointed out | turns primary with the content fade, holds 800 ms, and turns secondary again; at once with Reduce Motion | The design has no sound and no motion for a key that is held back; a key that allows before the end was shown makes no sound |
 | Content that leaves a shape | fades out over 150 ms, at once, while the shape shrinks over it | The design says how content appears, not how it leaves. The edge of the shape hides the part left outside it before the fade ends |
@@ -205,7 +209,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Toast, below the first strip | 4 above the title, 4 between the two lines, 12 below, 12 at the sides | The design gives what the toast holds, not its padding. The sides and the bottom are the panel's |
 | Toast, tile and badge to the right edge | 12, and 6 between them | The design says the right edge. 12 is the inner margin of a panel and 6 is the gap of the ear |
 | The ear in the first strip of a panel, place | its badge 12 from the right edge; it slides there and back with the spring of the panel, and with Reduce Motion cross-fades from one place to the other | The design says on the right, as in the ear. 12 is the inner margin of a panel, as for the toast |
-| Toast, leaving | ease out | The design gives 200 ms, not the curve |
+| Toast, leaving | as every shape, with `closing` | The design gives 200 ms, not the curve. A toast arrives and leaves like the other surfaces |
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
 | Toast, a title that does not fit | truncated at the end | |
 | Cue, held | until 2 s after it plays | The design does not say how close two sounds may be. While a cue is held, only a sound that would otherwise be missed plays |
@@ -263,7 +267,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Command bar, groups and rows | the paddings of a list; the caption of a group at caption size, 8 from the edge; a row of the list, 32 tall, a tile at 20 or a symbol in secondary at body size in a box of 20 | The design gives the captions, the row and their order |
 | Command bar, icons of Blossom's actions | `xmark.circle` to dismiss, `gearshape` for settings, `eye.slash` to hide, `power` to quit | The design says a tile or an icon |
 | Command bar, nothing matches | "Nothing matches", body size, tertiary, one row tall | The design draws a bar with results |
-| Command bar, motion | its spring for the shape and the content fade after 300 ms | The design gives the spring |
+| Command bar, motion | its arrival and departure, and the content fade once its width has arrived | The design gives a spring of 0.30 and 0.90 |
 | Canvas | 720 × 480 | The transparent window everything is drawn in. It is never seen. It was 480 wide until live needed both sides, and 720 lets the context menu fit beside a notch of 240 |
 | Settings window, radius | the system's | It is a standard window, and the system rounds those. The design gives 12 |
 | Settings sidebar, top | 40 | The design gives no padding for the sidebar. Its first row clears the window buttons: the 28 of the title bar and the edge below |

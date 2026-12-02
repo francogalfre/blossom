@@ -16,18 +16,19 @@ struct StripView: View {
         notchSize: model.notchSize,
         sideLimit: model.liveSideLimit
       )
-      .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
+      .transition(ThemeMotion.content(of: .ear, reduceMotion: reduceMotion))
     } else {
       sides(toast: toast, side: side)
-        .transition(ThemeMotion.earContent(reduceMotion: reduceMotion))
+        .transition(ThemeMotion.content(of: .ear, reduceMotion: reduceMotion))
     }
   }
 
   private func sides(toast: Toast?, side: CGFloat?) -> some View {
-    let requestContent = ThemeMotion.requestContent(reduceMotion: reduceMotion)
-    let toastContent = ThemeMotion.toastContent(reduceMotion: reduceMotion)
+    let requestContent = ThemeMotion.content(of: .request, reduceMotion: reduceMotion)
+    let toastContent = ThemeMotion.content(of: .toast, reduceMotion: reduceMotion)
     let isAPanel = model.form == .panel || model.form == .command
-    let earContent = isAPanel ? requestContent : ThemeMotion.earContent(reduceMotion: reduceMotion)
+    let earContent =
+      isAPanel ? requestContent : ThemeMotion.content(of: .ear, reduceMotion: reduceMotion)
 
     return HStack(spacing: 0) {
       ZStack {
