@@ -4,6 +4,7 @@ use super::format::Format;
 pub(crate) enum Shape {
     Grouped,
     Flat,
+    Named,
 }
 
 #[derive(Debug, Clone)]

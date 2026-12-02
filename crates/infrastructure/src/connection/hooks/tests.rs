@@ -8,6 +8,7 @@ const CODEX: &str = include_str!("../../../../../adapters/codex/hooks.json");
 const GEMINI: &str = include_str!("../../../../../adapters/gemini/settings.json");
 const CURSOR: &str = include_str!("../../../../../adapters/cursor/hooks.json");
 const COPILOT: &str = include_str!("../../../../../adapters/copilot/hooks.json");
+const ANTIGRAVITY: &str = include_str!("../../../../../adapters/antigravity/hooks.json");
 
 const THEIRS: &str = r#"{
   "model": "opus",
@@ -393,6 +394,81 @@ fn copilot_hooks_are_flat_in_a_file_of_their_own_that_keeps_its_version_when_emp
 }
 
 #[test]
+fn antigravity_hooks_are_one_hook_named_blossom_among_the_hooks_of_the_user() {
+    let layout = named("antigravity");
+    let template = Template::read(ANTIGRAVITY, &layout).unwrap();
+    let original = "{\n  \"my-linter-hook\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"run_command\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"./scripts/lint.sh\",\n            \"timeout\": 10\n          }\n        ]\n      }\n    ]\n  },\n  \"reminder\": {\n    \"enabled\": false,\n    \"PreInvocation\": [\n      {\n        \"type\": \"command\",\n        \"command\": \"./scripts/reminder.sh\"\n      }\n    ]\n  }\n}\n";
+
+    assert_eq!(
+        installed("", &template, &layout),
+        Ok(Some(ANTIGRAVITY.to_owned()))
+    );
+    assert_eq!(inspect(original, &template, &layout), Hooks::Absent);
+    let written = installed(original, &template, &layout).unwrap().unwrap();
+
+    assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
+    assert_eq!(installed(&written, &template, &layout), Ok(None));
+    assert!(written.starts_with(original.trim_end().trim_end_matches('}').trim_end()));
+    assert_eq!(parsed(&written)["blossom"], parsed(ANTIGRAVITY)["blossom"]);
+    assert_eq!(inspect(&written, &claude().0, &claude().1), Hooks::Absent);
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
+    assert_eq!(
+        removed(ANTIGRAVITY, &layout, None),
+        Ok(Some("{}\n".to_owned()))
+    );
+}
+
+#[test]
+fn antigravity_keeps_what_the_user_put_inside_the_hook_of_blossom() {
+    let layout = named("antigravity");
+    let template = Template::read(ANTIGRAVITY, &layout).unwrap();
+    let mut value = parsed(ANTIGRAVITY);
+    let blossom = value["blossom"].as_object_mut().unwrap();
+    blossom.insert("enabled".to_owned(), Value::Bool(false));
+    blossom["Stop"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({"type": "command", "command": "say done"}));
+    blossom["PreToolUse"][0]["hooks"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({"type": "command", "command": "~/bin/guard"}));
+    let edited = serde_json::to_string_pretty(&value).unwrap();
+
+    assert_eq!(inspect(&edited, &template, &layout), Hooks::Outdated);
+    let cleaned = parsed(&removed(&edited, &layout, None).unwrap().unwrap());
+    assert_eq!(
+        cleaned,
+        serde_json::json!({"blossom": {
+            "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/bin/guard"}]}],
+            "Stop": [{"type": "command", "command": "say done"}],
+            "enabled": false
+        }})
+    );
+    let repaired = installed(&edited, &template, &layout).unwrap().unwrap();
+    assert_eq!(inspect(&repaired, &template, &layout), Hooks::Complete);
+}
+
+#[test]
+fn antigravity_refuses_a_hook_named_blossom_it_cannot_read() {
+    let layout = named("antigravity");
+    let template = Template::read(ANTIGRAVITY, &layout).unwrap();
+
+    for text in ["{\"blossom\": []}", "{\"blossom\": {\"Stop\": {}}}"] {
+        assert_eq!(
+            installed(text, &template, &layout),
+            Err(HooksFault::NotUnderstood),
+            "{text}"
+        );
+    }
+    assert!(Template::read(COPILOT, &layout).is_none());
+    assert!(Template::read(ANTIGRAVITY, &grouped("antigravity")).is_none());
+}
+
+#[test]
 fn a_template_that_holds_a_hook_of_someone_else_is_refused() {
     let layout = grouped("claude");
 
@@ -410,6 +486,14 @@ fn grouped(name: &str) -> Layout {
     Layout {
         marker: marker(name),
         shape: Shape::Grouped,
+        format: Format::Json,
+    }
+}
+
+fn named(name: &str) -> Layout {
+    Layout {
+        marker: marker(name),
+        shape: Shape::Named,
         format: Format::Json,
     }
 }

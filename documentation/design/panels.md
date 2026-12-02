@@ -123,7 +123,7 @@ Built as drawn. The differences, each listed in [../roadmap/README.md](../roadma
 
 - The keycap on a light button keeps the color of the label, as on the request panel, not the grey of the design.
 - The tile of Gemini CLI takes the colors its adapter announces, `#8E75B2`, not the blue of the design.
-- The agents step has six rows: OpenCode and Copilot CLI join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
+- The agents step has seven rows: OpenCode, Copilot CLI and Antigravity CLI join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
 - Until Blossom has looked, a row says "Looking on this Mac" and cannot be checked.
 - The ring stands still under Reduce Motion.
 
