@@ -15,7 +15,9 @@ No application was registered, no account was created and nobody signed in to an
 - the public metadata documents of the MCP servers, fetched with a plain `GET` and no credential;
 - this repository at `origin/main`, commit `68879ee9`.
 
-A statement marked *documented* links the page. One marked *source* names a file of this repository or of an open repository. One marked *tested* is a public, unauthenticated metadata document fetched on 2 December 2026; nothing else was run. One marked *supposed* is an inference and is not confirmed.
+"The Keychain of an ad hoc build" was then tested on a Mac, with throwaway keychains and builds, as that section says.
+
+A statement marked *documented* links the page. One marked *source* names a file of this repository or of an open repository. One marked *tested* is a public, unauthenticated metadata document fetched on 2 December 2026, or a result of the experiment of the Keychain; nothing else was run. One marked *supposed* is an inference and is not confirmed.
 
 ## What Blossom has today
 
@@ -162,18 +164,124 @@ The issuers, endpoints and methods are *tested*: the `.well-known` metadata of e
 
 ## The Keychain of an ad hoc build
 
-- **What fails.** The data protection keychain takes its access groups from the program's entitlements, and "These entitlements must be authorized by a provisioning profile" (*documented*: [TN3137](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)). An ad hoc build has none, so every write answers `errSecMissingEntitlement`, which `Keychain.count` and `deleteAll` already treat as "nothing kept" (*source*: `keychain.swift`; [../decisions/credentials.md](../decisions/credentials.md), "Consequences"). The pane only says "Not kept: a token is one word, and the Keychain must be open." (*source*: `apps/macos/sources/presentation/settings/plugins/credential.swift`). So today a pasted token is not kept in any build Blossom publishes, and `plugins/linear` cannot work from a release. OAuth would not change that.
-- **What works, and for how long.** The file-based keychain needs no entitlement, and is what `SecItem` targets without `kSecUseDataProtectionKeychain` (*documented*: TN3137). Its items are guarded by a list that names the app by its designated requirement, and "Ad hoc signed code … has a DR but it's tied to that specific version of the code" (*documented*: [TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)); Apple's support repeats that macOS "is unable to tell that version N+1 of your app is the 'same code' as version N" ([forum, August 2025](https://developer.apple.com/forums/thread/795739)). So an item kept by one build is refused to the next: with interaction not allowed, the new build reads nothing and the user signs in again after each update; with interaction allowed, macOS asks for the password of the login keychain (*supposed*: not tried). Writing over the old item from the new build may fail as well (*supposed*).
-- **Alternatives until a Developer ID.**
-  1. **Memory only.** The refresh token is kept while Blossom runs and lost when it quits; signing in again is a click when the browser is still signed in and the app already approved (*supposed*). Nothing on disk, no dialog. Honest, and it works for pasted tokens too.
-  2. **File-based keychain, and sign in again after each update.** Kept across launches, lost on every update; needs the second item and the dialog handled.
-  3. **A self-signed certificate.** Signing with a certificate of the maintainer's, kept like the key of Sparkle, gives a designated requirement that names the certificate instead of the code (*supposed*, from TN3127's account of default requirements; not tried). The file-based keychain would then keep items across updates. Gatekeeper treats the app as it does today.
-  4. **A file of mode `0600`.** Any process of the user reads it. Rejected.
-- With a Developer ID the data protection keychain becomes usable, through a provisioning profile with the keychain group (*supposed*: not tried).
+### What fails today
+
+The data protection keychain takes its access groups from the program's entitlements, and "These entitlements must be authorized by a provisioning profile" (*documented*: [TN3137](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)). An ad hoc build has none, so every write answers `errSecMissingEntitlement`, which `Keychain.count` and `deleteAll` already treat as "nothing kept" (*source*: `keychain.swift`; [../decisions/credentials.md](../decisions/credentials.md), "Consequences"). The pane only says "Not kept: a token is one word, and the Keychain must be open." (*source*: `apps/macos/sources/presentation/settings/plugins/credential.swift`). So today a pasted token is not kept in any build Blossom publishes, and `plugins/linear` cannot work from a release. OAuth would not change that.
+
+The file-based keychain needs no entitlement, and is what `SecItem` targets without `kSecUseDataProtectionKeychain`; it "uses access control lists (`SecAccess`)", and it "is on the road to deprecation. It's not officially deprecated, but some of the APIs surrounding it are" (*documented*: TN3137). "Ad hoc signed code … has a DR but it's tied to that specific version of the code" (*documented*: [TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)). The question was whether a certificate of the maintainer's own, which gives every build the same designated requirement, lets one version read what the previous one kept. **It does not.**
+
+### How it was tested
+
+On 2 December 2026, on a Mac with Apple silicon, macOS 26.3.1 (25D771280a), Xcode 26.5 (17F42), Swift 6.3.2, and OpenSSL 4.1.0 for the certificate. The sources read are Apple's Security at commit `db15acbe` of [apple-oss-distributions/Security](https://github.com/apple-oss-distributions/Security) (*source* below means that repository unless another is named) and Sparkle 2.10.1.
+
+- **Two builds.** One Swift program, built twice with one string constant changed, so the code differs and the identifier, `dev.blossom.study`, is the same. Each build ran as a loose executable and inside a `Probe.app` whose `CFBundleIdentifier` is that identifier. Every step is a new process, so a second run is a second launch.
+- **No dialog, no foreign item.** The program calls `SecKeychainSetUserInteractionAllowed(false)` before anything else, adds with `SecItemAdd` and `kSecUseKeychain`, and queries, updates and deletes with `kSecMatchSearchList` naming one keychain, so a refusal returns an error and no other keychain is searched. No item of the login keychain was read, written or listed.
+- **Throwaway keychains, out of the search list.** Created by the program with `SecKeychainCreate` and a throwaway password; a keychain created that way is not added to the search list unless it is the login or the System keychain (*source*: `StorageManager.cpp`, `shouldAddToSearchList`). `security create-keychain` was not used, since it adds the keychain to the list. `security list-keychains` was the same before and after, and every keychain, the certificate, its key and the builds were deleted at the end.
+- **The format of the login keychain.** securityd gives a new keychain the format with partitions, blob version `512`, only when its path contains `/Library/Keychains/` and does not start with `/Library` or `/System/Library`, as `~/Library/Keychains/login.keychain-db` does; anywhere else it gets the old version `256`, without partitions (*source*: `OSX/libsecurityd/lib/ssblob.cpp`, `getCurrentVersionForDb`). So the keychains of the test lived in `<temporary folder>/home/Library/Keychains/`, and `security dump-keychain -a` printed `version: 512` for them. The first runs, in a plain temporary folder, got `256`; they are kept in the table as a contrast.
+- **The certificate.** RSA 3072, valid ten years, `basicConstraints = critical, CA:false`, `keyUsage = critical, digitalSignature`, `extendedKeyUsage = critical, codeSigning`, made with `openssl req -x509` and imported only into a second throwaway keychain. It was never trusted and never in the search list: `security find-identity -p codesigning <that keychain>` printed `CSSMERR_TP_NOT_TRUSTED` and `0 valid identities found`, which is how it would be on the Mac of anyone who installs Blossom.
+- **Signing.** `codesign --keychain <path> --sign <SHA-1>` answered `no identity found`: the option only narrows the identities "on the user's search list" (*documented*: `man codesign`). The builds were signed instead with `SecCodeSignerCreate` and `SecCodeSignerAddSignatureWithErrors` of Security.framework, the calls behind `codesign`, with the identity from `SecIdentityCreateWithCertificate` on the throwaway keychain. `codesign --verify --strict` and `codesign --verify --deep --strict` then passed on every build and bundle, with the certificate untrusted.
+
+### Results
+
+Designated requirements, `codesign -d -r-`:
+
+```
+ad hoc, build 1:      designated => cdhash H"a0c1cc76167b1ae95d9e198f5dc6e46536752162"
+ad hoc, build 2:      designated => cdhash H"954e5bc09fea8f02e7a60bc040aa724549e3e0fe"
+certificate, build 1: designated => identifier "dev.blossom.study" and certificate leaf = H"09cd7d7498badf6228c48dcc32aaf0148b3e4306"
+certificate, build 2: designated => identifier "dev.blossom.study" and certificate leaf = H"09cd7d7498badf6228c48dcc32aaf0148b3e4306"
+```
+
+Signed ad hoc, the requirement is the hash of the code, with `--identifier` and inside a bundle alike; with the certificate it is the same for both builds (*tested*).
+
+| Signature | Keychain format | Build 1 keeps the item, and reads it in a new launch | Build 2 reads it |
+|---|---|---|---|
+| Ad hoc | `512` and `256` | Yes | No, `-25293` `errSecAuthFailed` |
+| Certificate | `512`, the login keychain's | Yes | **No, `-25293`** |
+| Certificate | `256`, without partitions | Yes | Yes |
+
+Loose executables and bundles gave the same answers to reading (*tested*). The ACL of the item build 1 kept with the certificate, from `security dump-keychain -a` (paths shortened):
+
+```
+entry 0: authorizations (6): decrypt derive export_clear export_wrapped mac sign
+    applications (1): …/signed/probe1 (OK)
+        requirement: identifier "dev.blossom.study" and certificate leaf = H"09cd7d7498badf6228c48dcc32aaf0148b3e4306"
+entry 1: authorizations (1): encrypt          applications: <null>
+entry 2: authorizations (1): integrity        applications: <null>
+entry 3: authorizations (1): partition_id     description: cdhash:1f3bab44154f1c610ea79dfb1c42a9ce7a1b0960
+entry 4: authorizations (1): change_acl       applications (0)
+```
+
+The ACL names the certificate, which build 2 satisfies; entry 3 names build 1 by its code hash, and that is what refuses build 2.
+
+### Why: the partition list
+
+- In a keychain of that format each item carries a partition list, checked after the ACL. securityd sets it, when the item is made, to the partition of the process that makes it, and a process outside the list is refused unless the user approves with the keychain's password (*source*: `securityd/src/localkey.cpp`, `setOwner`; `securityd/src/acls.cpp`, `validatePartition` and `extendPartition`). Changing the list otherwise needs the keychain's password, which Blossom does not have (*source*: `acls.cpp`, `changeAcl`).
+- The partition of a process is `apple:` or `apple-tool:` for Apple's code; `teamid:<team>` for code signed by the App Store, TestFlight, a Developer ID or an Apple Development certificate; `unsigned:` for unsigned code; and for any other signature "cannot positively classify this code, but it's signed", `cdhash:<hash of this build>` (*source*: `securityd/src/clientid.cpp`, `partitionIdForProcess`). Ad hoc and self-signed fall in the last case: entry 3 above is `cdhash:` (*tested*).
+- So a designated requirement that stays the same is not enough. Only a team identifier issued by Apple gives a partition that survives an update, which is why a Developer ID would keep items of the file-based keychain across updates too (*supposed*: not tried).
+
+### What a later build can do with an item it cannot read
+
+*Tested* in the format of the login keychain, build 2 acting on an item build 1 kept:
+
+| Operation | Ad hoc | Certificate |
+|---|---|---|
+| Read the secret | No, `-25293` | No, `-25293` |
+| See that it exists (attributes, no data) | Yes | Yes |
+| Overwrite it, `SecItemUpdate` | Yes: `encrypt` is open to any application, and the partition becomes build 2's while the ACL still names build 1, so no build reads it any more | Yes: the partition becomes build 2's, build 2 reads its own value and build 1 is refused |
+| Delete it, from an app bundle | Yes | Yes |
+| Delete it, from a loose executable | No, `-25244` `errSecInvalidOwnerEdit` | No, `-25244` |
+| Add one with the same service and account before deleting | No, `-25299` `errSecDuplicateItem` | No, `-25299` |
+
+- In a bundle, the whole cycle worked for both signatures: build 2 reads, `-25293`; deletes, `0`; adds the token typed again, `0`; and reads it in two later launches, `0`. Build 1 then could not read build 2's item and could delete it (*tested*).
+- Another bundle, `dev.other.study`, signed ad hoc, could not read the item and could delete it; a loose executable with another identifier could do neither (*tested*). Why a bundle may delete where a loose executable may not was not found.
+- One `SecItemDelete` with a service and no account removed one item of three; three calls removed them all (*tested*). TN3137 warns that the `SecItem` shim over the file-based keychain has limitations, "some limitations are just bugs".
+- `kSecAttrSynchronizable` `false` and `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` were accepted by `SecItemAdd` (*tested*); what the second does in the file-based keychain was not checked.
+- **No dialog.** On the file-based keychain `SecItem` does not read `kSecUseAuthenticationUI` or `kSecUseAuthenticationContext` (*source*: `OSX/libsecurity_keychain/lib/SecItem.cpp`, which has neither). `SecKeychainSetUserInteractionAllowed(false)` makes the process send a null credential instead of a prompting one, for that process only (*source*: `OSX/libsecurity_keychain/lib/Globals.cpp`), and is deprecated since macOS 10.10 in the SDK. With it, every refusal above came back at once as an error code. With interaction allowed, a read refused by the partition asks for the password of the keychain, and approving adds the build to the list (*source*: `extendPartition`); not tried, since no dialog was to be raised.
+
+### Gatekeeper and Sparkle
+
+- **Gatekeeper treats both the same.** `spctl --assess --type execute -vvv` printed `rejected` for the bundle signed ad hoc and for the one signed with the certificate, the second with `origin=Blossom Study Signing`; `syspolicy_check distribution` printed `Notary Ticket Missing`, `Severity: Fatal`, for both (*tested*). Neither was launched with a quarantine, so the dialog itself was not seen; an app that is not notarized is allowed in Privacy and Security either way, the Control-click shortcut having gone in macOS 15 (*documented*: [runtime protection in macOS Sequoia](https://developer.apple.com/news/?id=saqachfa)).
+- **Sparkle would gain a second key.** Sparkle 2.10.1 installs an update when its archive passes the EdDSA signature against the old app's key, or when the new app satisfies the designated requirement of the old app; an update that passes EdDSA is refused only if its code signature is invalid (*source*: [`SUUpdateValidator.m`](https://github.com/sparkle-project/Sparkle/blob/2.10.1/Sparkle/SUUpdateValidator.m) and [`SUCodeSigningVerifier.m`](https://github.com/sparkle-project/Sparkle/blob/2.10.1/Autoupdate/SUCodeSigningVerifier.m)). The same check with `codesign --verify -R="<requirement of build 1>"` on build 2 printed `code failed to satisfy specified code requirement(s)` ad hoc and `explicit requirement satisfied` with the certificate (*tested*). Ad hoc, EdDSA is the only way an update gets in; with the certificate, whoever holds it can sign an update Sparkle accepts without the EdDSA key, given a way to serve it through the feed (*supposed*, from the source; not tried).
+- **Hardened runtime.** The designated requirement names the identifier and the leaf only (*tested*), so `--options runtime` does not enter it; signing with the flag was not completed, since the test signer could not pass it.
+
+### Verdict
+
+A self-signed certificate does not let a new build read a token the previous one kept: the requirement matches, the partition does not, as for ad hoc (*tested*). It adds a secret to keep, a second key that Sparkle would accept, and nothing to Gatekeeper. Expiry and rotation of the certificate were not tried, since it does not help. A keychain file of Blossom's own outside `~/Library/Keychains`, in the old format, would let the certificate work (*tested*, version `256`), but Blossom would have to unlock it with a password kept where it can read it without a dialog: in the login keychain, where the partition refuses it again, or in a file, which is option 4 below (*supposed*). Rejected too.
+
+### The way that works: the file-based keychain, and a new paste after an update
+
+What the user would see, the behaviour of the Keychain *tested* as above and the text of the pane *supposed*:
+
+1. The user pastes a token. It is kept in the login keychain, and every launch of that version reads it, without a dialog.
+2. Sparkle installs the next version. Its first read is refused, `-25293`. Requests go without the token and the plugin says what it misses, as today, and the pane says, instead of the kept token: "Kept by an earlier version of Blossom, which this one cannot read. Paste it again."
+3. The user pastes it. Blossom deletes the old item and adds a new one, read without a dialog until the next update.
+4. A Debug build changes its hash with every build, so a contributor pastes again after each one (*supposed*). Its items are apart already, service `Blossom Development plugin credential`.
+5. Removing a plugin or `Blossom --uninstall` deletes the items of any version, from the bundle.
+
+Against memory only, it asks once per update instead of once per launch, never with a dialog. What it takes, small:
+
+- **`keychain.swift`.** Without `kSecUseDataProtectionKeychain` and the `LAContext`; `SecKeychainSetUserInteractionAllowed(false)` called once at launch, before any Keychain call. That function is deprecated and Swift warnings are errors here, so either it is called from a target that allows that one warning, or the Platform target downgrades it with `-Wwarning DeprecatedDeclaration` of Swift 6.1 and later (*supposed*: not compiled).
+- **Writing** deletes and then adds, and never updates in place: an update over an item of an earlier ad hoc build leaves an item no build reads (*tested*).
+- **Reading** tells apart a secret, nothing (`-25300`), an item kept by another build (`-25293`), and a locked keychain (`errSecInteractionNotAllowed`, *supposed*: not tried). `CredentialKeeper` and `CredentialStore` return that outcome, and the core decides what the pane says.
+- **`deleteAll`** repeats `SecItemDelete` until `errSecItemNotFound`; `count` already reads attributes, which items of other builds still give (*tested*).
+- **Migration.** None: no published build and no Debug build signed ad hoc ever kept an item in the data protection keychain. The handling of `errSecMissingEntitlement` goes with it.
+- **Threats.** Any app of the user can see that the item exists and overwrite it, and any app bundle can delete it, without a dialog; reading it takes the password of the login keychain (*tested* with other builds and another bundle). An overwrite makes Blossom send a token the other app chose to the plugin's one host (*supposed*). The data protection keychain would not allow this, and cannot be had without a Developer ID.
+- **Release.** Nothing to add to the workflow: no certificate and no new secret.
+- The same change updates [../decisions/credentials.md](../decisions/credentials.md), [../permissions.md](../permissions.md), [../privacy.md](../privacy.md) and the checks of a token in [checks.md](checks.md).
+
+### Options until a Developer ID
+
+1. **Memory only.** The refresh token is kept while Blossom runs and lost when it quits; signing in again is a click when the browser is still signed in and the app already approved (*supposed*). Nothing on disk, no dialog. It works for pasted tokens too.
+2. **File-based keychain, and a new paste or sign-in after each update.** Kept across launches, lost on every update, never a dialog; described above (*tested*).
+3. **A self-signed certificate.** Rejected: it keeps nothing across updates in the login keychain and gives Sparkle a second key (*tested*).
+4. **A file of mode `0600`.** Any process of the user reads it. Rejected.
+
+With a Developer ID the data protection keychain becomes usable, through a provisioning profile with the keychain group, and the file-based keychain would keep items across updates through the team's partition (*supposed*: neither tried).
 
 ## Recommendation
 
-1. **First, where tokens live.** Without it nothing below, and nothing today, keeps a token in a release. Option 1, memory only, is small and changes nothing in the threats; option 3 is the one that keeps tokens across launches without a Developer ID. Relative work: small (1), medium (3).
+1. **First, where tokens live.** Without it nothing below, and nothing today, keeps a token in a release. Option 2, the file-based keychain with a new paste after each update, keeps tokens across launches without a Developer ID and was tested; option 1, memory only, is the fallback. A self-signed certificate was tested and keeps nothing across updates. Relative work: small for either.
 2. **Linear first.** A public client, refresh with `client_id` alone, a read-only scope that makes "Sending with its token" safe to explain, and a plugin that already exists. Core: the provider list, the code flow with PKCE, the loopback listener, refresh with rotation, revocation, the new rows of the pane, and `bearer` for the signed-in token. Medium to large, most of it shared by every provider after.
 3. **GitLab.com second**: the same flow, `read_api`. Small once Linear is done; a plugin to write.
 4. **GitHub third**, as a GitHub App with read permissions, the code flow with PKCE and the secret shipped as GitHub's documentation says, the device flow left off. Small in the core, plus the case of an organization that has not installed the app, and no notifications.
@@ -196,7 +304,7 @@ Each identifier then goes in the provider list of the core, by a commit of the m
 
 ## Decisions for the maintainer
 
-1. **Where tokens live until a Developer ID.** Recommended: memory only now, and a self-signed certificate studied apart before choosing it.
+1. **Where tokens live until a Developer ID.** Recommended: the file-based keychain, asking for the token again after each update, as "The way that works" describes; not a self-signed certificate.
 2. **Whether a provider list compiled into the core is the contract**, rather than endpoints in a manifest. Recommended: the list, closed, as the kinds of a credential are.
 3. **Whose client identifier.** Recommended: Blossom's, one app per service, registered by the project.
 4. **GitHub: the secret shipped in the binary, or the device flow.** Recommended: the code flow with PKCE and the shipped secret, as GitHub documents, treated as public; the device flow off.
@@ -214,5 +322,5 @@ Each identifier then goes in the provider list of the core, by a commit of the m
 4. That Linear's and GitLab's revocation endpoints need no secret.
 5. That a token from Linear's or Atlassian's MCP sign-in is refused by their API.
 6. What the MCP tools of each service answer, and how often their names change.
-7. How the file-based keychain behaves for an ad hoc build after an update, and whether a self-signed certificate keeps its items.
+7. What the file-based keychain answers when the login keychain is locked, and the dialog it shows when interaction is allowed; how it behaves with a Developer ID. The rest of the Keychain was tested.
 8. That registering an app is free and unreviewed on GitHub, GitLab, Linear and Sentry for a public client.
