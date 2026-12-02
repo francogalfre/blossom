@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-branch"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -261,7 +261,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-linear"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -271,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-manifest"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-news"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -291,7 +291,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-outdated"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -347,7 +347,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-releases"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -357,7 +357,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-reviews"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -367,7 +367,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-rollouts"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-ledger",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-status"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -431,7 +431,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-todos"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-usage"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-ledger",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "blossom-vercel"
-version = "0.1.1"
+version = "0.1.0"
 dependencies = [
  "blossom-harness",
  "blossom-plugin",
