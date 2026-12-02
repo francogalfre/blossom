@@ -19,14 +19,14 @@
     },
     "adapters/actions": {
       "name": "@blossom/actions",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },

@@ -162,6 +162,38 @@ test("a body that is no hook is answered with nothing", async () => {
   reported.mockRestore();
 });
 
+test("a permission without the transcript claude code sends is answered with nothing at once", async () => {
+  const scene = openScene();
+  const heard: string[] = [];
+  await scene.listen({
+    observe: (event) => {
+      heard.push(event.name);
+    },
+    decide: (event) => {
+      heard.push(event.name);
+      return Promise.resolve(allow());
+    },
+  });
+  const withoutATranscript = [
+    {
+      hook_event_name: "PermissionRequest",
+      session_id: "first",
+      prompt_id: "prompt",
+      tool_name: "exec",
+      tool_input: { command: "touch probe.txt" },
+    },
+    { ...permission, transcript_path: null },
+  ];
+
+  for (const body of withoutATranscript) {
+    const response = await scene.post(JSON.stringify(body));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+  }
+  expect(heard).toEqual([]);
+});
+
 test("a listener that fails answers with nothing and reports it", async () => {
   const scene = openScene();
   const reported = spyOn(console, "error").mockImplementation(() => {});
