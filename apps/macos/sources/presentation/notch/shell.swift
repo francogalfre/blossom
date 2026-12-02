@@ -6,6 +6,7 @@ public struct ShellView: View {
   private let onToastRegionChange: (CGRect?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var measure = ShapeMeasure(form: .ear, kind: .ear, frame: .zero)
+  @State private var liveLeading: CGFloat?
 
   public init(
     model: NotchModel,
@@ -47,6 +48,11 @@ public struct ShellView: View {
       .animation(shape(.ear, isArriving: model.isEarPointedAt), value: model.isEarPointedAt)
       .onChange(of: regionReport(of: measure), initial: true) { _, report in
         self.report(report)
+      }
+      .onPreferenceChange(LiveLeadingKey.self) { leading in
+        withAnimation(shape(.ear, isArriving: true)) {
+          liveLeading = leading
+        }
       }
   }
 
@@ -176,7 +182,7 @@ public struct ShellView: View {
         )
         SurfaceView(
           bounds: swollen(
-            measure.frame.offsetBy(dx: -canvas.minX, dy: -canvas.minY), notch: notch),
+            drawn(measure).offsetBy(dx: -canvas.minX, dy: -canvas.minY), notch: notch),
           notch: notch,
           radius: measure.form.radius,
           carvedDepth: measure.form.carvedDepth,
@@ -184,6 +190,18 @@ public struct ShellView: View {
         )
       }
     }
+  }
+
+  private func drawn(_ measure: ShapeMeasure) -> CGRect {
+    guard measure.form == .live, let liveLeading, liveLeading > measure.frame.minX else {
+      return measure.frame
+    }
+    return CGRect(
+      x: liveLeading,
+      y: measure.frame.minY,
+      width: measure.frame.maxX - liveLeading,
+      height: measure.frame.height
+    )
   }
 
   private func shape(towards measure: ShapeMeasure) -> Animation? {
@@ -228,7 +246,7 @@ public struct ShellView: View {
     let earFrame = measure.frame.divided(atDistance: model.notchSize.width, from: .minXEdge)
       .remainder
     return InteractiveRegion(
-      frame: model.form == .ear || model.form == .menu ? earFrame : measure.frame,
+      frame: model.form == .ear || model.form == .menu ? earFrame : drawn(measure),
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command,
       hasOpenedWithoutAClick: request?.hasOpenedByItself
