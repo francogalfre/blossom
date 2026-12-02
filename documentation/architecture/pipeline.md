@@ -121,3 +121,12 @@ Every action from outside the repository is pinned to the full SHA of a commit, 
 A change that moves an action, one from Dependabot included, updates its row in the same pull request. To check a row, `gh api repos/<owner>/<action>/tags` lists the tags of an action with the commit of each.
 
 Every workflow gives its token `contents: read` and nothing more, and `verify`, which checks nothing out, gets no permission at all. Every checkout sets `persist-credentials: false`, so the token is not left in the git configuration of the runner for later steps to read. No job pushes, comments or publishes.
+
+### Dependency updates
+
+`.github/dependabot.yml` asks Dependabot once a week for new versions of the actions, the crates of the Cargo workspace and the packages of the Bun workspaces. Minor and patch versions of one ecosystem come together in one pull request; a new major version comes alone. Each pull request runs CI like any other and merges only when `verify` is green.
+
+- A pull request that moves an action also updates the table above, by hand.
+- A new version of `quickjs-wasi` fails the tests until `ENGINE_DIGEST` changes with it, as [../decisions/javascript.md](../decisions/javascript.md) says. That is the point: the engine changes only on purpose.
+- Dependabot writes its own commit messages, which can break the commit rules, with an uppercase owner or a long header. Reword the message when squashing.
+- Not covered: the Rust toolchain of `rust-toolchain.toml`, Sparkle, which `apps/macos/project.yml` names, and the tools `bun run bootstrap` installs.
