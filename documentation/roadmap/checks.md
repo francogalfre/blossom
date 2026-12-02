@@ -374,6 +374,7 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 1. **Full screen.** With dev and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is. A request still opens its panel. Swiping between two full screen spaces does not flash the ear.
 2. **A display without a notch.** The ear and live end where the menu bar ends, with the menu bar shown and set to hide.
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
+4. **Starting on macOS 14.** CI builds with the oldest Xcode Blossom supports but has no macOS 14 to run on, see [../architecture/pipeline.md](../architecture/pipeline.md#continuous-integration). On macOS 14, the app built on another Mac and copied over passes `--selftest`, then starts with dev and draws the ear; a crash at launch names a symbol newer than macOS 14.
 
 ### 21. Live
 
