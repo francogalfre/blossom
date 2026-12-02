@@ -29,17 +29,21 @@ struct StatusIconView: View {
     }
   }
 
-  private var workingRing: some View {
-    ZStack {
-      Circle()
-        .stroke(ThemeColors.statusTrack, lineWidth: ThemeSizes.statusStroke)
-      Circle()
-        .trim(from: 0, to: fraction ?? ThemeShapes.workingArc)
-        .stroke(ThemeColors.text, style: ThemeShapes.statusStroke)
-        .rotationEffect(ThemeShapes.twelveOClock)
+  @ViewBuilder private var workingRing: some View {
+    if let fraction {
+      ZStack {
+        Circle()
+          .stroke(ThemeColors.statusTrack, lineWidth: ThemeSizes.statusStroke)
+        Circle()
+          .trim(from: 0, to: fraction)
+          .stroke(ThemeColors.text, style: ThemeShapes.statusStroke)
+          .rotationEffect(ThemeShapes.twelveOClock)
+      }
+      .padding(ThemeSizes.statusStroke / 2)
+      .breathing()
+    } else {
+      SpinnerView()
     }
-    .padding(ThemeSizes.statusStroke / 2)
-    .breathing()
   }
 
   static func words(of badge: Badge?) -> String {

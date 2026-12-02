@@ -45,10 +45,8 @@ public struct ShellView: View {
       .animation(shape(.ear, isArriving: model.shownLive != nil), value: model.shownLive)
       .animation(model.isHidden ? shape(.ear, isArriving: false) : nil, value: model.isHidden)
       .animation(shape(.ear, isArriving: model.isEarPointedAt), value: model.isEarPointedAt)
-      .onChange(of: regionReport, initial: true) { _, report in
-        if report.isOfTheShapeThatIsDrawn {
-          onInteractiveRegionChange(report.region)
-        }
+      .onChange(of: regionReport(of: measure), initial: true) { _, report in
+        self.report(report)
       }
   }
 
@@ -59,7 +57,7 @@ public struct ShellView: View {
       .background(ThemeColors.notch)
       .mask { surface }
       .opacity(model.isHidden ? ThemeOpacity.hidden : ThemeOpacity.shown)
-      .onChange(of: toastRegion, initial: true) { _, region in
+      .onChange(of: toastRegion(of: measure), initial: true) { _, region in
         onToastRegionChange(region)
       }
       .task(id: model.indicatorRound) {
@@ -101,6 +99,8 @@ public struct ShellView: View {
       withAnimation(shape(towards: measure)) {
         self.measure = measure
       }
+      report(regionReport(of: measure))
+      onToastRegionChange(toastRegion(of: measure))
     }
     .alignmentGuide(HorizontalAlignment.center) { dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
@@ -194,8 +194,14 @@ public struct ShellView: View {
     return shape(isArriving ? measure.kind : self.measure.kind, isArriving: isArriving)
   }
 
-  private var toastRegion: CGRect? {
+  private func toastRegion(of measure: ShapeMeasure) -> CGRect? {
     model.form == .toast && measure.form == .toast ? measure.frame : nil
+  }
+
+  private func report(_ report: RegionReport) {
+    if report.isOfTheShapeThatIsDrawn {
+      onInteractiveRegionChange(report.region)
+    }
   }
 
   private func swollen(_ bounds: CGRect, notch: CGRect) -> CGRect {
@@ -207,11 +213,14 @@ public struct ShellView: View {
     model.form == .panel || model.form == .menu || model.form == .command
   }
 
-  private var regionReport: RegionReport {
-    RegionReport(region: interactiveRegion, isOfTheShapeThatIsDrawn: measure.form == model.form)
+  private func regionReport(of measure: ShapeMeasure) -> RegionReport {
+    RegionReport(
+      region: interactiveRegion(of: measure),
+      isOfTheShapeThatIsDrawn: measure.form == model.form
+    )
   }
 
-  private var interactiveRegion: InteractiveRegion? {
+  private func interactiveRegion(of measure: ShapeMeasure) -> InteractiveRegion? {
     let request = model.shownRequest
     let introduction = model.shownIntroduction
     let isAPanel = model.form == .panel || model.form == .command

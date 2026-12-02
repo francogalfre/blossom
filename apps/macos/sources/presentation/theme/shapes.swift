@@ -6,7 +6,6 @@ enum ThemeShapes {
     lineCap: .round,
     lineJoin: .round
   )
-  static let workingArc = 0.25
   static let twelveOClock = Angle.degrees(-90)
   static let fullTurn = Angle.degrees(360)
   static let waitingArc = 0.35
