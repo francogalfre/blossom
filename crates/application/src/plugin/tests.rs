@@ -419,6 +419,96 @@ fn settings_that_cannot_be_saved_are_said_and_saved_with_the_next_change() {
 }
 
 #[test]
+fn every_grant_lists_the_plugins_that_hold_it_ordered_by_grant_and_by_name() {
+    let asks = |hosts: &[&str], paths: &[&str]| Access {
+        hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
+        sends: hosts.iter().map(|host| (*host).to_owned()).collect(),
+        paths: paths.iter().map(|path| (*path).to_owned()).collect(),
+        ..Access::default()
+    };
+    let described_with = |name: &str, display_name: &str, access: Access| {
+        described(
+            name,
+            Ok(PluginDescription {
+                asks: access,
+                folders: vec![Folder {
+                    name: FolderName("logs".to_owned()),
+                    title: String::new(),
+                }],
+                ..description(display_name)
+            }),
+        )
+    };
+    let mut state = apply([
+        found(["zeta", "alpha", "idle"]),
+        described_with("zeta", "Beta", asks(&["api.example.com"], &["~/notes"])),
+        described_with(
+            "alpha",
+            "Zulu",
+            asks(&["api.example.com", "localhost"], &[]),
+        ),
+        described_with("idle", "Idle", asks(&["api.example.com"], &[])),
+    ]);
+    let granted =
+        |hosts: &[&str], sends: &[&str], paths: &[&str], folder: Option<&str>| PluginSettings {
+            is_enabled: true,
+            granted: Access {
+                hosts: hosts.iter().map(|host| (*host).to_owned()).collect(),
+                sends: sends.iter().map(|host| (*host).to_owned()).collect(),
+                paths: paths.iter().map(|path| (*path).to_owned()).collect(),
+                folders: folder
+                    .map(|path| (FolderName("logs".to_owned()), path.to_owned()))
+                    .into_iter()
+                    .collect(),
+                ..Access::default()
+            },
+            values: Default::default(),
+            credentials: Default::default(),
+        };
+    state.plugins.settings = BTreeMap::from([
+        (
+            identifier("zeta"),
+            granted(
+                &["api.example.com"],
+                &[],
+                &["~/notes", "~/elsewhere"],
+                Some("/logs"),
+            ),
+        ),
+        (
+            identifier("alpha"),
+            granted(
+                &["api.example.com", "localhost"],
+                &["localhost"],
+                &[],
+                Some("/logs"),
+            ),
+        ),
+    ]);
+
+    assert_eq!(
+        state.plugins.grants(),
+        [
+            holders(
+                Grant::Network("api.example.com".to_owned()),
+                &["zeta", "alpha"]
+            ),
+            holders(Grant::Network("localhost".to_owned()), &["alpha"]),
+            holders(Grant::Sending("localhost".to_owned()), &["alpha"]),
+            holders(Grant::File("~/notes".to_owned()), &["zeta"]),
+            holders(Grant::Folder("/logs".to_owned()), &["zeta", "alpha"]),
+        ]
+    );
+}
+
+fn holders(grant: Grant, plugins: &[&str]) -> GrantHolders {
+    GrantHolders {
+        grant,
+        plugins: plugins.iter().map(|name| identifier(name)).collect(),
+    }
+}
+
+#[test]
 fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
     let store = Arc::new(Store::holding(settings([("gone", true)])));
     let host = Arc::new(RecordingHost::default());

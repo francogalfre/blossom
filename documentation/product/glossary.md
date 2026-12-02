@@ -47,6 +47,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 |---|---|
 | **Agent** | An AI coding tool that does work on the user's behalf. Blossom observes agents; it is not one. |
 | **Identity** | Who an agent is: its identifier, display name, appearance and logo. |
+| **Identity of a build** | Which Blossom a build is: `Blossom` for a release, `Blossom Development` for a Debug build, each with its own folder of data and Keychain service. |
+| **State file** | `state.json`, next to the configuration: what belongs to this Mac and never travels with the configuration, the trust of the catalog and the step of an introduction left halfway. |
 | **Appearance** | The identity colors of an agent. Never used for state. |
 | **Look-alike** | Said of an agent of an adapter that is not off when an agent of another adapter that is not off could be taken for it: a name that reads like it, read loosely or one letter off or inside it; a logo that draws the same, the same catalog name or path data that rounds to the same; or close colors together with the same initials, or with two logos of path data; or when its adapter has the same name as another, read loosely. Both are look-alikes, and the request panel says so. |
 | **Session** | One run of an agent, from its start until the user dismisses it or closes it. |
@@ -108,7 +110,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Connect** | What the user does to have Blossom watch an agent: Blossom adds the included adapter, starts it and puts its hooks in the agent's configuration. Only an action of the user connects. |
 | **Disconnect** | Taking out exactly what connecting put in: the adapter from Blossom's configuration and Blossom's hooks from the agent's file. |
 | **Repair** | Connecting an agent again whose hooks are missing, partial or not the ones this Blossom installs. |
-| **Backup** | The copy of an agent's file Blossom keeps, under `backups` in its folder of Application Support, before it writes over it. |
+| **Backup** | The copy of an agent's file Blossom keeps, under `backups` in `~/Library/Application Support/Blossom`, shared by every build, before it writes over it. |
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |

@@ -1,0 +1,205 @@
+use std::fs;
+use std::os::unix::fs::symlink;
+use std::path::Path;
+
+use blossom_application::connection::{HooksFault, IncludedAdapter};
+
+use super::{KeptEntry, KeptReason, Uninstallation};
+use crate::temporary::TemporaryFolder;
+
+const THEIRS: &str = "{\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"say done\"\n          }\n        ]\n      }\n    ]\n  }\n}\n";
+
+fn with_blossom(name: &str) -> String {
+    format!(
+        "{{\n  \"hooks\": {{\n    \"Stop\": [\n      {{\n        \"hooks\": [\n          {{\n            \"type\": \"command\",\n            \"command\": \"say done\"\n          }}\n        ]\n      }},\n      {{\n        \"hooks\": [\n          {{\n            \"type\": \"command\",\n            \"command\": \"curl --unix-socket \\\"$HOME/Library/Application Support/Blossom/{name}/socket\\\" http://localhost/\"\n          }}\n        ]\n      }}\n    ]\n  }}\n}}\n"
+    )
+}
+
+fn write(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+fn data(home: &Path, name: &str) -> std::path::PathBuf {
+    home.join("Library/Application Support").join(name)
+}
+
+#[test]
+fn the_installed_blossom_takes_out_its_hooks_and_its_folder_and_keeps_the_backups() {
+    let home = TemporaryFolder::new("uninstallation-installed");
+    let outside = TemporaryFolder::new("uninstallation-outside");
+    let folder = data(&home.0, "Blossom");
+    let settings = home.0.join(".claude/settings.json");
+    write(&settings, &with_blossom("claude"));
+    write(&home.0.join(".codex/hooks.json"), THEIRS);
+    write(&folder.join("configuration.json"), "{}");
+    write(
+        &folder.join("state.json"),
+        r#"{ "catalog": { "installed": ["ab"] } }"#,
+    );
+    write(&folder.join("adapters/claude/manifest.json"), "{}");
+    write(&folder.join("plugins/tally.wasm"), "module");
+    write(&folder.join("backups/claude/20261201T214530Z.json"), THEIRS);
+    write(&outside.0.join("dotfile.json"), "{}");
+    symlink(outside.0.join("dotfile.json"), folder.join("linked.json")).unwrap();
+    fs::create_dir_all(folder.join("claude")).unwrap();
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Claude);
+    assert_eq!(plan.hooks[0].path, settings);
+    assert_eq!(plan.hooks[0].fault, None);
+    assert_eq!(
+        plan.removed,
+        [
+            "adapters",
+            "claude",
+            "configuration.json",
+            "linked.json",
+            "plugins",
+            "state.json"
+        ]
+        .map(|name| folder.join(name))
+        .to_vec()
+    );
+    assert_eq!(
+        plan.kept,
+        vec![KeptEntry {
+            path: folder.join("backups"),
+            reason: KeptReason::Backups,
+        }]
+    );
+
+    assert!(plan.carry_out().is_empty());
+
+    assert!(!fs::read_to_string(&settings).unwrap().contains("Blossom"));
+    assert_eq!(
+        fs::read_to_string(home.0.join(".codex/hooks.json")).unwrap(),
+        THEIRS
+    );
+    assert!(outside.0.join("dotfile.json").exists());
+    let left: Vec<_> = fs::read_dir(&folder)
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect();
+    assert_eq!(left, ["backups"]);
+    assert_eq!(
+        fs::read_dir(folder.join("backups/claude")).unwrap().count(),
+        2
+    );
+}
+
+#[test]
+fn asked_to_the_backups_go_too_with_the_folder() {
+    let home = TemporaryFolder::new("uninstallation-backups");
+    let folder = data(&home.0, "Blossom");
+    write(
+        &home.0.join(".gemini/settings.json"),
+        &with_blossom("gemini"),
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, true).unwrap();
+
+    assert!(plan.kept.is_empty());
+    assert!(plan.removed.contains(&folder.join("backups")));
+    assert!(plan.carry_out().is_empty());
+    assert!(!folder.exists());
+    assert!(
+        !fs::read_to_string(home.0.join(".gemini/settings.json"))
+            .unwrap()
+            .contains("Blossom")
+    );
+}
+
+#[test]
+fn a_development_build_leaves_the_hooks_and_the_folder_it_shares_with_the_installed_one() {
+    let home = TemporaryFolder::new("uninstallation-development");
+    let folder = data(&home.0, "Blossom Development");
+    let shared = data(&home.0, "Blossom");
+    let settings = home.0.join(".claude/settings.json");
+    write(&settings, &with_blossom("claude"));
+    write(&shared.join("configuration.json"), "{}");
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, true).unwrap();
+
+    assert!(plan.hooks.is_empty());
+    assert_eq!(
+        plan.kept,
+        vec![
+            KeptEntry {
+                path: settings.clone(),
+                reason: KeptReason::Shared,
+            },
+            KeptEntry {
+                path: shared.clone(),
+                reason: KeptReason::Shared,
+            },
+        ]
+    );
+    assert!(plan.carry_out().is_empty());
+    assert!(!folder.exists());
+    assert!(shared.join("configuration.json").exists());
+    assert_eq!(
+        fs::read_to_string(&settings).unwrap(),
+        with_blossom("claude")
+    );
+}
+
+#[test]
+fn a_file_it_cannot_read_as_json_is_named_and_left_as_it_is() {
+    let home = TemporaryFolder::new("uninstallation-unclear");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".cursor/hooks.json");
+    let commented = format!("// mine\n{}", with_blossom("cursor"));
+    write(&hooks, &commented);
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].fault, Some(HooksFault::NotJson));
+    assert!(plan.kept.is_empty());
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), commented);
+}
+
+#[test]
+fn only_a_folder_of_application_support_is_planned_and_a_linked_one_is_not_emptied() {
+    let home = TemporaryFolder::new("uninstallation-elsewhere");
+    let outside = TemporaryFolder::new("uninstallation-target");
+    write(&outside.0.join("configuration.json"), "{}");
+
+    for folder in [
+        home.0.clone(),
+        home.0.join("Library"),
+        home.0.join("Library/Application Support"),
+        home.0.join("Library/Application Support/Blossom/plugins"),
+        home.0.join("Library/Application Support/../Blossom"),
+        outside.0.clone(),
+    ] {
+        assert_eq!(
+            Uninstallation::plan(&home.0, &folder, true),
+            None,
+            "{folder:?}"
+        );
+    }
+
+    let folder = data(&home.0, "Blossom");
+    fs::create_dir_all(folder.parent().unwrap()).unwrap();
+    symlink(&outside.0, &folder).unwrap();
+    let plan = Uninstallation::plan(&home.0, &folder, true).unwrap();
+
+    assert!(plan.removed.is_empty());
+    assert_eq!(
+        plan.kept,
+        vec![KeptEntry {
+            path: folder.clone(),
+            reason: KeptReason::Link,
+        }]
+    );
+    assert!(plan.carry_out().is_empty());
+    assert!(outside.0.join("configuration.json").exists());
+}

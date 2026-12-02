@@ -74,6 +74,8 @@ struct GeneralPaneView: View {
         }
       }
       SettingsGroupView(caption: "Appearance") {
+        AppearancePreviewView(accent: preferences.accent)
+        RowSeparatorView()
         SettingsRowView(label: "Theme") {
           SegmentedView(
             label: "Theme",

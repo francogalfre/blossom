@@ -103,7 +103,7 @@ A session started after that reports to Blossom, from its first prompt on, in ev
 
 ## Remove by hand
 
-After an install by hand; after connecting from Blossom, Disconnect does it. Write your settings without the hooks of the adapter to a new file. The command drops the hooks named `blossom` whose command names the socket, the groups and events they leave empty, and `hooks` when nothing is left in it. Every other hook stays as it is, and so does any key under `hooks` that is not a list of hooks.
+After an install by hand; after connecting from Blossom, Disconnect does it, and removing Blossom takes out the hooks of every tool, see [Removing it](../../documentation/privacy.md#removing-it). Write your settings without the hooks of the adapter to a new file. The command drops the hooks named `blossom` whose command names the socket, the groups and events they leave empty, and `hooks` when nothing is left in it. Every other hook stays as it is, and so does any key under `hooks` that is not a list of hooks.
 
 ```sh
 (umask 077 && jq '

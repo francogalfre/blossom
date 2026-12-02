@@ -18,7 +18,7 @@ pub(crate) mod naming;
 mod network;
 mod runtime;
 mod sandbox;
-mod script;
+pub(crate) mod script;
 mod surroundings;
 pub(crate) mod text;
 mod translation;

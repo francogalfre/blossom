@@ -353,7 +353,8 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
 
     notch.send(browse());
     states.until(|state| matches!(state.catalog.listing, CatalogListing::Listed(_)));
-    assert!(read(&configuration).contains("\"sequence\": 3"));
+    assert!(read(&temporary.path().join("state.json")).contains("\"sequence\": 3"));
+    assert!(!read(&configuration).contains("sequence"));
 
     notch.send(add("tally"));
     let added = states.until(|state| state.plugins.is_installed(&named("tally")));

@@ -78,12 +78,15 @@ open apps/macos/build/Build/Products/Debug/Blossom.app
 
 The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions, adapters of your own and those of the catalog are added in Settings > Agents.
 
-For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again.
+For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again. A build from source is a Debug build named Blossom Development, with a bundle identifier, a folder of its data and a Keychain service of its own, so it runs next to an installed Blossom; see [contributing.md](documentation/contributing.md).
+
+To remove Blossom and everything it put on the Mac, hooks included, quit it and run `Blossom.app/Contents/MacOS/Blossom --uninstall`; see [Removing it](documentation/privacy.md#removing-it).
 
 ## More
 
 - [Documentation](documentation/README.md): vision, architecture, decisions and design.
 - [Roadmap](documentation/roadmap/README.md): what is built, what was tried by hand and what is left.
+- [Changelog](documentation/changelog.md): what each release changes, and what the next one brings.
 - [Contributing](documentation/contributing.md): setup, the loop, commits and pull requests.
 - [Privacy](documentation/privacy.md) and [permissions](documentation/permissions.md): what Blossom reads, keeps and sends, and what it asks of macOS and plugins ask of you. No telemetry.
 - [License](LICENSE): MIT. The logos of other products are trademarks of their holders; see [trademarks.md](documentation/trademarks.md). A fork takes a name and an icon of its own; see [forks.md](documentation/forks.md).

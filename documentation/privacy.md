@@ -10,7 +10,7 @@ This page describes `main`. When a change makes a sentence here untrue, that cha
 
 | What | From | When |
 |---|---|---|
-| Its configuration | `~/Library/Application Support/Blossom/configuration.json`, or the file `BLOSSOM_CONFIGURATION` names | At start |
+| Its configuration | `~/Library/Application Support/Blossom/configuration.json`, or the file `BLOSSOM_CONFIGURATION` names, and `state.json` next to it | At start |
 | Its plugins | The folder `plugins` next to the configuration | At start, and when you add one |
 | What the adapters report | The standard output of each adapter Blossom started | While the adapter runs |
 | The pointer | Where it moves and where it is pressed, anywhere on the screen | While the ear is drawn, to know when the pointer reaches the notch |
@@ -39,15 +39,20 @@ A permission request shows what the agent asks to do, such as the command it wan
 
 | What | Where | Holds |
 |---|---|---|
-| The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose, and the highest sequence of a catalog index it accepted |
+| The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose |
+| What belongs to this Mac | `state.json`, next to the configuration file | The highest sequence of a catalog index it accepted, its digest, the revocations it listed and the digests of the packages installed from it; see [roadmap/dotfiles.md](roadmap/dotfiles.md) |
 | Plugins | The folder `plugins` | The modules you added |
 | Sockets | One folder per hook adapter, mode `0700` | Nothing at rest; the socket only carries the hooks of a running session |
 | Tokens | The Keychain, one item per plugin and host, service `Blossom plugin credential` | The token, on this Mac only, never synchronized; see [decisions/credentials.md](decisions/credentials.md) |
 | Opening at login | The login items of macOS | Only after you turn it on |
-| Copies of hooks files | `~/Library/Application Support/Blossom/backups/<tool>/`, mode `0700`, one file per write, mode `0600` | The bytes of a tool's hooks file as they were before each time Blossom wrote it; never overwritten and never deleted by Blossom |
+| Copies of hooks files | `~/Library/Application Support/Blossom/backups/<tool>/`, mode `0700`, one file per write, mode `0600` | The bytes of a tool's hooks file as they were before each time Blossom wrote it; never overwritten, and deleted only when you remove Blossom with `--remove-backups` |
 | Hooks in your tools | The hooks file of each tool you connected | Blossom's own entries, which post to its socket; see [decisions/connecting.md](decisions/connecting.md) |
 
 Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
+
+## Diagnostics
+
+Settings > About shows a short text for reports of problems and a button that copies it: the version, the commit and the identity of the build, the version of macOS, the model of the Mac, and for each adapter and plugin its identifier, its origin, its version or digest and whether it runs. It never holds a path, a name of a project, a title of a session, what an agent did, a setting or a token, and an adapter of your own appears only as `own`. What the preview shows is exactly what is copied, and Blossom sends it nowhere: you paste it where you choose.
 
 ## Every connection it can make
 
@@ -68,4 +73,10 @@ To report sessions, the adapters of Claude Code, Codex, Gemini CLI and the Curso
 
 ## Removing it
 
-First disconnect each tool in Settings > Agents: turn it off, then Disconnect, which takes Blossom's hooks out of its file and nothing else. Then quit Blossom and delete `~/Library/Application Support/Blossom`, which holds the copies of the hooks files and the adapters installed from the catalog too. Turn off opening at login in settings before, or remove Blossom from the login items in System Settings. Hooks of a tool you did not disconnect stay in its file and do nothing while Blossom is gone; take them out as its adapter's guide says. Delete the Keychain items whose service is `Blossom plugin credential`.
+Quit Blossom and run, in a terminal:
+
+```sh
+/Applications/Blossom.app/Contents/MacOS/Blossom --uninstall
+```
+
+It lists what it will remove and asks before it removes anything: Blossom's hooks from the file of each tool, taken out the way Disconnect takes them out, with a copy first; everything in `~/Library/Application Support/Blossom`; the tokens of plugins in the Keychain; the login item; and the app, which goes to the Trash. It keeps the copies of the hooks files in `~/Library/Application Support/Blossom/backups` unless you run `Blossom --uninstall --remove-backups`, and it leaves alone a file of a tool it cannot change safely, saying which, so you take its hooks out as its adapter's guide says. Why it works this way is in [decisions/removal.md](decisions/removal.md).

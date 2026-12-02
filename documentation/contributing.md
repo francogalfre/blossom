@@ -13,6 +13,20 @@ Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rust
 
 `bun run dev` runs the app with the mock adapter. Blossom writes what you change in settings into the configuration file it started with, so `dev` starts from `adapters/mock/local.json`, a copy of `adapters/mock/configuration.json` that git ignores and that it makes the first time. Delete the copy to start again from the file of the repository.
 
+A Debug build, which `bun run build`, `bun run dev` and the tests make, has an identity of its own, so it runs next to an installed Blossom without either touching what the other keeps. `apps/macos/project.yml` sets it per configuration:
+
+| | Debug | Release |
+|---|---|---|
+| Bundle identifier, which keys the login item and the defaults of macOS | `dev.blossom.macos.development` | `dev.blossom.macos` |
+| Name, `CFBundleDisplayName` and `BlossomIdentity` in the `Info.plist` | Blossom Development | Blossom |
+| Folder of its data, without `BLOSSOM_CONFIGURATION` | `~/Library/Application Support/Blossom Development` | `~/Library/Application Support/Blossom` |
+| Keychain service of the tokens of plugins | `Blossom Development plugin credential` | `Blossom plugin credential` |
+| Global shortcut with the mock configuration | `⌃⌥Space`, which `adapters/mock/configuration.json` sets | `⌥Space`, the default |
+
+A build made by `bun run build` or `bun run test` carries the commit it was built from, `BlossomCommit` in its `Info.plist`, which `apps/macos/package.json` passes to `xcodebuild`; a build from Xcode alone leaves it empty, and the diagnostic in About says `unknown`. A Debug build started with another configuration than the mock's uses `⌥Space`, and says the shortcut is taken while an installed Blossom holds it. A Debug build made before this identity existed used `dev.blossom.macos` and the folder `Blossom`: what it left there, a login item included, is the release identity's.
+
+Two things stay shared, because they belong to the tools and not to Blossom: the hooks a tool runs name one socket per tool, `~/Library/Application Support/Blossom/<tool>/socket`, and the copies of a tool's hooks file go to `~/Library/Application Support/Blossom/backups`. Only one Blossom at a time can run the adapter of a tool: the second one stops it, saying that another adapter is listening. To try a real tool with a Debug build, turn that agent off in the installed Blossom, or quit it. Connecting or disconnecting a tool from a Debug build writes the same hooks file the installed Blossom uses.
+
 The mock announces two agents, the first under the `jenkins` logo of the catalog and the second with a mark of its own; from the third on they show initials. It gives each session a title and says what the first two are doing. Those two also send their context, the steps of their turn and what they print, colors and a progress line redrawn with a carriage return included, so their detail shows all of it. The first sends six labels of context, one blank, and seven steps, one inserted after it started and the last one failed, and runs a subagent it never ends, so its row loses the chip when it completes; ten seconds in it starts a second turn, which empties its steps and its output, prints six thousand lines at once, more than the host keeps, and completes three seconds later. The second runs two subagents and then one, which its row of peek counts until five and a half seconds after it starts. The first session works alone for two seconds, which shows live, and then the others start. The first session completes after four seconds, which raises a toast, asks which database to use after six, which opens the request panel on a question of three options, and a permission request arrives after eight and waits behind it. From three agents on, a second request arrives after ten seconds, so two are pending at once. With five, the fourth session waits for the user after twelve seconds, and the fifth raises a request after fourteen, withdraws it after twenty as if it had been answered in its own terminal, and closes its session after twenty-four. To see all of it and the ear overflow, build and then run the app with the five-agent configuration from the repository root:
 
 ```sh
@@ -60,7 +74,7 @@ Those configurations run each adapter from its source with your Bun, as a comman
 3. **Branch.** From the latest `main`. Name the branch with lowercase words separated by slashes, scope first: `macos/badge`, `protocol/questions`.
 4. **Change.** The smallest change that completes the task. Follow the recipes in [architecture/overview.md](architecture/overview.md).
 5. **Verify.** Run the four commands below until they pass.
-6. **Document.** Update whatever this change made untrue, in the same change.
+6. **Document.** Update whatever this change made untrue, in the same change. A change that someone using Blossom would notice also adds a line under Unreleased in [changelog.md](changelog.md), in plain words for them: what they can do now or what behaves differently, not how it was built.
 7. **Commit.** Small, logical commits that pass the hooks.
 8. **Hand off.** Mark the pull request ready and fill in its description.
 

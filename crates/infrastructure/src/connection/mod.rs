@@ -4,6 +4,7 @@ mod finder;
 mod github;
 mod hooks;
 mod location;
+mod removal;
 mod shell;
 
 #[cfg(test)]
@@ -28,9 +29,13 @@ use crate::catalog::digest;
 
 use backup::Backups;
 use finder::Finder;
-use hooks::{Layout, Template, inspect, installed, removed};
+use hooks::{Layout, Template, inspect, installed};
 use location::Location;
 
+pub use removal::{HooksRemoval, blossom_hooks, take_out_blossom_hooks};
+
+pub const SHARED_FOLDER: &str = "Library/Application Support/Blossom";
+pub const BACKUPS: &str = "backups";
 const SHELL_PATIENCE: Duration = Duration::from_secs(3);
 const GITHUB_PATIENCE: Duration = Duration::from_secs(30);
 
@@ -174,15 +179,7 @@ impl Worker {
             let Some(hooks) = hooks else {
                 return Ok(Hooks::NotNeeded);
             };
-            let contents = file::read(&hooks.path)?;
-            if let Some(text) = removed(contents.text(), &hooks.layout)? {
-                file::write(
-                    &hooks.path,
-                    &contents,
-                    &text,
-                    &Backups::of(&self.home, adapter.name()),
-                )?;
-            }
+            removal::take_out(&self.home, adapter, &hooks.path, &hooks.layout)?;
             Ok(Hooks::Absent)
         });
         outcome.unwrap_or_else(Hooks::LeftAlone)

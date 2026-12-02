@@ -7,5 +7,6 @@ mod manifest;
 mod tests;
 
 pub use folders::PackageFolders;
+pub(crate) use folders::RUNTIME;
 pub use installer::FolderPackages;
 pub use manifest::{MANIFEST, NamedFile, named_files, packaged};

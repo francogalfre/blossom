@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
 use super::{
-    Access, Answer, Capability, CommandIdentifier, Contributions, FolderName, InstalledPlugin,
-    OpenPanel, Panel, PanelContent, PluginDescription, PluginFailure, PluginIdentifier,
-    PluginIntent, PluginReport, PluginSettings, PluginStatus, Question, RefusedFolder,
-    RefusedSetting, Rejection, UnkeptCredential, is_setting_value,
+    Access, Answer, Capability, CommandIdentifier, Contributions, FolderName, Grant, GrantHolders,
+    InstalledPlugin, OpenPanel, Panel, PanelContent, PluginDescription, PluginFailure,
+    PluginIdentifier, PluginIntent, PluginReport, PluginSettings, PluginStatus, Question,
+    RefusedFolder, RefusedSetting, Rejection, UnkeptCredential, is_setting_value,
 };
 use crate::catalog::Revocation;
 
@@ -90,6 +90,54 @@ impl PluginRegistry {
             },
             _ => Access::default(),
         }
+    }
+
+    pub fn grants(&self) -> Vec<GrantHolders> {
+        let mut holders: BTreeMap<Grant, Vec<&InstalledPlugin>> = BTreeMap::new();
+        for plugin in &self.installed {
+            let access = self.access(&plugin.identifier);
+            let grants = access
+                .hosts
+                .iter()
+                .cloned()
+                .map(Grant::Network)
+                .chain(access.sends.iter().cloned().map(Grant::Sending))
+                .chain(access.credentials.keys().cloned().map(Grant::Token))
+                .chain(
+                    access
+                        .sends_with_credential
+                        .iter()
+                        .cloned()
+                        .map(Grant::SendingWithToken),
+                )
+                .chain(access.paths.iter().cloned().map(Grant::File))
+                .chain(access.folders.values().cloned().map(Grant::Folder));
+            for grant in grants {
+                let plugins = holders.entry(grant).or_default();
+                if !plugins.contains(&plugin) {
+                    plugins.push(plugin);
+                }
+            }
+        }
+        holders
+            .into_iter()
+            .map(|(grant, mut plugins)| {
+                plugins.sort_by_cached_key(|plugin| {
+                    (
+                        self.description(&plugin.identifier)
+                            .map(|description| description.display_name.to_lowercase()),
+                        plugin.identifier.clone(),
+                    )
+                });
+                GrantHolders {
+                    grant,
+                    plugins: plugins
+                        .into_iter()
+                        .map(|plugin| plugin.identifier.clone())
+                        .collect(),
+                }
+            })
+            .collect()
     }
 
     pub fn declares_credential(&self, identifier: &PluginIdentifier, host: &str) -> bool {

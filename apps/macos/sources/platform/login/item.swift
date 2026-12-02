@@ -42,6 +42,14 @@ public final class LoginItem {
     }
   }
 
+  public static var isHeldByTheSystem: Bool {
+    isHeld(SMAppService.mainApp.status)
+  }
+
+  public static func leave() -> Bool {
+    (try? SMAppService.mainApp.unregister()) != nil
+  }
+
   static func isHeld(_ status: SMAppService.Status) -> Bool {
     status == .enabled || status == .requiresApproval
   }

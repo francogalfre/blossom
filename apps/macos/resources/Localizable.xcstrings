@@ -16,7 +16,28 @@
     "%@ was not installed: it is not what the catalog says it is." : {
       "extractionState" : "manual"
     },
+    "%@, off" : {
+      "extractionState" : "manual"
+    },
+    "%@, moved to the Trash" : {
+      "extractionState" : "manual"
+    },
+    "%@, once nothing is left in it" : {
+      "extractionState" : "manual"
+    },
     "%@, sends data to it" : {
+      "extractionState" : "manual"
+    },
+    "%@, the file of %@, as it is: Blossom cannot change it safely. Take its hooks out by hand, as the guide of its adapter says." : {
+      "extractionState" : "manual"
+    },
+    "%@: it is shared with an installed Blossom, whose own uninstall removes it. If there is none, Disconnect each tool in this build before you run this, or delete it yourself." : {
+      "extractionState" : "manual"
+    },
+    "%@: it is a link, so what it leads to is left alone. Remove it yourself." : {
+      "extractionState" : "manual"
+    },
+    "%@: the copies of the files of your tools from before each time Blossom wrote them. Delete it yourself, or run this again with --remove-backups." : {
       "extractionState" : "manual"
     },
     "A token is kept" : {
@@ -43,7 +64,22 @@
     "Blossom could not reach the catalog." : {
       "extractionState" : "manual"
     },
+    "Blossom could not tell which folder holds its data, so it removes nothing." : {
+      "extractionState" : "manual"
+    },
+    "Blossom from the login items" : {
+      "extractionState" : "manual"
+    },
+    "Blossom in the login items" : {
+      "extractionState" : "manual"
+    },
+    "Blossom is removed." : {
+      "extractionState" : "manual"
+    },
     "Blossom keeps %@ until %@ starts, and goes back to it if it does not." : {
+      "extractionState" : "manual"
+    },
+    "Blossom will remove:" : {
       "extractionState" : "manual"
     },
     "Blossom's maintainer withdrew this version from the catalog, so it does not start." : {
@@ -68,6 +104,9 @@
       "extractionState" : "manual"
     },
     "Browse the catalog" : {
+      "extractionState" : "manual"
+    },
+    "By permission" : {
       "extractionState" : "manual"
     },
     "Catalog" : {
@@ -118,10 +157,25 @@
     "Control" : {
       "extractionState" : "manual"
     },
+    "Copied" : {
+      "extractionState" : "manual"
+    },
+    "Copy Diagnostics" : {
+      "extractionState" : "manual"
+    },
+    "Copy puts exactly the text above on the clipboard. Blossom sends it nowhere: paste it where you choose, such as an issue." : {
+      "extractionState" : "manual"
+    },
     "Delete" : {
       "extractionState" : "manual"
     },
     "Delete the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Diagnostics" : {
+      "extractionState" : "manual"
+    },
+    "Diagnostics to copy" : {
       "extractionState" : "manual"
     },
     "Did not pass its tests" : {
@@ -194,6 +248,12 @@
       "extractionState" : "manual"
     },
     "It runs as you, outside the sandbox: it can read your files and reach the network like any program you start." : {
+      "extractionState" : "manual"
+    },
+    "It will keep:" : {
+      "extractionState" : "manual"
+    },
+    "Its hooks from %@, the file of %@" : {
       "extractionState" : "manual"
     },
     "Its hooks go into these files of %@" : {
@@ -271,6 +331,9 @@
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
+    "Nothing was removed." : {
+      "extractionState" : "manual"
+    },
     "Passed its tests in the build that published it" : {
       "extractionState" : "manual"
     },
@@ -289,6 +352,12 @@
     "Press %@" : {
       "extractionState" : "manual"
     },
+    "Preview of the notch in this theme and accent" : {
+      "extractionState" : "manual"
+    },
+    "Quit %@ first, then run this again." : {
+      "extractionState" : "manual"
+    },
     "README" : {
       "extractionState" : "manual"
     },
@@ -301,10 +370,19 @@
     "Reading…" : {
       "extractionState" : "manual"
     },
+    "Reads a file" : {
+      "extractionState" : "manual"
+    },
+    "Reads a folder" : {
+      "extractionState" : "manual"
+    },
     "Refresh" : {
       "extractionState" : "manual"
     },
     "Refresh the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Removed, except what follows. Remove it by hand, or run this again; the app stays until the rest is gone:" : {
       "extractionState" : "manual"
     },
     "Repair" : {
@@ -328,7 +406,13 @@
     "Sending with its token" : {
       "extractionState" : "manual"
     },
+    "Sends data" : {
+      "extractionState" : "manual"
+    },
     "Sends data to %@" : {
+      "extractionState" : "manual"
+    },
+    "Sends data with its token" : {
       "extractionState" : "manual"
     },
     "Sent only to %@ as %@. Blossom never gives it to %@." : {
@@ -385,6 +469,12 @@
     "The hooks of this version are not those of the one before. If you connected %@, press Repair in its row so its hooks match." : {
       "extractionState" : "manual"
     },
+    "The tokens of plugins in the Keychain" : {
+      "extractionState" : "manual"
+    },
+    "This build of Blossom does not say which identity it has." : {
+      "extractionState" : "manual"
+    },
     "This build of Blossom has no catalog set up, so it reads nothing." : {
       "extractionState" : "manual"
     },
@@ -400,10 +490,43 @@
     "This version also uses a token for %@" : {
       "extractionState" : "manual"
     },
+    "A key of the catalog is not one Blossom can trust." : {
+      "extractionState" : "manual"
+    },
+    "Self test passed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog of logos could not be read: %@" : {
+      "extractionState" : "manual"
+    },
+    "The core did not start: %@" : {
+      "extractionState" : "manual"
+    },
+    "The JavaScript engine is not the one Blossom pins." : {
+      "extractionState" : "manual"
+    },
+    "The package of the adapter %@ is missing or does not match its manifest." : {
+      "extractionState" : "manual"
+    },
+    "The runtime in Contents/Helpers is not the Bun that Blossom pins." : {
+      "extractionState" : "manual"
+    },
+    "The temporary folder of the self test could not be made." : {
+      "extractionState" : "manual"
+    },
     "Token for %@" : {
       "extractionState" : "manual"
     },
+    "Token kept" : {
+      "extractionState" : "manual"
+    },
     "Token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Tokens of plugins in the Keychain: %lld" : {
+      "extractionState" : "manual"
+    },
+    "Type yes and press Return to remove all of this, or anything else to keep it:" : {
       "extractionState" : "manual"
     },
     "Update" : {
@@ -446,6 +569,9 @@
       "extractionState" : "manual"
     },
     "Welcome" : {
+      "extractionState" : "manual"
+    },
+    "What you granted, and the plugins that hold it." : {
       "extractionState" : "manual"
     },
     "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch." : {

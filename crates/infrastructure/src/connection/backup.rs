@@ -4,6 +4,8 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::{BACKUPS, SHARED_FOLDER};
+
 const FOLDER_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;
 const MOST_TRIES: u32 = 100;
@@ -16,9 +18,7 @@ pub(super) struct Backups {
 impl Backups {
     pub(super) fn of(home: &Path, name: &str) -> Self {
         Self {
-            folder: home
-                .join("Library/Application Support/Blossom/backups")
-                .join(name),
+            folder: home.join(SHARED_FOLDER).join(BACKUPS).join(name),
         }
     }
 

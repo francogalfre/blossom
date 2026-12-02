@@ -9,6 +9,7 @@ generated/
 *.xcodeproj/
 
 adapters/*/local.json
+adapters/*/state.json
 
 .DS_Store
 .claude/settings.local.json

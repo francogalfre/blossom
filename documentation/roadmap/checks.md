@@ -8,7 +8,7 @@ The checks are grouped by surface, with the surfaces in order of value and the c
 
 | Word | Means |
 |---|---|
-| dev | `bun run dev`: the mock with two agents. It writes `adapters/mock/configuration.json` when a setting changes; restore it with `git restore adapters/mock/configuration.json`. |
+| dev | `bun run dev`: the mock with two agents. It starts from a copy of `adapters/mock/configuration.json`, `adapters/mock/local.json`, which git ignores and which it writes when a setting changes; delete it to start over. |
 | the app | `apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom`, after `bun run build`, run from the root of the clone. |
 | five agents | `BLOSSOM_CONFIGURATION=adapters/mock/overflow.json` before the app. |
 | pipeline | `BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json` before the app. |
@@ -37,7 +37,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
-| 13 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
+| 13 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 14 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
 | 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
 | 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
@@ -45,9 +45,10 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 18 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
 | 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 21 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
-| 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
-| 23 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
+| 21 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
+| 22 | Removing Blossom | medium | `--uninstall` of a Debug build: the plan, `no`, then `yes`, and what it leaves |
+| 23 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
+| 24 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 
 ### 1. Requests and the keyboard
 
@@ -227,7 +228,7 @@ Afterwards delete the folders and the backups you made, and put back the copies 
 
 ### 6. Starting from Finder
 
-Write `~/Library/Application Support/Blossom/configuration.json` as "From Finder" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#from-finder) says, with `"command": "bun"`. Open `apps/macos/build/Build/Products/Debug/Blossom.app` from Finder. Blossom stays open, and `pgrep -fl "bun run"` shows the adapter.
+Write `~/Library/Application Support/Blossom Development/configuration.json`, the folder of a Debug build, as "From Finder" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#from-finder) says, with `"command": "bun"`. Open `apps/macos/build/Build/Products/Debug/Blossom.app` from Finder. Blossom stays open, and `pgrep -fl "bun run"` shows the adapter.
 
 ### 7. Codex
 
@@ -272,7 +273,7 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 3. Turn it off and remove it: the row leaves.
 4. "Add agent", then `esc`: the row closes. Note where the keyboard goes after "Add" and after "Cancel".
 5. Click near the top edge of "Add agent": it answers, although the title bar is close.
-6. "Edit the configuration file": Finder shows `adapters/mock/configuration.json`.
+6. "Edit the configuration file": Finder shows `adapters/mock/local.json`.
 7. With a long list, it scrolls. With VoiceOver, a row reads as one element, then "Remove", then the switch with the name and the command.
 
 **Plugins.** "Installing and managing" in [plugins.md](plugins.md#installing-and-managing) holds the script: build the sample with `cargo build --package blossom-tally --target wasm32-unknown-unknown --release`, start with a configuration of your own, add `target/wasm32-unknown-unknown/release/blossom_tally.wasm` with "Add plugin", turn it off and remove it, add the probe of `crates/infrastructure/fixtures/probe` and grant and revoke its network while watching `grants` in the file, add a text file renamed `.wasm`, and reach everything with `Tab` and VoiceOver.
@@ -286,6 +287,12 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 **Done for work of at least.** With dev and "Play a sound when an agent is done" on, in the General pane choose "30 sec": `adapters/mock/local.json` says `"doneThreshold": 30`. The first session of the mock completes about 4 seconds after it starts working: no toast, no Pop and no tap, and its badge in the ear turns green. Choose "Any" and start again: the toast and the Pop are back. Reach the five choices with `Tab` and the arrows, and VoiceOver reads "Done for work of at least" with the one chosen.
 
 **The shortcuts of the system while recording.** See "Shortcuts and About" in [settings.md](settings.md#shortcuts-and-about). Open the Shortcuts pane, click the keycaps and press `⌘Space`. Expected today: Spotlight opens and nothing is recorded. A system shortcut whose press reaches Blossom is refused with a sentence; find one and see the sentence.
+
+**The diagnostic, the appearance preview and plugins by permission.** With dev and a plugin or two added:
+
+1. Open About: the diagnostic names the version, the commit, "Blossom Development" as the identity, macOS, the Mac, each adapter with its origin, version and state, and each plugin; "Copy Diagnostics" puts the same text on the clipboard, and it holds no path of your home and no token.
+2. Open General: the Appearance group starts with a preview of the notch. Change the accent: the ring of the selected row follows. Change the theme: the window around the preview follows, the notch stays dark.
+3. Open Plugins: under the list, "By permission" names each permission you granted, its host, file or folder, and the plugins that hold it, with ", off" after one that is off; revoke one in its row and it leaves the list.
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
@@ -396,18 +403,9 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 1. **Full screen.** With dev and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is. A request still opens its panel. Swiping between two full screen spaces does not flash the ear.
 2. **A display without a notch.** The ear and live end where the menu bar ends, with the menu bar shown and set to hide.
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
+4. **Starting on macOS 14.** CI builds with the oldest Xcode Blossom supports but has no macOS 14 to run on, see [../architecture/pipeline.md](../architecture/pipeline.md#continuous-integration). On macOS 14, the app built on another Mac and copied over passes `--selftest`, then starts with dev and draws the ear; a crash at launch names a symbol newer than macOS 14.
 
-### 21. Live
-
-With dev: in the first two seconds the notch is wide on both sides; when the second session starts it stays wide, with the tile of the first agent and `+1` beside it, and the activity and the time of the first session; when that one completes, the second is live and the count goes; with five agents, the count rolls up and down as sessions start and end, and VoiceOver reads it as "2 more sessions working". Resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
-
-**Digits that roll.** With dev, and a session working without a progress:
-
-1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
-2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
-3. Turn on Reduce Motion: every one of them changes in place, with no roll.
-
-### 22. The window and the system
+### 21. The window and the system
 
 **A tiling window manager.** With yabai or AeroSpace running and dev:
 
@@ -467,7 +465,26 @@ The window asks to be on every Space and to stay put while they change, `canJoin
 6. With a request put off: swiping down on the ear opens nothing new over the request panel the pointer brings, and a swipe on the request panel answers nothing.
 7. A mouse wheel on the ear does nothing.
 
-### 23. Motion
+### 22. Removing Blossom
+
+Only with a Debug build, which removes only what is its own; see [../decisions/removal.md](../decisions/removal.md). Quit every Blossom first.
+
+1. Run `apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --uninstall`: it lists the entries of `~/Library/Application Support/Blossom Development`, `state.json` among them, says that the hooks in the files of your tools and `~/Library/Application Support/Blossom` belong to the installed Blossom and stay, counts the tokens of "Blossom Development plugin credential" and asks. Answer `no`: nothing changes.
+2. With the Debug build running, from dev or Finder, run it again: it asks you to quit first and removes nothing. A release Blossom that runs does not stop it.
+3. Run it again and answer `yes`: the folder of Blossom Development is gone, its tokens are gone from Keychain Access, the files of your tools are as they were, and the Debug app is in the Trash. Build again afterwards.
+
+
+### 23. Live
+
+With dev: in the first two seconds the notch is wide on both sides; when the second session starts it stays wide, with the tile of the first agent and `+1` beside it, and the activity and the time of the first session; when that one completes, the second is live and the count goes; with five agents, the count rolls up and down as sessions start and end, and VoiceOver reads it as "2 more sessions working". Resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
+
+**Digits that roll.** With dev, and a session working without a progress:
+
+1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
+2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
+3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
+### 24. Motion
 
 The values of the motion are starting points for the maintainer to tune by eye. Each step says what to look at and which token of `ThemeMotion`, in `apps/macos/sources/presentation/theme/motion.swift`, to change when it does not convince; [../design/tokens.md](../design/tokens.md#motion) lists them. With dev and Reduce Motion off:
 
@@ -485,4 +502,4 @@ The values of the motion are starting points for the maintainer to tune by eye. 
 
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
+Delete `adapters/mock/local.json` and `adapters/mock/state.json` to start dev over; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom Development/configuration.json` and `state.json` the first time; `--uninstall` of that build, surface 22, removes them.

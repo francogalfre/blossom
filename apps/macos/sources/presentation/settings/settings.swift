@@ -18,12 +18,15 @@ public final class SettingsModel {
   var adapterCommandLine = ""
   private(set) var wasShortcutTaken = false
   private(set) var plugins: [Plugin] = []
+  private(set) var pluginGrants: [PluginGrant] = []
   private(set) var pluginRejection: PluginRejection?
   private(set) var pluginRefusedFolder: PluginRefusedFolder?
   private(set) var pluginRefusedSetting: PluginRefusedSetting?
   private(set) var pluginUnkeptCredential: PluginUnkeptCredential?
   private(set) var catalog: PluginCatalog?
   private(set) var adapterCatalog: AdapterCatalog?
+  private(set) var diagnostic = ""
+  private(set) var hasCopiedDiagnostic = false
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
@@ -31,6 +34,7 @@ public final class SettingsModel {
   private let pickPlugin: @MainActor (@escaping @MainActor (String) -> Void) -> Void
   private let pickFolder: @MainActor (@escaping @MainActor (String) -> Void) -> Void
   private let keepCredential: (String, String, String) -> Void
+  private let copy: (String) -> Void
 
   public init(
     version: String,
@@ -39,7 +43,8 @@ public final class SettingsModel {
     revealConfiguration: @escaping () -> Void,
     pickPlugin: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
     keepCredential: @escaping (String, String, String) -> Void,
-    pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void
+    pickFolder: @escaping @MainActor (@escaping @MainActor (String) -> Void) -> Void,
+    copy: @escaping (String) -> Void
   ) {
     self.version = version
     self.send = send
@@ -48,6 +53,7 @@ public final class SettingsModel {
     self.pickPlugin = pickPlugin
     self.pickFolder = pickFolder
     self.keepCredential = keepCredential
+    self.copy = copy
   }
 
   public func show(_ preferences: Preferences) {
@@ -98,6 +104,12 @@ public final class SettingsModel {
     }
   }
 
+  public func show(grants: [PluginGrant]) {
+    if grants != pluginGrants {
+      pluginGrants = grants
+    }
+  }
+
   public func show(refusedFolder: PluginRefusedFolder?) {
     if refusedFolder != pluginRefusedFolder {
       pluginRefusedFolder = refusedFolder
@@ -132,6 +144,18 @@ public final class SettingsModel {
     if hasUnsavedConfiguration != self.hasUnsavedConfiguration {
       self.hasUnsavedConfiguration = hasUnsavedConfiguration
     }
+  }
+
+  public func show(diagnostic: String) {
+    if diagnostic != self.diagnostic {
+      self.diagnostic = diagnostic
+      hasCopiedDiagnostic = false
+    }
+  }
+
+  func copyDiagnostic() {
+    copy(diagnostic)
+    hasCopiedDiagnostic = true
   }
 
   public func show(isLoginItemRefused: Bool) {

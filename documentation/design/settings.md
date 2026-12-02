@@ -35,6 +35,8 @@ Three groups, with rows 38 tall: the label on the left, the control on the right
 | | Done for work of at least | segmented: Any, 30 sec, 1 min, 2 min, 5 min | Any |
 | | Trackpad tap on alerts, peek and approvals | switch | on |
 
+Appearance opens with a preview of the notch drawn by its own views: a panel with two agents that are done in its ear and a selected row with the accent ring, under a band in the window's theme.
+
 A label may carry a short clarification after a middle dot, in tertiary. The selected swatch is 20 points with a 2 point ring in the text color; the others are 16. A pressed toggle button has a 1.5 point accent border.
 
 ## Agents
@@ -71,4 +73,6 @@ A second group lists the request keys from [panels.md](panels.md) with the note 
 
 ## About
 
-The app icon, the name, the version and "Open source, MIT". A secondary button "Check for Updates…", a switch "Check for updates automatically" that is off by default, and links to GitHub, the licenses and the adapter protocol. The licenses link opens `documentation/licenses.md` of the repository.
+The app icon, the name, the version and "Open source, MIT". A secondary button "Check for Updates…", a switch "Check for updates automatically" that is off by default, and links to GitHub, the licenses and the adapter protocol.
+
+A group Diagnostics shows, in Geist Mono and selectable, the exact text the secondary button "Copy Diagnostics" puts on the clipboard, and says "Copied" once it did, which VoiceOver also announces. The text holds the version, the commit and the identity of the build, the version of macOS, the model of the Mac, and the state of each adapter and plugin; never a path, a project, a session or what an agent did. Nothing is sent: the note under it says so. The licenses link opens `documentation/licenses.md` of the repository.

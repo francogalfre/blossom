@@ -16,9 +16,10 @@ A build that differs from this repository is a different app, and must not be mi
 |---|---|---|
 | The name | `apps/macos/project.yml`, the String Catalog and the documentation | People must not take the fork for this project |
 | The icon and the mark | [design/icon.md](design/icon.md) and their sources | Same reason; they stand for this project |
-| The bundle identifier | `dev.blossom` and `dev.blossom.macos` in `apps/macos/project.yml` | macOS keys login items, the Keychain and settings by it; two apps with one identifier overwrite each other |
-| The folder of its data | `~/Library/Application Support/Blossom`, where the app, the hooks and the adapters look | The two would share one configuration, one set of plugins and one socket per agent |
-| The Keychain service | `Blossom plugin credential` | The two would read each other's tokens |
+| The bundle identifier | `dev.blossom`, and `dev.blossom.macos` with `dev.blossom.macos.development` for a Debug build, in `apps/macos/project.yml` | macOS keys login items, the Keychain and settings by it; two apps with one identifier overwrite each other |
+| The name of its identity | `BLOSSOM_IDENTITY` in `apps/macos/project.yml`, `Blossom` and `Blossom Development`; the app names the folder of its data and its Keychain service after it | The two would share one configuration, one set of plugins and one Keychain service |
+| The folder of the sockets and backups | `Blossom` in `~/Library/Application Support/Blossom/<tool>/socket` and `…/Blossom/backups`, written in the hooks of each adapter, in the source of each adapter and once in the core, `SHARED_FOLDER` in `crates/infrastructure/src/connection/mod.rs`, which the backups and the uninstaller read | The two would share one socket per agent, and each would take the other's hooks for its own |
+| The Keychain service | `<identity> plugin credential`, `Blossom plugin credential` for a release | The two would read each other's tokens |
 | The signing identity | Ad hoc today; see [decisions/signing.md](decisions/signing.md) | A build signed as this project's would claim to be it |
 | The update feed and its key | Not set up yet; see [decisions/distribution.md](decisions/distribution.md) | A fork's users must get the fork's updates, signed by the fork |
 | The catalog address and its keys | `CATALOG_ADDRESS` in `crates/bridge/src/core.rs`, and `crates/infrastructure/src/catalog/keys.rs` | A fork that publishes plugins signs its own catalog; it never ships this project's key as its own |
