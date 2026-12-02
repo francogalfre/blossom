@@ -20,7 +20,7 @@ A group is a tertiary caption above a container: a border, radius 10, rows separ
 
 ## General
 
-Three groups, with rows 38 tall: the label on the left, the control on the right.
+Three groups, with rows 38 tall: the label on the left, the control on the right. When they are taller than the window they scroll under the title.
 
 | Group | Row | Control | Default |
 |---|---|---|---|
