@@ -32,6 +32,7 @@ const scopes = [
   "gemini",
   "cursor",
   "opencode",
+  "copilot",
   "theme",
   "documentation",
   "repo",

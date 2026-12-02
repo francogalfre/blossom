@@ -7,6 +7,7 @@ const CLAUDE: &str = include_str!("../../../../../adapters/claude/settings.json"
 const CODEX: &str = include_str!("../../../../../adapters/codex/hooks.json");
 const GEMINI: &str = include_str!("../../../../../adapters/gemini/settings.json");
 const CURSOR: &str = include_str!("../../../../../adapters/cursor/hooks.json");
+const COPILOT: &str = include_str!("../../../../../adapters/copilot/hooks.json");
 
 const THEIRS: &str = r#"{
   "model": "opus",
@@ -339,6 +340,29 @@ fn cursor_hooks_are_flat_and_its_version_is_the_users() {
     assert_eq!(
         installed("", &template, &layout),
         Ok(Some(CURSOR.to_owned()))
+    );
+}
+
+#[test]
+fn copilot_hooks_are_flat_in_a_file_of_their_own_that_keeps_its_version_when_emptied() {
+    let layout = Layout {
+        marker: marker("copilot"),
+        shape: Shape::Flat,
+    };
+    let template = Template::read(COPILOT, &layout).unwrap();
+
+    assert_eq!(
+        installed("", &template, &layout),
+        Ok(Some(COPILOT.to_owned()))
+    );
+    assert_eq!(inspect(COPILOT, &template, &layout), Hooks::Complete);
+    assert_eq!(inspect(COPILOT, &claude().0, &claude().1), Hooks::Absent);
+    let emptied = removed(COPILOT, &layout).unwrap().unwrap();
+    assert_eq!(emptied, "{\n  \"version\": 1\n}\n");
+    assert_eq!(inspect(&emptied, &template, &layout), Hooks::Absent);
+    assert_eq!(
+        installed(&emptied, &template, &layout).unwrap().unwrap(),
+        COPILOT
     );
 }
 

@@ -48,6 +48,9 @@
     "@blossom/codex#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/copilot#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/cursor#build": {
       "outputs": ["build/**"]
     },
