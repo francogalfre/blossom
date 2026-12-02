@@ -284,9 +284,9 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 
 **The diagnostic, the appearance preview and plugins by permission.** With dev and a plugin or two added:
 
-1. Open About: the diagnostic names the version, the commit, "Blossom Development" as the identity, macOS, the Mac, each adapter with its origin, version and state, and each plugin; "Copy" puts the same text on the clipboard, and it holds no path of your home and no token.
+1. Open About: the diagnostic names the version, the commit, "Blossom Development" as the identity, macOS, the Mac, each adapter with its origin, version and state, and each plugin; "Copy Diagnostics" puts the same text on the clipboard, and it holds no path of your home and no token.
 2. Open General: the Appearance group starts with a preview of the notch. Change the accent: the ring of the selected row follows. Change the theme: the window around the preview follows, the notch stays dark.
-3. Open Plugins and choose "By permission": each grant lists the plugins that hold it, and turning one off there is the same as in the plugin's own row.
+3. Open Plugins: under the list, "By permission" names each permission you granted, its host, file or folder, and the plugins that hold it, with ", off" after one that is off; revoke one in its row and it leaves the list.
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
