@@ -1,0 +1,17 @@
+{
+  "name": "@blossom/rollouts",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package blossom-rollouts --target wasm32-unknown-unknown",
+    "lint": "cargo clippy --package blossom-rollouts --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-rollouts --tests -- -D warnings && cargo machete . && cargo run --quiet --package blossom-harness --bin index -- blossom-rollouts",
+    "format": "cargo fmt --package blossom-rollouts",
+    "test": "cargo test --package blossom-rollouts -- --test-threads=1"
+  },
+  "dependencies": {
+    "@blossom/ledger": "workspace:*",
+    "@blossom/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  }
+}

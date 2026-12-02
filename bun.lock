@@ -179,6 +179,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/rollouts": {
+      "name": "@blossom/rollouts",
+      "dependencies": {
+        "@blossom/ledger": "workspace:*",
+        "@blossom/plugin": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/status": {
       "name": "@blossom/status",
       "dependencies": {
@@ -206,6 +216,7 @@
     "plugins/usage": {
       "name": "@blossom/usage",
       "dependencies": {
+        "@blossom/ledger": "workspace:*",
         "@blossom/plugin": "workspace:*",
       },
       "devDependencies": {
@@ -372,6 +383,12 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "sdks/ledger": {
+      "name": "@blossom/ledger",
+      "dependencies": {
+        "@blossom/plugin": "workspace:*",
+      },
+    },
     "sdks/parity": {
       "name": "@blossom/parity",
       "dependencies": {
@@ -471,6 +488,8 @@
 
     "@blossom/javascript-throwing": ["@blossom/javascript-throwing@workspace:sdks/javascript/fixtures/throwing"],
 
+    "@blossom/ledger": ["@blossom/ledger@workspace:sdks/ledger"],
+
     "@blossom/linear": ["@blossom/linear@workspace:plugins/linear"],
 
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
@@ -492,6 +511,8 @@
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
 
     "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
+
+    "@blossom/rollouts": ["@blossom/rollouts@workspace:plugins/rollouts"],
 
     "@blossom/schema": ["@blossom/schema@workspace:sdks/schema"],
 
