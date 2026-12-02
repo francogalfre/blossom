@@ -313,7 +313,13 @@ fn a_new_version_that_does_not_start_is_rolled_back_and_says_why() {
 
     let (state, tasks) = after(&state, stopped(StopReason::ManifestOverdue));
 
-    assert_eq!(tasks, [PackageTask::Restore(identifier())]);
+    assert_eq!(
+        tasks,
+        [PackageTask::Restore {
+            identifier: identifier(),
+            revoked: Vec::new()
+        }]
+    );
     assert_eq!(
         state.packages.failure,
         Some(PackageFailure::DidNotStart {
@@ -348,7 +354,13 @@ fn what_the_previous_launch_says_does_not_decide_the_trial() {
     ))));
 
     let (state, tasks) = after(&state, stopped(StopReason::Exited));
-    assert_eq!(tasks, [PackageTask::Restore(identifier())]);
+    assert_eq!(
+        tasks,
+        [PackageTask::Restore {
+            identifier: identifier(),
+            revoked: Vec::new()
+        }]
+    );
     let (_, tasks) = after(&state, connected());
     assert_eq!(tasks, []);
 }

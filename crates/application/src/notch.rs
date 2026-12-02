@@ -126,10 +126,10 @@ impl Notch {
             }),
             adapter_host,
         };
+        installer.start(weak_sink(&notch.running, &notch.adapter_host));
         perform(&notch.running, &notch.adapter_host, effects);
         plugin_host.start(weak_sink(&notch.running, &notch.adapter_host));
         catalog_source.start(weak_sink(&notch.running, &notch.adapter_host));
-        installer.start(weak_sink(&notch.running, &notch.adapter_host));
         Ok(notch)
     }
 

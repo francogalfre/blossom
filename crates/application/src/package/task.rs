@@ -14,7 +14,10 @@ pub enum PackageTask {
         files: Arc<[PackageFile]>,
     },
     Keep(PackageIdentifier),
-    Restore(PackageIdentifier),
+    Restore {
+        identifier: PackageIdentifier,
+        revoked: Vec<String>,
+    },
 }
 
 pub fn package_tasks(
@@ -45,7 +48,15 @@ pub fn package_tasks(
         Event::AdapterStopped {
             adapter_identifier, ..
         } => ended(adapter_identifier)
-            .map(PackageTask::Restore)
+            .map(|identifier| PackageTask::Restore {
+                identifier,
+                revoked: current_state
+                    .plugins
+                    .revoked
+                    .iter()
+                    .map(|revocation| revocation.digest.clone())
+                    .collect(),
+            })
             .into_iter()
             .collect(),
         _ => Vec::new(),

@@ -153,7 +153,10 @@ fn an_update_that_does_not_start_goes_back_to_the_version_before() {
         &packages,
         vec![
             install(&built("claude", "0.3.0", &[SETTINGS])),
-            PackageTask::Restore(claude()),
+            PackageTask::Restore {
+                identifier: claude(),
+                revoked: Vec::new(),
+            },
         ],
     );
 
@@ -181,7 +184,10 @@ fn an_update_that_does_not_start_goes_back_to_the_version_before() {
         &packages,
         vec![
             install(&built("claude", "0.2.0", &[SETTINGS])),
-            PackageTask::Restore(claude()),
+            PackageTask::Restore {
+                identifier: claude(),
+                revoked: Vec::new(),
+            },
         ],
     );
     let PackageReport::Restored { listing, .. } = &seen[2] else {
@@ -398,4 +404,35 @@ fn a_hostile_identifier_names_no_folder() {
         assert_eq!(packages.resolve(&PackageIdentifier(name.to_owned())), None);
     }
     assert!(files_under(&home.support()).is_empty() || !home.support().join("adapters").exists());
+}
+
+#[test]
+fn a_revoked_version_before_is_never_brought_back() {
+    let home = Home::new("restore-revoked");
+    placed(&home.included(), &built("claude", "0.1.0", &[SETTINGS]));
+    let withdrawn = built("claude", "0.2.0", &[SETTINGS]);
+    placed(&home.support().join("adapters"), &withdrawn);
+    let packages = home.packages();
+
+    let seen = reports(
+        &packages,
+        vec![
+            install(&built("claude", "0.3.0", &[SETTINGS])),
+            PackageTask::Restore {
+                identifier: claude(),
+                revoked: vec![withdrawn.adapter.digest.clone()],
+            },
+        ],
+    );
+
+    let PackageReport::Restored { listing, .. } = &seen[2] else {
+        panic!("{:?}", seen[2]);
+    };
+    let restored = listing.package(&claude()).unwrap();
+    assert_eq!(
+        (restored.version, restored.origin),
+        (version("0.1.0"), PackageOrigin::Included)
+    );
+    assert!(!home.support().join("previous/claude").exists());
+    assert!(!home.support().join("adapters/claude").exists());
 }

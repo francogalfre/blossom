@@ -100,8 +100,11 @@ impl PackageInstaller for FolderPackages {
                     folders.keep(&identifier);
                     return;
                 }
-                PackageTask::Restore(identifier) => {
-                    folders.restore(&identifier);
+                PackageTask::Restore {
+                    identifier,
+                    revoked,
+                } => {
+                    folders.restore(&identifier, &revoked);
                     PackageReport::Restored {
                         identifier,
                         listing: folders.listing(),
@@ -195,7 +198,7 @@ impl Folders {
             false => fs::create_dir(&previous)?,
         }
         fs::rename(staging, &installed).inspect_err(|_| {
-            self.restore(&PackageIdentifier(name.to_owned()));
+            self.restore(&PackageIdentifier(name.to_owned()), &[]);
         })
     }
 
@@ -205,7 +208,7 @@ impl Folders {
         }
     }
 
-    fn restore(&self, identifier: &PackageIdentifier) {
+    fn restore(&self, identifier: &PackageIdentifier, revoked: &[String]) {
         let name = &identifier.0;
         if !is_identifier(name) {
             return;
@@ -216,7 +219,10 @@ impl Folders {
         }
         let installed = self.installed.join(name);
         let _ = remove(&installed);
-        match exists(&previous.join(MANIFEST)) {
+        let is_revoked = self
+            .read(&self.previous, identifier, PackageOrigin::Catalog)
+            .is_some_and(|package| revoked.contains(&package.digest));
+        match exists(&previous.join(MANIFEST)) && !is_revoked {
             true => {
                 let _ = fs::create_dir_all(&self.installed)
                     .and_then(|()| fs::rename(&previous, &installed));
@@ -231,7 +237,7 @@ impl Folders {
         let _ = remove(&self.staging);
         for identifier in identifiers_in(&self.previous) {
             if !exists(&self.installed.join(&identifier.0)) {
-                self.restore(&identifier);
+                self.restore(&identifier, &[]);
             }
         }
     }
@@ -247,7 +253,7 @@ impl Folders {
         identifier: &PackageIdentifier,
         origin: PackageOrigin,
     ) -> Option<ResolvedPackage> {
-        (is_identifier(&identifier.0) && folder.is_absolute())
+        (is_identifier(&identifier.0) && folder.is_absolute() && self.engine.is_absolute())
             .then(|| read(&folder.join(&identifier.0), origin, &self.engine).ok())
             .flatten()
     }
