@@ -6,7 +6,7 @@ What Blossom is licensed under, and what it ships that belongs to someone else. 
 |---|---|---|
 | Blossom | MIT | [`LICENSE`](../LICENSE) |
 | Geist Mono, the font for code | SIL Open Font License 1.1 | [`apps/macos/resources/fonts/license.txt`](../apps/macos/resources/fonts/license.txt), bundled with the app |
-| The logos of the catalog | Each is a trademark of its holder. The shapes come from Simple Icons, released under CC0 1.0, and from OpenAI. One carries a license of its own: CC BY-SA 3.0 for Jenkins | [trademarks.md](trademarks.md), and `trademarks.txt` bundled with the app |
+| The logos of the catalog | Each is a trademark of its holder. The shapes come from Simple Icons, released under CC0 1.0, and from OpenAI. Two carry a license of their own: MIT for GitHub Copilot and CC BY-SA 3.0 for Jenkins | [trademarks.md](trademarks.md), and `trademarks.txt` bundled with the app |
 
 ## Trademarks
 

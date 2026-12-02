@@ -14,5 +14,5 @@ A logo is path data for a 24 by 24 box, drawn in one color inside the agent's ti
 
 - Accepting only a shape means there is nothing to load, run or fetch.
 - A logo in several colors cannot be shown. At 12 points it would be noise next to the badge.
-- A logo enters the catalog only when its license allows shipping it. Otherwise its adapter sends it. The maintainer made one exception, Codex, whose logo ships although OpenAI's terms are no more open than those of the logos left out; [../trademarks.md](../trademarks.md) has the terms.
+- The catalog ships the logos of the tools Blossom supports, taken unaltered from their official assets or from Simple Icons, to identify those tools and for nothing else. A logo whose holder asks for it to be taken out leaves the catalog, and its adapter can still send it or show initials; [../trademarks.md](../trademarks.md) says how to ask. An earlier reading kept nine logos out until their holders were asked; the maintainer decided to ship them, as [Provisional decisions](../roadmap/README.md#provisional-decisions) records.
 - Rejected: whole SVG files, image files, and full-color logos.

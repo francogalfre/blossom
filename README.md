@@ -49,7 +49,7 @@ Each agent connects through an adapter, a small process that speaks JSON-RPC ove
 | [GitHub Actions](adapters/actions/README.md) | Runs of the repositories you name, jobs as stages | Nothing: a run waiting for a review raises a request that opens GitHub | Read from real repositories, not yet followed in the notch |
 | Mock | Invented agents and a pipeline, to try Blossom without one | Its own requests and questions | Ships in `adapters/mock` |
 
-The tiles of Claude Code, Gemini CLI and GitHub Actions show initials: their logos are held back, as [trademarks.md](documentation/trademarks.md) explains. Any other agent needs an adapter: [the protocol](documentation/architecture/protocol.md) is the contract, `sdks/adapter` the TypeScript SDK and `adapters/mock` a complete example.
+The tile of each of these tools shows its logo, to identify it. The logos are trademarks of their holders, and Blossom is not affiliated with them, as [trademarks.md](documentation/trademarks.md) explains. Any other agent needs an adapter: [the protocol](documentation/architecture/protocol.md) is the contract, `sdks/adapter` the TypeScript SDK and `adapters/mock` a complete example.
 
 ## Plugins
 
