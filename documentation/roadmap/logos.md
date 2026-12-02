@@ -36,7 +36,7 @@ Done. What the specification left open and was decided while building, each of t
 - A `logo` in a form the host does not know is dropped like an invalid one, so a later form does not cost an older Blossom the agent. A `logo` with both forms at once is dropped too: the task gives two forms, and the adapter SDK does not let both be written.
 - The check does not look at where the shape is. Path data that draws outside the 24 by 24 box, or draws nothing, passes; what the tile does with it belongs to the task that draws it.
 - The mock gives its first agent a logo of the catalog, `jenkins` since the catalog was settled, its second a mark of its own in dark on a light tile, and the others none, so `overflow.json` shows the three cases side by side.
-- The Claude Code adapter names the `claude` logo. The catalog does not ship it, so its tile shows initials until it does.
+- The Claude Code adapter names the `claude` logo of the catalog.
 
 ### The same field for plugins
 
@@ -58,8 +58,8 @@ Built. Several decisions are provisional and are listed under "Provisional decis
 - **Amp is not in the catalog.** The entry `amp` of Simple Icons is the logo of AMP, the web framework, so it would have shown the wrong brand. It moved to the products without a logo to ship.
 - **Codex is the logo of OpenAI.** The official logo kit holds OpenAI's Blossom logo and its wordmark, and no mark of Codex alone. Its path was scaled as a whole to fill the 24 box, which drops the margin the file leaves around the mark. No other shape was changed at all.
 - **The catalog is one file**, `apps/macos/resources/logos/catalog.json`: a name and its path data per entry. All but Codex are copied character for character from the pinned package. A test holds the list of names, which mirrors the tables of the specification, and fails when the file has another set; it does not read the tables.
-- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo and the terms of the trademark holders whose logos are held back. The README of the repository links it. A shorter form ships in the app as `trademarks.txt`, with the credit the license of one logo asks for.
-- **Nine logos of the approved list are held back**: Claude, Gemini, GitHub Copilot, GitHub Actions, Bitbucket, Vercel, Cloudflare, Docker and Xcode. Their trademark holders ask for permission before their marks are used, and [../decisions/logos.md](../decisions/logos.md) keeps such a logo out. The specification keeps their rows in a table of their own, and [../trademarks.md](../trademarks.md) quotes the terms.
+- **The notice** is [../trademarks.md](../trademarks.md), with the source and the license on record of every logo and how a holder asks for its logo to be taken out. The README of the repository links it. A shorter form ships in the app as `trademarks.txt`, with the license text and the credit that the licenses of two logos ask for.
+- **Every logo of the approved list ships.** Nine of them, Claude, Gemini, GitHub Copilot, GitHub Actions, Bitbucket, Vercel, Cloudflare, Docker and Xcode, were held back for a while because their holders ask for permission first; the maintainer decided to ship them, and they came back with the same shapes, unchanged. A holder that asks for its logo to be taken out is heard, as [../trademarks.md](../trademarks.md) says.
 - **The About pane reaches the notice.** Its Licenses link opens [../licenses.md](../licenses.md), which names the license of Blossom, of its font and of its logos and links the notice.
 - **A name is looked up when a tile is drawn.** `LogoCatalog` reads the file once at launch and the composition root hands it to the views. A name it does not have shows initials. A test reads every entry through it and holds each to a shape the app can draw inside its box.
 
@@ -86,5 +86,4 @@ Each of these needs clicking, typing or changing a setting of the system.
 1. **The Licenses link.** Open the settings with `⌘,`, go to About and click Licenses. The browser opens `documentation/licenses.md` of the repository.
 2. **VoiceOver.** With VoiceOver on, move to the ear, which is one element. It reads the name of the agent whose tile has a logo, as it does for a tile with initials.
 3. **macOS 14 and 15.** Run the mock with `overflow.json` on each. The ear shows the first tile with a logo of the catalog, the second with the mark its adapter sends and the third with initials.
-4. **The logos held back.** Read the table of logos held back in [../design/logos.md](../design/logos.md) and the terms quoted in [../trademarks.md](../trademarks.md), and settle each: ask its trademark holder, ship it as Codex ships, or leave it out.
 

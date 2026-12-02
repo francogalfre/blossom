@@ -11,6 +11,10 @@ The images of the [README](../../README.md) and the social preview of the reposi
 
 The backdrop, a gradient with a menu bar and a notch, is drawn, not captured.
 
+## Pending
+
+These images were made while the catalog held back nine logos, among them those of Claude Code, Gemini CLI and GitHub Actions. They show only the agents of the mock: Aurora Code under the `jenkins` logo, Borealis with its own mark, and the initials of Nimbus CI, which has no logo. None shows a tile of the nine, so none is wrong today. They are to be made again, recording the app, the next time the README shows the adapters of real tools, whose tiles now draw their logos.
+
 ## Rendering the banners
 
 With Google Chrome installed, from the root of the repository:

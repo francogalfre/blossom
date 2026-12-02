@@ -40,7 +40,7 @@ Read the rest when the task touches it.
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |
 | [licenses.md](licenses.md) | Under which license is Blossom, and what it ships? |
 | [forks.md](forks.md) | What may a fork do with the name and the icon of Blossom, and what must it change? |
-| [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, and where does each shape come from? |
+| [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, where does each shape come from, and how does a holder ask for one to be taken out? |
 | [media/README.md](media/README.md) | Where do the images of the README come from, and how are they made again? |
 | [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
 | [`../adapters/codex/README.md`](../adapters/codex/README.md) | How do I show Codex in the notch, and install, trust or remove its hooks? |
