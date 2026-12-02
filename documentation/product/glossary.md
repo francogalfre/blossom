@@ -16,7 +16,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
 | **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered; the panel of a plugin and the introduction are two more. |
-| **Peek** | The panel that lists the sessions, grouped by agent, when the pointer rests on the ear. |
+| **Peek** | The panel that lists the sessions, grouped by agent or by project, when the pointer rests on the ear. |
+| **Grouping** | How peek groups its sessions: by agent, the default, or by project, every agent mixed. A preference, switched in peek with its segmented control or `G`. |
+| **Attention** | The order in which what asks for the user comes first: needs you, then working, then failed, then done. Peek grouped by project sorts its projects and their sessions by it. |
 | **Plan limit** | How much of the usage a plan allows in a window has been used: Claude Code's five hour and weekly windows, Codex's primary and secondary ones. Peek shows them by the group of the agent, and a toast says when one passes the threshold the user chose. |
 | **Window** | One limit of a plan: its bucket, its length in minutes, the share used and when it resets. Two readings of the same bucket and length whose resets are within a minute are the same window. |
 | **Detail** | The panel of one session: its header, its context, the steps of its turn and its output, or the stages of a run. |
@@ -80,6 +82,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Branch** | The branch of a repository a session works on, or a run runs for. An adapter may send it next to the title; peek shows it after the title. |
 | **Project** | The repository or folder a session belongs to, as its adapter names it, such as `blossom`. An adapter may send it next to the title; a session named alone reads `blossom · ci`. |
 | **Project group** | Two or more sessions of one agent with the same project, stacked in one row of peek and of the command bar that opens in place. One session is never a group. |
+| **Folded project** | In peek grouped by project, a project whose sessions are all done, shown as one row, `api · 1 session, done yesterday`, that opens in place. |
+| **No project** | In peek grouped by project, the group of the sessions whose adapter named no project. It comes last. |
+| **Given title** | A title the user typed for a session in peek. It wins over the title its adapter sends while the session lives, stays in memory and never reaches the adapter; an empty one gives the title of the adapter back. |
 | **Web address** | The page of a session in its own service, such as the page of a pipeline. Blossom opens it in the browser and never loads it. Only an `https:` address is kept. |
 
 ## Application

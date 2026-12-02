@@ -3,12 +3,15 @@
 pub mod acting;
 pub mod adapter;
 mod answering;
+pub mod attention;
 pub mod catalog;
 pub mod command;
 pub mod configuration;
 pub mod connection;
 pub mod diagnostic;
 pub mod event;
+#[cfg(test)]
+mod grouping;
 pub mod intent;
 pub mod jump;
 pub mod keys;
@@ -26,6 +29,8 @@ pub mod project;
 #[cfg(test)]
 mod projects;
 pub mod reducer;
+#[cfg(test)]
+mod renaming;
 pub mod signal;
 pub mod state;
 #[cfg(test)]

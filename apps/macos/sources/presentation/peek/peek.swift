@@ -8,6 +8,7 @@ struct PeekView: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      PeekGroupingView(model: model)
       ScrollViewReader { list in
         ScrollView {
           sessions
@@ -33,29 +34,59 @@ struct PeekView: View {
       if !model.indicatingPlugins.isEmpty {
         PeekIndicatorsView(model: model)
       }
-      FooterHintView(hint: "Opened by hovering the ear") {
-        KeycapView(key: "↑↓", isOnPrimary: false)
-        Text("move")
-        KeycapView(key: "↩", isOnPrimary: false)
-        Text("open")
-        KeycapView(key: "esc", isOnPrimary: false)
-        Text("close")
-      }
+      footer
     }
     .background {
-      keys
+      if !model.isRenaming {
+        keys
+      }
     }
-
   }
 
   private var selected: PeekSelected? {
     PeekSelected.find(in: peek)
   }
 
+  @ViewBuilder private var footer: some View {
+    if model.isRenaming {
+      FooterHintView(hint: "Typing a name") {
+        KeycapView(key: "↩", isOnPrimary: false)
+        Text("save")
+        KeycapView(key: "esc", isOnPrimary: false)
+        Text("cancel")
+      }
+    } else {
+      FooterHintView(hint: nil) {
+        KeycapView(key: "↑↓", isOnPrimary: false)
+        Text("move")
+        KeycapView(key: "↩", isOnPrimary: false)
+        Text("open")
+        if selected?.isASession == true {
+          KeycapView(key: "R", isOnPrimary: false)
+          Text("rename")
+        }
+        KeycapView(key: "G", isOnPrimary: false)
+        Text("group")
+        KeycapView(key: "esc", isOnPrimary: false)
+        Text("close")
+      }
+    }
+  }
+
   private var sessions: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.listGroup) {
-      ForEach(peek.groups, id: \.agent.identifier) { group in
-        PeekSessionsView(model: model, group: group)
+      switch peek.listing {
+      case .agents(let groups):
+        ForEach(groups, id: \.agent.identifier) { group in
+          PeekSessionsView(model: model, group: group)
+        }
+      case .projects(let projects, let limits):
+        ForEach(limits, id: \.agent.identifier) { line in
+          AgentPlanLimitsView(line: line)
+        }
+        ForEach(projects, id: \.name) { project in
+          PeekProjectView(model: model, project: project)
+        }
       }
     }
     .padding(.vertical, ThemeSpacing.listVertical)

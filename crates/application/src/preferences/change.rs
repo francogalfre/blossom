@@ -1,4 +1,4 @@
-use super::{Accent, DoneThreshold, LimitThreshold, Scheme, Screen, Shortcut};
+use super::{Accent, DoneThreshold, LimitThreshold, PeekGrouping, Scheme, Screen, Shortcut};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PreferenceChange {
@@ -19,4 +19,5 @@ pub enum PreferenceChange {
     CommandShortcut(Shortcut),
     ChecksForUpdates(bool),
     ShowsWhatRequestsWouldDo(bool),
+    PeekGrouping(PeekGrouping),
 }

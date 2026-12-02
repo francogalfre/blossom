@@ -9,7 +9,7 @@ use crate::command::Command;
 use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
-use crate::project::Project;
+use crate::project::{Project, ProjectName};
 use crate::request::QuestionAnswer;
 
 #[derive(uniffi::Enum)]
@@ -57,6 +57,14 @@ pub enum Intent {
     SelectPreviousRow,
     ToggleProject {
         project: Project,
+    },
+    ToggleFoldedProject {
+        name: ProjectName,
+    },
+    BeginRenaming,
+    RenameSession {
+        session_identifier: String,
+        title: String,
     },
     SwitchAdapter {
         adapter_identifier: String,
@@ -151,6 +159,15 @@ impl From<Intent> for intent::Intent {
             Intent::SelectNextRow => Self::SelectNextRow,
             Intent::SelectPreviousRow => Self::SelectPreviousRow,
             Intent::ToggleProject { project } => Self::ToggleProject(project.into()),
+            Intent::ToggleFoldedProject { name } => Self::ToggleFoldedProject(name.into()),
+            Intent::BeginRenaming => Self::BeginRenaming,
+            Intent::RenameSession {
+                session_identifier,
+                title,
+            } => Self::RenameSession {
+                session_identifier: SessionIdentifier(session_identifier),
+                title,
+            },
             Intent::SwitchAdapter {
                 adapter_identifier,
                 is_on,

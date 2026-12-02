@@ -71,7 +71,7 @@ Geist Mono on a raised fill with a hairline border, radius 10, padding 10 by 12.
 
 ## Segmented control
 
-A track with 2 padding and radius 7 holding items 22 tall with radius 5. The selected item is lighter than the track and medium weight.
+A track with 2 padding and radius 7 holding items 22 tall with radius 5. The selected item is lighter than the track and medium weight. In the notch, as in peek, the track is the raised fill and the selected item the primary fill with the text on primary; in the settings window it takes the colors of the window.
 
 ## Row
 

@@ -22,6 +22,8 @@ public final class NotchModel {
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
+  private(set) var nameDraft = ""
+  private var renamedSessionIdentifier: String?
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let canBeChosen: (String) -> Bool
@@ -156,6 +158,11 @@ public final class NotchModel {
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
+    let renaming = shownPeek?.renaming
+    if renaming?.sessionIdentifier != renamedSessionIdentifier {
+      renamedSessionIdentifier = renaming?.sessionIdentifier
+      nameDraft = renaming?.title ?? ""
+    }
     keepsTheKeysWhereThePanelWas = snapshot.keepsTheKeysWhereThePanelWas
     ear = snapshot.ear
     accent = snapshot.preferences.accent
@@ -197,12 +204,53 @@ public final class NotchModel {
     }
   }
 
+  var isRenaming: Bool {
+    shownPeek?.renaming != nil
+  }
+
+  var peekGrouping: PeekGrouping {
+    switch shownPeek?.listing {
+    case .projects: .project
+    case .agents, nil: .agent
+    }
+  }
+
   func open(_ row: SessionRow) {
+    saveName()
     send(.openSession(sessionIdentifier: row.identifier))
   }
 
   func toggle(_ project: ProjectRow) {
+    saveName()
     send(.toggleProject(project: project.summary.project))
+  }
+
+  func toggle(_ project: PeekProject) {
+    saveName()
+    send(.toggleFoldedProject(name: project.name))
+  }
+
+  func group(by grouping: PeekGrouping) {
+    guard grouping != peekGrouping else { return }
+    send(.changePreference(change: .peekGrouping(peekGrouping: grouping)))
+  }
+
+  func beginRenaming() {
+    send(.beginRenaming)
+  }
+
+  func typeName(_ name: String) {
+    nameDraft = name
+  }
+
+  func saveName() {
+    guard let renaming = shownPeek?.renaming else { return }
+    send(.renameSession(sessionIdentifier: renaming.sessionIdentifier, title: nameDraft))
+  }
+
+  public func keyboardLost() {
+    closeCommandBar()
+    saveName()
   }
 
   func chooseSelectedRow() {
@@ -238,7 +286,7 @@ public final class NotchModel {
   }
 
   public func goBack() -> Bool {
-    guard shownCommandBar == nil else { return false }
+    guard shownCommandBar == nil, !isRenaming else { return false }
     showSessions()
     return true
   }
@@ -285,9 +333,11 @@ public final class NotchModel {
   }
 
   public func press(_ keystroke: Keystroke) -> Bool {
-    guard let request = shownRequest?.request, let key = answerKey(keystroke: keystroke) else {
-      return false
+    guard let key = answerKey(keystroke: keystroke) else { return false }
+    if shownPeek != nil {
+      return pressInPeek(key)
     }
+    guard let request = shownRequest?.request else { return false }
     switch request.kind {
     case .permission(_, let options, _):
       guard let option = options.first(where: { $0.key == key }) else { return false }
@@ -299,6 +349,19 @@ public final class NotchModel {
     case .question(let options, _):
       guard let option = options.first(where: { $0.key == key }) else { return false }
       answer(request, with: option.identifier)
+    }
+    return true
+  }
+
+  private func pressInPeek(_ key: AnswerKey) -> Bool {
+    guard !isRenaming, !key.holdsShift else { return false }
+    switch key.character {
+    case "r":
+      beginRenaming()
+    case "g":
+      group(by: peekGrouping == .agent ? .project : .agent)
+    default:
+      return false
     }
     return true
   }

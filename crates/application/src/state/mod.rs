@@ -3,6 +3,7 @@ mod ear;
 mod introduction;
 mod panel;
 mod pending;
+mod renaming;
 mod selection;
 mod source;
 mod toast;
@@ -12,6 +13,7 @@ pub use ear::Ear;
 pub use introduction::IntroductionStep;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;
+pub use renaming::Renaming;
 pub use selection::PeekSelection;
 pub use source::RequestSource;
 pub use toast::{Toast, ToastIdentifier, ToastKind, ToastSubject};
@@ -31,7 +33,7 @@ use crate::limits::AgentLimits;
 use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
-use crate::project::Project;
+use crate::project::{Project, ProjectName};
 use crate::updates::UpdateConditions;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -59,6 +61,8 @@ pub struct NotchState {
     pub shown_request: Option<RequestIdentifier>,
     pub peek_selection: Option<PeekSelection>,
     pub open_projects: Vec<Project>,
+    pub unfolded_projects: Vec<ProjectName>,
+    pub renaming: Option<Renaming>,
     pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
     pub is_screen_filling_application_in_front: bool,

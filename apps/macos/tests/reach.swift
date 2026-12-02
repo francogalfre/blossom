@@ -57,9 +57,11 @@ struct ReachTests {
     window.orderBack(nil)
     defer { window.orderOut(nil) }
     let peek = Peek(
-      groups: [
+      listing: .agents(groups: [
         PeekGroup(agent: Self.tile, sessionCount: 1, entries: [.session(row: Self.row)], limits: [])
-      ],
+      ]),
+      sessionCount: 1,
+      renaming: nil,
       hasOpenedByItself: false)
 
     model.show(snapshot(in: .idle))
@@ -69,7 +71,11 @@ struct ReachTests {
 
     let reported: CGRect? = regions.last ?? nil
     let region = try #require(reported)
-    let rowDepth = canvas.height - region.minY - region.height * 0.55
+    let lastRow =
+      region.maxY
+      - (ThemeSpacing.footerTop + ThemeSizes.keycap + ThemeSpacing.footerBottom
+        + ThemeSpacing.listVertical + ThemeSizes.row / 2)
+    let rowDepth = canvas.height - lastRow
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       let press = try #require(
         NSEvent.mouseEvent(
@@ -171,7 +177,8 @@ struct ReachTests {
           holdsShift: false
         ),
         checksForUpdates: false,
-        showsWhatRequestsWouldDo: true
+        showsWhatRequestsWouldDo: true,
+        peekGrouping: .agent
       ),
       adapters: [],
       hasUnsavedConfiguration: false,

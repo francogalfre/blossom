@@ -663,10 +663,23 @@ Nobody has seen these on screen: the app does not draw the diff, the plan, the n
 4. **About.** Copy the text of Settings > About while a request waits. *Does it hold nothing of the plan, the files, the command or a terminal?*
 5. **Claude Code, a plan.** With Claude Code connected, start it in plan mode with `claude --permission-mode plan` and ask it to plan a small change. *Does the request panel open on "Leave plan mode and start on this plan" while the terminal shows its own dialog?* Answer in the terminal and note what Claude Code does. Ask again and answer Approve in Blossom: *does Claude Code leave plan mode and start, and in which mode?* Ask a third time and answer Keep planning in Blossom: *does Claude Code stay in plan mode and say that the plan was not approved?*
 6. **Claude Code, two questions.** Ask `use the AskUserQuestion tool to ask me two questions at once: which database, Postgres or SQLite, and which cache, Redis or none`. *Does one request hold both?* Answer them in the terminal; Blossom cannot take a typed answer until the panel has a field.
-7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. The jump itself is checked in section 34. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
+7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. The jump itself is checked in section 35. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
 8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
 
-### 34. Going to the terminal
+### 34. Peek by project and names by hand
+
+The tests mount peek in a real window and click and type in it, but nobody has opened peek by project or renamed a session with the pointer on a real notch. Start with `bun run dev`.
+
+1. **The switch.** Open peek, click it, and press `G`. *Does the caption read `N projects`, and does "Grouped by" show Project selected?* Click Agent in the control: *does it go back?* Quit and run dev again: *does peek open in the grouping you left, and does `adapters/mock/local.json` say `"peekGrouping"`?*
+2. **The order.** Grouped by project, while the mock asks its question: *is the project that needs you first, with that row first in it, each row led by the tile of its agent?* Wait until a session is done and none of its project works: *does the project fold into one row, `<project> · 1 session, done 2 min ago`, last but "No project"?*
+3. **The fold.** Select the folded row with the arrows and press `↩`, then click it: *does it open and close in place, its chevron turning?* Close peek and open it again: *is it folded again?*
+4. **Long lists.** With `overflow.json`, grouped by project: *does the list scroll past 320 points and follow the selection, the control and the footer staying in place?*
+5. **Plan limits.** Grouped by project, while Aurora offers its limits: *is there one line, the tile of Aurora, its name and `5 h 74% · week 31%`, above the first project?*
+6. **Renaming.** Select a session row and press `R`. *Does its title become a field holding the title alone, the footer showing `↩ save` and `esc cancel`?* Type a name and press `↩`: *does the row, detail, the command bar and live use it, `<project> · <name>`?* Press `R`, empty the field and press `↩`: *does the title of the adapter come back?* Press `R`, type, press `esc`: *is nothing changed and peek still open?*
+7. **Typing with the pointer away.** Press `R`, move the pointer off peek and keep typing: *do the letters go to the field and not to the app in front, and does peek stay open?* Press `↩`: *does peek close, the name saved?* Again, then click in another app instead: *is the name saved and does the click reach that app?*
+8. **A non-Latin layout.** With a Cyrillic or Greek layout, `G` and `R` by the keys of the Latin letters: *do they switch and rename?*
+
+### 35. Going to the terminal
 
 Nobody has done any of these: the tests only check which script, which arguments and which command line Blossom would use, and that the scripts compile. Each step needs a real Claude Code session, connected, with a prompt sent from where the step says, since the hook of a prompt is what finds the terminal. Open the detail of that session from peek, click inside it, and press `↩` or click the icon of a terminal in its footer. Before each terminal, move another window over it, so its coming forward shows. To see the dialog again, remove Blossom from System Settings › Privacy & Security › Automation; never with `tccutil` on a Mac that is not yours to reset.
 

@@ -29,7 +29,8 @@ struct SettingsModelTests {
     asksCommandLinesForLimits: false,
     commandShortcut: SettingsModelTests.optionSpace,
     checksForUpdates: false,
-    showsWhatRequestsWouldDo: true
+    showsWhatRequestsWouldDo: true,
+    peekGrouping: .agent
   )
 
   @Test func copyingTheDiagnosticCopiesTheTextShownUntilItChanges() {

@@ -23,7 +23,10 @@ pub use limit::ShownLimit;
 pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;
-pub use peek::{Peek, PeekEntry, PeekGroup, ProjectRow, SessionRow};
+pub use peek::{
+    Peek, PeekEntry, PeekGroup, PeekLimits, PeekListing, PeekProject, ProjectMember, ProjectRow,
+    SessionRow, ShownRenaming,
+};
 pub use plugin::ShownPluginPanel;
 pub use request::ShownRequest;
 pub use stage::CurrentStage;

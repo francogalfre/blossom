@@ -25,7 +25,8 @@ struct StripTests {
   }
 
   @Test func theStackEndsAtTheMarginOfAPanel() {
-    let peek = Peek(groups: [], hasOpenedByItself: false)
+    let peek = Peek(
+      listing: .agents(groups: []), sessionCount: 0, renaming: nil, hasOpenedByItself: false)
 
     #expect(trailingMargin(in: .panel(panel: .peek(peek: peek))) == ThemeSpacing.panelEdge)
   }
@@ -133,7 +134,8 @@ struct StripTests {
           holdsShift: false
         ),
         checksForUpdates: false,
-        showsWhatRequestsWouldDo: true
+        showsWhatRequestsWouldDo: true,
+        peekGrouping: .agent
       ),
       adapters: [],
       hasUnsavedConfiguration: false,
