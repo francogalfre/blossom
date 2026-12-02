@@ -2,12 +2,17 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::*;
-use crate::adapter::{Adapter, AdapterIdentifier, AdapterStatus, Launch, StopReason, launches};
+use crate::adapter::{
+    Adapter, AdapterIdentifier, AdapterStatus, AdapterSummary, Launch, StopReason, launches,
+};
 use crate::catalog::{
     Catalog, CatalogAdapter, CatalogFailure, CatalogHook, CatalogIntent, CatalogReport, Revocation,
     catalog_tasks,
 };
 use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
+use crate::connection::{
+    ConnectionIntent, ConnectionReport, ConnectionTask, Hooks, IncludedAdapter, connection_tasks,
+};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::reducer::reduce;
@@ -515,4 +520,83 @@ fn the_digest_of_a_package_is_trusted_once_its_signed_entry_is_fetched_to_be_ins
     let state = reduce(state, fetched(update.clone(), Ok(files())));
 
     assert!(state.packages.installed.contains(&update.digest));
+}
+
+#[test]
+fn hooks_changed_by_an_update_are_inspected_again_and_a_repair_forgets_the_flag() {
+    let running = running_claude(Some(package(1, "old hooks", PackageOrigin::Included)));
+    let update = adapter(2, "new hooks");
+    let fetching = [browse(), listed(vec![update.clone()], &[]), install()]
+        .into_iter()
+        .fold(running, reduce);
+    let fetched = reduce(fetching, fetched(update, Ok(files())));
+    let tried = package(2, "new hooks", PackageOrigin::Catalog);
+    let previous = package(1, "old hooks", PackageOrigin::Included);
+    let arrival = installed(
+        vec![tried.clone()],
+        vec![Trial::between(&tried, Some(&previous))],
+    );
+    let trying = reduce(fetched.clone(), arrival.clone());
+    assert_eq!(
+        connection_tasks(&fetched, &arrival, &trying),
+        [ConnectionTask::Inspect(trying.package_trust())]
+    );
+    let (presented, _) = after(&trying, connected());
+    assert_eq!(presented.packages.changed_hooks, [identifier()]);
+
+    let repair = Event::IntentReceived(Intent::ManageConnection(ConnectionIntent::Connect(
+        IncludedAdapter::Claude,
+    )));
+    let repairing = reduce(presented.clone(), repair.clone());
+    assert_eq!(
+        connection_tasks(&presented, &repair, &repairing),
+        [ConnectionTask::Connect {
+            adapter: IncludedAdapter::Claude,
+            arguments: Vec::new(),
+            trust: presented.package_trust(),
+        }]
+    );
+    let repaired = reduce(
+        repairing,
+        Event::ConnectionReported(ConnectionReport::Connected {
+            adapter: IncludedAdapter::Claude,
+            hooks: Hooks::Complete,
+        }),
+    );
+    assert!(repaired.packages.changed_hooks.is_empty());
+}
+
+#[test]
+fn an_adapter_of_the_catalog_that_is_off_can_be_removed_and_its_package_stays_trusted() {
+    let state = running_claude(Some(package(1, "hooks", PackageOrigin::Catalog)));
+    let weather = PackageIdentifier("weather".to_owned());
+    let state = NotchState {
+        adapters: vec![Adapter::new(
+            1,
+            ConfiguredAdapter {
+                source: AdapterSource::Package {
+                    identifier: weather,
+                    arguments: Vec::new(),
+                },
+                is_enabled: false,
+            },
+        )],
+        ..state
+    };
+    assert!(AdapterSummary::all(&state)[0].can_be_removed);
+
+    let removed = reduce(
+        state.clone(),
+        Event::IntentReceived(Intent::RemoveAdapter(AdapterIdentifier("1".to_owned()))),
+    );
+
+    assert!(removed.adapters.is_empty());
+    assert_eq!(removed.packages.installed, state.packages.installed);
+}
+
+#[test]
+fn the_summary_of_an_adapter_of_a_package_names_the_version_that_runs() {
+    let state = running_claude(Some(package(3, "hooks", PackageOrigin::Catalog)));
+
+    assert_eq!(AdapterSummary::all(&state)[0].version, Some(version(3)));
 }

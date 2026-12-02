@@ -81,7 +81,7 @@ struct InstalledAdapterView: View {
       }
       if adapter.hasChangedHooks {
         note(
-          "The hooks of this version are not those of the one before. If you connected \(adapter.tool), connect it again so its hooks match."
+          "The hooks of this version are not those of the one before. If you connected \(adapter.tool), press Repair in its row so its hooks match."
         )
       }
       if let update = adapter.update, adapter.trying == nil, adapter.withdrawn == nil {
@@ -90,7 +90,7 @@ struct InstalledAdapterView: View {
           .foregroundStyle(ThemeWindowColors.text)
         if adapter.updateChangesHooks {
           note(
-            "It brings other hooks. After the update, connect \(adapter.tool) again so the hooks in its files match."
+            "It brings other hooks. After the update, press Repair in its row so the hooks in its files match."
           )
         } else {
           note("Its hooks stay the same.")

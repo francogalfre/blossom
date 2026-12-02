@@ -6,7 +6,6 @@ use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus,
 use crate::adapter::{AdapterStatus, changes, packaged};
 use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
-use crate::configuration::AdapterSource;
 use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
@@ -321,11 +320,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             changes::add(&mut state, &command_line);
         }
         Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
-            let is_own = state.adapters.iter().any(|adapter| {
-                adapter.identifier == adapter_identifier
-                    && matches!(adapter.source, AdapterSource::Command(_))
+            let is_not_included = state.adapters.iter().any(|adapter| {
+                adapter.identifier == adapter_identifier && adapter.origin().included().is_none()
             });
-            if is_own {
+            if is_not_included {
                 changes::remove(&mut state, &adapter_identifier);
             }
         }

@@ -178,7 +178,7 @@
     "Installing…" : {
       "extractionState" : "manual"
     },
-    "It brings other hooks. After the update, connect %@ again so the hooks in its files match." : {
+    "It brings other hooks. After the update, press Repair in its row so the hooks in its files match." : {
       "extractionState" : "manual"
     },
     "It installs no hooks." : {
@@ -382,7 +382,7 @@
     "A file downloaded is not the one the catalog names, so nothing was added or installed." : {
       "extractionState" : "manual"
     },
-    "The hooks of this version are not those of the one before. If you connected %@, connect it again so its hooks match." : {
+    "The hooks of this version are not those of the one before. If you connected %@, press Repair in its row so its hooks match." : {
       "extractionState" : "manual"
     },
     "This build of Blossom has no catalog set up, so it reads nothing." : {

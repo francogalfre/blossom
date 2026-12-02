@@ -11,7 +11,8 @@ use blossom_application::connection::{
 };
 use blossom_application::event::Event;
 use blossom_application::package::{
-    HookTemplate, PackageIdentifier, PackageOrigin, PackageTool, PackageVersion, ResolvedPackage,
+    HookTemplate, PackageIdentifier, PackageOrigin, PackageTool, PackageTrust, PackageVersion,
+    ResolvedPackage,
 };
 use blossom_application::ports::{AdapterPackages, Connections};
 
@@ -59,6 +60,7 @@ fn connecting_merges_the_hooks_keeps_a_dated_copy_and_disconnecting_gives_the_fi
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::Claude,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     });
     assert_eq!(
         report(&reports),
@@ -75,11 +77,15 @@ fn connecting_merges_the_hooks_keeps_a_dated_copy_and_disconnecting_gives_the_fi
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::Claude,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     });
     report(&reports);
     assert_eq!(backups(&home.0, "claude").len(), 1);
 
-    connections.perform(ConnectionTask::Disconnect(IncludedAdapter::Claude));
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Claude,
+        trust: PackageTrust::default(),
+    });
     assert_eq!(
         report(&reports),
         ConnectionReport::Disconnected {
@@ -101,6 +107,7 @@ fn a_missing_file_and_its_folder_are_created_with_the_hooks_of_blossom_alone() {
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::Cursor,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     });
 
     assert!(matches!(
@@ -145,6 +152,7 @@ fn a_file_blossom_cannot_or_may_not_write_is_left_as_it_was() {
         connections.perform(ConnectionTask::Connect {
             adapter,
             arguments: Vec::new(),
+            trust: PackageTrust::default(),
         });
         assert_eq!(
             report(&reports),
@@ -185,6 +193,7 @@ fn a_hard_linked_file_and_a_stray_temporary_file_are_left_alone() {
         connections.perform(ConnectionTask::Connect {
             adapter,
             arguments: Vec::new(),
+            trust: PackageTrust::default(),
         });
         assert_eq!(
             report(&reports),
@@ -218,6 +227,7 @@ fn a_linked_backup_folder_creates_nothing_outside_and_writes_nothing() {
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::Gemini,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     });
 
     assert_eq!(
@@ -245,6 +255,7 @@ fn a_linked_file_is_written_where_the_link_leads_and_the_link_stays() {
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::Claude,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     });
     report(&reports);
 
@@ -270,6 +281,7 @@ fn opencode_connects_without_writing_anything() {
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::OpenCode,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     });
 
     assert_eq!(
@@ -303,6 +315,7 @@ fn github_actions_lists_repositories_and_connects_without_writing() {
     connections.perform(ConnectionTask::Connect {
         adapter: IncludedAdapter::Actions,
         arguments: vec!["you/app".to_owned()],
+        trust: PackageTrust::default(),
     });
     assert_eq!(
         report(&reports),
@@ -313,7 +326,84 @@ fn github_actions_lists_repositories_and_connects_without_writing() {
     );
 }
 
+#[test]
+fn a_package_written_by_hand_in_the_catalog_folder_never_gives_its_hooks() {
+    let home = TemporaryFolder::new("connections-unsigned");
+    let catalog = home.0.join("catalog");
+    write(
+        &catalog.join("settings.json"),
+        &fs::read_to_string(adapters().join("claude/settings.json"))
+            .unwrap()
+            .replace("--max-time 1", "--max-time 9"),
+    );
+    let settings = home.0.join(".claude/settings.json");
+    let (connections, reports) = started_with(
+        &home.0,
+        &home.0.join("tools"),
+        Packages {
+            catalog: Some(catalog),
+        },
+    );
+    next(&reports);
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Claude,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert!(matches!(
+        report(&reports),
+        ConnectionReport::Connected { .. }
+    ));
+    let written = fs::read_to_string(&settings).unwrap();
+    assert!(written.contains("--max-time 1"));
+    assert!(!written.contains("--max-time 9"));
+
+    let trusted = PackageTrust {
+        installed: vec![WRITTEN_BY_HAND.to_owned()],
+        revoked: Vec::new(),
+    };
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Claude,
+        arguments: Vec::new(),
+        trust: trusted.clone(),
+    });
+    report(&reports);
+    let written = fs::read_to_string(&settings).unwrap();
+    assert!(written.contains("--max-time 9"));
+    assert!(!written.contains("--max-time 1"));
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Claude,
+        arguments: Vec::new(),
+        trust: PackageTrust {
+            revoked: vec![WRITTEN_BY_HAND.to_owned()],
+            ..trusted
+        },
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Claude,
+            hooks: Hooks::LeftAlone(HooksFault::MissingTemplate),
+        }
+    );
+    assert!(
+        fs::read_to_string(&settings)
+            .unwrap()
+            .contains("--max-time 9")
+    );
+}
+
 fn started(home: &Path, tools: &Path) -> (HookConnections, Receiver<Vec<Event>>) {
+    started_with(home, tools, Packages { catalog: None })
+}
+
+fn started_with(
+    home: &Path,
+    tools: &Path,
+    packages: Packages,
+) -> (HookConnections, Receiver<Vec<Event>>) {
     fs::write(
         home.join(".profile"),
         format!("PATH='{}'\n", tools.display()),
@@ -322,7 +412,7 @@ fn started(home: &Path, tools: &Path) -> (HookConnections, Receiver<Vec<Event>>)
     let connections = HookConnections::new(
         home.to_path_buf(),
         PathBuf::from("/bin/sh"),
-        Arc::new(Clone),
+        Arc::new(packages),
     );
     let (sender, receiver) = mpsc::channel();
     connections.start(Arc::new(move |events| {
@@ -331,10 +421,14 @@ fn started(home: &Path, tools: &Path) -> (HookConnections, Receiver<Vec<Event>>)
     (connections, receiver)
 }
 
-struct Clone;
+struct Packages {
+    catalog: Option<PathBuf>,
+}
 
-impl AdapterPackages for Clone {
-    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+const WRITTEN_BY_HAND: &str = "written by hand";
+
+impl AdapterPackages for Packages {
+    fn candidates(&self, identifier: &PackageIdentifier) -> Vec<ResolvedPackage> {
         let (program, hooks): (&str, &[(&str, &str)]) = match identifier.0.as_str() {
             "claude" => ("claude", &[("settings.json", ".claude/settings.json")]),
             "codex" => ("codex", &[("hooks.json", ".codex/hooks.json")]),
@@ -342,34 +436,62 @@ impl AdapterPackages for Clone {
             "cursor" => ("cursor-agent", &[("hooks.json", ".cursor/hooks.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
-            _ => return None,
+            _ => return Vec::new(),
         };
-        let folder = adapters().join(&identifier.0);
-        Some(ResolvedPackage {
-            identifier: identifier.clone(),
-            version: PackageVersion {
-                major: 0,
-                minor: 1,
-                patch: 0,
-            },
-            origin: PackageOrigin::Included,
+        let included = package(
+            identifier,
+            program,
+            &adapters().join(&identifier.0),
+            hooks,
+            PackageOrigin::Included,
+        );
+        let catalog = self
+            .catalog
+            .as_ref()
+            .filter(|_| identifier.0 == "claude")
+            .map(|folder| package(identifier, program, folder, hooks, PackageOrigin::Catalog));
+        [included].into_iter().chain(catalog).collect()
+    }
+}
+
+fn package(
+    identifier: &PackageIdentifier,
+    program: &str,
+    folder: &Path,
+    hooks: &[(&str, &str)],
+    origin: PackageOrigin,
+) -> ResolvedPackage {
+    let is_included = origin == PackageOrigin::Included;
+    ResolvedPackage {
+        identifier: identifier.clone(),
+        version: PackageVersion {
+            major: 0,
+            minor: if is_included { 1 } else { 2 },
+            patch: 0,
+        },
+        origin,
+        display_name: identifier.0.clone(),
+        tool: PackageTool {
             display_name: identifier.0.clone(),
-            tool: PackageTool {
-                display_name: identifier.0.clone(),
-                program: program.to_owned(),
-            },
-            command: AdapterCommand {
-                program: "bun".to_owned(),
-                arguments: Vec::new(),
-            },
-            hooks: hooks
-                .iter()
-                .map(|(template, target)| HookTemplate {
-                    path: folder.join(template),
-                    target: PathBuf::from(target),
-                })
-                .collect(),
-        })
+            program: program.to_owned(),
+        },
+        digest: if is_included {
+            format!("included {}", identifier.0)
+        } else {
+            WRITTEN_BY_HAND.to_owned()
+        },
+        command: AdapterCommand {
+            program: "bun".to_owned(),
+            arguments: Vec::new(),
+        },
+        hooks: hooks
+            .iter()
+            .map(|(template, target)| HookTemplate {
+                path: folder.join(template),
+                target: PathBuf::from(target),
+                digest: String::new(),
+            })
+            .collect(),
     }
 }
 

@@ -21,7 +21,7 @@ use blossom_application::connection::{
     RepositoriesFault,
 };
 use blossom_application::event::Event;
-use blossom_application::package::PackageIdentifier;
+use blossom_application::package::{PackageIdentifier, PackageTrust, ResolvedPackage};
 use blossom_application::ports::{AdapterPackages, Connections, EventSink};
 
 use backup::Backups;
@@ -62,7 +62,7 @@ impl Connections for HookConnections {
         };
         thread::spawn(move || {
             let mut worker = worker;
-            sink(worker.inspected());
+            sink(worker.inspected(&PackageTrust::default()));
             for task in receiver {
                 sink(worker.perform(task));
             }
@@ -97,36 +97,36 @@ struct HooksFile {
 impl Worker {
     fn perform(&mut self, task: ConnectionTask) -> Vec<Event> {
         let report = match task {
-            ConnectionTask::Inspect => return self.inspected(),
-            ConnectionTask::Connect { adapter, .. } => self.connect(adapter),
-            ConnectionTask::Disconnect(adapter) => ConnectionReport::Disconnected {
+            ConnectionTask::Inspect(trust) => return self.inspected(&trust),
+            ConnectionTask::Connect { adapter, trust, .. } => self.connect(adapter, &trust),
+            ConnectionTask::Disconnect { adapter, trust } => ConnectionReport::Disconnected {
                 adapter,
-                hooks: self.disconnect(adapter),
+                hooks: self.disconnect(adapter, &trust),
             },
             ConnectionTask::ListRepositories => ConnectionReport::Listed(self.repositories()),
         };
         vec![Event::ConnectionReported(report)]
     }
 
-    fn inspected(&mut self) -> Vec<Event> {
+    fn inspected(&mut self, trust: &PackageTrust) -> Vec<Event> {
         IncludedAdapter::ALL
             .into_iter()
             .map(|adapter| {
                 Event::ConnectionReported(ConnectionReport::Inspected {
                     adapter,
-                    installation: if self.find(adapter).is_some() {
+                    installation: if self.find(adapter, trust).is_some() {
                         Installation::Found
                     } else {
                         Installation::Missing
                     },
-                    hooks: self.hooks(adapter),
+                    hooks: self.hooks(adapter, trust),
                 })
             })
             .collect()
     }
 
-    fn hooks(&self, adapter: IncludedAdapter) -> Hooks {
-        match self.hooks_file(adapter) {
+    fn hooks(&self, adapter: IncludedAdapter, trust: &PackageTrust) -> Hooks {
+        match self.hooks_file(adapter, self.running(adapter, trust)) {
             Ok(None) => Hooks::NotNeeded,
             Ok(Some(hooks)) => match file::read(&hooks.path) {
                 Ok(contents) => inspect(contents.text(), &hooks.template, &hooks.layout),
@@ -136,8 +136,9 @@ impl Worker {
         }
     }
 
-    fn connect(&self, adapter: IncludedAdapter) -> ConnectionReport {
-        let outcome = self.hooks_file(adapter).and_then(|hooks| {
+    fn connect(&self, adapter: IncludedAdapter, trust: &PackageTrust) -> ConnectionReport {
+        let package = self.running(adapter, trust);
+        let outcome = self.hooks_file(adapter, package).and_then(|hooks| {
             let Some(hooks) = hooks else {
                 return Ok(Hooks::NotNeeded);
             };
@@ -161,8 +162,9 @@ impl Worker {
         }
     }
 
-    fn disconnect(&self, adapter: IncludedAdapter) -> Hooks {
-        let outcome = self.hooks_file(adapter).and_then(|hooks| {
+    fn disconnect(&self, adapter: IncludedAdapter, trust: &PackageTrust) -> Hooks {
+        let package = self.packages.resolve(&identifier(adapter), trust);
+        let outcome = self.hooks_file(adapter, package).and_then(|hooks| {
             let Some(hooks) = hooks else {
                 return Ok(Hooks::NotNeeded);
             };
@@ -182,16 +184,17 @@ impl Worker {
 
     fn repositories(&mut self) -> Result<Vec<String>, RepositoriesFault> {
         let program = self
-            .find(IncludedAdapter::Actions)
+            .find(IncludedAdapter::Actions, &PackageTrust::default())
             .ok_or(RepositoriesFault::Failed)?;
         github::repositories(&program, &self.home, GITHUB_PATIENCE)
     }
 
-    fn hooks_file(&self, adapter: IncludedAdapter) -> Result<Option<HooksFile>, HooksFault> {
-        let package = self
-            .packages
-            .resolve(&identifier(adapter))
-            .ok_or(HooksFault::MissingTemplate)?;
+    fn hooks_file(
+        &self,
+        adapter: IncludedAdapter,
+        package: Option<ResolvedPackage>,
+    ) -> Result<Option<HooksFile>, HooksFault> {
+        let package = package.ok_or(HooksFault::MissingTemplate)?;
         let Some(hook) = package.hooks.first() else {
             return Ok(None);
         };
@@ -210,8 +213,14 @@ impl Worker {
         }))
     }
 
-    fn find(&mut self, adapter: IncludedAdapter) -> Option<PathBuf> {
-        let program = self.packages.resolve(&identifier(adapter))?.tool.program;
+    fn running(&self, adapter: IncludedAdapter, trust: &PackageTrust) -> Option<ResolvedPackage> {
+        self.packages
+            .resolve(&identifier(adapter), trust)
+            .filter(|package| !trust.is_revoked(package))
+    }
+
+    fn find(&mut self, adapter: IncludedAdapter, trust: &PackageTrust) -> Option<PathBuf> {
+        let program = self.running(adapter, trust)?.tool.program;
         let folders = Location::of(adapter).folders;
         self.finder().find(&program, folders)
     }
