@@ -111,6 +111,7 @@ struct StripTests {
         opensAtLogin: false,
         screen: .builtIn,
         hidesInFullScreen: false,
+        countsAppsThatFillTheScreen: false,
         hidesUntilNeeded: false,
         scheme: .system,
         accent: .bloom,

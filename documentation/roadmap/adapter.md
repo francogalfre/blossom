@@ -40,7 +40,7 @@ What a session identifier means (*tested*):
 
 What `Stop` does not cover:
 
-- It does not fire when the user interrupts a turn, and no other event does (*documented*). A permission denied with `interrupt` ended the turn with neither `Stop` nor `StopFailure` (*tested*).
+- It does not fire when the user interrupts a turn, and no other event does (*documented*). A permission denied with `interrupt` ended the turn with neither `Stop` nor `StopFailure` (*tested*). An interactive session interrupted with `esc` sent no hook either, while text streamed, while a tool ran and on a permission dialog; Claude Code wrote instead, within 60 milliseconds, a message of the user to the transcript whose content is one text block, `[Request interrupted by user]`, or `[Request interrupted by user for tool use]` after a tool or a dialog, and after it only lines of its own bookkeeping (*tested* on 2.1.334, in a pseudo-terminal with the stand-in for the model of [questions.md](questions.md), a temporary home folder and `esc` written to the terminal). The adapter reads that mark, see [../decisions/hooks.md](../decisions/hooks.md#the-exception-the-end-of-the-transcript-after-esc).
 - It fires while a background subagent is still running, with that subagent listed in `background_tasks`. The session then starts a turn by itself when the subagent reports back, with a `UserPromptSubmit` whose prompt is a task notification, and stops again (*tested*).
 - When a background subagent ends before the turn does, `Stop` lists no running subagent, and the session still starts that turn by itself: its `UserPromptSubmit` came 24 milliseconds after the `Stop`, in two runs on 2.1.333 (*tested*). So that `Stop` is not the end of the work either.
 - With `claude -p`, `SessionEnd` follows `Stop` within milliseconds, with reason `other` (*tested*).
@@ -123,7 +123,7 @@ Unless a check says otherwise, start a session in that folder with `claude --set
 3. Ask for `run the bash command touch second.txt` and do not answer. Note what happens at twenty seconds: whether the dialog closes by itself and the file exists.
 4. Change `timeout` to `5` in `slow.json`, start again, ask once more and do not answer. Note what the dialog does at five seconds and whether it still takes an answer.
 
-**Whether an interrupted turn says anything, and when `idle_prompt` arrives.** Ask for `count from 1 to 300, one number per line` and press `esc` halfway. Note whether a `Stop` is logged. Wait ninety seconds without typing and note whether a `Notification` with `idle_prompt` is logged, and how long after the event before it.
+**When `idle_prompt` arrives after an interrupted turn.** That no hook fires, and what the transcript gets instead, was tested with the stand-in for the model, see above. Ask for `count from 1 to 300, one number per line` and press `esc` halfway. Wait ninety seconds without typing and note whether a `Notification` with `idle_prompt` is logged, and how long after the event before it.
 
 **Whether a running session picks up hooks installed after it started.** Run `mkdir -p .claude && echo '{}' > .claude/settings.json` in the folder, so the file exists before the session does. Start `claude --setting-sources project,local --model haiku`, with no `--settings`, and send a prompt. From another terminal run `cp <folder>/observe.json <folder>/.claude/settings.json`, with the folder the first command printed. Send a second prompt. Note whether the log shows `UserPromptSubmit` and `Stop` for a `session_id` that never logged a `SessionStart`.
 
@@ -155,7 +155,7 @@ One adapter, in `adapters/claude`, written with the TypeScript SDK, and the prot
 
 ## Out of scope
 
-Any other agent. Starting or prompting sessions from Blossom. Reading transcript files. Subagents as sessions of their own.
+Any other agent. Starting or prompting sessions from Blossom. Reading transcript files, apart from the end of the transcript of a session after `esc`, which came later. Subagents as sessions of their own.
 
 ## Tasks
 
@@ -337,7 +337,7 @@ Verified on Claude Code 2.1.333 on 1 December 2026, once `completed` waited afte
 
 The run with the listener above, made before it, was the other case: the same prompt, and the subagent outlived the turn by 58 milliseconds, with its `Stop` listing it as running. Which of the two a prompt gives is a race.
 
-Not verified against a real session, because each needs an interactive one or another app: that an interactive session in the terminal shows up with the shipped hooks, which rests on the one time its entrypoint was seen to be `cli`; that the process its hooks name lives as long as the session, and the same for the desktop app and the IDE extensions; what the desktop app and the IDE extensions report; `/clear` and a resumed session, which the tests cover as sequences of payloads; `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones, and the tests of the socket cover the folder, the modes and the socket left behind. The open question that outlives the events of other threads has a test and no real run. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
+Not verified against a real session, because each needs an interactive one or another app: that an interactive session in the terminal shows up with the shipped hooks, which rests on the one time its entrypoint was seen to be `cli`; that the process its hooks name lives as long as the session, and the same for the desktop app and the IDE extensions; what the desktop app and the IDE extensions report; `/clear` and a resumed session, which the tests cover as sequences of payloads; `AskUserQuestion`, `ExitPlanMode`, every `Notification`, `/compact` and an interrupted turn as the adapter sees it: the mark it reads in the transcript was seen with a logger of raw hooks and the stand-in for the model, and the adapter read it from that transcript, not from a live session. The tests in `adapters/claude/tests` cover how they are translated, with payloads shaped like the captured ones, and the tests of the socket cover the folder, the modes and the socket left behind. The open question that outlives the events of other threads has a test and no real run. What the notch draws was not looked at either: the tile and its badge are left to check by eye.
 
 - Done when: a real session shows the Claude Code tile from its first prompt; the end of the turn turns it to done and the next prompt to working; closing the session removes it at once; a subagent adds no session; several sessions at once stay separate; closing Blossom ends the adapter.
 
