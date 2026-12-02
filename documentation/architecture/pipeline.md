@@ -14,7 +14,7 @@ Bun workspaces are declared in the root `package.json`. A Rust crate or the Swif
 |---|---|
 | `bootstrap` | Installs the pinned Rust toolchain, xcodegen, periphery, cargo-machete and the git hooks. |
 | `generate` | Writes everything that is derived: Swift bindings, the protocol JSON Schema, the types of the AssemblyScript SDK from it, the Xcode project. |
-| `build` | Compiles every workspace, the xcframework and the app. |
+| `build` | Compiles every workspace, the packages of the adapters, the xcframework and the app. |
 | `lint` | Linters, format checks, unused-code checks, type checks and the naming check. |
 | `format` | Rewrites files with rustfmt, oxfmt and swift-format. |
 | `test` | Rust, Swift and adapter tests. |
@@ -27,16 +27,35 @@ The task graph is in `turbo.json`. Read it before changing a script.
 ```
 crates/bridge ──generate──▶ generated/swift, generated/headers
               ──build─────▶ generated/core.xcframework
+adapters/*    ──build─────▶ build/manifest.json, build/main.js, build/hooks
 apps/macos    ──generate──▶ blossom.xcodeproj, generated/Info.plist
-              ──build─────▶ build/Build/Products/Debug/Blossom.app
+              ──build─────▶ generated/adapters, generated/runtime/bun
+                            build/Build/Products/Debug/Blossom.app
 ```
 
 1. `@blossom/bridge#generate` builds the bridge crate and runs the UniFFI bindgen binary that lives in the same crate. It writes the Swift bindings and the C header with its module map.
 2. `@blossom/bridge#build` compiles the static library in release mode for arm64 and x86_64, merges both with `lipo` and wraps the result and the headers in an xcframework.
-3. `@blossom/macos#generate` runs XcodeGen on `project.yml`.
-4. `@blossom/macos#build` runs `xcodebuild`. It depends on both previous steps.
+3. The `build` of each adapter the app depends on runs `blossom-adapter`, the binary of `sdks/adapter`, which writes its package into `build/` of the adapter; see [adapters.md](adapters.md).
+4. `@blossom/macos#generate` runs XcodeGen on `project.yml`.
+5. `@blossom/macos#build` runs `scripts/bundle.ts` and then `xcodebuild`. It depends on every step above. The script copies the package of each adapter in the `dependencies` of `apps/macos/package.json` into `generated/adapters`, and the Bun that runs it into `generated/runtime/bun`, after checking that it is the version `package.json` pins; it copies the runtime only when its bytes changed, so Xcode does not copy and sign it again. In `xcodebuild` a folder reference puts the packages in `Contents/Resources/adapters`, and the build phase `Runtime` copies the runtime into `Contents/Helpers` and signs it with the identity of the app before the app itself is signed. The mock is a development dependency of the app and never ships.
 
 After any change to the FFI surface of the bridge, run `bun run generate` before building the app.
+
+Packaging is cheap, so it runs with every build of the app rather than only on `main`. Measured on an Apple M3 Pro shared with other builds: the six packages in 0.24 s with `--force`, `scripts/bundle.ts` in 0.06 s, and copying and signing the runtime in 0.34 s, which the `Runtime` phase repeats only when the runtime changed; an incremental build of the app took 3 to 8 s with or without it. The app grows by the runtime, 85 MB, and the packages, 228 KB on disk: a debug build went from 63 MB to 148 MB.
+
+### Checking a built app
+
+`a_built_app_starts_every_adapter_it_includes_with_its_own_runtime`, in `crates/bridge/src/adapter/tests.rs`, starts the core as the app does with a configuration that names every included package and expects each to introduce itself. It is ignored by `cargo test`, because it needs a built app and a home of its own: copy the app out of the repository and run the test binary with nothing else in its environment.
+
+```sh
+copy=$(mktemp -d) home=$(mktemp -d /tmp/home.XXXX)
+cp -Rp apps/macos/build/Build/Products/Debug/Blossom.app "$copy/"
+binary=$(cargo test --package blossom-bridge --no-run --message-format=json | grep -o '"executable":"[^"]*blossom_bridge-[^"]*"' | cut -d'"' -f4)
+env -i HOME="$home" PATH=/usr/bin:/bin BLOSSOM_APPLICATION="$copy/Blossom.app" "$binary" --ignored a_built_app
+codesign --verify --deep --strict "$copy/Blossom.app"
+```
+
+The home goes under `/tmp` because the path of a socket holds 103 bytes at most. The last line shows that nothing in the app was written while its adapters ran.
 
 ## Generated files
 
@@ -67,6 +86,7 @@ periphery does not build. It reads the index that `@blossom/macos#test` writes w
 Turbo caches a task by hashing the files of its workspace, its workspace dependencies and the global files listed in `turbo.json`.
 
 - Cargo tasks declare no outputs: cargo keeps its own incremental cache in `target/`.
+- The build of an adapter caches its package, `build/`. The runtime is never in the cache of turbo: the app build copies it from the Bun that runs it.
 - The bridge caches its bindings and its xcframework.
 - The Xcode build and tests are never cached. Xcode's incremental build is faster than restoring derived data.
 - The repository-wide lint is never cached, because its inputs are the whole repository.
@@ -88,10 +108,10 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 |---|---|---|---|
 | `changes` | Linux | always | Decides which jobs below start and how much they run, and fails when an affected workspace belongs to none of them. |
 | `repository` | Linux | always | `@blossom/scripts#lint`: naming, oxlint, oxfmt, knip and `tsc` of the scripts, over the whole repository. |
-| `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`. |
+| `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`; the `build` of an adapter is its package. |
 | `rust` | Linux | a crate in `crates/` or an app in `apps/` other than `apps/macos` is affected | `lint`, `build` and `test` of every crate and of those apps, such as `apps/catalog`; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
 | `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected, or `plugins/index.json` changed | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`, then the index of the plugins checked against every manifest. |
-| `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json` or `scripts/bootstrap.sh` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the app, its tests, swift-format and periphery. |
+| `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json`, `scripts/bootstrap.sh` or `scripts/bundle.ts` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the packages of the adapters, the app with them and the runtime, its tests, swift-format and periphery. |
 | `verify` | Linux | always | Fails if any job above failed or was cancelled. A job skipped because the change cannot break it counts as passed. This is the one check a pull request needs. |
 
 What "affected" means is turbo's: a workspace with a changed file, every workspace that depends on it, and every workspace when a file in `globalDependencies`, `turbo.json` or `bun.lock` changed. In a pull request the comparison is with the first parent of the merge commit GitHub tests, which is the tip of `main`, so a pull request is checked against what it would merge into. No build, lint or test reads a Markdown file, so a change made only of Markdown files, the `README.md` of a workspace included, starts only `repository`.

@@ -7,8 +7,7 @@ The hooks are entries of a Cursor `hooks.json`. You can try them in one folder, 
 
 You need:
 
-- A built Blossom, from a clone of this repository.
-- [Bun](https://bun.sh), which runs the adapter.
+- Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - `cursor-agent`, also started as `agent`. Read from the bundle of 2026.03.30 and never run here; hook payloads may change between releases, and a release that orders the fields of a payload differently makes the hooks send nothing.
 - `curl`, `head`, `sed` and `printf`, which every hook runs by their full paths under `/usr/bin`, and `zsh` or `bash`, the shell `cursor-agent` runs hooks with. macOS ships all of them.
 - `jq`, only to install or remove the hooks for every session.
@@ -30,20 +29,13 @@ The notch shows nothing until a session of `cursor-agent` reports. Run one Bloss
 
 ### From Finder
 
-An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`, so that file names both `bun` and the adapter by absolute path:
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json`. Name the adapter by its package, which Blossom includes, so neither a path nor Bun is needed:
 
 ```json
-{
-  "adapters": [
-    {
-      "command": "<absolute path of bun>",
-      "arguments": ["run", "<absolute path of the clone>/adapters/cursor/source/main.ts"]
-    }
-  ]
-}
+{ "adapters": [{ "package": "cursor" }] }
 ```
 
-`which bun` prints the first path and `pwd`, in the root of the clone, the second. If the file already exists, add the adapter to its `adapters` list instead.
+If the file already exists, add the adapter to its `adapters` list instead. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`. The adapter runs from inside the app, so moving or updating the app changes nothing in the file; how Blossom finds a package is in [`../../documentation/architecture/adapters.md`](../../documentation/architecture/adapters.md).
 
 ## Try it in one folder
 
