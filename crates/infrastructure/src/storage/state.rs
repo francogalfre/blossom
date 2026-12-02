@@ -5,5 +5,5 @@ use super::catalog::CatalogDocument;
 #[derive(Deserialize)]
 pub(super) struct StateDocument {
     #[serde(default)]
-    pub catalog: CatalogDocument,
+    pub catalog: Option<CatalogDocument>,
 }

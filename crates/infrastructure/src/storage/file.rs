@@ -48,16 +48,26 @@ impl ConfigurationStore for FileConfigurationStore {
             reason,
         };
 
-        let state = self.state()?;
+        let kept = self.state()?.and_then(|state| state.catalog);
         let Some(text) = read(&self.path).map_err(|error| failure(error.to_string()))? else {
+            if kept.is_none() {
+                self.move_catalog();
+            }
             return Ok(Configuration {
                 is_new: true,
-                catalog: state.map(|state| state.catalog.into()).unwrap_or_default(),
+                catalog: kept.unwrap_or_default().into(),
                 ..Configuration::default()
             });
         };
         let document: ConfigurationDocument =
             serde_json::from_str(&text).map_err(|error| failure(error.to_string()))?;
+        let catalog = match kept {
+            Some(catalog) => catalog,
+            None => {
+                self.move_catalog();
+                document.catalog
+            }
+        };
 
         let adapters = document
             .adapters
@@ -70,7 +80,7 @@ impl ConfigurationStore for FileConfigurationStore {
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
-            catalog: state.map_or(document.catalog, |state| state.catalog).into(),
+            catalog: catalog.into(),
         })
     }
 
@@ -131,38 +141,44 @@ impl ConfigurationStore for FileConfigurationStore {
     }
 
     fn save_catalog(&self, record: &CatalogRecord) -> Result<(), NotSaved> {
-        let earlier = read(&self.path)
-            .ok()
-            .flatten()
-            .and_then(|text| serde_json::from_str::<Map<String, Value>>(&text).ok())
-            .and_then(|mut document| document.remove(CATALOG_KEY));
-        let has_earlier = earlier.is_some();
         update(&self.state_path(), |document| {
             let known = serde_json::to_value(CatalogDocument::from(record))?;
             match document.get_mut(CATALOG_KEY) {
                 Some(stored) => merge(stored, known),
                 None => {
-                    let mut stored = earlier.unwrap_or_else(|| Value::Object(Map::new()));
-                    merge(&mut stored, known);
-                    document.insert(CATALOG_KEY.to_owned(), stored);
+                    document.insert(CATALOG_KEY.to_owned(), known);
                 }
             }
             Ok(())
         })
-        .map_err(|_| NotSaved)?;
-        if has_earlier {
-            let _ = self.update(|document| {
-                document.remove(CATALOG_KEY);
-                Ok(())
-            });
-        }
-        Ok(())
+        .map_err(|_| NotSaved)
     }
 }
 
 impl FileConfigurationStore {
     fn state_path(&self) -> PathBuf {
         self.folder().join(STATE_FILE)
+    }
+
+    fn move_catalog(&self) {
+        let earlier = read(&self.path)
+            .ok()
+            .flatten()
+            .and_then(|text| serde_json::from_str::<Map<String, Value>>(&text).ok())
+            .and_then(|mut document| document.remove(CATALOG_KEY));
+        let has_earlier = earlier.is_some();
+        let moved = earlier.unwrap_or_else(|| Value::Object(Map::new()));
+        let is_kept = update(&self.state_path(), |document| {
+            document.entry(CATALOG_KEY.to_owned()).or_insert(moved);
+            Ok(())
+        })
+        .is_ok();
+        if is_kept && has_earlier {
+            let _ = self.update(|document| {
+                document.remove(CATALOG_KEY);
+                Ok(())
+            });
+        }
     }
 
     fn state(&self) -> Result<Option<StateDocument>, StorageError> {
@@ -867,6 +883,37 @@ mod tests {
             r#"{ "catalog": { "sequence": 40, "digest": "", "revoked": [], "installed": [] } }"#,
         );
         assert_eq!(store.load().unwrap().catalog, record(9));
+    }
+
+    #[test]
+    fn loading_moves_the_record_of_an_older_configuration_to_the_state_at_once() {
+        let folder = TemporaryFolder::new("catalog-moved");
+        folder.write(
+            r#"{ "catalog": { "sequence": 6, "digest": "", "revoked": [{ "sha256": "ab", "identifier": "status", "version": "0.1.0", "reason": "withdrawn" }], "installed": [] }, "plugins": {} }"#,
+        );
+        let store = folder.store();
+
+        let loaded = store.load().unwrap().catalog;
+
+        assert_eq!(loaded.sequence, 6);
+        assert_eq!(loaded.revoked.len(), 1);
+        let state = folder.document(&folder.state());
+        assert_eq!(state["catalog"]["sequence"], 6);
+        assert_eq!(state["catalog"]["revoked"][0]["identifier"], "status");
+        assert_eq!(folder.document(&folder.file()).get("catalog"), None);
+        assert_eq!(store.load().unwrap().catalog, loaded);
+    }
+
+    #[test]
+    fn a_state_without_the_record_takes_it_from_the_configuration() {
+        let folder = TemporaryFolder::new("catalog-absent");
+        folder.write(r#"{ "catalog": { "sequence": 6 } }"#);
+        fs::write(folder.state(), r#"{ "credentials": {} }"#).unwrap();
+
+        assert_eq!(folder.store().load().unwrap().catalog.sequence, 6);
+        let state = folder.document(&folder.state());
+        assert_eq!(state["catalog"]["sequence"], 6);
+        assert_eq!(state["credentials"], serde_json::json!({}));
     }
 
     #[test]
