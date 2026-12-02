@@ -4,7 +4,6 @@ const stageMilliseconds = 3_000;
 const pauseBetweenRunsMilliseconds = 6_000;
 const defaultFailingStage = 3;
 const stageNames = ["Build", "Test", "Package", "Deploy"];
-const runName = "CI";
 
 const service: AgentManifest = {
   agentId: "nimbus",
@@ -18,17 +17,41 @@ const failingStage =
     ? namedStage
     : defaultFailingStage;
 
+interface Run {
+  sessionId: string;
+  title: string;
+  branch: string;
+  project: string;
+  failingAt?: number;
+}
+
+const firstRun: Run = { sessionId: "nimbus-main", title: "CI", branch: "main", project: "blossom" };
+const laterRuns: Run[] = [
+  {
+    sessionId: "nimbus-pull",
+    title: "CI",
+    branch: "feature/stages",
+    project: "blossom",
+    failingAt: failingStage,
+  },
+  { sessionId: "nimbus-lint", title: "Lint", branch: "feature/stages", project: "blossom" },
+  { sessionId: "nimbus-site", title: "Deploy", branch: "main", project: "website" },
+];
+
 async function play(host: Host): Promise<void> {
-  await run(host, "nimbus-main", "main");
+  await run(host, firstRun);
   await Bun.sleep(pauseBetweenRunsMilliseconds);
-  await run(host, "nimbus-pull", "feature/stages", failingStage);
+  await Promise.all(
+    laterRuns.map(async (later, index) => {
+      await Bun.sleep(index * stageMilliseconds);
+      await run(host, later);
+    }),
+  );
 }
 
 async function run(
   host: Host,
-  sessionId: string,
-  branch: string,
-  failingAt?: number,
+  { sessionId, title, branch, project, failingAt }: Run,
 ): Promise<void> {
   const statuses: StageStatus[] = stageNames.map(() => "pending");
   const report = (): void => {
@@ -43,7 +66,7 @@ async function run(
     agentId: service.agentId,
     url: `https://example.com/nimbus/${sessionId}`,
   });
-  host.nameSession(sessionId, runName, branch);
+  host.nameSession(sessionId, title, branch, project);
   report();
   for (const index of stageNames.keys()) {
     statuses[index] = "in_progress";
