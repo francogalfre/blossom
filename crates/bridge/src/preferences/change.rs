@@ -1,6 +1,6 @@
 use blossom_application::preferences;
 
-use super::{Accent, DoneThreshold, LimitThreshold, Scheme, Screen, Shortcut};
+use super::{Accent, DoneThreshold, LimitThreshold, PeekGrouping, Scheme, Screen, Shortcut};
 
 #[derive(uniffi::Enum)]
 pub enum PreferenceChange {
@@ -55,6 +55,9 @@ pub enum PreferenceChange {
     ShowsWhatRequestsWouldDo {
         shows_what_requests_would_do: bool,
     },
+    PeekGrouping {
+        peek_grouping: PeekGrouping,
+    },
 }
 
 impl From<PreferenceChange> for preferences::PreferenceChange {
@@ -101,6 +104,9 @@ impl From<PreferenceChange> for preferences::PreferenceChange {
             PreferenceChange::ShowsWhatRequestsWouldDo {
                 shows_what_requests_would_do,
             } => Self::ShowsWhatRequestsWouldDo(shows_what_requests_would_do),
+            PreferenceChange::PeekGrouping { peek_grouping } => {
+                Self::PeekGrouping(peek_grouping.into())
+            }
         }
     }
 }

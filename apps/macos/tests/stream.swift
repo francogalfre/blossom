@@ -26,7 +26,8 @@ struct SnapshotStreamTests {
       holdsShift: false
     ),
     checksForUpdates: false,
-    showsWhatRequestsWouldDo: true
+    showsWhatRequestsWouldDo: true,
+    peekGrouping: .agent
   )
 
   @Test func aSnapshotEqualToTheLastOneIsNotStreamed() async {

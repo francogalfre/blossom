@@ -4,40 +4,55 @@ import SwiftUI
 struct SessionRowView: View {
   let row: SessionRow
   let accent: Accent
+  var tile: Tile?
+  var nameField: SessionNameFieldView?
   let open: () -> Void
   @State private var isUnderThePointer = false
 
   var body: some View {
+    if let nameField {
+      content(heading: nameField)
+    } else {
+      Button(action: open) {
+        content(heading: heading)
+      }
+      .buttonStyle(.plain)
+      .onHover { isUnderThePointer = $0 }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(row.isSelected ? .isSelected : [])
+    }
+  }
+
+  private func content(heading: some View) -> some View {
     let shape = RoundedRectangle(cornerRadius: ThemeRadii.row, style: .continuous)
 
-    Button(action: open) {
-      HStack(spacing: ThemeSpacing.rowItem) {
+    return HStack(spacing: ThemeSpacing.rowItem) {
+      if let tile {
+        TileView(tile: tile, size: .regular)
+          .accessibilityLabel(Text(verbatim: tile.displayName))
+      } else {
         StatusIconView(badge: row.badge, fraction: row.progress?.fraction)
           .accessibilityHidden(row.badge != nil)
-        VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-          heading
-          secondLine
-            .font(ThemeTypography.caption)
-            .foregroundStyle(ThemeColors.textSecondary)
-        }
-        .lineLimit(1)
-        Spacer(minLength: ThemeSpacing.rowItem)
-        trailing
       }
-      .padding(.horizontal, ThemeSpacing.listRowEdge)
-      .frame(height: isTall ? ThemeSizes.tallRow : ThemeSizes.row)
-      .background(isRaised ? ThemeColors.raised : ThemeColors.notch, in: shape)
-      .overlay {
-        if row.isSelected {
-          shape.strokeBorder(ThemeAccents.color(of: accent), lineWidth: ThemeSizes.focusRing)
-        }
+      VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
+        heading
+        secondLine
+          .font(ThemeTypography.caption)
+          .foregroundStyle(ThemeColors.textSecondary)
       }
-      .contentShape(shape)
+      .lineLimit(1)
+      Spacer(minLength: ThemeSpacing.rowItem)
+      trailing
     }
-    .buttonStyle(.plain)
-    .onHover { isUnderThePointer = $0 }
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(row.isSelected ? .isSelected : [])
+    .padding(.horizontal, ThemeSpacing.listRowEdge)
+    .frame(height: isTall ? ThemeSizes.tallRow : ThemeSizes.row)
+    .background(isRaised ? ThemeColors.raised : ThemeColors.notch, in: shape)
+    .overlay {
+      if row.isSelected {
+        shape.strokeBorder(ThemeAccents.color(of: accent), lineWidth: ThemeSizes.focusRing)
+      }
+    }
+    .contentShape(shape)
   }
 
   private var isRun: Bool {

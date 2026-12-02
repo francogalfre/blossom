@@ -1,6 +1,6 @@
 import AppKit
 
-final class QueryTextField: NSTextField {
+final class LineTextField: NSTextField {
   private static let editingActions: [String: Selector] = [
     "x": #selector(NSText.cut(_:)),
     "c": #selector(NSText.copy(_:)),

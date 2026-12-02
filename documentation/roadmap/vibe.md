@@ -1,4 +1,4 @@
-# Phase 27: Mistral Vibe adapter
+# Phase 28: Mistral Vibe adapter
 
 ## Goal
 

@@ -98,7 +98,10 @@ fn live_says_what_the_session_does_or_else_its_title() {
     let Mode::Panel(Panel::Peek(peek)) = Mode::from(&peeking) else {
         panic!("peek is not open");
     };
-    assert_eq!(rows(&peek.groups[0])[0].progress, Progress::new(118, 240));
+    assert_eq!(
+        rows(&peek.listing.agent_groups()[0])[0].progress,
+        Progress::new(118, 240)
+    );
 
     let withdrawn = after(
         acting.clone(),
@@ -625,7 +628,7 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
     };
 
     assert_eq!(
-        peek.groups,
+        peek.listing.agent_groups(),
         [
             PeekGroup {
                 agent: agent("aurora"),
@@ -677,7 +680,7 @@ fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
     };
 
     assert_eq!(
-        rows(&peek.groups[0]),
+        rows(&peek.listing.agent_groups()[0]),
         [
             row("first", None, Priority::Done),
             row("second", None, Priority::Routine)
@@ -2251,6 +2254,7 @@ fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
         web_address: None,
         terminal: None,
         context: Vec::new(),
+        given_title: None,
         running_subagents: 0,
         steps: Vec::new(),
         output: Output::default(),

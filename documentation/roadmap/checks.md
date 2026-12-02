@@ -58,8 +58,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 31 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
 | 32 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
 | 33 | What a request would do | medium, until a screen draws it | The requests of the mock, nothing of them outside the request panel, the switch, About, and Claude Code's plans, questions and terminals |
-| 34 | Kimi Code | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the order of the ends of a subagent; and its `config.toml` kept byte for byte; nobody has run them yet |
-| 35 | Mistral Vibe | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the identifiers of a subagent; and its `hooks.toml` kept byte for byte; nobody has run them yet |
+| 35 | Kimi Code | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the order of the ends of a subagent; and its `config.toml` kept byte for byte; nobody has run them yet |
+| 36 | Mistral Vibe | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the identifiers of a subagent; and its `hooks.toml` kept byte for byte; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -670,11 +670,24 @@ Nobody has seen these on screen: the app does not draw the diff, the plan, the n
 7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. A jump has no button yet; a test of the core does it. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
 8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
 
-### 34. Kimi Code
+### 34. Peek by project and names by hand
+
+The tests mount peek in a real window and click and type in it, but nobody has opened peek by project or renamed a session with the pointer on a real notch. Start with `bun run dev`.
+
+1. **The switch.** Open peek, click it, and press `G`. *Does the caption read `N projects`, and does "Grouped by" show Project selected?* Click Agent in the control: *does it go back?* Quit and run dev again: *does peek open in the grouping you left, and does `adapters/mock/local.json` say `"peekGrouping"`?*
+2. **The order.** Grouped by project, while the mock asks its question: *is the project that needs you first, with that row first in it, each row led by the tile of its agent?* Wait until a session is done and none of its project works: *does the project fold into one row, `<project> · 1 session, done 2 min ago`, last but "No project"?*
+3. **The fold.** Select the folded row with the arrows and press `↩`, then click it: *does it open and close in place, its chevron turning?* Close peek and open it again: *is it folded again?*
+4. **Long lists.** With `overflow.json`, grouped by project: *does the list scroll past 320 points and follow the selection, the control and the footer staying in place?*
+5. **Plan limits.** Grouped by project, while Aurora offers its limits: *is there one line, the tile of Aurora, its name and `5 h 74% · week 31%`, above the first project?*
+6. **Renaming.** Select a session row and press `R`. *Does its title become a field holding the title alone, the footer showing `↩ save` and `esc cancel`?* Type a name and press `↩`: *does the row, detail, the command bar and live use it, `<project> · <name>`?* Press `R`, empty the field and press `↩`: *does the title of the adapter come back?* Press `R`, type, press `esc`: *is nothing changed and peek still open?*
+7. **Typing with the pointer away.** Press `R`, move the pointer off peek and keep typing: *do the letters go to the field and not to the app in front, and does peek stay open?* Press `↩`: *does peek close, the name saved?* Again, then click in another app instead: *is the name saved and does the click reach that app?*
+8. **A non-Latin layout.** With a Cyrillic or Greek layout, `G` and `R` by the keys of the Latin letters: *do they switch and rename?*
+
+### 35. Kimi Code
 
 "Checks by hand" in [`../../adapters/kimi/README.md`](../../adapters/kimi/README.md#checks-by-hand), sixteen steps. The adapter was written from the documentation and the source of Kimi Code at commit `701c7d60` and has not been run against a real one. The first seven log the raw payloads of a session with a logger in a folder of its own, through `KIMI_CODE_HOME`: the prompt as a list of parts, the process of a hook, the permission events, and in which order a subagent sends its `Stop` and its `SubagentStop`. Write down the release of `kimi`. What the research could not see is "Not verified" in [kimi.md](kimi.md#not-verified).
 
-### 35. Mistral Vibe
+### 36. Mistral Vibe
 
 "Checks by hand" in [`../../adapters/vibe/README.md`](../../adapters/vibe/README.md#checks-by-hand), sixteen steps. The adapter was written from the documentation and the source of Vibe at commit `4f1f29be` and has not been run against a real one. The first seven log the raw payloads of a session with a logger in a trusted folder: the full names of the tools, the process of a hook, the session a notification names and the identifiers of a subagent. Check 13 confirms that an interrupt sends nothing. Write down the release of `vibe`. What the research could not see is "Not verified" in [vibe.md](vibe.md#not-verified).
 

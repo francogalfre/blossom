@@ -1,4 +1,4 @@
-# Phase 26: Kimi Code adapter
+# Phase 27: Kimi Code adapter
 
 ## Goal
 

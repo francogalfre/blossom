@@ -7,7 +7,7 @@ import Testing
 
 @MainActor
 struct ProjectTests {
-  fileprivate static let tile = Tile(
+  private static let tile = Tile(
     identifier: "actions",
     displayName: "GitHub Actions",
     initials: "GA",
@@ -20,19 +20,23 @@ struct ProjectTests {
   private let canvas = CGRect(origin: .zero, size: ThemeSizes.canvas)
 
   @Test func aClickOnTheHeaderOfAProjectAsksToOpenIt() async throws {
-    let window = ShownPeek(canvas: canvas)
+    let window = PeekWindow(tiles: [Self.tile])
     defer { window.close() }
 
     try await window.show(Self.peek(isOpen: false))
     let region = try #require(window.region)
-    window.click(at: canvas.height - region.minY - region.height * 0.55)
+    let lastRow =
+      region.maxY
+      - (ThemeSpacing.footerTop + ThemeSizes.keycap + ThemeSpacing.footerBottom
+        + ThemeSpacing.listVertical + ThemeSizes.row / 2)
+    window.click(atHeight: canvas.height - lastRow)
     try await Task.sleep(for: .milliseconds(100))
 
     #expect(window.sent == [.toggleProject(project: Self.project)])
   }
 
   @Test func anOpenProjectGrowsTheRegionToItsLastRowAndAClickThereOpensIt() async throws {
-    let window = ShownPeek(canvas: canvas)
+    let window = PeekWindow(tiles: [Self.tile])
     defer { window.close() }
 
     try await window.show(Self.peek(isOpen: false))
@@ -42,7 +46,7 @@ struct ProjectTests {
 
     var depth = open.maxY - 1
     while depth > open.minY, !window.sent.contains(where: { Self.opensASession($0) }) {
-      window.click(at: canvas.height - depth)
+      window.click(atHeight: canvas.height - depth)
       try await Task.sleep(for: .milliseconds(20))
       depth -= 4
     }
@@ -79,9 +83,11 @@ struct ProjectTests {
     let rows = isOpen ? runs.map { row($0) } : []
     let project = ProjectRow(summary: summary(isOpen: isOpen), isSelected: false, rows: rows)
     return Peek(
-      groups: [
+      listing: .agents(groups: [
         PeekGroup(agent: tile, sessionCount: 3, entries: [.project(project: project)], limits: [])
-      ],
+      ]),
+      sessionCount: 3,
+      renaming: nil,
       hasOpenedByItself: false
     )
   }
@@ -113,113 +119,6 @@ struct ProjectTests {
       },
       stage: CurrentStage(name: "Package", position: 3, count: 4),
       isSelected: false
-    )
-  }
-}
-
-@MainActor
-private final class ShownPeek {
-  private(set) var sent: [Intent] = []
-  private var regions: [CGRect?] = []
-  private let window: NSWindow
-  private let canvas: CGRect
-  private lazy var model = NotchModel(
-    isArmed: { _ in false },
-    canAnswer: { _ in false },
-    canBeChosen: { _ in false },
-    send: { [unowned self] in sent.append($0) },
-    report: { _ in },
-    play: { _ in },
-    showSettings: {},
-    bringOwnAgent: {},
-    useAnotherShortcut: {},
-    terminate: {}
-  )
-
-  init(canvas: CGRect) {
-    self.canvas = canvas
-    window = NSWindow(
-      contentRect: canvas, styleMask: [.borderless], backing: .buffered, defer: false)
-    model.notchSize = CGSize(width: 185, height: 32)
-    window.contentView = NSHostingView(
-      rootView: ShellView(model: model) { [unowned self] region in
-        regions.append(region?.frame)
-      } onToastRegionChange: { _ in
-      }
-    )
-    window.orderBack(nil)
-    model.show(ShownPeek.snapshot(in: .idle))
-  }
-
-  var region: CGRect? {
-    regions.last ?? nil
-  }
-
-  func show(_ peek: Peek) async throws {
-    try await Task.sleep(for: .milliseconds(300))
-    model.show(Self.snapshot(in: .panel(panel: .peek(peek: peek))))
-    try await Task.sleep(for: .milliseconds(900))
-  }
-
-  func click(at height: CGFloat) {
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let press = NSEvent.mouseEvent(
-        with: type,
-        location: CGPoint(x: canvas.midX, y: height),
-        modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: window.windowNumber,
-        context: nil,
-        eventNumber: 0,
-        clickCount: 1,
-        pressure: 1
-      )
-      if let press {
-        window.sendEvent(press)
-      }
-    }
-  }
-
-  func close() {
-    window.orderOut(nil)
-  }
-
-  private static func snapshot(in mode: Mode) -> Snapshot {
-    Snapshot(
-      mode: mode,
-      ear: Ear(tiles: [ProjectTests.tile], overflowCount: 0, badge: nil),
-      cue: nil,
-      tap: nil,
-      preferences: Preferences(
-        opensAtLogin: false,
-        screen: .builtIn,
-        hidesInFullScreen: false,
-        countsAppsThatFillTheScreen: false,
-        hidesUntilNeeded: false,
-        scheme: .system,
-        accent: .bloom,
-        playsNeedsYouSound: false,
-        playsFailedSound: false,
-        playsDoneSound: false,
-        playsHaptics: false,
-        doneThreshold: .any,
-        limitThreshold: .off,
-        asksCommandLinesForLimits: false,
-        commandShortcut: Shortcut(
-          key: "Space",
-          holdsCommand: false,
-          holdsControl: false,
-          holdsOption: true,
-          holdsShift: false
-        ),
-        checksForUpdates: false,
-        showsWhatRequestsWouldDo: true
-      ),
-      adapters: [],
-      hasUnsavedConfiguration: false,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
-      adapterCatalog: AdapterCatalog(installed: [], available: [], installing: nil, failure: nil),
-      repositories: .closed
     )
   }
 }

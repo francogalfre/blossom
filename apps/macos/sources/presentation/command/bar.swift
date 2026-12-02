@@ -34,14 +34,16 @@ struct CommandBarView: View {
         .font(ThemeTypography.title)
         .foregroundStyle(ThemeColors.textSecondary)
         .accessibilityHidden(true)
-      QueryFieldView(
-        query: bar.query,
+      LineFieldView(
+        text: bar.query,
         placeholder: String(localized: "Search"),
-        search: model.search,
-        selectNext: model.selectNextCommand,
-        selectPrevious: model.selectPreviousCommand,
-        runSelected: model.runSelectedCommand,
-        close: model.closeCommandBar
+        label: String(localized: "Search commands"),
+        font: ThemeTypography.query,
+        change: { model.search($0) },
+        selectNext: { model.selectNextCommand() },
+        selectPrevious: { model.selectPreviousCommand() },
+        submit: { model.runSelectedCommand() },
+        close: { model.closeCommandBar() }
       )
     }
     .padding(.horizontal, ThemeSpacing.panelEdge)
