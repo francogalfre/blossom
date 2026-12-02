@@ -411,8 +411,14 @@ fn antigravity_hooks_are_one_hook_named_blossom_among_the_hooks_of_the_user() {
     assert!(written.starts_with(original.trim_end().trim_end_matches('}').trim_end()));
     assert_eq!(parsed(&written)["blossom"], parsed(ANTIGRAVITY)["blossom"]);
     assert_eq!(inspect(&written, &claude().0, &claude().1), Hooks::Absent);
-    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
-    assert_eq!(removed(ANTIGRAVITY, &layout), Ok(Some("{}\n".to_owned())));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
+    assert_eq!(
+        removed(ANTIGRAVITY, &layout, None),
+        Ok(Some("{}\n".to_owned()))
+    );
 }
 
 #[test]
@@ -433,7 +439,7 @@ fn antigravity_keeps_what_the_user_put_inside_the_hook_of_blossom() {
     let edited = serde_json::to_string_pretty(&value).unwrap();
 
     assert_eq!(inspect(&edited, &template, &layout), Hooks::Outdated);
-    let cleaned = parsed(&removed(&edited, &layout).unwrap().unwrap());
+    let cleaned = parsed(&removed(&edited, &layout, None).unwrap().unwrap());
     assert_eq!(
         cleaned,
         serde_json::json!({"blossom": {
