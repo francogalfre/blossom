@@ -12,6 +12,7 @@ pub mod event;
 pub mod intent;
 mod jump;
 pub mod keys;
+pub mod limits;
 pub mod mode;
 pub mod notch;
 pub mod outcome;

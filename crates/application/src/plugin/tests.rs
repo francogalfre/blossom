@@ -635,6 +635,20 @@ impl AdapterHost for NoAdapters {
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 
     fn act(&self, _launch_number: LaunchNumber, _call: SessionCall) {}
+
+    fn read_limits(
+        &self,
+        _launch_number: LaunchNumber,
+        _agent_identifier: &blossom_domain::agent::AgentIdentifier,
+    ) {
+    }
+
+    fn schedule_limits(
+        &self,
+        _at: Option<blossom_domain::time::EpochMilliseconds>,
+        _sink: EventSink,
+    ) {
+    }
 }
 
 #[derive(Default)]

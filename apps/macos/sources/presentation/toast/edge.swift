@@ -12,6 +12,9 @@ struct ToastEdgeView: View {
         BadgeView(badge: badge)
       case .alert(_, let tile, _, _):
         PluginTileView(tile: tile, size: .regular)
+      case .limit(let agent, _):
+        TileView(tile: agent, size: .regular)
+        BadgeView(badge: .needsYou)
       }
     }
     .padding(.trailing, ThemeSpacing.panelEdge)

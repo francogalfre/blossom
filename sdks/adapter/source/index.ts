@@ -1,9 +1,11 @@
+export type { Handlers } from "./handlers.ts";
 export type { Host } from "./host.ts";
 export type { NewSession, Prompt, Sessions } from "./acting/sessions.ts";
 export { SessionRefusal } from "./acting/refusal.ts";
 export { type HookReceiver, listenForHooks } from "./hook/listener.ts";
 export { terminalCapture, terminalHeaders } from "./hook/terminal.ts";
 export type { AgentCapabilities, Approval, StopReason } from "./protocol/acting.ts";
+export type { LimitsReader, LimitsReading, LimitsSource, LimitWindow } from "./protocol/limits.ts";
 export type { AdapterManifest, AgentManifest, Logo } from "./protocol/manifest.ts";
 export type {
   PermissionOption,

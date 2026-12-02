@@ -14,6 +14,7 @@ use blossom_application::event::Event;
 use blossom_application::outcome::Outcome;
 use blossom_application::package::PackageTrust;
 use blossom_application::ports::{AdapterHost, AdapterPackages, EventSink};
+use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
@@ -22,10 +23,12 @@ use blossom_protocol::acting::{
 };
 use blossom_protocol::envelope::{JsonRpcVersion, Notification, Request};
 use blossom_protocol::initialize::InitializeParameters;
+use blossom_protocol::limits::LimitsParameters;
 use blossom_protocol::message::{AdapterMessage, HostNotification, HostRequest};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
+use super::alarm::Alarm;
 use super::awaited::AwaitedCall;
 use super::calls::Calls;
 use super::connection::Connection;
@@ -61,6 +64,7 @@ pub struct StdioAdapterHost {
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
     calls: Arc<Mutex<HashMap<LaunchNumber, Arc<Calls>>>>,
     home: Option<PathBuf>,
+    alarm: Alarm,
 }
 
 #[derive(Deserialize)]
@@ -96,6 +100,7 @@ impl StdioAdapterHost {
             processes: Arc::default(),
             calls: Arc::default(),
             home: std::env::home_dir(),
+            alarm: Alarm::default(),
         }
     }
 
@@ -326,6 +331,26 @@ impl AdapterHost for StdioAdapterHost {
         }
         self.end_if_overflowed(&calls.connection);
     }
+
+    fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier) {
+        let Some(calls) = lock(&self.calls).get(&launch_number).cloned() else {
+            return;
+        };
+        let wire_identifier = calls.issue(AwaitedCall::Limits(agent_identifier.clone()));
+        calls.connection.send(&Request {
+            jsonrpc: JsonRpcVersion::Two,
+            id: wire_identifier,
+            call: HostRequest::ReadLimits(LimitsParameters {
+                agent_identifier: agent_identifier.0.clone(),
+            }),
+        });
+        self.give_up_unless_answered(&calls, wire_identifier);
+        self.end_if_overflowed(&calls.connection);
+    }
+
+    fn schedule_limits(&self, at: Option<EpochMilliseconds>, sink: EventSink) {
+        self.alarm.set(at, sink);
+    }
 }
 
 fn refused(action_identifier: ActionIdentifier, refusal: Refusal) -> Event {
@@ -392,7 +417,7 @@ fn forward_events(
     }
 }
 
-fn now() -> EpochMilliseconds {
+pub(super) fn now() -> EpochMilliseconds {
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -424,7 +449,9 @@ mod tests {
 
     use blossom_application::acting::{Folder, Prompt};
     use blossom_application::configuration::AdapterCommand;
+    use blossom_application::limits::{LimitWindow, LimitsReading};
     use blossom_application::package::PackageIdentifier;
+    use blossom_application::signal::Signal;
 
     use super::*;
     use crate::package::PackageFolders;
@@ -546,6 +573,20 @@ case "$0 $1 $#" in
   *) status=failed ;;
 esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
+"#;
+
+    const LIMITED_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+read -r request
+case "$request" in
+  *'"method":"limits/read","params":{"agentId":"codex"}'*) ;;
+  *) exit 1 ;;
+esac
+identifier=${request#*\"id\":}
+identifier=${identifier%%,*}
+printf '{"jsonrpc":"2.0","id":%s,"result":{"status":"read","windows":[{"bucket":"codex","usedPercent":62.4,"windowMinutes":300,"resetsAt":1796131800}]}}\n' "$identifier"
+while read -r line; do :; done
 "#;
 
     const CANCELLATION: &str =
@@ -716,6 +757,81 @@ done
             Err(RecvTimeoutError::Timeout)
         );
         host.shut_down();
+    }
+
+    #[test]
+    fn a_reading_of_limits_reaches_the_agent_that_was_asked() {
+        let host = host();
+        let events = start(&host, FIRST, &script(LIMITED_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.read_limits(FIRST, &AgentIdentifier("codex".to_owned()));
+
+        let Ok(Event::LimitsRead {
+            agent_identifier,
+            reading,
+            ..
+        }) = events.recv_timeout(PATIENCE)
+        else {
+            panic!("the fake adapter read no limits");
+        };
+        assert_eq!(agent_identifier, AgentIdentifier("codex".to_owned()));
+        assert_eq!(
+            reading,
+            LimitsReading::Read(vec![LimitWindow {
+                bucket: "codex".to_owned(),
+                used_percent: 62,
+                window_minutes: 300,
+                resets_at: EpochMilliseconds(1_796_131_800_000),
+            }])
+        );
+    }
+
+    #[test]
+    fn a_reading_of_limits_left_unanswered_fails_after_the_patience() {
+        let host = StdioAdapterHost {
+            patience_for_an_answer: Duration::from_millis(100),
+            ..host()
+        };
+        let events = start(
+            &host,
+            FIRST,
+            &script(PATIENT_ADAPTER, &[MANIFEST, COMPLETED]),
+        );
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.read_limits(FIRST, &AgentIdentifier("codex".to_owned()));
+
+        assert!(matches!(
+            events.recv_timeout(PATIENCE),
+            Ok(Event::LimitsRead {
+                reading: LimitsReading::Failed,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn the_alarm_rings_once_its_moment_has_come_and_not_once_it_is_withdrawn() {
+        let host = host();
+        let (sender, rang) = mpsc::channel();
+        let sink: EventSink = Arc::new(move |events| {
+            for event in events {
+                let _ = sender.send(event);
+            }
+        });
+
+        host.schedule_limits(Some(EpochMilliseconds(now().0 + 50)), Arc::clone(&sink));
+        assert!(matches!(
+            rang.recv_timeout(PATIENCE),
+            Ok(Event::SignalReceived(Signal::AlarmRang { .. }))
+        ));
+        host.schedule_limits(Some(EpochMilliseconds(now().0 + 200)), Arc::clone(&sink));
+        host.schedule_limits(None, sink);
+        assert_eq!(
+            rang.recv_timeout(Duration::from_millis(600)),
+            Err(RecvTimeoutError::Timeout)
+        );
     }
 
     #[test]

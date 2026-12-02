@@ -110,6 +110,8 @@ struct PressingTests {
           playsDoneSound: true,
           playsHaptics: true,
           doneThreshold: .any,
+          limitThreshold: .off,
+          asksCommandLinesForLimits: false,
           commandShortcut: Shortcut(
             key: "Space",
             holdsCommand: false,
@@ -163,10 +165,10 @@ struct PressingTests {
         options: [
           PermissionOption(
             identifier: "allow", name: "Allow", kind: .allowOnce, isApproval: true,
-            canBeChosen: true, key: AnswerKey(character: "a", holdsShift: false)),
+            canBeChosen: true, takesNote: false, key: AnswerKey(character: "a", holdsShift: false)),
           PermissionOption(
             identifier: "reject", name: "Reject", kind: .rejectOnce, isApproval: false,
-            canBeChosen: true, key: AnswerKey(character: "d", holdsShift: false)),
+            canBeChosen: true, takesNote: false, key: AnswerKey(character: "d", holdsShift: false)),
         ], content: nil)
     )
   }

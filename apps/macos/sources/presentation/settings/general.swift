@@ -5,6 +5,9 @@ struct GeneralPaneView: View {
   private static let refusedLoginItem: LocalizedStringResource =
     "macOS did not let Blossom change its login item. \"Open Blossom at login\" may not say what happens."
 
+  private static let limitsNote: LocalizedStringResource =
+    "Codex limits come from its own logs on this Mac. Claude Code keeps none: with this on, Blossom starts your claude command, which asks Anthropic for your usage with your account, through a request its authors mark as experimental."
+
   let model: SettingsModel
   let preferences: Preferences
 
@@ -142,6 +145,27 @@ struct GeneralPaneView: View {
           SwitchView(
             label: Text("Trackpad tap on alerts, peek and approvals"),
             isOn: binding(preferences.playsHaptics) { .playsHaptics(playsHaptics: $0) }
+          )
+        }
+      }
+      SettingsGroupView(caption: "Plan limits", note: Self.limitsNote) {
+        SettingsRowView(label: "Warn when a plan limit passes") {
+          SegmentedView(
+            label: "Warn when a plan limit passes",
+            options: [
+              (.off, "Off"), (.fifty, "50%"), (.seventyFive, "75%"), (.ninety, "90%"),
+              (.ninetyFive, "95%"),
+            ],
+            selection: binding(preferences.limitThreshold) { .limitThreshold(limitThreshold: $0) }
+          )
+        }
+        RowSeparatorView()
+        SettingsRowView(label: "Start command lines to read limits") {
+          SwitchView(
+            label: Text("Start command lines to read limits"),
+            isOn: binding(preferences.asksCommandLinesForLimits) {
+              .asksCommandLinesForLimits(asksCommandLinesForLimits: $0)
+            }
           )
         }
       }

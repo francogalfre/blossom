@@ -470,3 +470,4 @@ Not verified: that a session already running picks up the installed hooks (*docu
 | A `claude -p` run | It does not appear in the notch. |
 | A session before its first prompt | It shows nothing: it appears when it starts working, not when it opens. |
 | The names of the status values | Nothing is renamed after ACP for now. |
+| The limits of the plan | Read through `get_usage` of a `claude` the adapter starts, only while "Start command lines to read limits" is on, off by default. See [limits.md](limits.md). |

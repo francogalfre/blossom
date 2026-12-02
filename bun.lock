@@ -33,14 +33,14 @@
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -68,6 +68,13 @@
     },
     "adapters/grok": {
       "name": "@blossom/grok",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/kiro": {
+      "name": "@blossom/kiro",
       "version": "0.1.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
@@ -108,6 +115,7 @@
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
+        "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
       },
       "devDependencies": {
@@ -338,7 +346,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },
@@ -645,6 +653,8 @@
     "@blossom/javascript-status": ["@blossom/javascript-status@workspace:sdks/javascript/examples/status"],
 
     "@blossom/javascript-throwing": ["@blossom/javascript-throwing@workspace:sdks/javascript/fixtures/throwing"],
+
+    "@blossom/kiro": ["@blossom/kiro@workspace:adapters/kiro"],
 
     "@blossom/ledger": ["@blossom/ledger@workspace:sdks/ledger"],
 

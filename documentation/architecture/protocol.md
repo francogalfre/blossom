@@ -30,6 +30,8 @@ Each of these is optional on both sides. A host that does not know a field skips
 
 The requests that act on a session did not change it either, though they go from the host to the adapter: the host sends them only to an agent whose manifest declares the capability, so an adapter written before them never receives one and keeps working as it did, and an adapter that declares them against an older host is announced as without them, since that host skips the field.
 
+The `limits` of an agent and the request `limits/read` were added the same way: the host asks only an agent whose manifest offers its limits.
+
 ## Messages
 
 | Method | Direction | Kind | Origin |
@@ -45,6 +47,7 @@ The requests that act on a session did not change it either, though they go from
 | `session/prompt` | host → adapter | request | ACP |
 | `session/cancel` | host → adapter | notification | ACP |
 | `session/close` | host → adapter | request | ACP |
+| `limits/read` | host → adapter | request | Blossom |
 
 ### initialize
 
@@ -87,6 +90,12 @@ The adapter of a CI/CD service announces the service in `agents`, with the same 
 Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. The radius of an arc is zero or at least 0.000001. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.
 
 A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read: an answer to `initialize` that the host cannot read as one, an error among them, and a manifest with a color that is not `#rrggbb`, get the adapter killed and marked stopped for its manifest.
+
+`limits` is optional: the agent offers the usage limits of its plan, and says how it reads them. `files` reads them from files on the Mac, with no process and no network. `command` starts the agent's own command line, which reaches its provider: the host asks such an agent only while the user turned on "Start command lines to read limits", off by default. A value the host does not know, or one that is not a string, is dropped like an unknown logo, and the agent is announced without limits. See `limits/read` below.
+
+```json
+{ "agentId": "codex", "displayName": "Codex", "colors": { "background": "#f2f2f0", "foreground": "#000000" }, "limits": "files" }
+```
 
 The Agent Client Protocol has no logo for an agent. Its second version gives an `Icon` to resource links: a URI to an image, `https:` or `data:`, with a media type and sizes. Blossom does not reuse that shape, because it draws only a shape it was handed and never loads or decodes a file; see [../decisions/logos.md](../decisions/logos.md).
 
@@ -581,6 +590,38 @@ An adapter that cannot do what it was asked answers with a JSON-RPC error. The h
 
 An answer the host cannot read as the result or the error of its request counts as refused. When the adapter stops, every request it had not answered fails with it, and nothing is sent again by itself.
 
+### limits/read
+
+The host asks an agent that offers its limits how much of them is used. ACP has nothing like it, so the request is Blossom's. The core decides when, never more than once a minute for an agent, see [../roadmap/limits.md](../roadmap/limits.md#when-the-core-asks), and only an adapter that announced `limits` for that agent is asked. Its identifier comes from the same count as the requests that act on a session, above zero, `0` being the one of `initialize`.
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "method": "limits/read", "params": { "agentId": "codex" } }
+```
+
+The adapter answers with one of three statuses:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "status": "read",
+    "windows": [
+      { "bucket": "codex", "usedPercent": 62.4, "windowMinutes": 300, "resetsAt": 1796131800 },
+      { "bucket": "codex", "usedPercent": 31, "windowMinutes": 10080, "resetsAt": 1796428800 }
+    ]
+  }
+}
+```
+
+| Status | Meaning | The host |
+|---|---|---|
+| `read` | The windows of the plan as the adapter read them. | Keeps them in place of the ones before |
+| `unavailable` | The plan has no limits to read: no sign-in, a key of an API, or nothing written yet. | Forgets the windows and asks again only after a session of that agent reports |
+| `failed` | They could not be read now. | Keeps the windows and asks again after 5, then 15, then 30 minutes |
+
+A window is the `bucket` it belongs to, a name of the agent's own such as `codex` or `five_hour`, cleaned as a line and cut to 40; `usedPercent`, a number that may have a fraction and may pass 100; `windowMinutes`, its length, an unsigned integer above zero; and `resetsAt`, when it resets, in Unix seconds. The host rounds the share to a whole number and caps it at 100, and drops a window with a blank bucket, a negative share, no length or a reset that has passed; the rest of the answer stays. The adapter maps what its source says onto this shape: a reset written as a date becomes seconds, a share written as a fraction becomes a percentage. An answer the host cannot read is skipped, and an answer that does not come within thirty seconds, as for `session/new`, counts as `failed`; one that comes later is ignored. An adapter that stops leaves its reads unanswered, and the host asks it again once it runs.
+
 ## JSON Schema
 
 `bun run generate` writes the schema of every message to `crates/protocol/generated/schema.json`. Use it to write an adapter in a language without an SDK.
@@ -615,7 +656,7 @@ await serve(manifest, (host) => {
 
 `withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
-An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared:
+An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared; an adapter that offers the limits of a plan passes `readLimits` in the same object:
 
 ```ts
 await serve(manifest, onReady, {
@@ -630,11 +671,12 @@ await serve(manifest, onReady, {
 | `newSession(request)` | `session/new`, with the identifier it resolves with | Call `host.startSession` for it before resolving |
 | `prompt(prompt, cancellation)` | `session/prompt`, with the `stopReason` it resolves with | `text` joins the text blocks of the prompt. `cancellation` aborts when the host sends `session/cancel` for that session; resolve with `"cancelled"` then |
 | `closeSession(sessionId)` | `session/close`, with an empty result once it resolves | Call `host.closeSession` for it before resolving |
+| `readLimits(agentId)` | `limits/read`, with the reading it resolves with | For an agent that offers `limits`. A promise that rejects answers `failed`, and an adapter without it answers `unavailable` |
 
 A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. `adapters/mock/source/steering.ts` implements all three.
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 
-An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex`, `adapters/gemini`, `adapters/cursor`, `adapters/copilot`, `adapters/antigravity` and `adapters/grok`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini`, `adapters/cursor`, `adapters/antigravity` and `adapters/grok` have no such event and hold nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make. `terminalCapture` is the shell, as text, that finds where the session runs, and `terminalHeaders` the arguments of `curl` that send it, `Blossom-Terminal-Device`, `Blossom-Tmux-Pane` and the others; a hook that puts the first before its `curl` and the second among its arguments gets, from `listenForHooks`, the terminal its headers name, checked, as the third argument of `read`. Both name every variable with a default and print nothing. `adapters/claude` uses them in the hook of a prompt. `SessionNames` names their sessions the same way: it takes the folder and the title of the prompt at each event of a session, reads the repository and the branch of the folder with `readRepository`, at most once every five seconds, and sends only what changed; `titleOfPrompt` takes the title out of a prompt, and `labelOfTool`, `shortLine` and `fileNameOf` make the words of a step. The rules are in [../decisions/names.md](../decisions/names.md).
+An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex`, `adapters/gemini`, `adapters/cursor`, `adapters/copilot`, `adapters/antigravity`, `adapters/grok` and `adapters/kiro`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini`, `adapters/cursor`, `adapters/antigravity` and `adapters/grok` have no such event and hold nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make. `terminalCapture` is the shell, as text, that finds where the session runs, and `terminalHeaders` the arguments of `curl` that send it, `Blossom-Terminal-Device`, `Blossom-Tmux-Pane` and the others; a hook that puts the first before its `curl` and the second among its arguments gets, from `listenForHooks`, the terminal its headers name, checked, as the third argument of `read`. Both name every variable with a default and print nothing. `adapters/claude` uses them in the hook of a prompt. `SessionNames` names their sessions the same way: it takes the folder and the title of the prompt at each event of a session, reads the repository and the branch of the folder with `readRepository`, at most once every five seconds, and sends only what changed; `titleOfPrompt` takes the title out of a prompt, and `labelOfTool`, `shortLine` and `fileNameOf` make the words of a step. The rules are in [../decisions/names.md](../decisions/names.md).
 
 The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.

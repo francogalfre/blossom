@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
+use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::Terminal;
+use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting::{SessionCall, session_calls};
 use crate::adapter::limits::within_limits;
@@ -16,6 +18,7 @@ use crate::diagnostic::{DiagnosticContext, diagnostic};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::jump::terminal_to_jump_to;
+use crate::limits::{limit_reads, next_alarm};
 use crate::outcome::{Outcome, outcomes};
 use crate::package::{PackageState, PackageTask, package_tasks};
 use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
@@ -63,6 +66,8 @@ struct Effects {
     catalog_tasks: Vec<CatalogTask>,
     connection_tasks: Vec<ConnectionTask>,
     package_tasks: Vec<PackageTask>,
+    limit_reads: Vec<(LaunchNumber, AgentIdentifier)>,
+    alarm: Option<Option<EpochMilliseconds>>,
     calls: Vec<(LaunchNumber, SessionCall)>,
     jumps: Vec<Terminal>,
 }
@@ -82,6 +87,8 @@ impl Effects {
         self.catalog_tasks.extend(later.catalog_tasks);
         self.connection_tasks.extend(later.connection_tasks);
         self.package_tasks.extend(later.package_tasks);
+        self.limit_reads.extend(later.limit_reads);
+        self.alarm = later.alarm.or(self.alarm);
         self.calls.extend(later.calls);
         self.jumps.extend(later.jumps);
     }
@@ -224,9 +231,13 @@ impl Notch {
 impl Shared {
     fn apply(&mut self, event: Event) -> Effects {
         let previous_state = self.state.clone();
+        let has_the_alarm_rung = matches!(event, Event::SignalReceived(Signal::AlarmRang { .. }));
         self.advance(event.clone());
         self.save_what_changed(&previous_state);
+        let alarm = next_alarm(&self.state);
         Effects {
+            limit_reads: self.limit_reads(&previous_state),
+            alarm: (has_the_alarm_rung || alarm != next_alarm(&previous_state)).then_some(alarm),
             outcomes: outcomes(&previous_state.requests, &event, &self.state),
             tasks: tasks(&previous_state, &event, &self.state),
             catalog_tasks: catalog_tasks(&previous_state, &event, &self.state),
@@ -330,6 +341,24 @@ impl Shared {
         effects
     }
 
+    fn limit_reads(&self, previous: &NotchState) -> Vec<(LaunchNumber, AgentIdentifier)> {
+        limit_reads(previous, &self.state)
+            .into_iter()
+            .filter_map(|agent_identifier| {
+                let adapter = self
+                    .state
+                    .adapters
+                    .iter()
+                    .find(|adapter| adapter.agent_identifiers.contains(&agent_identifier))?;
+                let launch_number = self.launch_numbers.get(&adapter.identifier)?;
+                let announced = agent_identifier
+                    .0
+                    .strip_prefix(&format!("{}/", adapter.identifier.0))?;
+                Some((*launch_number, AgentIdentifier(announced.to_owned())))
+            })
+            .collect()
+    }
+
     fn is_current(
         &self,
         adapter_identifier: &AdapterIdentifier,
@@ -406,6 +435,12 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
     }
     for start in effects.starts {
         launch(running, adapter_host, start);
+    }
+    for (launch_number, agent_identifier) in effects.limit_reads {
+        adapter_host.read_limits(launch_number, &agent_identifier);
+    }
+    if let Some(at) = effects.alarm {
+        adapter_host.schedule_limits(at, weak_sink(running, adapter_host));
     }
     if !effects.tasks.is_empty() {
         let plugin_host = Arc::clone(&lock(running).plugin_host);
@@ -553,6 +588,7 @@ mod tests {
 
     use crate::configuration::{AdapterCommand, Configuration};
     use crate::connection::{ConnectionReport, Hooks, IncludedAdapter, Installation};
+    use crate::limits::LimitsSource;
     use crate::package::PackageTrust;
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
@@ -832,6 +868,49 @@ mod tests {
         fn act(&self, launch_number: LaunchNumber, call: SessionCall) {
             self.record(format!("act on launch {}: {call:?}", launch_number.0));
         }
+
+        fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier) {
+            self.record(format!(
+                "read the limits of {} on launch {}",
+                agent_identifier.0, launch_number.0
+            ));
+        }
+
+        fn schedule_limits(&self, at: Option<EpochMilliseconds>, _sink: EventSink) {
+            self.record(format!("alarm at {:?}", at.map(|at| at.0)));
+        }
+    }
+
+    #[test]
+    fn a_command_line_is_asked_for_limits_only_once_the_user_allows_it() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(announced("Agent"));
+        sink(Event::LimitsOffered {
+            agent_identifier: AgentIdentifier("agent".to_owned()),
+            source: LimitsSource::Command,
+        });
+        notch.send(Intent::OpenPeek);
+        notch.report(Signal::AlarmRang {
+            at: EpochMilliseconds(1),
+        });
+
+        let is_a_read = |call: &String| call.starts_with("read the limits");
+        assert!(!host.calls().iter().any(is_a_read));
+
+        notch.send(Intent::ChangePreference(
+            PreferenceChange::AsksCommandLinesForLimits(true),
+        ));
+        assert_eq!(host.calls().last(), Some(&"alarm at Some(0)".to_owned()));
+        notch.report(Signal::AlarmRang {
+            at: EpochMilliseconds(1),
+        });
+        assert_eq!(
+            host.calls()
+                .into_iter()
+                .filter(is_a_read)
+                .collect::<Vec<_>>(),
+            ["read the limits of agent on launch 1"]
+        );
     }
 
     #[test]
@@ -1835,6 +1914,20 @@ mod tests {
             fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 
             fn act(&self, _launch_number: LaunchNumber, _call: SessionCall) {}
+
+            fn read_limits(
+                &self,
+                _launch_number: LaunchNumber,
+                _agent_identifier: &blossom_domain::agent::AgentIdentifier,
+            ) {
+            }
+
+            fn schedule_limits(
+                &self,
+                _at: Option<blossom_domain::time::EpochMilliseconds>,
+                _sink: EventSink,
+            ) {
+            }
         }
 
         let host = Arc::new(RemovingHost {

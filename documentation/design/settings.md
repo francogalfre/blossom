@@ -20,7 +20,7 @@ A group is a tertiary caption above a container: a border, radius 10, rows separ
 
 ## General
 
-Three groups, with rows 38 tall: the label on the left, the control on the right. When they are taller than the window they scroll under the title.
+Four groups, with rows 38 tall: the label on the left, the control on the right. When they are taller than the window they scroll under the title.
 
 | Group | Row | Control | Default |
 |---|---|---|---|
@@ -34,6 +34,10 @@ Three groups, with rows 38 tall: the label on the left, the control on the right
 | Feedback | Play a sound when an agent | three toggle buttons: needs you, fails, is done | needs you and fails |
 | | Done for work of at least | segmented: Any, 30 sec, 1 min, 2 min, 5 min | Any |
 | | Trackpad tap on alerts, peek and approvals | switch | on |
+| Plan limits | Warn when a plan limit passes | segmented: Off, 50%, 75%, 90%, 95% | Off |
+| | Start command lines to read limits | switch | off |
+
+Plan limits ends with a note in tertiary: Codex limits come from its own logs; Claude Code keeps none, so with the switch on Blossom starts the user's `claude`, which asks Anthropic with the user's account through a request its authors mark as experimental. See [../roadmap/limits.md](../roadmap/limits.md).
 
 Appearance opens with a preview of the notch drawn by its own views: a panel with two agents that are done in its ear and a selected row with the accent ring, under a band in the window's theme.
 

@@ -333,7 +333,9 @@ mod tests {
     use blossom_application::configuration::{AdapterCommand, AdapterSource};
     use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
-    use blossom_application::preferences::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
+    use blossom_application::preferences::{
+        Accent, DoneThreshold, LimitThreshold, Scheme, Screen, Shortcut,
+    };
     use blossom_domain::agent::AgentIdentifier;
 
     use super::*;
@@ -479,6 +481,24 @@ mod tests {
     }
 
     #[test]
+    fn the_threshold_for_limits_is_off_or_one_of_four_shares() {
+        let folder = TemporaryFolder::new("limits");
+        folder.write(r#"{ "preferences": { "limitThreshold": 95 } }"#);
+        let preferences = folder.store().load().unwrap().preferences;
+        assert_eq!(preferences.limit_threshold, LimitThreshold::NinetyFive);
+        assert!(!preferences.asks_command_lines_for_limits);
+
+        folder.write(r#"{ "preferences": { "limitThreshold": 0 } }"#);
+        assert_eq!(
+            folder.store().load().unwrap().preferences.limit_threshold,
+            LimitThreshold::Off
+        );
+
+        folder.write(r#"{ "preferences": { "limitThreshold": 60 } }"#);
+        assert!(folder.store().load().is_err());
+    }
+
+    #[test]
     fn a_shortcut_without_modifiers_in_the_file_holds_none() {
         let folder = TemporaryFolder::new("shortcut");
         folder.write(r#"{ "preferences": { "commandShortcut": { "key": "K" } } }"#);
@@ -522,6 +542,8 @@ mod tests {
             plays_done_sound: true,
             plays_haptics: false,
             done_threshold: DoneThreshold::OneMinute,
+            limit_threshold: LimitThreshold::Ninety,
+            asks_command_lines_for_limits: true,
             command_shortcut: Shortcut {
                 key: "K".to_owned(),
                 holds_command: true,

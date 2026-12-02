@@ -79,7 +79,9 @@ struct ProjectTests {
     let rows = isOpen ? runs.map { row($0) } : []
     let project = ProjectRow(summary: summary(isOpen: isOpen), isSelected: false, rows: rows)
     return Peek(
-      groups: [PeekGroup(agent: tile, sessionCount: 3, entries: [.project(project: project)])],
+      groups: [
+        PeekGroup(agent: tile, sessionCount: 3, entries: [.project(project: project)], limits: [])
+      ],
       hasOpenedByItself: false
     )
   }
@@ -201,6 +203,8 @@ private final class ShownPeek {
         playsDoneSound: false,
         playsHaptics: false,
         doneThreshold: .any,
+        limitThreshold: .off,
+        asksCommandLinesForLimits: false,
         commandShortcut: Shortcut(
           key: "Space",
           holdsCommand: false,

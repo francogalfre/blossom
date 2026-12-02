@@ -10,6 +10,7 @@ use crate::adapter::{AdapterIdentifier, StopReason};
 use crate::catalog::CatalogReport;
 use crate::connection::ConnectionReport;
 use crate::intent::Intent;
+use crate::limits::{LimitsReading, LimitsSource};
 use crate::package::PackageReport;
 use crate::plugin::PluginReport;
 use crate::signal::Signal;
@@ -67,6 +68,15 @@ pub enum Event {
         is_cut: bool,
     },
     SessionClosed(SessionIdentifier),
+    LimitsOffered {
+        agent_identifier: AgentIdentifier,
+        source: LimitsSource,
+    },
+    LimitsRead {
+        agent_identifier: AgentIdentifier,
+        reading: LimitsReading,
+        at: EpochMilliseconds,
+    },
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),
     AdapterConnected {

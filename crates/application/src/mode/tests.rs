@@ -635,6 +635,7 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
                     Some("Refactor the reducer"),
                     Priority::Routine
                 ))],
+                limits: Vec::new(),
             },
             PeekGroup {
                 agent: agent("borealis"),
@@ -650,6 +651,7 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
                         ..row("third", None, Priority::Failed)
                     }),
                 ],
+                limits: Vec::new(),
             },
         ]
     );
@@ -2011,7 +2013,8 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "OpenCode",
             "Copilot CLI",
             "Antigravity CLI",
-            "Grok Build"
+            "Grok Build",
+            "Kiro CLI"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));
@@ -2384,6 +2387,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         context: Vec::new(),
         steps: Vec::new(),
         output: Vec::new(),
+        limits: Vec::new(),
     })))
 }
 

@@ -123,6 +123,8 @@ struct StripTests {
         playsDoneSound: false,
         playsHaptics: false,
         doneThreshold: .any,
+        limitThreshold: .off,
+        asksCommandLinesForLimits: false,
         commandShortcut: Shortcut(
           key: "Space",
           holdsCommand: false,

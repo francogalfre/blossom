@@ -16,7 +16,7 @@ pub(super) enum Class<'node> {
 impl Layout {
     pub(super) fn container(&self) -> &'static str {
         match self.shape {
-            Shape::Grouped | Shape::Flat => CONTAINER_OF_EVENTS,
+            Shape::Grouped | Shape::Flat | Shape::Listed => CONTAINER_OF_EVENTS,
             Shape::Named => NAME_OF_THE_HOOK_OF_BLOSSOM,
         }
     }
@@ -27,6 +27,9 @@ impl Layout {
             Shape::Grouped => self.classify_group(item),
             Shape::Named if item.member("hooks").is_some() => self.classify_group(item),
             Shape::Named => self.classify_hook(item),
+            Shape::Listed => item
+                .member("action")
+                .map_or(Class::Theirs, |action| self.classify_hook(&action.value)),
         }
     }
 

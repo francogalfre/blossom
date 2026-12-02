@@ -50,7 +50,8 @@ struct RequestAnswersViewTests {
     let options = kinds.indices.map { index in
       PermissionOption(
         identifier: String(index), name: String(index), kind: kinds[index],
-        isApproval: [.allowOnce, .allowAlways].contains(kinds[index]), canBeChosen: true, key: nil)
+        isApproval: [.allowOnce, .allowAlways].contains(kinds[index]), canBeChosen: true,
+        takesNote: false, key: nil)
     }
     return RequestAnswersView(options: options, hasBeenRead: true) { _ in }.arrangements
   }

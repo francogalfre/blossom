@@ -1,6 +1,6 @@
 import { Dispatcher } from "./acting/dispatcher.ts";
-import type { Sessions } from "./acting/sessions.ts";
 import { Connection } from "./connection.ts";
+import type { Handlers } from "./handlers.ts";
 import type { Host } from "./host.ts";
 import type { AdapterManifest } from "./protocol/manifest.ts";
 import { protocolVersion } from "./protocol/version.ts";
@@ -9,11 +9,11 @@ import { StdioTransport } from "./transport/stdio.ts";
 export async function serve(
   manifest: AdapterManifest,
   onReady: (host: Host) => void,
-  sessions: Sessions = {},
+  handlers: Handlers = {},
 ): Promise<never> {
   const transport = new StdioTransport();
   const connection = new Connection(transport);
-  const dispatcher = new Dispatcher(transport, sessions);
+  const dispatcher = new Dispatcher(transport, handlers);
 
   await transport.listen((message) => {
     if (message.method === "initialize" && message.id !== undefined) {

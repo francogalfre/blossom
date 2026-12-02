@@ -10,4 +10,5 @@ export interface HookEvent {
   folder: string | undefined;
   promptTitle: string | undefined;
   processIdentifier: number | undefined;
+  transcriptPath: string | undefined;
 }

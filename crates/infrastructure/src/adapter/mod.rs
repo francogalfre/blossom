@@ -1,3 +1,4 @@
+mod alarm;
 mod awaited;
 mod calls;
 mod connection;

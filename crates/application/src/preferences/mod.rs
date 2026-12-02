@@ -1,5 +1,6 @@
 mod accent;
 mod change;
+mod limit;
 mod scheme;
 mod screen;
 mod shortcut;
@@ -7,6 +8,7 @@ mod threshold;
 
 pub use accent::Accent;
 pub use change::PreferenceChange;
+pub use limit::LimitThreshold;
 pub use scheme::Scheme;
 pub use screen::Screen;
 pub use shortcut::Shortcut;
@@ -28,6 +30,8 @@ pub struct Preferences {
     pub plays_done_sound: bool,
     pub plays_haptics: bool,
     pub done_threshold: DoneThreshold,
+    pub limit_threshold: LimitThreshold,
+    pub asks_command_lines_for_limits: bool,
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
     pub shows_what_requests_would_do: bool,
@@ -48,6 +52,8 @@ impl Default for Preferences {
             plays_done_sound: false,
             plays_haptics: true,
             done_threshold: DoneThreshold::default(),
+            limit_threshold: LimitThreshold::default(),
+            asks_command_lines_for_limits: false,
             command_shortcut: Shortcut::default(),
             checks_for_updates: false,
             shows_what_requests_would_do: true,
@@ -58,7 +64,7 @@ impl Default for Preferences {
 impl Preferences {
     pub fn plays_sound_of(&self, kind: ToastKind) -> bool {
         match kind {
-            ToastKind::NeedsYou => self.plays_needs_you_sound,
+            ToastKind::NeedsYou | ToastKind::Limit => self.plays_needs_you_sound,
             ToastKind::Failed => self.plays_failed_sound,
             ToastKind::Done | ToastKind::Alert => self.plays_done_sound,
         }
@@ -91,6 +97,12 @@ impl Preferences {
             PreferenceChange::PlaysHaptics(plays_haptics) => self.plays_haptics = plays_haptics,
             PreferenceChange::DoneThreshold(done_threshold) => {
                 self.done_threshold = done_threshold;
+            }
+            PreferenceChange::LimitThreshold(limit_threshold) => {
+                self.limit_threshold = limit_threshold;
+            }
+            PreferenceChange::AsksCommandLinesForLimits(asks_command_lines_for_limits) => {
+                self.asks_command_lines_for_limits = asks_command_lines_for_limits;
             }
             PreferenceChange::CommandShortcut(command_shortcut) => {
                 self.command_shortcut = command_shortcut;

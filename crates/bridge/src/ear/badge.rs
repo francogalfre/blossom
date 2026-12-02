@@ -22,7 +22,7 @@ impl Badge {
 impl From<ToastKind> for Badge {
     fn from(kind: ToastKind) -> Self {
         match kind {
-            ToastKind::NeedsYou => Self::NeedsYou,
+            ToastKind::NeedsYou | ToastKind::Limit => Self::NeedsYou,
             ToastKind::Failed => Self::Failed,
             ToastKind::Done | ToastKind::Alert => Self::Done,
         }

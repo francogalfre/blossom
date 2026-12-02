@@ -8,6 +8,7 @@ import {
   type SessionTerminal,
   serve,
 } from "@blossom/adapter";
+import { MockLimits } from "./limits.ts";
 import { Steering } from "./steering.ts";
 import { type Turn, narrate } from "./turn.ts";
 
@@ -35,6 +36,7 @@ const agents: AgentManifest[] = [
     colors: { background: "#d97757", foreground: "#ffffff" },
     logo: { catalog: "jenkins" },
     capabilities: { start: true, prompt: true, cancel: true },
+    limits: "files",
   },
   {
     agentId: "borealis",
@@ -42,6 +44,7 @@ const agents: AgentManifest[] = [
     colors: { background: "#f2f2f0", foreground: "#0e0e10" },
     logo: { path: borealisMark },
     capabilities: { prompt: true },
+    limits: "command",
   },
   {
     agentId: "cirrus",
@@ -501,6 +504,7 @@ async function askQuestions(host: Host, request: QuestionsRequest): Promise<void
 }
 
 const steering = new Steering();
+const limits = new MockLimits(Date.now());
 
 await serve(
   { displayName: "Mock", agents: announcedAgents },
@@ -508,5 +512,10 @@ await serve(
     steering.attach(host);
     play(host);
   },
-  steering,
+  {
+    newSession: (request) => steering.newSession(request),
+    prompt: (prompt, cancellation) => steering.prompt(prompt, cancellation),
+    closeSession: (sessionId) => steering.closeSession(sessionId),
+    readLimits: (agentId) => Promise.resolve(limits.read(agentId, Date.now())),
+  },
 );

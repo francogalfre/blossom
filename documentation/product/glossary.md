@@ -17,6 +17,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
 | **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered; the panel of a plugin and the introduction are two more. |
 | **Peek** | The panel that lists the sessions, grouped by agent, when the pointer rests on the ear. |
+| **Plan limit** | How much of the usage a plan allows in a window has been used: Claude Code's five hour and weekly windows, Codex's primary and secondary ones. Peek shows them by the group of the agent, and a toast says when one passes the threshold the user chose. |
+| **Window** | One limit of a plan: its bucket, its length in minutes, the share used and when it resets. Two readings of the same bucket and length whose resets are within a minute are the same window. |
 | **Detail** | The panel of one session: its header, its context, the steps of its turn and its output, or the stages of a run. |
 | **Live** | The mode that shows a working session on both sides of the notch: what it is doing and for how long, and how many more work when there are several. |
 | **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself after the time the core gives its kind, stays while the pointer is over it, and takes neither the mouse nor the keys. |
@@ -115,8 +117,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Origin** | Where an adapter comes from: included with Blossom, installed from the catalog, both as packages, or the user's own command. |
 | **Runtime** | The Bun executable the app brings, inside it, in which every package runs. Not the engine, which runs scripts. |
 | **Hook template** | A file of hooks a package carries for one file of one tool, merged into that file when its hooks are installed. |
-| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI and Grok Build install hooks that post each event to a socket in the user's folder, where the adapter listens. |
-| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build and Kiro CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
 | **Own adapter** | An adapter the user adds by its command. Blossom downloads nothing for it. |
 | **Connect** | What the user does to have Blossom watch an agent: Blossom adds the included adapter, starts it and puts its hooks in the agent's configuration. Only an action of the user connects. |
 | **Disconnect** | Taking out exactly what connecting put in: the adapter from Blossom's configuration and Blossom's hooks from the agent's file. |

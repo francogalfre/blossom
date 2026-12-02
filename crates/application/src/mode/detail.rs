@@ -2,7 +2,7 @@ use blossom_domain::address::WebAddress;
 use blossom_domain::agent::AgentIdentity;
 use blossom_domain::session::{SessionIdentifier, Step};
 
-use super::SessionRow;
+use super::{SessionRow, ShownLimit};
 use crate::jump::can_jump_to_the_terminal_of;
 use crate::state::{NotchState, PendingRequest};
 
@@ -16,6 +16,7 @@ pub struct SessionDetail {
     pub context: Vec<String>,
     pub steps: Vec<Step>,
     pub output: Vec<String>,
+    pub limits: Vec<ShownLimit>,
 }
 
 impl SessionDetail {
@@ -31,6 +32,7 @@ impl SessionDetail {
             context: session.context.clone(),
             steps: session.steps.clone(),
             output: session.output.lines(),
+            limits: ShownLimit::of(state, &session.agent_identifier),
         })
     }
 }

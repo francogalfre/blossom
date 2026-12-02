@@ -1,4 +1,5 @@
 import type { AgentCapabilities } from "./acting.ts";
+import type { LimitsSource } from "./limits.ts";
 
 export interface AdapterManifest {
   displayName: string;
@@ -11,6 +12,7 @@ export interface AgentManifest {
   colors: { background: string; foreground: string };
   logo?: Logo;
   capabilities?: AgentCapabilities;
+  limits?: LimitsSource;
 }
 
 export type Logo = { catalog: string; path?: never } | { path: string; catalog?: never };

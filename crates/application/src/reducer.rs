@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
@@ -12,6 +13,7 @@ use crate::command::{Command, CommandSearch};
 use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::limits::{self, LimitWindow};
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
 use crate::package::{PackageReport, package_of};
 use crate::plugin::{PluginIntent, PluginReport};
@@ -142,6 +144,7 @@ fn is_news(state: &NotchState, request: &Request) -> bool {
 fn advance(mut state: NotchState, event: Event) -> NotchState {
     match event {
         Event::AgentAnnounced(agent) => {
+            limits::changes::withdraw(&mut state, &agent.identifier);
             let known = state
                 .agents
                 .iter_mut()
@@ -158,7 +161,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state
                 .dismissed_sessions
                 .retain(|dismissed| dismissed.identifier != session.identifier);
+            let (session_identifier, since) = (session.identifier.clone(), session.since);
             state.sessions.push(Arc::new(session));
+            limits::changes::see(&mut state, &session_identifier, since, false);
         }
         Event::SessionUpdated {
             session_identifier,
@@ -187,6 +192,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 }
                 (has_changed, worked)
             });
+            let has_ended_a_turn =
+                status.is_finished() && change.is_some_and(|(has_changed, _)| has_changed);
+            limits::changes::see(&mut state, &session_identifier, at, has_ended_a_turn);
             if let Some((true, worked)) = change
                 && let Some(kind) = ToastKind::of_status(status)
                 && !is_shorter_than_the_threshold(&state, kind, worked)
@@ -297,6 +305,21 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .requests
                 .retain(|request| request.session_identifier != session_identifier);
         }
+        Event::LimitsOffered {
+            agent_identifier,
+            source,
+        } => limits::changes::offer(&mut state, agent_identifier, source),
+        Event::LimitsRead {
+            agent_identifier,
+            reading,
+            at,
+        } => {
+            if let Some(window) =
+                limits::changes::record(&mut state, &agent_identifier, reading, at)
+            {
+                queue_limit_toast(&mut state, agent_identifier, window);
+            }
+        }
         Event::RequestRaised(request) => {
             let request = answering::as_the_preferences_allow(&state.preferences, request);
             bring_back(&mut state, &request.session_identifier);
@@ -345,6 +368,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 adapter.identifier == adapter_identifier
                     && adapter.status == AdapterStatus::Starting
             });
+            limits::changes::stop_reading(&mut state, &adapter_identifier);
             changes::stop(&mut state, &adapter_identifier, reason);
             if let Some(identifier) = package_of(&state, &adapter_identifier)
                 && was_starting
@@ -678,6 +702,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::SignalReceived(Signal::UpdateConditionsReported(conditions)) => {
             state.update_conditions = Some(conditions);
         }
+        Event::SignalReceived(Signal::AlarmRang { at }) => limits::ask_what_is_due(&mut state, at),
     }
     state
 }
@@ -943,6 +968,28 @@ fn queue_toast(
     }
 }
 
+fn queue_limit_toast(
+    state: &mut NotchState,
+    agent_identifier: AgentIdentifier,
+    window: LimitWindow,
+) {
+    let is_known = state
+        .agents
+        .iter()
+        .any(|agent| agent.identifier == agent_identifier);
+    if is_known {
+        queue(
+            state,
+            ToastSubject::Limit {
+                agent_identifier,
+                window,
+            },
+            ToastKind::Limit,
+            None,
+        );
+    }
+}
+
 fn queue(state: &mut NotchState, subject: ToastSubject, kind: ToastKind, worked: Option<Duration>) {
     state.issued_toast_count += 1;
     let identifier = ToastIdentifier(state.issued_toast_count);
@@ -1075,6 +1122,12 @@ fn is_still_true(state: &NotchState, toast: &Toast) -> bool {
         ToastSubject::Alert { plugin, .. } => {
             state.plugins.is_enabled(plugin) && state.plugins.is_alerting(plugin)
         }
+        ToastSubject::Limit {
+            agent_identifier, ..
+        } => state
+            .agents
+            .iter()
+            .any(|agent| &agent.identifier == agent_identifier),
     }
 }
 
@@ -1092,7 +1145,8 @@ mod tests {
     use super::*;
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::{
-        Accent, DoneThreshold, PreferenceChange, Preferences, Scheme, Screen, Shortcut,
+        Accent, DoneThreshold, LimitThreshold, PreferenceChange, Preferences, Scheme, Screen,
+        Shortcut,
     };
     use crate::state::{Cue, Ear, PendingRequest, RequestSource, ToastKind};
 
@@ -1544,6 +1598,8 @@ mod tests {
                 plays_done_sound: false,
                 plays_haptics: true,
                 done_threshold: DoneThreshold::Any,
+                limit_threshold: LimitThreshold::Off,
+                asks_command_lines_for_limits: false,
                 command_shortcut: Shortcut {
                     key: "Space".to_owned(),
                     holds_command: false,
@@ -1599,6 +1655,8 @@ mod tests {
                 PreferenceChange::PlaysDoneSound(true),
                 PreferenceChange::PlaysHaptics(false),
                 PreferenceChange::DoneThreshold(DoneThreshold::TwoMinutes),
+                PreferenceChange::LimitThreshold(LimitThreshold::Ninety),
+                PreferenceChange::AsksCommandLinesForLimits(true),
                 PreferenceChange::CommandShortcut(command_and_shift_with_k()),
                 PreferenceChange::ChecksForUpdates(true),
             ]
@@ -1620,6 +1678,8 @@ mod tests {
                 plays_done_sound: true,
                 plays_haptics: false,
                 done_threshold: DoneThreshold::TwoMinutes,
+                limit_threshold: LimitThreshold::Ninety,
+                asks_command_lines_for_limits: true,
                 command_shortcut: command_and_shift_with_k(),
                 checks_for_updates: true,
                 shows_what_requests_would_do: true,

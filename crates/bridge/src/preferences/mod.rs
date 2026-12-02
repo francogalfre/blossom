@@ -1,5 +1,6 @@
 mod accent;
 mod change;
+mod limit;
 mod scheme;
 mod screen;
 mod shortcut;
@@ -8,6 +9,7 @@ mod threshold;
 pub use accent::Accent;
 use blossom_application::preferences;
 pub use change::PreferenceChange;
+pub use limit::LimitThreshold;
 pub use scheme::Scheme;
 pub use screen::Screen;
 pub use shortcut::Shortcut;
@@ -27,6 +29,8 @@ pub struct Preferences {
     pub plays_done_sound: bool,
     pub plays_haptics: bool,
     pub done_threshold: DoneThreshold,
+    pub limit_threshold: LimitThreshold,
+    pub asks_command_lines_for_limits: bool,
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
     pub shows_what_requests_would_do: bool,
@@ -47,6 +51,8 @@ impl From<&preferences::Preferences> for Preferences {
             plays_done_sound: preferences.plays_done_sound,
             plays_haptics: preferences.plays_haptics,
             done_threshold: preferences.done_threshold.into(),
+            limit_threshold: preferences.limit_threshold.into(),
+            asks_command_lines_for_limits: preferences.asks_command_lines_for_limits,
             command_shortcut: preferences.command_shortcut.clone().into(),
             checks_for_updates: preferences.checks_for_updates,
             shows_what_requests_would_do: preferences.shows_what_requests_would_do,
