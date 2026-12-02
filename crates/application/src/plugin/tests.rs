@@ -20,7 +20,7 @@ use crate::ports::{
 };
 use crate::preferences::{PreferenceChange, Preferences};
 use crate::reducer::reduce;
-use crate::state::NotchState;
+use crate::state::{IntroductionStep, NotchState};
 
 type Settings = BTreeMap<PluginIdentifier, PluginSettings>;
 
@@ -483,6 +483,10 @@ impl ConfigurationStore for Store {
     }
 
     fn save_catalog(&self, _record: &CatalogRecord) -> Result<(), NotSaved> {
+        Ok(())
+    }
+
+    fn save_introduction(&self, _introduction: Option<IntroductionStep>) -> Result<(), NotSaved> {
         Ok(())
     }
 }

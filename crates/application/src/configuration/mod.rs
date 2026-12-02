@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use crate::catalog::CatalogRecord;
 use crate::plugin::{PluginIdentifier, PluginSettings};
 use crate::preferences::Preferences;
+use crate::state::IntroductionStep;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Configuration {
@@ -19,4 +20,5 @@ pub struct Configuration {
     pub is_new: bool,
     pub plugins: BTreeMap<PluginIdentifier, PluginSettings>,
     pub catalog: CatalogRecord,
+    pub introduction: Option<IntroductionStep>,
 }

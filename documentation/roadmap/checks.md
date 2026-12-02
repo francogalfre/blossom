@@ -141,9 +141,10 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 5. `↩` on step 2: step 3, "Press ⌥ Space", the field with the accent border and the turning ring. With Reduce Motion on, the ring stands still.
 6. Press `⌥ Space`: the introduction ends and the command bar opens. With a new folder, "Use another shortcut" opens the Shortcuts pane recording, and "Skip" ends the introduction.
 7. With a new folder, hover and press `esc` on step 1: it closes. Start again with the same path: no introduction.
-8. With the five agents as the configuration of a new folder, a request opens over step 2. `esc`, which is later, gives step 2 back.
-9. `⌥ Space` on step 1: the command bar opens over it, and `esc` gives step 1 back.
-10. With VoiceOver on, each step is said: "Welcome · 1 of 3. Blossom lives up here", "Agents · 2 of 3. Choose the agents Blossom connects", "Keyboard · 3 of 3. Press Option Space".
+8. With a new folder, continue to step 2 and quit Blossom from the context menu or with `kill`: the file says `"introduction": "agents"`. Start again with the same path: step 2 comes back. Continue to step 3, note `ls -l ~/.claude/settings.json` and the backups under `backups/claude/`, and quit. Start again: step 3, "Press ⌥ Space", with the connected agents in the strip; the agent's file and the backups did not change and the Agents pane lists each adapter once. Press `⌥ Space`: the file has no `introduction`, and the next start shows nothing.
+9. With the five agents as the configuration of a new folder, a request opens over step 2. `esc`, which is later, gives step 2 back.
+10. `⌥ Space` on step 1: the command bar opens over it, and `esc` gives step 1 back.
+11. With VoiceOver on, each step is said: "Welcome · 1 of 3. Blossom lives up here", "Agents · 2 of 3. Choose the agents Blossom connects", "Keyboard · 3 of 3. Press Option Space".
 
 **Connecting, per agent.** For each, connect it from step 2 of the introduction or with its switch in Settings > Agents, and then:
 

@@ -205,7 +205,7 @@ The settings window takes the keyboard, because the user opened it. Closing it g
 
 ## First launch
 
-There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to connect, and the shortcut, which the user learns by pressing it. Built as [../decisions/introduction.md](../decisions/introduction.md) says: the first time Blossom starts without a configuration, and never again.
+There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to connect, and the shortcut, which the user learns by pressing it. Built as [../decisions/introduction.md](../decisions/introduction.md) says: the first time Blossom starts without a configuration, and never again. If Blossom quits before the introduction ends, the next launch shows it again at the step where it was, and connects nothing by itself.
 
 - **Welcome.** "Blossom lives up here", what the notch will show, and "Find my agents".
 - **Agents.** Claude Code, Codex, Gemini CLI, Cursor and OpenCode, each "Found on this Mac" or "Not installed". What is found is marked; what is not installed cannot be. "Continue" connects every marked agent: Blossom adds its adapter, starts it and puts its hooks in the agent's configuration, with a copy and an atomic write, see [../decisions/connecting.md](../decisions/connecting.md). Nothing about files is shown here. "Bring your own agent" opens the Agents pane of settings to add an adapter by its command.

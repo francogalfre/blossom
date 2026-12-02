@@ -21,7 +21,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Live** | The mode that shows the one working session on both sides of the notch: what it is doing and for how long. |
 | **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself after the time the core gives its kind, stays while the pointer is over it, and takes neither the mouse nor the keys. |
 | **Context menu** | The menu of the ear: Settings, Dismiss finished sessions, Hide until something needs you and Quit Blossom. |
-| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and keyboard. "First launch" names the occasion, the introduction what is shown. |
+| **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and keyboard, which comes back at its step if Blossom quit before it ended. "First launch" names the occasion, the introduction what is shown. |
 | **Strip** | The first row of a panel, as tall as the notch: a caption on the left, the ear's tiles and badge on the right, the hardware in the middle. |
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |

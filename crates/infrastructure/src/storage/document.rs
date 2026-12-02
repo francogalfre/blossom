@@ -5,6 +5,7 @@ use blossom_application::package::PackageIdentifier;
 use serde::{Deserialize, Serialize};
 
 use super::catalog::CatalogDocument;
+use super::introduction::IntroductionDocument;
 use super::plugins::PluginDocument;
 use super::preferences::PreferencesDocument;
 
@@ -18,6 +19,8 @@ pub(super) struct ConfigurationDocument {
     pub plugins: BTreeMap<String, PluginDocument>,
     #[serde(default)]
     pub catalog: CatalogDocument,
+    #[serde(default)]
+    pub introduction: Option<IntroductionDocument>,
 }
 
 #[derive(Serialize, Deserialize)]
