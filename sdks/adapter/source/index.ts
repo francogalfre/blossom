@@ -1,5 +1,8 @@
 export type { Host } from "./host.ts";
+export type { NewSession, Prompt, Sessions } from "./acting/sessions.ts";
+export { SessionRefusal } from "./acting/refusal.ts";
 export { type HookReceiver, listenForHooks } from "./hook/listener.ts";
+export type { AgentCapabilities, Approval, StopReason } from "./protocol/acting.ts";
 export type { AdapterManifest, AgentManifest, Logo } from "./protocol/manifest.ts";
 export type {
   PermissionOption,
