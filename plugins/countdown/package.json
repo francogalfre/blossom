@@ -1,0 +1,21 @@
+{
+  "name": "@blossom/countdown",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Blossom plugin: how long until a date the user chose, or how long since it passed.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json && cargo run --quiet --package blossom-harness --bin index -- @blossom/countdown",
+    "test": "blossom-javascript && bun test ./tests/countdown.ts && cargo run --quiet --package blossom-harness --bin conform -- @blossom/countdown"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/countdown.js"
+  }
+}

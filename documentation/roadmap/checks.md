@@ -40,7 +40,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
 | 14 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 15 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins and Clocks in dev with their network and settings |
+| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins, Clocks and Countdown in dev with their network and settings |
 | 17 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 18 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 19 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
@@ -385,6 +385,16 @@ Remove Coins afterwards.
 Summer time can only be checked on a day it changes in one of the cities: set Cities to a city whose clocks change that day, open the panel before the change and again more than three hours after it, and see its time and difference move by an hour.
 
 Remove Clocks afterwards.
+
+**Countdown**, how long until a date. It asks for nothing, so dev is enough and no internet is needed.
+
+1. `cd plugins/countdown && bun run build`, then start dev. Add `plugins/countdown/build/countdown.js` from the Plugins pane: Countdown is added and on, with no switch of a capability and two settings, Name with `Launch` as its placeholder and Date with none.
+2. Hover the ear: the chip says `Launch` and `No date set`. Open its panel from the command bar: it says how to write a date.
+3. Type a date about two weeks ahead in Date, such as `2026-12-20`, and hover the ear again: the chip reads `Launch in` and the days left as a calendar counts them from today. Its panel writes the date whole with its weekday, says `From the start of the day, local time of this Mac` and the offset of the Mac, `Ahead` with the pending icon, and the days, hours and minutes left. VoiceOver reads the state and `Ahead`.
+4. Type a time five minutes ahead today, such as `2026-12-02T16:05`: the chip says `in 5 min`, then a minute less at each look a minute apart, then `is now` and `was 1 min ago`; it never shows seconds. The panel then says `Reached` with the completed icon and `Since`.
+5. Type `2026-12-20T15:00Z`: the panel says `UTC, as written`. Type `2026-02-30`, `tomorrow` and a long line: the chip says `Date unreadable` and the panel shows what was typed, made plain. Type `Product launch` in Name: the chip takes that label. Empty both fields: the defaults are back.
+
+Remove Countdown afterwards.
 
 ### 17. The catalog
 

@@ -58,6 +58,25 @@
       "conformance": true
     },
     {
+      "identifier": "countdown",
+      "package": "@blossom/countdown",
+      "language": "JavaScript",
+      "displayName": "Countdown",
+      "description": "Blossom plugin: how long until a date the user chose, or how long since it passed.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["name", "date"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "linear",
       "package": "blossom-linear",
       "language": "Rust",

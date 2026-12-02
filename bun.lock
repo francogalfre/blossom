@@ -162,6 +162,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/countdown": {
+      "name": "@blossom/countdown",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/linear": {
       "name": "@blossom/linear",
       "dependencies": {
@@ -507,6 +517,8 @@
     "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
 
     "@blossom/copilot": ["@blossom/copilot@workspace:adapters/copilot"],
+
+    "@blossom/countdown": ["@blossom/countdown@workspace:plugins/countdown"],
 
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 
