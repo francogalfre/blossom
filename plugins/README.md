@@ -7,6 +7,7 @@ This page and `index.json` are written by `bun run index` from what each plugin 
 | Plugin | Language | What it shows | Network | Sends | Token | Files | Folders | Hidden | Settings | Contributes | Battery |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [Branch](branch/README.md) | Rust | The branch of the repository the user chose, read from its git metadata. | none | none | none | none | `repository` | `.git`, `.git/HEAD` | none | indicator | yes |
+| [Breaks](breaks/README.md) | JavaScript | An alert to stand up or rest the eyes every few minutes, only within the working hours the user sets. | none | none | none | none | none | none | `interval`, `hours` | indicator, panel, alerts, Snooze 10 minutes, Skip the next break | yes |
 | [Coins](coins/README.md) | JavaScript | The price and the change over 24 hours of the coins the user chose, from CoinGecko. | `api.coingecko.com` | none | none | none | none | none | `coins`, `currency` | indicator, panel | yes |
 | [Focus](focus/README.md) | JavaScript | A focus timer of pomodoros that Blossom counts down, with an alert when a focus or a break ends. | none | none | none | none | none | none | `focus`, `break`, `long`, `continues` | indicator, panel, alerts, Start, Pause, Resume, Reset, Skip to the next | yes |
 | [Linear](linear/README.md) | Rust | The issues of Linear assigned to the user, read with a token Blossom keeps. | `api.linear.app` | `api.linear.app` | `api.linear.app`, as authorization, also when it posts | none | none | none | none | indicator, panel, Refresh | yes |

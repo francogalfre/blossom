@@ -142,6 +142,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/breaks": {
+      "name": "@blossom/breaks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/coins": {
       "name": "@blossom/coins",
       "version": "0.1.0",
@@ -513,6 +523,8 @@
     "@blossom/assemblyscript-status": ["@blossom/assemblyscript-status@workspace:sdks/assemblyscript/examples/status"],
 
     "@blossom/branch": ["@blossom/branch@workspace:plugins/branch"],
+
+    "@blossom/breaks": ["@blossom/breaks@workspace:plugins/breaks"],
 
     "@blossom/bridge": ["@blossom/bridge@workspace:crates/bridge"],
 
