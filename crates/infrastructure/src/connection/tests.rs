@@ -128,6 +128,57 @@ fn a_missing_file_and_its_folder_are_created_with_the_hooks_of_blossom_alone() {
 }
 
 #[test]
+fn copilot_gets_a_hooks_file_of_blossom_alone_that_disconnecting_leaves_with_its_version() {
+    let home = TemporaryFolder::new("connections-copilot");
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    next(&reports);
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Copilot,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Copilot,
+            hooks: Hooks::Complete,
+        }
+    );
+    let created = home.0.join(".copilot/hooks/blossom.json");
+    assert_eq!(
+        fs::read_to_string(&created).unwrap(),
+        fs::read_to_string(adapters().join("copilot/hooks.json")).unwrap()
+    );
+    assert_eq!(
+        fs::metadata(home.0.join(".copilot/hooks"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o700
+    );
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Copilot,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Copilot,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(
+        fs::read_to_string(&created).unwrap(),
+        "{\n  \"version\": 1\n}\n"
+    );
+    assert_eq!(backups(&home.0, "copilot").len(), 1);
+    assert_eq!(leftovers(&home.0.join(".copilot/hooks")), ["blossom.json"]);
+}
+
+#[test]
 fn a_file_blossom_cannot_or_may_not_write_is_left_as_it_was() {
     let home = TemporaryFolder::new("connections-refused");
     let settings = home.0.join(".gemini/settings.json");
@@ -490,6 +541,7 @@ impl AdapterPackages for Packages {
             "codex" => ("codex", &[("hooks.json", ".codex/hooks.json")]),
             "gemini" => ("gemini", &[("settings.json", ".gemini/settings.json")]),
             "cursor" => ("cursor-agent", &[("hooks.json", ".cursor/hooks.json")]),
+            "copilot" => ("copilot", &[("hooks.json", ".copilot/hooks/blossom.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

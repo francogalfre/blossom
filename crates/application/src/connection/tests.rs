@@ -406,7 +406,7 @@ fn the_strip_of_the_agents_step_stacks_what_is_marked() {
         .map(|agent| agent.display_name.as_str())
         .collect();
     assert_eq!(chosen, ["Claude Code", "Codex"]);
-    assert_eq!(introduction.agents.len(), 5);
+    assert_eq!(introduction.agents.len(), 6);
 }
 
 fn connected_claude() -> NotchState {
