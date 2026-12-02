@@ -8,15 +8,17 @@ mod record;
 mod tokens;
 
 use blossom_plugin::{
-    Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, Indicator, MAXIMUM_TEXT_LENGTH,
-    Meter, Panel, Permissions, Plugin, PluginManifest, Progress, Refusal, clock, text,
+    Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, FolderPermission, Indicator,
+    MAXIMUM_TEXT_LENGTH, Meter, Panel, Permissions, Plugin, PluginManifest, Progress, Refusal,
+    clock, text,
 };
 
 use count::Count;
 use day::Day;
-use logs::{Logs, ROOTS};
+use logs::{FOLDER, Logs, PATHS};
 
 const NAME: &str = "Usage";
+const FOLDER_TITLE: &str = "Projects folder of Claude Code";
 const SHOWN_PROJECTS: usize = 20;
 const UNNAMED: &str = "A project with no readable name";
 
@@ -43,8 +45,11 @@ impl Plugin for Usage {
             permissions: Permissions {
                 network: None,
                 files: Some(FilesPermission {
-                    paths: ROOTS.iter().map(|root| (*root).to_owned()).collect(),
-                    folders: Vec::new(),
+                    paths: PATHS.iter().map(|path| (*path).to_owned()).collect(),
+                    folders: vec![FolderPermission {
+                        name: FOLDER.to_owned(),
+                        title: FOLDER_TITLE.to_owned(),
+                    }],
                 }),
             },
             settings: Vec::new(),
@@ -70,11 +75,12 @@ impl Plugin for Usage {
     fn panel(&mut self) -> Option<Panel> {
         let (subtitle, blocks) = match reading() {
             Reading::Refused(Refusal::NotGranted) => (
-                "Turn on its files in Settings to read the logs of Claude Code".to_owned(),
+                "Turn on its files or choose its folder in Settings to read the logs of Claude Code"
+                    .to_owned(),
                 vec![chips(["Not granted".to_owned()])],
             ),
             Reading::Refused(_) | Reading::Empty => (
-                "No logs of Claude Code in ~/.claude/projects or ~/.config/claude/projects"
+                "No logs of Claude Code in ~/.claude/projects, ~/.config/claude/projects or its folder"
                     .to_owned(),
                 vec![chips(["No logs".to_owned()])],
             ),

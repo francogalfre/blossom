@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
@@ -6,16 +6,18 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
+    Access, Answer, Block, FolderName, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
     TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-usage";
-const ROOTS: [&str; 2] = ["~/.claude/projects", "~/.config/claude/projects"];
+const PATHS: [&str; 2] = ["~/.claude/projects", "~/.config/claude/projects"];
+const FOLDER: &str = "projects";
 const NOON_OF_THE_FIRST_OF_DECEMBER: u64 = 1_796_126_400;
 const SECONDS_IN_A_DAY: u64 = 86_400;
 const BLOSSOM: &str = "-Users-someone-code-blossom";
 const NOTCH: &str = "-Users-someone-code-notch";
+const STREAM: &str = "-Users-someone-code-stream";
 
 struct Home {
     folder: TemporaryFolder,
@@ -84,6 +86,14 @@ fn it_asks_to_read_only_the_folders_of_the_logs_of_claude_code() {
 
     assert_eq!(description.display_name, "Usage");
     assert_eq!(description.asks, granted());
+    assert_eq!(
+        description
+            .folders
+            .iter()
+            .map(|folder| (folder.name.0.as_str(), folder.title.as_str()))
+            .collect::<Vec<_>>(),
+        [(FOLDER, "Projects folder of Claude Code")]
+    );
     assert!(description.contributions.has_indicator);
     assert!(description.contributions.has_panel);
     assert!(description.contributions.commands.is_empty());
@@ -95,12 +105,20 @@ fn without_its_folders_it_reads_nothing_and_says_what_it_needs() {
     let missing = Home::new("usage-missing");
 
     assert_eq!(value(&refused.path(), &Access::default()), "Not granted");
-    let panel = panel(&refused.path(), &Access::default());
+    let not_granted = panel(&refused.path(), &Access::default());
     assert_eq!(
-        panel.subtitle.as_deref(),
-        Some("Turn on its files in Settings to read the logs of Claude Code")
+        not_granted.subtitle.as_deref(),
+        Some("Turn on its files or choose its folder in Settings to read the logs of Claude Code")
     );
     assert_eq!(value(&missing.path(), &granted()), "No logs");
+    assert_eq!(value(&missing.path(), &chosen("~/nowhere")), "No logs");
+    let empty = panel(&missing.path(), &granted());
+    assert_eq!(
+        empty.subtitle.as_deref(),
+        Some(
+            "No logs of Claude Code in ~/.claude/projects, ~/.config/claude/projects or its folder"
+        )
+    );
 }
 
 #[test]
@@ -145,6 +163,61 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
 }
 
 #[test]
+fn a_response_written_on_several_lines_counts_the_largest_of_each_kind_once() {
+    let home = Home::new("usage-streaming").log(
+        &format!(".claude/projects/{STREAM}/0a1b2c3d.jsonl"),
+        include_bytes!("../fixtures/streaming.jsonl"),
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "22.0k today");
+    let panel = panel(&home.path(), &granted());
+    let [Block::Meters(meters), Block::Chips(chips)] = panel.blocks.as_slice() else {
+        panic!("the panel is not meters and chips: {panel:?}");
+    };
+    assert_eq!(meters.len(), 1);
+    assert_eq!(meters[0].value.as_deref(), Some("22.0k"));
+    assert_eq!(
+        chips,
+        &[
+            "Input 4",
+            "Output 1.4k",
+            "Cache written 600",
+            "Cache read 20.0k"
+        ]
+    );
+}
+
+#[test]
+fn a_response_whose_lines_lie_in_two_windows_counts_the_same() {
+    let fixture = include_str!("../fixtures/streaming.jsonl");
+    let lines: Vec<&str> = fixture.lines().collect();
+    let filler = format!(
+        "{{\"type\":\"user\",\"timestamp\":\"2026-12-01T11:00:02.000Z\",\"message\":{{\"content\":\"{}\"}}}}\n",
+        "s".repeat(1000)
+    );
+    let mut content = String::new();
+    for line in &lines[..2] {
+        content.push_str(line);
+        content.push('\n');
+    }
+    while content.len() < 1200 * 1024 {
+        content.push_str(&filler);
+    }
+    for line in &lines[2..] {
+        content.push_str(line);
+        content.push('\n');
+    }
+    let home = Home::new("usage-straddling").log(
+        &format!(".claude/projects/{STREAM}/0a1b2c3d.jsonl"),
+        content.as_bytes(),
+        0,
+    );
+
+    assert_eq!(value(&home.path(), &granted()), "22.0k today");
+}
+
+#[test]
 fn the_logs_may_also_live_under_the_configuration_folder() {
     let home = Home::new("usage-configuration").log(
         &format!(".config/claude/projects/{NOTCH}/0a1b2c3d.jsonl"),
@@ -153,6 +226,43 @@ fn the_logs_may_also_live_under_the_configuration_folder() {
     );
 
     assert_eq!(value(&home.path(), &granted()), "1.0M today");
+}
+
+#[test]
+fn the_logs_of_another_configuration_folder_are_read_from_the_folder_chosen_for_them() {
+    let home = Home::new("usage-chosen").log(
+        &format!("work/claude/projects/{NOTCH}/0a1b2c3d.jsonl"),
+        include_bytes!("../fixtures/notch.jsonl"),
+        0,
+    );
+    let both = Access {
+        folders: chosen("~/work/claude/projects").folders,
+        ..granted()
+    };
+
+    assert_eq!(
+        value(&home.path(), &chosen("~/work/claude/projects")),
+        "1.0M today"
+    );
+    assert_eq!(value(&home.path(), &both), "1.0M today");
+    assert_eq!(value(&home.path(), &granted()), "No logs");
+}
+
+#[test]
+fn a_log_reached_both_by_its_path_and_by_the_folder_chosen_counts_once() {
+    let unkeyed = "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":7,\"output_tokens\":0}},\"timestamp\":\"2026-12-01T08:30:00.000Z\"}\n";
+    let home = Home::new("usage-twice").log(
+        &format!(".claude/projects/{BLOSSOM}/0a1b2c3d.jsonl"),
+        unkeyed.as_bytes(),
+        0,
+    );
+    let both = Access {
+        folders: chosen("~/.claude/projects").folders,
+        ..granted()
+    };
+
+    assert_eq!(value(&home.path(), &granted()), "7 today");
+    assert_eq!(value(&home.path(), &both), "7 today");
 }
 
 #[test]
@@ -420,10 +530,17 @@ fn panel(home: &Path, access: &Access) -> Panel {
     }
 }
 
+fn chosen(folder: &str) -> Access {
+    Access {
+        folders: BTreeMap::from([(FolderName(FOLDER.to_owned()), folder.to_owned())]),
+        ..Access::default()
+    }
+}
+
 fn granted() -> Access {
     Access {
         hosts: BTreeSet::new(),
-        paths: ROOTS.into_iter().map(str::to_owned).collect(),
+        paths: PATHS.into_iter().map(str::to_owned).collect(),
         folders: Default::default(),
         settings: Default::default(),
         sends: Default::default(),

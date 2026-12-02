@@ -676,7 +676,7 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work, with a state and a link to each page |
 | [`plugins/branch`](../plugins/branch/README.md) | Files, one repository the user chooses | Its branch, from `.git/HEAD` |
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
-| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code | The tokens of today, by project, each as a meter of its share |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code, and one folder of them the user may choose | The tokens of today, by project, each as a meter of its share |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
 | [`plugins/releases`](../plugins/releases/README.md) | The network, the API and the pages of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default, with a link to each |
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
