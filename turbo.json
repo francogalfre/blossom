@@ -6,7 +6,8 @@
     "rust-toolchain.toml",
     ".oxlintrc.json",
     ".oxfmtrc.json",
-    "tsconfig.json"
+    "tsconfig.json",
+    "package.json"
   ],
   "tasks": {
     "bootstrap": {
