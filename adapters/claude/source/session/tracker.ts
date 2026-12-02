@@ -5,8 +5,9 @@ import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { type AskedQuestion, questionOf } from "../question/answer.ts";
 import { PendingRequests } from "../request/pending.ts";
+import type { TranscriptEnd } from "../transcript/end.ts";
 import { toolInUseAfter } from "./activity.ts";
-import { planOf, type ToolStep, stepsAfter } from "./steps.ts";
+import { planOf, type ToolStep, stepsAfter, withEveryRunningCallFailed } from "./steps.ts";
 import { subagentsAfter } from "./subagents.ts";
 
 interface TrackedSession {
@@ -17,9 +18,20 @@ interface TrackedSession {
   hasASubagentStoppedSinceThePrompt: boolean;
   steps: readonly ToolStep[];
   runningSubagents: ReadonlySet<string>;
+  transcriptPath: string | undefined;
+  hasReportedSinceTheLastCheck: boolean;
+  isTheTranscriptUnreadable: boolean;
+  transcriptSizeAtTheLastLook: number | undefined;
+  endOfTheLastInterruption: number | undefined;
 }
 
 type RunAfter = (milliseconds: number, callback: () => void) => () => void;
+
+type TranscriptLook = (
+  sessionIdentifier: string,
+  transcriptPath: string,
+  sizeAtTheLastLook: number | undefined,
+) => Promise<TranscriptEnd | undefined>;
 
 const eventsOfOneThread = new Set([
   "PreToolUse",
@@ -40,6 +52,7 @@ export class SessionTracker {
   readonly #completionsThatWait = new Map<string, () => void>();
   readonly #millisecondsACompletionWaits: number;
   readonly #runAfter: RunAfter;
+  #isLooking = false;
 
   constructor(
     host: Host,
@@ -107,6 +120,20 @@ export class SessionTracker {
     }
   }
 
+  async endTurnsTheUserInterrupted(look: TranscriptLook): Promise<void> {
+    if (this.#isLooking) {
+      return;
+    }
+    this.#isLooking = true;
+    try {
+      for (const sessionIdentifier of this.#sessions.keys()) {
+        await this.#lookAtTheEndOf(sessionIdentifier, look);
+      }
+    } finally {
+      this.#isLooking = false;
+    }
+  }
+
   #startedBy(event: HookEvent): TrackedSession | undefined {
     if (!startsASession(event)) {
       return undefined;
@@ -125,7 +152,65 @@ export class SessionTracker {
       hasASubagentStoppedSinceThePrompt: false,
       steps: [],
       runningSubagents: new Set(),
+      transcriptPath: undefined,
+      hasReportedSinceTheLastCheck: true,
+      isTheTranscriptUnreadable: false,
+      transcriptSizeAtTheLastLook: undefined,
+      endOfTheLastInterruption: undefined,
     };
+  }
+
+  async #lookAtTheEndOf(sessionIdentifier: string, look: TranscriptLook): Promise<void> {
+    const session = this.#sessions.get(sessionIdentifier);
+    if (
+      session?.transcriptPath === undefined ||
+      session.isTheTranscriptUnreadable ||
+      !isUnderway(session.status)
+    ) {
+      return;
+    }
+    if (session.hasReportedSinceTheLastCheck) {
+      this.#sessions.set(sessionIdentifier, { ...session, hasReportedSinceTheLastCheck: false });
+      return;
+    }
+    const end = await look(
+      sessionIdentifier,
+      session.transcriptPath,
+      session.transcriptSizeAtTheLastLook,
+    );
+    if (this.#sessions.get(sessionIdentifier) !== session) {
+      return;
+    }
+    if (end === undefined) {
+      this.#sessions.set(sessionIdentifier, { ...session, isTheTranscriptUnreadable: true });
+      return;
+    }
+    const isANewInterruption =
+      end.endOfTheLastInterruption !== undefined &&
+      end.endOfTheLastInterruption !== session.endOfTheLastInterruption;
+    const lookedAt: TrackedSession = {
+      ...session,
+      transcriptSizeAtTheLastLook: end.size,
+      endOfTheLastInterruption: end.endOfTheLastInterruption ?? session.endOfTheLastInterruption,
+    };
+    this.#sessions.set(sessionIdentifier, lookedAt);
+    if (isANewInterruption) {
+      this.#endTheInterruptedTurn(sessionIdentifier, lookedAt);
+    }
+  }
+
+  #endTheInterruptedTurn(sessionIdentifier: string, session: TrackedSession): void {
+    this.#requests.settleEverythingOf(sessionIdentifier);
+    const nextSession: TrackedSession = {
+      ...session,
+      status: "completed",
+      openQuestion: undefined,
+      steps: withEveryRunningCallFailed(session.steps),
+    };
+    this.#sessions.set(sessionIdentifier, nextSession);
+    this.#stopWaitingToComplete(sessionIdentifier);
+    this.#report(sessionIdentifier);
+    this.#reportWork(sessionIdentifier, session, nextSession);
   }
 
   #reportWork(sessionIdentifier: string, before: TrackedSession, after: TrackedSession): void {
@@ -174,6 +259,10 @@ function folderTitle(workingDirectory: string | undefined): string | undefined {
   return folder === "" ? undefined : withEveryCharacterVisible(folder);
 }
 
+function isUnderway(status: SessionStatus): boolean {
+  return status === "working" || status === "requires_action";
+}
+
 function isFinished(status: SessionStatus): boolean {
   return status === "completed" || status === "failed";
 }
@@ -216,6 +305,9 @@ function sessionAfter(event: HookEvent, session: TrackedSession): TrackedSession
     hasASubagentStoppedSinceThePrompt: hasASubagentStoppedSinceThePromptAfter(event, session),
     steps: stepsAfter(event, session.steps, isFinished(session.reportedStatus)),
     runningSubagents: subagentsAfter(event, session.runningSubagents),
+    transcriptPath: event.transcriptPath ?? session.transcriptPath,
+    hasReportedSinceTheLastCheck: true,
+    isTheTranscriptUnreadable: false,
   };
 }
 
