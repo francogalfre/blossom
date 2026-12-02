@@ -684,3 +684,4 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/outdated`](../plugins/outdated/README.md) | Files, one `package.json`, and the network, the registry of npm | Its dependencies a major version behind |
 | [`plugins/linear`](../plugins/linear/README.md) | The network, sending to the API of Linear with a token it never sees | The open issues assigned to you |
 | [`plugins/reviews`](../plugins/reviews/README.md) | The network, sending one query to the GraphQL API of GitHub with a token it never sees, and the pages of GitHub for its links | The pull requests waiting for your review, and yours with their checks and their review |
+| [`plugins/coins`](../plugins/coins/README.md) | The network, the public API of CoinGecko | The price and the change over 24 hours of the coins of its setting; written in JavaScript |

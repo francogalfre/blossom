@@ -134,6 +134,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/coins": {
+      "name": "@blossom/coins",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/linear": {
       "name": "@blossom/linear",
       "dependencies": {
@@ -464,6 +474,8 @@
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
+
+    "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
 
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 
