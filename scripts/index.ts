@@ -9,6 +9,7 @@ interface Listed {
 interface Entry {
   identifier: string;
   package: string;
+  language: string;
   displayName: string;
   description: string;
   network: string[];
@@ -70,6 +71,7 @@ function cell(text: string): string {
 function row(entry: Entry): string {
   return [
     `[${entry.displayName}](${entry.identifier}/README.md)`,
+    entry.language,
     shows(entry),
     listed(entry.network),
     listed(entry.sends),
@@ -91,10 +93,10 @@ function readme(entries: Entry[]): string {
     "",
     "The plugins of this repository, one folder each, with its README. How to write one is in [the guide](../documentation/plugins.md), and what the project accepts, what a review checks and the description of the pull request in [its section on contributing](../documentation/plugins.md#contributing-a-plugin).",
     "",
-    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Network is the hosts its manifest asks for and Sends those it may post to and send what it read to; Token is the host Blossom adds the token of the user to, the form of the header, and whether also when the plugin posts, which needs a grant of its own; Files are the paths it asks for and Folders the folders it asks the user to choose; Hidden are the hidden paths it declares in its `Cargo.toml` that it reads inside them; Settings are the keys of the settings the user fills in; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.",
+    "This page and `index.json` are written by `bun run index` from what each plugin tells the host when it is loaded, and the lint fails when they are out of date. Language is the one it is written in: Rust for a crate, AssemblyScript or JavaScript for a Bun package by the module it builds. Network is the hosts its manifest asks for and Sends those it may post to and send what it read to; Token is the host Blossom adds the token of the user to, the form of the header, and whether also when the plugin posts, which needs a grant of its own; Files are the paths it asks for and Folders the folders it asks the user to choose; Hidden are the hidden paths it declares in its `Cargo.toml` that it reads inside them; Settings are the keys of the settings the user fills in; Battery says whether its tests call the battery every plugin passes, which continuous integration runs.",
     "",
-    "| Plugin | What it shows | Network | Sends | Token | Files | Folders | Hidden | Settings | Contributes | Battery |",
-    "|---|---|---|---|---|---|---|---|---|---|---|",
+    "| Plugin | Language | What it shows | Network | Sends | Token | Files | Folders | Hidden | Settings | Contributes | Battery |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...entries.map((entry) => `| ${row(entry)} |`),
     "",
   ].join("\n");
