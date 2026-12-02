@@ -1,11 +1,11 @@
 # Codex usage
 
-A Blossom plugin that adds up the tokens Codex used, from the logs Codex writes on the Mac, by project. Its folder is `rollouts`, the name Codex gives its logs.
+A Blossom plugin that adds up the tokens Codex used, from the logs Codex writes on the Mac, by project, and shows the limits of the plan as Codex last read them. Its folder is `rollouts`, the name Codex gives its logs.
 
 | Contribution | What it shows |
 |---|---|
-| Indicator | `Codex usage` and the total of today, such as `185.6k today`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
-| Panel | Today's date, one meter per project with its tokens and its share of the tokens of the day, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
+| Indicator | `Codex usage`, the total of today and, when Codex read its limits today, the most used of them, such as `185.6k today, 42% of 5 hours`; `+` after the total when it could read only part of the logs; or `Not granted`, `No logs` |
+| Panel | The limits of the plan, when the logs of today hold them: one meter per window, named by its length, with the share used and when it resets; one meter per project with the tokens of today, the 20 that used most; chips with the input, output, cache written and cache read tokens |
 
 It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
 
@@ -25,11 +25,13 @@ Every `.jsonl` log under those paths, three levels deep, written since the local
 
 - lines of type `turn_context`: the last folder of `cwd` as the name of the project;
 - lines of type `token_usage_record`: the identifier of the thread, the identifier of the response and `usage`, the tokens of one response;
-- lines of type `event_msg` whose payload is a `token_count`: `info.last_token_usage` and `info.total_token_usage`.
+- lines of type `event_msg` whose payload is a `token_count`: `info.last_token_usage` and `info.total_token_usage`, and `rate_limits`.
 
 Of `usage` it keeps `input_tokens`, `cached_input_tokens`, `cache_write_input_tokens` and `output_tokens`. The input it shows is the input less what was read from the cache and written to it, since Codex counts both inside its input; the reasoning tokens are part of the output and are not added again. It never keeps or shows what was said: no prompt, no answer, no command, no path but the last folder of a project, which is shown in printable ASCII only.
 
 **Each response once.** A response is counted by its `token_usage_record`, once by its identifier, whatever log it is read from. A record that names another thread than the one in the name of its log is a copy of the history of the thread it was forked from, and is not counted. A log without any record, written by a version of Codex before them, is counted by its `token_count` events instead: each adds its `last_token_usage`, once for each pair of `last_token_usage` and `total_token_usage`, so an event that only repeats the totals while the limits change adds nothing. The logs of subagents and reviews are logs of their own threads, and count their own responses.
+
+**The limits.** Each `token_count` may carry `rate_limits`, the limits the server of OpenAI gave with that response: up to two windows, each with `used_percent`, `window_minutes` and `resets_at`. The plugin keeps the newest reading of the main limit, `limit_id` `codex` or none, among the lines it read for the day, names each window by its length, never by its place, and shows its share and when it resets in the local time. A window whose reset has passed says "Reset at" and no share, since the logs say nothing of it since; a window without a time of reset is shown with its share but never in the indicator, since nothing tells whether it reset. The reading is as old as the last response of Codex, and the panel says at what time it was read; a day without Codex has no reading. The limits of other buckets, the credits and the plan are not shown.
 
 **Which day.** Today, in the local time of the Mac, which the plugin reads from the host with `clock::now`. The midnight is worked out with the offset of the local time now, so on the two days a year summer time starts or ends the day it counts is an hour off at its start.
 
@@ -43,12 +45,12 @@ Each call lists at most 1 500 folders, reads at most 8 MiB in windows of 1 MiB, 
 
 ## Not verified with real logs
 
-The format comes from the open source code of Codex, at commit `b6743d7` of [openai/codex](https://github.com/openai/codex) on 1 December 2026: `RolloutLine` and `RolloutItem` in `codex-rs/history/src/lib.rs` and `rollout_payload.rs`, `TokenUsage`, `TokenUsageRecord`, `TokenCountEvent` and `TurnContextItem` in `codex-rs/protocol/src/protocol.rs`, how the usage of the API becomes `TokenUsage` in `codex-rs/codex-api/src/sse/responses.rs`, the folders in `codex-rs/rollout/src/lib.rs` and `recorder.rs`, the name of a log in `rollout_file_name.rs` and the compression of cold logs in `compression.rs`. It was not checked against the logs of a real Codex: the tests use logs written by hand in that shape, `fixtures/current.jsonl` with records and `fixtures/former.jsonl` without, whose `originator` and `cli_version` say `handwritten`.
+The format comes from the open source code of Codex, at commit `b6743d7` of [openai/codex](https://github.com/openai/codex) on 1 December 2026: `RolloutLine` and `RolloutItem` in `codex-rs/history/src/lib.rs` and `rollout_payload.rs`, `TokenUsage`, `TokenUsageRecord`, `TokenCountEvent`, `RateLimitSnapshot` and `TurnContextItem` in `codex-rs/protocol/src/protocol.rs`, how the usage of the API becomes `TokenUsage` in `codex-rs/codex-api/src/sse/responses.rs`, the folders in `codex-rs/rollout/src/lib.rs` and `recorder.rs`, the name of a log in `rollout_file_name.rs` and the compression of cold logs in `compression.rs`. It was not checked against the logs of a real Codex: the tests use logs written by hand in that shape, `fixtures/current.jsonl` with records and `fixtures/former.jsonl` without, whose `originator` and `cli_version` say `handwritten`.
 
 What was read in the code and what is assumed:
 
-- Confirmed in the code: the folders, the name of a log, the three kinds of line, the fields of `usage`, that cached and cache written tokens are part of the input and reasoning part of the output, and that a log is compressed after seven days without a change.
-- Assumed: which release of Codex first writes `token_usage_record`; that a log holds the records of every response once it holds one, so a log continued across an upgrade of Codex is counted by its records alone, and the responses of its older part, which have only events, count nothing; that a forked thread copies the records of its parent with their thread, which the plugin skips, and that its `token_count` events in a log without records are copies that count once only when the original is read in the same call, so a fork made today of a thread of another day may count that history again in a version of Codex before records.
+- Confirmed in the code: the folders, the name of a log, the three kinds of line, the fields of `usage`, that cached and cache written tokens are part of the input and reasoning part of the output, the fields of the limits, that the main limit is `codex`, and that a log is compressed after seven days without a change.
+- Assumed: which release of Codex first writes `token_usage_record`; that a log holds the records of every response once it holds one, so a log continued across an upgrade of Codex is counted by its records alone, and the responses of its older part, which have only events, count nothing; that a forked thread copies the records of its parent with their thread, which the plugin skips, and that its `token_count` events in a log without records are copies that count once only when the original is read in the same call, so a fork made today of a thread of another day may count that history again in a version of Codex before records; that the limits in the logs are the latest Codex had, since the logs are written only when it works.
 
 ## Build, test and install
 
@@ -61,6 +63,6 @@ The tests load the plugin through the real host with a home folder they make und
 
 ## Trying it by hand
 
-1. With Codex used today, add the plugin and turn on its files. Hover the ear: the chip says `Codex usage` and a total on today.
-2. Open its panel: the projects should be the ones you worked in.
+1. With Codex used today, add the plugin and turn on its files. Hover the ear: the chip says `Codex usage` and a total on today, and the most used limit when Codex read one today.
+2. Open its panel: the limits, with the time they were read; compare them with `/status` in Codex, which shows the same windows. The projects should be the ones you worked in.
 3. Compare the tokens with the usage page of your OpenAI account or a tool that reads the same logs; the total should be close. A large difference means the format differs from what the code of Codex says.

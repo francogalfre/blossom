@@ -3,14 +3,17 @@
 
 mod count;
 mod entry;
+mod limits;
+mod window;
 
 use blossom_ledger::{Logs, Span, Tally};
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, FolderPermission, Indicator,
-    Panel, Permissions, Plugin, PluginManifest, Refusal, clock,
+    MAXIMUM_INDICATOR_LENGTH, Panel, Permissions, Plugin, PluginManifest, Refusal, clock,
 };
 
 use count::Count;
+use limits::Limits;
 
 const NAME: &str = "Codex usage";
 const TOOL: &str = "Codex";
@@ -22,7 +25,13 @@ const FOLDER_TITLE: &str = "Sessions folder of Codex";
 enum Reading {
     Refused(Refusal),
     Empty,
-    Counted(Box<Tally>),
+    Counted(Box<Counted>),
+}
+
+struct Counted {
+    tally: Tally,
+    limits: Option<Limits>,
+    now: i64,
 }
 
 #[derive(Default)]
@@ -57,7 +66,7 @@ impl Plugin for Rollouts {
         let value = match reading() {
             Reading::Refused(Refusal::NotGranted) => "Not granted".to_owned(),
             Reading::Refused(_) | Reading::Empty => "No logs".to_owned(),
-            Reading::Counted(tally) => format!("{} today", tally.indicator()),
+            Reading::Counted(counted) => counted.indicator(),
         };
         Some(Indicator {
             label: NAME.to_owned(),
@@ -67,6 +76,30 @@ impl Plugin for Rollouts {
 
     fn panel(&mut self) -> Option<Panel> {
         Some(panel())
+    }
+}
+
+impl Counted {
+    fn indicator(&self) -> String {
+        let today = format!("{} today", self.tally.indicator());
+        let limit = self
+            .limits
+            .as_ref()
+            .and_then(|limits| limits.most_used(self.now))
+            .map(|limit| format!("{today}, {limit}"));
+        limit
+            .filter(|value| value.chars().count() <= MAXIMUM_INDICATOR_LENGTH)
+            .unwrap_or(today)
+    }
+
+    fn blocks(&self) -> Vec<Block> {
+        let mut blocks = self
+            .limits
+            .as_ref()
+            .map(|limits| limits.blocks(self.tally.span(), self.now))
+            .unwrap_or_default();
+        blocks.extend(self.tally.blocks());
+        blocks
     }
 }
 
@@ -82,7 +115,7 @@ fn panel() -> Panel {
                 .to_owned(),
             vec![chips("No logs")],
         ),
-        Reading::Counted(tally) => (tally.span().described(TOOL), tally.blocks()),
+        Reading::Counted(counted) => (counted.tally.span().described(TOOL), counted.blocks()),
     };
     Panel {
         title: NAME.to_owned(),
@@ -100,13 +133,18 @@ fn reading() -> Reading {
     if found.is_empty() {
         return Reading::Empty;
     }
-    let span = match clock::now() {
-        Ok(now) => Span::of(now),
+    let now = match clock::now() {
+        Ok(now) => now,
         Err(refusal) => return Reading::Refused(refusal),
     };
-    let mut tally = Tally::new(span);
+    let mut tally = Tally::new(Span::of(now));
     let logs = found.written_for(&mut tally);
-    Reading::Counted(Box::new(Count::of(&logs, tally)))
+    let (tally, limits) = Count::of(&logs, tally);
+    Reading::Counted(Box::new(Counted {
+        tally,
+        limits,
+        now: i64::try_from(now.seconds).unwrap_or(i64::MAX),
+    }))
 }
 
 fn chips(label: &str) -> Block {

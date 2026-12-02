@@ -102,3 +102,12 @@ pub fn seconds(timestamp: &str) -> Option<i64> {
             + second
     })
 }
+
+pub fn clock(seconds: i64) -> String {
+    let within = seconds.rem_euclid(SECONDS_IN_A_DAY);
+    format!(
+        "{:02}:{:02}",
+        within / SECONDS_IN_AN_HOUR,
+        within % SECONDS_IN_AN_HOUR / SECONDS_IN_A_MINUTE
+    )
+}

@@ -1,9 +1,13 @@
 use blossom_ledger::{Tokens, seconds};
 use serde::Deserialize;
 
+use crate::limits::Limits;
+use crate::window::Window;
+
 const CONTEXT_KIND: &str = "\"turn_context\"";
 const RECORD_KIND: &str = "\"token_usage_record\"";
 const COUNT_KIND: &str = "\"token_count\"";
+const MAIN_LIMIT: &str = "codex";
 
 pub(crate) enum Entry {
     Context {
@@ -15,8 +19,9 @@ pub(crate) enum Entry {
         tokens: Tokens,
     },
     Count {
-        totals: [u64; 12],
-        tokens: Tokens,
+        totals: Option<[u64; 12]>,
+        tokens: Option<Tokens>,
+        limits: Option<Limits>,
     },
 }
 
@@ -45,6 +50,7 @@ struct Event {
     #[serde(rename = "type")]
     kind: Option<String>,
     info: Option<Info>,
+    rate_limits: Option<Snapshot>,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +73,20 @@ struct Usage {
     reasoning_output_tokens: u64,
     #[serde(default)]
     total_tokens: u64,
+}
+
+#[derive(Deserialize)]
+struct Snapshot {
+    limit_id: Option<String>,
+    primary: Option<Reading>,
+    secondary: Option<Reading>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+struct Reading {
+    used_percent: f64,
+    window_minutes: Option<i64>,
+    resets_at: Option<i64>,
 }
 
 impl Entry {
@@ -105,13 +125,40 @@ fn count(line: &str) -> Option<(i64, Entry)> {
         return None;
     }
     let time = line.timestamp.as_deref().and_then(seconds)?;
-    let info = event.info?;
-    let (total, last) = (info.total_token_usage?, info.last_token_usage?);
+    let (totals, tokens) = match event.info {
+        Some(Info {
+            total_token_usage: Some(total),
+            last_token_usage: Some(last),
+        }) => (Some(total.joined(last)), Some(last.tokens())),
+        _ => (None, None),
+    };
+    let limits = event
+        .rate_limits
+        .filter(|snapshot| {
+            snapshot
+                .limit_id
+                .as_deref()
+                .is_none_or(|limit| limit == MAIN_LIMIT)
+        })
+        .map(|snapshot| Limits {
+            seconds: time,
+            windows: [snapshot.primary, snapshot.secondary]
+                .into_iter()
+                .flatten()
+                .map(|reading| Window {
+                    minutes: reading.window_minutes,
+                    used_percent: reading.used_percent,
+                    resets_at: reading.resets_at,
+                })
+                .collect(),
+        })
+        .filter(|limits| !limits.windows.is_empty());
     Some((
         time,
         Entry::Count {
-            totals: total.joined(last),
-            tokens: last.tokens(),
+            totals,
+            tokens,
+            limits,
         },
     ))
 }

@@ -5,7 +5,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Moment, Panel, Question, Recorded, TemporaryFolder,
+    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
+    TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-rollouts";
@@ -71,7 +72,7 @@ fn it_asks_only_for_the_logs_of_codex_and_says_what_it_needs() {
 }
 
 #[test]
-fn it_counts_each_response_once() {
+fn it_counts_each_response_once_and_reads_the_newest_limits() {
     let home = Home::new("rollouts-counted")
         .log(
             CURRENT,
@@ -85,15 +86,50 @@ fn it_counts_each_response_once() {
         );
     let rollouts = loaded(&home.path(), NOON_OF_THE_FIRST_OF_DECEMBER);
 
-    assert_eq!(indicator(&rollouts, &granted()), "185.6k today");
+    assert_eq!(
+        indicator(&rollouts, &granted()),
+        "185.6k today, 42% of 5 hours"
+    );
     let panel = answered(&rollouts, Question::Panel);
     assert_eq!(
         panel.subtitle.as_deref(),
         Some("Codex today, 1 December 2026")
     );
-    let [Block::Meters(projects), Block::Chips(chips)] = panel.blocks.as_slice() else {
-        panic!("the panel is not projects and chips: {panel:?}");
+    let [
+        Block::Rows(header),
+        Block::Meters(limits),
+        Block::Meters(projects),
+        Block::Chips(chips),
+    ] = panel.blocks.as_slice()
+    else {
+        panic!("the panel is not limits, projects and chips: {panel:?}");
     };
+    assert_eq!(
+        header[0].subtitle.as_deref(),
+        Some("As Codex last read them, at 09:00")
+    );
+    assert_eq!(
+        limits
+            .iter()
+            .map(|meter| (
+                meter.label.as_str(),
+                meter.value.as_deref().unwrap_or_default(),
+                meter.progress
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (
+                "5 hours limit",
+                "42% used, resets 13:30",
+                Some(Progress::new(42, 100).unwrap())
+            ),
+            (
+                "7 days limit",
+                "13% used, resets 5 December 00:00",
+                Some(Progress::new(13, 100).unwrap())
+            ),
+        ]
+    );
     assert_eq!(
         projects
             .iter()
@@ -131,11 +167,33 @@ fn a_compressed_log_changed_today_makes_today_read_in_part() {
         );
     let rollouts = loaded(&home.path(), late);
 
-    assert_eq!(indicator(&rollouts, &granted()), "173.0k+ today");
+    assert_eq!(
+        indicator(&rollouts, &granted()),
+        "173.0k+ today, 13% of 7 days"
+    );
     let panel = answered(&rollouts, Question::Panel);
-    let [Block::Meters(projects), ..] = panel.blocks.as_slice() else {
-        panic!("the panel has no projects: {panel:?}");
+    let [
+        Block::Rows(_),
+        Block::Meters(limits),
+        Block::Meters(projects),
+        ..,
+    ] = panel.blocks.as_slice()
+    else {
+        panic!("the panel has no limits and projects: {panel:?}");
     };
+    assert_eq!(
+        limits
+            .iter()
+            .map(|meter| (meter.value.as_deref().unwrap_or_default(), meter.progress))
+            .collect::<Vec<_>>(),
+        [
+            ("Reset at 13:30", None),
+            (
+                "13% used, resets 5 December 00:00",
+                Some(Progress::new(13, 100).unwrap())
+            )
+        ]
+    );
     assert_eq!(projects[0].value.as_deref(), Some("173.0k+"));
 }
 

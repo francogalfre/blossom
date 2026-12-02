@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use blossom_ledger::{Lines, Log, Reader, Response, SHORTEST_STAMP, Tally};
 
 use crate::entry::Entry;
+use crate::limits::Limits;
 
 const SHORTEST_ENTRY: usize = SHORTEST_STAMP + "\"turn_context\"".len();
 const ROLLOUT_PREFIX: &str = "rollout-";
@@ -13,6 +14,7 @@ const ROLLOUT_SEPARATOR: char = '_';
 
 pub(crate) struct Count {
     tally: Tally,
+    limits: Option<Limits>,
     responses: BTreeSet<String>,
     totals: BTreeSet<[u64; 12]>,
     thread: Option<String>,
@@ -20,10 +22,11 @@ pub(crate) struct Count {
 }
 
 impl Count {
-    pub(crate) fn of(logs: &[&Log], tally: Tally) -> Tally {
+    pub(crate) fn of(logs: &[&Log], tally: Tally) -> (Tally, Option<Limits>) {
         let mut reader = Reader::new(&tally);
         let mut count = Self {
             tally,
+            limits: None,
             responses: BTreeSet::new(),
             totals: BTreeSet::new(),
             thread: None,
@@ -36,7 +39,7 @@ impl Count {
         }
         let mut tally = count.tally;
         reader.mark(&mut tally);
-        tally
+        (tally, count.limits)
     }
 
     fn settle(&mut self) {
@@ -65,8 +68,22 @@ impl Count {
                         });
                     }
                 }
-                Entry::Count { totals, tokens } => {
-                    if !has_records && self.totals.insert(totals) {
+                Entry::Count {
+                    totals,
+                    tokens,
+                    limits,
+                } => {
+                    if let Some(limits) = limits
+                        && self
+                            .limits
+                            .as_ref()
+                            .is_none_or(|newest| newest.seconds <= limits.seconds)
+                    {
+                        self.limits = Some(limits);
+                    }
+                    if let (false, Some(totals), Some(tokens)) = (has_records, totals, tokens)
+                        && self.totals.insert(totals)
+                    {
                         self.tally.add(Response {
                             seconds,
                             project: &project,

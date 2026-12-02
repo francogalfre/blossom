@@ -14,7 +14,7 @@ mod span;
 mod tally;
 mod tokens;
 
-pub use date::{Date, SHORTEST_STAMP, seconds, stamped};
+pub use date::{Date, SHORTEST_STAMP, clock, seconds, stamped};
 pub use day::Day;
 pub use lines::Lines;
 #[cfg(target_family = "wasm")]

@@ -136,7 +136,7 @@
       "identifier": "rollouts",
       "package": "blossom-rollouts",
       "displayName": "Codex usage",
-      "description": "Blossom plugin: the tokens Codex used today, by project, read from its local logs.",
+      "description": "Blossom plugin: the tokens Codex used today, by project, and the limits of its plan, from its logs.",
       "network": [],
       "sends": [],
       "tokens": [],
