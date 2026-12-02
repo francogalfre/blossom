@@ -285,7 +285,7 @@ fn a_long_log_is_read_back_from_its_end_through_a_line_longer_than_a_window() {
         0,
     );
 
-    assert_eq!(value(&home.path(), &granted()), "3 today");
+    assert_eq!(value(&home.path(), &granted()), "3+ today");
 }
 
 #[test]

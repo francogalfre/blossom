@@ -1,0 +1,66 @@
+# Codex usage
+
+A Blossom plugin that adds up the tokens Codex used, from the logs Codex writes on the Mac, by project. Its folder is `rollouts`, the name Codex gives its logs.
+
+| Contribution | What it shows |
+|---|---|
+| Indicator | `Codex usage` and the total of today, such as `185.6k today`, with `+` when it could read only part of the logs; or `Not granted`, `No logs` |
+| Panel | Today's date, one meter per project with its tokens and its share of the tokens of the day, the 20 that used most, and chips with the input, output, cache written and cache read tokens |
+
+It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
+
+## What it asks for
+
+Files only, and no network. It asks to read files under two paths, and one folder you may choose:
+
+- `~/.codex/sessions`, where Codex writes the log of each session, `sessions/<year>/<month>/<day>/rollout-<time>-<thread>.jsonl`;
+- `~/.codex/archived_sessions`, where Codex moves the logs of the sessions you archive;
+- `sessions`, the sessions folder of Codex, which you choose in the Plugins pane of settings when `CODEX_HOME` keeps Codex elsewhere: choose `sessions` inside that folder, never the folder itself, which also keeps your login.
+
+It never asks for `~/.codex` itself, where Codex keeps `auth.json`. The two paths are one switch in settings and the folder its own grant, separate from those of the plugin of Claude Code. Until one is granted, the indicator says `Not granted` and the panel says what to turn on. The archived sessions of a `CODEX_HOME` you chose are not read.
+
+## What it reads
+
+Every `.jsonl` log under those paths, three levels deep, written since the local midnight that began today, newest first, each back from its end. A folder or a file whose name starts with a dot is never listed into or read. Each line of a log is one JSON object, `{"timestamp", "type", "payload"}`, and the plugin keeps only:
+
+- lines of type `turn_context`: the last folder of `cwd` as the name of the project;
+- lines of type `token_usage_record`: the identifier of the thread, the identifier of the response and `usage`, the tokens of one response;
+- lines of type `event_msg` whose payload is a `token_count`: `info.last_token_usage` and `info.total_token_usage`.
+
+Of `usage` it keeps `input_tokens`, `cached_input_tokens`, `cache_write_input_tokens` and `output_tokens`. The input it shows is the input less what was read from the cache and written to it, since Codex counts both inside its input; the reasoning tokens are part of the output and are not added again. It never keeps or shows what was said: no prompt, no answer, no command, no path but the last folder of a project, which is shown in printable ASCII only.
+
+**Each response once.** A response is counted by its `token_usage_record`, once by its identifier, whatever log it is read from. A record that names another thread than the one in the name of its log is a copy of the history of the thread it was forked from, and is not counted. A log without any record, written by a version of Codex before them, is counted by its `token_count` events instead: each adds its `last_token_usage`, once for each pair of `last_token_usage` and `total_token_usage`, so an event that only repeats the totals while the limits change adds nothing. The logs of subagents and reviews are logs of their own threads, and count their own responses.
+
+**Which day.** Today, in the local time of the Mac, which the plugin reads from the host with `clock::now`. The midnight is worked out with the offset of the local time now, so on the two days a year summer time starts or ends the day it counts is an hour off at its start.
+
+## What it sends, and to whom
+
+Nothing. It asks for no host.
+
+## Limits
+
+Each call lists at most 1 500 folders, reads at most 8 MiB in windows of 1 MiB, 400 windows and 100 000 lines that could hold an entry, and skips a line shorter than that unread, and a line longer than 1 MiB, which gives the total its `+`. When a limit stops it, a log cannot be read or a folder listed, the total gets its `+` and the chip "Some logs read in part" shows. Codex compresses a log it has not touched for seven days into `.jsonl.zst`, which a plugin cannot read: such a log changed today makes it read in part the same way, which a log Codex just compressed can.
+
+## Not verified with real logs
+
+The format comes from the open source code of Codex, at commit `b6743d7` of [openai/codex](https://github.com/openai/codex) on 1 December 2026: `RolloutLine` and `RolloutItem` in `codex-rs/history/src/lib.rs` and `rollout_payload.rs`, `TokenUsage`, `TokenUsageRecord`, `TokenCountEvent` and `TurnContextItem` in `codex-rs/protocol/src/protocol.rs`, how the usage of the API becomes `TokenUsage` in `codex-rs/codex-api/src/sse/responses.rs`, the folders in `codex-rs/rollout/src/lib.rs` and `recorder.rs`, the name of a log in `rollout_file_name.rs` and the compression of cold logs in `compression.rs`. It was not checked against the logs of a real Codex: the tests use logs written by hand in that shape, `fixtures/current.jsonl` with records and `fixtures/former.jsonl` without, whose `originator` and `cli_version` say `handwritten`.
+
+What was read in the code and what is assumed:
+
+- Confirmed in the code: the folders, the name of a log, the three kinds of line, the fields of `usage`, that cached and cache written tokens are part of the input and reasoning part of the output, and that a log is compressed after seven days without a change.
+- Assumed: which release of Codex first writes `token_usage_record`; that a log holds the records of every response once it holds one, so a log continued across an upgrade of Codex is counted by its records alone, and the responses of its older part, which have only events, count nothing; that a forked thread copies the records of its parent with their thread, which the plugin skips, and that its `token_count` events in a log without records are copies that count once only when the original is read in the same call, so a fork made today of a thread of another day may count that history again in a version of Codex before records.
+
+## Build, test and install
+
+```sh
+cargo build --package blossom-rollouts --target wasm32-unknown-unknown --release
+cargo test --package blossom-rollouts
+```
+
+The tests load the plugin through the real host with a home folder they make under the temporary folder of the system, and never read the logs of the Mac. To install it, open the Plugins pane of settings, choose "Add plugin" and pick `target/wasm32-unknown-unknown/release/blossom_rollouts.wasm`, then turn on its files, or choose its folder.
+
+## Trying it by hand
+
+1. With Codex used today, add the plugin and turn on its files. Hover the ear: the chip says `Codex usage` and a total on today.
+2. Open its panel: the projects should be the ones you worked in.
+3. Compare the tokens with the usage page of your OpenAI account or a tool that reads the same logs; the total should be close. A large difference means the format differs from what the code of Codex says.

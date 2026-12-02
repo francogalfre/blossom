@@ -1,0 +1,22 @@
+[package]
+name = "blossom-rollouts"
+description = "Blossom plugin: the tokens Codex used today, by project, read from its local logs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+blossom-ledger.workspace = true
+blossom-plugin.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+blossom-harness.workspace = true

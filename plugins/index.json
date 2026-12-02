@@ -133,6 +133,24 @@
       "conformance": true
     },
     {
+      "identifier": "rollouts",
+      "package": "blossom-rollouts",
+      "displayName": "Codex usage",
+      "description": "Blossom plugin: the tokens Codex used today, by project, read from its local logs.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": ["~/.codex/archived_sessions", "~/.codex/sessions"],
+      "folders": ["sessions"],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "status",
       "package": "blossom-status",
       "displayName": "Status",

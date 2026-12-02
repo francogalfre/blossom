@@ -13,6 +13,7 @@ test = false
 doctest = false
 
 [dependencies]
+blossom-ledger.workspace = true
 blossom-plugin.workspace = true
 serde.workspace = true
 serde_json.workspace = true

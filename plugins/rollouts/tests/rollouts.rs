@@ -1,0 +1,178 @@
+use std::collections::BTreeSet;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
+
+use blossom_harness::{
+    Access, Answer, Block, LoadedPlugin, Moment, Panel, Question, Recorded, TemporaryFolder,
+};
+
+const PACKAGE: &str = "blossom-rollouts";
+const PATHS: [&str; 2] = ["~/.codex/sessions", "~/.codex/archived_sessions"];
+const NOON_OF_THE_FIRST_OF_DECEMBER: u64 = 1_796_126_400;
+const SECONDS_IN_AN_HOUR: u64 = 3_600;
+const CURRENT: &str = ".codex/sessions/2026/12/01/rollout-2026-12-01T09-00-00-0199aaaa-0000-7000-8000-000000000001.jsonl";
+const FORMER: &str = ".codex/archived_sessions/rollout-2026-12-01T08-00-00-0199bbbb-0000-7000-8000-000000000002.jsonl";
+
+struct Home {
+    folder: TemporaryFolder,
+}
+
+impl Home {
+    fn new(name: &str) -> Self {
+        let folder = TemporaryFolder::new(name);
+        fs::create_dir_all(folder.path().join("home")).unwrap();
+        Self { folder }
+    }
+
+    fn path(&self) -> PathBuf {
+        self.folder.path().join("home")
+    }
+
+    fn log(self, path: &str, content: &[u8], modified: u64) -> Self {
+        let file = self.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, content).unwrap();
+        File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(modified))
+            .unwrap();
+        self
+    }
+}
+
+#[test]
+fn it_keeps_the_rules_every_plugin_keeps() {
+    blossom_harness::conforms(PACKAGE);
+}
+
+#[test]
+fn it_asks_only_for_the_logs_of_codex_and_says_what_it_needs() {
+    let home = Home::new("rollouts-describe");
+    let rollouts = loaded(&home.path(), NOON_OF_THE_FIRST_OF_DECEMBER);
+    let description = rollouts.description();
+
+    assert_eq!(description.display_name, "Codex usage");
+    assert_eq!(description.asks, granted());
+    assert_eq!(
+        description
+            .folders
+            .iter()
+            .map(|folder| (folder.name.0.as_str(), folder.title.as_str()))
+            .collect::<Vec<_>>(),
+        [("sessions", "Sessions folder of Codex")]
+    );
+    assert!(description.contributions.commands.is_empty());
+    assert_eq!(indicator(&rollouts, &Access::default()), "Not granted");
+    assert_eq!(indicator(&rollouts, &granted()), "No logs");
+}
+
+#[test]
+fn it_counts_each_response_once() {
+    let home = Home::new("rollouts-counted")
+        .log(
+            CURRENT,
+            include_bytes!("../fixtures/current.jsonl"),
+            NOON_OF_THE_FIRST_OF_DECEMBER,
+        )
+        .log(
+            FORMER,
+            include_bytes!("../fixtures/former.jsonl"),
+            NOON_OF_THE_FIRST_OF_DECEMBER - 3600,
+        );
+    let rollouts = loaded(&home.path(), NOON_OF_THE_FIRST_OF_DECEMBER);
+
+    assert_eq!(indicator(&rollouts, &granted()), "185.6k today");
+    let panel = answered(&rollouts, Question::Panel);
+    assert_eq!(
+        panel.subtitle.as_deref(),
+        Some("Codex today, 1 December 2026")
+    );
+    let [Block::Meters(projects), Block::Chips(chips)] = panel.blocks.as_slice() else {
+        panic!("the panel is not projects and chips: {panel:?}");
+    };
+    assert_eq!(
+        projects
+            .iter()
+            .map(|meter| (
+                meter.label.as_str(),
+                meter.value.as_deref().unwrap_or_default()
+            ))
+            .collect::<Vec<_>>(),
+        [("notch", "173.0k"), ("blossom", "12.6k")]
+    );
+    assert_eq!(
+        chips,
+        &[
+            "Input 78.0k",
+            "Output 3.6k",
+            "Cache written 0",
+            "Cache read 104.0k"
+        ]
+    );
+}
+
+#[test]
+fn a_compressed_log_changed_today_makes_today_read_in_part() {
+    let late = NOON_OF_THE_FIRST_OF_DECEMBER + 11 * SECONDS_IN_AN_HOUR;
+    let home = Home::new("rollouts-compressed")
+        .log(
+            CURRENT,
+            include_bytes!("../fixtures/current.jsonl"),
+            NOON_OF_THE_FIRST_OF_DECEMBER,
+        )
+        .log(
+            ".codex/sessions/2026/12/01/rollout-2026-12-01T13-00-00-0199dddd-0000-7000-8000-000000000004.jsonl.zst",
+            &[0x28, 0xb5, 0x2f, 0xfd],
+            NOON_OF_THE_FIRST_OF_DECEMBER + SECONDS_IN_AN_HOUR,
+        );
+    let rollouts = loaded(&home.path(), late);
+
+    assert_eq!(indicator(&rollouts, &granted()), "173.0k+ today");
+    let panel = answered(&rollouts, Question::Panel);
+    let [Block::Meters(projects), ..] = panel.blocks.as_slice() else {
+        panic!("the panel has no projects: {panel:?}");
+    };
+    assert_eq!(projects[0].value.as_deref(), Some("173.0k+"));
+}
+
+fn loaded(home: &Path, seconds: u64) -> LoadedPlugin {
+    let rollouts = LoadedPlugin::start(PACKAGE, home, Arc::new(Recorded::new([])));
+    rollouts.set_time(Moment {
+        seconds,
+        offset_seconds: 0,
+    });
+    rollouts
+}
+
+fn indicator(rollouts: &LoadedPlugin, access: &Access) -> String {
+    match rollouts.ask(Question::Indicator, access) {
+        Ok(Answer::Indicator(Some(indicator))) => {
+            assert_eq!(indicator.label, "Codex usage");
+            indicator.value
+        }
+        other => panic!("the indicator was not answered: {other:?}"),
+    }
+}
+
+fn answered(rollouts: &LoadedPlugin, question: Question) -> Panel {
+    match rollouts.ask(question, &granted()) {
+        Ok(Answer::Panel(panel)) => panel,
+        other => panic!("the panel was not answered: {other:?}"),
+    }
+}
+
+fn granted() -> Access {
+    Access {
+        hosts: BTreeSet::new(),
+        paths: PATHS.into_iter().map(str::to_owned).collect(),
+        folders: Default::default(),
+        settings: Default::default(),
+        sends: Default::default(),
+        sends_with_credential: Default::default(),
+        credentials: Default::default(),
+    }
+}

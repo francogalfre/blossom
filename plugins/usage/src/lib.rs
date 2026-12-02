@@ -2,30 +2,27 @@
 #![deny(unused, dead_code)]
 
 mod count;
-mod day;
-mod logs;
 mod record;
-mod tokens;
 
+use blossom_ledger::{Logs, Span, Tally};
 use blossom_plugin::{
     Block, CONTRACT_VERSION, Chip, Contributions, FilesPermission, FolderPermission, Indicator,
-    MAXIMUM_TEXT_LENGTH, Meter, Panel, Permissions, Plugin, PluginManifest, Progress, Refusal,
-    clock, text,
+    Panel, Permissions, Plugin, PluginManifest, Refusal, clock,
 };
 
 use count::Count;
-use day::Day;
-use logs::{FOLDER, Logs, PATHS};
 
 const NAME: &str = "Usage";
+const TOOL: &str = "Claude Code";
+const PATHS: [&str; 2] = ["~/.claude/projects", "~/.config/claude/projects"];
+const FOLDER: &str = "projects";
+const CHOSEN: &str = "@projects";
 const FOLDER_TITLE: &str = "Projects folder of Claude Code";
-const SHOWN_PROJECTS: usize = 20;
-const UNNAMED: &str = "A project with no readable name";
 
 enum Reading {
     Refused(Refusal),
     Empty,
-    Counted(Day, Count),
+    Counted(Box<Tally>),
 }
 
 #[derive(Default)]
@@ -60,11 +57,7 @@ impl Plugin for Usage {
         let value = match reading() {
             Reading::Refused(Refusal::NotGranted) => "Not granted".to_owned(),
             Reading::Refused(_) | Reading::Empty => "No logs".to_owned(),
-            Reading::Counted(_, count) => format!(
-                "{}{} today",
-                shortened(count.total.total()),
-                partial_mark(&count)
-            ),
+            Reading::Counted(tally) => format!("{} today", tally.indicator()),
         };
         Some(Indicator {
             label: NAME.to_owned(),
@@ -73,97 +66,54 @@ impl Plugin for Usage {
     }
 
     fn panel(&mut self) -> Option<Panel> {
-        let (subtitle, blocks) = match reading() {
-            Reading::Refused(Refusal::NotGranted) => (
-                "Turn on its files or choose its folder in Settings to read the logs of Claude Code"
-                    .to_owned(),
-                vec![chips(["Not granted".to_owned()])],
-            ),
-            Reading::Refused(_) | Reading::Empty => (
-                "No logs of Claude Code in ~/.claude/projects, ~/.config/claude/projects or its folder"
-                    .to_owned(),
-                vec![chips(["No logs".to_owned()])],
-            ),
-            Reading::Counted(day, count) => (
-                format!("Claude Code today, {}", day.long()),
-                counted(&count),
-            ),
-        };
-        Some(Panel {
-            title: NAME.to_owned(),
-            subtitle: Some(subtitle),
-            blocks,
-        })
+        Some(panel())
+    }
+}
+
+fn panel() -> Panel {
+    let (subtitle, blocks) = match reading() {
+        Reading::Refused(Refusal::NotGranted) => (
+            "Turn on its files or choose its folder in Settings to read the logs of Claude Code"
+                .to_owned(),
+            vec![chips("Not granted")],
+        ),
+        Reading::Refused(_) | Reading::Empty => (
+            "No logs of Claude Code in ~/.claude/projects, ~/.config/claude/projects or its folder"
+                .to_owned(),
+            vec![chips("No logs")],
+        ),
+        Reading::Counted(tally) => (tally.span().described(TOOL), tally.blocks()),
+    };
+    Panel {
+        title: NAME.to_owned(),
+        subtitle: Some(subtitle),
+        blocks,
     }
 }
 
 fn reading() -> Reading {
-    let found = match Logs::found() {
+    let roots: Vec<&str> = PATHS.into_iter().chain([CHOSEN]).collect();
+    let found = match Logs::found(&roots) {
         Ok(found) => found,
         Err(refusal) => return Reading::Refused(refusal),
     };
-    if found.logs.is_empty() {
+    if found.is_empty() {
         return Reading::Empty;
     }
-    let day = match clock::now() {
-        Ok(now) => Day::today(now),
+    let span = match clock::now() {
+        Ok(now) => Span::of(now),
         Err(refusal) => return Reading::Refused(refusal),
     };
-    let mut count = Count::of(&found.logs, day);
-    count.is_partial |= found.is_partial;
-    Reading::Counted(day, count)
+    let mut tally = Tally::new(span);
+    let logs = found.written_for(&mut tally);
+    Reading::Counted(Box::new(Count::of(&logs, tally)))
 }
 
-fn counted(count: &Count) -> Vec<Block> {
-    let mut projects: Vec<(&String, &u64)> = count.projects.iter().collect();
-    projects.sort_by_key(|(_, used)| std::cmp::Reverse(**used));
-    let total = count.total.total();
-    let meters: Vec<Meter> = projects
-        .into_iter()
-        .take(SHOWN_PROJECTS)
-        .map(|(project, used)| Meter {
-            label: text::line(project, MAXIMUM_TEXT_LENGTH).unwrap_or_else(|| UNNAMED.to_owned()),
-            value: Some(shortened(*used)),
-            progress: Some(Progress {
-                completed: (*used).min(total),
-                total: total.max(1),
-            }),
-        })
-        .collect();
-    let mut labels = vec![
-        format!("Input {}", shortened(count.total.input)),
-        format!("Output {}", shortened(count.total.output)),
-        format!("Cache written {}", shortened(count.total.cache_written)),
-        format!("Cache read {}", shortened(count.total.cache_read)),
-    ];
-    if count.is_partial {
-        labels.push("Some logs read in part".to_owned());
-    }
-    let mut blocks = Vec::new();
-    if !meters.is_empty() {
-        blocks.push(Block::Meters { meters });
-    }
-    blocks.push(chips(labels));
-    blocks
-}
-
-fn chips(labels: impl IntoIterator<Item = String>) -> Block {
+fn chips(label: &str) -> Block {
     Block::Chips {
-        chips: labels.into_iter().map(|label| Chip { label }).collect(),
-    }
-}
-
-fn partial_mark(count: &Count) -> &'static str {
-    if count.is_partial { "+" } else { "" }
-}
-
-fn shortened(count: u64) -> String {
-    let scaled = |divisor: f64, unit: &str| format!("{:.1}{unit}", count as f64 / divisor);
-    match count {
-        999_950_000.. => scaled(1_000_000_000.0, "B"),
-        999_950.. => scaled(1_000_000.0, "M"),
-        1_000.. => scaled(1_000.0, "k"),
-        _ => count.to_string(),
+        chips: vec![Chip {
+            label: label.to_owned(),
+        }],
     }
 }
 
