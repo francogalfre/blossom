@@ -14,21 +14,46 @@ struct PeekSessionsView: View {
           .font(ThemeTypography.label)
           .foregroundStyle(ThemeColors.text)
           .lineLimit(1)
-        Text("\(group.rows.count)")
+        Text("\(Int(group.sessionCount))")
           .font(ThemeTypography.label)
           .foregroundStyle(ThemeColors.textTertiary)
-          .rollingDigits(Double(group.rows.count))
-          .accessibilityLabel(Text("\(group.rows.count) sessions"))
+          .rollingDigits(Double(group.sessionCount))
+          .accessibilityLabel(Text("\(Int(group.sessionCount)) sessions"))
       }
       .padding(.horizontal, ThemeSpacing.listRowEdge)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
-      ForEach(group.rows, id: \.identifier) { row in
-        SessionRowView(row: row, accent: model.accent) {
-          model.open(row)
+      ForEach(group.entries, id: \.anchor) { entry in
+        switch entry {
+        case .session(let row):
+          sessionRow(row)
+        case .project(let project):
+          ProjectRowView(project: project, accent: model.accent) {
+            model.toggle(project)
+          }
+          .id(entry.anchor)
+          ForEach(project.rows, id: \.identifier) { row in
+            sessionRow(row)
+              .padding(.leading, ThemeSpacing.projectIndent)
+          }
         }
-        .id(row.identifier)
       }
+    }
+  }
+
+  private func sessionRow(_ row: SessionRow) -> some View {
+    SessionRowView(row: row, accent: model.accent) {
+      model.open(row)
+    }
+    .id(AnyHashable(row.identifier))
+  }
+}
+
+extension PeekEntry {
+  var anchor: AnyHashable {
+    switch self {
+    case .session(let row): AnyHashable(row.identifier)
+    case .project(let project): AnyHashable(project.summary.project)
     }
   }
 }

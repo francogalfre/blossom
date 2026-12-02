@@ -9,6 +9,9 @@ struct CommandBarModelTests {
     command: .openSettings,
     agent: nil,
     title: nil,
+    branch: nil,
+    project: nil,
+    isInProject: false,
     count: nil,
     isOn: false,
     isSelected: false
@@ -17,6 +20,9 @@ struct CommandBarModelTests {
     command: .quit,
     agent: nil,
     title: nil,
+    branch: nil,
+    project: nil,
+    isInProject: false,
     count: nil,
     isOn: false,
     isSelected: true
@@ -194,6 +200,9 @@ struct CommandBarModelTests {
       command: command,
       agent: nil,
       title: nil,
+      branch: nil,
+      project: nil,
+      isInProject: false,
       count: nil,
       isOn: false,
       isSelected: false

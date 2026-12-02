@@ -3,6 +3,7 @@ mod ear;
 mod introduction;
 mod panel;
 mod pending;
+mod selection;
 mod source;
 mod toast;
 
@@ -11,6 +12,7 @@ pub use ear::Ear;
 pub use introduction::IntroductionStep;
 pub use panel::PanelForm;
 pub use pending::PendingRequest;
+pub use selection::PeekSelection;
 pub use source::RequestSource;
 pub use toast::{Toast, ToastIdentifier, ToastKind};
 
@@ -27,6 +29,7 @@ use crate::connection::ConnectionState;
 use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
+use crate::project::Project;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NotchState {
@@ -50,7 +53,8 @@ pub struct NotchState {
     pub has_panel_opened_from_the_command_bar: bool,
     pub waiting_requests: Vec<RequestIdentifier>,
     pub shown_request: Option<RequestIdentifier>,
-    pub selected_session: Option<SessionIdentifier>,
+    pub peek_selection: Option<PeekSelection>,
+    pub open_projects: Vec<Project>,
     pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
     pub is_screen_filling_application_in_front: bool,
@@ -110,6 +114,14 @@ impl NotchState {
         self.requests
             .iter()
             .any(|request| &request.session_identifier == session_identifier)
+    }
+
+    pub fn priority_of(&self, session: &Session) -> Priority {
+        if self.asks(&session.identifier) {
+            Priority::NeedsYou
+        } else {
+            session.status.priority()
+        }
     }
 
     pub fn can_be_dismissed(&self, session: &Session) -> bool {

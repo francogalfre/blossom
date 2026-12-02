@@ -168,8 +168,9 @@ export class RepositoryWatcher {
     this.#host.startSession({ sessionId, agentId: serviceIdentifier, url: summary.url });
     this.#host.nameSession(
       sessionId,
-      withEveryCharacterVisible(`${nameOf(this.#repository)} · ${summary.workflowName}`),
+      withEveryCharacterVisible(summary.workflowName),
       withEveryCharacterVisible(summary.headBranch),
+      withEveryCharacterVisible(nameOf(this.#repository)),
     );
     return run;
   }

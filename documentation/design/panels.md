@@ -16,6 +16,8 @@ Sessions grouped by agent. Each group has a header and its rows. A row shows the
 
 Footer: "Opened by hovering the ear", then `↑↓` move, `↩` open and `esc` close.
 
+Two or more sessions of one agent with the same project are one row, the project row of [components.md](components.md): `blossom · 5 runs` and a chevron, the most urgent state at the trailing edge. `↩` or a click opens it in place, and its sessions follow it, indented, each by its title and branch.
+
 ### Pipelines in peek
 
 A run is a two-line row: its status icon, its name with the branch in secondary, and on the second line a stage bar. At the trailing edge, the current stage and its position, such as `Test · 3 of 4`. A failed run says where it stopped on the second line and carries a Failed chip.
@@ -86,6 +88,7 @@ Opens with the global shortcut, so it may take the keyboard. 440 wide. Caption: 
 - **Results:** grouped under tertiary captions. "Waiting for you" comes first, then "Sessions", then "Blossom".
 - A result is a row: a tile or an icon, the action, and a keycap or a count at the trailing edge. The selected result has the raised fill and the accent border.
 - A plugin's commands form their own group, named after the plugin and placed after "Waiting for you". Each result carries the plugin's tile.
+- With nothing typed, the sessions of a project are one project row, as in peek, that opens in place. Once something is typed every session is a result of its own, named `blossom · ci`.
 
 Footer: "Opened with the global shortcut", then `↑↓` move and `esc` close.
 

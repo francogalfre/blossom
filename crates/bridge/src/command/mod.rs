@@ -3,6 +3,8 @@ use blossom_application::plugin::{CommandIdentifier, PluginIdentifier};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
+use crate::project::Project;
+
 #[derive(uniffi::Enum)]
 pub enum Command {
     ShowRequest {
@@ -10,6 +12,9 @@ pub enum Command {
     },
     OpenSession {
         session_identifier: String,
+    },
+    ToggleProject {
+        project: Project,
     },
     AskPlugin {
         plugin_identifier: String,
@@ -32,6 +37,9 @@ impl From<command::Command> for Command {
             },
             command::Command::OpenSession(session_identifier) => Self::OpenSession {
                 session_identifier: session_identifier.0,
+            },
+            command::Command::ToggleProject(project) => Self::ToggleProject {
+                project: project.into(),
             },
             command::Command::AskPlugin { plugin, command } => Self::AskPlugin {
                 plugin_identifier: plugin.0,
@@ -57,6 +65,7 @@ impl From<Command> for command::Command {
             Command::OpenSession { session_identifier } => {
                 Self::OpenSession(SessionIdentifier(session_identifier))
             }
+            Command::ToggleProject { project } => Self::ToggleProject(project.into()),
             Command::AskPlugin {
                 plugin_identifier,
                 command_identifier,
