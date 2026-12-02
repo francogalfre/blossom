@@ -187,9 +187,9 @@ fn toasts_are_shown_one_at_a_time_and_in_order() {
 #[test]
 fn each_kind_of_toast_is_held_for_its_own_time() {
     for (status, kind, seconds) in [
-        (SessionStatus::Completed, ToastKind::Done, 4),
-        (SessionStatus::Waiting, ToastKind::NeedsYou, 6),
-        (SessionStatus::Failed, ToastKind::Failed, 6),
+        (SessionStatus::Completed, ToastKind::Done, 2),
+        (SessionStatus::Waiting, ToastKind::NeedsYou, 2),
+        (SessionStatus::Failed, ToastKind::Failed, 2),
     ] {
         let state = apply([started("first", "aurora"), updated("first", status)]);
 

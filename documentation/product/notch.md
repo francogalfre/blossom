@@ -21,7 +21,7 @@ Every mode is specified below. Build what is written; where something is missing
 |---|---|---|
 | idle | live | A session is working. With several, live shows the one that has worked longest and how many more work. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
-| toast | idle or live | After its time: four seconds for done, six for failed or needs you. |
+| toast | idle or live | After its time: two seconds. |
 | any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail, the context menu or the panel of a plugin it waits until that one closes. |
 | idle, live, peek or request | context menu | The user right-clicks the notch. From a request, closing the menu gives the request back. |
 | idle or live | peek | The pointer rests on the ear, or two fingers swipe down on it. |
@@ -72,7 +72,7 @@ Built. Its look is in [../design/notch.md](../design/notch.md), and when it appe
 
 ## Toast
 
-The notch drops one message, holds it for its time and takes it back: four seconds for done, six for a failure or a session that needs you, which matter more. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice.*
+The notch drops one message, holds it for its time, two seconds, and takes it back. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice.*
 
 A session that is done after working less than "Done for work of at least" in the General pane of settings, 0, 30, 60, 120 or 300 seconds, raises no toast and plays nothing; its badge in the ear says done as always. 0 is the default, which says every session that is done. *Built choice:* the time is the one of its turn: from the moment the session started, or became working again after it was done or failed, to the moment its adapter says done, the waits for the user within the turn included, so a long turn that asked a question near its end is still long. A failure and a session that needs you are always said.
 
