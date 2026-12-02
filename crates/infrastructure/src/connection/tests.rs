@@ -287,6 +287,57 @@ fn grok_is_found_in_its_folder_and_gets_a_hooks_file_of_blossom_alone() {
 }
 
 #[test]
+fn kiro_is_found_and_gets_a_hooks_file_of_blossom_alone_beside_those_of_the_user() {
+    let home = TemporaryFolder::new("connections-kiro");
+    program(&home.0.join(".local/bin/kiro-cli"));
+    let theirs = home.0.join(".kiro/hooks/lint.json");
+    let lint = "{\"version\": \"v1\", \"hooks\": []}\n";
+    write(&theirs, lint);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Kiro),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Kiro,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Kiro,
+            hooks: Hooks::Complete,
+        }
+    );
+    let created = home.0.join(".kiro/hooks/blossom.json");
+    assert_eq!(
+        fs::read_to_string(&created).unwrap(),
+        fs::read_to_string(adapters().join("kiro/hooks.json")).unwrap()
+    );
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Kiro,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Kiro,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(
+        fs::read_to_string(&created).unwrap(),
+        "{\n  \"version\": \"v1\",\n  \"hooks\": []\n}\n"
+    );
+    assert_eq!(fs::read_to_string(&theirs).unwrap(), lint);
+    assert_eq!(backups(&home.0, "kiro").len(), 1);
+    assert_eq!(leftovers(&home.0.join(".kiro/hooks")), ["blossom.json"]);
+}
+
+#[test]
 fn a_file_blossom_cannot_or_may_not_write_is_left_as_it_was() {
     let home = TemporaryFolder::new("connections-refused");
     let settings = home.0.join(".gemini/settings.json");
@@ -652,6 +703,7 @@ impl AdapterPackages for Packages {
             "copilot" => ("copilot", &[("hooks.json", ".copilot/hooks/blossom.json")]),
             "antigravity" => ("agy", &[("hooks.json", ".gemini/config/hooks.json")]),
             "grok" => ("grok", &[("hooks.json", ".grok/hooks/blossom.json")]),
+            "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

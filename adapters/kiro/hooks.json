@@ -1,0 +1,54 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Blossom UserPromptSubmit",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/kiro/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    },
+    {
+      "name": "Blossom PreToolUse",
+      "trigger": "PreToolUse",
+      "action": {
+        "type": "command",
+        "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/kiro/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    },
+    {
+      "name": "Blossom PermissionRequest",
+      "trigger": "PermissionRequest",
+      "action": {
+        "type": "command",
+        "command": "/usr/bin/curl -q --silent --fail --max-time 60 --unix-socket \"$HOME/Library/Application Support/Blossom/kiro/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true"
+      },
+      "timeout": 65
+    },
+    {
+      "name": "Blossom PostToolUse",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/kiro/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    },
+    {
+      "name": "Blossom Stop",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/kiro/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    },
+    {
+      "name": "Blossom SessionEnd",
+      "trigger": "SessionEnd",
+      "action": {
+        "type": "command",
+        "command": "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/kiro/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    }
+  ]
+}
