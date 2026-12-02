@@ -272,6 +272,9 @@ jobs:
       - name: bootstrap
         run: bun run bootstrap
 
+      - name: declarations
+        run: grep -hE "func (alignmentGuide|onGeometryChange|visualEffect|onChange)|init\(opaque|public protocol (Animatable|Layout|Shape|View|ViewModifier) |public struct (Canvas|TimelineView)" "$DEVELOPER_DIR"/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/SwiftUI*.framework/Modules/*.swiftmodule/arm64e-apple-macos.swiftinterface || true
+
       - name: verify
         run: bunx turbo run generate build test --continue --concurrency=100% --filter=@blossom/macos --force
 

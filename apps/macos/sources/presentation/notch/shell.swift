@@ -102,7 +102,7 @@ public struct ShellView: View {
       report(regionReport(of: measure))
       onToastRegionChange(toastRegion(of: measure))
     }
-    .alignmentGuide(HorizontalAlignment.center) { dimensions in
+    .alignmentGuide(HorizontalAlignment.center) { @Sendable dimensions in
       form == .ear || form == .menu ? notchCenter : dimensions.width / 2
     }
   }
