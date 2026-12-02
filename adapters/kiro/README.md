@@ -110,6 +110,7 @@ Written from the documentation, never seen in a run:
 7. Whether the tools of a subagent fire the hooks of its session, and with which `session_id`.
 8. That Kiro CLI reads `{"version": "v1", "hooks": []}`, as Disconnect leaves the file, without a complaint.
 9. That the local command sandbox of Kiro, which wraps the commands of the agent, leaves hooks out, so they reach the socket.
+10. Where the install script puts `kiro-cli` on macOS. Blossom looks in `~/.local/bin`, where it goes on Linux, in `/opt/homebrew/bin`, where Homebrew links it, and in the `PATH` of your login shell.
 
 ## Checks by hand
 

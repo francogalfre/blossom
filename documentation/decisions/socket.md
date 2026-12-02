@@ -27,6 +27,8 @@ The Cursor CLI adapter follows the same rules, with its own folder and socket, `
 
 The GitHub Copilot CLI adapter follows the same rules too, with `~/Library/Application Support/Blossom/copilot/socket`. Its hooks answer nothing and send all they write to `/dev/null`, because a `preToolUse` hook of Copilot CLI that fails or prints denies the tool. A payload of Copilot CLI names no event, so each hook posts `{"event":"<its event>","payload":<the payload>}`, the payload whole as it read it; the adapter keeps a few fields and drops the rest, as the Claude Code adapter does. See [../roadmap/copilot.md](../roadmap/copilot.md).
 
+The Kiro CLI adapter follows the same rules, with `~/Library/Application Support/Blossom/kiro/socket`. Its hooks post the payload whole, as Kiro CLI gives it on standard input; all but one send what they write to `/dev/null`, because Kiro CLI adds what a prompt hook prints to the context of the agent. The `PermissionRequest` hook prints the answer of the adapter, held sixty seconds at most, with `--fail`, so an error prints nothing and Kiro CLI shows its prompt. See [../roadmap/kiro.md](../roadmap/kiro.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.
