@@ -35,6 +35,8 @@ public enum ThemeMotion {
   static let overshootLimit: CGFloat = 12
   static let contentHiddenShare = 0.35
   static let contentEntryScale = 0.86
+  static let pointedScale = 1.022
+  static let pressedScale = 0.965
 
   static func shape(_ kind: SurfaceKind, isArriving: Bool, reduceMotion: Bool) -> Animation? {
     guard !reduceMotion else { return nil }
@@ -62,6 +64,14 @@ public enum ThemeMotion {
       ),
       removal: .opacity.animation(contentFade)
     )
+  }
+
+  static func pointedButton(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .spring(pointedButtonSpring)
+  }
+
+  static func press(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .spring(pressSpring)
   }
 
   static func pointedOutNote(reduceMotion: Bool) -> Animation? {
@@ -97,6 +107,8 @@ public enum ThemeMotion {
   }
 
   private static let waitingTurn: TimeInterval = 1
+  private static let pointedButtonSpring = Spring(duration: 0.2, bounce: 0.2)
+  private static let pressSpring = Spring(duration: 0.12, bounce: 0)
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
   private static let digitRollDuration: TimeInterval = 0.3

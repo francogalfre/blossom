@@ -24,7 +24,7 @@ struct IntroductionButtonView: View {
       .background(ThemeColors.primaryFill, in: shape)
       .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.pressing)
     .keyboardShortcut(.return, modifiers: [])
     .accessibilityAction {
       action(true)

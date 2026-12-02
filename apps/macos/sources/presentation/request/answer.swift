@@ -32,7 +32,7 @@ struct RequestAnswerButton: View {
       )
       .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.pressing)
     .disabled(!canBeClicked)
     .opacity(canBeClicked ? ThemeOpacity.shown : ThemeOpacity.disabled)
     .accessibilityHint(AnswerLegend.hint(of: key))
