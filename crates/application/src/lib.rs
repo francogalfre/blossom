@@ -10,6 +10,7 @@ pub mod keys;
 pub mod mode;
 pub mod notch;
 pub mod outcome;
+pub mod package;
 #[cfg(test)]
 mod pipelines;
 pub mod plugin;
