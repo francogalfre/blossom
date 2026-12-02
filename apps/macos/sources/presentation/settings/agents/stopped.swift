@@ -28,6 +28,8 @@ struct StoppedAdapterView: View {
     switch reason {
     case .commandNotFound:
       "Blossom could not find its command in the folders it searches."
+    case .packageNotFound:
+      "Blossom could not find its package, or found it changed."
     case .launchFailed:
       "Its command was found and could not be started."
     case .incompatibleVersion:

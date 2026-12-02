@@ -489,6 +489,9 @@
     "Blossom could not find its command in the folders it searches." : {
       "extractionState" : "manual"
     },
+    "Blossom could not find its package, or found it changed." : {
+      "extractionState" : "manual"
+    },
     "Blossom could not read it as a plugin." : {
       "extractionState" : "manual"
     },

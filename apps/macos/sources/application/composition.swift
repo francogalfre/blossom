@@ -18,7 +18,10 @@ final class Composition {
 
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
-    let core = try Core.start(configurationPath: Self.configurationPath)
+    let core = try Core.start(
+      configurationPath: Self.configurationPath,
+      applicationPath: Bundle.main.bundleURL.path
+    )
     core.keepCredentialsIn(keeper: KeychainCredentials())
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?

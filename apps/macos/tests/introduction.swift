@@ -26,7 +26,7 @@ struct IntroductionTests {
       register: { system.calls.append("register") },
       unregister: { system.calls.append("unregister") }
     )
-    let core = try Core.start(configurationPath: file.path)
+    let core = try Core.start(configurationPath: file.path, applicationPath: folder.path)
     func introduction(when isReached: (Introduction?) -> Bool) async -> Introduction? {
       for await snapshot in core.snapshots() {
         loginItem.follow(snapshot.preferences.opensAtLogin)
@@ -61,7 +61,8 @@ struct IntroductionTests {
     core.send(intent: .continueIntroduction)
     _ = await introduction { $0 == nil }
 
-    let restarted = try await Self.firstSnapshot(of: Core.start(configurationPath: file.path))
+    let restarted = try await Self.firstSnapshot(
+      of: Core.start(configurationPath: file.path, applicationPath: folder.path))
     #expect(restarted?.mode == .idle)
     #expect(restarted?.preferences.opensAtLogin == true)
     #expect(system.calls == ["register"])
@@ -73,7 +74,7 @@ struct IntroductionTests {
       .appending(path: "blossom-introduction-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: folder) }
     let file = folder.appending(path: "configuration.json")
-    let core = try Core.start(configurationPath: file.path)
+    let core = try Core.start(configurationPath: file.path, applicationPath: folder.path)
     #expect(await Self.firstSnapshot(of: core).flatMap(Self.introduction) != nil)
 
     core.send(intent: .closeIntroduction)
@@ -81,7 +82,8 @@ struct IntroductionTests {
     let closed = await Self.firstSnapshot(of: core)
     #expect(closed?.mode == .idle)
     #expect(closed?.preferences.opensAtLogin == false)
-    let restarted = try await Self.firstSnapshot(of: Core.start(configurationPath: file.path))
+    let restarted = try await Self.firstSnapshot(
+      of: Core.start(configurationPath: file.path, applicationPath: folder.path))
     #expect(restarted?.mode == .idle)
   }
 

@@ -11,7 +11,7 @@ use blossom_domain::time::EpochMilliseconds;
 use super::{
     Adapter, AdapterActivity, AdapterIdentifier, AdapterSummary, Launch, StopReason, launches,
 };
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
@@ -446,7 +446,7 @@ fn activities(state: &NotchState) -> Vec<AdapterActivity> {
 
 fn enabled(command_line: &str) -> ConfiguredAdapter {
     ConfiguredAdapter {
-        command: AdapterCommand::parse(command_line).unwrap(),
+        source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
         is_enabled: true,
     }
 }
@@ -458,7 +458,7 @@ fn identifier(adapter_identifier: &str) -> AdapterIdentifier {
 fn start(adapter_identifier: &str, command_line: &str) -> Launch {
     Launch::Start {
         adapter_identifier: identifier(adapter_identifier),
-        command: AdapterCommand::parse(command_line).unwrap(),
+        source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
     }
 }
 

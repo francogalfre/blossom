@@ -37,6 +37,24 @@
     "@blossom/adapter#build": {
       "outputs": ["declarations/**"]
     },
+    "@blossom/actions#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/claude#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/codex#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/cursor#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/gemini#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/opencode#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/scripts#lint": {
       "cache": false
     },
@@ -50,10 +68,10 @@
     },
     "@blossom/macos#generate": {
       "dependsOn": ["@blossom/bridge#generate"],
-      "outputs": ["blossom.xcodeproj/**", "generated/**"]
+      "outputs": ["blossom.xcodeproj/**", "generated/Info.plist"]
     },
     "@blossom/macos#build": {
-      "dependsOn": ["@blossom/macos#generate", "@blossom/bridge#build"],
+      "dependsOn": ["@blossom/macos#generate", "^build"],
       "cache": false
     },
     "@blossom/macos#lint": {

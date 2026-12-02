@@ -14,7 +14,7 @@ Dependencies point inward only. Each layer is its own Rust crate or Swift target
 |---|---|---|
 | domain | `crates/domain` | Agents, sessions, requests, priority, logos. Pure types and rules. Depends on nothing. |
 | application | `crates/application` | The notch state, the reducer, the use cases and the ports. |
-| infrastructure | `crates/infrastructure` | Implements the ports: adapter processes, Extism plugins, the configuration file. |
+| infrastructure | `crates/infrastructure` | Implements the ports: adapter processes, the packages of adapters, Extism plugins, the configuration file. |
 | protocol | `crates/protocol` | Wire contracts shared with adapters and plugins. Types only, and no behavior beyond how they are read: a logo it cannot read is read as no logo. |
 | bridge | `crates/bridge` | UniFFI facade: start the core, subscribe to state, send an intent. |
 | presentation | `apps/macos/sources/presentation` | SwiftUI views and the theme. Renders, never decides. |
@@ -55,13 +55,13 @@ When an adapter goes away, because its output ended or because the host dropped 
 
 An adapter also withdraws a request itself, with `$/cancel_request`, when the user answered it somewhere else. The adapter host looks up the pending request that this adapter sent with that identifier and raises the same event. This time it still remembers where the request came from, so the cancelled outcome is written back. A cancellation that names no pending request of that adapter raises nothing, so an adapter cannot withdraw the request of another.
 
-The adapters are part of the state too: each with its command and whether it is off, starting, running or stopped with a reason. The adapter host reports a manifest, which adapter a session belongs to and a stop as events, and hands over everything one message of an adapter becomes at once, so nothing else is reduced between a session and the adapter that claimed it; turning one on or off, adding, removing and starting one again are intents. A session belongs to the adapter that claimed it, and leaves the state when that adapter is turned off, removed or started again. Each adapter names its sessions and agents in a namespace of its own: before the reducer sees an event of an adapter, the notch writes the identifiers in it as `<adapter>/<identifier>` and drops an event that names another adapter or that an adapter never reports, such as an intent, so two adapters can use the same identifiers and an adapter reaches only its own sessions and agents. After every event another pure function, `launches`, compares the adapters before and after and says which to start and which to end, and the notch tells the adapter host once the state is released. A launch that fails becomes a stopped adapter, so the core starts with whatever does start. Each launch has a number: the adapter host is told to end a launch by it, and an event of a launch that is no longer the current one of its adapter is dropped before the reducer sees it, so nothing a process says after it was ended reaches the state. When the list of adapters or a switch changed, the notch tells the configuration store to save the list, like the preferences. `AdapterSummary` is the projection for a list of adapters: a name, the command as one line, the identity of its first agent, and what it is doing. See [../decisions/lifecycle.md](../decisions/lifecycle.md).
+The adapters are part of the state too: each with its source, a package or a command, and whether it is off, starting, running or stopped with a reason. The adapter host reports a manifest, which adapter a session belongs to and a stop as events, and hands over everything one message of an adapter becomes at once, so nothing else is reduced between a session and the adapter that claimed it; turning one on or off, adding, removing and starting one again are intents. A session belongs to the adapter that claimed it, and leaves the state when that adapter is turned off, removed or started again. Each adapter names its sessions and agents in a namespace of its own: before the reducer sees an event of an adapter, the notch writes the identifiers in it as `<adapter>/<identifier>` and drops an event that names another adapter or that an adapter never reports, such as an intent, so two adapters can use the same identifiers and an adapter reaches only its own sessions and agents. After every event another pure function, `launches`, compares the adapters before and after and says which to start and which to end, and the notch tells the adapter host once the state is released. A launch that fails becomes a stopped adapter, so the core starts with whatever does start. Each launch has a number: the adapter host is told to end a launch by it, and an event of a launch that is no longer the current one of its adapter is dropped before the reducer sees it, so nothing a process says after it was ended reaches the state. When the list of adapters or a switch changed, the notch tells the configuration store to save the list, like the preferences. `AdapterSummary` is the projection for a list of adapters: a name, the package or the command as one line, the identity of its first agent, and what it is doing. See [../decisions/lifecycle.md](../decisions/lifecycle.md).
 
 A write of the configuration that fails does not undo the change. The store reports it, the notch reduces an event that says which part is behind, the preferences, the adapters or the settings of the plugins, and the snapshot tells the settings window that something is. The next change writes again the part that is behind, with its own; a part stops being behind when its write succeeds.
 
 ### Ports
 
-The application declares what it needs as traits in `crates/application/src/ports`: an adapter host, a plugin host and a configuration store. Infrastructure implements them. The application never names an implementation.
+The application declares what it needs as traits in `crates/application/src/ports`: an adapter host, the packages of adapters, a plugin host and a configuration store. Infrastructure implements them. The application never names an implementation.
 
 ### Concurrency
 
@@ -71,7 +71,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with five operations: start, subscribe, send an intent, report a signal and shut down, which ends the adapters when the app quits. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, whether a part of the configuration could not be saved, and the plugins with the file that could not be added and the round of their indicators, delivered together. The request panel reads its request from the mode. The core calls its observers after every event, also one that changed nothing; the stream of the Swift wrapper leaves out a snapshot equal to the last one it streamed.
+`crates/bridge` exposes one object, `Core`, with five operations: start, with the path of the configuration file and the folder of the app, subscribe, send an intent, report a signal and shut down, which ends the adapters when the app quits. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, whether a part of the configuration could not be saved, and the plugins with the file that could not be added and the round of their indicators, delivered together. The request panel reads its request from the mode. The core calls its observers after every event, also one that changed nothing; the stream of the Swift wrapper leaves out a snapshot equal to the last one it streamed.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -101,8 +101,8 @@ Four targets, declared in `apps/macos/project.yml`:
 
 ## Data flow
 
-1. The app starts the core with the path of the configuration file.
-2. The core launches every adapter listed there that is on and sends `initialize`.
+1. The app starts the core with the path of the configuration file and the folder of the app.
+2. The core launches every adapter listed there that is on, a package of the app or of the catalog through the runtime the app brings, or a command as it is written, and sends `initialize`.
 3. Each adapter answers with its manifest, which makes it running, and then reports sessions.
 4. Infrastructure translates wire messages into application events.
 5. The reducer produces the next state; observers are called with it.
@@ -118,7 +118,7 @@ Four targets, declared in `apps/macos/project.yml`:
 
 ## Integrations
 
-- **External adapters** are separate processes. See [protocol.md](protocol.md).
+- **External adapters** are separate processes. See [protocol.md](protocol.md), and [adapters.md](adapters.md) for the packages the app includes.
 - **WASM plugins** run in process, in a sandbox. See [plugins.md](plugins.md).
 
 ## Configuration
@@ -127,7 +127,10 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 
 ```json
 {
-  "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"], "enabled": true }],
+  "adapters": [
+    { "package": "claude", "enabled": true },
+    { "command": "bun", "arguments": ["run", "source/main.ts"], "enabled": true }
+  ],
   "preferences": {
     "opensAtLogin": false,
     "screen": "builtIn",
@@ -146,13 +149,13 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 }
 ```
 
-Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
+An adapter is a `package`, an adapter the app includes or the catalog installed, named by its identifier; or a `command` of the user's own. Packages and how the core finds and checks one are in [adapters.md](adapters.md). Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: the arguments follow the command or the package, and an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it. The core only says whether a shortcut can be global, which takes `⌘`, `⌃` or `⌥`.
 
 The core writes the file when it starts without one, when a preference changes, when the list of adapters or one of their switches changes, and when the settings of a plugin change, and only then. For a preference it sets the preferences it knows and keeps every other key, also the ones it does not know, and it leaves `adapters` as the file has it. For the adapters it writes the list of the state over the one of the file: an adapter whose command and arguments stay the same keeps its other keys, and one added to the file by hand while Blossom runs is lost. It creates the file and its folder when they are missing. The app never writes it.
 
-An app launched from Finder does not inherit the shell `PATH`. So the adapter host starts every adapter with the inherited `PATH` followed by a fixed list of folders where developer tools are installed, such as `~/.bun/bin`, and the system finds the command there. A command with a slash is a path: absolute as it is, relative to the folder of the file. The list and why it is a list are in [../decisions/commands.md](../decisions/commands.md).
+An app launched from Finder does not inherit the shell `PATH`. So the adapter host starts every adapter with the inherited `PATH` followed by a fixed list of folders where developer tools are installed, such as `~/.bun/bin`, and the system finds the command there. A command with a slash is a path: absolute as it is, relative to the folder of the file. The list and why it is a list are in [../decisions/commands.md](../decisions/commands.md). A package needs none of it to start, since the runtime is named by its path inside the app, and its adapter gets the same `PATH` for the programs it runs, such as `gh`.
 
 ## Recipes
 

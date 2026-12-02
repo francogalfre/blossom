@@ -67,7 +67,7 @@ jobs:
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$(grep -v '^apps/macos$' <<< "$affected")" '^(crates/|apps/)')"
             echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^plugins/index\.json$' <<< "$changed" || true)" '^(plugins/|sdks/)')"
-            echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/bootstrap\.sh$)')"
+            echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/(bootstrap\.sh|bundle\.ts)$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   repository:

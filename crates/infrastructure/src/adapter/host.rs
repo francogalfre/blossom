@@ -8,10 +8,10 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
-use blossom_application::configuration::AdapterCommand;
+use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
 use blossom_application::outcome::Outcome;
-use blossom_application::ports::{AdapterHost, EventSink};
+use blossom_application::ports::{AdapterHost, AdapterPackages, EventSink};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
@@ -36,9 +36,11 @@ const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
 const BURST_OF_MESSAGES: u32 = 1000;
 const MESSAGES_PER_SECOND: u32 = 500;
 const MOST_UNWRITTEN_BYTES: usize = 4 << 20;
+const OPTIONS_OF_THE_RUNTIME: &str = "BUN_OPTIONS";
 
 pub struct StdioAdapterHost {
     working_directory: PathBuf,
+    packages: Arc<dyn AdapterPackages>,
     search_path: SearchPath,
     grace: Duration,
     patience_for_a_manifest: Duration,
@@ -67,9 +69,10 @@ struct AnsweredVersion {
 }
 
 impl StdioAdapterHost {
-    pub fn new(working_directory: PathBuf) -> Self {
+    pub fn new(working_directory: PathBuf, packages: Arc<dyn AdapterPackages>) -> Self {
         Self {
             working_directory,
+            packages,
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
             patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
@@ -87,11 +90,32 @@ impl AdapterHost for StdioAdapterHost {
         &self,
         launch_number: LaunchNumber,
         adapter_identifier: &AdapterIdentifier,
-        command: &AdapterCommand,
+        source: &AdapterSource,
         sink: EventSink,
     ) -> Result<(), StopReason> {
-        let mut child = Command::new(&command.program)
-            .args(&command.arguments)
+        let mut process = match source {
+            AdapterSource::Command(command) => {
+                let mut process = Command::new(&command.program);
+                process.args(&command.arguments);
+                process
+            }
+            AdapterSource::Package {
+                identifier,
+                arguments,
+            } => {
+                let package = self
+                    .packages
+                    .resolve(identifier)
+                    .ok_or(StopReason::PackageNotFound)?;
+                let mut process = Command::new(&package.command.program);
+                process
+                    .args(&package.command.arguments)
+                    .args(arguments)
+                    .env_remove(OPTIONS_OF_THE_RUNTIME);
+                process
+            }
+        };
+        let mut child = process
             .current_dir(&self.working_directory)
             .env("PATH", self.search_path.as_os_str())
             .stdin(Stdio::piped())
@@ -272,7 +296,12 @@ mod tests {
     use blossom_domain::request::OptionIdentifier;
     use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
+    use blossom_application::configuration::AdapterCommand;
+    use blossom_application::package::PackageIdentifier;
+
     use super::*;
+    use crate::package::PackageFolders;
+    use crate::package::fixture::write_package;
     use crate::temporary::TemporaryFolder;
 
     const PATIENCE: Duration = Duration::from_secs(10);
@@ -374,6 +403,21 @@ exec sleep 600
     const NEIGHBORLY_ADAPTER: &str = r#"#!/bin/sh
 read -r initialize
 if command -v neighbor > /dev/null; then status=completed; else status=failed; fi
+printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
+"#;
+
+    const PACKAGE_RUNTIME: &str = r#"#!/bin/sh
+[ "$1 $2 $3" = "--no-env-file --config=/dev/null --no-install" ] || exit 1
+shift 3
+exec /bin/sh "$@"
+"#;
+
+    const PACKAGED_ADAPTER: &str = r#"
+read -r initialize
+case "$0 $1 $#" in
+  */Contents/Resources/adapters/claude/main.js' you/app 1') status=completed ;;
+  *) status=failed ;;
+esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
 
@@ -765,7 +809,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         let folder = TemporaryFolder::new("folder");
         std::fs::create_dir_all(folder.0.join("scripts")).unwrap();
         write_script(&folder.0.join("scripts/adapter"), NEIGHBORLY_ADAPTER, 0o755);
-        let host = StdioAdapterHost::new(folder.0.clone());
+        let host = StdioAdapterHost::new(folder.0.clone(), no_packages());
 
         let events = start(&host, FIRST, &command("scripts/adapter", &[]));
 
@@ -782,13 +826,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         write_script(&folder.0.join("adapter"), NEIGHBORLY_ADAPTER, 0o644);
         let host = StdioAdapterHost {
             search_path: SearchPath::new(Some("/usr/bin:/bin".into()), None),
-            ..StdioAdapterHost::new(folder.0.clone())
+            ..StdioAdapterHost::new(folder.0.clone(), no_packages())
         };
         let launch = |program| {
             host.launch(
                 FIRST,
                 &adapter_identifier(),
-                &command(program, &[]),
+                &AdapterSource::Command(command(program, &[])),
                 Arc::new(|_| {}),
             )
         };
@@ -799,6 +843,43 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         );
         assert_eq!(launch("./absent"), Err(StopReason::CommandNotFound));
         assert_eq!(launch("./adapter"), Err(StopReason::LaunchFailed));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_package_runs_its_entry_with_the_runtime_and_the_arguments_of_the_configuration() {
+        let folder = TemporaryFolder::new("packaged");
+        let application = folder.0.join("Blossom.app");
+        let helpers = application.join("Contents/Helpers");
+        std::fs::create_dir_all(&helpers).unwrap();
+        write_script(&helpers.join("bun"), PACKAGE_RUNTIME, 0o755);
+        write_package(
+            &application.join("Contents/Resources/adapters/claude"),
+            "claude",
+            "0.1.0",
+            PACKAGED_ADAPTER.as_bytes(),
+        );
+        let host = StdioAdapterHost::new(
+            folder.0.clone(),
+            Arc::new(PackageFolders::new(&application, &folder.0)),
+        );
+        let package = |identifier: &str| AdapterSource::Package {
+            identifier: PackageIdentifier(identifier.to_owned()),
+            arguments: vec!["you/app".to_owned()],
+        };
+
+        let events = launch_source(&host, FIRST, &package("claude"));
+
+        assert!(is_confirmed(&events));
+        assert_eq!(
+            host.launch(
+                FIRST,
+                &adapter_identifier(),
+                &package("codex"),
+                Arc::new(|_| {})
+            ),
+            Err(StopReason::PackageNotFound)
+        );
     }
 
     fn parent(child: &std::path::Path, exits_at_once: bool) -> AdapterCommand {
@@ -825,7 +906,12 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     }
 
     fn host() -> StdioAdapterHost {
-        StdioAdapterHost::new(PathBuf::from("."))
+        StdioAdapterHost::new(PathBuf::from("."), no_packages())
+    }
+
+    fn no_packages() -> Arc<dyn AdapterPackages> {
+        let nowhere = std::path::Path::new("/nonexistent");
+        Arc::new(PackageFolders::new(nowhere, nowhere))
     }
 
     fn launch(
@@ -848,11 +934,23 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
         launch_number: LaunchNumber,
         command: &AdapterCommand,
     ) -> Receiver<Event> {
+        launch_source(
+            host,
+            launch_number,
+            &AdapterSource::Command(command.clone()),
+        )
+    }
+
+    fn launch_source(
+        host: &StdioAdapterHost,
+        launch_number: LaunchNumber,
+        source: &AdapterSource,
+    ) -> Receiver<Event> {
         let (sender, events) = mpsc::channel();
         host.launch(
             launch_number,
             &adapter_identifier(),
-            command,
+            source,
             Arc::new(move |reported| {
                 for event in reported {
                     let _ = sender.send(event);

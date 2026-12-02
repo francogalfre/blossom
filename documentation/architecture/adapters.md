@@ -1,0 +1,165 @@
+# Adapter packages
+
+An adapter is a process that speaks the protocol of [protocol.md](protocol.md). Blossom runs it from one of three origins:
+
+| Origin | The configuration names it by | Blossom runs |
+|---|---|---|
+| Included | `package`, an identifier such as `claude` | the package of that identifier inside the app |
+| Catalog | `package`, the same way | the package of that identifier installed from the signed catalog |
+| Own | `command` and `arguments`, as before | that command, as it is written |
+
+An included or catalog adapter is a **package**: the code of the adapter in one file of JavaScript, a manifest, and the templates of the hooks it asks a tool to install. Blossom brings the runtime that runs it, so the user installs neither Bun nor a clone of this repository. A package is the same files wherever it comes from, and one piece of code finds and checks it. Why, and what was measured, is in [../decisions/packages.md](../decisions/packages.md).
+
+## A package on disk
+
+A package is a folder named after its identifier:
+
+```
+claude/
+  manifest.json
+  main.js
+  hooks/
+    settings.json
+```
+
+| File | Holds |
+|---|---|
+| `manifest.json` | What the package is and the size and SHA-256 of every other file, below |
+| `main.js` | The adapter and everything it imports, bundled into one ES module for the runtime |
+| `hooks/<name>.json` | A template of hooks, zero or more, each for one file of one tool |
+
+Nothing else is read from the folder, and a file the manifest does not name is ignored.
+
+### The manifest
+
+```json
+{
+  "formatVersion": 1,
+  "identifier": "claude",
+  "version": "0.1.0",
+  "displayName": "Claude Code",
+  "tool": { "displayName": "Claude Code", "program": "claude" },
+  "entry": { "path": "main.js", "size": 101234, "sha256": "…64 lowercase hexadecimal digits…" },
+  "hooks": [
+    {
+      "path": "hooks/settings.json",
+      "size": 9876,
+      "sha256": "…64 lowercase hexadecimal digits…",
+      "target": ".claude/settings.json"
+    }
+  ]
+}
+```
+
+- `formatVersion` is `1`. It changes only when a Blossom that reads version 1 could not run the package; another value is refused whole.
+- `identifier` is lowercase words of letters and digits joined by hyphens, 64 characters at most, the rule of a plugin's identifier, and the same as the name of the folder.
+- `version` is three whole numbers with no leading zero, 32 characters at most, the rule of a version in the catalog. It comes from the `version` of the adapter's `package.json`.
+- `displayName` is the name of the adapter, and `tool` the tool it serves: its name and the program a user runs, which is what a check for the tool looks for in the `PATH`. Each is one plain line of 128 characters at most.
+- `entry` is always `main.js`.
+- Each of `hooks` is a template: its `path`, `hooks/` and one lowercase word with `.json`; its `size` and `sha256`; and its `target`, the file of the tool its hooks go into, as a path relative to the home folder of the user, with no `..` and no leading `/`. Eight at most.
+- Every `size` is 4 MiB at most, and the manifest itself 64 KiB.
+
+The bytes of `manifest.json` are written by the packager with its keys in the order above, indented by two spaces and ending with a line feed, so the same adapter gives the same bytes.
+
+### The digest of a package
+
+**The SHA-256 of the exact bytes of `manifest.json` is the digest of the package.** The manifest names the size and the SHA-256 of every other file, so the digest pins all of them: a package is what its digest says when its manifest has that digest and every file it names has its size and its SHA-256. The signed index of the catalog names a package by that digest; Blossom downloads the manifest, checks its digest, and then each file against the manifest. There is no archive to unpack.
+
+## Where packages live
+
+| Origin | Folder | Written by |
+|---|---|---|
+| Included | `Blossom.app/Contents/Resources/adapters/<identifier>/` | the build of the app; never by Blossom while it runs |
+| Catalog | `adapters/<identifier>/` next to the configuration file: `~/Library/Application Support/Blossom/adapters/<identifier>/` | Blossom, when the user installs or replaces the package from the catalog |
+
+The runtime is `Blossom.app/Contents/Helpers/bun`, the executable of the Bun that `package.json` pins, signed with the app.
+
+Nothing in the configuration names a path inside the app: the app can be moved and replaced by an update, and the core finds the folder of the app each time it starts.
+
+A package from the catalog is installed by writing it whole into a new folder beside `adapters`, checking it as below, and renaming it into place, so a half-written package is never read. Replacing one is installing it again.
+
+## Choosing a package
+
+The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter.
+
+1. It reads the included package and the one from the catalog, when each exists.
+2. It keeps one only when it is well formed: the manifest reads, its `formatVersion` is `1`, its `identifier` is the name of its folder, and every file it names is a regular file of its size and its SHA-256.
+3. **The higher `version` wins. On the same version, the included package wins.** An update of the app that brings a newer adapter replaces an older one from the catalog without anything to remove, and a package of the catalog never stands in for the one the app brings with the same version.
+4. When neither is well formed, or the app has no runtime, the adapter stops with the reason `PackageNotFound`, as a command that cannot be found stops with `CommandNotFound`.
+
+Every file is opened without following a link in its last part and without waiting, so a link or a pipe in place of a file is passed over; a folder above the package that is a link is followed, and the hashes still hold. The core checks the bytes it reads, and the runtime opens `main.js` again to run it: a process of the user that swaps the file between the two runs its own code, as it could by changing the configuration.
+
+## Running a package
+
+The command of a package is:
+
+```
+<app>/Contents/Helpers/bun --no-env-file --config=/dev/null --no-install <package>/main.js <arguments>
+```
+
+`<arguments>` are the `arguments` of the configuration, so `actions` still takes the repositories to watch. The adapter starts in the folder of the configuration file and with the `PATH` of [../decisions/commands.md](../decisions/commands.md), as every adapter does, without `BUN_OPTIONS`. The three options keep a `.env` or a `bunfig.toml` in that folder, and a package that Bun would install, out of the runtime: the code that runs is `main.js` and nothing else.
+
+## The configuration
+
+```json
+{
+  "adapters": [
+    { "package": "claude" },
+    { "package": "actions", "arguments": ["you/app"], "enabled": false },
+    { "command": "bun", "arguments": ["run", "/Users/you/blossom/adapters/codex/source/main.ts"] }
+  ]
+}
+```
+
+An entry has exactly one of `package` and `command`; one with both or neither makes the file invalid, as an entry without `command` did before. `arguments` and `enabled` mean what they meant. An identifier with no package, or one that is not lowercase words joined by hyphens, stops that adapter with `PackageNotFound` and the others start: one entry never keeps the file from loading.
+
+A configuration written before packages existed keeps working: each of its entries is a `command`, and an adapter of origin own.
+
+**An own adapter cannot run as an included one.** It has no identifier: only a `package` entry resolves to a package, and only to the folders above. Whatever an own adapter says about itself in its manifest, its origin is own, because the origin comes from the configuration and the folder the package was read from, never from the adapter. The Agents pane does not show the origin yet: a command `claude` and the package `claude` read the same there, and the projection of an adapter gains its origin when the pane or the introduction needs it.
+
+## In the core
+
+| Piece | Where |
+|---|---|
+| Types | `crates/application/src/package`: `PackageIdentifier`, `PackageVersion`, `PackageOrigin` (`Included`, `Catalog`), `PackageTool`, `HookTemplate`, `ResolvedPackage` |
+| Source of an adapter | `AdapterSource` in `crates/application/src/configuration`: `Package { identifier, arguments }` or `Command(AdapterCommand)` |
+| Port | `AdapterPackages` in `crates/application/src/ports`: `resolve(&PackageIdentifier) -> Option<ResolvedPackage>` |
+
+`ResolvedPackage` is the answer to "for the adapter `claude`, how is it run and where are its hooks": its identifier, its version, its origin, its name, its tool, its `command`, the runtime and `main.js` by absolute path with the three options before it and without the arguments of the configuration, and its `hooks`, each a `HookTemplate` with the absolute `path` of the template inside the package and its `target` relative to the home folder. The paths are valid until the app is moved or updated; ask again rather than keep them.
+
+The three origins are the source and the answer together: `AdapterSource::Command` is own; `AdapterSource::Package` is the `origin` of the package it resolves to.
+
+## The hooks
+
+A template is the file a tool reads, with the hooks of the adapter in it; installing it means merging its `hooks` into the target, after the hooks the user already has, as the README of each adapter does with `jq`. Every hook command names programs of the system by their full path under `/usr/bin` and `/bin`, and the socket of the adapter through `$HOME`, `$HOME/Library/Application Support/Blossom/<adapter>/socket`. No template names the app, the runtime, Bun or a clone, so hooks installed once keep working when Blossom moves or updates.
+
+| Package | Template | Target |
+|---|---|---|
+| `claude` | `hooks/settings.json` | `.claude/settings.json` |
+| `codex` | `hooks/hooks.json` | `.codex/hooks.json` |
+| `gemini` | `hooks/settings.json` | `.gemini/settings.json` |
+| `cursor` | `hooks/hooks.json` | `.cursor/hooks.json` |
+| `opencode`, `actions` | none | |
+
+Codex and Gemini CLI move their folder with `CODEX_HOME` and `GEMINI_CLI_HOME`; the target is where it is without them.
+
+## Building a package
+
+`blossom-adapter`, the binary of `sdks/adapter`, is the `build` of each adapter. It reads the `package.json` of the adapter, bundles `source/main.ts` with Bun into one file, copies the templates, and writes the package into `build/` of the adapter:
+
+```json
+{
+  "name": "@blossom/claude",
+  "version": "0.1.0",
+  "scripts": { "build": "blossom-adapter" },
+  "blossom": {
+    "adapter": {
+      "displayName": "Claude Code",
+      "tool": { "displayName": "Claude Code", "program": "claude" },
+      "hooks": [{ "template": "settings.json", "target": ".claude/settings.json" }]
+    }
+  }
+}
+```
+
+The identifier is the name of the package without its scope. The build writes no path of the machine, so two checkouts of the same commit with the same Bun give the same bytes and the same digest.

@@ -1,12 +1,29 @@
 {
   "name": "@blossom/cursor",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "blossom-adapter",
     "lint": "tsc --project tsconfig.json",
     "test": "bun test --timeout 60000 ./tests/payload.ts ./tests/tracker.ts ./tests/liveness.ts ./tests/server.ts ./tests/hooks.ts"
   },
   "dependencies": {
     "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Cursor CLI",
+      "tool": {
+        "displayName": "Cursor CLI",
+        "program": "cursor-agent"
+      },
+      "hooks": [
+        {
+          "template": "hooks.json",
+          "target": ".cursor/hooks.json"
+        }
+      ]
+    }
   }
 }

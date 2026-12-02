@@ -1,8 +1,10 @@
 mod adapter;
 mod command;
+mod source;
 
 pub use adapter::ConfiguredAdapter;
 pub use command::AdapterCommand;
+pub use source::AdapterSource;
 
 use std::collections::BTreeMap;
 

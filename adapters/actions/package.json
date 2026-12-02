@@ -1,12 +1,23 @@
 {
   "name": "@blossom/actions",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "blossom-adapter",
     "lint": "tsc --project tsconfig.json",
     "test": "bun test ./tests/stages.ts ./tests/watcher.ts ./tests/command.ts"
   },
   "dependencies": {
     "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "GitHub Actions",
+      "tool": {
+        "displayName": "GitHub CLI",
+        "program": "gh"
+      }
+    }
   }
 }

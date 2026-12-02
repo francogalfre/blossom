@@ -7,8 +7,7 @@ The hooks are an entry in a Gemini CLI settings file. You can try them in one se
 
 You need:
 
-- A built Blossom, from a clone of this repository.
-- [Bun](https://bun.sh), which runs the adapter.
+- Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Gemini CLI. Read from the source of `v0.71.1`, not run against a real Gemini CLI; hook payloads may change between releases.
 - `curl`, which every hook runs as `/usr/bin/curl -q`, and `bash`, which Gemini CLI runs every hook with. macOS ships both.
 - `jq`, only to install or remove the hooks for every session.
@@ -30,20 +29,13 @@ The notch shows nothing until a session of Gemini CLI reports. Run one Blossom a
 
 ### From Finder
 
-An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json` and gets no shell `PATH`, so that file names both `bun` and the adapter by absolute path:
+An app opened from Finder reads `~/Library/Application Support/Blossom/configuration.json`. Name the adapter by its package, which Blossom includes, so neither a path nor Bun is needed:
 
 ```json
-{
-  "adapters": [
-    {
-      "command": "<absolute path of bun>",
-      "arguments": ["run", "<absolute path of the clone>/adapters/gemini/source/main.ts"]
-    }
-  ]
-}
+{ "adapters": [{ "package": "gemini" }] }
 ```
 
-`which bun` prints the first path and `pwd`, in the root of the clone, the second. If the file already exists, add the adapter to its `adapters` list instead, next to the Claude Code adapter if it is there.
+If the file already exists, add the adapter to its `adapters` list instead, next to the Claude Code adapter if it is there. Then open `apps/macos/build/Build/Products/Debug/Blossom.app`. The adapter runs from inside the app, so moving or updating the app changes nothing in the file; how Blossom finds a package is in [`../../documentation/architecture/adapters.md`](../../documentation/architecture/adapters.md).
 
 ## Try it in one session
 

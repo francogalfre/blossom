@@ -7,7 +7,7 @@ use blossom_domain::request::RequestIdentifier;
 use super::*;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::catalog::{CatalogRecord, CatalogTask};
-use crate::configuration::{AdapterCommand, Configuration, ConfiguredAdapter};
+use crate::configuration::{AdapterSource, Configuration, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::notch::Notch;
@@ -433,7 +433,7 @@ impl AdapterHost for NoAdapters {
         &self,
         _launch_number: LaunchNumber,
         _adapter_identifier: &AdapterIdentifier,
-        _command: &AdapterCommand,
+        _source: &AdapterSource,
         _sink: EventSink,
     ) -> Result<(), StopReason> {
         Ok(())
