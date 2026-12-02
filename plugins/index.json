@@ -39,6 +39,47 @@
       "conformance": true
     },
     {
+      "identifier": "focus",
+      "package": "@blossom/focus",
+      "language": "JavaScript",
+      "displayName": "Focus",
+      "description": "Blossom plugin: a focus timer of pomodoros that Blossom counts down, with an alert when a focus or a break ends.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["focus", "break", "long", "continues"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "start",
+          "title": "Start"
+        },
+        {
+          "identifier": "pause",
+          "title": "Pause"
+        },
+        {
+          "identifier": "resume",
+          "title": "Resume"
+        },
+        {
+          "identifier": "reset",
+          "title": "Reset"
+        },
+        {
+          "identifier": "skip",
+          "title": "Skip to the next"
+        }
+      ],
+      "panel": true,
+      "conformance": true,
+      "alerts": true
+    },
+    {
       "identifier": "linear",
       "package": "blossom-linear",
       "language": "Rust",

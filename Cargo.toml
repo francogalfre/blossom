@@ -13,6 +13,7 @@ members = [
     "plugins/*",
 ]
 exclude = [
+    "plugins/focus",
     "plugins/coins",
 ]
 

@@ -790,4 +790,5 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/linear`](../plugins/linear/README.md) | The network, sending to the API of Linear with a token it never sees | The open issues assigned to you |
 | [`plugins/reviews`](../plugins/reviews/README.md) | The network, sending one query to the GraphQL API of GitHub with a token it never sees, and the pages of GitHub for its links | The pull requests waiting for your review, and yours with their checks and their review |
 | [`plugins/coins`](../plugins/coins/README.md) | The network, the public API of CoinGecko | The price and the change over 24 hours of the coins of its setting; written in JavaScript |
+| [`plugins/focus`](../plugins/focus/README.md) | Alerts, version 2 | A pomodoro: the segment and the time left, counted down by Blossom, an alert when a focus or a break ends, and the pomodoros of today; written in JavaScript |
 | [`plugins/vercel`](../plugins/vercel/README.md) | The network, reading the API of Vercel with a token it never sees, and its pages for links | Your latest deployments, with their state, age and a link to each |

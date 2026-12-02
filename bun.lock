@@ -152,6 +152,16 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/focus": {
+      "name": "@blossom/focus",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/linear": {
       "name": "@blossom/linear",
       "dependencies": {
@@ -519,6 +529,8 @@
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
+
+    "@blossom/focus": ["@blossom/focus@workspace:plugins/focus"],
 
     "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
 
