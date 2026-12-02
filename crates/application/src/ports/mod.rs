@@ -10,6 +10,6 @@ pub use adapter::{AdapterHost, EventSink};
 pub use catalog::CatalogSource;
 pub use connection::Connections;
 pub use credential::CredentialStore;
-pub use package::{AdapterPackage, AdapterPackages};
+pub use package::AdapterPackages;
 pub use plugin::PluginHost;
 pub use storage::{ConfigurationStore, NotSaved, StorageError};

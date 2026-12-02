@@ -1,14 +1,5 @@
-use std::path::PathBuf;
-
-use crate::configuration::AdapterCommand;
-use crate::connection::IncludedAdapter;
+use crate::package::{PackageIdentifier, ResolvedPackage};
 
 pub trait AdapterPackages: Send + Sync {
-    fn package(&self, adapter: IncludedAdapter) -> Option<AdapterPackage>;
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AdapterPackage {
-    pub command: AdapterCommand,
-    pub hooks: Option<PathBuf>,
+    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage>;
 }
