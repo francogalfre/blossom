@@ -40,7 +40,7 @@ A permission request shows what the agent asks to do, such as the command it wan
 
 | What | Where | Holds |
 |---|---|---|
-| The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose |
+| The configuration | `configuration.json`, above | The adapters and their commands or packages, the agents you turned acting on for, your preferences, which plugins are on, what you granted each, their settings and the folders you chose |
 | What belongs to this Mac | `state.json`, next to the configuration file | The highest sequence of a catalog index it accepted, its digest, the revocations it listed and the digests of the packages installed from it; see [roadmap/dotfiles.md](roadmap/dotfiles.md) |
 | Plugins | The folder `plugins` | The modules you added |
 | Sockets | One folder per hook adapter, mode `0700` | Nothing at rest; the socket only carries the hooks of a running session |
@@ -50,7 +50,7 @@ A permission request shows what the agent asks to do, such as the command it wan
 | Hooks in your tools | The hooks file of each tool you connected | Blossom's own entries, which post to its socket; see [decisions/connecting.md](decisions/connecting.md) |
 | What Sparkle keeps | `~/Library/Preferences/dev.blossom.macos.plist`, `~/Library/Caches/dev.blossom.macos` and `~/Library/HTTPStorages/dev.blossom.macos`, written by Sparkle and the system for a release build that checked for updates | Whether to check automatically and when it last checked, an update while it downloads and installs, and what the system keeps of the requests to the feed. `--uninstall` leaves them; `brew uninstall --zap` moves them to the Trash |
 
-Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
+Sessions, requests, steps, what agents print, the messages you queue for a session and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
 
 ## Diagnostics
 
@@ -73,6 +73,20 @@ The catalog is published to that address by continuous integration whenever a ch
 An adapter is a program that runs as you, outside any sandbox, with your rights: it can read and write what you can, and reach the network. Blossom starts the adapters listed in its configuration and nothing else. Those of this repository are included with Blossom; updates of them and adapters of others come only from the signed catalog, when you press Install or Update, and run outside the sandbox like the rest; one of your own you add by its command. Treat adding an adapter like installing any command line tool.
 
 To report sessions, the adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI and Copilot CLI need hooks in the configuration of the tool. For Copilot CLI that is a file of Blossom's own, `~/.copilot/hooks/blossom.json`, which Copilot CLI reads with the other files of its hooks folder; Blossom does not touch `~/.copilot/settings.json` or any other file of `~/.copilot`, and Disconnect leaves the file with `{"version": 1}` alone in it. Blossom writes them there only when you connect the tool: "Continue" on the agents step of the introduction, for the tools checked there, or the switch, Repair or Try again in Settings > Agents. The hooks are those of the adapter that runs for that tool, the one included or a newer one you installed from the catalog, never a package placed by hand in Blossom's folder. It writes only its own entries, after yours, and leaves alone a file it cannot read as plain JSON, one that is read-only, a link to nothing and one with other hard links. Before each write it keeps a copy of the file, above, and it puts the new content in place in one rename. OpenCode and GitHub Actions need nothing written. Which file and which entries for each tool is in [decisions/connecting.md](decisions/connecting.md); the guide of each adapter also says how to add or take out the hooks by hand.
+
+## Acting on a session
+
+Blossom can ask an agent to act: continue a session with what you typed, stop the turn it works on, start a session in a folder you chose, or close a session Blossom started. It does it only for an agent whose adapter declares it can, and only after you turn acting on for that agent; it is off for every agent until you do. None of the adapters of this repository for a real agent declares it yet, so today only the mock adapter can be acted on.
+
+When it is on:
+
+- A prompt leaves Blossom only from what you type or pick in the notch. The text of a plugin, a run of CI, another adapter or what an agent printed never becomes a prompt by itself.
+- A new session starts only in a folder you chose, after Blossom checks that it exists and is neither `/` nor your home folder.
+- What you type goes to the adapter of that agent, and from there to the agent, which sends it to its vendor as you, with your sign-in, plan or keys. Each reply and each new session costs what the agent costs you. Blossom repeats nothing by itself.
+- Blossom never reads, passes or keeps a credential of an agent. It asks the program you signed in to.
+- An agent Blossom starts runs in the process group of its adapter and ends with it, when Blossom quits at the latest.
+
+Blossom never types into your terminal, never edits a file by itself, and never closes a session it did not start.
 
 ## Removing it
 

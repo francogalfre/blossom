@@ -51,6 +51,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 24 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 | 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
+| 27 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
 
 ### 1. Requests and the keyboard
 
@@ -580,6 +581,14 @@ Only the maintainer can run these, with a tag and the draft it leaves; the steps
 7. **Homebrew.** Publish the draft and update the cask. `brew install galfrevn/blossom/blossom` on a Mac without Blossom: the caveats show, the app is in Applications, and its first launch asks for approval as in 2. Note whether it ran translocated before the approval: About says so if it did. `brew uninstall --zap galfrevn/blossom/blossom` after `Blossom --uninstall`: the four paths of the `zap` are in the Trash.
 8. **The second release.** With the next release published, an installed build finds it, shows its notes as the changelog section, downloads, verifies and installs it, and starts again in the new version with its settings. Write down whether Sparkle refused the update for its code signature, an ad hoc signature of another build; see "Updates" in [distribution.md](distribution.md#updates). Then, with the older build installed again, serve from the Mac a copy of the feed with one character of `sparkle:edSignature` changed, point Sparkle at it with `defaults write dev.blossom.macos SUFeedURL http://localhost:<port>/appcast.xml`, which Sparkle still reads for tests, and check: Sparkle refuses the update. `defaults delete dev.blossom.macos SUFeedURL` after.
 9. **Release builds.** The checks of the login items, of opening Blossom again and of the virtual notch in "Release builds" of [distribution.md](distribution.md#release-builds), and 17 above.
+
+### 27. Acting on sessions
+
+No screen sends these intents yet, so the checks are of the protocol and of the mock. The checks with real agents are "Not verified" in [acting.md](acting.md#not-verified); run them before the adapter of that agent declares a capability.
+
+1. **The mock by hand.** From the root of the clone, `bun run adapters/mock/source/main.ts 1`, then type one line at a time: `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":1}}`; the manifest names `"capabilities":{"start":true,"prompt":true,"cancel":true}` for Aurora. Then `{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"agentId":"aurora","cwd":"/tmp","approval":"ask_before_edits"}}`: a `session/started` for `aurora-owned-1` comes before the answer with its `sessionId`. Then `{"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"sessionId":"aurora-owned-1","prompt":[{"type":"text","text":"Write the tests"}]}}`: the turn works and asks `Edit README.md`; answer its request with `{"jsonrpc":"2.0","id":<its id>,"result":{"outcome":{"outcome":"selected","optionId":"allow"}}}` and the answer to `2` is `end_turn`. Send another prompt and, while it works, `{"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":"aurora-owned-1"}}`: its answer is `cancelled`. A prompt to `borealis-session` is refused with `-32010`. End with `ctrl-D`.
+2. **The setting in the file.** With dev, quit, add `"acting": ["aurora"]` to the entry of the mock in `adapters/mock/local.json` and start again; turning an adapter off and on in the Agents pane keeps the line, and the file has no `acting` for an adapter where it is off.
+3. **Nothing without the setting.** Covered by the tests of `crates/application/src/acting`; with a screen, try a reply to an agent where acting is off and see that nothing leaves.
 
 ## Afterwards
 

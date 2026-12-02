@@ -90,6 +90,10 @@ The core resolves an identifier each time it launches the adapter, so a package 
 
 Every file is opened without following a link in its last part and without waiting, so a link or a pipe in place of a file is passed over; a folder above the package that is a link is followed, and the hashes still hold. The core checks the bytes it reads, and the runtime opens `main.js` again to run it: a process of the user that swaps the file between the two runs its own code, as it could by changing the configuration.
 
+## Acting on sessions
+
+The manifest an adapter answers `initialize` with may declare, for each agent, what the adapter can do for it: start a session, continue one, cancel a turn; see [protocol.md](protocol.md#acting-on-a-session). A package is no different from an own adapter there: what it declares is all the host may ask of it, and only after the user turns acting on for that agent. None of the packages of this repository declares a capability yet; the mock adapter does, to build and test against.
+
 ## Running a package
 
 The command of a package is:

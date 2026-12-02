@@ -26,6 +26,7 @@ The finished product does all of this.
 - Shows every running agent session as a tile next to the notch, with one badge for the most urgent thing.
 - Moves through its modes on its own or on request: `hidden`, `idle`, `live`, `toast`, `panel` (peek, request, detail) and `command`. See [notch.md](notch.md).
 - Lets the user answer a permission request or a question from the panel, with the keyboard or the pointer.
+- Lets the user reply to a session, queue a message for when it stops, interrupt or stop it, and start a new one, for the agents where the user turned that on.
 - Offers a command bar to act on agents and pipelines without leaving the current app.
 - Shows CI/CD pipelines and their stages next to the agents that triggered them.
 
@@ -39,8 +40,8 @@ The finished product does all of this.
 
 ## What Blossom is not
 
-- Not an agent. It runs none of the model calls and edits no code.
-- Not a terminal or an editor. It points at where the work happens.
+- Not an agent. It runs none of the model calls and edits no code by itself. It may ask one of the user's agents to continue, stop or start a session, only for an agent where the user turned that on, and only with what the user typed; see [../decisions/acting.md](../decisions/acting.md).
+- Not a terminal or an editor. It points at where the work happens, and never types into a terminal.
 - Not a notification center. It shows state that changes, not a history of messages.
 - Not tied to one vendor, now or later.
 

@@ -24,7 +24,9 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` and the `project` of `session_info_update`, the `url` of a session, and `elicitation/create` were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` and the `project` of `session_info_update`, the `url` of a session, `elicitation/create`, and the `capabilities` of an agent with `session/new`, `session/prompt`, `session/cancel` and `session/close` and their answers and errors were added within version `1`.
+
+The requests that act on a session did not change it either, though they go from the host to the adapter: the host sends them only to an agent whose manifest declares the capability, so an adapter written before them never receives one and keeps working as it did, and an adapter that declares them against an older host is announced as without them, since that host skips the field.
 
 ## Messages
 
@@ -37,6 +39,10 @@ An addition does not change the version. The status `requires_action`, `session/
 | `session/request_permission` | adapter → host | request | ACP |
 | `elicitation/create` | adapter → host | request | ACP |
 | `$/cancel_request` | adapter → host | notification | ACP |
+| `session/new` | host → adapter | request | ACP |
+| `session/prompt` | host → adapter | request | ACP |
+| `session/cancel` | host → adapter | notification | ACP |
+| `session/close` | host → adapter | request | ACP |
 
 ### initialize
 
@@ -355,6 +361,115 @@ The request stops being pending and, as ACP requires, still gets its response, w
 
 A `requestId` that names no pending request of that adapter is ignored: one the host never saw, one it already answered, or one another adapter sent. So when a cancellation crosses the answer of the user, the adapter gets that answer and nothing else.
 
+### Acting on a session
+
+The host may ask an adapter to act on a session: start one, send it a prompt, cancel its turn and close it. These are the requests of the Agent Client Protocol in the other direction from the rest of this page: here the host sends and the adapter answers, as an editor and an agent do in ACP. Why Blossom acts at all, and where the user turns it on, is in [../decisions/acting.md](../decisions/acting.md); what each agent allows is in [../roadmap/acting.md](../roadmap/acting.md).
+
+The host sends none of them unless two things hold: the agent of the session declared the capability in the manifest, and the user turned acting on for that agent, which is off by default. An adapter that declares nothing never receives one.
+
+#### Capabilities
+
+Each agent of the manifest may carry `capabilities`, each one a boolean that is `false` when missing:
+
+```json
+{
+  "agentId": "aurora",
+  "displayName": "Aurora Code",
+  "colors": { "background": "#d97757", "foreground": "#ffffff" },
+  "capabilities": { "start": true, "prompt": true, "cancel": true }
+}
+```
+
+| Capability | The adapter takes |
+|---|---|
+| `start` | `session/new` for this agent, and `session/prompt` and `session/close` for the sessions it started that way |
+| `prompt` | `session/prompt` for a session of this agent that Blossom did not start, such as one the user began in a terminal |
+| `cancel` | `session/cancel` for any session of this agent |
+
+A capability the host does not know is skipped. `capabilities` that is not an object of booleans counts as none, and the agent is announced as without it. The host reads the capabilities again with each manifest, so an adapter that stops declaring one loses it at its next start.
+
+#### session/new
+
+Start a session of an agent in a folder, as ACP, with the agent and how it asks before acting. `cwd` is an absolute folder the user chose; the host sends it after resolving its links, and only when it is an existing folder that is neither `/` nor the home folder. ACP's `mcpServers` is not sent.
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "method": "session/new", "params": { "agentId": "aurora", "cwd": "/Users/you/blossom", "approval": "ask_before_commands" } }
+```
+
+| `approval` | The agent asks the user before |
+|---|---|
+| `ask_before_commands` | Running a command; edits may go without asking |
+| `ask_before_edits` | Every edit and every command |
+
+There is no value that asks nothing. Each adapter maps the two onto its tool, and the user's own allow rules of that tool still apply.
+
+The adapter announces the session with `session/started`, as any session, and then answers with its identifier:
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "sessionId": "aurora-owned-1" } }
+```
+
+A session that arrives after the answer, or an identifier the adapter never announced, is shown as a session Blossom did not start, and the prompt that was to start it is not sent. The host waits thirty seconds for this answer; past them it counts the start as failed and drops a late answer, and the session the adapter may still announce is shown as one Blossom did not start.
+
+#### session/prompt
+
+Send what the user typed to a session, as ACP: a list of content blocks, of which Blossom sends one of type `text`, 64 KiB at most.
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "method": "session/prompt", "params": { "sessionId": "aurora-owned-1", "prompt": [{ "type": "text", "text": "Run the tests" }] } }
+```
+
+The adapter reports the turn as any other, with `session/update`, and its permission requests and questions as any other. It answers when the turn ends, with ACP's `stopReason`: `end_turn`, `max_tokens`, `max_turn_requests`, `refusal` or `cancelled`.
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "result": { "stopReason": "end_turn" } }
+```
+
+A turn may last as long as it needs: nothing times this answer out. The host sends one prompt at a time to a session, and, but for the first prompt of a session it just started, only to a session that finished its turn, `completed` or `failed`; what the user sends meanwhile waits in Blossom, in order, and leaves when the session stops. An adapter whose agent keeps a queue of its own may use it behind the same request.
+
+#### session/cancel
+
+Stop the turn a session is working on, as ACP. A notification, with no answer:
+
+```json
+{ "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": "aurora-owned-1" } }
+```
+
+The adapter ends the turn and answers the pending `session/prompt`, if one is, with `stopReason: "cancelled"`. As ACP asks of a client, the host answers `cancelled` to every permission request and `cancel` to every question of that session still pending, at once. The session stays: a cancel ends a turn, not a session.
+
+#### session/close
+
+Close a session Blossom started, as ACP. Never sent for a session Blossom did not start: closing the user's terminal is not Blossom's.
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "method": "session/close", "params": { "sessionId": "aurora-owned-1" } }
+```
+
+The adapter ends the agent, sends `session/closed`, and answers with an empty result:
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "result": {} }
+```
+
+As for `session/new`, the host waits thirty seconds for the answer.
+
+#### Errors
+
+An adapter that cannot do what it was asked answers with a JSON-RPC error. The host reads the code; the message is for the adapter's own log, and the host does not show it.
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "error": { "code": -32010, "message": "The terminal holds this session" } }
+```
+
+| Code | Meaning |
+|---|---|
+| `-32601` | The agent cannot do this, the method not found of JSON-RPC |
+| `-32002` | The session is unknown, the resource not found of ACP |
+| `-32010` | Another process holds the session, such as the terminal it is open in, and writing into it would fork its history; Blossom's own, in the range JSON-RPC keeps for servers |
+| any other | Refused for another reason |
+
+An answer the host cannot read as the result or the error of its request counts as refused. When the adapter stops, every request it had not answered fails with it, and nothing is sent again by itself.
+
 ## JSON Schema
 
 `bun run generate` writes the schema of every message to `crates/protocol/generated/schema.json`. Use it to write an adapter in a language without an SDK.
@@ -386,6 +501,24 @@ await serve(manifest, (host) => {
 | `askQuestion(question, withdrawal)` | `elicitation/create` in form mode, with the question as `message` and its options as one titled single choice named `answer`. The promise resolves with the option chosen, `{ outcome: "selected", optionId }`, or with `{ outcome: "cancelled" }` for any other answer. |
 
 `withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
+
+An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared:
+
+```ts
+await serve(manifest, onReady, {
+  newSession: async ({ agentId, cwd, approval }) => "aurora-owned-1",
+  prompt: async ({ sessionId, text }, cancellation) => "end_turn",
+  closeSession: async (sessionId) => {},
+});
+```
+
+| Handler | Answers | Notes |
+|---|---|---|
+| `newSession(request)` | `session/new`, with the identifier it resolves with | Call `host.startSession` for it before resolving |
+| `prompt(prompt, cancellation)` | `session/prompt`, with the `stopReason` it resolves with | `text` joins the text blocks of the prompt. `cancellation` aborts when the host sends `session/cancel` for that session; resolve with `"cancelled"` then |
+| `closeSession(sessionId)` | `session/close`, with an empty result once it resolves | Call `host.closeSession` for it before resolving |
+
+A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. `adapters/mock/source/steering.ts` implements all three.
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 

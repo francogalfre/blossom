@@ -19,7 +19,7 @@ What Blossom does without a permission:
 - **The pointer.** Following the pointer and seeing a click elsewhere, to know when the pointer reaches the notch, needs no permission.
 - **Recording a shortcut** leaves the system's own shortcuts on, because turning them off would need Accessibility; see [decisions/recording.md](decisions/recording.md).
 
-An adapter runs as a process Blossom started. If something an adapter does makes macOS ask for a permission, the dialog may name Blossom, since Blossom started it. The adapters of this repository need none.
+An adapter runs as a process Blossom started. If something an adapter does makes macOS ask for a permission, the dialog may name Blossom, since Blossom started it. The adapters of this repository need none. An agent that an adapter starts in a protected folder, once you turn acting on for it, is a process Blossom started too, so macOS may ask to let Blossom open that folder; not checked by hand yet.
 
 ## Permissions of plugins
 
@@ -43,3 +43,5 @@ Every plugin, granted or not, runs in a sandbox with fixed limits of time, work 
 ## Adapters
 
 An adapter has no permissions to grant: it runs as you, outside the sandbox, with what you can do, as [privacy.md](privacy.md#connecting-a-tool) says. Blossom brings the adapters of this repository, and installs others or newer versions only from the signed catalog, when you press Install or Update; each says there that it runs as you. A command you write in settings runs a program of your own, which nobody reviewed. Add only adapters you trust. Connecting a tool writes Blossom's hooks into the configuration of that tool, with your rights and only after you ask; macOS asks for nothing. For GitHub Copilot CLI that is one file of Blossom's own, `~/.copilot/hooks/blossom.json`, created with the mode `0600` in a folder of `0700` when it is missing; Blossom reads that file, to say whether its hooks are there, and nothing else under `~/.copilot`. The file of each tool is in [decisions/connecting.md](decisions/connecting.md).
+
+Acting on sessions is not a permission of macOS but a switch of yours, per agent and off by default: with it on, Blossom may ask that agent to continue, stop, start or close a session, only with what you typed and only in a folder you chose; it never types into a terminal and never asks for Accessibility to do it. What it sends and to whom is under "Acting on a session" in [privacy.md](privacy.md#acting-on-a-session).
