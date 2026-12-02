@@ -34,18 +34,13 @@ struct AppearancePreviewView: View {
     .frame(width: ThemeSizes.panelWidth)
     .background(
       GeometryReader { geometry in
-        SurfaceView(
-          bounds: CGRect(origin: .zero, size: geometry.size),
-          notch: CGRect(
-            x: (geometry.size.width - Self.notch.width) / 2,
-            y: 0,
-            width: Self.notch.width,
-            height: Self.notch.height
-          ),
+        ContourShape(
           radius: ShellForm.panel.radius,
-          carvedDepth: 0,
-          kind: .peek
+          notch: Self.notch,
+          notchLeading: (geometry.size.width - Self.notch.width) / 2,
+          carvedDepth: 0
         )
+        .fill(ThemeColors.notch)
       }
     )
     .frame(maxWidth: .infinity)
