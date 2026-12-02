@@ -5,4 +5,5 @@ pub enum Question {
     Indicator,
     Command(CommandIdentifier),
     Panel,
+    Wake,
 }

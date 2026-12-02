@@ -4,9 +4,9 @@
 
 ## Context
 
-Claude Code, Codex, Gemini CLI, the Cursor CLI and GitHub Copilot CLI report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
+Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI and Grok Build report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
 
-The file is the user's. It holds their own hooks and, for Claude Code and Gemini CLI, every other setting, sometimes secrets. What Blossom writes there runs in every session of the agent.
+The file is the user's. It holds their own hooks and, for Claude Code and Gemini CLI, every other setting, sometimes secrets. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
 
 This replaces the rule "Blossom never edits that file" of the adapter READMEs and "Blossom writes nothing" of [../roadmap/adapter.md](../roadmap/adapter.md).
 
@@ -23,7 +23,7 @@ Only after an explicit action of the user:
 
 Nothing else writes: not a launch, not an inspection, not opening a pane, not an update from the catalog. Inspecting reads.
 
-The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog. A package written by hand in the folder of the catalog is never used. When the version chosen is revoked, connecting writes nothing and the host does not start it either; Disconnect still takes Blossom's entries out. Whatever a package declares, Blossom writes only into the file of the table below for its agent, only a template whose bytes match the digest of its manifest, and only a template whose root holds `hooks`, and `version`, which the Cursor CLI and Copilot CLI need; anything else is refused as a missing template. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
+The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog. A package written by hand in the folder of the catalog is never used. When the version chosen is revoked, connecting writes nothing and the host does not start it either; Disconnect still takes Blossom's entries out. Whatever a package declares, Blossom writes only into the file of the table below for its agent, only a template whose bytes match the digest of its manifest, and only a template whose root holds `hooks`, or for Antigravity `blossom`, and `version`, which the Cursor CLI and Copilot CLI need; anything else is refused as a missing template. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
 
 ### What it writes, and where
 
@@ -34,17 +34,22 @@ The template comes from the package the adapter host would run for that agent, c
 | Gemini CLI | `~/.gemini/settings.json` | The `hooks` of the template of the `gemini` package, `adapters/gemini/settings.json` in this repository. `GEMINI_CLI_HOME` is not followed |
 | Cursor CLI | `~/.cursor/hooks.json` | The `hooks` of the template of the `cursor` package, `adapters/cursor/hooks.json` in this repository |
 | GitHub Copilot CLI | `~/.copilot/hooks/blossom.json` | The `hooks` of the template of the `copilot` package, `adapters/copilot/hooks.json` in this repository: a file of Blossom's own, which Copilot CLI loads with the other files of `~/.copilot/hooks`, so no file of the user is merged. `COPILOT_HOME` is not followed |
+| Antigravity CLI | `~/.gemini/config/hooks.json` | The key `blossom` of the template of the `antigravity` package, `adapters/antigravity/hooks.json` in this repository: the keys of that file are names of hooks, each holding its events, so Blossom's hooks are the one key named after it, added after the hooks of the user. It is not the file of Gemini CLI, `~/.gemini/settings.json`, and each keeps its backups apart |
+| Grok Build | `~/.grok/hooks/blossom.json` | The `hooks` of the template of the `grok` package, `adapters/grok/hooks.json` in this repository: a file of Blossom's own, which Grok Build loads with the other files of `~/.grok/hooks`, always trusted, so no file of the user is merged. `GROK_HOME` is not followed |
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
+
+The extension of the file gives its format: `.json` is strict JSON, `.toml` is TOML and `.yaml` or `.yml` is YAML, see [Files in TOML and YAML](#files-in-toml-and-yaml). A file with another extension is refused as a missing template.
 
 Connecting also adds the adapter to Blossom's own configuration, as `{ "package": "<name>" }`, and starts it. It is added only once its hooks are in place. The file each template goes into, the template itself and the program looked for come from the package, through the port of [../architecture/adapters.md](../architecture/adapters.md); Blossom also refuses a target that is absolute or leaves the home folder.
 
 ### What is Blossom's
 
-A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor` or `copilot`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
+A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity` or `grok`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
 
-- **Grouped shape** (Claude Code, Codex, Gemini CLI): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
+- **Grouped shape** (Claude Code, Codex, Gemini CLI, Grok Build): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
 - **Flat shape** (Cursor CLI, Copilot CLI): an event holds hooks; each one is Blossom's or not.
+- **Named shape** (Antigravity CLI): the events are under the key `blossom` of the root, not under `hooks`, and every other key of the root is a hook of the user, kept whole. An item of an event that holds `hooks` is a group, as in the grouped shape, and any other item a hook, as in the flat shape. What the user adds inside `blossom`, `"enabled": false` among it, stays theirs.
 
 So Disconnect removes Blossom's entries also after the user edited one, as long as it still names the socket.
 
@@ -53,7 +58,7 @@ So Disconnect removes Blossom's entries also after the user edited one, as long 
 The file is left exactly as it was, and the row of the agent in Settings says why in one sentence, when:
 
 - it is not strict JSON: comments, a trailing comma, a key given twice or a byte order mark. Gemini CLI and the Cursor CLI accept comments; Blossom does not keep them, so it does not touch such a file;
-- its root is not an object, `hooks` is not an object, or an event Blossom uses is not a list;
+- its root is not an object, `hooks`, or `blossom` for Antigravity, is not an object, or an event Blossom uses is not a list;
 - it is larger than 8 MiB, has other hard links (a rename would leave them with the old content), is not a regular file, is a link to nothing or a folder, belongs to another user, is read-only (the owner may not write it), cannot be read, or is not UTF-8. A file of nothing but the whitespace of JSON is blank; any other content that is not JSON is refused.
 
 ### Connecting, which is also repairing
@@ -67,14 +72,30 @@ Connecting makes Blossom's hooks equal to the template of the adapter.
 
 ### Copy and atomic write
 
-- **Backup.** Before any write over a file that exists, its bytes are copied to `~/Library/Application Support/Blossom/backups/<name>/<stamp>.json`, where the stamp is the moment in UTC, such as `20261201T214530Z`. The copy has the mode `0600` in a folder of `0700`, is never overwritten, and is not deleted by Blossom unless the user removes Blossom with `--remove-backups`, see [removal.md](removal.md). When `backups`, its folder or the folder of the agent is a symbolic link, nothing is created and nothing is written; when the copy fails, nothing is written.
+- **Backup.** Before any write over a file that exists, its bytes are copied to `~/Library/Application Support/Blossom/backups/<name>/<stamp>.<extension>`, the extension being `json`, `toml` or `yaml` after the format of the file, where the stamp is the moment in UTC, such as `20261201T214530Z`. The copy has the mode `0600` in a folder of `0700`, is never overwritten, and is not deleted by Blossom unless the user removes Blossom with `--remove-backups`, see [removal.md](removal.md). When `backups`, its folder or the folder of the agent is a symbolic link, nothing is created and nothing is written; when the copy fails, nothing is written.
 - **Atomic.** The new content goes to a temporary file, `.<file>.blossom-<pid>`, next to the real file, created only if no file has that name, with the same mode, and flushed to disk. Before the rename the original is read again; if it changed meanwhile, the temporary file is removed and nothing is written. A file that did not exist is put in place with a link that fails if a file appeared meanwhile, so it never replaces one. A symbolic link is resolved: the file it leads to is replaced, and the link stays a link.
 
 ### Disconnecting
 
-Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks` that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried.
+Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks`, or `blossom`, that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried. The file of Grok Build keeps `{}` and is not deleted; Grok Build reads a file without `hooks` as one with no hooks, as its source says.
 
 Undoing a connection is Disconnect. The backups hold every version Blossom replaced.
+
+### Files in TOML and YAML
+
+No agent Blossom includes keeps its hooks in TOML or YAML yet. The core can already connect one, with the guarantees above: the copy before each write, the atomic write, the links, the owner, the size and the refusals of the file, and Disconnect that gives back the bytes of before. An agent is added by naming its file, whose extension gives the format, and by shipping a template in that format: the entries of the template, in the places the template puts them, are the shape of the agent.
+
+- **TOML** is read with `toml_edit`, which keeps where each table, key and value is in the text. An entry is a table of an array of tables, such as `[[hooks]]` or `[[hooks.hooks]]`, and it is Blossom's when its `command` holds the socket of the adapter. The template holds only such entries, each one Blossom's, and the key and values of the tables above them that the hooks need to run, such as `enabled = true` under `[hooks]`; nothing at the root.
+- **YAML** is read with `saphyr-parser`, which gives where each node starts and ends. An entry is an item of a list in block style, and it is Blossom's when it is a mapping whose `command` holds the socket. The template is a mapping of mappings whose leaves are lists of entries, all of them Blossom's, such as `hooks:` with events under it.
+- **Kept as written.** Neither file is written again from what was read. Blossom takes out the lines of its own entries, from the line of the table or of the dash to the end of the last line of the entry, with the blank lines just before it, and adds the lines of the template after the last entry of the user in the same list. A list, an event, a table or `hooks` that the file lacks is added after the last line of what holds it, at the indentation of its siblings in YAML; the lines come from the template as they are written there. Comments, order, spaces, quotes, the byte order mark and the line endings of the user, `\r\n` included, stay; a comment written inside an entry of Blossom's goes with it.
+- **Checked before and after.** The result is read again before it is written: it must be valid, hold the entries of the template, and mean what the file meant once the entries of Blossom, the keys the template needs and what is left empty without them are set aside on both sides. If not, nothing is written and the row says the shape is not one Blossom knows.
+- **Needed keys.** A key the template needs and the file lacks is added under the header of its table, or with the header when the table has none. A file that gives it another value, such as `enabled = false`, has its hooks turned off by the user: Blossom leaves it alone and the row says so. Disconnect takes the key out with the last entry of that table, and the header when nothing else is under it; while entries of the user remain, it stays.
+
+Refused as well, with the file left as it was:
+
+- a file that is not valid TOML, a key or a table given twice included, or not valid YAML;
+- in TOML: entries written as an inline array, `hooks = [{ ... }]`, where Blossom would add or take out one; a place of the template that the file holds as something else, such as `[hooks]` where `[[hooks]]` is expected, or a table made of dotted keys or written inline where a key must be added;
+- in YAML: a root that is not a mapping, more than one document, a key given twice in any mapping, nesting deeper than 64; where Blossom would add or take out an entry, a list or mapping in flow style, `[ ]` or `{ }`, one with an anchor or a tag, a merge key `<<`, or an empty value written `~` or `null`; an entry of Blossom's that an alias elsewhere points to.
 
 ### What cannot be automated
 
@@ -84,27 +105,34 @@ It is said in the row of the agent in Settings, never in the introduction:
 - Codex runs hooks once the user trusts them in `/hooks`.
 - The Cursor CLI may read hooks only from the `.cursor/hooks.json` of a project: a user reported that release 2026.11.05 on macOS never loads the user file, see [../roadmap/cursor.md](../roadmap/cursor.md). Blossom writes the user file, which the bundle that was read does load, and the row says how to put the hooks in a project.
 - Copilot CLI skips every hook but those of its policy in a repository whose settings set `disableAllHooks`, and managed settings can allow managed hooks only. Whether it loads the hooks folder of the user in a folder it was not told to trust is not documented. The row says nothing of it until a check by hand does, see [../roadmap/copilot.md](../roadmap/copilot.md).
+- Antigravity CLI writes no requirement in its documentation. Whether its hooks run inside its terminal sandbox, where the socket may be out of reach, is not documented; the row says nothing of it until a check by hand does, see [../roadmap/antigravity.md](../roadmap/antigravity.md).
+- Grok Build runs the hooks of `~/.grok/hooks` in every folder, and skips them where an organization sets `allow_managed_hooks_only`. It also runs the hooks Blossom writes for Claude Code and the Cursor CLI, see [../roadmap/grok.md](../roadmap/grok.md). The row says nothing of it.
 
 ### Finding the agents
 
 The core looks for each agent when it starts and whenever the Agents pane opens.
 
 - **The path of the user.** The login shell, `$SHELL -l -c`, or `/bin/zsh` without one, is asked for its `PATH` once per launch, with `HOME` and the path of the system, for 3 seconds at most; one that takes longer is killed with its process group and gives nothing.
-- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`.
-- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
+- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`.
+- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
 
 ## Consequences
 
 - A fresh install connects its agents from the introduction, without a file edited by hand.
 - A user who keeps comments in the settings of Gemini CLI or in `hooks.json` of Cursor connects by hand, as the adapter README says, or takes the comments out.
-- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME` or `COPILOT_HOME` connects by hand: Blossom writes the default folder, which the agent then does not read.
+- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME` or `GROK_HOME` connects by hand: Blossom writes the default folder, which the agent then does not read.
 - Formatting outside Blossom's entries is kept. Blossom's entries are appended with the separator that came before the last entry of the list.
 - A write of the agent itself between the second reading and the rename is lost. The window is the time of one rename; the backup holds the version before.
 - The file Blossom puts in place is a new file: its extended attributes, its access control list and flags such as hidden are not carried over, and its group is the one of its folder.
 - Repair of an agent keeps the entry of Blossom's configuration as it is, arguments included; only GitHub Actions takes new arguments, the repositories chosen.
 - The backups grow with each write and are the user's to delete.
 - The temporary file lives next to the agent's file for the time of the write.
+- In TOML, Blossom's entries go after the last entry of the user in the same array of tables and before the tables that follow it, so the array stays in one piece. A comment between the user's last entry and the next table ends up after Blossom's entries; Disconnect puts the bytes back as they were.
+- In TOML and YAML, Disconnect after Connect gives back the bytes of before, except that a `hooks`, an event, a table or a list the user had left empty and Blossom filled comes back without its key, and a file that held only Blossom's entries comes back empty. The agents read both the same way.
+- A key a template needs, such as `enabled = true`, also turns on the hooks of the user under the same table. `Blossom --uninstall`, which does not read the templates, takes out the entries and leaves such a key.
 - Rejected: showing what is written, as a diff or a confirmation, in the introduction. The maintainer rejected it: users do not want to review files. The documentation says what is written and where.
 - Rejected: reading the file into a JSON value and writing it again. It changes the formatting, the order of keys and the text of numbers and escapes of the user's own entries.
+- Rejected: editing TOML through the document of `toml_edit`, which keeps most of the formatting but ties the comments before a table to it and places new tables by its own rules; and for YAML, every library that writes YAML again, since none keeps comments. Both formats are edited by lines at the positions their parsers give, and checked by reading the result again.
+- Rejected: a block of Blossom's own between two marker comments in YAML. The hooks of an event must be in its one list, and a key given twice is read differently by different parsers.
 - Rejected: backups next to the file. That writes outside the file of the agent.
 - Rejected: asking the login shell at every start of an adapter; [commands.md](commands.md) stands for adapters.

@@ -27,6 +27,10 @@ The Cursor CLI adapter follows the same rules, with its own folder and socket, `
 
 The GitHub Copilot CLI adapter follows the same rules too, with `~/Library/Application Support/Blossom/copilot/socket`. Its hooks answer nothing and send all they write to `/dev/null`, because a `preToolUse` hook of Copilot CLI that fails or prints denies the tool. A payload of Copilot CLI names no event, so each hook posts `{"event":"<its event>","payload":<the payload>}`, the payload whole as it read it; the adapter keeps a few fields and drops the rest, as the Claude Code adapter does. See [../roadmap/copilot.md](../roadmap/copilot.md).
 
+The Antigravity CLI adapter follows the same rules, with `~/Library/Application Support/Blossom/antigravity/socket`, and the hooks of Copilot CLI: each posts `{"event":"<its event>","payload":<the payload>}`, answers nothing and sends all it writes to `/dev/null`, because Antigravity reads what a hook prints as its decision. See [../roadmap/antigravity.md](../roadmap/antigravity.md).
+
+The Grok Build adapter follows them too, with `~/Library/Application Support/Blossom/grok/socket` and the commands of Copilot CLI: Grok Build reads what some of its hooks print as a decision, and an exit status of 2 denies a tool. See [../roadmap/grok.md](../roadmap/grok.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

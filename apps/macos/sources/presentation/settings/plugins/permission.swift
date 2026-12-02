@@ -13,6 +13,14 @@ struct PluginPermissionView: View {
         title
           .font(ThemeTypography.body)
           .foregroundStyle(ThemeWindowColors.text)
+        if permission.capability == .alerts {
+          Text(
+            "Lets it wake at a time it sets and show a short message as a toast, at most 6 an hour."
+          )
+          .font(ThemeTypography.caption)
+          .foregroundStyle(ThemeWindowColors.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+        }
         ForEach(permission.asked, id: \.self) { entry in
           HStack(spacing: ThemeSpacing.keycapMeaning) {
             Text(verbatim: entry)
@@ -56,7 +64,12 @@ struct PluginPermissionView: View {
   }
 
   private var hint: String {
-    permission.asked.map { entry in
+    guard permission.capability != .alerts else {
+      return String(
+        localized:
+          "Lets it wake at a time it sets and show a short message as a toast, at most 6 an hour.")
+    }
+    return permission.asked.map { entry in
       permission.sends.contains(entry)
         ? String(localized: "\(entry), sends data to it") : entry
     }
@@ -72,6 +85,7 @@ struct PluginPermissionView: View {
     case .network: Text("Network, to these hosts")
     case .files: Text("Files, to read these paths")
     case .sendingWithCredential: Text("Send data with its token to these hosts")
+    case .alerts: Text("Alerts")
     }
   }
 
@@ -80,6 +94,7 @@ struct PluginPermissionView: View {
     case .network: String(localized: "Network")
     case .files: String(localized: "Files")
     case .sendingWithCredential: String(localized: "Sending with its token")
+    case .alerts: String(localized: "Alerts")
     }
   }
 }

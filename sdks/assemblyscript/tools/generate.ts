@@ -342,6 +342,7 @@ function keyed(name: string, variants: Definition[]): string[] {
       `  static ${field.name}(${field.name}: ${typeOf({ ...field.shape, isNullable: false } as Shape)}): ${className(name)} {`,
       `    const made = new ${className(name)}();`,
       `    made.${field.name} = ${field.name};`,
+      ...(field.shape.kind === "number" ? [`    made.${presence(field)} = true;`] : []),
       "    return made;",
       "  }",
       "",

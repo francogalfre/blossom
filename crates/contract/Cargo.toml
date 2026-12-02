@@ -1,0 +1,14 @@
+[package]
+name = "blossom-contract"
+description = "The plugin contract as the host reads it: version 2, which adds timers, alarms, alerts and a kept text to version 1."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+blossom-protocol.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true

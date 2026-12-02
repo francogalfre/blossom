@@ -1,0 +1,20 @@
+{
+  "name": "@blossom/javascript-kettle",
+  "private": true,
+  "description": "Blossom plugin: a kettle that alerts when the tea has steeped for three minutes, in JavaScript.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json",
+    "test": "blossom-javascript && cargo run --quiet --package blossom-harness --bin conform -- @blossom/javascript-kettle"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/kettle.js"
+  }
+}

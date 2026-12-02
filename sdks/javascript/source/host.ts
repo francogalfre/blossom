@@ -6,6 +6,9 @@ interface Host {
   list(request: string): string;
   now(): string;
   settings(): string;
+  alarm(request: string): string;
+  recall(): string;
+  remember(request: string): string;
 }
 
 declare global {

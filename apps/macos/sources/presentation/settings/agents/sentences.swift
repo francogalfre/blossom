@@ -6,6 +6,12 @@ enum AdapterSentences {
     switch fault {
     case .notJson:
       "Its configuration file is not plain JSON, so Blossom left it as it was."
+    case .notToml:
+      "Its configuration file is not valid TOML, so Blossom left it as it was."
+    case .notYaml:
+      "Its configuration file is not valid YAML, so Blossom left it as it was."
+    case .turnedOff:
+      "Its configuration file turns its hooks off, so Blossom left it as it was."
     case .notUnderstood:
       "Its configuration file has a shape Blossom does not know, so Blossom left it as it was."
     case .tooLarge:
@@ -45,7 +51,7 @@ enum AdapterSentences {
     case .gemini: "Gemini CLI runs its hooks only in folders you trusted in it."
     case .cursor:
       "If its sessions do not show, your Cursor may read hooks only from a project: put them in its .cursor/hooks.json."
-    case .openCode, .copilot, .actions: nil
+    case .openCode, .copilot, .antigravity, .grok, .actions: nil
     }
   }
 }

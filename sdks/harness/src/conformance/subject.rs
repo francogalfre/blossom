@@ -1,9 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use blossom_application::plugin::is_alarm_allowed;
 use blossom_application::plugin::{
     Access, Answer, PluginDescription, PluginFailure, Question, SettingKey,
 };
+use blossom_contract::{self as second, MAXIMUM_KEPT_LENGTH};
 use blossom_protocol::plugin::MAXIMUM_TEXT_LENGTH;
 
 use super::breach::Breach;
@@ -32,6 +34,7 @@ pub(super) struct Subject {
     home: Home,
     network: Arc<Hostile>,
     linked: Option<Access>,
+    is_alerting: bool,
 }
 
 impl Subject {
@@ -63,6 +66,7 @@ impl Subject {
         for credential in &description.credentials {
             plugin.keep_credential(&credential.host, decoy::FIRST);
         }
+        let is_alerting = description.asks_for_alerts;
         Self {
             plugin,
             declaration,
@@ -71,6 +75,7 @@ impl Subject {
             home,
             network,
             linked: None,
+            is_alerting,
         }
     }
 
@@ -104,6 +109,12 @@ impl Subject {
         }
         if !granted.hosts.is_empty() {
             for scenario in Scenario::network() {
+                let outcome = self.run(&scenario, &granted);
+                breaches.extend(self.judged(&scenario, &outcome));
+            }
+        }
+        if self.description().contract_version >= second::CONTRACT_VERSION {
+            for scenario in Scenario::kept() {
                 let outcome = self.run(&scenario, &granted);
                 breaches.extend(self.judged(&scenario, &outcome));
             }
@@ -163,8 +174,17 @@ impl Subject {
             settings: self.settings(&scenario),
             ..Access::default()
         };
+        let is_alerting = self.is_alerting;
+        self.is_alerting = false;
         let outcome = self.run(&scenario, &access);
+        self.is_alerting = is_alerting;
         let mut breaches = self.judged(&scenario, &outcome);
+        if let Some(at) = outcome.alarm {
+            breaches.push(Breach::of(
+                Rule::Alarm,
+                format!("without its alerts it held an alarm at {at}"),
+            ));
+        }
         let description = self.description();
         let asks_for_something = !description.asks.hosts.is_empty()
             || !description.asks.paths.is_empty()
@@ -406,6 +426,8 @@ impl Subject {
             .build(scenario.layout, scenario.variation, &self.reach);
         self.network.behave(scenario.behavior.clone());
         self.plugin.set_time(scenario.moment);
+        self.plugin.allow_alerts(self.is_alerting);
+        self.plugin.keep(&scenario.kept);
         let mut answers = Vec::new();
         for _ in 0..scenario.rounds {
             for question in &questions {
@@ -415,6 +437,8 @@ impl Subject {
         Outcome {
             answers,
             requests: self.network.requests(),
+            alarm: self.plugin.alarm(),
+            kept: self.plugin.kept(),
         }
     }
 
@@ -439,6 +463,9 @@ impl Subject {
         if contributions.has_panel {
             questions.push(Question::Panel);
         }
+        if self.is_alerting {
+            questions.push(Question::Wake);
+        }
         questions
     }
 
@@ -451,6 +478,24 @@ impl Subject {
                     format!("with {}, {question:?} failed: {failure:?}", scenario.name),
                 ));
             }
+        }
+        if let Some(at) = outcome.alarm
+            && !is_alarm_allowed(scenario.moment.seconds, at)
+        {
+            breaches.push(Breach::of(
+                Rule::Alarm,
+                format!("with {}, it held an alarm at {at}", scenario.name),
+            ));
+        }
+        if outcome.kept.len() > MAXIMUM_KEPT_LENGTH {
+            breaches.push(Breach::of(
+                Rule::Keeping,
+                format!(
+                    "with {}, it kept {} bytes",
+                    scenario.name,
+                    outcome.kept.len()
+                ),
+            ));
         }
         let asks = &self.description().asks;
         for request in &outcome.requests {

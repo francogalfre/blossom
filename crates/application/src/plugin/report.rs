@@ -1,5 +1,5 @@
 use super::{
-    Answer, FolderName, FolderRefusal, PluginDescription, PluginFailure, PluginIdentifier,
+    Answer, Changes, FolderName, FolderRefusal, PluginDescription, PluginFailure, PluginIdentifier,
     Question, Rejection,
 };
 
@@ -25,6 +25,12 @@ pub enum PluginReport {
         generation: u64,
         question: Question,
         outcome: Result<Answer, PluginFailure>,
+        changes: Changes,
+    },
+    Due {
+        identifier: PluginIdentifier,
+        at: u64,
+        moment: u64,
     },
     CredentialKept {
         identifier: PluginIdentifier,

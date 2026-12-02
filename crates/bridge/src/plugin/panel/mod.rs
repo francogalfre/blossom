@@ -5,6 +5,7 @@ mod description;
 mod link;
 mod meter;
 mod row;
+mod timed;
 
 use blossom_application::mode;
 use content::PluginPanelContent;

@@ -6,7 +6,7 @@ use std::thread;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Access, Answer, PluginFailure, PluginIdentifier, PluginReport, Question,
+    Access, Answer, Changes, PluginFailure, PluginIdentifier, PluginReport, Question, Situation,
 };
 use blossom_application::ports::EventSink;
 
@@ -27,6 +27,7 @@ pub(super) struct Worker {
 struct Asked {
     question: Question,
     access: Access,
+    situation: Situation,
     sink: EventSink,
 }
 
@@ -79,12 +80,14 @@ impl Worker {
         &self,
         question: Question,
         access: Access,
+        situation: Situation,
         sink: EventSink,
     ) -> Result<(), Question> {
         self.questions
             .try_send(Asked {
                 question,
                 access,
+                situation,
                 sink,
             })
             .map_err(|refused| match refused {
@@ -104,35 +107,56 @@ pub(super) fn answered(
     generation: u64,
     question: Question,
     outcome: Result<Answer, PluginFailure>,
+    changes: Changes,
 ) -> Event {
     Event::PluginReported(PluginReport::Answered {
         identifier,
         generation,
         question,
         outcome,
+        changes,
     })
 }
 
 impl Serving {
     fn serve(&self, waiting: &Receiver<Asked>) {
         let mut linked = None;
+        let mut kept: Option<String> = None;
         for asked in waiting {
             if self.is_thrown_away.load(Ordering::Relaxed) {
                 return;
             }
+            let situation = Situation {
+                kept: kept.clone().unwrap_or_else(|| asked.situation.kept.clone()),
+                ..asked.situation.clone()
+            };
             let attempt = panic::catch_unwind(AssertUnwindSafe(|| {
-                answer(&mut linked, &self.file, &self.surroundings, &asked)
+                answer(
+                    &mut linked,
+                    &self.file,
+                    &self.surroundings,
+                    &asked,
+                    situation,
+                )
             }));
-            let outcome =
-                attempt.unwrap_or_else(|_| Err(PluginFailure::Unreadable(ABANDONED.to_owned())));
+            let (outcome, changes) = attempt.unwrap_or_else(|_| {
+                (
+                    Err(PluginFailure::Unreadable(ABANDONED.to_owned())),
+                    Changes::default(),
+                )
+            });
             if outcome.is_err() {
                 linked = None;
+                kept = None;
+            } else if let Some(text) = &changes.kept {
+                kept = Some(text.clone());
             }
             let report = answered(
                 self.identifier.clone(),
                 self.generation,
                 asked.question,
                 outcome,
+                changes,
             );
             let _ = panic::catch_unwind(AssertUnwindSafe(|| (asked.sink)(vec![report])));
         }
@@ -144,18 +168,21 @@ fn answer(
     file: &PluginFile,
     surroundings: &Surroundings,
     asked: &Asked,
-) -> Result<Answer, PluginFailure> {
+    situation: Situation,
+) -> (Result<Answer, PluginFailure>, Changes) {
     let linked = match linked {
         Some(linked) if linked.access == asked.access => linked,
-        _ => linked.insert(Linked {
-            sandbox: Sandbox::open(
-                file.kind,
-                module::read(&file.path)?,
-                &asked.access,
-                surroundings,
-            )?,
-            access: asked.access.clone(),
-        }),
+        _ => {
+            let opened = module::read(&file.path)
+                .and_then(|source| Sandbox::open(file.kind, source, &asked.access, surroundings));
+            match opened {
+                Ok(sandbox) => linked.insert(Linked {
+                    sandbox,
+                    access: asked.access.clone(),
+                }),
+                Err(failure) => return (Err(failure), Changes::default()),
+            }
+        }
     };
-    linked.sandbox.ask(&asked.question)
+    linked.sandbox.ask(&asked.question, situation)
 }

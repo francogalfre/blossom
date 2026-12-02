@@ -24,6 +24,7 @@ interface Entry {
   commands: Listed[];
   panel: boolean;
   conformance: boolean;
+  alerts?: boolean;
 }
 
 const repositoryRoot = resolve(import.meta.dir, "..");
@@ -59,6 +60,7 @@ function contributes(entry: Entry): string {
   const contributions = [
     entry.indicator ? "indicator" : undefined,
     entry.panel ? "panel" : undefined,
+    entry.alerts === true ? "alerts" : undefined,
     ...entry.commands.map((command) => command.title),
   ].filter((contribution) => contribution !== undefined);
   return contributions.join(", ");

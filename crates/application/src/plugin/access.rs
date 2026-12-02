@@ -13,12 +13,15 @@ pub struct Access {
     pub credentials: BTreeMap<String, CredentialKind>,
 }
 
+static NO_SCOPE: BTreeSet<String> = BTreeSet::new();
+
 impl Access {
     pub fn of(&self, capability: Capability) -> &BTreeSet<String> {
         match capability {
             Capability::Network => &self.hosts,
             Capability::Files => &self.paths,
             Capability::SendingWithCredential => &self.sends_with_credential,
+            Capability::Alerts => &NO_SCOPE,
         }
     }
 
@@ -27,6 +30,7 @@ impl Access {
             Capability::Network => self.hosts = scope,
             Capability::Files => self.paths = scope,
             Capability::SendingWithCredential => self.sends_with_credential = scope,
+            Capability::Alerts => {}
         }
     }
 }

@@ -34,6 +34,8 @@ Read the rest when the task touches it.
 | [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
 | [roadmap/limits.md](roadmap/limits.md) | Can Blossom ask Claude Code and Codex for the usage limits of a plan, and at what cost? |
 | [roadmap/copilot.md](roadmap/copilot.md) | How does GitHub Copilot CLI connect through its hooks, and what of it rests on its documentation alone? Answered: built from its hooks, never from its session files, and not yet run against a real Copilot CLI |
+| [roadmap/antigravity.md](roadmap/antigravity.md) | How does Antigravity CLI connect through its hooks, and what of it rests on its documentation alone? Answered: built from its hooks, seeing its questions and not its permission prompts, and not yet run against a real Antigravity CLI |
+| [roadmap/grok.md](roadmap/grok.md) | How does Grok Build connect through its hooks, and what of it rests on its source alone? Answered: built from its hooks and its source, and not yet run against a real Grok Build |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
@@ -54,6 +56,8 @@ Read the rest when the task touches it.
 | [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
 | [`../adapters/cursor/README.md`](../adapters/cursor/README.md) | How do I show the Cursor CLI in the notch, and install or remove its hooks? |
 | [`../adapters/copilot/README.md`](../adapters/copilot/README.md) | How do I show GitHub Copilot CLI in the notch, and install or remove its hooks? |
+| [`../adapters/antigravity/README.md`](../adapters/antigravity/README.md) | How do I show Antigravity CLI in the notch, and install or remove its hooks? |
+| [`../adapters/grok/README.md`](../adapters/grok/README.md) | How do I show Grok Build in the notch, and install or remove its hooks? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 

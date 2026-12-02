@@ -1,4 +1,4 @@
-import { Indicator, Panel, PluginManifest } from "../generated/contract";
+import { Alert, Indicator, Panel, PluginManifest } from "../generated/contract";
 
 export abstract class Plugin {
   abstract describe(): PluginManifest;
@@ -12,6 +12,10 @@ export abstract class Plugin {
   }
 
   panel(): Panel | null {
+    return null;
+  }
+
+  wake(): Alert | null {
     return null;
   }
 }

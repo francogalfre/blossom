@@ -14,7 +14,7 @@ use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{
     CommandBar, CommandGroupKind, CurrentStage, Mode, Panel, Peek, PeekEntry, ProjectRow,
-    ShownToast,
+    ShownToast, ToastContent,
 };
 use crate::project::Project;
 use crate::reducer::reduce;
@@ -215,7 +215,11 @@ fn back_from_the_detail_of_a_run_opens_its_project() {
 fn a_session_that_names_itself_says_its_project_and_its_title() {
     let state = after(runs(), [updated("ci", SessionStatus::Failed)]);
 
-    let Mode::Toast(ShownToast { line, .. }) = Mode::from(&state) else {
+    let Mode::Toast(ShownToast {
+        content: ToastContent::Session { line, .. },
+        ..
+    }) = Mode::from(&state)
+    else {
         panic!("no toast");
     };
     assert_eq!(line.as_deref(), Some("blossom · ci"));

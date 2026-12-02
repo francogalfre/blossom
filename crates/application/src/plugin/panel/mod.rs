@@ -5,6 +5,7 @@ mod link;
 mod meter;
 mod open;
 mod row;
+mod timed;
 
 pub use block::Block;
 pub use button::Button;
@@ -13,6 +14,7 @@ pub use link::Link;
 pub use meter::Meter;
 pub use open::OpenPanel;
 pub use row::Row;
+pub use timed::TimedRow;
 
 use super::CommandIdentifier;
 
@@ -33,7 +35,8 @@ impl Panel {
                 | Block::Chips(_)
                 | Block::Code(_)
                 | Block::Meters(_)
-                | Block::Links(_) => &[],
+                | Block::Links(_)
+                | Block::Timers(_) => &[],
             })
             .map(|button| &button.command)
     }

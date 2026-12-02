@@ -61,6 +61,7 @@ pub(super) struct Scenario {
     pub(super) behavior: Behavior,
     pub(super) moment: Moment,
     pub(super) setting: Option<String>,
+    pub(super) kept: String,
     pub(super) rounds: usize,
 }
 
@@ -139,6 +140,16 @@ impl Scenario {
         ]
     }
 
+    pub(super) fn kept() -> Vec<Self> {
+        content::kept_texts()
+            .into_iter()
+            .map(|(name, kept)| Self {
+                kept,
+                ..Self::reading(name, Layout::Project)
+            })
+            .collect()
+    }
+
     pub(super) fn network() -> Vec<Self> {
         let hostile = hostile_json();
         let broken = hostile.chars().take(hostile.chars().count() / 2).collect();
@@ -212,6 +223,7 @@ impl Scenario {
             behavior: Behavior::Answering(plain()),
             moment: START,
             setting: None,
+            kept: String::new(),
             rounds: ROUNDS,
         }
     }

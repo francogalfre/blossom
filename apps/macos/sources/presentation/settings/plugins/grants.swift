@@ -34,9 +34,7 @@ struct PluginGrantsView: View {
         title(of: grant.kind)
           .font(ThemeTypography.body)
           .foregroundStyle(ThemeWindowColors.text)
-        Text(verbatim: grant.target)
-          .font(ThemeTypography.code)
-          .foregroundStyle(ThemeWindowColors.textSecondary)
+        target(of: grant)
           .fixedSize(horizontal: false, vertical: true)
       }
       Spacer(minLength: 0)
@@ -62,6 +60,19 @@ struct PluginGrantsView: View {
     case .sendingWithToken: Text("Sends data with its token")
     case .file: Text("Reads a file")
     case .folder: Text("Reads a folder")
+    case .alerts: Text("Alerts")
+    }
+  }
+
+  @ViewBuilder private func target(of grant: PluginGrant) -> some View {
+    if grant.kind == .alerts {
+      Text("Wakes at a time it sets and shows a short message")
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+    } else {
+      Text(verbatim: grant.target)
+        .font(ThemeTypography.code)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
     }
   }
 

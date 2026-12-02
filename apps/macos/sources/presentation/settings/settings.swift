@@ -279,7 +279,7 @@ public final class SettingsModel {
   }
 
   func isGranted(_ permission: PluginPermission, of plugin: Plugin) -> Bool {
-    switchedPermissions[Self.key(of: permission, of: plugin)] ?? !permission.granted.isEmpty
+    switchedPermissions[Self.key(of: permission, of: plugin)] ?? permission.isGranted
   }
 
   func switchPermission(_ permission: PluginPermission, of plugin: Plugin, isOn: Bool) {

@@ -35,6 +35,8 @@ struct GrantsDocument {
     folders: Vec<ChosenFolderDocument>,
     #[serde(default)]
     credentialed: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    alerts: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -66,6 +68,7 @@ pub(super) fn settings(
                     credentials: Default::default(),
                 },
                 credentials: plugin.credentials,
+                is_alerting: plugin.grants.alerts,
                 values: plugin
                     .settings
                     .into_iter()
@@ -102,6 +105,7 @@ pub(super) fn document(
                         })
                         .collect(),
                     credentialed: settings.granted.sends_with_credential.clone(),
+                    alerts: settings.is_alerting,
                 },
                 credentials: settings.credentials.clone(),
                 settings: settings

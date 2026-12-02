@@ -106,8 +106,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Origin** | Where an adapter comes from: included with Blossom, installed from the catalog, both as packages, or the user's own command. |
 | **Runtime** | The Bun executable the app brings, inside it, in which every package runs. Not the engine, which runs scripts. |
 | **Hook template** | A file of hooks a package carries for one file of one tool, merged into that file when its hooks are installed. |
-| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI and GitHub Copilot CLI install hooks that post each event to a socket in the user's folder, where the adapter listens. |
-| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI and Grok Build install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
 | **Own adapter** | An adapter the user adds by its command. Blossom downloads nothing for it. |
 | **Connect** | What the user does to have Blossom watch an agent: Blossom adds the included adapter, starts it and puts its hooks in the agent's configuration. Only an action of the user connects. |
 | **Disconnect** | Taking out exactly what connecting put in: the adapter from Blossom's configuration and Blossom's hooks from the agent's file. |
@@ -125,6 +125,11 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Engine** | The interpreter of JavaScript Blossom brings, QuickJS-NG compiled to WebAssembly and pinned by its hash, in which every script runs; the only module the host inspects with a profile of its own. |
 | **Contribution** | What a plugin adds: an indicator, commands or a panel. |
 | **Indicator** | A label and a value from a plugin, shown as a chip at the foot of peek. |
+| **Timer** | A moment a plugin sends with an indicator or a row, counted down to or up from by Blossom every second without asking the plugin again. |
+| **Alarm** | The one moment a plugin of version 2 asks to be woken at, with the user's grant of Alerts. |
+| **Wake** | The call Blossom makes to a plugin when its alarm is due, which may answer with an alert. |
+| **Alert** | A title and a detail a woken plugin answers with, shown as a toast of the plugin. |
+| **Kept text** | The one text of 4096 bytes at most a plugin of version 2 keeps across restarts, in `state.json`. |
 | **Block** | One part of the panel of a plugin: rows, chips, a code block, buttons, meters or links. A row may carry a state, one of the five of a stage. |
 | **Meter** | An amount in the panel of a plugin: a label, a value in words, and how much of a total is done, or nothing when the amount is not known. |
 | **Link** | A page the panel of a plugin offers to open in the browser: a label and an address on a host the plugin was granted. Only the user opens it, and sees the whole address first. |
@@ -145,7 +150,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Revocation** | A hash the index withdraws, of a module or of a package, with the reason. What has that hash is turned off, or stops, and does not come back, after a restart too. |
 | **Trial** | The time a new version of an adapter from the catalog runs while the version before is kept beside it: it ends when the new version introduces itself, and the one before is deleted, or when it stops first, and the one before comes back. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
-| **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
+| **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel; version 2 adds timers, the alarm, the wake and the kept text. |
 | **Plugin command** | An entry a plugin adds to the command bar. The user picks it and the plugin runs it. |
 | **Plugin panel** | The panel a plugin describes with a title and blocks. Blossom draws it in the frame of every panel. |
 | **Core** | Everything written in Rust. Shared by every platform. |

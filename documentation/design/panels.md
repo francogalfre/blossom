@@ -28,6 +28,8 @@ The stage bar is one segment per stage, 30 by 3 with a radius of 2 and 3 between
 
 Below the list, under a hairline, one neutral chip per plugin: the label in secondary and the value in primary, with tabular figures. Chips wrap. A plugin with nothing to say shows no chip.
 
+A chip whose indicator carries a timer draws the timer in place of the value, see Timer in [components.md](components.md): `Focus 18:42` going down, or a time counting up. A countdown that reaches its moment stops and shows the value the plugin sent.
+
 ## Request
 
 Opens by itself when a request arrives, showing the request that arrived: after another was put off with later the caption reads "Request 2 of 2" and `Tab` reaches the one put off. It never takes keyboard focus by itself. Caption: "Request 1 of N".
@@ -96,12 +98,13 @@ Footer: "Opened with the global shortcut", then `↑↓` move and `esc` close.
 
 Opened from a plugin's command or indicator. The standard frame, with the plugin's name as the caption.
 
-A header with the plugin's tile at 28, a title and one secondary line. Then blocks, and only these: rows, chips, a code block, buttons, meters and links. The plugin describes them and Blossom draws them, so a plugin panel looks like every other panel.
+A header with the plugin's tile at 28, a title and one secondary line. Then blocks, and only these: rows, chips, a code block, buttons, meters, links and timers. The plugin describes them and Blossom draws them, so a plugin panel looks like every other panel.
 
 The last two, and the state of a row, are built from parts the design already has; [../roadmap/blocks.md](../roadmap/blocks.md) says why these and no others, and the measures are built choices in [tokens.md](tokens.md).
 
 - **A row with a state** starts with the status icon of a step of a run in detail: the working ring, the green check, the red cross, or the small tertiary dot for one waiting or skipped. A plugin never shows "needs you".
 - **A meter** is a row with its label and its value, and under it a bar as long as the block, in the colors of the stage bar: the part done in the text color over white 16%. An amount that is not known is the whole bar at half strength, still.
+- **A timer** is a row whose trailing value is a timer, see Timer in [components.md](components.md): the title, an optional secondary line, and the time at caption size in secondary, counting down to a moment or up from one. A countdown stops at `0:00`.
 - **A link** is a raised line, like a secondary button as wide as the block: its label, and under it the whole address in Geist Mono, never cut. It opens the address in the browser.
 
 None of them takes a state color but the status icon, none is light like the primary button, and none carries a keycap: a plugin panel never looks like a request.
@@ -120,7 +123,7 @@ Built as drawn. The differences, each listed in [../roadmap/README.md](../roadma
 
 - The keycap on a light button keeps the color of the label, as on the request panel, not the grey of the design.
 - The tile of Gemini CLI takes the colors its adapter announces, `#8E75B2`, not the blue of the design.
-- The agents step has six rows: OpenCode and Copilot CLI join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
+- The agents step has eight rows: OpenCode, Copilot CLI, Antigravity CLI and Grok Build join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
 - Until Blossom has looked, a row says "Looking on this Mac" and cannot be checked.
 - The ring stands still under Reduce Motion.
 
