@@ -36,7 +36,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
 | 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
-| 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks, a revocation, keyboard and VoiceOver; waits for the packager |
+| 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
 | 13 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
 | 14 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
 | 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
@@ -242,7 +242,7 @@ Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the e
 
 ### 12. Adapters from the catalog
 
-Not tried by hand: the section was rendered off screen in both themes and its rules have tests. It needs the packager of [../architecture/adapters.md](../architecture/adapters.md) and a build that brings packages inside the app, so it waits for that work. With the scratch checkout and the server of 16, a configuration folder of your own and no real tool connected:
+Not tried by hand: the section was rendered off screen in both themes and its rules have tests. With the scratch checkout and the server of 16, a configuration folder of your own and no real tool connected:
 
 1. **Checking.** Open the Agents pane: "From the catalog" reads nothing until "Check the catalog" is pressed; the server prints no request before.
 2. **An update.** Give `adapters/claude` a higher `version` in the scratch checkout, build and sign again, and press "Refresh": Claude Code shows "Update", the version it replaces, whether its hooks change, that it runs as you outside the sandbox, and the file its hooks go into. Press it: "Installing…", then "Starting <version>…", then the row goes away once it introduced itself, and `~/Library/Application Support/Blossom/previous/claude` of your folder is gone.

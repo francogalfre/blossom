@@ -23,7 +23,7 @@ Only after an explicit action of the user:
 
 Nothing else writes: not a launch, not an inspection, not opening a pane, not an update from the catalog. Inspecting reads.
 
-The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog that is not revoked. A package written by hand in the folder of the catalog is never used, and a revoked one writes nothing. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
+The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog. A package written by hand in the folder of the catalog is never used. When the version chosen is revoked, connecting writes nothing and the host does not start it either; Disconnect still takes Blossom's entries out. Whatever a package declares, Blossom writes only into the file of the table below for its agent, only a template whose bytes match the digest of its manifest, and only a template whose root holds `hooks`, and `version`, which the Cursor CLI needs; anything else is refused as a missing template. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
 
 ### What it writes, and where
 

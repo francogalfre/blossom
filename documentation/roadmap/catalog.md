@@ -172,7 +172,7 @@ When the old key leaked, he skips the wait: a release with the new key only, and
 - **A date of expiry.** The index would carry `expires`, a few weeks after it was signed; Blossom would refuse an index past it, and the maintainer would sign again at least that often. It closes the frozen index, and costs a publication every few weeks and a clock Blossom trusts.
 - **Plugins and adapters from outside this repository**, see [../decisions/catalog.md](../decisions/catalog.md).
 - **Going back by hand.** An adapter goes back to the version before only when the new one does not start. A way for the user to ask for an older version is not built, on purpose: a revocation and a newer version are how a bad version is replaced.
-- **The packager.** `bun run catalog build` runs the `build` script of each adapter and reads `build/`; the packager and the reader of a package are those of [../architecture/adapters.md](../architecture/adapters.md). The reader and the resolution between the included and the catalog packages in `crates/infrastructure/src/package` are a minimal version of that work, until it lands; no adapter of the repository declares `blossom.adapter` yet, so the catalog publishes none.
+- **The packager.** `bun run catalog build` runs the `build` script of each adapter and reads `build/`; the packager and the reader of a package are those of [../architecture/adapters.md](../architecture/adapters.md). Every adapter of the repository declares `blossom.adapter` and builds with `blossom-adapter`, so the catalog publishes each, and the app brings them under `Contents/Resources/adapters`.
 
 ## What only the maintainer does
 

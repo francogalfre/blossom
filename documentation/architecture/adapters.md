@@ -80,7 +80,7 @@ A package from the catalog is installed by writing it whole into a new folder be
 
 ## Choosing a package
 
-The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs; a revoked package writes none.
+The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs. A revoked package writes none, and its agent stays unconnected until a version that is not revoked runs; Disconnect still takes out the hooks that are there. A package writes only into the one file of its tool, and its template may hold only `hooks`, and `version`, which the Cursor CLI needs.
 
 1. It reads the included package and the one from the catalog, when each exists.
 2. It keeps one from the catalog only when its digest is one Blossom trusts: the digest of an entry of the signed index that the user installed, which the configuration keeps under `catalog.installed`. A folder written there by hand, a version raised by hand, or a manifest changed after the installation is passed over, and the included package runs instead.
