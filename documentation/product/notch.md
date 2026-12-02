@@ -21,7 +21,7 @@ Every mode is specified below. Build what is written; where something is missing
 |---|---|---|
 | idle | live | Exactly one session is working. With several, the ear keeps the stack. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
-| toast | idle or live | After four seconds. |
+| toast | idle or live | After its time: four seconds for done, six for failed or needs you. |
 | any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail, the context menu or the panel of a plugin it waits until that one closes. |
 | idle, live, peek or request | context menu | The user right-clicks the notch. From a request, closing the menu gives the request back. |
 | idle or live | peek | The pointer rests on the ear. |
@@ -72,9 +72,9 @@ Built. Its look is in [../design/notch.md](../design/notch.md), and when it appe
 
 ## Toast
 
-The notch drops one message, holds it for four seconds and takes it back. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice.*
+The notch drops one message, holds it for its time and takes it back: four seconds for done, six for a failure or a session that needs you, which matter more. It never takes focus. A request does not wait behind a toast: its panel opens by itself, see Requests. The toast for "needs you" is left for a session that waits without a request, and it leaves like the others. *Built choice.*
 
-Built. The app holds a toast for the four seconds and reports it; the core takes it back, see [../decisions/modes.md](../decisions/modes.md). *Built choice:* the four seconds count from the moment the toast starts to grow. *Built choice:* a toast for a session that is done is not shown again once a panel interrupts it, however briefly it was up. One for a failure or for a session that waits is held again, for its whole time, when the panel closes: a failure is never lost behind a request. *Built choice:* a toast takes neither the mouse nor the keys: while it is shown the window has no interactive region, so a click on it reaches the app below.
+Built. The core gives each toast its time, the app holds it for that time and reports it, and the core takes it back, see [../decisions/modes.md](../decisions/modes.md). *Built choice:* the time counts from the moment the toast starts to grow. *Built choice:* a toast that comes right after one of the same kind, such as two sessions done one after the other, takes its place in place: the words change, the shape and the content do not arrive again, and it is held for its own whole time. *Built choice:* a toast for a session that is done is not shown again once a panel interrupts it, however briefly it was up. One for a failure or for a session that waits is held again, for its whole time, when the panel closes: a failure is never lost behind a request. *Built choice:* a toast takes neither the mouse nor the keys: while it is shown the window has no interactive region, so a click on it reaches the app below.
 
 - **What it says.** *Built choice:* the title names the agent and what happened, "Aurora Code is done", "Aurora Code failed" or "Aurora Code needs you". The second line is the reason the adapter gave with the status, which for a session that waits is what the agent wants; without one, the title of the session; without either, a sentence: "It is your turn", "It stopped on an error" or "It is waiting for you". A run that is done says "The run finished" in place of "It is your turn", and a run that failed at a stage names it, "Stopped at Package", in place of its reason or its title.
 - **VoiceOver.** *Built choice:* a toast takes neither focus nor the pointer, so VoiceOver never lands on it. It is announced when it appears, its title and its second line as one sentence, "Aurora Code is done. It is your turn".

@@ -420,11 +420,13 @@ fn live(stage: Option<CurrentStage>) -> Mode {
 fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
     Mode::Toast(ShownToast {
         identifier: ToastIdentifier(1),
+        arrival: ToastIdentifier(1),
         agent: service(),
         kind,
         line: None,
         stage: stage.map(str::to_owned),
         is_run: true,
+        hold: kind.hold(),
     })
 }
 

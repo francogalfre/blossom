@@ -356,7 +356,8 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 1. **The cues.** With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
-4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
+4. **The time of each toast.** With five agents: the toast of the first session that completes leaves about 4 seconds after it grows; the one of the session that waits for the user, at about 12 seconds, stays about 6. With two sessions of a real agent that complete within a few seconds of each other, the second toast takes the place of the first when its time is over without the shape shrinking or growing again: only the words change, the second is held its whole 4 seconds, and VoiceOver says it.
+5. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
 
 ### 19. GitHub Actions and the mock pipeline
 

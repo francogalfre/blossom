@@ -61,7 +61,7 @@ public struct ShellView: View {
       }
       if let toast {
         ToastMessageView(model: model, toast: toast)
-          .id(toast.identifier)
+          .id(toast.arrival)
           .transition(ThemeMotion.toastContent(reduceMotion: reduceMotion))
       }
     }

@@ -15,19 +15,9 @@ struct SpokenAnnouncementTests {
   )
 
   @Test func aToastIsSaidAsItReads() {
-    let done = Toast(
-      identifier: 1, agent: Self.tile, badge: .done, line: nil, stage: nil, isRun: false)
-    let failed = Toast(
-      identifier: 2,
-      agent: Self.tile,
-      badge: .failed,
-      line: "The build broke",
-      stage: nil,
-      isRun: false
-    )
-
-    let waiting = Toast(
-      identifier: 3, agent: Self.tile, badge: .needsYou, line: nil, stage: nil, isRun: false)
+    let done = Self.toast(1, badge: .done)
+    let failed = Self.toast(2, badge: .failed, line: "The build broke")
+    let waiting = Self.toast(3, badge: .needsYou)
 
     #expect(said(done) == "Aurora Code is done. It is your turn")
     #expect(said(waiting) == "Aurora Code needs you. It is waiting for you")
@@ -35,16 +25,9 @@ struct SpokenAnnouncementTests {
   }
 
   @Test func aRunIsSaidWithTheStageWhereItStoppedOrAsFinished() {
-    let stopped = Toast(
-      identifier: 4,
-      agent: Self.tile,
-      badge: .failed,
-      line: "The build broke",
-      stage: "Package",
-      isRun: true
-    )
-    let finished = Toast(
-      identifier: 5, agent: Self.tile, badge: .done, line: nil, stage: nil, isRun: true)
+    let stopped = Self.toast(
+      4, badge: .failed, line: "The build broke", stage: "Package", isRun: true)
+    let finished = Self.toast(5, badge: .done, isRun: true)
 
     #expect(said(stopped) == "Aurora Code failed. Stopped at Package")
     #expect(said(finished) == "Aurora Code is done. The run finished")
@@ -116,6 +99,25 @@ struct SpokenAnnouncementTests {
         == "An agent of another adapter looks the same. From adapter 2 in Agents settings, “Codex, adapter 1”"
     )
     #expect(RequestSourceView.sentence(of: unnamed) == "From an adapter Blossom cannot name")
+  }
+
+  private static func toast(
+    _ identifier: UInt64,
+    badge: Badge,
+    line: String? = nil,
+    stage: String? = nil,
+    isRun: Bool = false
+  ) -> Toast {
+    Toast(
+      identifier: identifier,
+      arrival: identifier,
+      agent: tile,
+      badge: badge,
+      line: line,
+      stage: stage,
+      isRun: isRun,
+      holdMilliseconds: 4000
+    )
   }
 
   private func said(_ toast: Toast) -> String {

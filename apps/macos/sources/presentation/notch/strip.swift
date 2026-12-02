@@ -63,7 +63,7 @@ struct StripView: View {
       Spacer().frame(width: model.notchSize.width)
       if let toast {
         ToastEdgeView(toast: toast)
-          .id(toast.identifier)
+          .id(toast.arrival)
           .fixedSize()
           .frame(width: side, alignment: .trailing)
           .transition(toastContent)

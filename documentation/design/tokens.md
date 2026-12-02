@@ -155,7 +155,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 |---|---|
 | Ear grows or shrinks | spring, response 0.35, damping 0.80 |
 | Content inside a shape | 150 ms fade, after the shape settles |
-| Toast | spring 0.40 and 0.82 in, holds 4 s, 200 ms out |
+| Toast | spring 0.40 and 0.82 in, holds the time the core gives it, 200 ms out |
 | Peek | 150 ms hover delay, spring 0.35 and 0.85, closes 300 ms after the pointer leaves |
 | Request | spring 0.40 and 0.80 |
 | Request, keys arm | 400 ms after the pointer entered, if it stayed inside |
@@ -209,7 +209,8 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
 | Toast, a title that does not fit | truncated at the end | |
 | Cue, held | until 2 s after it plays | The design does not say how close two sounds may be. While a cue is held, only a sound that would otherwise be missed plays |
-| Toast, its four seconds | count from the moment it starts to grow | The design gives the time, not where it starts. Its text is whole a little over half a second in |
+| Toast, its time | 4 s for done, 6 s for failed and needs you, given by the core with the toast and counted from the moment it starts to grow | The design gives 4 s for every toast, and not where it starts. A failure or a session that waits matters more, so it stays longer; the core decides it, so it is not a token of the theme. Its text is whole a little over half a second in |
+| Toast, one of the same kind that follows it | its words change in place; the shape and the content do not arrive again | The design draws one toast, not two in a row |
 | Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
 | Trackpad tap | the generic one, for every kind of cue | |
 | A logo that draws outside its 24 by 24 box | is cut at the edge of the box, which is 60% of the tile | The design gives the box, not what happens outside it. The color of the tile always shows around the mark, and nothing an adapter sends can cover a neighbour, the badge or a panel |

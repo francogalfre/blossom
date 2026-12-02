@@ -546,7 +546,12 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .first()
                 .is_some_and(|toast| toast.identifier == toast_identifier);
             if is_first {
-                state.toasts.remove(0);
+                let elapsed = state.toasts.remove(0);
+                if let Some(next) = state.toasts.first_mut()
+                    && next.kind == elapsed.kind
+                {
+                    next.arrival = elapsed.arrival;
+                }
             }
         }
         Event::SignalReceived(Signal::CueElapsed(number)) => {
@@ -770,8 +775,10 @@ fn queue_toast(state: &mut NotchState, session_identifier: SessionIdentifier, ki
         .is_some_and(|session| state.agent_of(session).is_some());
     if has_a_known_agent {
         state.issued_toast_count += 1;
+        let identifier = ToastIdentifier(state.issued_toast_count);
         state.toasts.push(Toast {
-            identifier: ToastIdentifier(state.issued_toast_count),
+            identifier,
+            arrival: identifier,
             session_identifier,
             kind,
         });

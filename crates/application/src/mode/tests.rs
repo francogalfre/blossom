@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{
@@ -164,6 +166,48 @@ fn toasts_are_shown_one_at_a_time_and_in_order() {
 
     let none = after(second, [elapsed(2)]);
     assert_eq!(Mode::from(&none), Mode::Idle);
+}
+
+#[test]
+fn each_kind_of_toast_is_held_for_its_own_time() {
+    for (status, kind, seconds) in [
+        (SessionStatus::Completed, ToastKind::Done, 4),
+        (SessionStatus::Waiting, ToastKind::NeedsYou, 6),
+        (SessionStatus::Failed, ToastKind::Failed, 6),
+    ] {
+        let state = apply([started("first", "aurora"), updated("first", status)]);
+
+        let Mode::Toast(shown) = Mode::from(&state) else {
+            panic!("no toast is shown");
+        };
+        assert_eq!(shown.kind, kind);
+        assert_eq!(shown.hold, Duration::from_secs(seconds));
+    }
+}
+
+#[test]
+fn a_toast_that_follows_one_of_its_kind_takes_its_place_without_arriving_again() {
+    let three = apply([
+        started("first", "aurora"),
+        started("second", "borealis"),
+        started("third", "aurora"),
+        updated("first", SessionStatus::Completed),
+        updated("second", SessionStatus::Completed),
+        updated("third", SessionStatus::Failed),
+    ]);
+    assert_eq!(Mode::from(&three), toast(1, "aurora", ToastKind::Done));
+
+    let same_kind = after(three, [elapsed(1)]);
+    assert_eq!(
+        Mode::from(&same_kind),
+        arrived_with(2, 1, "borealis", ToastKind::Done)
+    );
+
+    let other_kind = after(same_kind, [elapsed(2)]);
+    assert_eq!(
+        Mode::from(&other_kind),
+        toast(3, "aurora", ToastKind::Failed)
+    );
 }
 
 #[test]
@@ -2010,13 +2054,19 @@ fn live(agent_identifier: &str) -> Mode {
 }
 
 fn toast(identifier: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
+    arrived_with(identifier, identifier, agent_identifier, kind)
+}
+
+fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: ToastKind) -> Mode {
     Mode::Toast(ShownToast {
         identifier: ToastIdentifier(identifier),
+        arrival: ToastIdentifier(arrival),
         agent: agent(agent_identifier),
         kind,
         line: None,
         stage: None,
         is_run: false,
+        hold: kind.hold(),
     })
 }
 

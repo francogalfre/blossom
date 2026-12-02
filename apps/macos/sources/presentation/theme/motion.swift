@@ -5,7 +5,6 @@ public enum ThemeMotion {
   public static let requestAnswerPause: TimeInterval = 0.5
   public static let peekRestDelay: TimeInterval = 0.15
   public static let peekLeaveDelay: TimeInterval = 0.3
-  static let toastHold: TimeInterval = 4
   static let pointedOutNoteHold: TimeInterval = 0.8
   static let cueHold: TimeInterval = 2
   static let pluginIndicatorInterval: TimeInterval = 60

@@ -20,11 +20,11 @@ struct ToastMessageView: View {
     .padding(.horizontal, ThemeSpacing.panelEdge)
     .padding(.bottom, ThemeSpacing.toastBottom)
     .accessibilityElement(children: .combine)
-    .onAppear {
+    .onChange(of: toast.identifier, initial: true) {
       SpokenAnnouncement.post(Self.title(of: toast), Self.line(of: toast))
     }
     .task(id: toast.identifier) {
-      try? await Task.sleep(for: .seconds(ThemeMotion.toastHold))
+      try? await Task.sleep(for: .milliseconds(toast.holdMilliseconds))
       guard !Task.isCancelled else { return }
       model.toastHeld(toast)
     }

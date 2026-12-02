@@ -15,7 +15,7 @@ The mode is a projection of the notch state, `Mode`, computed in the application
 - **One mode at a time, in this order.** An open panel; then hidden, while the notch is concealed; then the first toast of the queue; then live, with exactly one working session; then idle.
 - **Concealed.** The notch is concealed while "Hide until something needs you" is on, or a full screen app is in front and "Hide in full screen apps" is on, and nothing needs you or failed. While it is concealed no panel is open and no toast waits.
 - **The state settles after every event.** A toast that stopped being true leaves the queue: its session is gone or changed status. A panel whose subject is gone closes or falls back: the request panel closes with the last pending request, detail falls back to peek, and peek closes with the ear.
-- **Time and what the platform sees enter as signals.** A signal is an event the app reports and the user did not ask for: a toast was held for its duration, a cue was held for its own, a full screen app came to the front or left it. The durations are theme tokens, so the app owns the clock and the core owns what happens when it runs out.
+- **Time and what the platform sees enter as signals.** A signal is an event the app reports and the user did not ask for: a toast was held for its duration, a cue was held for its own, a full screen app came to the front or left it. The durations are theme tokens, except how long a toast is held, which the core gives with the toast by its kind; either way the app owns the clock and the core owns what happens when it runs out.
 - **The pointer enters as intents.** The app reports that the pointer engaged, rested or moved away. What that opens or closes is decided in the reducer.
 
 ## Consequences
