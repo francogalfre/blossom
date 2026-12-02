@@ -7,6 +7,7 @@
     "sdks/assemblyscript/fixtures/*",
     "sdks/assemblyscript/template",
     "sdks/harness",
+    "sdks/ledger",
     "sdks/javascript/examples/*",
     "sdks/javascript/fixtures/*",
     "sdks/javascript/template",

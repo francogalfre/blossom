@@ -133,6 +133,37 @@
       "conformance": true
     },
     {
+      "identifier": "rollouts",
+      "package": "blossom-rollouts",
+      "displayName": "Codex usage",
+      "description": "Blossom plugin: the tokens, cost at list prices and limits of Codex, today, in the last 7 days and this month, from its logs.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": ["~/.codex/archived_sessions", "~/.codex/sessions"],
+      "folders": ["sessions"],
+      "settings": [],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "today",
+          "title": "Today"
+        },
+        {
+          "identifier": "week",
+          "title": "Last 7 days"
+        },
+        {
+          "identifier": "month",
+          "title": "This month"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "status",
       "package": "blossom-status",
       "displayName": "Status",
@@ -177,7 +208,7 @@
       "identifier": "usage",
       "package": "blossom-usage",
       "displayName": "Usage",
-      "description": "Blossom plugin: the tokens Claude Code used on its latest day, read from its local logs.",
+      "description": "Blossom plugin: the tokens of Claude Code and their cost at list prices, today, in the last 7 days and this month, from logs.",
       "network": [],
       "sends": [],
       "tokens": [],
@@ -187,7 +218,20 @@
       "settings": [],
       "hidden": [],
       "indicator": true,
-      "commands": [],
+      "commands": [
+        {
+          "identifier": "today",
+          "title": "Today"
+        },
+        {
+          "identifier": "week",
+          "title": "Last 7 days"
+        },
+        {
+          "identifier": "month",
+          "title": "This month"
+        }
+      ],
       "panel": true,
       "conformance": true
     }

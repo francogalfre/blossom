@@ -8,6 +8,7 @@
     "test": "cargo test --package blossom-usage -- --test-threads=1"
   },
   "dependencies": {
+    "@blossom/ledger": "workspace:*",
     "@blossom/plugin": "workspace:*"
   },
   "devDependencies": {
