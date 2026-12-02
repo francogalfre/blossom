@@ -345,7 +345,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **A token of Vercel.** Pending, and only in a build signed with a team, since the development build cannot keep a token: follow "Trying it by hand" in `plugins/vercel/README.md` with a token scoped to one team or one project. Keep the token for `api.vercel.com` only and leave the field of `vercel.com` empty. See the chip say "Needs the network", then "Needs its token", then what is building, queued or failed; compare the panel with the Deployments tab of the dashboard and open a link; fill Team for a token of the whole account; push a commit and see "1 building"; revoke the token in Vercel and see "Token refused"; delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left for `api.vercel.com`. Its fixtures were written by hand from the documentation, never read from the real API, so note any field, state or order that differs.
 
-**In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
+**In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin tides assemblyscript`, `bun install`, `bun run build` in `plugins/tides` and add `plugins/tides/build/tides.wasm`: a chip "Tides Ready"; delete `plugins/tides` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
@@ -371,6 +371,18 @@ Remove both plugins afterwards.
 7. Turn its network off: the chip says `Needs the network` again at the next look.
 
 Remove Coins afterwards.
+
+**Weather**, in JavaScript too. It needs no token and no Keychain, so dev is enough; it reaches `geocoding-api.open-meteo.com` and `api.open-meteo.com`, so the Mac needs the internet.
+
+1. `cd plugins/weather && bun run build`, then start dev. In the Plugins pane, "Add plugin", and pick `plugins/weather/build/weather.js`: Weather is added and on, with one switch of the network naming `api.open-meteo.com`, `geocoding-api.open-meteo.com` and `open-meteo.com`, off, and two settings, City, empty, and Unit with `celsius` as its placeholder.
+2. Hover the ear: the chip says `Weather` and `Choose a city`. Open its panel from the command bar: `Type a city in its settings`.
+3. Type `Berlin` in City and hover the ear: `Needs the network`. Turn on its network, close peek and hover again: the temperature in Berlin in whole degrees and a word, such as `4° Rain`, close to what the page of Berlin on `open-meteo.com` shows.
+4. Open its panel: `Berlin, Germany`; rows Now with the state in words and the temperature in `°C`, Feels like, Wind in km/h, and Today with its high and low; a meter of the chance of precipitation today; chips of sunrise and sunset in the time of Berlin; three rows named after the next three days; the link `Weather data by Open-Meteo.com`, which opens `https://open-meteo.com/`; and a chip `Location data by GeoNames`. VoiceOver reads each row, the meter with its percentage, and the link.
+5. Open the panel again within ten minutes: the same figures, kept. With Little Snitch or the log of a proxy, if you have one, see one request to `geocoding-api.open-meteo.com` for the city and one to `api.open-meteo.com` at most every ten minutes.
+6. Type `fahrenheit` in Unit: `°F` and mph. Type `kelvin`: a chip says it is shown in celsius. Type `Zürich` in City: `Zurich, Switzerland`, the English name Open-Meteo gives. Type `Zzqxv`: `City not found`. Type `<b>`: `Not a city name`, with nothing sent.
+7. Empty City: `Choose a city` again, with nothing sent though the network is on. Type `Berlin` again and turn its network off: `Needs the network` at the next look.
+
+Remove Weather afterwards.
 
 ### 17. The catalog
 
