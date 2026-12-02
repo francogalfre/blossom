@@ -30,6 +30,8 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
 
+**`could not be read: … did not build with bun run build`.** A plugin in JavaScript or AssemblyScript is read from its built module, and the harness builds it when the module is missing. That build imports the types of its SDK, which a clean checkout does not have until `bun run generate`. `bun run catalog` and `bun run index` generate them first; a direct `cargo run --package blossom-harness` needs `bunx turbo run generate --filter=@blossom/javascript --filter=@blossom/assemblyscript` before it.
+
 ## Bridge and app
 
 **Swift does not see a new function or field of the core.** Run `bun run generate`, then build. The bindings and the xcframework are derived from the bridge crate.
