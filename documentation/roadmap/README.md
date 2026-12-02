@@ -60,6 +60,7 @@ Research written before any code, for the maintainer to decide on. Each separate
 | Plan limits | Can the usage limits of Claude Code and Codex be asked of their own command line, and what would a toast at a threshold and a ring in idle need? | Limits as a new notification of the adapter protocol; Codex from its logs first and its app server as an option; Claude Code's `get_usage` only as an option, off by default, since it calls itself experimental | [limits.md](limits.md) |
 | GitHub Copilot CLI | Can Copilot CLI be a sixth adapter, and does it need to read its session files? | An adapter that observes through the documented hooks of Copilot CLI, like the Cursor CLI's; its session files are not read | [copilot.md](copilot.md) |
 | Cursor CLI waiting | Can the transcript of a Cursor CLI session tell that it waits for an approval or a question? | No code: nothing is written when it starts waiting; ask Cursor for a hook | [waiting.md](waiting.md) |
+| Signing in | Can a plugin get its token from "Sign in with …" instead of a pasted one, without a server, and does the OAuth of the services' MCP servers help? | First decide where a token lives in an ad hoc build, since today none is kept; then a closed list of providers in the core, Linear first with PKCE and no secret, then GitLab.com, GitHub and Sentry; Vercel after its beta, Jira on a pasted token; the MCP sign-in is not reused | [signin.md](signin.md) |
 
 ## Picking a task
 
