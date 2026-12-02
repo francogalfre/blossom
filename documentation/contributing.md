@@ -63,6 +63,8 @@ The Gemini CLI adapter runs the same way with `adapters/gemini/configuration.jso
 
 The Cursor CLI adapter runs the same way with `adapters/cursor/configuration.json`. A session of `agent` in a folder whose `.cursor/hooks.json` is a copy of `adapters/cursor/hooks.json` shows up with its first prompt; see [`../adapters/cursor/README.md`](../adapters/cursor/README.md).
 
+The GitHub Copilot CLI adapter runs the same way with `adapters/copilot/configuration.json`. A session of `copilot` in a folder whose `.github/hooks/blossom.json` is a copy of `adapters/copilot/hooks.json`, once Copilot CLI trusts the folder, shows up with its first prompt; see [`../adapters/copilot/README.md`](../adapters/copilot/README.md).
+
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
 Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).

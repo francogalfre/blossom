@@ -71,6 +71,10 @@ A hook of Gemini CLI can only refuse a tool call, before the policy runs, and no
 
 The Cursor CLI has a tool that asks the user to pick among options, and it fires no hook at all (see [cursor.md](cursor.md), "A question has no hook"). Nothing is built for it.
 
+### GitHub Copilot CLI: only that it asks
+
+The tool `ask_user` of Copilot CLI asks a clarifying question, and the `notification` hook says when it shows one, with the type `elicitation_dialog` (*documented*: hooks reference). No hook output carries an answer (see [copilot.md](copilot.md), "Questions"). So the adapter shows the session needing you, and you answer in Copilot CLI. Not run against a real Copilot CLI.
+
 ### OpenCode: one question of one choice
 
 The question tool of OpenCode 2 asks through a form, one field per question, which a client answers over the HTTP routes of its background service (see [opencode.md](opencode.md), "Questions"). A form of one question of one choice becomes `elicitation/create`, and the answer is replied to the service. Any other form makes the session need you.
@@ -85,6 +89,7 @@ The question tool of OpenCode 2 asks through a form, one field per question, whi
 | Codex, `request_user_input` | Supposed: the session needs you | No |
 | Gemini CLI | No | No |
 | Cursor CLI | No | No |
+| Copilot CLI, `ask_user` | Supposed, from its notification: the session needs you | No: you answer in Copilot CLI |
 | OpenCode, one question of one choice | Yes | Yes, through its background service |
 | OpenCode, any other form | Yes: the session needs you | No: you answer in OpenCode |
 | Any adapter of its own that sends `elicitation/create` | Yes | Yes |
