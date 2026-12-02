@@ -12,10 +12,12 @@ const MAIN_LIMIT: &str = "codex";
 pub(crate) enum Entry {
     Context {
         project: Option<String>,
+        model: Option<String>,
     },
     Record {
         thread: Option<String>,
         response: Option<String>,
+        model: Option<String>,
         tokens: Tokens,
     },
     Count {
@@ -36,12 +38,14 @@ struct Line<Payload> {
 #[derive(Deserialize)]
 struct Context {
     cwd: Option<String>,
+    model: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Record {
     thread_id: Option<String>,
     response_id: Option<String>,
+    model: Option<String>,
     usage: Option<Usage>,
 }
 
@@ -103,6 +107,7 @@ fn context(line: &str) -> Option<(i64, Entry)> {
     let context = line.payload?;
     let entry = Entry::Context {
         project: context.cwd.as_deref().and_then(last_folder),
+        model: context.model,
     };
     Some((line.timestamp.as_deref().and_then(seconds)?, entry))
 }
@@ -113,6 +118,7 @@ fn record(line: &str) -> Option<(i64, Entry)> {
     let entry = Entry::Record {
         thread: record.thread_id,
         response: record.response_id,
+        model: record.model,
         tokens: record.usage?.tokens(),
     };
     Some((line.timestamp.as_deref().and_then(seconds)?, entry))
@@ -173,6 +179,8 @@ impl Usage {
             output: self.output_tokens,
             cache_read: self.cached_input_tokens,
             cache_written: self.cache_write_input_tokens,
+            cache_written_short: 0,
+            cache_written_long: 0,
         }
     }
 

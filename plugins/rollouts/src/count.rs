@@ -21,6 +21,11 @@ pub(crate) struct Count {
     entries: Vec<(usize, i64, Entry)>,
 }
 
+struct Context {
+    project: String,
+    model: Option<String>,
+}
+
 impl Count {
     pub(crate) fn of(logs: &[&Log], tally: Tally) -> (Tally, Option<Limits>) {
         let mut reader = Reader::new(&tally);
@@ -48,13 +53,22 @@ impl Count {
         let has_records = entries
             .iter()
             .any(|(_, _, entry)| matches!(entry, Entry::Record { .. }));
-        let mut project = String::new();
+        let mut context = Context {
+            project: String::new(),
+            model: None,
+        };
         for (_, seconds, entry) in entries {
             match entry {
-                Entry::Context { project: named } => project = named.unwrap_or_default(),
+                Entry::Context { project, model } => {
+                    context = Context {
+                        project: project.unwrap_or_default(),
+                        model,
+                    };
+                }
                 Entry::Record {
                     thread,
                     response,
+                    model,
                     tokens,
                 } => {
                     let is_copied =
@@ -63,8 +77,10 @@ impl Count {
                     if !is_copied && is_new {
                         self.tally.add(Response {
                             seconds,
-                            project: &project,
+                            project: &context.project,
+                            model: model.as_deref().or(context.model.as_deref()),
                             tokens,
+                            prompt: tokens.prompt(),
                         });
                     }
                 }
@@ -86,8 +102,10 @@ impl Count {
                     {
                         self.tally.add(Response {
                             seconds,
-                            project: &project,
+                            project: &context.project,
+                            model: context.model.as_deref(),
                             tokens,
+                            prompt: tokens.prompt(),
                         });
                     }
                 }

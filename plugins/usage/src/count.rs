@@ -46,9 +46,9 @@ impl Count {
         let Some(tokens) = record.tokens() else {
             return;
         };
-        let tokens = match record.key() {
+        let (tokens, largest) = match record.key() {
             Some(key) => self.grown(key, tokens),
-            None => tokens,
+            None => (tokens, tokens),
         };
         let project = record
             .project()
@@ -58,16 +58,18 @@ impl Count {
         self.tally.add(Response {
             seconds: time,
             project: &project,
+            model: record.model(),
             tokens,
+            prompt: largest.prompt(),
         });
     }
 
-    fn grown(&mut self, response: (String, String), tokens: Tokens) -> Tokens {
+    fn grown(&mut self, response: (String, String), tokens: Tokens) -> (Tokens, Tokens) {
         let counted = self.responses.entry(response).or_default();
         let largest = counted.largest(tokens);
         let grown = largest.beyond(*counted);
         *counted = largest;
-        grown
+        (grown, largest)
     }
 }
 

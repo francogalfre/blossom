@@ -1,13 +1,15 @@
 # Codex usage
 
-A Blossom plugin that adds up the tokens Codex used, from the logs Codex writes on the Mac, by project, and shows the limits of the plan as Codex last read them. Its folder is `rollouts`, the name Codex gives its logs.
+A Blossom plugin that adds up the tokens Codex used, from the logs Codex writes on the Mac, estimates what they would cost at the list prices of OpenAI, and shows the limits of the plan as Codex last read them. Its folder is `rollouts`, the name Codex gives its logs.
 
 | Contribution | What it shows |
 |---|---|
 | Indicator | `Codex usage`, the total of today and, when Codex read its limits today, the most used of them, such as `185.6k today, 42% of 5 hours`; `+` after the total when it could read only part of the logs; or `Not granted`, `No logs` |
-| Panel | The limits of the plan, when the logs of today hold them: one meter per window, named by its length, with the share used and when it resets; one meter per project with the tokens of today, the 20 that used most; chips with the input, output, cache written and cache read tokens |
+| Panel | The limits of the plan, when the logs of today hold them: one meter per window, named by its length, with the share used and when it resets; the tokens of today and their cost at list prices, with the date of the prices and what the cache saved; one meter per project, the 20 that used most; chips with the input, output, cache written and cache read tokens |
 
 It has no command: the panel reads again each time it opens, and the indicator each time peek asks for it.
+
+**What it is not.** The cost is an estimate at the list prices of the OpenAI API, standard processing, as the page of prices read on the date the panel shows. It is not a bill: a ChatGPT plan is not charged by the token, and batch, flex, fast or regional processing and discounts are not seen in the logs. See [the decision](../../documentation/decisions/prices.md).
 
 ## What it asks for
 
@@ -23,11 +25,11 @@ It never asks for `~/.codex` itself, where Codex keeps `auth.json`. The two path
 
 Every `.jsonl` log under those paths, three levels deep, written since the local midnight that began today, newest first, each back from its end. A folder or a file whose name starts with a dot is never listed into or read. Each line of a log is one JSON object, `{"timestamp", "type", "payload"}`, and the plugin keeps only:
 
-- lines of type `turn_context`: the last folder of `cwd` as the name of the project;
-- lines of type `token_usage_record`: the identifier of the thread, the identifier of the response and `usage`, the tokens of one response;
+- lines of type `turn_context`: the model, and the last folder of `cwd` as the name of the project;
+- lines of type `token_usage_record`: the identifier of the thread, the identifier of the response, the model and `usage`, the tokens of one response;
 - lines of type `event_msg` whose payload is a `token_count`: `info.last_token_usage` and `info.total_token_usage`, and `rate_limits`.
 
-Of `usage` it keeps `input_tokens`, `cached_input_tokens`, `cache_write_input_tokens` and `output_tokens`. The input it shows is the input less what was read from the cache and written to it, since Codex counts both inside its input; the reasoning tokens are part of the output and are not added again. It never keeps or shows what was said: no prompt, no answer, no command, no path but the last folder of a project, which is shown in printable ASCII only.
+Of `usage` it keeps `input_tokens`, `cached_input_tokens`, `cache_write_input_tokens` and `output_tokens`. The input it shows is the input less what was read from the cache and written to it, since Codex counts both inside its input; the reasoning tokens are part of the output and are not added again. It never keeps or shows what was said: no prompt, no answer, no command, no path but the last folder of a project, which is shown in printable ASCII only, like the name of a model.
 
 **Each response once.** A response is counted by its `token_usage_record`, once by its identifier, whatever log it is read from. A record that names another thread than the one in the name of its log is a copy of the history of the thread it was forked from, and is not counted. A log without any record, written by a version of Codex before them, is counted by its `token_count` events instead: each adds its `last_token_usage`, once for each pair of `last_token_usage` and `total_token_usage`, so an event that only repeats the totals while the limits change adds nothing. The logs of subagents and reviews are logs of their own threads, and count their own responses.
 
@@ -41,7 +43,42 @@ Nothing. It asks for no host.
 
 ## Limits
 
-Each call lists at most 1 500 folders, reads at most 8 MiB in windows of 1 MiB, 400 windows and 100 000 lines that could hold an entry, and skips a line shorter than that unread, and a line longer than 1 MiB, which gives the total its `+`. When a limit stops it, a log cannot be read or a folder listed, the total gets its `+` and the chip "Some logs read in part" shows. Codex compresses a log it has not touched for seven days into `.jsonl.zst`, which a plugin cannot read: such a log changed today makes it read in part the same way, which a log Codex just compressed can.
+Each call lists at most 1 500 folders, reads at most 8 MiB in windows of 1 MiB, 400 windows and 100 000 lines that could hold an entry, and skips a line shorter than that unread, and a line longer than 1 MiB, which gives the total its `+`. When a limit stops it, a log cannot be read or a folder listed, the total gets its `+`, the chip "Some logs read in part" shows, the cost reads `≥`. Codex compresses a log it has not touched for seven days into `.jsonl.zst`, which a plugin cannot read: such a log changed today makes it read in part the same way, which a log Codex just compressed can.
+
+## Prices
+
+Every figure below was read on 2 December 2026, 02:41 UTC, from the official page of OpenAI, [developers.openai.com/api/docs/pricing](https://developers.openai.com/api/docs/pricing), the Standard tables and the grouped table of specialized models, and nothing else. Dollars for each million tokens. A model is priced when its name, after anything before its last `/`, is the one below or the one below and a dated snapshot, such as `gpt-5-2025-08-07`. Long context is a prompt over 272 000 input tokens, as the page says.
+
+| Model | Input | Cached input | Cache write, 30 minutes | Cache write, 12 hours | Output | Long context: input, cached input, writes, output |
+|---|---|---|---|---|---|---|
+| `gpt-6.2-astra` | 8 | 0.40 | 10 | 20 | 40 | 16, 0.80, 20 and 40, 60 |
+| `gpt-6.2-sol`, `gpt-6.1-sol` | 2 | 0.10 | 2.50 | 5 | 10 | 4, 0.20, 5 and 10, 15 |
+| `gpt-6-astra` | 10 | 1 | 12.50 | 25 | 50 | 20, 2, 25 and 50, 75 |
+| `gpt-6.1-terra` | 1 | 0.05 | 1.25 | 2.50 | 5 | 2, 0.10, 2.50 and 5, 7.50 |
+| `gpt-6-luna` | 0.10 | 0.01 | 0.125 | 0.25 | 0.50 | 0.20, 0.02, 0.25 and 0.50, 0.75 |
+| `gpt-6-sol` | 2 | 0.20 | 2.50 | 5 | 10 | 4, 0.40, 5 and 10, 15 |
+| `gpt-5.6-sol` | 5 | 0.50 | 6.25 | 12.50 | 30 | 10, 1, 12.50 and 25, 45 |
+| `gpt-5.6-terra` | 2 | 0.20 | 2.50 | 5 | 12 | 4, 0.40, 5 and 10, 18 |
+| `gpt-5.6-luna` | 0.20 | 0.02 | 0.25 | 0.50 | 1.20 | 0.40, 0.04, 0.50 and 1, 1.80 |
+| `gpt-5.5` | 5 | 0.50 | none | none | 30 | 10, 1, none, 45 |
+| `gpt-5.5-pro`, `gpt-5.4-pro` | 30 | none | none | none | 180 | 60, none, none, 270 |
+| `gpt-5.4` | 2.50 | 0.25 | none | none | 15 | 5, 0.50, none, 22.50 |
+| `gpt-5.4-mini` | 0.75 | 0.075 | none | none | 4.50 | |
+| `gpt-5.4-nano` | 0.20 | 0.02 | none | none | 1.25 | |
+| `gpt-5.3-codex`, `gpt-5.2` | 1.75 | 0.175 | none | none | 14 | |
+| `gpt-5.2-pro` | 21 | none | none | none | 168 | |
+| `gpt-5.1`, `gpt-5` | 1.25 | 0.125 | none | none | 10 | |
+| `gpt-5-mini` | 0.25 | 0.025 | none | none | 2 | |
+| `gpt-5-nano` | 0.05 | 0.005 | none | none | 0.40 | |
+| `gpt-5-pro` | 15 | none | none | none | 120 | |
+| `gpt-4.1` | 2 | 0.50 | none | none | 8 | |
+| `gpt-4.1-mini` | 0.40 | 0.10 | none | none | 1.60 | |
+| `gpt-4o` | 2.50 | 1.25 | none | none | 10 | |
+| `gpt-4o-mini` | 0.15 | 0.075 | none | none | 0.60 | |
+| `o3-pro` | 20 | none | none | none | 80 | |
+| `o3` | 2 | 0.50 | none | none | 8 | |
+
+"None" is a dash on the page: tokens of that kind, when a log has them, are left out of the cost, which reads `≥`. A cache write in the logs of Codex does not say whether it was for 30 minutes or 12 hours, so it is priced at 30 minutes and the cost reads `≥`. Not priced: `gpt-5-codex`, `gpt-5.1-codex`, `gpt-5.1-codex-max`, `gpt-5.2-codex` and every other model the page does not list; flex, batch, fast, background and regional processing. The list is updated by a pull request that reads the page again, as [the decision](../../documentation/decisions/prices.md) says.
 
 ## Not verified with real logs
 

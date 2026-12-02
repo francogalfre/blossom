@@ -1,8 +1,10 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use blossom_plugin::{Block, Chip, MAXIMUM_TEXT_LENGTH, Meter, Progress, text};
+use blossom_plugin::{Block, Chip, MAXIMUM_TEXT_LENGTH, Meter, Progress, Row, text};
 
+use crate::cost::Cost;
+use crate::list::PriceList;
 use crate::response::Response;
 use crate::span::Span;
 use crate::tokens::Tokens;
@@ -13,16 +15,22 @@ const UNNAMED_PROJECT: &str = "A project with no readable name";
 #[derive(Debug)]
 pub struct Tally {
     span: Span,
+    prices: &'static PriceList,
     total: Tokens,
+    cost: Cost,
+    saved: Cost,
     projects: BTreeMap<String, u64>,
     read_in_part_before: Option<i64>,
 }
 
 impl Tally {
-    pub fn new(span: Span) -> Self {
+    pub fn new(span: Span, prices: &'static PriceList) -> Self {
         Self {
             span,
+            prices,
             total: Tokens::default(),
+            cost: Cost::default(),
+            saved: Cost::default(),
             projects: BTreeMap::new(),
             read_in_part_before: None,
         }
@@ -37,7 +45,12 @@ impl Tally {
         if used == 0 || !self.span.holds(response.seconds) {
             return;
         }
+        let (cost, saved) = self
+            .prices
+            .cost(response.model, response.tokens, response.prompt);
         self.total.add(response.tokens);
+        self.cost.add(cost);
+        self.saved.add(saved);
         let project = self
             .projects
             .entry(response.project.to_owned())
@@ -66,12 +79,35 @@ impl Tally {
     }
 
     pub fn blocks(&self) -> Vec<Block> {
-        let mut blocks = Vec::new();
+        let mut blocks = vec![self.summary()];
         if !self.projects.is_empty() {
             blocks.push(self.by_project());
         }
         blocks.push(self.kinds());
         blocks
+    }
+
+    fn summary(&self) -> Block {
+        let is_partial = self.is_partial();
+        let mut rows = vec![
+            row("Tokens", None, self.indicator()),
+            row(
+                "At list prices",
+                Some(format!(
+                    "{} prices of {}; an estimate, not a bill",
+                    self.prices.provider, self.prices.updated
+                )),
+                self.cost.shown(is_partial),
+            ),
+        ];
+        if self.saved.has_amount() {
+            rows.push(row(
+                "Saved by the cache",
+                Some("Cache read at the price of input, less what it cost".to_owned()),
+                self.saved.shown(is_partial || self.cost.is_at_least()),
+            ));
+        }
+        Block::Rows { rows }
     }
 
     fn by_project(&self) -> Block {
@@ -125,6 +161,15 @@ fn shortened(count: u64) -> String {
         999_950.. => scaled(1_000_000.0, "M"),
         1_000.. => scaled(1_000.0, "k"),
         _ => count.to_string(),
+    }
+}
+
+fn row(title: &str, subtitle: Option<String>, value: String) -> Row {
+    Row {
+        title: title.to_owned(),
+        subtitle,
+        value: Some(value),
+        status: None,
     }
 }
 

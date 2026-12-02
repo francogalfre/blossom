@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
+    Access, Answer, Block, LoadedPlugin, Moment, Panel, Progress, Question, Recorded, Row,
     TemporaryFolder,
 };
 
@@ -72,7 +72,7 @@ fn it_asks_only_for_the_logs_of_codex_and_says_what_it_needs() {
 }
 
 #[test]
-fn it_counts_each_response_once_and_reads_the_newest_limits() {
+fn it_counts_each_response_once_prices_it_and_reads_the_newest_limits() {
     let home = Home::new("rollouts-counted")
         .log(
             CURRENT,
@@ -98,11 +98,12 @@ fn it_counts_each_response_once_and_reads_the_newest_limits() {
     let [
         Block::Rows(header),
         Block::Meters(limits),
+        Block::Rows(summary),
         Block::Meters(projects),
         Block::Chips(chips),
     ] = panel.blocks.as_slice()
     else {
-        panic!("the panel is not limits, projects and chips: {panel:?}");
+        panic!("the panel is not limits, a summary, projects and chips: {panel:?}");
     };
     assert_eq!(
         header[0].subtitle.as_deref(),
@@ -129,6 +130,18 @@ fn it_counts_each_response_once_and_reads_the_newest_limits() {
                 Some(Progress::new(13, 100).unwrap())
             ),
         ]
+    );
+    assert_eq!(
+        rows(summary),
+        [
+            ("Tokens", "185.6k".to_owned()),
+            ("At list prices", "\u{2265} $0.24".to_owned()),
+            ("Saved by the cache", "\u{2265} $0.22".to_owned()),
+        ]
+    );
+    assert_eq!(
+        summary[1].subtitle.as_deref(),
+        Some("OpenAI prices of 2 December 2026; an estimate, not a bill")
     );
     assert_eq!(
         projects
@@ -175,11 +188,11 @@ fn a_compressed_log_changed_today_makes_today_read_in_part() {
     let [
         Block::Rows(_),
         Block::Meters(limits),
-        Block::Meters(projects),
+        Block::Rows(summary),
         ..,
     ] = panel.blocks.as_slice()
     else {
-        panic!("the panel has no limits and projects: {panel:?}");
+        panic!("the panel has no limits and summary: {panel:?}");
     };
     assert_eq!(
         limits
@@ -194,7 +207,20 @@ fn a_compressed_log_changed_today_makes_today_read_in_part() {
             )
         ]
     );
-    assert_eq!(projects[0].value.as_deref(), Some("173.0k+"));
+    assert_eq!(
+        rows(summary),
+        [
+            ("Tokens", "173.0k+".to_owned()),
+            ("At list prices", "\u{2265} $0.24".to_owned()),
+            ("Saved by the cache", "\u{2265} $0.22".to_owned()),
+        ]
+    );
+}
+
+fn rows(rows: &[Row]) -> Vec<(&str, String)> {
+    rows.iter()
+        .map(|row| (row.title.as_str(), row.value.clone().unwrap_or_default()))
+        .collect()
 }
 
 fn loaded(home: &Path, seconds: u64) -> LoadedPlugin {

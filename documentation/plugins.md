@@ -676,8 +676,8 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/status`](../plugins/status/README.md) | The network, three status pages | Whether GitHub, Claude and OpenAI work, with a state and a link to each page |
 | [`plugins/branch`](../plugins/branch/README.md) | Files, one repository the user chooses | Its branch, from `.git/HEAD` |
 | [`plugins/todos`](../plugins/todos/README.md) | Files, one folder the user chooses | Its `TODO` and `FIXME` marks |
-| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code, and one folder of them the user may choose | The tokens of today, by project, each as a meter of its share |
-| [`plugins/rollouts`](../plugins/rollouts/README.md) | Files, the logs of Codex, and one folder of them the user may choose | The tokens of today of Codex, by project, and the limits of the plan as Codex last read them |
+| [`plugins/usage`](../plugins/usage/README.md) | Files, the logs of Claude Code, and one folder of them the user may choose | The tokens of today, by project, and their cost at the dated list prices of Anthropic |
+| [`plugins/rollouts`](../plugins/rollouts/README.md) | Files, the logs of Codex, and one folder of them the user may choose | The same for Codex at the list prices of OpenAI, and the limits of the plan as Codex last read them |
 | [`plugins/manifest`](../plugins/manifest/README.md) | Files, three manifests of one linked project | Its kind, name and version |
 | [`plugins/releases`](../plugins/releases/README.md) | The network, the API and the pages of GitHub | The latest release of up to three repositories of its setting, Claude Code, Codex and Gemini CLI by default, with a link to each |
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |

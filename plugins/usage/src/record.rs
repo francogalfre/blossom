@@ -13,6 +13,7 @@ pub(crate) struct Record {
 #[derive(Deserialize)]
 struct Message {
     id: Option<String>,
+    model: Option<String>,
     usage: Option<Counts>,
 }
 
@@ -26,6 +27,15 @@ struct Counts {
     cache_creation_input_tokens: u64,
     #[serde(default)]
     cache_read_input_tokens: u64,
+    cache_creation: Option<Creation>,
+}
+
+#[derive(Clone, Copy, Default, Deserialize)]
+struct Creation {
+    #[serde(default)]
+    ephemeral_5m_input_tokens: u64,
+    #[serde(default)]
+    ephemeral_1h_input_tokens: u64,
 }
 
 impl Record {
@@ -35,12 +45,19 @@ impl Record {
 
     pub(crate) fn tokens(&self) -> Option<Tokens> {
         let counts = self.message.as_ref()?.usage?;
+        let creation = counts.cache_creation.unwrap_or_default();
         Some(Tokens {
             input: counts.input_tokens,
             output: counts.output_tokens,
             cache_read: counts.cache_read_input_tokens,
             cache_written: counts.cache_creation_input_tokens,
+            cache_written_short: creation.ephemeral_5m_input_tokens,
+            cache_written_long: creation.ephemeral_1h_input_tokens,
         })
+    }
+
+    pub(crate) fn model(&self) -> Option<&str> {
+        self.message.as_ref()?.model.as_deref()
     }
 
     pub(crate) fn key(&self) -> Option<(String, String)> {

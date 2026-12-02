@@ -2,6 +2,7 @@
 #![deny(unused, dead_code)]
 
 mod count;
+mod prices;
 mod record;
 
 use blossom_ledger::{Logs, Span, Tally};
@@ -11,6 +12,7 @@ use blossom_plugin::{
 };
 
 use count::Count;
+use prices::ANTHROPIC;
 
 const NAME: &str = "Usage";
 const TOOL: &str = "Claude Code";
@@ -104,7 +106,7 @@ fn reading() -> Reading {
         Ok(now) => Span::of(now),
         Err(refusal) => return Reading::Refused(refusal),
     };
-    let mut tally = Tally::new(span);
+    let mut tally = Tally::new(span, &ANTHROPIC);
     let logs = found.written_for(&mut tally);
     Reading::Counted(Box::new(Count::of(&logs, tally)))
 }

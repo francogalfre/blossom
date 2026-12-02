@@ -4,6 +4,7 @@
 mod count;
 mod entry;
 mod limits;
+mod prices;
 mod window;
 
 use blossom_ledger::{Logs, Span, Tally};
@@ -14,6 +15,7 @@ use blossom_plugin::{
 
 use count::Count;
 use limits::Limits;
+use prices::OPENAI;
 
 const NAME: &str = "Codex usage";
 const TOOL: &str = "Codex";
@@ -137,7 +139,7 @@ fn reading() -> Reading {
         Ok(now) => now,
         Err(refusal) => return Reading::Refused(refusal),
     };
-    let mut tally = Tally::new(Span::of(now));
+    let mut tally = Tally::new(Span::of(now), &OPENAI);
     let logs = found.written_for(&mut tally);
     let (tally, limits) = Count::of(&logs, tally);
     Reading::Counted(Box::new(Counted {

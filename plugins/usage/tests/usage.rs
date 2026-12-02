@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use blossom_harness::{
-    Access, Answer, Block, FolderName, LoadedPlugin, Moment, Panel, Progress, Question, Recorded,
-    TemporaryFolder,
+    Access, Answer, Block, FolderName, LoadedPlugin, Meter, Moment, Panel, Progress, Question,
+    Recorded, Row, TemporaryFolder,
 };
 
 const PACKAGE: &str = "blossom-usage";
@@ -131,9 +131,26 @@ fn it_adds_the_tokens_of_today_once_each_by_project() {
         panel.subtitle.as_deref(),
         Some("Claude Code today, 1 December 2026")
     );
-    let [Block::Meters(meters), Block::Chips(chips)] = panel.blocks.as_slice() else {
-        panic!("the panel is not meters and chips: {panel:?}");
+    let [
+        Block::Rows(summary),
+        Block::Meters(meters),
+        Block::Chips(chips),
+    ] = panel.blocks.as_slice()
+    else {
+        panic!("the panel is not a summary, meters and chips: {panel:?}");
     };
+    assert_eq!(
+        rows(summary),
+        [
+            ("Tokens", "1.0M".to_owned()),
+            ("At list prices", "$0.10".to_owned()),
+            ("Saved by the cache", "$0.91".to_owned())
+        ]
+    );
+    assert_eq!(
+        summary[1].subtitle.as_deref(),
+        Some("Anthropic prices of 2 December 2026; an estimate, not a bill")
+    );
     assert_eq!(
         meters
             .iter()
@@ -172,9 +189,15 @@ fn a_response_written_on_several_lines_counts_the_largest_of_each_kind_once() {
 
     assert_eq!(value(&home.path(), &granted()), "22.0k today");
     let panel = panel(&home.path(), &granted());
-    let [Block::Meters(meters), Block::Chips(chips)] = panel.blocks.as_slice() else {
-        panic!("the panel is not meters and chips: {panel:?}");
+    let [
+        Block::Rows(summary),
+        Block::Meters(meters),
+        Block::Chips(chips),
+    ] = panel.blocks.as_slice()
+    else {
+        panic!("the panel is not a summary, meters and chips: {panel:?}");
     };
+    assert_eq!(summary[1].value.as_deref(), Some("\u{2265} $0.04"));
     assert_eq!(meters.len(), 1);
     assert_eq!(meters[0].value.as_deref(), Some("22.0k"));
     assert_eq!(
@@ -324,10 +347,7 @@ fn hostile_logs_are_shown_plain_skipped_or_counted_as_read_in_part() {
 
     assert_eq!(value(&home.path(), &granted()), "5+ today");
     let panel = panel(&home.path(), &granted());
-    let Block::Meters(meters) = &panel.blocks[0] else {
-        panic!("the panel has no meters: {panel:?}");
-    };
-    assert_eq!(meters[0].label, "ev il");
+    assert_eq!(meters(&panel)[0].label, "ev il");
 }
 
 #[test]
@@ -426,10 +446,11 @@ fn a_project_without_its_folder_in_the_log_is_named_by_the_last_word_of_its_fold
     );
 
     let panel = panel(&home.path(), &granted());
-    let Block::Meters(meters) = &panel.blocks[0] else {
-        panic!("the panel has no meters: {panel:?}");
+    assert_eq!(meters(&panel)[0].label, "notch");
+    let [Block::Rows(summary), ..] = panel.blocks.as_slice() else {
+        panic!("the panel has no summary: {panel:?}");
     };
-    assert_eq!(meters[0].label, "notch");
+    assert_eq!(summary[1].value.as_deref(), Some("No price"));
 }
 
 #[test]
@@ -478,6 +499,23 @@ fn line(timestamp: &str, message: &str, cwd: &str, input: u64) -> Vec<u8> {
         quoted(cwd)
     )
     .into_bytes()
+}
+
+fn rows(rows: &[Row]) -> Vec<(&str, String)> {
+    rows.iter()
+        .map(|row| (row.title.as_str(), row.value.clone().unwrap_or_default()))
+        .collect()
+}
+
+fn meters(panel: &Panel) -> &[Meter] {
+    panel
+        .blocks
+        .iter()
+        .find_map(|block| match block {
+            Block::Meters(meters) => Some(meters.as_slice()),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("the panel has no meters: {panel:?}"))
 }
 
 fn quoted(text: &str) -> String {
