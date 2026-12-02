@@ -42,6 +42,9 @@
     "@blossom/actions#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/antigravity#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/claude#build": {
       "outputs": ["build/**"]
     },
