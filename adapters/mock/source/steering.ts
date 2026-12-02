@@ -9,6 +9,7 @@ import {
   type Sessions,
   SessionRefusal,
   type StopReason,
+  titleOfPrompt,
 } from "@blossom/adapter";
 
 const beatMilliseconds = 400;
@@ -35,7 +36,7 @@ export class Steering implements Sessions {
     this.#startedCount += 1;
     const sessionId = `${request.agentId}-owned-${this.#startedCount}`;
     host.startSession({ sessionId, agentId: request.agentId });
-    host.nameSession(sessionId, "Started from the notch", undefined, basename(request.cwd));
+    host.nameSession(sessionId, undefined, undefined, basename(request.cwd));
     host.reportContext(sessionId, [basename(request.cwd)]);
     this.#owned.set(sessionId, { approval: request.approval, turns: 0 });
     return Promise.resolve(sessionId);
@@ -54,6 +55,10 @@ export class Steering implements Sessions {
     const isFirstTurn = owned !== undefined && owned.turns === 0;
     if (owned !== undefined) {
       owned.turns += 1;
+    }
+    const title = isFirstTurn ? titleOfPrompt(prompt.text) : undefined;
+    if (title !== undefined) {
+      host.nameSession(sessionId, title);
     }
     host.updateSession(sessionId, "working");
     host.reportActivity(sessionId, prompt.text);

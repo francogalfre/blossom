@@ -1,6 +1,6 @@
 {
   "name": "@blossom/adapter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SDK to write external adapters for Blossom.",
   "license": "MIT",
   "bin": {
