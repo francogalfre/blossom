@@ -493,6 +493,7 @@ Decided by the maintainer, with starting values he tunes by eye; [checks.md](che
 | Decided | Discarded | To revert |
 |---|---|---|
 | A shape arrives with a light bounce and leaves sooner without one, and its height moves with a spring of its own that arrives before its width: arriving, 0.44 s wide with bounce 0.25 and 0.38 s tall with bounce 0.22; leaving, 0.30 s wide and 0.26 s tall. Each surface, the ear, peek, a request, the command bar and a toast, has its own arrival and departure, all starting from those two pairs. Nothing passes the place it goes by more than 12 points. | One spring per surface, the same to open and to close, for height and width together, as the design gives. | Make `closing` equal to `opening`, and the height of each equal to its width, in `ThemeMotion`; `SurfaceView` draws the shape with the two springs. |
+| What appears in a shape stays hidden for the first 35% of its arrival and then fades in while it grows from 86% of its size, anchored at its top center; what leaves goes at once, and what appears in the ear as a shape closes into it waits for the last 35% of the closing. Nothing is blurred. | Waiting for the shape to settle, as the design says; a blur from 12 points to none on the way in, left out by the maintainer, to be tried by eye only if the entry looks flat. | `content` and `compactContent` in `ThemeMotion`: `contentHiddenShare` at 1 and `contentEntryScale` at 1 wait for the whole arrival again, without growth. |
 
 ### Accessibility
 

@@ -32,6 +32,8 @@ public enum ThemeMotion {
   static let toastArrival = opening
   static let toastDeparture = closing
   static let overshootLimit: CGFloat = 12
+  static let contentHiddenShare = 0.35
+  static let contentEntryScale = 0.86
 
   static func shape(_ kind: SurfaceKind, isArriving: Bool, reduceMotion: Bool) -> Animation? {
     guard !reduceMotion else { return nil }
@@ -45,7 +47,18 @@ public enum ThemeMotion {
   static func content(of kind: SurfaceKind, reduceMotion: Bool) -> AnyTransition {
     guard !reduceMotion else { return .opacity.animation(crossFade) }
     return .asymmetric(
-      insertion: .opacity.animation(contentFade.delay(kind.arrival.widthDuration)),
+      insertion: .opacity.combined(with: .scale(scale: contentEntryScale, anchor: .top))
+        .animation(contentFade.delay(kind.arrival.widthDuration * contentHiddenShare)),
+      removal: .opacity.animation(contentFade)
+    )
+  }
+
+  static func compactContent(reduceMotion: Bool) -> AnyTransition {
+    guard !reduceMotion else { return .opacity.animation(crossFade) }
+    return .asymmetric(
+      insertion: .opacity.animation(
+        contentFade.delay(closing.widthDuration * (1 - contentHiddenShare))
+      ),
       removal: .opacity.animation(contentFade)
     )
   }
