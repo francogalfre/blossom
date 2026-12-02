@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control |
+| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces |
 
 ### 1. Requests and the keyboard
 
@@ -407,6 +407,14 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 3. Close the overview and rest on the ear: peek opens as before.
 
 If the notch deforms, write it under "Known gaps" of [README.md](README.md). The fix may use only public calls, such as hiding the window while the overview shows; a window kept off screen and asked every moment whether the overview is open is not one of them.
+
+**Swiping between Spaces.** Not tried by hand: write what is seen here. With dev, live shown, two desktops and an app in native full screen:
+
+1. Swipe slowly with three or four fingers from one desktop to the other, and stop halfway: the notch stays where it is, on the notch, and does not slide with the desktop.
+2. The same between a desktop and the app in full screen, where the notch hides as "Full screen and displays" says: it does not slide out with the desktop before it hides.
+3. The same with `⌃→` and `⌃←`.
+
+The window asks to be on every Space and to stay put while they change, `canJoinAllSpaces` and `stationary`. If it slides anyway, it stays a known gap: the ways around it are private calls of the window server, which Blossom does not use. Write it under "Known gaps" of [README.md](README.md).
 
 ## Afterwards
 

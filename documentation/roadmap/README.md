@@ -496,6 +496,8 @@ Decisions taken with the most conservative option, which may change. Each row sa
 
 Not phases, but things a task nearby should fix or at least not make worse.
 
+- Whether the notch slides with the desktop when the user swipes between Spaces, or deforms while Mission Control opens, is not known: both are checks by hand in [checks.md](checks.md). Other notch apps have seen both. The window asks to be on every Space and to stay put, with public flags. If it slides anyway, it stays: the known ways around it are private calls of the window server, which Blossom does not use.
+
 - The Claude Code adapter reports the tool in use as its activity and no progress, its folder as its context, its tool calls as steps and how many subagents run; it sends no output. How it counts subagents was not checked against a real session; that is check 14 of `adapters/claude/README.md`, which needs a signed-in Claude Code.
 - The row in settings says "Trackpad tap when a panel opens or you approve". The tap also goes with a toast, which the label does not say, and a panel the pointer opens, peek, detail, the context menu or a request that was put off, does not tap.
 - An adapter that stops is not started again by itself, and nothing in the notch says that it stopped: its sessions stay as they were until the user starts it again, turns it off or removes it. The Agents pane of settings says why it stopped.
