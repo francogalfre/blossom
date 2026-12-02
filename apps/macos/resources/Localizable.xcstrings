@@ -16,6 +16,9 @@
     "%@ was not installed: it is not what the catalog says it is." : {
       "extractionState" : "manual"
     },
+    "%@, off" : {
+      "extractionState" : "manual"
+    },
     "%@, sends data to it" : {
       "extractionState" : "manual"
     },
@@ -68,6 +71,9 @@
       "extractionState" : "manual"
     },
     "Browse the catalog" : {
+      "extractionState" : "manual"
+    },
+    "By permission" : {
       "extractionState" : "manual"
     },
     "Catalog" : {
@@ -301,6 +307,12 @@
     "Reading…" : {
       "extractionState" : "manual"
     },
+    "Reads a file" : {
+      "extractionState" : "manual"
+    },
+    "Reads a folder" : {
+      "extractionState" : "manual"
+    },
     "Refresh" : {
       "extractionState" : "manual"
     },
@@ -328,7 +340,13 @@
     "Sending with its token" : {
       "extractionState" : "manual"
     },
+    "Sends data" : {
+      "extractionState" : "manual"
+    },
     "Sends data to %@" : {
+      "extractionState" : "manual"
+    },
+    "Sends data with its token" : {
       "extractionState" : "manual"
     },
     "Sent only to %@ as %@. Blossom never gives it to %@." : {
@@ -403,6 +421,9 @@
     "Token for %@" : {
       "extractionState" : "manual"
     },
+    "Token kept" : {
+      "extractionState" : "manual"
+    },
     "Token of %@ for %@" : {
       "extractionState" : "manual"
     },
@@ -446,6 +467,9 @@
       "extractionState" : "manual"
     },
     "Welcome" : {
+      "extractionState" : "manual"
+    },
+    "What you granted, and the plugins that hold it." : {
       "extractionState" : "manual"
     },
     "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch." : {

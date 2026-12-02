@@ -10,7 +10,8 @@ use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
 use crate::plugin::{
-    Plugin, PluginRefusedFolder, PluginRefusedSetting, PluginRejection, PluginUnkeptCredential,
+    Plugin, PluginGrant, PluginRefusedFolder, PluginRefusedSetting, PluginRejection,
+    PluginUnkeptCredential,
 };
 use crate::preferences::Preferences;
 
@@ -25,6 +26,8 @@ pub struct Snapshot {
     pub has_unsaved_configuration: bool,
     #[uniffi(default = [])]
     pub plugins: Vec<Plugin>,
+    #[uniffi(default = [])]
+    pub plugin_grants: Vec<PluginGrant>,
     #[uniffi(default = None)]
     pub plugin_rejection: Option<PluginRejection>,
     #[uniffi(default = 0)]
@@ -60,6 +63,7 @@ impl From<&NotchState> for Snapshot {
                 .collect(),
             has_unsaved_configuration: notch_state.has_unsaved_configuration(),
             plugins: Plugin::all(&notch_state.plugins),
+            plugin_grants: PluginGrant::all(&notch_state.plugins),
             plugin_rejection: notch_state
                 .plugins
                 .rejection
