@@ -27,6 +27,21 @@ struct SettingsModelTests {
     checksForUpdates: false
   )
 
+  @Test func copyingTheDiagnosticCopiesTheTextShownUntilItChanges() {
+    var copied: [String] = []
+    let model = model(copy: { copied.append($0) })
+    model.show(diagnostic: "Blossom 0.1.0")
+
+    model.copyDiagnostic()
+
+    #expect(copied == ["Blossom 0.1.0"])
+    #expect(model.hasCopiedDiagnostic)
+    model.show(diagnostic: "Blossom 0.1.0")
+    #expect(model.hasCopiedDiagnostic)
+    model.show(diagnostic: "Blossom 0.1.1")
+    #expect(!model.hasCopiedDiagnostic)
+  }
+
   @Test func aChangeIsSentAsAnIntentAndChangesNothingByItself() {
     var sent: [Intent] = []
     let model = model(send: { sent.append($0) })
@@ -222,7 +237,8 @@ struct SettingsModelTests {
   private func model(
     send: @escaping (Intent) -> Void = { _ in },
     record: @escaping (Bool) -> Void = { _ in },
-    revealConfiguration: @escaping () -> Void = {}
+    revealConfiguration: @escaping () -> Void = {},
+    copy: @escaping (String) -> Void = { _ in }
   ) -> SettingsModel {
     SettingsModel(
       version: "0.1.0",
@@ -231,7 +247,8 @@ struct SettingsModelTests {
       revealConfiguration: revealConfiguration,
       pickPlugin: { _ in },
       keepCredential: { _, _, _ in },
-      pickFolder: { _ in }
+      pickFolder: { _ in },
+      copy: copy
     )
   }
 }

@@ -118,10 +118,25 @@
     "Control" : {
       "extractionState" : "manual"
     },
+    "Copied" : {
+      "extractionState" : "manual"
+    },
+    "Copy Diagnostics" : {
+      "extractionState" : "manual"
+    },
+    "Copy puts exactly the text above on the clipboard. Blossom sends it nowhere: paste it where you choose, such as an issue." : {
+      "extractionState" : "manual"
+    },
     "Delete" : {
       "extractionState" : "manual"
     },
     "Delete the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Diagnostics" : {
+      "extractionState" : "manual"
+    },
+    "Diagnostics to copy" : {
       "extractionState" : "manual"
     },
     "Did not pass its tests" : {

@@ -7,6 +7,7 @@ mod connection;
 mod core;
 mod credential;
 mod cue;
+mod diagnostic;
 mod ear;
 mod error;
 #[cfg(test)]

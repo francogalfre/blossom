@@ -128,6 +128,13 @@ final class Composition {
       },
       keyCode: ShortcutKeys.codeOnTheCurrentLayout
     )
+    let diagnosticContext = DiagnosticContext(
+      identity: identity.name,
+      version: Self.version,
+      commit: identity.commit,
+      systemVersion: Machine.systemVersion,
+      model: Machine.model
+    )
     let settings = SettingsModel(
       version: Self.version,
       send: { intent in
@@ -163,6 +170,9 @@ final class Composition {
           in: settingsWindow,
           picked: picked
         )
+      },
+      copy: { text in
+        Pasteboard.copy(text)
       }
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
@@ -209,6 +219,7 @@ final class Composition {
         settings.show(catalog: snapshot.catalog)
         settings.show(adapterCatalog: snapshot.adapterCatalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
+        settings.show(diagnostic: core.diagnostic(context: diagnosticContext))
         self?.follow(snapshot.preferences)
       }
     }

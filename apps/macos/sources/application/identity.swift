@@ -2,6 +2,7 @@ import Foundation
 
 struct Identity {
   let name: String
+  let commit: String
 
   init(bundle: Bundle) throws {
     guard
@@ -9,6 +10,7 @@ struct Identity {
       !name.isEmpty
     else { throw IdentityMissing() }
     self.name = name
+    self.commit = bundle.object(forInfoDictionaryKey: "BlossomCommit") as? String ?? ""
   }
 
   var dataFolder: URL {

@@ -47,6 +47,10 @@ A permission request shows what the agent asks to do, such as the command it wan
 
 Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
 
+## Diagnostics
+
+Settings > About shows a short text for reports of problems and a button that copies it: the version, the commit and the identity of the build, the version of macOS, the model of the Mac, and for each adapter and plugin its identifier, its origin, its version or digest and whether it runs. It never holds a path, a name of a project, a title of a session, what an agent did, a setting or a token, and an adapter of your own appears only as `own`. What the preview shows is exactly what is copied, and Blossom sends it nowhere: you paste it where you choose.
+
 ## Every connection it can make
 
 | Connection | To | When | Carries |

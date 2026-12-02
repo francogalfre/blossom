@@ -2,6 +2,10 @@ import Bridge
 import SwiftUI
 
 struct AboutPaneView: View {
+  private static let diagnosticNote: LocalizedStringResource =
+    "Copy puts exactly the text above on the clipboard. Blossom sends it nowhere: paste it where you choose, such as an issue."
+  private static let copied: LocalizedStringResource = "Copied"
+
   let model: SettingsModel
   let preferences: Preferences
 
@@ -37,10 +41,44 @@ struct AboutPaneView: View {
           )
         }
       }
+      SettingsGroupView(caption: "Diagnostics", note: Self.diagnosticNote) {
+        diagnostic
+      }
       HStack(spacing: ThemeSpacing.link) {
         link("GitHub", to: SettingsLinks.repository)
         link("Licenses", to: SettingsLinks.licenses)
         link("Adapter protocol", to: SettingsLinks.adapterProtocol)
+      }
+    }
+  }
+
+  private var diagnostic: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.rowEdge) {
+      Text(verbatim: model.diagnostic)
+        .font(ThemeTypography.code)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel(Text("Diagnostics to copy"))
+        .accessibilityValue(Text(verbatim: model.diagnostic))
+      HStack(spacing: ThemeSpacing.rowControlItem) {
+        Spacer(minLength: 0)
+        if model.hasCopiedDiagnostic {
+          Text(Self.copied)
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeWindowColors.textTertiary)
+        }
+        WindowButtonView(title: "Copy Diagnostics", isPrimary: false) {
+          model.copyDiagnostic()
+        }
+      }
+    }
+    .padding(.horizontal, ThemeSpacing.rowEdge)
+    .padding(.vertical, ThemeSpacing.rowEdge)
+    .onChange(of: model.hasCopiedDiagnostic) { _, hasCopied in
+      if hasCopied {
+        AccessibilityNotification.Announcement(String(localized: Self.copied)).post()
       }
     }
   }

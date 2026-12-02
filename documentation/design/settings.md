@@ -69,4 +69,6 @@ A second group lists the request keys from [panels.md](panels.md) with the note 
 
 ## About
 
-The app icon, the name, the version and "Open source, MIT". A secondary button "Check for Updates…", a switch "Check for updates automatically" that is off by default, and links to GitHub, the licenses and the adapter protocol. The licenses link opens `documentation/licenses.md` of the repository.
+The app icon, the name, the version and "Open source, MIT". A secondary button "Check for Updates…", a switch "Check for updates automatically" that is off by default, and links to GitHub, the licenses and the adapter protocol.
+
+A group Diagnostics shows, in Geist Mono and selectable, the exact text the secondary button "Copy Diagnostics" puts on the clipboard, and says "Copied" once it did, which VoiceOver also announces. The text holds the version, the commit and the identity of the build, the version of macOS, the model of the Mac, and the state of each adapter and plugin; never a path, a project, a session or what an agent did. Nothing is sent: the note under it says so. The licenses link opens `documentation/licenses.md` of the repository.

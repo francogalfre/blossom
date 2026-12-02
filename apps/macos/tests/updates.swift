@@ -15,7 +15,8 @@ struct AdapterCatalogTests {
       revealConfiguration: {},
       pickPlugin: { _ in },
       keepCredential: { _, _, _ in },
-      pickFolder: { _ in }
+      pickFolder: { _ in },
+      copy: { _ in }
     )
     let catalog = AdapterCatalog(
       installed: [],

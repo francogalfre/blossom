@@ -12,6 +12,7 @@ use blossom_infrastructure::storage::FileConfigurationStore;
 use blossom_application::plugin::PluginIdentifier;
 
 use crate::credential::{CredentialKeeper, KeeperSlot};
+use crate::diagnostic::DiagnosticContext;
 use crate::error::CoreError;
 use crate::intent::Intent;
 use crate::observer::StateObserver;
@@ -104,6 +105,10 @@ impl Core {
 
     pub fn report(&self, signal: Signal) {
         self.notch.report(signal.into());
+    }
+
+    pub fn diagnostic(&self, context: DiagnosticContext) -> String {
+        self.notch.diagnostic(&context.into())
     }
 
     pub fn shut_down(&self) {
