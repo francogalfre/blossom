@@ -72,8 +72,4 @@ function runAfter(milliseconds: number, callback: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-await serve(
-  manifest,
-  (host) => void track(host),
-  () => probe.read(),
-);
+await serve(manifest, (host) => void track(host), { readLimits: () => probe.read() });

@@ -1,16 +1,16 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, ErrorKind};
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use blossom_application::acting::{ActionAnswer, ActionIdentifier, Approval, Refusal, SessionCall};
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
-use blossom_application::limits::LimitsReading;
 use blossom_application::outcome::Outcome;
 use blossom_application::package::PackageTrust;
 use blossom_application::ports::{AdapterHost, AdapterPackages, EventSink};
@@ -18,20 +18,25 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
-use blossom_protocol::envelope::{JsonRpcVersion, Request};
+use blossom_protocol::acting::{
+    self, ContentBlock, NewSessionParameters, PromptParameters, SessionTarget,
+};
+use blossom_protocol::envelope::{JsonRpcVersion, Notification, Request};
 use blossom_protocol::initialize::InitializeParameters;
 use blossom_protocol::limits::LimitsParameters;
-use blossom_protocol::message::{AdapterMessage, HostRequest};
+use blossom_protocol::message::{AdapterMessage, HostNotification, HostRequest};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
 use super::alarm::Alarm;
+use super::awaited::AwaitedCall;
+use super::calls::Calls;
 use super::connection::Connection;
+use super::folder::usable;
 use super::origins::Origins;
 use super::output::{AdapterOutput, OutputLine};
 use super::pace::Pace;
 use super::process::AdapterProcess;
-use super::readings::Readings;
 use super::reply::Reply;
 use super::search::SearchPath;
 use super::translation::translate;
@@ -39,7 +44,7 @@ use super::translation::translate;
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
 const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
-const PATIENCE_FOR_LIMITS: Duration = Duration::from_secs(25);
+const PATIENCE_FOR_AN_ANSWER: Duration = Duration::from_secs(30);
 const BURST_OF_MESSAGES: u32 = 1000;
 const MESSAGES_PER_SECOND: u32 = 500;
 const MOST_UNWRITTEN_BYTES: usize = 4 << 20;
@@ -51,14 +56,14 @@ pub struct StdioAdapterHost {
     search_path: SearchPath,
     grace: Duration,
     patience_for_a_manifest: Duration,
-    patience_for_limits: Duration,
+    patience_for_an_answer: Duration,
     burst_of_messages: u32,
     messages_per_second: u32,
     most_unwritten_bytes: usize,
     origins: Arc<Mutex<Origins>>,
-    readings: Arc<Mutex<Readings>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
-    sinks: Arc<Mutex<HashMap<LaunchNumber, EventSink>>>,
+    calls: Arc<Mutex<HashMap<LaunchNumber, Arc<Calls>>>>,
+    home: Option<PathBuf>,
     alarm: Alarm,
 }
 
@@ -87,16 +92,40 @@ impl StdioAdapterHost {
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
             patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
-            patience_for_limits: PATIENCE_FOR_LIMITS,
+            patience_for_an_answer: PATIENCE_FOR_AN_ANSWER,
             burst_of_messages: BURST_OF_MESSAGES,
             messages_per_second: MESSAGES_PER_SECOND,
             most_unwritten_bytes: MOST_UNWRITTEN_BYTES,
             origins: Arc::default(),
-            readings: Arc::default(),
             processes: Arc::default(),
-            sinks: Arc::default(),
+            calls: Arc::default(),
+            home: std::env::home_dir(),
             alarm: Alarm::default(),
         }
+    }
+
+    fn end_if_overflowed(&self, connection: &Arc<Connection>) {
+        if !connection.has_overflowed() {
+            return;
+        }
+        let overflowed = lock(&self.processes)
+            .values()
+            .find(|process| Arc::ptr_eq(&process.connection, connection))
+            .cloned();
+        if let Some(process) = overflowed {
+            process.end();
+        }
+    }
+
+    fn give_up_unless_answered(&self, calls: &Arc<Calls>, wire_identifier: u64) {
+        let calls = Arc::clone(calls);
+        let patience = self.patience_for_an_answer;
+        thread::spawn(move || {
+            thread::sleep(patience);
+            if let Some(call) = calls.take(wire_identifier) {
+                (calls.sink)(vec![call.given_up()]);
+            }
+        });
     }
 }
 
@@ -154,16 +183,16 @@ impl AdapterHost for StdioAdapterHost {
             .ok_or(StopReason::LaunchFailed)?;
         send_initialize(&connection);
         lock(&self.processes).insert(launch_number, Arc::clone(&process));
-        lock(&self.sinks).insert(launch_number, Arc::clone(&sink));
+        let calls = Arc::new(Calls::new(Arc::clone(&connection), Arc::clone(&sink)));
+        lock(&self.calls).insert(launch_number, Arc::clone(&calls));
         let awaited = Arc::clone(&process);
         let deadline = Instant::now() + self.patience_for_a_manifest;
         thread::spawn(move || awaited.end_unless_introduced_by(deadline));
 
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
-        let readings = Arc::clone(&self.readings);
         let processes = Arc::clone(&self.processes);
-        let sinks = Arc::clone(&self.sinks);
+        let every_call = Arc::clone(&self.calls);
         let pace = Pace::new(self.burst_of_messages, self.messages_per_second);
         thread::spawn(move || {
             let reason = forward_events(
@@ -171,7 +200,8 @@ impl AdapterHost for StdioAdapterHost {
                 pace,
                 &adapter_identifier,
                 &process,
-                (&origins, &readings),
+                &origins,
+                &calls,
                 &sink,
             );
             process.end();
@@ -183,8 +213,7 @@ impl AdapterHost for StdioAdapterHost {
                 reason
             };
             lock(&processes).remove(&launch_number);
-            lock(&sinks).remove(&launch_number);
-            lock(&readings).forget(&connection);
+            lock(&every_call).remove(&launch_number);
             let withdrawn = lock(&origins).forget(&connection);
             let withdrawals = withdrawn.into_iter().map(Event::RequestWithdrawn);
             let stopped = Event::AdapterStopped {
@@ -226,53 +255,108 @@ impl AdapterHost for StdioAdapterHost {
         origin
             .reply
             .send(&origin.connection, origin.wire_identifier, outcome);
-        if origin.connection.has_overflowed() {
-            let overflowed = lock(&self.processes)
-                .values()
-                .find(|process| Arc::ptr_eq(&process.connection, &origin.connection))
-                .cloned();
-            if let Some(process) = overflowed {
-                process.end();
+        self.end_if_overflowed(&origin.connection);
+    }
+
+    fn act(&self, launch_number: LaunchNumber, call: SessionCall) {
+        let Some(calls) = lock(&self.calls).get(&launch_number).cloned() else {
+            return;
+        };
+        let request = |call: HostRequest, awaited: AwaitedCall| {
+            let wire_identifier = calls.issue(awaited);
+            calls.connection.send(&Request {
+                jsonrpc: JsonRpcVersion::Two,
+                id: wire_identifier,
+                call,
+            });
+            wire_identifier
+        };
+        match call {
+            SessionCall::Start {
+                action_identifier,
+                agent_identifier,
+                folder,
+                approval,
+            } => {
+                let Some(folder) = usable(Path::new(folder.path()), self.home.as_deref()) else {
+                    (calls.sink)(vec![refused(action_identifier, Refusal::UnusableFolder)]);
+                    return;
+                };
+                let parameters = NewSessionParameters {
+                    agent_identifier,
+                    folder,
+                    approval: match approval {
+                        Approval::AskBeforeCommands => acting::Approval::AskBeforeCommands,
+                        Approval::AskBeforeEdits => acting::Approval::AskBeforeEdits,
+                    },
+                };
+                let wire_identifier = request(
+                    HostRequest::NewSession(parameters),
+                    AwaitedCall::Start(action_identifier),
+                );
+                self.give_up_unless_answered(&calls, wire_identifier);
+            }
+            SessionCall::Prompt {
+                action_identifier,
+                session_identifier,
+                prompt,
+            } => {
+                let parameters = PromptParameters {
+                    session_identifier,
+                    prompt: vec![ContentBlock::Text {
+                        text: prompt.text().to_owned(),
+                    }],
+                };
+                request(
+                    HostRequest::Prompt(parameters),
+                    AwaitedCall::Prompt(action_identifier),
+                );
+            }
+            SessionCall::Cancel { session_identifier } => {
+                calls.connection.send(&Notification {
+                    jsonrpc: JsonRpcVersion::Two,
+                    call: HostNotification::Cancel(SessionTarget { session_identifier }),
+                });
+            }
+            SessionCall::Close {
+                action_identifier,
+                session_identifier,
+            } => {
+                let wire_identifier = request(
+                    HostRequest::CloseSession(SessionTarget { session_identifier }),
+                    AwaitedCall::Close(action_identifier),
+                );
+                self.give_up_unless_answered(&calls, wire_identifier);
             }
         }
+        self.end_if_overflowed(&calls.connection);
     }
 
     fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier) {
-        let Some(process) = lock(&self.processes).get(&launch_number).cloned() else {
+        let Some(calls) = lock(&self.calls).get(&launch_number).cloned() else {
             return;
         };
-        let Some(sink) = lock(&self.sinks).get(&launch_number).cloned() else {
-            return;
-        };
-        let connection = Arc::clone(&process.connection);
-        let wire_identifier = lock(&self.readings).begin(&connection, agent_identifier.clone());
-        connection.send(&Request {
+        let wire_identifier = calls.issue(AwaitedCall::Limits(agent_identifier.clone()));
+        calls.connection.send(&Request {
             jsonrpc: JsonRpcVersion::Two,
             id: wire_identifier,
             call: HostRequest::ReadLimits(LimitsParameters {
                 agent_identifier: agent_identifier.0.clone(),
             }),
         });
-        if connection.has_overflowed() {
-            process.end();
-        }
-        let readings = Arc::clone(&self.readings);
-        let patience = self.patience_for_limits;
-        thread::spawn(move || {
-            thread::sleep(patience);
-            let unanswered = lock(&readings).finish(&connection, wire_identifier);
-            if let Some(agent_identifier) = unanswered {
-                sink(vec![Event::LimitsRead {
-                    agent_identifier,
-                    reading: LimitsReading::Failed,
-                    at: now(),
-                }]);
-            }
-        });
+        self.give_up_unless_answered(&calls, wire_identifier);
+        self.end_if_overflowed(&calls.connection);
     }
 
     fn schedule_limits(&self, at: Option<EpochMilliseconds>, sink: EventSink) {
         self.alarm.set(at, sink);
+    }
+}
+
+fn refused(action_identifier: ActionIdentifier, refusal: Refusal) -> Event {
+    Event::ActionAnswered {
+        action_identifier,
+        answer: ActionAnswer::Refused(refusal),
     }
 }
 
@@ -291,7 +375,8 @@ fn forward_events(
     mut pace: Pace,
     adapter_identifier: &AdapterIdentifier,
     process: &AdapterProcess,
-    (origins, readings): (&Mutex<Origins>, &Mutex<Readings>),
+    origins: &Mutex<Origins>,
+    calls: &Calls,
     sink: &EventSink,
 ) -> StopReason {
     let connection = &process.connection;
@@ -307,6 +392,10 @@ fn forward_events(
             OutputLine::Ended => return StopReason::Exited,
         };
         let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            if let Some(answered) = calls.answer(line) {
+                sink(vec![answered]);
+                continue;
+            }
             match reason_to_stop_at(line) {
                 Some(reason) => return reason,
                 None => continue,
@@ -321,16 +410,7 @@ fn forward_events(
         let refuse = |wire_identifier, reply: Reply| {
             reply.send(connection, wire_identifier, &Outcome::Cancelled);
         };
-        let finish_reading = |wire_identifier| lock(readings).finish(connection, wire_identifier);
-        match translate(
-            adapter_identifier,
-            message,
-            remember,
-            find,
-            refuse,
-            finish_reading,
-            now(),
-        ) {
+        match translate(adapter_identifier, message, remember, find, refuse, now()) {
             Ok(events) => sink(events),
             Err(reason) => return reason,
         }
@@ -367,8 +447,9 @@ mod tests {
     use blossom_domain::request::OptionIdentifier;
     use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
+    use blossom_application::acting::{Folder, Prompt};
     use blossom_application::configuration::AdapterCommand;
-    use blossom_application::limits::LimitWindow;
+    use blossom_application::limits::{LimitWindow, LimitsReading};
     use blossom_application::package::PackageIdentifier;
     use blossom_application::signal::Signal;
 
@@ -526,6 +607,158 @@ esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
 
+    const ACTING_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  case "$line" in
+    *'"method":"session/new"'*'"agentId":"aurora","cwd":"'"$2"'","approval":"ask_before_edits"'*)
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"sessionId":"owned"}}\n' "$id" ;;
+    *'"method":"session/prompt"'*'"prompt":[{"type":"text","text":"Run the tests"}]'*)
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"}}\n' "$id" ;;
+    *'"method":"session/prompt"'*)
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"later"}}\n' "$id" ;;
+    *'"method":"session/cancel","params":{"sessionId":"owned"}'*)
+      printf '%s\n' "$3" ;;
+    *'"method":"session/close"'*)
+      printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32010,"message":"held"}}\n' "$id" ;;
+  esac
+done
+"#;
+
+    #[test]
+    fn each_call_on_a_session_reaches_the_adapter_and_its_answer_comes_back() {
+        let folder = TemporaryFolder::new("acting");
+        let project = std::fs::canonicalize(&folder.0).unwrap();
+        let project = project.to_str().unwrap();
+        let host = host();
+        let events = start(
+            &host,
+            FIRST,
+            &script(ACTING_ADAPTER, &[MANIFEST, project, COMPLETED]),
+        );
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+        let prompt = |action_identifier: u64, text: &str| SessionCall::Prompt {
+            action_identifier: ActionIdentifier(action_identifier),
+            session_identifier: "owned".to_owned(),
+            prompt: Prompt::typed(text).unwrap(),
+        };
+
+        host.act(
+            FIRST,
+            SessionCall::Start {
+                action_identifier: ActionIdentifier(1),
+                agent_identifier: "aurora".to_owned(),
+                folder: Folder::chosen(project).unwrap(),
+                approval: Approval::AskBeforeEdits,
+            },
+        );
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(answered(
+                1,
+                ActionAnswer::Started(SessionIdentifier("owned".to_owned()))
+            ))
+        );
+
+        host.act(FIRST, prompt(2, "Run the tests"));
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(answered(2, ActionAnswer::Ended))
+        );
+
+        host.act(FIRST, prompt(3, "Then commit"));
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(answered(3, ActionAnswer::Refused(Refusal::Refused)))
+        );
+
+        host.act(
+            FIRST,
+            SessionCall::Cancel {
+                session_identifier: "owned".to_owned(),
+            },
+        );
+        assert!(is_confirmed(&events));
+
+        host.act(
+            FIRST,
+            SessionCall::Close {
+                action_identifier: ActionIdentifier(4),
+                session_identifier: "owned".to_owned(),
+            },
+        );
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(answered(4, ActionAnswer::Refused(Refusal::Held)))
+        );
+        host.shut_down();
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_used_is_refused_before_the_adapter_hears_of_it() {
+        let host = host();
+        let events = start(&host, FIRST, &script(ACTING_ADAPTER, &[MANIFEST, "", ""]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.act(
+            FIRST,
+            SessionCall::Start {
+                action_identifier: ActionIdentifier(1),
+                agent_identifier: "aurora".to_owned(),
+                folder: Folder::chosen("/nonexistent/blossom").unwrap(),
+                approval: Approval::AskBeforeCommands,
+            },
+        );
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(answered(1, ActionAnswer::Refused(Refusal::UnusableFolder)))
+        );
+        host.shut_down();
+    }
+
+    #[test]
+    fn a_start_or_a_close_left_unanswered_is_given_up_and_a_prompt_waits_for_its_turn() {
+        let folder = TemporaryFolder::new("unanswered");
+        let host = StdioAdapterHost {
+            patience_for_an_answer: Duration::from_millis(100),
+            grace: Duration::from_millis(50),
+            ..host()
+        };
+        let events = start(&host, FIRST, &script(DEAF_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.act(
+            FIRST,
+            SessionCall::Prompt {
+                action_identifier: ActionIdentifier(1),
+                session_identifier: "owned".to_owned(),
+                prompt: Prompt::typed("Run the tests").unwrap(),
+            },
+        );
+        host.act(
+            FIRST,
+            SessionCall::Start {
+                action_identifier: ActionIdentifier(2),
+                agent_identifier: "aurora".to_owned(),
+                folder: Folder::chosen(folder.0.to_str().unwrap()).unwrap(),
+                approval: Approval::AskBeforeCommands,
+            },
+        );
+
+        assert_eq!(
+            events.recv_timeout(PATIENCE),
+            Ok(answered(2, ActionAnswer::Refused(Refusal::Unanswered)))
+        );
+        assert_eq!(
+            events.recv_timeout(Duration::from_millis(300)),
+            Err(RecvTimeoutError::Timeout)
+        );
+        host.shut_down();
+    }
+
     #[test]
     fn a_reading_of_limits_reaches_the_agent_that_was_asked() {
         let host = host();
@@ -557,7 +790,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
     #[test]
     fn a_reading_of_limits_left_unanswered_fails_after_the_patience() {
         let host = StdioAdapterHost {
-            patience_for_limits: Duration::from_millis(100),
+            patience_for_an_answer: Duration::from_millis(100),
             ..host()
         };
         let events = start(
@@ -1194,6 +1427,13 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             panic!("the fake adapter raised no request");
         };
         request.identifier
+    }
+
+    fn answered(action_identifier: u64, answer: ActionAnswer) -> Event {
+        Event::ActionAnswered {
+            action_identifier: ActionIdentifier(action_identifier),
+            answer,
+        }
     }
 
     fn connected() -> Event {

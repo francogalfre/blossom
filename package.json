@@ -26,7 +26,7 @@
     "dev": "turbo run dev",
     "plugin": "bun scripts/plugin.ts",
     "catalog": "cargo run --quiet --package blossom-catalog --",
-    "index": "cargo run --quiet --package blossom-harness --bin index && bun scripts/index.ts && oxfmt plugins/index.json"
+    "index": "bun scripts/index.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

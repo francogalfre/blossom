@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use blossom_domain::request::RequestIdentifier;
 
 use super::*;
+use crate::acting::SessionCall;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::catalog::{CatalogRecord, CatalogTask};
 use crate::configuration::{AdapterSource, Configuration, ConfiguredAdapter};
@@ -632,6 +633,8 @@ impl AdapterHost for NoAdapters {
     fn shut_down(&self) {}
 
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+
+    fn act(&self, _launch_number: LaunchNumber, _call: SessionCall) {}
 
     fn read_limits(
         &self,

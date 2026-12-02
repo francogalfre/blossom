@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use blossom_application::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use blossom_application::package::PackageIdentifier;
+use blossom_domain::agent::AgentIdentifier;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -33,6 +34,8 @@ pub(super) struct AdapterDocument {
     arguments: Vec<String>,
     #[serde(default = "enabled_unless_said")]
     enabled: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    acting: Vec<String>,
 }
 
 impl AdapterDocument {
@@ -73,6 +76,11 @@ impl From<&ConfiguredAdapter> for AdapterDocument {
             command,
             arguments,
             enabled: adapter.is_enabled,
+            acting: adapter
+                .acting_agents
+                .iter()
+                .map(|agent| agent.0.clone())
+                .collect(),
         }
     }
 }
@@ -84,6 +92,7 @@ impl TryFrom<AdapterDocument> for ConfiguredAdapter {
         Ok(Self {
             source: document.source()?,
             is_enabled: document.enabled,
+            acting_agents: document.acting.into_iter().map(AgentIdentifier).collect(),
         })
     }
 }

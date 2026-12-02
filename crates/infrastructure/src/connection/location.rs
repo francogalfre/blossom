@@ -25,6 +25,12 @@ impl Location {
             IncludedAdapter::Cursor => (&[], Some(".cursor/hooks.json"), Shape::Flat),
             IncludedAdapter::OpenCode => (&[".opencode/bin"], None, Shape::Grouped),
             IncludedAdapter::Copilot => (&[], Some(".copilot/hooks/blossom.json"), Shape::Flat),
+            IncludedAdapter::Antigravity => (&[], Some(".gemini/config/hooks.json"), Shape::Named),
+            IncludedAdapter::Grok => (
+                &[".grok/bin"],
+                Some(".grok/hooks/blossom.json"),
+                Shape::Grouped,
+            ),
         };
         Self {
             folders,

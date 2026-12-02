@@ -51,7 +51,7 @@ enum AdapterSentences {
     case .gemini: "Gemini CLI runs its hooks only in folders you trusted in it."
     case .cursor:
       "If its sessions do not show, your Cursor may read hooks only from a project: put them in its .cursor/hooks.json."
-    case .openCode, .copilot, .actions: nil
+    case .openCode, .copilot, .antigravity, .grok, .actions: nil
     }
   }
 }

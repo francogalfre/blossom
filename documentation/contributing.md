@@ -65,6 +65,10 @@ The Cursor CLI adapter runs the same way with `adapters/cursor/configuration.jso
 
 The GitHub Copilot CLI adapter runs the same way with `adapters/copilot/configuration.json`. A session of `copilot` in a folder whose `.github/hooks/blossom.json` is a copy of `adapters/copilot/hooks.json`, once Copilot CLI trusts the folder, shows up with its first prompt; see [`../adapters/copilot/README.md`](../adapters/copilot/README.md).
 
+The Antigravity CLI adapter runs the same way with `adapters/antigravity/configuration.json`. A session of `agy` in a folder whose `.agents/hooks.json` is a copy of `adapters/antigravity/hooks.json` shows up with its first prompt; see [`../adapters/antigravity/README.md`](../adapters/antigravity/README.md).
+
+The Grok Build adapter runs the same way with `adapters/grok/configuration.json`. A session of `grok --trust` in a folder whose `.grok/hooks/blossom.json` is a copy of `adapters/grok/hooks.json` shows up with its first prompt; see [`../adapters/grok/README.md`](../adapters/grok/README.md).
+
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
 Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).
@@ -149,9 +153,9 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 
 Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. An adapter the app includes is a package: give its `package.json` a `version`, `"build": "blossom-adapter"` and a `blossom.adapter` that names it, its tool and its templates of hooks, as [architecture/adapters.md](architecture/adapters.md) shows, and list it in the `dependencies` of `apps/macos/package.json`. The mock is a development dependency there, so it never ships.
 
-Merging an adapter publishes it to the catalog, with no other step: a change to an adapter that declares `blossom.adapter` raises its `version`, and the job `catalog` of CI fails a pull request that changes a published version without raising it. The review reads it as what users will install; see [roadmap/catalog.md](roadmap/catalog.md).
+Merging an adapter publishes it to the catalog, with no other step: a change to the folder of an adapter that declares `blossom.adapter`, its `README.md` aside, raises the `version` of its `package.json`, and the job `catalog` of CI fails a pull request that changes the folder of a published version without raising it, and names the files that changed. A change to `sdks/adapter`, which every adapter bundles, or to the core, raises no version: the catalog keeps every published version as it was, and the app, which builds the adapters it includes from their source, brings the change with its next release. Run `bun run catalog check` to see it before pushing; it reads the catalog published by itself. The review reads it as what users will install; see [roadmap/catalog.md](roadmap/catalog.md).
 
 
 ## Writing a plugin
 
-Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there. Merging a plugin publishes it to the catalog, so a new version of a published plugin raises its `version` in the same pull request.
+Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there. Merging a plugin publishes it to the catalog, so a change to the folder of a published plugin, its `README.md` aside, raises its `version` in the same pull request, and `bun run catalog check` says whether one is missing. A change to an SDK or to the core raises no version of any plugin.

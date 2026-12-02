@@ -12,7 +12,29 @@ Say what it takes for Blossom to act on coding agents, not only observe them, fo
 
 And, for later: a thumbnail of what the agent left running (a development server), the agent's plan with an approval, the result of the tests as data, accepting or discarding each file and going back to before a turn, and opening a pull request in one step.
 
-For each of the six agents Blossom connects (Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and GitHub Copilot CLI) it answers: how to continue a finished session without a terminal, and what happens when that session is still open in the user's terminal; how to send to, interrupt and stop a session that works; how to start a session Blossom owns and receive its permission requests; and what surrounds a turn. Then how it fits Blossom's rules, the threats it adds, and an order to build it in. Nothing here is decided; the last sections list what the maintainer decides.
+For each of the six agents Blossom connects (Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and GitHub Copilot CLI) it answers: how to continue a finished session without a terminal, and what happens when that session is still open in the user's terminal; how to send to, interrupt and stop a session that works; how to start a session Blossom owns and receive its permission requests; and what surrounds a turn. Then how it fits Blossom's rules, the threats it adds, and an order to build it in. When it was written nothing was decided; the last sections list what the maintainer decides, and "Where it stands" says what was decided and built since.
+
+## Where it stands
+
+The maintainer accepted the recommendation and its order. Decisions 1 and 2 below are decided, in [../decisions/acting.md](../decisions/acting.md): Blossom acts on sessions, per agent and off by default, and Claude Code will run as the user's own `claude` on their plan, never touching a credential and never on by default. The others are provisional with the recommendation of this study, under "Acting on sessions" in [README.md](README.md#provisional-decisions), each with what was discarded.
+
+Step 2 of the order is built: the foundations, with no agent and no screen.
+
+| Specified | Built as |
+|---|---|
+| `capabilities` of each agent in the manifest | `start`, `prompt` and `cancel`, three booleans. `start` also covers prompting and closing the sessions it started; `prompt` is continuing a session Blossom did not start, whether it finished or works; closing needs no capability of its own, since only a session Blossom started is ever closed |
+| `session/new`, `session/prompt`, `session/cancel`, `session/close` | As in the table below, in ACP's names and shapes, within version `1`; the answers carry ACP's results and JSON-RPC errors with three codes: cannot, unknown session, held by another process. See [../architecture/protocol.md](../architecture/protocol.md#acting-on-a-session) |
+| The approval preset | `approval` of `session/new`, `ask_before_commands` or `ask_before_edits`, and nothing that asks nothing |
+| `session/fork` | Not built: it waits for decision 3 |
+| Owned or observed | The core keeps which sessions Blossom started, from the answer to `session/new`; only those take `session/close` |
+| The queue | In the core, per session, eight prompts at most, in memory; it sends the next when the session reports `completed` or `failed` and no prompt of Blossom's is in flight. Interrupt is a cancel and a reply |
+| The folder | The core takes an absolute path below `/`, with no `.` or `..`, 1024 bytes at most; the adapter host sends it after resolving its links, only when it is an existing folder that is not the home folder |
+| Limits | A prompt of 64 KiB at most; four sessions Blossom started, counting the ones starting; no reply repeats by itself |
+| The setting | Per agent, off by default, kept in `configuration.json` under `acting` of the adapter's entry; turning it off drops what was queued |
+| The SDK | `serve` takes the handlers `newSession`, `prompt` and `closeSession`, a cancellation as an `AbortSignal` of the prompt, and `SessionRefusal` for the errors |
+| The mock | Aurora declares all three and starts sessions that work, ask a permission on their first turn, end, take more prompts and can be cancelled and closed; Borealis declares `prompt` and refuses it as held by its terminal. A test runs the real mock against the real adapter host over stdio |
+
+No adapter of a real agent declares a capability yet, and the app sends none of the new intents; steps 3 and on are next.
 
 ## How it was researched
 
@@ -259,6 +281,8 @@ Queue and Interrupt need nothing more: the core keeps the queue and sends `sessi
 6. **Later**: per-turn snapshots for owned sessions, which give the turn's own diff and going back to before it; the preview; the plan with an approval for Claude Code and the Cursor CLI; tests as steps with an exit code; a pull request with `gh pr create`, the `gh` Blossom already uses.
 
 ## Decisions for the maintainer
+
+Decisions 1 and 2 are taken, see [../decisions/acting.md](../decisions/acting.md); the rest stand provisionally with their recommendation, see [README.md](README.md#provisional-decisions).
 
 1. **Whether Blossom acts at all.** The vision says it "runs none of the model calls and edits no code" and is "Not a terminal or an editor". Recommendation: yes, per agent, off until the user turns it on in the Agents pane; [../product/vision.md](../product/vision.md) and [../decisions/commands.md](../decisions/commands.md) change with it.
 2. **Claude Code on a subscription.** Starting the user's own `claude`, signed in by the user, reads as allowed by the terms, but Anthropic asks products to use API keys. Recommendation: start the user's unmodified program with the user's sign-in, never touch a token, say in the screen that it draws on the user's plan, and ask Anthropic through the contact the terms give before it is on by default.

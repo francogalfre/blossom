@@ -23,6 +23,7 @@ use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
 
+use crate::acting::ActingState;
 use crate::adapter::Adapter;
 use crate::catalog::CatalogState;
 use crate::connection::ConnectionState;
@@ -66,6 +67,7 @@ pub struct NotchState {
     pub connections: ConnectionState,
     pub packages: PackageState,
     pub update_conditions: Option<UpdateConditions>,
+    pub acting: ActingState,
     pub limits: Vec<AgentLimits>,
 }
 

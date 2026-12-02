@@ -17,7 +17,7 @@ The times of the mock count from its start: the first session completes at 4 sec
 
 Only one Blossom can hold the socket of each adapter: quit any other running Blossom, from another clone or worktree too, before you start.
 
-Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI, `cursor-agent` or `copilot`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
+Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI, `cursor-agent`, `copilot`, `agy` or `grok`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
 
 ## By surface
 
@@ -52,7 +52,10 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 | 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
 | 27 | Plugins that keep time | medium | A timer that moves without asking, the Alerts switch, a toast of a plugin next to one of a session, under a request and while hiding, a wake after sleep and after a restart, the kept text removed with the plugin |
-| 28 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
+| 28 | Antigravity CLI | high | The seventeen checks of its guide, starting with the payloads, an empty answer of a hook and the process of a hook; nobody has run them yet |
+| 29 | Grok Build | high | The seventeen checks of its guide, starting with the raw payloads and the process of a hook; nobody has run them yet |
+| 30 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
+| 31 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
 
 ### 1. Requests and the keyboard
 
@@ -164,7 +167,9 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 4. **Cursor CLI.** `~/.cursor/hooks.json`, with the six hooks of `adapters/cursor/hooks.json`. Start `agent` in a new folder and ask `hi`. *Does the tile appear?* If not, copy the hooks into `.cursor/hooks.json` of that folder, as the row says, and write down the release of `cursor-agent`. Disconnect, and compare with `backups/cursor/`.
 5. **OpenCode.** Nothing in your home folder changes and `backups/opencode/` does not exist. Run "Checks by hand" of [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand). Disconnect: the adapter leaves the list.
 6. **Copilot CLI.** `~/.copilot/hooks/blossom.json` is created with the ten hooks of `adapters/copilot/hooks.json` alone, and nothing else under `~/.copilot` changes. Start `copilot` in a new folder and ask `hi`. *Does the tile appear?* Write down whether Copilot CLI asked to trust the folder. Disconnect: the file holds `{"version": 1}`, `backups/copilot/` holds it as it was, and *does `copilot` start without a complaint about the file?*
-7. **GitHub Actions.** With `gh` signed in, turn on its row in Settings > Agents: your repositories are listed. Check one and click "Watch": the adapter starts with it, and "Checks by hand" of [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand) applies. With `GH_CONFIG_DIR` set to an empty folder before the app, the row says that `gh` is not signed in.
+7. **Antigravity CLI.** `~/.gemini/config/hooks.json` holds your hooks as before, byte for byte, with the key `blossom` of `adapters/antigravity/hooks.json` after them, `~/.gemini/settings.json` does not change, and `backups/antigravity/` holds the file as it was. Start `agy` in a new folder and ask `hi`. *Does the tile appear?* Disconnect, and compare with the backup: `cmp` says they are the same.
+8. **Grok Build.** `~/.grok/hooks/blossom.json` is created with the twelve hooks of `adapters/grok/hooks.json` alone, and nothing else under `~/.grok` changes. Start `grok` in a new folder and ask `hi`. *Does the tile appear?* Disconnect: the file holds `{}`, `backups/grok/` holds it as it was, and *does `/hooks` in `grok` show no error about the file?*
+9. **GitHub Actions.** With `gh` signed in, turn on its row in Settings > Agents: your repositories are listed. Check one and click "Watch": the adapter starts with it, and "Checks by hand" of [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand) applies. With `GH_CONFIG_DIR` set to an empty folder before the app, the row says that `gh` is not signed in.
 
 **Files Blossom leaves alone.** On a copy, never on your only file:
 
@@ -607,7 +612,23 @@ Build Focus and Breaks with `bun run build` in `plugins/focus` and `plugins/brea
 7. **Breaks.** Set its hours to the next few minutes and its interval to 1: an alert comes within the hours and none outside them; "Snooze" and "Skip the next" change the time on its chip.
 8. **An older Blossom.** Add `build/focus.js` to a build from before version 2: it stays under the list as "It speaks version 2 of the plugin contract, which this Blossom does not."
 
-### 28. Plan limits
+### 28. Antigravity CLI
+
+"Checks by hand" in [`../../adapters/antigravity/README.md`](../../adapters/antigravity/README.md#checks-by-hand), seventeen steps. The adapter was written from the documentation of Antigravity and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter; if a hook that prints nothing makes Antigravity warn or refuse a tool, the hooks of the adapter need an answer, and the rest waits for a change. Write down the release of `agy`.
+
+### 29. Grok Build
+
+"Checks by hand" in [`../../adapters/grok/README.md`](../../adapters/grok/README.md#checks-by-hand), seventeen steps. The adapter was written from the source of Grok Build 1.0.45 and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter: the identifiers of a turn, of a call and of a subagent, the process of a hook and the names of the fields of the tools. Check 14 looks at whether a session also shows as Claude Code. Write down the release of `grok`.
+
+### 30. Acting on sessions
+
+No screen sends these intents yet, so the checks are of the protocol and of the mock. The checks with real agents are "Not verified" in [acting.md](acting.md#not-verified); run them before the adapter of that agent declares a capability.
+
+1. **The mock by hand.** From the root of the clone, `bun run adapters/mock/source/main.ts 1`, then type one line at a time: `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":1}}`; the manifest names `"capabilities":{"start":true,"prompt":true,"cancel":true}` for Aurora. Then `{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"agentId":"aurora","cwd":"/tmp","approval":"ask_before_edits"}}`: a `session/started` for `aurora-owned-1` comes before the answer with its `sessionId`. Then `{"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"sessionId":"aurora-owned-1","prompt":[{"type":"text","text":"Write the tests"}]}}`: the turn works and asks `Edit README.md`; answer its request with `{"jsonrpc":"2.0","id":<its id>,"result":{"outcome":{"outcome":"selected","optionId":"allow"}}}` and the answer to `2` is `end_turn`. Send another prompt and, while it works, `{"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":"aurora-owned-1"}}`: its answer is `cancelled`. A prompt to `borealis-session` is refused with `-32010`. End with `ctrl-D`.
+2. **The setting in the file.** With dev, quit, add `"acting": ["aurora"]` to the entry of the mock in `adapters/mock/local.json` and start again; turning an adapter off and on in the Agents pane keeps the line, and the file has no `acting` for an adapter where it is off.
+3. **Nothing without the setting.** Covered by the tests of `crates/application/src/acting`; with a screen, try a reply to an agent where acting is off and see that nothing leaves.
+
+### 31. Plan limits
 
 Nobody has run these. The Codex adapter was tested only against transcripts written by hand, and the Claude Code probe only against a script that answers what the study read in the program: **the request `get_usage` was never sent to a real `claude`**. See [limits.md](limits.md).
 

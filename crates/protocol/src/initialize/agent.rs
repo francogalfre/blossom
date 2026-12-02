@@ -2,6 +2,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::IdentityColors;
+use crate::acting::{self, AgentCapabilities};
 use crate::limits::{self, LimitsSource};
 use crate::logo::{self, Logo};
 
@@ -18,6 +19,12 @@ pub struct AgentManifest {
         skip_serializing_if = "Option::is_none"
     )]
     pub logo: Option<Logo>,
+    #[serde(
+        default,
+        deserialize_with = "acting::readable",
+        skip_serializing_if = "AgentCapabilities::is_none"
+    )]
+    pub capabilities: AgentCapabilities,
     #[serde(
         default,
         deserialize_with = "limits::readable",

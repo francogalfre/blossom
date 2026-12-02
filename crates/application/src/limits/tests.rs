@@ -298,6 +298,7 @@ fn peeking(source: LimitsSource) -> NotchState {
                 arguments: Vec::new(),
             }),
             is_enabled: true,
+            acting_agents: Vec::new(),
         },
     );
     adapter.status = AdapterStatus::Running;

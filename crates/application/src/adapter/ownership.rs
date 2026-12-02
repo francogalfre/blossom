@@ -1,4 +1,5 @@
 use super::AdapterIdentifier;
+use crate::acting::ActionAnswer;
 use crate::event::Event;
 
 pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event) -> Option<Event> {
@@ -50,6 +51,14 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
         } => own(&mut agent_identifier.0),
         Event::RequestRaised(request) => own(&mut request.session_identifier.0),
         Event::RequestWithdrawn(_) => {}
+        Event::CapabilitiesDeclared {
+            agent_identifier, ..
+        } => own(&mut agent_identifier.0),
+        Event::ActionAnswered { answer, .. } => {
+            if let ActionAnswer::Started(session_identifier) = answer {
+                own(&mut session_identifier.0);
+            }
+        }
         Event::AdapterConnected {
             adapter_identifier: reporting,
             agent_identifiers,

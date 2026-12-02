@@ -9,8 +9,9 @@ use blossom_infrastructure::package::{MANIFEST, named_files};
 use crate::failure::said;
 use crate::layout::Layout;
 use crate::record;
+use crate::site::Site;
 
-pub(crate) fn verify(layout: &Layout, keys: &[&str]) -> Result<u64, Vec<String>> {
+pub(crate) fn verify(layout: &Layout, site: &Site, keys: &[&str]) -> Result<u64, Vec<String>> {
     if !is_configured(keys) {
         return Err(vec![
             "Blossom ships the marker in place of its public key: paste the public key in crates/infrastructure/src/catalog/keys.rs, build Blossom with it, and only then publish"
@@ -26,19 +27,20 @@ pub(crate) fn verify(layout: &Layout, keys: &[&str]) -> Result<u64, Vec<String>>
         )]
     })?;
     let mut problems = contents(layout, &catalog);
-    match record::previous(layout, keys) {
+    match record::previous(site, keys) {
         Ok(Some(previous)) => {
-            let is_the_record = fs::read(layout.published_index()).ok() == Some(index.clone());
-            if catalog.sequence < previous.sequence
-                || (catalog.sequence == previous.sequence && !is_the_record)
+            let is_the_record = previous.bytes == index;
+            if catalog.sequence < previous.index.sequence
+                || (catalog.sequence == previous.index.sequence && !is_the_record)
             {
                 problems.push(format!(
                     "its sequence is {}, and {} was already published",
-                    catalog.sequence, previous.sequence
+                    catalog.sequence, previous.index.sequence
                 ));
             }
             problems.extend(
                 previous
+                    .index
                     .revoked
                     .iter()
                     .filter(|kept| {
@@ -64,7 +66,7 @@ pub(crate) fn verify(layout: &Layout, keys: &[&str]) -> Result<u64, Vec<String>>
     }
 }
 
-fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
+pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
     let mut problems = Vec::new();
     let mut expected: BTreeSet<PathBuf> = BTreeSet::new();
     for entry in &catalog.entries {

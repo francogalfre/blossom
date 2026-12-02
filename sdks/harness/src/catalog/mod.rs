@@ -1,6 +1,7 @@
 mod command;
 mod entry;
 mod listed;
+mod located;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use crate::module::workspace;
 use crate::{LoadedPlugin, Recorded, TemporaryFolder};
 pub use entry::Entry;
 pub use listed::Listed;
+pub use located::Located;
 
 const PLUGINS: &str = "plugins";
 const FILE: &str = "index.json";
@@ -51,17 +53,10 @@ pub fn check_one(package: &str) -> Result<(), String> {
     }
 }
 
-pub fn listed() -> Vec<Listed> {
+pub fn located() -> Vec<Located> {
     plugins()
         .into_iter()
-        .map(|(identifier, member)| {
-            let description = described(&member);
-            Listed {
-                entry: Entry::of(&member, identifier, &description),
-                version: member.version,
-                description,
-            }
-        })
+        .map(|(identifier, member)| Located::new(identifier, member))
         .collect()
 }
 

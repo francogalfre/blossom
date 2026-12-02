@@ -5,6 +5,7 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 
+use crate::acting::{SessionCall, session_calls};
 use crate::adapter::limits::within_limits;
 use crate::adapter::{
     Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
@@ -64,6 +65,7 @@ struct Effects {
     package_tasks: Vec<PackageTask>,
     limit_reads: Vec<(LaunchNumber, AgentIdentifier)>,
     alarm: Option<Option<EpochMilliseconds>>,
+    calls: Vec<(LaunchNumber, SessionCall)>,
 }
 
 struct Start {
@@ -83,6 +85,7 @@ impl Effects {
         self.package_tasks.extend(later.package_tasks);
         self.limit_reads.extend(later.limit_reads);
         self.alarm = later.alarm.or(self.alarm);
+        self.calls.extend(later.calls);
     }
 }
 
@@ -230,6 +233,13 @@ impl Shared {
             catalog_tasks: catalog_tasks(&previous_state, &event, &self.state),
             connection_tasks: connection_tasks(&previous_state, &event, &self.state),
             package_tasks: package_tasks(&previous_state, &event, &self.state),
+            calls: session_calls(&previous_state, &self.state)
+                .into_iter()
+                .filter_map(|(adapter_identifier, call)| {
+                    let launch_number = self.launch_numbers.get(&adapter_identifier)?;
+                    Some((*launch_number, call))
+                })
+                .collect(),
             ..self.launch_what_changed(&previous_state.adapters)
         }
     }
@@ -404,6 +414,9 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
     for (request_identifier, outcome) in effects.outcomes {
         adapter_host.answer(&request_identifier, &outcome);
     }
+    for (launch_number, call) in effects.calls {
+        adapter_host.act(launch_number, call);
+    }
     for launch_number in effects.ends {
         adapter_host.end(launch_number);
     }
@@ -547,6 +560,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::acting::{ActingIntent, Capabilities};
     use crate::adapter::limits::{MOST_PENDING_REQUESTS, MOST_SESSIONS};
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use std::collections::BTreeMap;
@@ -830,6 +844,10 @@ mod tests {
                 .push((request_identifier.clone(), outcome.clone()));
         }
 
+        fn act(&self, launch_number: LaunchNumber, call: SessionCall) {
+            self.record(format!("act on launch {}: {call:?}", launch_number.0));
+        }
+
         fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier) {
             self.record(format!(
                 "read the limits of {} on launch {}",
@@ -891,6 +909,62 @@ mod tests {
         assert_eq!(
             *host.answers.lock().unwrap(),
             [selected("tests"), selected("deploy")]
+        );
+    }
+
+    #[test]
+    fn a_reply_reaches_the_launch_of_its_adapter_once_acting_is_on_and_saved() {
+        let store = RecordingStore::with(&[adapter("fake", true)]);
+        let host = Arc::new(RecordingHost::default());
+        let notch = Notch::start(
+            store.clone(),
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+            Arc::new(NoConnections),
+            Arc::new(NoPackages),
+        )
+        .unwrap();
+        let sink = host.sink(0);
+        connect(&sink);
+        sink(Event::CapabilitiesDeclared {
+            agent_identifier: AgentIdentifier("agent".to_owned()),
+            capabilities: Capabilities {
+                can_prompt: true,
+                ..Capabilities::default()
+            },
+        });
+        sink(started("session"));
+        sink(claimed("session"));
+        sink(updated("session", SessionStatus::Completed));
+        let reply = || {
+            Intent::Act(ActingIntent::Reply {
+                session_identifier: SessionIdentifier("1/session".to_owned()),
+                prompt: "Run the tests".to_owned(),
+            })
+        };
+        notch.send(reply());
+        assert_eq!(host.calls(), ["launch 1 of 1: fake"]);
+
+        notch.send(Intent::Act(ActingIntent::Allow {
+            agent_identifier: AgentIdentifier("1/agent".to_owned()),
+            is_allowed: true,
+        }));
+        notch.send(reply());
+
+        assert_eq!(
+            host.calls(),
+            [
+                "launch 1 of 1: fake",
+                r#"act on launch 1: Prompt { action_identifier: ActionIdentifier(1), session_identifier: "session", prompt: Prompt("Run the tests") }"#
+            ]
+        );
+        assert_eq!(
+            *store.saved_adapters.lock().unwrap(),
+            [vec![ConfiguredAdapter {
+                acting_agents: vec![AgentIdentifier("agent".to_owned())],
+                ..adapter("fake", true)
+            }]]
         );
     }
 
@@ -1818,6 +1892,8 @@ mod tests {
 
             fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
 
+            fn act(&self, _launch_number: LaunchNumber, _call: SessionCall) {}
+
             fn read_limits(
                 &self,
                 _launch_number: LaunchNumber,
@@ -1954,6 +2030,7 @@ mod tests {
         ConfiguredAdapter {
             source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
             is_enabled,
+            acting_agents: Vec::new(),
         }
     }
 

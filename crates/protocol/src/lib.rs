@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+pub mod acting;
 pub mod cancellation;
 pub mod catalog;
 pub mod elicitation;

@@ -12,12 +12,14 @@
   },
   "dependencies": {
     "@blossom/actions": "workspace:*",
+    "@blossom/antigravity": "workspace:*",
     "@blossom/bridge": "workspace:*",
     "@blossom/claude": "workspace:*",
     "@blossom/codex": "workspace:*",
     "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",
     "@blossom/gemini": "workspace:*",
+    "@blossom/grok": "workspace:*",
     "@blossom/opencode": "workspace:*"
   },
   "devDependencies": {

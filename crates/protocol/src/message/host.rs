@@ -1,6 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::acting::{NewSessionParameters, PromptParameters, SessionTarget};
 use crate::initialize::InitializeParameters;
 use crate::limits::LimitsParameters;
 
@@ -9,6 +10,12 @@ use crate::limits::LimitsParameters;
 pub enum HostRequest {
     #[serde(rename = "initialize")]
     Initialize(InitializeParameters),
+    #[serde(rename = "session/new")]
+    NewSession(NewSessionParameters),
+    #[serde(rename = "session/prompt")]
+    Prompt(PromptParameters),
+    #[serde(rename = "session/close")]
+    CloseSession(SessionTarget),
     #[serde(rename = "limits/read")]
     ReadLimits(LimitsParameters),
 }

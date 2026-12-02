@@ -1,3 +1,4 @@
+use blossom_application::acting::Capabilities;
 use blossom_application::adapter::{AdapterIdentifier, MOST_AGENTS, StopReason};
 use blossom_application::event::Event;
 use blossom_application::limits::{LimitWindow, LimitsReading, LimitsSource};
@@ -38,19 +39,10 @@ pub(super) fn translate(
     remember: impl FnOnce(u64, Reply) -> RequestIdentifier,
     find: impl FnOnce(u64) -> Option<RequestIdentifier>,
     refuse: impl FnOnce(u64, Reply),
-    finish_reading: impl FnOnce(u64) -> Option<AgentIdentifier>,
     now: EpochMilliseconds,
 ) -> Result<Vec<Event>, StopReason> {
     match message {
         AdapterMessage::Response(response) => announce(adapter_identifier, response.result),
-        AdapterMessage::Limits(response) => Ok(finish_reading(response.id)
-            .map(|agent_identifier| Event::LimitsRead {
-                agent_identifier,
-                reading: reading(response.result),
-                at: now,
-            })
-            .into_iter()
-            .collect()),
         AdapterMessage::Notification(notification) => Ok(match notification.call {
             AdapterNotification::SessionStarted(started) => {
                 let session_identifier = SessionIdentifier(started.session_identifier);
@@ -215,6 +207,16 @@ fn announce(
     if result.manifest.agents.len() > MOST_AGENTS {
         return Err(StopReason::TooManyAgents);
     }
+    let capabilities: Vec<Capabilities> = result
+        .manifest
+        .agents
+        .iter()
+        .map(|agent| Capabilities {
+            can_start: agent.capabilities.start,
+            can_prompt: agent.capabilities.prompt,
+            can_cancel: agent.capabilities.cancel,
+        })
+        .collect();
     let agents = result
         .manifest
         .agents
@@ -232,6 +234,15 @@ fn announce(
             .map(|(_, agent)| agent.identifier.clone())
             .collect(),
     };
+    let declarations: Vec<Event> = agents
+        .iter()
+        .zip(capabilities)
+        .filter(|(_, capabilities)| !capabilities.is_none())
+        .map(|((_, agent), capabilities)| Event::CapabilitiesDeclared {
+            agent_identifier: agent.identifier.clone(),
+            capabilities,
+        })
+        .collect();
     Ok(agents
         .into_iter()
         .flat_map(|(limits, agent)| {
@@ -245,10 +256,11 @@ fn announce(
             [Event::AgentAnnounced(agent)].into_iter().chain(offered)
         })
         .chain([connected])
+        .chain(declarations)
         .collect())
 }
 
-fn reading(result: LimitsResult) -> LimitsReading {
+pub(super) fn reading(result: LimitsResult) -> LimitsReading {
     match result {
         LimitsResult::Read { windows } => LimitsReading::Read(
             windows
@@ -687,59 +699,6 @@ mod tests {
     }
 
     #[test]
-    fn a_reading_reaches_the_agent_asked_with_each_window_read_as_a_whole_share() {
-        let windows = r#"[{"bucket":" codex ","usedPercent":130.2,"windowMinutes":300,"resetsAt":5},{"bucket":" ","usedPercent":1,"windowMinutes":300,"resetsAt":5},{"bucket":"codex","usedPercent":-2,"windowMinutes":300,"resetsAt":5},{"bucket":"codex","usedPercent":31,"windowMinutes":0,"resetsAt":5}]"#;
-        let read = format!(
-            r#"{{"jsonrpc":"2.0","id":3,"result":{{"status":"read","windows":{windows}}}}}"#
-        );
-
-        assert_eq!(
-            limits_read(&read, true),
-            [Event::LimitsRead {
-                agent_identifier: AgentIdentifier("codex".to_owned()),
-                reading: LimitsReading::Read(vec![LimitWindow {
-                    bucket: "codex".to_owned(),
-                    used_percent: 100,
-                    window_minutes: 300,
-                    resets_at: EpochMilliseconds(5000),
-                }]),
-                at: EpochMilliseconds(7),
-            }]
-        );
-        assert_eq!(limits_read(&read, false), []);
-        for (status, reading) in [
-            ("unavailable", LimitsReading::Unavailable),
-            ("failed", LimitsReading::Failed),
-        ] {
-            let answer = format!(r#"{{"jsonrpc":"2.0","id":3,"result":{{"status":"{status}"}}}}"#);
-            assert!(matches!(
-                limits_read(&answer, true).as_slice(),
-                [Event::LimitsRead { reading: read, .. }] if *read == reading
-            ));
-        }
-    }
-
-    fn limits_read(line: &str, was_asked: bool) -> Vec<Event> {
-        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
-            panic!("the host could not read {line}");
-        };
-        let Ok(events) = translate(
-            &AdapterIdentifier("7".to_owned()),
-            message,
-            |_, _| RequestIdentifier(String::new()),
-            |_| None,
-            |_, _| {},
-            |wire_identifier| {
-                (was_asked && wire_identifier == 3).then(|| AgentIdentifier("codex".to_owned()))
-            },
-            EpochMilliseconds(7),
-        ) else {
-            panic!("the host dropped the adapter");
-        };
-        events
-    }
-
-    #[test]
     fn a_manifest_connects_its_adapter_under_its_name_with_its_agents() {
         let events = announce_agent("");
 
@@ -751,6 +710,26 @@ mod tests {
                 agent_identifiers: vec![AgentIdentifier("aurora".to_owned())],
             })
         );
+    }
+
+    #[test]
+    fn each_agent_declares_what_it_can_do_after_its_adapter_connects() {
+        let declared = |member: &str| announce_agent(member).get(2).cloned();
+        let aurora = || AgentIdentifier("aurora".to_owned());
+
+        assert_eq!(
+            declared(r#","capabilities":{"start":true,"cancel":true}"#),
+            Some(Event::CapabilitiesDeclared {
+                agent_identifier: aurora(),
+                capabilities: Capabilities {
+                    can_start: true,
+                    can_prompt: false,
+                    can_cancel: true,
+                },
+            })
+        );
+        assert_eq!(declared(r#","capabilities":{"prompt":"always"}"#), None);
+        assert_eq!(declared(r#","capabilities":{"prompt":false}"#), None);
     }
 
     #[test]
@@ -854,7 +833,6 @@ mod tests {
                 |_, _| RequestIdentifier(String::new()),
                 |_| None,
                 |_, _| {},
-                |_| None,
                 EpochMilliseconds(0),
             )
             .map(|events| events.len())
@@ -902,7 +880,6 @@ mod tests {
                 |_, _| RequestIdentifier("minted".to_owned()),
                 |_| None,
                 |wire_identifier, reply| refused = Some((wire_identifier, reply)),
-                |_| None,
                 EpochMilliseconds(7),
             ) else {
                 panic!("the host dropped the adapter");
@@ -954,7 +931,6 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
-            |_| None,
             EpochMilliseconds(0),
         )
     }
@@ -971,7 +947,6 @@ mod tests {
             |_, _| RequestIdentifier("minted".to_owned()),
             |_| None,
             |wire_identifier, reply| refused = Some((wire_identifier, reply)),
-            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1001,7 +976,6 @@ mod tests {
             |_, _| RequestIdentifier("minted".to_owned()),
             |_| None,
             |wire_identifier, reply| refused = Some((wire_identifier, reply)),
-            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1022,7 +996,6 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
-            |_| None,
             EpochMilliseconds(7),
         );
 
@@ -1467,7 +1440,6 @@ mod tests {
             },
             |_| None,
             |wire_identifier, reply| refused = Some((wire_identifier, reply)),
-            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1498,7 +1470,6 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
-            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1546,7 +1517,6 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
-            |_| None,
             EpochMilliseconds(0),
         )
     }

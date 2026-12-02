@@ -138,6 +138,47 @@ fn the_hooks_file_of_copilot_is_emptied_of_blossom_and_keeps_its_version() {
 }
 
 #[test]
+fn the_hook_of_antigravity_is_taken_out_of_the_file_and_the_hooks_of_the_user_stay() {
+    let home = TemporaryFolder::new("uninstallation-antigravity");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".gemini/config/hooks.json");
+    let theirs = "{\n  \"reminder\": {\n    \"Stop\": [\n      {\n        \"command\": \"say done\"\n      }\n    ]\n  }\n}\n";
+    let blossom = include_str!("../../../../adapters/antigravity/hooks.json");
+    let both = format!(
+        "{},\n  {}",
+        theirs.trim_end().trim_end_matches('}').trim_end(),
+        &blossom[blossom.find("\"blossom\"").unwrap()..]
+    );
+    write(&hooks, &both);
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Antigravity);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), theirs);
+}
+
+#[test]
+fn the_hooks_file_of_grok_is_emptied_of_blossom() {
+    let home = TemporaryFolder::new("uninstallation-grok");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".grok/hooks/blossom.json");
+    write(&hooks, include_str!("../../../../adapters/grok/hooks.json"));
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Grok);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), "{}\n");
+}
+
+#[test]
 fn a_development_build_leaves_the_hooks_and_the_folder_it_shares_with_the_installed_one() {
     let home = TemporaryFolder::new("uninstallation-development");
     let folder = data(&home.0, "Blossom Development");
