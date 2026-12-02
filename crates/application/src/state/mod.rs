@@ -30,6 +30,7 @@ use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 use crate::project::Project;
+use crate::updates::UpdateConditions;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NotchState {
@@ -63,6 +64,7 @@ pub struct NotchState {
     pub catalog: CatalogState,
     pub connections: ConnectionState,
     pub packages: PackageState,
+    pub update_conditions: Option<UpdateConditions>,
 }
 
 impl NotchState {

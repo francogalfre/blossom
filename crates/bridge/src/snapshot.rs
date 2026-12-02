@@ -2,6 +2,7 @@ use blossom_application::adapter::AdapterSummary;
 use blossom_application::connection;
 use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
+use blossom_application::updates;
 
 use crate::adapter::Adapter;
 use crate::catalog::{AdapterCatalog, PluginCatalog};
@@ -14,6 +15,7 @@ use crate::plugin::{
     PluginUnkeptCredential,
 };
 use crate::preferences::Preferences;
+use crate::updates::Updates;
 
 #[derive(uniffi::Record)]
 pub struct Snapshot {
@@ -45,6 +47,8 @@ pub struct Snapshot {
     #[uniffi(default = [])]
     pub available_adapters: Vec<AvailableAdapter>,
     pub repositories: RepositoryListing,
+    #[uniffi(default = None)]
+    pub updates: Option<Updates>,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -93,6 +97,7 @@ impl From<&NotchState> for Snapshot {
                 .map(AvailableAdapter::from)
                 .collect(),
             repositories: notch_state.connections.repositories.clone().into(),
+            updates: updates::Updates::of(notch_state).map(Updates::from),
         }
     }
 }

@@ -1,4 +1,5 @@
 use crate::state::ToastIdentifier;
+use crate::updates::UpdateConditions;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Signal {
@@ -8,4 +9,5 @@ pub enum Signal {
     ScreenFillingChanged { is_in_front: bool },
     PointerOverToastChanged { is_over: bool },
     IndicatorsAged { round: u64 },
+    UpdateConditionsReported(UpdateConditions),
 }
