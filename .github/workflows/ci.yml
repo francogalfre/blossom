@@ -279,11 +279,21 @@ jobs:
         timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
+      - name: trace
+        if: failure()
+        working-directory: apps/macos
+        run: |
+          log show --last 30m --style compact --predicate 'process == "xctest" AND (messageType == error OR messageType == fault)' | tail -200 || true
+          lldb --batch -o run -k "thread backtrace all" -k quit -- "$(xcrun --find xctest)" build/Build/Products/Debug/Tests.xctest || true
+          ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
         with:
           name: crashes-${{ github.sha }}
-          path: ~/Library/Logs/DiagnosticReports
+          path: |
+            ~/Library/Logs/DiagnosticReports
+            /Library/Logs/DiagnosticReports
           if-no-files-found: ignore
           retention-days: 7
 
