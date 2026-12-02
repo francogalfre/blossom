@@ -110,16 +110,8 @@ struct SessionRowView: View {
       .font(ThemeTypography.caption)
       .foregroundStyle(ThemeColors.textSecondary)
       .lineLimit(1)
-    case .needsYou:
-      ChipView(
-        label: "Needs you",
-        color: ThemeColors.needsYou,
-        border: ThemeColors.needsYouChipBorder
-      )
-    case .failed:
-      ChipView(label: "Failed", color: ThemeColors.failed, border: ThemeColors.failedChipBorder)
-    case .done:
-      ChipView(label: "Done", color: ThemeColors.done, border: ThemeColors.doneChipBorder)
+    case .some(let badge):
+      OutcomeChipView(badge: badge)
     }
   }
 }

@@ -98,12 +98,12 @@ struct CommandResultView: View {
     if let summary = result.project {
       ProjectUrgencyView(summary: summary)
         .accessibilityHidden(true)
+    } else if let badge = result.badge {
+      OutcomeChipView(badge: badge)
     } else if let count = result.count {
       Text("\(Int(count))")
         .font(ThemeTypography.label)
         .foregroundStyle(ThemeColors.textSecondary)
-    } else if result.command == .openSettings {
-      KeysView.settings
     } else if result.isOn {
       Image(systemName: ThemeSymbols.check)
         .font(ThemeTypography.label)

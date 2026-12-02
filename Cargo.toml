@@ -13,6 +13,9 @@ members = [
     "plugins/*",
 ]
 exclude = [
+    "plugins/weather",
+    "plugins/countdown",
+    "plugins/clocks",
     "plugins/breaks",
     "plugins/focus",
     "plugins/coins",

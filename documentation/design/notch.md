@@ -8,7 +8,7 @@ Black, flush with the top of the screen, with square top corners. The hardware n
 
 The ear continues the notch to the right at the same height. With an ear, the notch keeps its bottom-left radius and the ear takes the bottom-right one, so both read as one shape.
 
-Every other shape is centered on the notch: live, toasts, panels and the command bar grow evenly to both sides. Going from one to another, the shape changes size and never slides sideways. See [../decisions/centered.md](../decisions/centered.md).
+Every other shape is centered on the notch: toasts, panels and the command bar grow evenly to both sides, and live grows to both, each side as wide as what it holds. Going from one to another, the shape changes size and never slides sideways. See [../decisions/centered.md](../decisions/centered.md).
 
 ## Idle
 
@@ -17,7 +17,7 @@ Every other shape is centered on the notch: live, toasts, panels and the command
 
 ## Live
 
-One session, promoted. The notch grows to both sides by the same amount and stays as tall as the menu bar, so it covers no window.
+One session, promoted. The notch grows to both sides, each as wide as what it holds, and stays as tall as the menu bar, so it covers no window.
 
 - Left of the hardware: the agent's tile at 20, against the notch. While other sessions work too, `+N` follows the tile, as the overflow of the ear, in secondary at label size, with digits that roll.
 - Right of the hardware: what it is doing at live size, then the elapsed time in secondary with tabular figures. When the agent reports a measurable step, the progress as `118 / 240` and a ring replace the time.

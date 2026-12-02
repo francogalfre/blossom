@@ -226,6 +226,36 @@ fn a_session_that_names_itself_says_its_project_and_its_title() {
 }
 
 #[test]
+fn a_session_of_the_bar_says_whether_it_failed_is_done_or_still_works() {
+    let failed = after(
+        runs(),
+        [
+            updated("test", SessionStatus::Failed),
+            updated("lint", SessionStatus::Completed),
+            intent(Intent::ToggleCommandBar),
+            intent(Intent::RunCommand(toggle("blossom"))),
+        ],
+    );
+
+    let priorities: Vec<Option<Priority>> = bar(&failed).groups[0]
+        .results
+        .iter()
+        .map(|result| result.priority)
+        .collect();
+
+    assert_eq!(
+        priorities,
+        [
+            None,
+            Some(Priority::Routine),
+            Some(Priority::Failed),
+            Some(Priority::Done),
+            Some(Priority::Routine),
+        ]
+    );
+}
+
+#[test]
 fn the_bar_stacks_the_sessions_of_a_project_until_something_is_typed() {
     let open = after(runs(), [intent(Intent::ToggleCommandBar)]);
     assert_eq!(

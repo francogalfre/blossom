@@ -49,6 +49,25 @@
       "alerts": true
     },
     {
+      "identifier": "clocks",
+      "package": "@blossom/clocks",
+      "language": "JavaScript",
+      "displayName": "Clocks",
+      "description": "Blossom plugin: the time in other cities, with their time zones from Open-Meteo.",
+      "network": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "open-meteo.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["cities"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "coins",
       "package": "@blossom/coins",
       "language": "JavaScript",
@@ -61,6 +80,25 @@
       "files": [],
       "folders": [],
       "settings": ["coins", "currency"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "countdown",
+      "package": "@blossom/countdown",
+      "language": "JavaScript",
+      "displayName": "Countdown",
+      "description": "Blossom plugin: how long until a date the user chose, or how long since it passed.",
+      "network": [],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["name", "date"],
       "hidden": [],
       "indicator": true,
       "commands": [],
@@ -379,6 +417,25 @@
           "title": "Refresh"
         }
       ],
+      "panel": true,
+      "conformance": true
+    },
+    {
+      "identifier": "weather",
+      "package": "@blossom/weather",
+      "language": "JavaScript",
+      "displayName": "Weather",
+      "description": "Blossom plugin: the weather now and for the next days in the city the user chose, from Open-Meteo.",
+      "network": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "open-meteo.com"],
+      "sends": [],
+      "tokens": [],
+      "sendsWithToken": [],
+      "files": [],
+      "folders": [],
+      "settings": ["city", "unit"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [],
       "panel": true,
       "conformance": true
     }

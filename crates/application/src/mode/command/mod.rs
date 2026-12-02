@@ -139,14 +139,18 @@ impl CommandBar {
                     sessions.map(Listing::Alone).collect()
                 };
                 listings.into_iter().flat_map(|listing| match listing {
-                    Listing::Alone(session) => vec![Candidate::of_session(agent, session, false)],
+                    Listing::Alone(session) => vec![Candidate::of_session(
+                        agent,
+                        session,
+                        state.priority_of(session),
+                        false,
+                    )],
                     Listing::Grouped(project, grouped) => {
                         let is_open = search.open_projects.contains(&project);
                         let summary = ProjectSummary::project(state, project, &grouped, is_open);
-                        let rows = grouped
-                            .iter()
-                            .filter(|_| is_open)
-                            .map(|session| Candidate::of_session(agent, session, true));
+                        let rows = grouped.iter().filter(|_| is_open).map(|session| {
+                            Candidate::of_session(agent, session, state.priority_of(session), true)
+                        });
                         [Candidate::of_project(agent, summary)]
                             .into_iter()
                             .chain(rows)

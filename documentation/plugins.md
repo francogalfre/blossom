@@ -24,10 +24,10 @@ Anything that drives an agent is an adapter, not a plugin. `plugins/tally`, the 
 ## Starting it
 
 ```sh
-bun run plugin weather
+bun run plugin tides
 bun install
 bun run index
-cargo test --package blossom-weather
+cargo test --package blossom-tides
 ```
 
 `bun run plugin <name>` copies `sdks/template` into `plugins/<name>` and puts the name wherever the template says `template` or `Template`: the crate `blossom-<name>`, the workspace `@blossom/<name>`, the display name, the type `<Name>Plugin`, the README and `tests/<name>.rs`. The name is one lowercase word of letters and digits; it refuses a keyword of Rust and a name a package of the workspace already has, such as `harness` or `claude`. What it writes builds, passes the battery and, once `bun run index` lists it, the lint every plugin passes, below: a plugin that asks for nothing, with an indicator and a panel that say `Ready`. Cargo finds the crate through `plugins/*` at once; `bun install` adds it to the workspaces of Bun, and the change that adds a plugin carries `bun.lock` and `Cargo.lock` as they come out. The template is a crate of the workspace too, so it is built, linted and tested with the plugins and cannot fall behind the SDK.
@@ -585,11 +585,11 @@ A plugin can be written in [AssemblyScript](https://www.assemblyscript.org), a l
 ### Starting it
 
 ```sh
-bun run plugin weather assemblyscript
+bun run plugin tides assemblyscript
 bun install
-cd plugins/weather && bun run build && cd ../..
+cd plugins/tides && bun run build && cd ../..
 bun run index
-cd plugins/weather && bun run test
+cd plugins/tides && bun run test
 ```
 
 `bun run plugin <name> assemblyscript` copies `sdks/assemblyscript/template` into `plugins/<name>`, with the same rules for the name as the crate, and adds the folder to `exclude` of the workspace in `Cargo.toml`, since it is not a crate. The index reads the built module, so build it before `bun run index`. The folder holds three files:
@@ -688,11 +688,11 @@ A plugin can be written in JavaScript, or in TypeScript compiled to it, with `sd
 ### Starting it
 
 ```sh
-bun run plugin weather javascript
+bun run plugin tides javascript
 bun install
-cd plugins/weather && bun run build && cd ../..
+cd plugins/tides && bun run build && cd ../..
 bun run index
-cd plugins/weather && bun run test
+cd plugins/tides && bun run test
 ```
 
 `bun run plugin <name> javascript` copies `sdks/javascript/template` into `plugins/<name>`, with the same rules for the name as the crate, and adds the folder to `exclude` of the workspace in `Cargo.toml`. The folder holds:
@@ -792,4 +792,7 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/coins`](../plugins/coins/README.md) | The network, the public API of CoinGecko | The price and the change over 24 hours of the coins of its setting; written in JavaScript |
 | [`plugins/breaks`](../plugins/breaks/README.md) | Alerts, version 2 | When the next break comes, counted down by Blossom, and an alert to stand up or rest the eyes every 50 minutes within the hours of its setting; written in JavaScript |
 | [`plugins/focus`](../plugins/focus/README.md) | Alerts, version 2 | A pomodoro: the segment and the time left, counted down by Blossom, an alert when a focus or a break ends, and the pomodoros of today; written in JavaScript |
+| [`plugins/clocks`](../plugins/clocks/README.md) | The network, the geocoding and forecast APIs of Open-Meteo, and its site for the links of its attribution | The time in up to six cities of its setting, with summer time counted, and how far each is from the Mac; written in JavaScript |
+| [`plugins/countdown`](../plugins/countdown/README.md) | Nothing | How long until a date of its setting, in days, then hours and minutes on the last day, or how long since it passed; written in JavaScript |
 | [`plugins/vercel`](../plugins/vercel/README.md) | The network, reading the API of Vercel with a token it never sees, and its pages for links | Your latest deployments, with their state, age and a link to each |
+| [`plugins/weather`](../plugins/weather/README.md) | The network, the forecast and geocoding APIs of Open-Meteo, and its page for the link of its attribution | The weather now, today and the next three days in the city of its setting; written in JavaScript |
