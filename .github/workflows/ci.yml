@@ -25,6 +25,7 @@ jobs:
       rust: ${{ steps.scope.outputs.rust }}
       plugins: ${{ steps.scope.outputs.plugins }}
       macos: ${{ steps.scope.outputs.macos }}
+      compatibility: ${{ steps.scope.outputs.compatibility }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -68,6 +69,7 @@ jobs:
             echo "rust=$(matches "$(grep -v '^apps/macos$' <<< "$affected")" '^(crates/|apps/)')"
             echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^plugins/index\.json$' <<< "$changed" || true)" '^(plugins/|sdks/)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/(bootstrap\.sh|bundle\.ts)$)')"
+            echo "compatibility=$(matches "$changed" '^(\.github/|apps/macos/project\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   repository:
@@ -201,9 +203,43 @@ jobs:
       - name: verify
         run: bunx turbo run generate lint build test --continue --concurrency=100% --filter=@blossom/macos ${{ needs.changes.outputs.scope == '--force' && '--force' || '' }}
 
+      - name: selftest
+        timeout-minutes: 2
+        run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
+
+  compatibility:
+    needs: changes
+    if: needs.changes.outputs.compatibility == 'true'
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: bootstrap
+        run: bun run bootstrap
+
+      - name: verify
+        run: bunx turbo run generate build test --continue --concurrency=100% --filter=@blossom/macos --force
+
+      - name: selftest
+        timeout-minutes: 2
+        run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
+
   verify:
     if: always()
-    needs: [changes, repository, typescript, rust, plugins, macos]
+    needs: [changes, repository, typescript, rust, plugins, macos, compatibility]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

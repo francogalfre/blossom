@@ -5,9 +5,11 @@ pub mod catalog;
 pub mod connection;
 pub mod package;
 pub mod plugin;
+pub mod selftest;
 pub mod storage;
 pub mod uninstallation;
 
+mod bounded;
 mod logo;
 mod stage;
 #[cfg(test)]

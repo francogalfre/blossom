@@ -362,7 +362,7 @@ final class Composition {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
   }
 
-  private static var catalogLocation: URL {
+  static var catalogLocation: URL {
     Bundle.main.bundleURL.appending(path: "Contents/Resources/catalog.json")
   }
 

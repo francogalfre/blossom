@@ -7,7 +7,7 @@ use blossom_application::ports::AdapterPackages;
 use super::manifest::PackageManifest;
 use crate::plugin::naming::is_identifier;
 
-const RUNTIME: &str = "Contents/Helpers/bun";
+pub(crate) const RUNTIME: &str = "Contents/Helpers/bun";
 const INCLUDED: &str = "Contents/Resources/adapters";
 const CATALOG: &str = "adapters";
 

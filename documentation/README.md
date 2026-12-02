@@ -37,6 +37,7 @@ Read the rest when the task touches it.
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
+| [changelog.md](changelog.md) | What changed for people who use Blossom, release by release? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
 | [privacy.md](privacy.md) | What does Blossom read, keep and send, and to whom? |
 | [permissions.md](permissions.md) | Which permissions does Blossom ask of macOS, and which can a plugin ask of me? |
