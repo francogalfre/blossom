@@ -401,7 +401,7 @@ fn grok_hooks_are_grouped_in_a_file_of_their_own_that_empties_to_an_object() {
     assert_eq!(installed("", &template, &layout), Ok(Some(GROK.to_owned())));
     assert_eq!(inspect(GROK, &template, &layout), Hooks::Complete);
     assert_eq!(inspect(GROK, &claude().0, &claude().1), Hooks::Absent);
-    let emptied = removed(GROK, &layout).unwrap().unwrap();
+    let emptied = removed(GROK, &layout, None).unwrap().unwrap();
     assert_eq!(emptied, "{}\n");
     assert_eq!(inspect(&emptied, &template, &layout), Hooks::Absent);
     assert_eq!(
