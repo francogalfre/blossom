@@ -24,5 +24,6 @@ mod snapshot;
 mod stage;
 mod step;
 mod tile;
+mod uninstallation;
 
 uniffi::setup_scaffolding!();

@@ -78,7 +78,7 @@ A session started after that reports to Blossom, from its first prompt on.
 
 ## Remove by hand
 
-After an install by hand; after connecting from Blossom, Disconnect does it. Write your hooks without those of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
+After an install by hand; after connecting from Blossom, Disconnect does it, and removing Blossom takes out the hooks of every tool, see [Removing it](../../documentation/privacy.md#removing-it). Write your hooks without those of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
 
 ```sh
 jq '

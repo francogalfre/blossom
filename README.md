@@ -80,6 +80,8 @@ The first time, Blossom introduces itself from the notch. Its second step lists 
 
 For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again. A build from source is a Debug build named Blossom Development, with a bundle identifier, a folder of its data and a Keychain service of its own, so it runs next to an installed Blossom; see [contributing.md](documentation/contributing.md).
 
+To remove Blossom and everything it put on the Mac, hooks included, quit it and run `Blossom.app/Contents/MacOS/Blossom --uninstall`; see [Removing it](documentation/privacy.md#removing-it).
+
 ## More
 
 - [Documentation](documentation/README.md): vision, architecture, decisions and design.

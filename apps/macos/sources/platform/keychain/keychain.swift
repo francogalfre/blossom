@@ -35,13 +35,35 @@ public struct Keychain: Sendable {
     SecItemDelete(item(account: account) as CFDictionary)
   }
 
+  public func count() -> Int? {
+    var query = items()
+    query[kSecReturnAttributes as String] = true
+    query[kSecMatchLimit as String] = kSecMatchLimitAll
+    var result: CFTypeRef?
+    switch SecItemCopyMatching(query as CFDictionary, &result) {
+    case errSecSuccess: return (result as? [[String: Any]])?.count
+    case errSecItemNotFound: return 0
+    default: return nil
+    }
+  }
+
+  public func deleteAll() -> Bool {
+    let deleted = SecItemDelete(items() as CFDictionary)
+    return deleted == errSecSuccess || deleted == errSecItemNotFound
+  }
+
   private func item(account: String) -> [String: Any] {
+    var query = items()
+    query[kSecAttrAccount as String] = account
+    return query
+  }
+
+  private func items() -> [String: Any] {
     let context = LAContext()
     context.interactionNotAllowed = true
     return [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
-      kSecAttrAccount as String: account,
       kSecAttrSynchronizable as String: false,
       kSecUseDataProtectionKeychain as String: true,
       kSecUseAuthenticationContext as String: context,
