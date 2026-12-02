@@ -45,8 +45,9 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 18 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 21 | Live | low | The motion between live and the ear, a long activity |
-| 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
+| 21 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
+| 22 | Removing Blossom | medium | `--uninstall` of a Debug build: the plan, `no`, then `yes`, and what it leaves |
+| 23 | Live | low | The motion between live and the ear, a long activity |
 
 ### 1. Requests and the keyboard
 
@@ -223,7 +224,7 @@ Afterwards delete the folders and the backups you made, and put back the copies 
 
 ### 6. Starting from Finder
 
-Write `~/Library/Application Support/Blossom/configuration.json` as "From Finder" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#from-finder) says, with `"command": "bun"`. Open `apps/macos/build/Build/Products/Debug/Blossom.app` from Finder. Blossom stays open, and `pgrep -fl "bun run"` shows the adapter.
+Write `~/Library/Application Support/Blossom Development/configuration.json`, the folder of a Debug build, as "From Finder" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#from-finder) says, with `"command": "bun"`. Open `apps/macos/build/Build/Products/Debug/Blossom.app` from Finder. Blossom stays open, and `pgrep -fl "bun run"` shows the adapter.
 
 ### 7. Codex
 
@@ -280,6 +281,12 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 3. Turn "Open Blossom at login" on in a development run. If macOS asks or refuses, a note shows under the Notch group. Turn it off afterwards.
 
 **The shortcuts of the system while recording.** See "Shortcuts and About" in [settings.md](settings.md#shortcuts-and-about). Open the Shortcuts pane, click the keycaps and press `⌘Space`. Expected today: Spotlight opens and nothing is recorded. A system shortcut whose press reaches Blossom is refused with a sentence; find one and see the sentence.
+
+**The diagnostic, the appearance preview and plugins by permission.** With dev and a plugin or two added:
+
+1. Open About: the diagnostic names the version, the commit, "Blossom Development" as the identity, macOS, the Mac, each adapter with its origin, version and state, and each plugin; "Copy" puts the same text on the clipboard, and it holds no path of your home and no token.
+2. Open General: the Appearance group starts with a preview of the notch. Change the accent: the ring of the selected row follows. Change the theme: the window around the preview follows, the notch stays dark.
+3. Open Plugins and choose "By permission": each grant lists the plugins that hold it, and turning one off there is the same as in the plugin's own row.
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
@@ -384,17 +391,7 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
 4. **Starting on macOS 14.** CI builds with the oldest Xcode Blossom supports but has no macOS 14 to run on, see [../architecture/pipeline.md](../architecture/pipeline.md#continuous-integration). On macOS 14, the app built on another Mac and copied over passes `--selftest`, then starts with dev and draws the ear; a crash at launch names a symbol newer than macOS 14.
 
-### 21. Live
-
-With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
-
-**Digits that roll.** With dev, and a session working without a progress:
-
-1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
-2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
-3. Turn on Reduce Motion: every one of them changes in place, with no roll.
-
-### 22. The window and the system
+### 21. The window and the system
 
 **A tiling window manager.** With yabai or AeroSpace running and dev:
 
@@ -454,6 +451,24 @@ The window asks to be on every Space and to stay put while they change, `canJoin
 6. With a request put off: swiping down on the ear opens nothing new over the request panel the pointer brings, and a swipe on the request panel answers nothing.
 7. A mouse wheel on the ear does nothing.
 
+### 22. Removing Blossom
+
+Only with a Debug build, which removes only what is its own; see [../decisions/removal.md](../decisions/removal.md). Quit every Blossom first.
+
+1. Run `apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --uninstall`: it lists the entries of `~/Library/Application Support/Blossom Development`, `state.json` among them, says that the hooks in the files of your tools and `~/Library/Application Support/Blossom` belong to the installed Blossom and stay, counts the tokens of "Blossom Development plugin credential" and asks. Answer `no`: nothing changes.
+2. With a Blossom running, run it again: it asks you to quit first and removes nothing.
+3. Run it again and answer `yes`: the folder of Blossom Development is gone, its tokens are gone from Keychain Access, the files of your tools are as they were, and the Debug app is in the Trash. Build again afterwards.
+
+### 23. Live
+
+With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
+
+**Digits that roll.** With dev, and a session working without a progress:
+
+1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
+2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
+3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
 ## Afterwards
 
-Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom/configuration.json` the first time.
+Restore `adapters/mock/configuration.json`; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom Development/configuration.json` and `state.json` the first time; `--uninstall` of that build, surface 22, removes them.
