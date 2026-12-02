@@ -1,5 +1,6 @@
 use blossom_application::connection::IncludedAdapter;
 
+use super::SHARED_FOLDER;
 use super::hooks::{Layout, Shape};
 
 pub(super) struct Location {
@@ -32,7 +33,7 @@ impl Location {
     pub(super) fn layout(&self, adapter: IncludedAdapter) -> Layout {
         Layout {
             marker: format!(
-                "--unix-socket \"$HOME/Library/Application Support/Blossom/{}/socket\"",
+                "--unix-socket \"$HOME/{SHARED_FOLDER}/{}/socket\"",
                 adapter.name()
             ),
             shape: self.shape,

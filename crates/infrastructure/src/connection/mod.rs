@@ -34,6 +34,8 @@ use location::Location;
 
 pub use removal::{HooksRemoval, blossom_hooks, take_out_blossom_hooks};
 
+pub const SHARED_FOLDER: &str = "Library/Application Support/Blossom";
+pub const BACKUPS: &str = "backups";
 const SHELL_PATIENCE: Duration = Duration::from_secs(3);
 const GITHUB_PATIENCE: Duration = Duration::from_secs(30);
 

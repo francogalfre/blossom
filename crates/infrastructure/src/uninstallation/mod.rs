@@ -8,11 +8,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::connection::{HooksRemoval, blossom_hooks, take_out_blossom_hooks};
+use crate::connection::{
+    BACKUPS, HooksRemoval, SHARED_FOLDER, blossom_hooks, take_out_blossom_hooks,
+};
 
 const DATA_FOLDERS: &str = "Library/Application Support";
-const SHARED_FOLDER: &str = "Blossom";
-const BACKUPS: &str = "backups";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Uninstallation {
@@ -30,7 +30,7 @@ impl Uninstallation {
         if folder.parent() != Some(data_folders.as_path()) || folder != data_folders.join(name) {
             return None;
         }
-        let shared = data_folders.join(SHARED_FOLDER);
+        let shared = home.join(SHARED_FOLDER);
         let owns_the_shared_folder = folder == shared;
         let hooks = if owns_the_shared_folder {
             blossom_hooks(home)
