@@ -28,7 +28,7 @@ struct PluginButtonView: View {
         }
         .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.pressing)
     .accessibilityAddTraits(accent == nil ? [] : .isSelected)
   }
 }

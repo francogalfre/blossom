@@ -281,6 +281,7 @@ final class Composition {
 
   private func visibilityChanged(canBeSeen: Bool) {
     panel.visibilityChanged(canBeSeen: canBeSeen)
+    model.canBeSeen = canBeSeen
     watchTheAppsThatFillTheScreen()
     if canBeSeen {
       placeOverTheNotch()

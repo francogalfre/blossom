@@ -41,7 +41,10 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         )
     );
     let is_from_the_user = matches!(event, Event::IntentReceived(_));
-    let is_resting = matches!(event, Event::IntentReceived(Intent::RestPointer));
+    let is_opening_peek = matches!(
+        event,
+        Event::IntentReceived(Intent::RestPointer | Intent::OpenPeek)
+    );
     let was_peeking = state.panel == Some(PanelForm::Peek);
 
     let mut state = settle(advance(state, event));
@@ -82,7 +85,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         state.is_cue_held = true;
     }
     let has_the_pointer_opened_peek =
-        is_resting && !was_peeking && state.panel == Some(PanelForm::Peek);
+        is_opening_peek && !was_peeking && state.panel == Some(PanelForm::Peek);
     if is_approval || has_the_pointer_opened_peek {
         state.tap_count += 1;
     }
@@ -1556,6 +1559,12 @@ mod tests {
 
         let rested_again = reduce(peeking, Event::IntentReceived(Intent::RestPointer));
         assert_eq!(rested_again.tap_count, 1);
+
+        let swiped = reduce(working.clone(), Event::IntentReceived(Intent::OpenPeek));
+        assert_eq!(swiped.panel, Some(PanelForm::Peek));
+        assert_eq!(swiped.tap_count, 1);
+        let closed = reduce(swiped, Event::IntentReceived(Intent::ClosePeek));
+        assert_eq!(closed.tap_count, 1);
 
         let put_off = [
             Event::RequestRaised(request("tests", "first")),

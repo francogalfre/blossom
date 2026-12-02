@@ -7,9 +7,11 @@ struct ElapsedView: View {
 
   let beginning: Date
   let rollsOnlyMinutes: Bool
+  @Environment(\.isInSight) private var isInSight
 
   var body: some View {
-    TimelineView(.periodic(from: beginning, by: Self.second)) { context in
+    TimelineView(ClockSchedule(beginning: beginning, interval: Self.second, isPaused: !isInSight)) {
+      context in
       Text(verbatim: Self.clock(from: beginning, to: context.date))
         .rollingDigits(
           Self.rolled(from: beginning, to: context.date, rollsOnlyMinutes: rollsOnlyMinutes)
