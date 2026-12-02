@@ -23,6 +23,7 @@ Blossom has not been released yet. This is what the first release brings. It run
 - A signed catalog offers plugins and newer adapters, from GitHub Pages of the repository, published whenever a change to them is merged. Blossom accepts only what its keys signed, and says so plainly while nothing is published yet.
 - Settings, opened with `⌘,`, has General, Agents, Plugins, Shortcuts and About panes, in light and dark, with four accent colors.
 - Install it with `brew install galfrevn/blossom/blossom` or from the archive of a release. It updates itself: Check for Updates… in Settings > About, and a check once a day when you turn that on. Run from Downloads or from a folder it cannot change, it says it cannot update itself there and asks you to move it to Applications.
+- Peek shows how much of the usage limits of your plan Claude Code and Codex used, `5 h 62% · week 31%`, beside each agent, and detail says when each window resets. Codex's come from its own logs; Claude Code's only once you turn on "Start command lines to read limits", which starts your `claude` and asks Anthropic through a request its authors call experimental. Neither was tried with the real tools. "Warn when a plan limit passes", off by default, raises one toast per window at 50, 75, 90 or 95 %.
 - Blossom follows Reduce Motion and Increase Contrast, every control can be reached with the keyboard, and VoiceOver reads them.
 
 [Unreleased]: https://github.com/galfrevn/blossom/commits/main

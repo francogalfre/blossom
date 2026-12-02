@@ -116,7 +116,7 @@ The adapter in `adapters/codex`, written with the TypeScript SDK; the code it sh
 
 ## Out of scope
 
-The app server and `--remote`. Starting or prompting sessions from Blossom. Reading transcripts. Questions answered from Blossom: `request_user_input` and MCP elicitations stay in Codex. Hooks in `config.toml`, project hooks and plugins: one way to install, as for Claude Code.
+The app server and `--remote`. Starting or prompting sessions from Blossom. Reading transcripts, except the end of the one the last hook named, for the limits of the plan only, see [limits.md](limits.md). Questions answered from Blossom: `request_user_input` and MCP elicitations stay in Codex. Hooks in `config.toml`, project hooks and plugins: one way to install, as for Claude Code.
 
 ## Tasks
 

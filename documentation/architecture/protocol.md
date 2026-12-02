@@ -24,7 +24,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` and the `project` of `session_info_update`, the `url` of a session, and `elicitation/create` were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` and the `project` of `session_info_update`, the `url` of a session, `elicitation/create`, and the `limits` of an agent with the request `limits/read` were added within version `1`.
 
 ## Messages
 
@@ -37,6 +37,7 @@ An addition does not change the version. The status `requires_action`, `session/
 | `session/request_permission` | adapter → host | request | ACP |
 | `elicitation/create` | adapter → host | request | ACP |
 | `$/cancel_request` | adapter → host | notification | ACP |
+| `limits/read` | host → adapter | request | Blossom |
 
 ### initialize
 
@@ -79,6 +80,12 @@ The adapter of a CI/CD service announces the service in `agents`, with the same 
 Path data is checked before it is kept. It must follow the grammar SVG gives path data: begin with a move, hold only the commands of a path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z` and their lowercase forms), each with the numbers it takes, with white space or one comma between two numbers. It must also be 8192 characters long at most and hold no number above 1 000 000 in size. The radius of an arc is zero or at least 0.000001. It is one shape in one color, filled with the nonzero rule, the default of SVG: there is no fill, no stroke and no transform to send.
 
 A logo the host cannot use does not cost the agent: the logo is dropped, the agent is announced and its tile shows initials. That covers path data that fails the check, a name that is not one word, a `logo` with both forms at once, and a `logo` in a form the host does not know. Nothing is logged. The message itself must still be JSON the host can read: an answer to `initialize` that the host cannot read as one, an error among them, and a manifest with a color that is not `#rrggbb`, get the adapter killed and marked stopped for its manifest.
+
+`limits` is optional: the agent offers the usage limits of its plan, and says how it reads them. `files` reads them from files on the Mac, with no process and no network. `command` starts the agent's own command line, which reaches its provider: the host asks such an agent only while the user turned on "Start command lines to read limits", off by default. A value the host does not know, or one that is not a string, is dropped like an unknown logo, and the agent is announced without limits. See `limits/read` below.
+
+```json
+{ "agentId": "codex", "displayName": "Codex", "colors": { "background": "#f2f2f0", "foreground": "#000000" }, "limits": "files" }
+```
 
 The Agent Client Protocol has no logo for an agent. Its second version gives an `Icon` to resource links: a URI to an image, `https:` or `data:`, with a media type and sizes. Blossom does not reuse that shape, because it draws only a shape it was handed and never loads or decodes a file; see [../decisions/logos.md](../decisions/logos.md).
 
@@ -355,6 +362,38 @@ The request stops being pending and, as ACP requires, still gets its response, w
 
 A `requestId` that names no pending request of that adapter is ignored: one the host never saw, one it already answered, or one another adapter sent. So when a cancellation crosses the answer of the user, the adapter gets that answer and nothing else.
 
+### limits/read
+
+The host asks an agent that offers its limits how much of them is used. ACP has nothing like it, so the request is Blossom's. The core decides when, never more than once a minute for an agent, see [../roadmap/limits.md](../roadmap/limits.md#when-the-core-asks), and only an adapter that announced `limits` for that agent is asked. Its identifier is an unsigned integer above zero, `0` being the one of `initialize`.
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "method": "limits/read", "params": { "agentId": "codex" } }
+```
+
+The adapter answers with one of three statuses:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "status": "read",
+    "windows": [
+      { "bucket": "codex", "usedPercent": 62.4, "windowMinutes": 300, "resetsAt": 1796131800 },
+      { "bucket": "codex", "usedPercent": 31, "windowMinutes": 10080, "resetsAt": 1796428800 }
+    ]
+  }
+}
+```
+
+| Status | Meaning | The host |
+|---|---|---|
+| `read` | The windows of the plan as the adapter read them. | Keeps them in place of the ones before |
+| `unavailable` | The plan has no limits to read: no sign-in, a key of an API, or nothing written yet. | Forgets the windows and asks again only after a session of that agent reports |
+| `failed` | They could not be read now. | Keeps the windows and asks again after 5, then 15, then 30 minutes |
+
+A window is the `bucket` it belongs to, a name of the agent's own such as `codex` or `five_hour`, cleaned as a line and cut to 40; `usedPercent`, a number that may have a fraction and may pass 100; `windowMinutes`, its length, an unsigned integer above zero; and `resetsAt`, when it resets, in Unix seconds. The host rounds the share to a whole number and caps it at 100, and drops a window with a blank bucket, a negative share, no length or a reset that has passed; the rest of the answer stays. The adapter maps what its source says onto this shape: a reset written as a date becomes seconds, a share written as a fraction becomes a percentage. An answer the host cannot read is skipped, and an answer that does not come within 25 seconds counts as `failed`; one that comes later is ignored. An adapter that stops leaves its reads unanswered, and the host asks it again once it runs.
+
 ## JSON Schema
 
 `bun run generate` writes the schema of every message to `crates/protocol/generated/schema.json`. Use it to write an adapter in a language without an SDK.
@@ -386,6 +425,8 @@ await serve(manifest, (host) => {
 | `askQuestion(question, withdrawal)` | `elicitation/create` in form mode, with the question as `message` and its options as one titled single choice named `answer`. The promise resolves with the option chosen, `{ outcome: "selected", optionId }`, or with `{ outcome: "cancelled" }` for any other answer. |
 
 `withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
+
+`serve(manifest, onReady, readLimits)` takes an optional third argument, `(agentId) => Promise<LimitsReading>`, which answers `limits/read`; a promise that rejects answers `failed`. An adapter that announces `limits` for an agent passes it.
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 

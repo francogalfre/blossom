@@ -51,6 +51,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 24 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 | 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
+| 27 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
 
 ### 1. Requests and the keyboard
 
@@ -557,6 +558,18 @@ Only the maintainer can run these, with a tag and the draft it leaves; the steps
 7. **Homebrew.** Publish the draft and update the cask. `brew install galfrevn/blossom/blossom` on a Mac without Blossom: the caveats show, the app is in Applications, and its first launch asks for approval as in 2. Note whether it ran translocated before the approval: About says so if it did. `brew uninstall --zap galfrevn/blossom/blossom` after `Blossom --uninstall`: the four paths of the `zap` are in the Trash.
 8. **The second release.** With the next release published, an installed build finds it, shows its notes as the changelog section, downloads, verifies and installs it, and starts again in the new version with its settings. Write down whether Sparkle refused the update for its code signature, an ad hoc signature of another build; see "Updates" in [distribution.md](distribution.md#updates). Then, with the older build installed again, serve from the Mac a copy of the feed with one character of `sparkle:edSignature` changed, point Sparkle at it with `defaults write dev.blossom.macos SUFeedURL http://localhost:<port>/appcast.xml`, which Sparkle still reads for tests, and check: Sparkle refuses the update. `defaults delete dev.blossom.macos SUFeedURL` after.
 9. **Release builds.** The checks of the login items, of opening Blossom again and of the virtual notch in "Release builds" of [distribution.md](distribution.md#release-builds), and 17 above.
+
+### 27. Plan limits
+
+Nobody has run these. The Codex adapter was tested only against transcripts written by hand, and the Claude Code probe only against a script that answers what the study read in the program: **the request `get_usage` was never sent to a real `claude`**. See [limits.md](limits.md).
+
+1. **Codex.** With Codex connected, signed in with ChatGPT, run one turn. Open peek: under Codex, `5 h N% · week M%`, the same shares as `/status` in Codex. Open the detail of the session: each window says when it resets, as Codex does. Signed in with a key of the API instead: no line.
+2. **The switch off starts nothing.** With "Start command lines to read limits" off, run a Claude Code session and keep peek open for two minutes: `pgrep -fl 'claude --print'` finds nothing, and Claude Code shows no line.
+3. **Claude Code, for the first time.** Turn it on, with Claude Code signed in to Pro or Max, and open peek on a Claude Code session. Within a few seconds `pgrep -fl 'claude --print --verbose'` finds one process and the line shows `5 h N% · week M%`, the shares of `/usage` in Claude Code. If nothing shows, run by hand `printf '%s\n' '{"type":"control_request","request_id":"1","request":{"subtype":"initialize"}}' '{"type":"control_request","request_id":"2","request":{"subtype":"get_usage","skip_behaviors":true}}' | claude --print --verbose --input-format stream-json --output-format stream-json --no-session-persistence --tools "" --strict-mcp-config --settings '{"disableAllHooks":true}'` and note what it answers: whether it needs `--verbose`, whether it answers before a message, and the shape of `rate_limits`. Write the version of Claude Code next to the result.
+4. **What the probe leaves.** After step 3: no new session in `claude --resume`, no file new under `~/.claude/projects`, no hook of yours ran, and no session of Blossom appeared for the probe. Close peek: the process ends within two minutes.
+5. **The account.** Start Blossom from Finder, not from a terminal: the shares are those of the account of your terminal sessions.
+6. **The toast.** Set "Warn when a plan limit passes" below a share you already used: after the next read, one toast, "Claude Code used N% of its 5 h limit". Another turn raises no second one. With "Hide until something needs you" on, nothing shows. With the sound of "needs you" on it plays Tink, off it plays nothing.
+7. **Failures.** Rename `claude` out of the path for a minute while peek is open: the line stays, and the adapter tries again after five minutes, not every minute.
 
 ## Afterwards
 

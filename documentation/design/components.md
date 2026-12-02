@@ -85,6 +85,10 @@ The row of a project group in peek and in the command bar: a row like any other,
 
 A tile at 20, the agent's name at label size, and its session count in tertiary. No background.
 
+## Plan limits
+
+The windows of a plan, one after another with a middle dot between them, each its length and its share, `5 h 62% · week 31%`, at label size in tertiary. A window past the threshold of the toast is a chip of "needs you" instead. Never in the color of the agent. In peek it is its own line under the group header; in detail each window has its line, followed by when it resets in caption and secondary. VoiceOver reads it as one element: "Plan limits. 5 h limit, 62 percent used, resets in 2 hr 10 min".
+
 ## Footer
 
 The last strip of a panel: a hairline above, 8 by 12 by 10 padding, caption size in tertiary. A hint on the left, keycaps with their meaning on the right.

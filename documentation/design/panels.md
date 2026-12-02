@@ -12,7 +12,7 @@ A panel grows from the notch, centered on it, black, 380 wide with an 18 radius 
 
 Opens when the pointer rests on the ear. Until then the ear answers the pointer by growing a little, 10 points on its side and 5 below, without changing the region the pointer is in. Caption: the number of sessions.
 
-Sessions grouped by agent. Each group has a header and its rows. A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill. A session running subagents shows their number as a neutral chip before its trailing value, such as `3 subagents`.
+Sessions grouped by agent. Each group has a header and its rows. An agent that offers the limits of its plan has, under its header, the plan limits of [components.md](components.md): `5 h 62% · week 31%` in tertiary, a window past the threshold as a chip of "needs you". A row shows the status icon, the session, and at the trailing edge its time, its progress, or a state chip. A session that needs you or failed uses a two-line row, with the reason on the second line. The row that needs you has the raised fill. A session running subagents shows their number as a neutral chip before its trailing value, such as `3 subagents`.
 
 Footer: "Opened by hovering the ear", then `↑↓` move, `↩` open and `esc` close.
 
@@ -71,6 +71,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 
 1. **Header:** the tile at 28, the session at title size, the agent and its status in secondary, the elapsed time at the trailing edge.
 2. **Context:** neutral chips in Geist Mono, such as the folder and the branch.
+   **Plan limits:** one line per window of the agent, its length and share, then "resets in 2 hr 10 min" in caption and secondary.
 3. **Steps:** rows 28 tall, each with a status icon, what happened, and its time. Finished steps are secondary; the current one is primary.
 4. **Output:** the latest lines in a code block, the newest in primary.
 

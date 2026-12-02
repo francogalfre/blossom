@@ -19,7 +19,7 @@ What Blossom does without a permission:
 - **The pointer.** Following the pointer and seeing a click elsewhere, to know when the pointer reaches the notch, needs no permission.
 - **Recording a shortcut** leaves the system's own shortcuts on, because turning them off would need Accessibility; see [decisions/recording.md](decisions/recording.md).
 
-An adapter runs as a process Blossom started. If something an adapter does makes macOS ask for a permission, the dialog may name Blossom, since Blossom started it. The adapters of this repository need none.
+An adapter runs as a process Blossom started. If something an adapter does makes macOS ask for a permission, the dialog may name Blossom, since Blossom started it. The adapters of this repository need none. The one process an adapter of this repository starts, `claude` to read the limits of the plan, starts only after you turn on "Start command lines to read limits" in Settings > General; it is a preference, not a permission of macOS, and turning it off stops asking.
 
 ## Permissions of plugins
 
