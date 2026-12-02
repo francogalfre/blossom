@@ -57,6 +57,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 30 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
 | 31 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
 | 32 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
+| 33 | What a request would do | medium, until a screen draws it | The requests of the mock, nothing of them outside the request panel, the switch, About, and Claude Code's plans, questions and terminals |
 
 ### 1. Requests and the keyboard
 
@@ -651,6 +652,19 @@ Then the real tools. Nobody has run these. The Codex adapter was tested only aga
 5. **The account.** Start Blossom from Finder, not from a terminal: the shares are those of the account of your terminal sessions.
 6. **The toast.** Set "Warn when a plan limit passes" below a share you already used: after the next read, one toast, "Claude Code used N% of its 5 h limit". Another turn raises no second one. With "Hide until something needs you" on, nothing shows. With the sound of "needs you" on it plays Tink, off it plays nothing.
 7. **Failures.** Rename `claude` out of the path for a minute while peek is open: the line stays, and the adapter tries again after five minutes, not every minute.
+
+### 33. What a request would do
+
+Nobody has seen these on screen: the app does not draw the diff, the plan, the note or the typed answers yet, and Claude Code was not run against the adapter. What can be checked now is what reaches the notch and what does not.
+
+1. **The mock.** Run `bun run dev`. At sixteen seconds Aurora asks to "Leave plan mode and follow this plan", at eighteen Borealis asks to edit two files, at twenty-six Aurora asks two questions at once. *Does each open the request panel with its title, and does Settings > General have "Show what a request would do", on?* The panel shows no diff and no plan yet.
+2. **Nothing elsewhere.** While those requests wait, open peek, the command bar and the detail of each session. *Does any of them show a line of the plan, of a file or of the command?* None should.
+3. **The switch.** Turn "Show what a request would do" off, quit and run dev again without deleting anything: the requests arrive the same, and Blossom drops what they would do. *Does `adapters/mock/local.json` say `"showsWhatRequestsWouldDo": false` among its preferences, and does `adapters/mock/state.json` hold nothing of a request?*
+4. **About.** Copy the text of Settings > About while a request waits. *Does it hold nothing of the plan, the files, the command or a terminal?*
+5. **Claude Code, a plan.** With Claude Code connected, start it in plan mode with `claude --permission-mode plan` and ask it to plan a small change. *Does the request panel open on "Leave plan mode and start on this plan" while the terminal shows its own dialog?* Answer in the terminal and note what Claude Code does. Ask again and answer Approve in Blossom: *does Claude Code leave plan mode and start, and in which mode?* Ask a third time and answer Keep planning in Blossom: *does Claude Code stay in plan mode and say that the plan was not approved?*
+6. **Claude Code, two questions.** Ask `use the AskUserQuestion tool to ask me two questions at once: which database, Postgres or SQLite, and which cache, Redis or none`. *Does one request hold both?* Answer them in the terminal; Blossom cannot take a typed answer until the panel has a field.
+7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. A jump has no button yet; a test of the core does it. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
+8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
 
 ## Afterwards
 

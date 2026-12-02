@@ -121,7 +121,7 @@ The question as a kind of request from the domain to the panel, its message in t
 
 ## Out of scope
 
-A multiple choice, several questions at once, text the user types, the description of an option, URL mode, `decline`, `ExitPlanMode`, and answering Codex or Gemini CLI. Each is a later addition: the core refuses what it cannot show, so the agent asks in its own interface.
+A multiple choice, the description of an option, URL mode, `decline`, and answering Codex or Gemini CLI. Each is a later addition: the core refuses what it cannot show, so the agent asks in its own interface. Several questions at once, text the user types and the plan of `ExitPlanMode` were added in phase 25, see [../decisions/questions.md](../decisions/questions.md) and [../decisions/content.md](../decisions/content.md).
 
 ## Tasks
 
