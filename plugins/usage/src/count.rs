@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use blossom_plugin::files;
 
@@ -29,7 +29,7 @@ pub(crate) struct Count {
     pub(crate) total: Tokens,
     pub(crate) projects: BTreeMap<String, u64>,
     pub(crate) is_partial: bool,
-    seen: BTreeSet<(String, String)>,
+    responses: BTreeMap<(String, String), Tokens>,
     bytes_read: u64,
     reads: usize,
     lines: usize,
@@ -117,9 +117,11 @@ impl Count {
         else {
             return;
         };
-        if let Some(key) = record.key()
-            && !self.seen.insert(key)
-        {
+        let tokens = match record.key() {
+            Some(key) => self.grown(key, tokens),
+            None => tokens,
+        };
+        if tokens.total() == 0 {
             return;
         }
         self.total.add(tokens);
@@ -130,6 +132,14 @@ impl Count {
             .to_owned();
         let used = self.projects.entry(project).or_default();
         *used = used.saturating_add(tokens.total());
+    }
+
+    fn grown(&mut self, response: (String, String), tokens: Tokens) -> Tokens {
+        let counted = self.responses.entry(response).or_default();
+        let largest = counted.largest(tokens);
+        let grown = largest.beyond(*counted);
+        *counted = largest;
+        grown
     }
 }
 

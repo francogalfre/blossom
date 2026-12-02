@@ -76,6 +76,15 @@ public enum ThemeMotion {
     )
   }
 
+  static func digitRoll(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : digitRollCurve
+  }
+
+  static func digitTransition(towards value: Double?, reduceMotion: Bool) -> ContentTransition {
+    guard !reduceMotion else { return .identity }
+    return value.map { .numericText(value: $0) } ?? .numericText()
+  }
+
   private static let earResponse: TimeInterval = 0.35
   private static let requestResponse: TimeInterval = 0.4
   private static let toastResponse: TimeInterval = 0.4
@@ -84,6 +93,8 @@ public enum ThemeMotion {
   private static let waitingTurn: TimeInterval = 1
   private static let contentFade = Animation.easeInOut(duration: 0.15)
   private static let crossFade = Animation.easeInOut(duration: 0.1)
+  private static let digitRollDuration: TimeInterval = 0.3
+  private static let digitRollCurve = Animation.smooth(duration: digitRollDuration)
 
   private static func content(
     settlingAfter response: TimeInterval,

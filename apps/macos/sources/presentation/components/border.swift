@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ChipBorder: ViewModifier {
-  let border: Color
+  let border: ContrastColor<Color>
 
   func body(content: Content) -> some View {
     content

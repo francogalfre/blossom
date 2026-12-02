@@ -276,7 +276,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 1. **Status**. Before turning on its network, open peek: the chip says "Needs the network". Turn on its network, pick Refresh from the command bar and open peek again: the chip says "All operational" or what is wrong, and "Open its panel" shows the three rows.
 2. **Branch**. Open peek: "Choose a repository". In the Plugins pane, under Branch, press "Choose…": the panel of the system opens on the home folder over the settings window. Pick a repository: the path shows under "Repository" as `~/…`, and peek shows its branch when it opens again, since a choice asks again. `git switch` to another branch and look again a minute later.
 3. **Todos**. Choose a project under Todos and open peek, then its panel from the command bar; add a `// TODO` to a file and open the panel again.
-4. **Usage**, not checked against real logs. Open peek: "Not granted". Turn on its files and open peek again: "Usage" and the total of today. Open its panel: your projects and today's date. Compare with the row of today in `bunx ccusage daily`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents.
+4. **Usage**, not checked against real logs. Open peek: "Not granted". Turn on its files and open peek again: "Usage" and the total of today. With a second configuration folder of Claude Code, choose its `projects` folder under Usage and open peek again: the total grows by what was used there; choose `~/.claude/projects` itself and it does not change. Open its panel: your projects and today's date. Compare with the row of today in `bunx ccusage daily`; the totals should be close. If they are far apart, the format differs from what `ccusage` documents. Output a little above `ccusage` is expected from a version of it that keeps the first line of a response; the plugin keeps the largest count of each kind any line gives, see its README.
 
 **The plugins after them.** Each has "Trying it by hand" in its README under `plugins/`, and builds and installs like the four above.
 
@@ -365,6 +365,12 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 ### 18. Live
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
+
+**Digits that roll.** With dev, and a session working without a progress:
+
+1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
+2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
+3. Turn on Reduce Motion: every one of them changes in place, with no roll.
 
 ## Afterwards
 

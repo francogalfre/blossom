@@ -1,0 +1,105 @@
+name: Bug
+description: Blossom does something wrong, or does not do what its documentation says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A security problem does not belong here. Report it privately, as `.github/SECURITY.md` says.
+
+  - type: checkboxes
+    id: latest
+    attributes:
+      label: Latest version
+      options:
+        - label: I tried the latest `main`, or the latest release, and it still happens.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version in the About pane of settings, or the commit you built, from `git rev-parse --short HEAD`.
+    validations:
+      required: true
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS
+      description: The version and build, from About This Mac.
+      placeholder: 15.5 (24F74)
+    validations:
+      required: true
+
+  - type: input
+    id: mac
+    attributes:
+      label: Mac
+      description: The model and its chip, and whether it has a notch.
+      placeholder: MacBook Pro 14-inch, M3 Pro, notch
+    validations:
+      required: true
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: How you installed it
+      options:
+        - Built from source, on main
+        - Built from source, on another branch or a tag
+        - A downloaded build
+        - Homebrew
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - The notch, its ear, peek, live or toasts
+        - Requests and questions
+        - An adapter for an agent
+        - An adapter for a pipeline
+        - A plugin, or the plugin host
+        - The catalog of plugins
+        - Settings
+        - First launch
+        - Building or running from source
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter or plugin
+      description: Which one, and the version of the tool it watches, such as Claude Code 2.1.3. Leave it empty if none is involved.
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: The shortest way to make it happen, from a running Blossom.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened
+      description: A screenshot or a recording helps for anything in the notch. Hide what your screen should not show.
+    validations:
+      required: true
