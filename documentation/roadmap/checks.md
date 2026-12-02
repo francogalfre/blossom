@@ -40,7 +40,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
 | 14 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 15 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
+| 16 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins in dev with its network and settings |
 | 17 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 18 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 19 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
@@ -342,6 +342,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **Reviews.** Pending, and only in a signed build, since the Keychain refuses an unsigned development build: follow "Trying it by hand" in `plugins/reviews/README.md` with a fine-grained token of GitHub that only reads pull requests and commit statuses. Check that the two groups match the searches `is:pr is:open review-requested:@me` and `is:pr is:open author:@me` on GitHub, that a pull request with failing checks adds `1 failing` to the chip and the red cross to its row, that the links open the pull requests, that "Only within" narrows both groups, and that the field of `github.com` can stay empty. Write down what GitHub answers without a token and whether the checks show with a fine-grained token, which its README lists as not verified.
 
+**A token of Vercel.** Pending, and only in a build signed with a team, since the development build cannot keep a token: follow "Trying it by hand" in `plugins/vercel/README.md` with a token scoped to one team or one project. Keep the token for `api.vercel.com` only and leave the field of `vercel.com` empty. See the chip say "Needs the network", then "Needs its token", then what is building, queued or failed; compare the panel with the Deployments tab of the dashboard and open a link; fill Team for a token of the whole account; push a commit and see "1 building"; revoke the token in Vercel and see "Token refused"; delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left for `api.vercel.com`. Its fixtures were written by hand from the documentation, never read from the real API, so note any field, state or order that differs.
+
 **In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin weather assemblyscript`, `bun install`, `bun run build` in `plugins/weather` and add `plugins/weather/build/weather.wasm`: a chip "Weather Ready"; delete `plugins/weather` afterwards.
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
@@ -356,6 +358,18 @@ Remove the links under `~/.config/blossom` that the manifest and outdated checks
 6. Add `endless.js` renamed `status.js` over Status: it takes its place, off, and `status.wasm` of a plugin in Rust with that name, if there was one, is gone from the folder.
 
 Remove both plugins afterwards.
+
+**Coins**, the first plugin of the repository in JavaScript. It needs no token and no Keychain, so dev is enough; it reaches `api.coingecko.com`, so the Mac needs the internet.
+
+1. `cd plugins/coins && bun run build`, then start dev. Open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `plugins/coins/build/coins.js`: Coins is added and on, with one switch of the network naming `api.coingecko.com` and off, and two settings, Coins with `bitcoin, ethereum, solana` as its placeholder and Currency with `usd`. The pane says that with the network it could send what is typed in its settings.
+2. Hover the ear: the chip says `Coins` and `Needs the network`. Open the command bar, type `coins` and pick "Open its panel": it says to turn on its network.
+3. Turn on its network, close peek and hover the ear again: the chip says `BTC`, a price such as `97.2k` and its change with `▲` or `▼`, close to what `coingecko.com/en/coins/bitcoin` shows. With VoiceOver, the chip reads the arrow.
+4. Open its panel: `Data provided by CoinGecko, in USD, with the change over 24 hours`, and three rows, Bitcoin, Ethereum and Solana, each with its price in dollars with commas, its change with an arrow and, for a rise, the green check, for a fall, the red cross; a change of `0.0%` has no icon. VoiceOver reads the state first, then the symbol, the name and the value.
+5. Within a minute, open the panel again: the same figures, kept from the last reading. After a minute it reads again and they may move.
+6. Type `solana, nocoin, Solana, bit coin` in Coins and `eur` in Currency, and open the panel: Solana in EUR, a row `nocoin` that says `Not found on CoinGecko` with the gray icon of a skipped stage, and a chip that says `bit coin` was ignored. Type `xyz` in Currency: a chip says the prices are shown in USD. Empty both fields: the defaults are back.
+7. Turn its network off: the chip says `Needs the network` again at the next look.
+
+Remove Coins afterwards.
 
 ### 17. The catalog
 

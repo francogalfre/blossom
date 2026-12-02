@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
@@ -10,6 +11,10 @@ use crate::module::{cargo, workspace};
 const PACKAGE_FILE: &str = "package.json";
 const EVERY_FOLDER: &str = "/*";
 const BATTERY_COMMAND: &str = "cargo run --quiet --package blossom-harness --bin conform --";
+const SCRIPT_EXTENSION: &str = "js";
+const RUST: &str = "Rust";
+const JAVASCRIPT: &str = "JavaScript";
+const ASSEMBLYSCRIPT: &str = "AssemblyScript";
 
 #[derive(Deserialize)]
 pub(crate) struct Member {
@@ -99,6 +104,14 @@ impl Member {
             self.name
         );
         Some(self.folder().join(module))
+    }
+
+    pub(crate) fn language(&self) -> &'static str {
+        match self.module() {
+            None => RUST,
+            Some(module) if module.extension() == Some(OsStr::new(SCRIPT_EXTENSION)) => JAVASCRIPT,
+            Some(_) => ASSEMBLYSCRIPT,
+        }
     }
 
     pub(crate) fn runs_the_battery_from_its_scripts(&self) -> bool {

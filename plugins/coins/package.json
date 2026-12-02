@@ -1,0 +1,21 @@
+{
+  "name": "@blossom/coins",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Blossom plugin: the price and the change over 24 hours of the coins the user chose, from CoinGecko.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json && cargo run --quiet --package blossom-harness --bin index -- @blossom/coins",
+    "test": "blossom-javascript && bun test ./tests/price.ts ./tests/coins.ts && cargo run --quiet --package blossom-harness --bin conform -- @blossom/coins"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/coins.js"
+  }
+}

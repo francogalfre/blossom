@@ -13,6 +13,7 @@ const BATTERY_CALL: &str = "blossom_harness::conforms(";
 pub struct Entry {
     pub identifier: String,
     pub package: String,
+    pub language: String,
     pub display_name: String,
     pub description: String,
     pub network: Vec<String>,
@@ -34,6 +35,7 @@ impl Entry {
         Self {
             identifier,
             package: member.name.clone(),
+            language: member.language().to_owned(),
             display_name: description.display_name.clone(),
             description: member.description.clone().unwrap_or_default(),
             network: description.asks.hosts.iter().cloned().collect(),
