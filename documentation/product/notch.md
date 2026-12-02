@@ -19,7 +19,7 @@ Every mode is specified below. Build what is written; where something is missing
 
 | From | To | When |
 |---|---|---|
-| idle | live | Exactly one session is working. With several, the ear keeps the stack. |
+| idle | live | A session is working. With several, live shows the one that has worked longest and how many more work. |
 | any | toast | A session finishes, fails or needs you. One toast at a time, in order. |
 | toast | idle or live | After its time: four seconds for done, six for failed or needs you. |
 | any | request | A request arrives. At once and by itself: no toast comes first. Under peek, detail, the context menu or the panel of a plugin it waits until that one closes. |
@@ -37,7 +37,7 @@ The core applies this table: the mode is a projection of the notch state, see [.
 - **Toasts in order.** A session that completes, fails or starts to wait raises one. A status that is reported twice raises one toast. *Built choice:* a toast that stopped being true before its turn is dropped: its session left or changed status.
 - **A request.** It becomes the request panel at once, without a toast of its own: the panel opens by itself, as Requests says. This is decided, see [../decisions/opening.md](../decisions/opening.md). *Built choice:* a session that waits and also has a pending request raises no toast, so one thing is said once.
 - **A session that waits without a request.** It has no request to become, so its toast leaves like the others and the badge stays amber. *Built choice.*
-- **Live.** Exactly one session is working, whatever the others are. *Built choice:* a session that is done or failed next to it does not keep the stack. *Built choice:* a session with a pending request is not working: it needs you.
+- **Live.** A session is working, whatever the others are. With several, the one that has worked longest is live, and the others are counted beside its tile, `+2`; the list of peek is where to choose another. *Built choice:* a session that is done or failed next to it does not keep the stack. *Built choice:* a session with a pending request is not working: it needs you.
 - **Peek.** The pointer rests on the ear while the mode is idle or live. *Built choice:* with a request pending peek does not open: the pointer that reaches the ear opens the request panel, as Later says. Peek closes once the pointer is away, and when the last session leaves. *Built choice:* a request that arrives while peek or detail is open leaves it open, and its panel opens when that one closes.
 - **Detail.** Opening the row of a session shows its detail. *Built choice:* a session with a pending request shows that request instead. *Built choice:* detail closes once the pointer is away, like peek, and falls back to peek when its session leaves.
 - **Hidden.** While the notch is concealed, the ear, toasts and panels are gone. A session that needs you or fails ends it; one that completes does not. *Built choice:* a toast that waited when the notch became concealed is dropped, not kept for later. *Built choice:* hidden draws nothing at all, so on a screen without a notch the virtual notch goes too: a black shape over a full screen video is what hiding is for. When hiding ends the shape is back at once and grows from the notch; when it starts the shape fades while the ear shrinks.
@@ -56,7 +56,7 @@ Built so far: the ear, its tiles with their logo, `+N`, the badge, and following
 
 ## Live
 
-One session is promoted: the notch grows to both sides, inside the menu bar, with the agent on one side and what it is doing and for how long on the other. When the agent reports a measurable step, its progress replaces the clock.
+One session is promoted, the one that has worked longest when several work: the notch grows to both sides, inside the menu bar, with the agent on one side and what it is doing and for how long on the other. When the agent reports a measurable step, its progress replaces the clock.
 
 Built. Its look is in [../design/notch.md](../design/notch.md), and when it appears is under Changing mode.
 

@@ -32,18 +32,34 @@ fn nothing_running_is_idle() {
 }
 
 #[test]
-fn exactly_one_working_session_is_live() {
+fn the_session_working_longest_is_live_and_says_how_many_more_work() {
     let one = apply([started("first", "aurora")]);
     assert_eq!(Mode::from(&one), live("aurora"));
 
-    let several = after(one, [started("second", "borealis")]);
-    assert_eq!(Mode::from(&several), Mode::Idle);
+    let two = after(one, [started_at("second", "borealis", 5_000)]);
+    assert_eq!(Mode::from(&two), live_beside("aurora", 1));
 
-    let one_again = after(
-        several,
+    let three = after(two, [started_at("third", "aurora", 10_000)]);
+    assert_eq!(Mode::from(&three), live_beside("aurora", 2));
+
+    let one_asks = after(
+        three.clone(),
+        [Event::RequestRaised(request("tests", "third"))],
+    );
+    assert!(matches!(Mode::from(&one_asks), Mode::Panel(_)));
+    let put_off = after(one_asks, [intent(Intent::PutOffRequest)]);
+    assert_eq!(Mode::from(&put_off), live_beside("aurora", 1));
+
+    let first_done = after(
+        three,
         [updated("first", SessionStatus::Completed), elapsed(1)],
     );
-    assert_eq!(Mode::from(&one_again), live("borealis"));
+    let Mode::Live(longest_now) = Mode::from(&first_done) else {
+        panic!("no session is live");
+    };
+    assert_eq!(longest_now.agent, agent("borealis"));
+    assert_eq!(longest_now.since, EpochMilliseconds(5_000));
+    assert_eq!(longest_now.others_working, 1);
 }
 
 #[test]
@@ -272,7 +288,7 @@ fn a_toast_that_stopped_being_true_leaves_the_queue() {
         updated("first", SessionStatus::Completed),
         updated("first", SessionStatus::Working),
     ]);
-    assert_eq!(Mode::from(&working_again), Mode::Idle);
+    assert_eq!(Mode::from(&working_again), live_beside("aurora", 1));
     assert!(working_again.toasts.is_empty());
 
     let dismissed = apply([
@@ -371,7 +387,7 @@ fn later_closes_the_panel_and_the_next_request_that_arrives_opens_it() {
         Event::RequestRaised(request("tests", "first")),
         intent(Intent::PutOffRequest),
     ]);
-    assert_eq!(Mode::from(&put_off), Mode::Idle);
+    assert_eq!(Mode::from(&put_off), live_beside("borealis", 1));
     assert_eq!(put_off.requests, [request("tests", "first")]);
 
     let arrived = after(
@@ -495,7 +511,7 @@ fn the_panel_closes_with_the_last_request() {
         intent(resolve("tests")),
     ]);
 
-    assert_eq!(Mode::from(&state), Mode::Idle);
+    assert_eq!(Mode::from(&state), live_beside("aurora", 1));
     assert_eq!(state.panel, None);
 }
 
@@ -517,7 +533,7 @@ fn a_toast_waits_while_a_panel_is_open() {
     assert_eq!(Mode::from(&answered), toast(1, "borealis", ToastKind::Done));
 
     let reported_meanwhile = after(answering, [elapsed(1), intent(resolve("tests"))]);
-    assert_eq!(Mode::from(&reported_meanwhile), Mode::Idle);
+    assert_eq!(Mode::from(&reported_meanwhile), live_beside("aurora", 1));
 }
 
 #[test]
@@ -530,7 +546,7 @@ fn a_panel_that_interrupts_a_toast_drops_it_only_when_it_says_done() {
         Event::RequestRaised(request("tests", "first")),
         intent(resolve("tests")),
     ]);
-    assert_eq!(Mode::from(&done), Mode::Idle);
+    assert_eq!(Mode::from(&done), live_beside("aurora", 1));
 
     let failed = apply([
         started("first", "aurora"),
@@ -949,7 +965,7 @@ fn opening_a_session_row_shows_its_detail() {
     assert!(matches!(Mode::from(&gone), Mode::Panel(Panel::Peek(_))));
 
     let left = after(detailed, [intent(Intent::MovePointerAway)]);
-    assert_eq!(Mode::from(&left), Mode::Idle);
+    assert_eq!(Mode::from(&left), live_beside("aurora", 1));
 }
 
 #[test]
@@ -1160,7 +1176,7 @@ fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
         (_, introduction_again, _),
     ] = <[_; 9]>::try_from(outcomes).expect("one outcome per panel");
 
-    assert_eq!(peek_closed, Mode::Idle);
+    assert_eq!(peek_closed, live_beside("aurora", 1));
     assert!(matches!(back_in_peek, Mode::Panel(Panel::Peek(_))));
     assert_eq!(
         from_detail.selected_session,
@@ -1172,13 +1188,13 @@ fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
     );
     assert_eq!(put_off, Mode::Idle);
     assert_eq!(with_two_pending.requests.len(), 2);
-    assert_eq!(menu_closed, Mode::Idle);
+    assert_eq!(menu_closed, live_beside("aurora", 1));
     assert!(matches!(
         menu_over_the_request_closed,
         Mode::Panel(Panel::Request(_))
     ));
     assert!(over_the_request.has_panel_opened_by_itself);
-    assert_eq!(bar_closed, Mode::Idle);
+    assert_eq!(bar_closed, live_beside("aurora", 1));
     assert_eq!(introduction_closed, Mode::Idle);
     assert_eq!(
         introduction_again,
@@ -1490,7 +1506,7 @@ fn the_menu_opens_over_a_request_that_was_put_off_and_leaves_it_put_off() {
     assert!(matches!(Mode::from(&put_off), Mode::Panel(Panel::Menu(_))));
 
     let closed = after(put_off, [intent(Intent::CloseMenu)]);
-    assert_eq!(Mode::from(&closed), Mode::Idle);
+    assert_eq!(Mode::from(&closed), live_beside("borealis", 1));
     assert_eq!(closed.requests.len(), 1);
 }
 
@@ -1701,7 +1717,7 @@ fn a_request_that_waited_under_the_menu_opens_and_one_that_left_does_not() {
             intent(Intent::CloseMenu),
         ],
     );
-    assert_eq!(Mode::from(&withdrawn), Mode::Idle);
+    assert_eq!(Mode::from(&withdrawn), live_beside("aurora", 1));
     assert_eq!(withdrawn.requests.len(), 1);
 }
 
@@ -2175,6 +2191,10 @@ fn after(state: NotchState, events: impl IntoIterator<Item = Event>) -> NotchSta
 }
 
 fn started(identifier: &str, agent_identifier: &str) -> Event {
+    started_at(identifier, agent_identifier, 0)
+}
+
+fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
     Event::SessionStarted(Session {
         identifier: SessionIdentifier(identifier.to_owned()),
         agent_identifier: AgentIdentifier(agent_identifier.to_owned()),
@@ -2182,7 +2202,7 @@ fn started(identifier: &str, agent_identifier: &str) -> Event {
         title: None,
         branch: None,
         reason: None,
-        since: EpochMilliseconds(0),
+        since: EpochMilliseconds(since),
         activity: None,
         stages: Vec::new(),
         web_address: None,
@@ -2232,12 +2252,17 @@ fn resolve(request_identifier: &str) -> Intent {
 }
 
 fn live(agent_identifier: &str) -> Mode {
+    live_beside(agent_identifier, 0)
+}
+
+fn live_beside(agent_identifier: &str, others_working: usize) -> Mode {
     Mode::Live(LiveSession {
         agent: agent(agent_identifier),
         activity: None,
         progress: None,
         since: EpochMilliseconds(0),
         stage: None,
+        others_working,
     })
 }
 

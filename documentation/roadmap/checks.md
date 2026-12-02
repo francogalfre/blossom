@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 18 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
 | 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 21 | Live | low | The motion between live and the ear, a long activity |
+| 21 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 
 ### 1. Requests and the keyboard
@@ -397,7 +397,7 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 
 ### 21. Live
 
-With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
+With dev: in the first two seconds the notch is wide on both sides; when the second session starts it stays wide, with the tile of the first agent and `+1` beside it, and the activity and the time of the first session; when that one completes, the second is live and the count goes; with five agents, the count rolls up and down as sessions start and end, and VoiceOver reads it as "2 more sessions working". Resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
 
 **Digits that roll.** With dev, and a session working without a progress:
 

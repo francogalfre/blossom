@@ -570,6 +570,29 @@
         }
       }
     },
+    "%lld more sessions working" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more session working"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more sessions working"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld sec" : {
       "extractionState" : "manual"
     },

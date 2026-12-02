@@ -12,18 +12,23 @@ pub struct LiveSession {
     pub progress: Option<Progress>,
     pub since: EpochMilliseconds,
     pub stage: Option<CurrentStage>,
+    pub others_working: usize,
 }
 
 impl LiveSession {
     pub fn promoted(state: &NotchState) -> Option<Self> {
-        let mut working_sessions = state.sessions.iter().filter(|session| {
-            session.status == SessionStatus::Working && !state.asks(&session.identifier)
-        });
-        let session = working_sessions.next()?;
-        if working_sessions.next().is_some() {
-            return None;
-        }
-
+        let working_sessions: Vec<_> = state
+            .sessions
+            .iter()
+            .filter(|session| {
+                session.status == SessionStatus::Working
+                    && !state.asks(&session.identifier)
+                    && state.agent_of(session).is_some()
+            })
+            .collect();
+        let session = working_sessions
+            .iter()
+            .min_by_key(|session| session.since.0)?;
         let activity = session.activity.as_ref();
 
         Some(Self {
@@ -34,6 +39,7 @@ impl LiveSession {
             progress: activity.and_then(|activity| activity.progress),
             since: session.since,
             stage: CurrentStage::of(session),
+            others_working: working_sessions.len() - 1,
         })
     }
 }

@@ -9,9 +9,15 @@ struct LiveView: View {
 
   var body: some View {
     SidesLayout(notchWidth: notchSize.width, sideLimit: sideLimit) {
-      TileView(tile: session.agent, size: .regular)
-        .padding(.leading, ThemeSpacing.earTrailing)
-        .padding(.trailing, ThemeSpacing.earLeading)
+      HStack(spacing: ThemeSpacing.earItem) {
+        TileView(tile: session.agent, size: .regular)
+        if session.othersWorking > 0 {
+          let count = Int(session.othersWorking)
+          OverflowView(count: count, label: "\(count) more sessions working")
+        }
+      }
+      .padding(.leading, ThemeSpacing.earTrailing)
+      .padding(.trailing, ThemeSpacing.earLeading)
       HStack(spacing: ThemeSpacing.earItem) {
         if let activity = what {
           Text(verbatim: activity)

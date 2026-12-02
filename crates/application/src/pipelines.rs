@@ -416,6 +416,7 @@ fn live(stage: Option<CurrentStage>) -> Mode {
         progress: None,
         since: EpochMilliseconds(0),
         stage,
+        others_working: 0,
     })
 }
 
