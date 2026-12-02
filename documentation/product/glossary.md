@@ -101,7 +101,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Launch** | One run of the process of an adapter, from the moment the host starts it. The host ends a launch; an adapter that is started again gets a new one. |
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
-| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it brought more than 16 agents, it did not introduce itself in time, it stopped running, it passed its sessions or its pending requests, or it stopped reading what Blossom sends it. |
+| **Stop reason** | Why an adapter stopped: its command was not found, it could not be started, it speaks another protocol version, its manifest could not be used, it brought more than 16 agents, it did not introduce itself in time, it stopped running, it passed its sessions or its pending requests, it stopped reading what Blossom sends it, Blossom has no package of it, or its package was revoked. |
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |
@@ -126,6 +126,9 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Round** | One time the indicators were asked. The app times a round and reports that it aged. |
 | **Stale** | Said of an indicator that is asked again the next time the user opens peek: its round aged, one of its commands ran, or one of its capabilities was granted or revoked. The opposite is fresh. |
 | **Generation** | A number of a plugin that the registry raises each time the plugin is found, described, added, turned on or off, or granted or revoked a capability. An answer of another generation is dropped. |
+| **Index** | The signed list the catalog publishes: the plugins and the adapters of this repository, each with the hash of what Blossom downloads, and the revocations. Blossom reads nothing of it before its signature. |
+| **Revocation** | A hash the index withdraws, of a module or of a package, with the reason. What has that hash is turned off, or stops, and does not come back, after a restart too. |
+| **Trial** | The time a new version of an adapter from the catalog runs while the version before is kept beside it: it ends when the new version introduces itself, and the one before is deleted, or when it stops first, and the one before comes back. |
 | **Rejection** | A file the user tried to add as a plugin and could not be, with the failure. |
 | **Plugin contract** | The versioned shapes a plugin and its host exchange: the manifest, the indicator, a command and the panel. |
 | **Plugin command** | An entry a plugin adds to the command bar. The user picks it and the plugin runs it. |
