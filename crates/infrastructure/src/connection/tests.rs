@@ -187,6 +187,62 @@ fn copilot_gets_a_hooks_file_of_blossom_alone_that_disconnecting_leaves_with_its
 }
 
 #[test]
+fn antigravity_merges_its_hook_into_the_file_of_the_user_beside_gemini_and_leaves_it_alone() {
+    let home = TemporaryFolder::new("connections-antigravity");
+    let hooks = home.0.join(".gemini/config/hooks.json");
+    let theirs = "{\n  \"reminder\": {\n    \"PreInvocation\": [\n      {\n        \"type\": \"command\",\n        \"command\": \"./scripts/reminder.sh\"\n      }\n    ]\n  }\n}\n";
+    write(&hooks, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    next(&reports);
+
+    for adapter in [IncludedAdapter::Gemini, IncludedAdapter::Antigravity] {
+        connections.perform(ConnectionTask::Connect {
+            adapter,
+            arguments: Vec::new(),
+            trust: PackageTrust::default(),
+        });
+        assert_eq!(
+            report(&reports),
+            ConnectionReport::Connected {
+                adapter,
+                hooks: Hooks::Complete,
+            }
+        );
+    }
+    let written = fs::read_to_string(&hooks).unwrap();
+    assert!(written.starts_with(theirs.trim_end().trim_end_matches('}').trim_end()));
+    assert!(written.contains("\"blossom\": {"));
+    assert!(written.contains("Blossom/antigravity/socket"));
+    assert!(!written.contains("Blossom/gemini/socket"));
+    assert!(
+        !fs::read_to_string(home.0.join(".gemini/settings.json"))
+            .unwrap()
+            .contains("Blossom/antigravity/socket")
+    );
+    assert_eq!(backups(&home.0, "antigravity"), [theirs.to_owned()]);
+    assert!(backups(&home.0, "gemini").is_empty());
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Antigravity,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Antigravity,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), theirs);
+    assert!(
+        fs::read_to_string(home.0.join(".gemini/settings.json"))
+            .unwrap()
+            .contains("Blossom/gemini/socket")
+    );
+    assert!(leftovers(&home.0.join(".gemini/config")).is_empty());
+}
+
+#[test]
 fn kiro_is_found_and_gets_a_hooks_file_of_blossom_alone_beside_those_of_the_user() {
     let home = TemporaryFolder::new("connections-kiro");
     program(&home.0.join(".local/bin/kiro-cli"));
@@ -601,6 +657,7 @@ impl AdapterPackages for Packages {
             "gemini" => ("gemini", &[("settings.json", ".gemini/settings.json")]),
             "cursor" => ("cursor-agent", &[("hooks.json", ".cursor/hooks.json")]),
             "copilot" => ("copilot", &[("hooks.json", ".copilot/hooks/blossom.json")]),
+            "antigravity" => ("agy", &[("hooks.json", ".gemini/config/hooks.json")]),
             "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

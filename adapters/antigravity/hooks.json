@@ -1,0 +1,38 @@
+{
+  "blossom": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"PreToolUse\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/antigravity/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"PostToolUse\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/antigravity/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"PreInvocation\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/antigravity/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "{ { /usr/bin/printf '{\"event\":\"Stop\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/antigravity/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+      }
+    ]
+  }
+}

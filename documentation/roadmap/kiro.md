@@ -24,7 +24,7 @@ The program's source is not public. A statement marked *supposed* is an inferenc
 
 - A hooks file is `{"version": "v1", "hooks": [...]}`. Each hook has `name`, `trigger`, an optional `matcher`, `action` with `type` `command` and its `command`, or `agent` and its `prompt`, an optional `timeout` in seconds, 60 by default and `0` for none, and `enabled`, true by default (*documented*: Hooks).
 - Project hooks live in `.kiro/hooks/*.json`. **Kiro CLI V3 also loads every file of `~/.kiro/hooks/`**, beside the project's; any `.json` name works and a file may hold several hooks (*documented*: Hooks). So Blossom writes a file of its own, `~/.kiro/hooks/blossom.json`, as it does for Copilot CLI, and no file of the user is merged.
-- `hooks` is a list, not an object keyed by event as for the other agents, and a hook names its command in `action.command`. Connecting has a third shape for it, see [../decisions/connecting.md](../decisions/connecting.md).
+- `hooks` is a list, not an object keyed by event as for the other agents, and a hook names its command in `action.command`. Connecting has a shape of its own for it, `Listed`, see [../decisions/connecting.md](../decisions/connecting.md).
 - Kiro CLI moves its settings with `KIRO_HOME` (*documented*: Local command sandbox, for `settings/sandbox.json`). That the hooks folder moves with it is *supposed*; Blossom writes the default folder.
 
 ### How a command hook runs
