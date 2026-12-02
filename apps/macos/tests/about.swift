@@ -31,7 +31,8 @@ struct AboutPaneTests {
       holdsShift: false
     ),
     checksForUpdates: false,
-    showsWhatRequestsWouldDo: true
+    showsWhatRequestsWouldDo: true,
+    peekGrouping: .agent
   )
 
   @Test func aClickOnTheButtonChecksForUpdatesWhenTheCoreAllowsIt() async throws {

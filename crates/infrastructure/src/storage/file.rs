@@ -334,7 +334,7 @@ mod tests {
     use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{
-        Accent, DoneThreshold, LimitThreshold, Scheme, Screen, Shortcut,
+        Accent, DoneThreshold, LimitThreshold, PeekGrouping, Scheme, Screen, Shortcut,
     };
     use blossom_domain::agent::AgentIdentifier;
 
@@ -553,6 +553,7 @@ mod tests {
             },
             checks_for_updates: true,
             shows_what_requests_would_do: false,
+            peek_grouping: PeekGrouping::Project,
         };
 
         folder.store().save_preferences(&preferences).unwrap();

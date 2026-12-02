@@ -216,7 +216,8 @@ struct PluginPanelModelTests {
           holdsShift: false
         ),
         checksForUpdates: false,
-        showsWhatRequestsWouldDo: true
+        showsWhatRequestsWouldDo: true,
+        peekGrouping: .agent
       ),
       adapters: [],
       hasUnsavedConfiguration: false,

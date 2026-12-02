@@ -60,7 +60,7 @@ impl Candidate {
             result: CommandResult {
                 agent: Some(agent.clone()),
                 title: if is_in_project {
-                    session.title.clone()
+                    session.current_title().cloned()
                 } else {
                     name
                 },

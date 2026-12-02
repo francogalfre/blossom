@@ -46,7 +46,11 @@ struct PeekSessionsView: View {
   }
 
   private func sessionRow(_ row: SessionRow) -> some View {
-    SessionRowView(row: row, accent: model.accent) {
+    SessionRowView(
+      row: row,
+      accent: model.accent,
+      nameField: SessionNameFieldView.of(row, in: model)
+    ) {
       model.open(row)
     }
     .id(AnyHashable(row.identifier))

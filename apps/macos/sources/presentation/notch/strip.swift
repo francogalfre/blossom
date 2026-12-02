@@ -105,7 +105,7 @@ struct StripView: View {
       return Text("Request \(Int(request.position)) of \(Int(request.count))")
     }
     if let peek = model.shownPeek {
-      return Text("\(Int(peek.groups.map(\.sessionCount).reduce(0, +))) sessions")
+      return Self.caption(of: peek)
     }
     if let plugin = model.shownPluginPanel {
       return Text(verbatim: plugin.tile.displayName)
@@ -117,5 +117,12 @@ struct StripView: View {
       return Text("Command")
     }
     return nil
+  }
+
+  static func caption(of peek: Peek) -> Text {
+    guard case .projects(let projects, _) = peek.listing else {
+      return Text("\(Int(peek.sessionCount)) sessions")
+    }
+    return Text("\(projects.filter { $0.name != .unknown }.count) projects")
   }
 }

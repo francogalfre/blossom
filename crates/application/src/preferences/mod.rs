@@ -1,5 +1,6 @@
 mod accent;
 mod change;
+mod grouping;
 mod limit;
 mod scheme;
 mod screen;
@@ -8,6 +9,7 @@ mod threshold;
 
 pub use accent::Accent;
 pub use change::PreferenceChange;
+pub use grouping::PeekGrouping;
 pub use limit::LimitThreshold;
 pub use scheme::Scheme;
 pub use screen::Screen;
@@ -35,6 +37,7 @@ pub struct Preferences {
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
     pub shows_what_requests_would_do: bool,
+    pub peek_grouping: PeekGrouping,
 }
 
 impl Default for Preferences {
@@ -57,6 +60,7 @@ impl Default for Preferences {
             command_shortcut: Shortcut::default(),
             checks_for_updates: false,
             shows_what_requests_would_do: true,
+            peek_grouping: PeekGrouping::default(),
         }
     }
 }
@@ -113,6 +117,7 @@ impl Preferences {
             PreferenceChange::ShowsWhatRequestsWouldDo(shows_what_requests_would_do) => {
                 self.shows_what_requests_would_do = shows_what_requests_would_do;
             }
+            PreferenceChange::PeekGrouping(peek_grouping) => self.peek_grouping = peek_grouping,
         }
     }
 }

@@ -560,6 +560,7 @@ fn started(identifier: &str, status: SessionStatus) -> Event {
         web_address: None,
         terminal: None,
         context: Vec::new(),
+        given_title: None,
         running_subagents: 0,
         steps: Vec::new(),
         output: Output::default(),

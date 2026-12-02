@@ -666,6 +666,19 @@ Nobody has seen these on screen: the app does not draw the diff, the plan, the n
 7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. A jump has no button yet; a test of the core does it. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
 8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
 
+### 34. Peek by project and names by hand
+
+The tests mount peek in a real window and click and type in it, but nobody has opened peek by project or renamed a session with the pointer on a real notch. Start with `bun run dev`.
+
+1. **The switch.** Open peek, click it, and press `G`. *Does the caption read `N projects`, and does "Grouped by" show Project selected?* Click Agent in the control: *does it go back?* Quit and run dev again: *does peek open in the grouping you left, and does `adapters/mock/local.json` say `"peekGrouping"`?*
+2. **The order.** Grouped by project, while the mock asks its question: *is the project that needs you first, with that row first in it, each row led by the tile of its agent?* Wait until a session is done and none of its project works: *does the project fold into one row, `<project> · 1 session, done 2 min ago`, last but "No project"?*
+3. **The fold.** Select the folded row with the arrows and press `↩`, then click it: *does it open and close in place, its chevron turning?* Close peek and open it again: *is it folded again?*
+4. **Long lists.** With `overflow.json`, grouped by project: *does the list scroll past 320 points and follow the selection, the control and the footer staying in place?*
+5. **Plan limits.** Grouped by project, while Aurora offers its limits: *is there one line, the tile of Aurora, its name and `5 h 74% · week 31%`, above the first project?*
+6. **Renaming.** Select a session row and press `R`. *Does its title become a field holding the title alone, the footer showing `↩ save` and `esc cancel`?* Type a name and press `↩`: *does the row, detail, the command bar and live use it, `<project> · <name>`?* Press `R`, empty the field and press `↩`: *does the title of the adapter come back?* Press `R`, type, press `esc`: *is nothing changed and peek still open?*
+7. **Typing with the pointer away.** Press `R`, move the pointer off peek and keep typing: *do the letters go to the field and not to the app in front, and does peek stay open?* Press `↩`: *does peek close, the name saved?* Again, then click in another app instead: *is the name saved and does the click reach that app?*
+8. **A non-Latin layout.** With a Cyrillic or Greek layout, `G` and `R` by the keys of the Latin letters: *do they switch and rename?*
+
 ## Afterwards
 
 Delete `adapters/mock/local.json` and `adapters/mock/state.json` to start dev over; take a Debug Blossom out of the login items if a check put it there; delete the files the Codex checks write in your home folder and the temporary folders; remove the links `~/.config/blossom/manifest` and `~/.config/blossom/outdated`, and the plugins of the checks in the Plugins pane. A Debug build started without `BLOSSOM_CONFIGURATION` writes `~/Library/Application Support/Blossom Development/configuration.json` and `state.json` the first time; `--uninstall` of that build, surface 22, removes them.
