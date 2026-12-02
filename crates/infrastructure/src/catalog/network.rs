@@ -11,7 +11,7 @@ use blossom_protocol::catalog::{CATALOG_VERSION, CatalogEntry, CatalogIndex, Cat
 
 use super::fixture::Signer;
 use super::server::{Answer, CatalogServer};
-use super::{HttpsCatalog, KEYS, digest};
+use super::{HttpsCatalog, MARKER, digest};
 use crate::package::fixture::{Built, built, listed};
 
 const PATIENCE: Duration = Duration::from_secs(40);
@@ -318,7 +318,7 @@ fn without_an_address_or_with_the_marker_for_a_key_nothing_is_read() {
 
     for source in [
         HttpsCatalog::new(None, &[&key], 0),
-        HttpsCatalog::new(Some(&base), &KEYS, 0),
+        HttpsCatalog::new(Some(&base), &[MARKER], 0),
         HttpsCatalog::new(
             Some(&base.replace("http://127.0.0.1", "http://example.com")),
             &[&key],
