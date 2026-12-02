@@ -1,4 +1,4 @@
-# A session may say which terminal it runs in, and Blossom only brings that terminal forward
+# A session may say which terminal it runs in, and Blossom uses it only to go there when asked
 
 **Status:** accepted. Provisional, for the maintainer to confirm: see "Where a session runs" in [Provisional decisions](../roadmap/README.md#provisional-decisions).
 
@@ -13,7 +13,7 @@ The notch shows that a session needs you; the user then looks for its terminal a
 - **It travels in headers.** `terminalHeaders` adds one header per value, `Blossom-Terminal-Device`, `Blossom-Tmux-Pane` and the rest, next to `Blossom-Process`, so the payload of the agent reaches the adapter as it was. A header with an empty value is not sent.
 - **Checked three times.** The shell keeps a value only when it is 256 characters at most of letters, digits and `. _ : / % @ , + = -`, so no value can end a header or start another. `terminalOf` in the SDK and `Terminal::kept` in the core check each field again: a device is `/dev/tty` and a name of lowercase letters and digits, a process a positive number, an identifier 128 characters at most of a fixed set, a socket an absolute path with no `..`. A field that fails is dropped alone.
 - **Kept, never shown.** The core keeps it on the session, in memory, until the session leaves. Nothing of it is drawn, saved, logged or put in a diagnostic.
-- **A jump only brings the application forward, for now.** The intent `JumpToTerminal` names a session. The core passes its terminal to the port `Terminals` only when the bundle identifier of its application is known, and `SessionDetail.canJumpToTerminal` says so. The app asks macOS to open that application, as Finder would, with `NSWorkspace.openApplication`: no Apple Events, no Accessibility, no Automation, no new permission or entitlement. Finding the window, the tab or the pane of each terminal is later work, behind the same port and with the fields above.
+- **A jump goes to the tab or the pane where it can.** The intent `JumpToTerminal` names a session. The core makes a plan from its terminal and passes it to the port `Terminals`, and `SessionDetail.canJumpToTerminal` says whether there is one. Which terminal reaches what, how each value reaches a script or a program, and the permission of Automation it asks for are in [jumping.md](jumping.md).
 - The Claude Code adapter captures it first. The other adapters with hooks adopt the same two pieces of the SDK later.
 
 ## Threats and the test of each
@@ -26,13 +26,13 @@ The notch shows that a session needs you; the user then looks for its terminal a
 | A shell that refuses unset variables fails the hook | Every variable is named with a default | The test of the SDK runs with `nounset` in `sh`, `bash` and `zsh` |
 | A relative or climbing socket path leads later code to another socket | Only an absolute path without `..` | `a_terminal_keeps_what_passes_its_check_and_drops_the_rest` in `crates/domain/src/session/terminal.rs`; "keeps what passes its check" in the SDK |
 | A device that is not a terminal | Only `/dev/tty` and a plain name | `a_device_is_a_terminal_device_and_nothing_else` |
-| The terminal of a session shows somewhere or reaches a report | It is drawn nowhere | `the_terminal_of_a_session_is_shown_nowhere_and_never_reaches_a_diagnostic` in `crates/application/src/jump.rs` |
-| A jump goes somewhere Blossom does not know | Only a session with a known bundle identifier, and only opening that application | `a_jump_goes_to_a_terminal_whose_application_is_known_and_nowhere_else` |
+| The terminal of a session shows somewhere or reaches a report | It is drawn nowhere | `the_terminal_of_a_session_is_shown_nowhere_and_never_reaches_a_diagnostic` in `crates/application/src/jump/tests.rs` |
+| A jump goes somewhere Blossom does not know | Only where the plan of its terminal leads | `a_jump_goes_only_where_the_terminal_of_its_session_leads`, and the threats of [jumping.md](jumping.md) |
 
-What no test holds: `__CFBundleIdentifier` is what started the shell. A tmux server started in one terminal and attached from another keeps the first, so the jump brings the first forward until the next prompt of a session started elsewhere. The value can name any application the user has; opening it is what the user could do from Finder, with no document and no argument.
+What no test holds: `__CFBundleIdentifier` is what started the shell. A tmux server started in one terminal and attached from another keeps the first, so the jump may bring the first forward until the next prompt of a session started elsewhere. The value can name any application the user has; a jump only brings it forward when it already runs, with no document and no argument.
 
 ## Consequences
 
-- The notch can later take the user to the pane of a session, terminal by terminal, without asking the agents for anything new.
+- The notch takes the user to the pane of a session, terminal by terminal, without asking the agents for anything new; see [jumping.md](jumping.md).
 - A prompt waits for the walk of its processes, about 50 ms with seven of them, once per prompt.
-- Rejected: a map of variables, which no one could check field by field; reading the terminal from the adapter, which does not run in it; capturing at every hook, which costs the walk at every tool call; wrapping the payload of Claude Code, which would change what the adapter reads; AppleScript now, which needs Automation for each terminal and is the work of each terminal.
+- Rejected: a map of variables, which no one could check field by field; reading the terminal from the adapter, which does not run in it; capturing at every hook, which costs the walk at every tool call; wrapping the payload of Claude Code, which would change what the adapter reads. AppleScript, rejected in the first step because it needs Automation for each terminal, came later with [jumping.md](jumping.md).

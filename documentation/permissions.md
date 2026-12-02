@@ -4,13 +4,14 @@ What Blossom asks of macOS, and what a plugin can ask of you. What Blossom reads
 
 ## Permissions of macOS
 
-Blossom asks for no permission under Privacy & Security: not Accessibility, not Input Monitoring, not Screen Recording, not Automation and not Full Disk Access. It does what it does without them, and some things it does not do because they would need one.
+Blossom asks for one permission under Privacy & Security, Automation, and only when you go to the terminal of a session; see the table. It asks for no other: not Accessibility, not Input Monitoring, not Screen Recording and not Full Disk Access. It does what it does without them, and some things it does not do because they would need one.
 
 | Permission or step | Optional | What it is for | If you say no |
 |---|---|---|---|
 | Opening a downloaded build | No, for a downloaded build | Blossom is signed ad hoc and not notarized, so Gatekeeper refuses its first launch until you allow it in System Settings, under Privacy & Security; see [decisions/signing.md](decisions/signing.md). A build from source needs no approval | It does not open |
 | Open at login | Yes, off by default | Starts Blossom when you log in. You turn it on in the General pane of settings; macOS lists it under Login Items | You open Blossom yourself |
 | Keychain | Yes | Keeps the token you type for a plugin. Blossom reads its own items only, never with a dialog | The plugin works without the token, and says what it misses. A build signed ad hoc cannot keep a token at all, and the pane says so |
+| Automation | Yes | The first time you go to the terminal of a session that runs in Terminal, iTerm2 or Ghostty, macOS asks once whether Blossom may control that terminal; it asks again for each of the three. With it, Blossom finds the tab or the pane of the session by its terminal device and shows it, and does nothing else with it. tmux, Zellij, WezTerm, kitty and the editors need no permission. Blossom never asks by itself, only after your click or key. Not checked by hand yet | Blossom brings the application forward without picking the tab, and says once, in a toast, where to allow it: System Settings › Privacy & Security › Automation. Everything else works as before. You can take it back there at any time |
 | Protected folders | Yes | Desktop, Documents, Downloads and some others are protected by macOS. Reading one, for a plugin you granted a path there, or for an adapter that names a session after the repository it works in there, may make macOS ask once whether Blossom may reach that folder. Not checked by hand yet | The plugin is refused that file, as for a path it was not granted; a session in that folder is named as one outside a repository |
 
 What Blossom does without a permission:
@@ -18,7 +19,7 @@ What Blossom does without a permission:
 - **The global shortcut** is a hot key registered with the system. It needs no permission and Blossom sees no other key outside its own panels.
 - **The pointer.** Following the pointer and seeing a click elsewhere, to know when the pointer reaches the notch, needs no permission.
 - **Recording a shortcut** leaves the system's own shortcuts on, because turning them off would need Accessibility; see [decisions/recording.md](decisions/recording.md).
-- **Going to the terminal of a session** opens the application of that terminal, as Finder opens an application. It sends no Apple Event and asks for neither Automation nor Accessibility, so it brings the application forward and does not yet pick its window, tab or pane; see [decisions/place.md](decisions/place.md).
+- **Going to the terminal of a session**, past Terminal, iTerm2 and Ghostty, needs no permission: tmux, Zellij, WezTerm and kitty are asked with their own command lines, run as you without a shell, an editor opens the folder of the session as Finder would, and any other terminal is brought forward if it runs. It never uses Accessibility; see [decisions/jumping.md](decisions/jumping.md).
 
 An adapter runs as a process Blossom started. If something an adapter does makes macOS ask for a permission, the dialog may name Blossom, since Blossom started it. The adapters of this repository need none. An agent that an adapter starts in a protected folder, once you turn acting on for it, is a process Blossom started too, so macOS may ask to let Blossom open that folder; not checked by hand yet. To read the limits of the plan, the adapter of Claude Code starts `claude` only after you turn on "Start command lines to read limits" in Settings > General; it is a preference, not a permission of macOS, and turning it off stops asking.
 

@@ -10,7 +10,7 @@ pub mod connection;
 pub mod diagnostic;
 pub mod event;
 pub mod intent;
-mod jump;
+pub mod jump;
 pub mod keys;
 pub mod limits;
 pub mod mode;

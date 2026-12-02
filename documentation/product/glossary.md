@@ -70,7 +70,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **What a request would do** | What a permission request says its call would do, as the agent's adapter sent it: the change of a file, the text of a command or a plan in Markdown. It exists only while the request waits, only in memory, and only the request panel shows it. The preference "Show what a request would do" turns it off. In code, the content of a request. |
 | **Note** | A text the user types for the agent when they answer a permission request with an option that takes one, such as why a plan should change. |
 | **Terminal** (of a session) | Where a session runs: its terminal device, the processes above it and the identifiers its terminal program and multiplexer give it. Blossom keeps it in memory and never shows it; it uses it to go to that terminal. |
-| **Jump** | Going from the notch to the terminal of a session. Today it brings the application of that terminal forward. |
+| **Jump** | Going from the notch to the terminal of a session: to its tab or its pane where the terminal allows it, to the window of its folder in an editor, and otherwise to the application. The core makes the plan, the app runs it. |
 | **Option** | One of the answers an agent offers with a request: allow or reject in a permission, the agent's own choices in a question. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run, shown as a session with stages. |

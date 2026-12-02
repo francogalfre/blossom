@@ -13,6 +13,7 @@ use crate::command::{Command, CommandSearch};
 use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::jump::can_jump_to_the_terminal_of;
 use crate::limits::{self, LimitWindow};
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
 use crate::package::{PackageReport, package_of};
@@ -82,7 +83,8 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         .toasts
         .last()
         .filter(|toast| toast.identifier.0 > issued_toast_count)
-        .map(|toast| toast.kind);
+        .map(|toast| toast.kind)
+        .filter(|kind| kind.raises_a_cue());
     let new_request = raised_request
         .filter(|request| is_news(&state, request))
         .map(|_| ToastKind::NeedsYou);
@@ -515,7 +517,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 request.identifier != request_identifier || !request.can_be_answered_by(&answers)
             });
         }
-        Event::IntentReceived(Intent::JumpToTerminal(_)) => {}
+        Event::IntentReceived(Intent::JumpToTerminal(session_identifier)) => {
+            let can_jump = state
+                .session(&session_identifier)
+                .is_some_and(|session| can_jump_to_the_terminal_of(session));
+            if can_jump && matches!(state.panel, Some(PanelForm::Peek | PanelForm::Detail(_))) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
         Event::IntentReceived(Intent::ChangePreference(change)) => {
             state.preferences.apply(change);
             state.requests = std::mem::take(&mut state.requests)
@@ -703,6 +712,17 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             state.update_conditions = Some(conditions);
         }
         Event::SignalReceived(Signal::AlarmRang { at }) => limits::ask_what_is_due(&mut state, at),
+        Event::SignalReceived(Signal::AutomationRefused(bundle_identifier)) => {
+            if !state.told_automation_refusals.contains(&bundle_identifier) {
+                state.told_automation_refusals.push(bundle_identifier);
+                queue(
+                    &mut state,
+                    ToastSubject::Automation,
+                    ToastKind::Automation,
+                    None,
+                );
+            }
+        }
     }
     state
 }
@@ -1128,6 +1148,7 @@ fn is_still_true(state: &NotchState, toast: &Toast) -> bool {
             .agents
             .iter()
             .any(|agent| &agent.identifier == agent_identifier),
+        ToastSubject::Automation => true,
     }
 }
 

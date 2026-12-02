@@ -51,6 +51,7 @@ pub struct NotchState {
     pub cue: Option<Cue>,
     pub is_cue_held: bool,
     pub tap_count: u64,
+    pub told_automation_refusals: Vec<String>,
     pub panel: Option<PanelForm>,
     pub has_panel_opened_by_itself: bool,
     pub has_panel_opened_from_the_command_bar: bool,

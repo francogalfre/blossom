@@ -1531,6 +1531,15 @@
     },
     "Asks for alerts" : {
       "extractionState" : "manual"
+    },
+    "Go to the terminal" : {
+      "extractionState" : "manual"
+    },
+    "Allow Blossom to control the terminal" : {
+      "extractionState" : "manual"
+    },
+    "System Settings › Privacy & Security › Automation" : {
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

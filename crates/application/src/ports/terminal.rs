@@ -1,5 +1,5 @@
-use blossom_domain::session::Terminal;
+use crate::jump::JumpPlan;
 
 pub trait Terminals: Send + Sync {
-    fn jump(&self, terminal: &Terminal);
+    fn jump(&self, plan: &JumpPlan);
 }
