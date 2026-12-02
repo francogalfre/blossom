@@ -83,10 +83,12 @@ Everything runs through `bun run` scripts. They call `turbo`, except the two tha
 | `bun run lint` | clippy, cargo-machete, oxlint, oxfmt, knip, tsc, swift-format, periphery and the naming check |
 | `bun run format` | rustfmt, oxfmt and swift-format |
 | `bun run test` | Rust, Swift and adapter tests |
-| `bun run dev` | Runs the app with the mock adapter |
+| `bun run dev` | Runs the app with the mock adapter. A Debug build has its own identity, Blossom Development; see `documentation/contributing.md` |
 | `bun run plugin <name> [assemblyscript \| javascript]` | Starts a plugin in `plugins/<name>` from the template of that language, Rust by default |
 | `bun run index` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests |
 | `bun run catalog build\|sign --key <path>\|verify\|key --private <path>` | Builds, signs and checks the catalog of plugins in `apps/catalog`; signing is the maintainer's, on their Mac |
+| `Blossom.app/Contents/MacOS/Blossom --selftest` | Checks a built app without opening a window; exits 0 or 1 |
+| `Blossom.app/Contents/MacOS/Blossom --uninstall [--remove-backups]` | Lists what Blossom put on the Mac and removes it after "yes" |
 
 Tooling behind `lint`:
 
@@ -141,3 +143,4 @@ A change is done when all of this holds:
 4. It follows the lean code rules: nothing extra, nothing unused, no comments.
 5. It adds no hardcoded design value outside the theme.
 6. The documentation it made untrue is updated in the same change.
+7. A change a user would notice adds a line under Unreleased in `documentation/changelog.md`.
