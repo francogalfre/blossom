@@ -133,6 +133,29 @@
       "conformance": true
     },
     {
+      "identifier": "reviews",
+      "package": "blossom-reviews",
+      "displayName": "Reviews",
+      "description": "Blossom plugin: the pull requests of GitHub that wait for the user's review, and the user's own with their checks.",
+      "network": ["api.github.com", "github.com"],
+      "sends": ["api.github.com"],
+      "tokens": ["api.github.com bearer", "github.com bearer"],
+      "sendsWithToken": ["api.github.com"],
+      "files": [],
+      "folders": [],
+      "settings": ["within"],
+      "hidden": [],
+      "indicator": true,
+      "commands": [
+        {
+          "identifier": "refresh",
+          "title": "Refresh"
+        }
+      ],
+      "panel": true,
+      "conformance": true
+    },
+    {
       "identifier": "rollouts",
       "package": "blossom-rollouts",
       "displayName": "Codex usage",

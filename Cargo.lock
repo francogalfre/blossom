@@ -356,6 +356,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-reviews"
+version = "0.1.0"
+dependencies = [
+ "blossom-harness",
+ "blossom-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "blossom-rollouts"
 version = "0.1.0"
 dependencies = [
