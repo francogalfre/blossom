@@ -62,17 +62,19 @@ pub(crate) fn candidates(repository: &Path) -> Result<Vec<Candidate>, String> {
     Ok(candidates)
 }
 
-pub(crate) fn package(candidate: &Candidate) -> Result<Packaged, String> {
+pub(crate) fn package(candidate: &Candidate, should_test: bool) -> Result<Packaged, String> {
     let built = built(candidate)?;
-    if !runs(&candidate.folder, TEST_SCRIPT) {
-        return Err("its tests fail".to_owned());
-    }
-    let again = built_files(candidate)?;
-    if again.1 != built.1 {
-        return Err(format!(
-            "{} is not the same when it is built again",
-            candidate.folder.join(BUILT).display()
-        ));
+    if should_test {
+        if !runs(&candidate.folder, TEST_SCRIPT) {
+            return Err("its tests fail".to_owned());
+        }
+        let again = built_files(candidate)?;
+        if again.1 != built.1 {
+            return Err(format!(
+                "{} is not the same when it is built again",
+                candidate.folder.join(BUILT).display()
+            ));
+        }
     }
     Ok(Packaged {
         entry: entry(&built.0, &built.1, &candidate.description),

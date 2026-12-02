@@ -41,7 +41,7 @@ BLOSSOM_CONFIGURATION="$(mktemp -d)/configuration.json" apps/macos/build/Build/P
 
 Its last step offers "Open Blossom at login". Taking it is real in a Debug build too, see [troubleshooting.md](troubleshooting.md).
 
-The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its runs are named `CI`, on `main` and then on `feature/stages`. Its first run passes four stages, three seconds each, and a second run starts six seconds later and fails at the third stage, or at the one its first argument names, from 1 to 4:
+The mock pipeline, Nimbus CI, has a configuration of its own, so live can show its run. Its first run, `CI` of the project `blossom` on `main`, passes four stages, three seconds each. Six seconds later three runs start, one stage apart: `CI` of `blossom` on `feature/stages`, which fails at the third stage, or at the one its first argument names, from 1 to 4, `Lint` of `blossom` and `Deploy` of `website`. Peek then stacks the three runs of `blossom` in one row:
 
 ```sh
 BLOSSOM_CONFIGURATION=adapters/mock/pipeline.json apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
@@ -147,7 +147,9 @@ Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to u
 
 Read [architecture/protocol.md](architecture/protocol.md) and start from `adapters/mock`. An adapter the app includes is a package: give its `package.json` a `version`, `"build": "blossom-adapter"` and a `blossom.adapter` that names it, its tool and its templates of hooks, as [architecture/adapters.md](architecture/adapters.md) shows, and list it in the `dependencies` of `apps/macos/package.json`. The mock is a development dependency there, so it never ships.
 
+Merging an adapter publishes it to the catalog, with no other step: a change to an adapter that declares `blossom.adapter` raises its `version`, and the job `catalog` of CI fails a pull request that changes a published version without raising it. The review reads it as what users will install; see [roadmap/catalog.md](roadmap/catalog.md).
+
 
 ## Writing a plugin
 
-Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there.
+Start with `bun run plugin <name>`, or `bun run plugin <name> assemblyscript` to write it in AssemblyScript, and follow [plugins.md](plugins.md); `plugins/status` is the example it uses. What the project accepts, what a review checks and the description of the pull request are in "Contributing a plugin" there. Merging a plugin publishes it to the catalog, so a new version of a published plugin raises its `version` in the same pull request.

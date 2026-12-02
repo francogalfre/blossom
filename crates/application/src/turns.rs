@@ -6,7 +6,7 @@ use blossom_domain::time::EpochMilliseconds;
 
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{Peek, SessionDetail, SessionRow};
+use crate::mode::{Peek, PeekEntry, SessionDetail, SessionRow};
 use crate::reducer::reduce;
 use crate::state::NotchState;
 
@@ -180,7 +180,11 @@ fn row_of(state: &NotchState) -> SessionRow {
     Peek::project(state)
         .groups
         .into_iter()
-        .flat_map(|group| group.rows)
+        .flat_map(|group| group.entries)
+        .filter_map(|entry| match entry {
+            PeekEntry::Session(row) => Some(row),
+            PeekEntry::Project(_) => None,
+        })
         .find(|row| row.identifier == identifier("session"))
         .expect("the session has a row")
 }
@@ -217,6 +221,7 @@ fn started(session_identifier: &str) -> Event {
         status: SessionStatus::Working,
         title: None,
         branch: None,
+        project: None,
         reason: None,
         since: EpochMilliseconds(0),
         turn_began: EpochMilliseconds(0),

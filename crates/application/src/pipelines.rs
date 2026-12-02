@@ -12,7 +12,9 @@ use blossom_domain::time::EpochMilliseconds;
 
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::mode::{CurrentStage, LiveSession, Mode, Panel, Peek, SessionRow, ShownToast};
+use crate::mode::{
+    CurrentStage, LiveSession, Mode, Panel, Peek, PeekEntry, SessionRow, ShownToast,
+};
 use crate::reducer::reduce;
 use crate::state::{Ear, NotchState, ToastIdentifier, ToastKind};
 
@@ -319,7 +321,11 @@ fn row_of(state: NotchState, session_identifier: &str) -> SessionRow {
     Peek::project(&state)
         .groups
         .into_iter()
-        .flat_map(|group| group.rows)
+        .flat_map(|group| group.entries)
+        .filter_map(|entry| match entry {
+            PeekEntry::Session(row) => Some(row),
+            PeekEntry::Project(_) => None,
+        })
         .find(|row| row.identifier == identifier(session_identifier))
         .expect("the session has a row")
 }
@@ -360,6 +366,7 @@ fn session(session_identifier: &str, agent_identifier: &str) -> Session {
         status: SessionStatus::Working,
         title: None,
         branch: None,
+        project: None,
         reason: None,
         since: EpochMilliseconds(0),
         turn_began: EpochMilliseconds(0),

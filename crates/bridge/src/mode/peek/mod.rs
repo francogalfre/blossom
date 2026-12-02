@@ -1,4 +1,6 @@
+mod entry;
 mod group;
+mod project;
 mod row;
 
 use blossom_application::mode;

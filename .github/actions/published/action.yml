@@ -1,0 +1,29 @@
+name: published
+description: fetches the index and the signature of the catalog published on github pages into apps/catalog/published, or nothing when none is published yet
+
+runs:
+  using: composite
+  steps:
+    - name: published
+      shell: bash
+      run: |
+        address="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/"
+        folder=apps/catalog/published
+        mkdir -p "$folder"
+        fetch() {
+          curl --silent --show-error --proto '=https' --max-redirs 0 --retry 3 --output "$folder/$1" --write-out '%{http_code}' "$address$1"
+        }
+        answers="$(fetch index.json) $(fetch index.sig)"
+        case "$answers" in
+          "200 200")
+            echo "the catalog published at $address is the one this build continues"
+            ;;
+          "404 404")
+            rm -r "$folder"
+            echo "nothing is published at $address yet"
+            ;;
+          *)
+            echo "the catalog at $address answered $answers" >&2
+            exit 1
+            ;;
+        esac

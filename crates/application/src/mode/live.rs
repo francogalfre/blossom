@@ -35,7 +35,7 @@ impl LiveSession {
             agent: state.agent_of(session)?.clone(),
             activity: activity
                 .map(|activity| activity.description.clone())
-                .or_else(|| session.title.clone()),
+                .or_else(|| session.name()),
             progress: activity.and_then(|activity| activity.progress),
             since: session.since,
             stage: CurrentStage::of(session),

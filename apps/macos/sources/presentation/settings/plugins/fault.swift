@@ -32,6 +32,8 @@ struct CatalogFaultView: View {
     switch failure {
     case .unconfigured:
       Text("This build of Blossom has no catalog set up, so it reads nothing.")
+    case .unpublished:
+      Text("Nothing is published in the catalog yet.")
     case .unreachable:
       Text("Blossom could not reach the catalog.")
     case .answered(let status):
@@ -58,7 +60,7 @@ struct CatalogFaultView: View {
     switch failure {
     case .unreachable(let detail), .malformed(let detail):
       detail
-    case .unconfigured, .answered, .tooLarge, .unsigned, .older, .rewritten, .altered:
+    case .unconfigured, .unpublished, .answered, .tooLarge, .unsigned, .older, .rewritten, .altered:
       nil
     }
   }

@@ -22,7 +22,9 @@ A build that differs from this repository is a different app, and must not be mi
 | The Keychain service | `<identity> plugin credential`, `Blossom plugin credential` for a release | The two would read each other's tokens |
 | The signing identity | Ad hoc today; see [decisions/signing.md](decisions/signing.md) | A build signed as this project's would claim to be it |
 | The update feed and its key | Not set up yet; see [decisions/distribution.md](decisions/distribution.md) | A fork's users must get the fork's updates, signed by the fork |
-| The catalog address and its keys | `CATALOG_ADDRESS` in `crates/bridge/src/core.rs`, and `crates/infrastructure/src/catalog/keys.rs` | A fork that publishes plugins signs its own catalog; it never ships this project's key as its own |
+| The catalog address and its keys | `CATALOG_ADDRESS` in `crates/bridge/src/core.rs`, `KEYS` and `LOWEST_SEQUENCE` in `crates/infrastructure/src/catalog/keys.rs`, and the secret `CATALOG_KEY` of the environment `catalog` of the fork | A fork that publishes plugins signs its own catalog; it never ships this project's key as its own |
+
+A fork that publishes its own catalog makes a key with `bun run catalog key`, puts its public half in `KEYS` and sets `LOWEST_SEQUENCE` to 0, points `CATALOG_ADDRESS` at its own Pages, `https://<owner>.github.io/<repository>/`, and follows "What only the maintainer does" in [roadmap/catalog.md](roadmap/catalog.md) with its own repository: the workflow reads and deploys the Pages of the repository it runs in, so it needs no other change. A fork served from another host also changes the address in `.github/actions/published` and the job `deploy`. A fork that publishes no catalog sets `CATALOG_ADDRESS` to `None`, and Blossom says the catalog is not set up.
 
 ## What a fork may not do
 

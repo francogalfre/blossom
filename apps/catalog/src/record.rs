@@ -32,6 +32,19 @@ pub(crate) fn previous(layout: &Layout, keys: &[&str]) -> Result<Option<CatalogI
         .map_err(|error| error.to_string())
 }
 
+pub(crate) fn continues(
+    previous: Option<CatalogIndex>,
+    lowest_sequence: u64,
+) -> Result<Option<CatalogIndex>, String> {
+    let sequence = previous.as_ref().map_or(0, |previous| previous.sequence);
+    match sequence < lowest_sequence {
+        true => Err(format!(
+            "the catalog published is at sequence {sequence}, and Blossom accepts nothing below {lowest_sequence}: fetch the catalog that is published into apps/catalog/published before building"
+        )),
+        false => Ok(previous),
+    }
+}
+
 pub(crate) fn revoked(layout: &Layout) -> Result<Vec<Revocation>, String> {
     let text = fs::read(layout.revoked()).map_err(|error| format!("revoked.json: {error}"))?;
     serde_json::from_slice(&text).map_err(|error| format!("revoked.json: {error}"))

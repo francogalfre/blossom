@@ -407,9 +407,9 @@ A plugin joins this repository through a pull request that adds its folder under
 This pull request is also the only way into the catalog that Blossom adds plugins from. There are no accounts and no upload of a module: what users download is always built from the code merged in `main`.
 
 1. **Whoever contributes** opens the pull request with the source, the README with every section, the tests and the battery, and the description below. A new version of a plugin already published raises `version` in its `Cargo.toml`, or in its `package.json` for a plugin in AssemblyScript or JavaScript.
-2. **Continuous integration** builds, lints and tests it with the battery, and, once merged, builds the catalog with it as an artifact, unsigned.
+2. **Continuous integration** builds, lints and tests it with the battery, and its job `catalog` compares it with the catalog published: a plugin published before whose module changed without a new version fails there.
 3. **The maintainer** reviews it with the list below, and merges it.
-4. **Publishing** is a separate step of the maintainer: he builds the catalog from `main`, reads what changes, signs it with his key on his own Mac and deploys it. Until he does, a merged plugin is in the repository and not in the catalog. See [roadmap/catalog.md](roadmap/catalog.md).
+4. **Merging is publishing.** The workflow of the catalog builds it again from `main`, signs the index and deploys it to the catalog, with no other step; users see it the next time they browse. See [roadmap/catalog.md](roadmap/catalog.md).
 
 ### What the project accepts
 
@@ -683,4 +683,5 @@ Blossom compiles the engine once, the first time it describes a plugin in JavaSc
 | [`plugins/news`](../plugins/news/README.md) | The network, the API of Hacker News | The headlines of its front page, made plain |
 | [`plugins/outdated`](../plugins/outdated/README.md) | Files, one `package.json`, and the network, the registry of npm | Its dependencies a major version behind |
 | [`plugins/linear`](../plugins/linear/README.md) | The network, sending to the API of Linear with a token it never sees | The open issues assigned to you |
+| [`plugins/reviews`](../plugins/reviews/README.md) | The network, sending one query to the GraphQL API of GitHub with a token it never sees, and the pages of GitHub for its links | The pull requests waiting for your review, and yours with their checks and their review |
 | [`plugins/coins`](../plugins/coins/README.md) | The network, the public API of CoinGecko | The price and the change over 24 hours of the coins of its setting; written in JavaScript |

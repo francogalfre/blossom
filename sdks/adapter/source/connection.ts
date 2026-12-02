@@ -51,8 +51,8 @@ export class Connection implements Host {
     this.#update(sessionId, { sessionUpdate: "status_update", status, reason });
   }
 
-  nameSession(sessionId: string, title: string, branch?: string): void {
-    this.#update(sessionId, { sessionUpdate: "session_info_update", title, branch });
+  nameSession(sessionId: string, title: string, branch?: string, project?: string): void {
+    this.#update(sessionId, { sessionUpdate: "session_info_update", title, branch, project });
   }
 
   reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void {
