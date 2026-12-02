@@ -65,6 +65,9 @@
     },
     "adapters/grok": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/kiro": {
+      "entry": ["source/main.ts"]
     }
   }
 }

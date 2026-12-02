@@ -69,6 +69,8 @@ The Antigravity CLI adapter runs the same way with `adapters/antigravity/configu
 
 The Grok Build adapter runs the same way with `adapters/grok/configuration.json`. A session of `grok --trust` in a folder whose `.grok/hooks/blossom.json` is a copy of `adapters/grok/hooks.json` shows up with its first prompt; see [`../adapters/grok/README.md`](../adapters/grok/README.md).
 
+The Kiro CLI adapter runs the same way with `adapters/kiro/configuration.json`. A session of `kiro-cli` 3.4.0 or later in a folder whose `.kiro/hooks/blossom.json` is a copy of `adapters/kiro/hooks.json` shows up with its first prompt, and its permission prompts reach the notch; see [`../adapters/kiro/README.md`](../adapters/kiro/README.md).
+
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
 Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).

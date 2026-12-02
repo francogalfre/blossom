@@ -31,6 +31,8 @@ The Antigravity CLI adapter follows the same rules, with `~/Library/Application 
 
 The Grok Build adapter follows them too, with `~/Library/Application Support/Blossom/grok/socket` and the commands of Copilot CLI: Grok Build reads what some of its hooks print as a decision, and an exit status of 2 denies a tool. See [../roadmap/grok.md](../roadmap/grok.md).
 
+The Kiro CLI adapter follows the same rules, with `~/Library/Application Support/Blossom/kiro/socket`. Its hooks post the payload whole, as Kiro CLI gives it on standard input; all but one send what they write to `/dev/null`, because Kiro CLI adds what a prompt hook prints to the context of the agent. The `PermissionRequest` hook prints the answer of the adapter, held sixty seconds at most, with `--fail`, so an error prints nothing and Kiro CLI shows its prompt. See [../roadmap/kiro.md](../roadmap/kiro.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

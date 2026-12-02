@@ -17,7 +17,7 @@ The times of the mock count from its start: the first session completes at 4 sec
 
 Only one Blossom can hold the socket of each adapter: quit any other running Blossom, from another clone or worktree too, before you start.
 
-Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI, `cursor-agent`, `copilot`, `agy` or `grok`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
+Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI, `cursor-agent`, `copilot`, `agy`, `grok` or `kiro-cli`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
 
 ## By surface
 
@@ -55,7 +55,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 28 | Antigravity CLI | high | The seventeen checks of its guide, starting with the payloads, an empty answer of a hook and the process of a hook; nobody has run them yet |
 | 29 | Grok Build | high | The seventeen checks of its guide, starting with the raw payloads and the process of a hook; nobody has run them yet |
 | 30 | Acting on sessions | low, until a screen sends it | The mock answered by hand over its standard input, the setting written in the configuration, and the twenty checks of the study with real agents |
-| 31 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
+| 31 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
+| 32 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
 
 ### 1. Requests and the keyboard
 
@@ -628,7 +629,11 @@ No screen sends these intents yet, so the checks are of the protocol and of the 
 2. **The setting in the file.** With dev, quit, add `"acting": ["aurora"]` to the entry of the mock in `adapters/mock/local.json` and start again; turning an adapter off and on in the Agents pane keeps the line, and the file has no `acting` for an adapter where it is off.
 3. **Nothing without the setting.** Covered by the tests of `crates/application/src/acting`; with a screen, try a reply to an agent where acting is off and see that nothing leaves.
 
-### 31. Plan limits
+### 31. Kiro CLI
+
+"Checks by hand" in [`../../adapters/kiro/README.md`](../../adapters/kiro/README.md#checks-by-hand), fifteen steps, with Kiro CLI 3.4.0 or later. The adapter was written from the documentation of Kiro and has not been run against a real Kiro CLI. The first six log the raw payloads of a session with a logger in place of the adapter: the shell and the process of a hook, the input of each tool, and whether the terminal waits for the permission hook. Write down the release of `kiro-cli`. What the research could not see is "Not verified" in [kiro.md](kiro.md#not-verified).
+
+### 32. Plan limits
 
 Nobody has run these. The Codex adapter was tested only against transcripts written by hand, and the Claude Code probe only against a script that answers what the study read in the program: **the request `get_usage` was never sent to a real `claude`**. See [limits.md](limits.md).
 

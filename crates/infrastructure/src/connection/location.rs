@@ -31,6 +31,7 @@ impl Location {
                 Some(".grok/hooks/blossom.json"),
                 Shape::Grouped,
             ),
+            IncludedAdapter::Kiro => (&[], Some(".kiro/hooks/blossom.json"), Shape::Listed),
         };
         Self {
             folders,

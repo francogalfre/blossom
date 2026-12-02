@@ -5,6 +5,7 @@ pub(crate) enum Shape {
     Grouped,
     Flat,
     Named,
+    Listed,
 }
 
 #[derive(Debug, Clone)]
