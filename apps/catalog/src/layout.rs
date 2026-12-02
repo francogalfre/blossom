@@ -6,6 +6,7 @@ use blossom_infrastructure::plugin::extension;
 const PUBLIC: &str = "public";
 const PUBLISHED: &str = "published";
 const MODULES: &str = "modules";
+const ADAPTERS: &str = "adapters";
 const INDEX: &str = "index.json";
 const SIGNATURE: &str = "index.sig";
 const REVOKED: &str = "revoked.json";
@@ -50,6 +51,14 @@ impl Layout {
         self.modules()
             .join(identifier)
             .join(format!("{version}.{}", extension(kind)))
+    }
+
+    pub(crate) fn adapters(&self) -> PathBuf {
+        self.public().join(ADAPTERS)
+    }
+
+    pub(crate) fn package(&self, identifier: &str, version: &str) -> PathBuf {
+        self.adapters().join(identifier).join(version)
     }
 
     pub(crate) fn published_configuration(&self) -> PathBuf {

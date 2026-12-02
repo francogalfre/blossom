@@ -8,6 +8,9 @@ use blossom_protocol::plugin::{CredentialKind, CredentialPermission};
 
 use super::fixture::Signer;
 use super::{digest, is_version, read};
+use crate::package::fixture::{built, listed};
+
+const SETTINGS: (&str, &str, &str) = ("settings", ".claude/settings.json", "{\"hooks\":{}}");
 
 fn entry(identifier: &str) -> CatalogEntry {
     CatalogEntry {
@@ -46,6 +49,7 @@ fn index() -> CatalogIndex {
         sequence: 3,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins: vec![entry("status"), entry("news")],
+        adapters: vec![listed(&built("claude", "0.2.0", &[SETTINGS]))],
         revoked: vec![Revocation {
             sha256: digest(b"withdrawn"),
             identifier: "status".to_owned(),
@@ -252,14 +256,125 @@ fn a_script_is_listed_with_its_kind_and_no_larger_than_a_script_can_be() {
         }),
         CatalogFailure::Malformed(_)
     ));
-    let older = serde_json::to_vec(&index).unwrap();
-    let older = String::from_utf8(older)
-        .unwrap()
-        .replace("\"catalogVersion\":2", "\"catalogVersion\":1");
+    for older in [1, 2] {
+        let written = serde_json::to_vec(&index).unwrap();
+        let written = String::from_utf8(written).unwrap().replace(
+            "\"catalogVersion\":3",
+            &format!("\"catalogVersion\":{older}"),
+        );
+        assert!(matches!(
+            signed(&signer, written.as_bytes()),
+            Err(CatalogFailure::Malformed(detail)) if detail.contains(&format!("version {older}"))
+        ));
+    }
+}
+
+#[test]
+fn a_signed_index_lists_its_adapters_with_the_tool_and_the_files_their_hooks_touch() {
+    let signer = Signer::new();
+    let catalog = signed(&signer, &serde_json::to_vec(&index()).unwrap()).unwrap();
+
+    let claude = &catalog.adapters[0];
+    assert_eq!(claude.identifier.0, "claude");
+    assert_eq!(claude.version.to_string(), "0.2.0");
+    assert_eq!(claude.tool.program, "claude");
+    assert_eq!(
+        claude.hooks[0].target,
+        std::path::PathBuf::from(".claude/settings.json")
+    );
+    assert_eq!(claude.hooks[0].digest, digest(SETTINGS.2.as_bytes()));
+}
+
+#[test]
+fn an_adapter_listed_as_a_plugin_or_a_plugin_listed_as_an_adapter_is_refused() {
+    let changes: [fn(&mut CatalogIndex); 3] = [
+        |index| index.plugins[0].kind = CatalogKind::Adapter,
+        |index| index.adapters[0].kind = CatalogKind::Module,
+        |index| index.adapters[0].kind = CatalogKind::Script,
+    ];
+    for change in changes {
+        assert!(matches!(refused(change), CatalogFailure::Malformed(_)));
+    }
+    let signer = Signer::new();
+    let mut moved = serde_json::to_value(index()).unwrap();
+    let adapter = moved["adapters"][0].clone();
+    moved["plugins"].as_array_mut().unwrap().push(adapter);
+    let bytes = serde_json::to_vec(&moved).unwrap();
     assert!(matches!(
-        signed(&signer, older.as_bytes()),
-        Err(CatalogFailure::Malformed(detail)) if detail.contains("version 1")
+        signed(&signer, &bytes),
+        Err(CatalogFailure::Malformed(_))
     ));
+    let mut moved = serde_json::to_value(index()).unwrap();
+    let plugin = moved["plugins"][0].clone();
+    moved["adapters"].as_array_mut().unwrap().push(plugin);
+    let bytes = serde_json::to_vec(&moved).unwrap();
+    assert!(matches!(
+        signed(&signer, &bytes),
+        Err(CatalogFailure::Malformed(_))
+    ));
+}
+
+#[test]
+fn an_adapter_whose_name_or_hooks_would_end_up_in_a_path_is_refused() {
+    for name in ["../claude", "claude/../../x", "Claude", "", "%2e%2e"] {
+        let failure = refused(|index| index.adapters[0].identifier = name.to_owned());
+        assert!(matches!(failure, CatalogFailure::Malformed(_)), "{name:?}");
+    }
+    for target in [
+        "/etc/zshrc",
+        "../.zshrc",
+        ".claude/../../.zshrc",
+        "~/.claude/settings.json",
+        ".claude/settings.json\n",
+        "",
+    ] {
+        let failure = refused(|index| index.adapters[0].hooks[0].target = target.to_owned());
+        assert!(
+            matches!(failure, CatalogFailure::Malformed(_)),
+            "{target:?}"
+        );
+    }
+    let changes: [fn(&mut CatalogIndex); 9] = [
+        |index| index.adapters[0].version = "0.2".to_owned(),
+        |index| index.adapters[0].version = "0.2.0/../../x".to_owned(),
+        |index| index.adapters[0].sha256 = "00".to_owned(),
+        |index| index.adapters[0].hooks[0].sha256 = "hooks".to_owned(),
+        |index| index.adapters[0].size = 0,
+        |index| index.adapters[0].size = 64 * 1024 * 1024,
+        |index| index.adapters[0].tool.program = "/usr/bin/claude".to_owned(),
+        |index| index.adapters[0].display_name = "Claude\u{202e}".to_owned(),
+        |index| {
+            let hook = index.adapters[0].hooks[0].clone();
+            index.adapters[0].hooks.push(hook);
+        },
+    ];
+    for change in changes {
+        assert!(matches!(refused(change), CatalogFailure::Malformed(_)));
+    }
+}
+
+#[test]
+fn an_index_that_lists_an_adapter_it_revokes_or_one_twice_is_refused() {
+    let changes: [fn(&mut CatalogIndex); 2] = [
+        |index| index.revoked[0].sha256 = index.adapters[0].sha256.clone(),
+        |index| {
+            let again = index.adapters[0].clone();
+            index.adapters.push(again);
+        },
+    ];
+    for change in changes {
+        assert!(matches!(refused(change), CatalogFailure::Malformed(_)));
+    }
+    let failure = refused(|index| {
+        index.adapters = (0..65)
+            .map(|number| {
+                let mut adapter = index.adapters[0].clone();
+                adapter.identifier = format!("adapter-{number}");
+                adapter
+            })
+            .collect();
+    });
+    assert!(matches!(failure, CatalogFailure::Malformed(_)));
 }
 
 #[test]

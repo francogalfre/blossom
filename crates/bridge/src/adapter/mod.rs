@@ -4,6 +4,8 @@ mod reason;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use reason::StopReason;
+
 use activity::AdapterActivity;
 use blossom_application::adapter::AdapterSummary;
 use origin::AdapterOrigin;

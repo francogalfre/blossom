@@ -1,3 +1,4 @@
+mod adapter;
 mod entry;
 mod failure;
 mod intent;
@@ -10,6 +11,7 @@ mod tests;
 use blossom_application::catalog::CatalogListing;
 use blossom_application::state::NotchState;
 
+pub use adapter::AdapterCatalog;
 use entry::CatalogPlugin;
 use failure::CatalogFailure;
 pub use intent::CatalogIntent;

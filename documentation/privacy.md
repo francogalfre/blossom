@@ -37,7 +37,7 @@ A permission request shows what the agent asks to do, such as the command it wan
 
 | What | Where | Holds |
 |---|---|---|
-| The configuration | `configuration.json`, above | The adapters and their commands, your preferences, which plugins are on, what you granted each, their settings and the folders you chose, and the highest sequence of a catalog index it accepted |
+| The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose, and the highest sequence of a catalog index it accepted |
 | Plugins | The folder `plugins` | The modules you added |
 | Sockets | One folder per hook adapter, mode `0700` | Nothing at rest; the socket only carries the hooks of a running session |
 | Tokens | The Keychain, one item per plugin and host, service `Blossom plugin credential` | The token, on this Mac only, never synchronized; see [decisions/credentials.md](decisions/credentials.md) |
@@ -51,7 +51,7 @@ Sessions, requests, steps, what agents print and what plugins answer live in mem
 
 | Connection | To | When | Carries |
 |---|---|---|---|
-| The catalog | The one address compiled into Blossom, over `https` | Only when you open the catalog in settings or press Refresh, and when you add a plugin from it | No cookie, no identifier, a fixed user agent; see [decisions/catalog.md](decisions/catalog.md) |
+| The catalog | The one address compiled into Blossom, over `https` | Only when you open the catalog in settings, press Check the catalog or Refresh, and when you add a plugin or install or update an adapter from it; never by itself | No cookie, no identifier, a fixed user agent; see [decisions/catalog.md](decisions/catalog.md). The catalog serves plugins and adapters: a plugin runs in a sandbox, an adapter runs as you, outside the sandbox |
 | Plugins | Only the hosts the plugin asks for and you granted, over `https` on port 443, or `localhost` when granted | When the plugin is asked for its indicator, its panel or a command | What the plugin sends; posting needs its own grant, and a token another; see [decisions/permissions.md](decisions/permissions.md) and [decisions/sending.md](decisions/sending.md) |
 | Adapters | Whatever the adapter reaches, as you | While it runs | The GitHub Actions adapter asks GitHub through `gh` every sixty seconds; the hook adapters use only their local socket; OpenCode's uses only the loopback |
 | Links | Your browser | When you open a page from a panel | Blossom hands the address to macOS |

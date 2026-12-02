@@ -1,4 +1,4 @@
-use blossom_application::catalog::CatalogEntry;
+use blossom_application::catalog::{CatalogAdapter, CatalogEntry};
 use ureq::http::Uri;
 
 use crate::plugin::extension;
@@ -9,6 +9,7 @@ const LOCAL_HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
 const INDEX: &str = "index.json";
 const SIGNATURE: &str = "index.sig";
 const MODULES: &str = "modules";
+const ADAPTERS: &str = "adapters";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct CatalogAddress {
@@ -48,6 +49,13 @@ impl CatalogAddress {
             entry.identifier.0,
             entry.version,
             extension(entry.kind)
+        )
+    }
+
+    pub(super) fn package_file(&self, adapter: &CatalogAdapter, path: &str) -> String {
+        format!(
+            "{}{ADAPTERS}/{}/{}/{path}",
+            self.base, adapter.identifier.0, adapter.version
         )
     }
 }

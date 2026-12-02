@@ -1,3 +1,4 @@
+mod adapter;
 mod address;
 mod digest;
 mod hexadecimal;

@@ -80,6 +80,7 @@ fn listed(events: Vec<Event>, entries: Vec<CatalogEntry>, revoked: Vec<Revocatio
                 digest: "index 1".to_owned(),
                 commit: COMMIT.to_owned(),
                 entries,
+                adapters: Vec::new(),
                 revoked,
             }))),
         ])
@@ -129,7 +130,7 @@ fn a_listed_entry_carries_what_it_asks_for_its_readme_and_what_more_it_asks_than
 fn a_revoked_plugin_says_why_and_a_failure_reaches_the_app() {
     let revocation = Revocation {
         digest: "old".to_owned(),
-        identifier: named("status"),
+        identifier: "status".to_owned(),
         version: "0.1.0".to_owned(),
         reason: "It sent more than it said.".to_owned(),
     };

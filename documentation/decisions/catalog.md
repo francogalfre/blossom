@@ -43,6 +43,33 @@ Until now a user added a plugin by building it and picking its `.wasm` file. A c
 - Rejected: deploying from the repository through the integration of Vercel with GitHub, which would let a merge publish files; the deployment is the maintainer's, from the folder he checked.
 - Rejected: an address for each module in the index; Blossom builds it from the identifier and the version it checked, so the index cannot point anywhere else.
 
+## Adapters
+
+An adapter is a package, the format of [../architecture/adapters.md](../architecture/adapters.md): a manifest, one bundled file of JavaScript and the templates of its hooks. Blossom brings the adapters of this repository inside the app; the catalog serves their updates and the adapters of others, in the same format. An adapter is not sandboxed: it is a process with the rights of the user, which reads what the user can read and reaches the network, and its hooks run inside the tools of the user. Installing one from the network is running code nobody on the Mac reviewed, and the signature of the index is the only thing between the host and that code. So everything that holds for a plugin holds for an adapter, with no exception, and a few things more.
+
+**Where adapters come from.** A pull request that adds or changes a folder under `adapters/` of this repository, reviewed by the maintainer with the list of "Contributing an adapter" in [../contributing.md](../contributing.md), more demanding than the one for a plugin. The catalog publishes only what `bun run catalog build` packs from `main`, with the packager of the repository; the mock is never published. Blossom installs an adapter only from the catalog: there is no adding one from a file. A user who wants to run a program of their own writes its command in settings, which downloads nothing.
+
+**What is published.** The index, at version 3, gains `adapters`, beside `plugins`: for each adapter its identifier, its version, the kind `adapter`, its name, its description, the tool it serves, its size, the SHA-256 of its manifest, which is the digest of the package, and for each template of hooks the file of the tool it goes into and its SHA-256, so the summary of the maintainer, the review and the pane see what an adapter touches. The files of a package are published under `adapters/<identifier>/<version>/`, its manifest, its `main.js` and `hooks/<name>.json`, and never change.
+
+**What Blossom does.** It reads the adapters of the index with the index, under the same signature, `sequence` and revocations. It downloads a package only when the user presses Install or Update, from the address it builds from the identifier and the version it checked: the manifest first, refused unless its SHA-256 is the one of the entry, then each file the manifest names, refused unless it has the size and the SHA-256 the manifest gives, and the whole unless it adds up to the size of the entry. It writes the files into a new folder, reads the folder back with the reader every package goes through, refuses it unless the package is its entry, the same identifier, version, name, tool and hooks, and only then renames it into place. It never installs a version that is not newer than the one that runs, included or from the catalog, and offers no way to ask for an older one: going back is what happens by itself when a new version does not start.
+
+**Updating.** Nothing updates by itself. The pane says that a newer version is in the catalog, which hooks it brings and whether they differ from those of the version that runs, and the user presses Update. The new version is installed beside the one that runs, which is kept, in `previous/`, and every adapter that runs that package starts again on the new one. Once it introduces itself, the version kept is deleted; when it stops before, the version kept comes back, the adapter starts again on it and the pane says which version did not start and why. A quit or a crash in between leaves both, and the next start tries the new version again; an installation cut before the rename leaves nothing that is read and is cleaned at the next start.
+
+**Hooks.** Blossom never rewrites the hooks installed in the files of a tool. When the version that now runs brings other templates than the one before, the pane says that the hooks connected before are out of date, and reconnecting is what repairs them.
+
+**Revocation.** A package whose digest an accepted index revokes, included in the app or from the catalog, stops at once, does not start again, and its row says why. The revocation is kept in the configuration file, so it holds after a restart without reading the catalog again.
+
+### Consequences
+
+- What reaches a user is what the maintainer signed and nothing else: the host, its name, the repository and continuous integration can withhold an update or serve the last index again, but cannot make Blossom run a package the maintainer did not sign, nor an older version than the one that runs, nor bring a revoked one back.
+- A package that was signed and is malicious runs with the rights of the user until it is revoked and the user browses the catalog. The review is the barrier before the signature, and the reason it reads more than for a plugin.
+- An update that starts but misbehaves afterwards is kept: going back is only for a version that does not introduce itself. The user can turn it off; an older version is not offered.
+- Rejected: adding a package from a file, which would let anything the user is talked into run outside the sandbox with no review.
+- Rejected: updating by itself, also for an included adapter.
+- Rejected: installing an older version on request, which would let a user be talked into a version that was replaced for a reason; a revocation, not a downgrade, withdraws a bad version.
+- Rejected: replacing the version that runs before the new one starts, which leaves nothing to go back to.
+- Rejected: rewriting the hooks of a tool on update, which edits files of the user's tools without them asking.
+
 ## If the catalog ever accepts plugins built outside this repository
 
 Not built, and not planned. It would need: a place to receive binaries and their source, which is storage of objects and accounts; a build by the project from the submitted source, reproducible so a reviewer can rebuild it, before anything is listed; a name space per author, so one author cannot take the identifier of another; the source repository and the commit of each entry in the index; a review of each version by the project; and probably a signature by the author under the maintainer's, so a compromise of either alone publishes nothing.

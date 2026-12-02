@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use blossom_application::catalog::{CatalogFailure, CatalogReport, CatalogTask};
 use blossom_application::event::Event;
+use blossom_application::package::PackageFile;
 use blossom_application::plugin::PluginKind;
 use blossom_application::ports::CatalogSource;
 use blossom_protocol::catalog::{CATALOG_VERSION, CatalogEntry, CatalogIndex, CatalogKind};
@@ -11,9 +12,15 @@ use blossom_protocol::catalog::{CATALOG_VERSION, CatalogEntry, CatalogIndex, Cat
 use super::fixture::Signer;
 use super::server::{Answer, CatalogServer};
 use super::{HttpsCatalog, KEYS, digest};
+use crate::package::fixture::{Built, built, listed};
 
 const PATIENCE: Duration = Duration::from_secs(40);
 const MODULE: &[u8] = b"\0asm\x01\0\0\0";
+const SETTINGS: (&str, &str, &str) = ("settings", ".claude/settings.json", "{\"hooks\":{}}");
+
+fn claude() -> Built {
+    built("claude", "0.2.0", &[SETTINGS])
+}
 
 fn entry() -> CatalogEntry {
     CatalogEntry {
@@ -46,6 +53,7 @@ fn index() -> CatalogIndex {
         sequence: 5,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins: vec![entry()],
+        adapters: vec![listed(&claude())],
         revoked: Vec::new(),
     }
 }
@@ -65,7 +73,27 @@ impl Catalog {
         catalog
             .server
             .serve("/modules/status/0.1.0.wasm", Answer::ok(MODULE));
+        catalog.serve_package(&claude().files);
         catalog
+    }
+
+    fn serve_package(&self, files: &[PackageFile]) {
+        for file in files {
+            self.server.serve(
+                &format!("/adapters/claude/0.2.0/{}", file.path),
+                Answer::ok(file.content.clone()),
+            );
+        }
+    }
+
+    fn fetch(&self) -> CatalogReport {
+        let (source, reports) = self.source();
+        let catalog = match self.read() {
+            CatalogReport::Read(Ok(catalog)) => catalog,
+            other => panic!("the catalog was not read: {other:?}"),
+        };
+        source.perform(CatalogTask::Fetch(Box::new(catalog.adapters[0].clone())));
+        reports.recv_timeout(PATIENCE).unwrap()
     }
 
     fn publish(&self, bytes: &[u8]) {
@@ -113,6 +141,10 @@ fn failure(report: CatalogReport) -> CatalogFailure {
     match report {
         CatalogReport::Read(Err(failure))
         | CatalogReport::Downloaded {
+            outcome: Err(failure),
+            ..
+        }
+        | CatalogReport::Fetched {
             outcome: Err(failure),
             ..
         } => failure,
@@ -318,4 +350,65 @@ fn an_index_older_than_the_release_of_blossom_is_refused() {
             served: 5
         }
     );
+}
+
+#[test]
+fn a_package_is_fetched_file_by_file_from_its_own_address() {
+    let catalog = Catalog::published();
+
+    let CatalogReport::Fetched { adapter, outcome } = catalog.fetch() else {
+        panic!("nothing was fetched");
+    };
+
+    assert_eq!(adapter.identifier.0, "claude");
+    assert_eq!(outcome.unwrap().as_ref(), claude().files.as_slice());
+    assert_eq!(
+        catalog.server.paths(),
+        [
+            "/index.json",
+            "/index.sig",
+            "/adapters/claude/0.2.0/manifest.json",
+            "/adapters/claude/0.2.0/main.js",
+            "/adapters/claude/0.2.0/hooks/settings.json",
+        ]
+    );
+}
+
+#[test]
+fn a_package_the_host_changed_is_refused() {
+    let another = built(
+        "claude",
+        "0.2.0",
+        &[SETTINGS, ("keys", ".ssh/config.json", "{}")],
+    );
+    let changes: [fn(&mut Vec<PackageFile>, &Built); 5] = [
+        |files, another| files[0] = another.files[0].clone(),
+        |files, _| files[1].content.push(b' '),
+        |files, _| files[1].content[0] = b'x',
+        |files, _| files[2].content = b"{\"hooks\":{\"Stop\":[]}}".to_vec(),
+        |files, _| files[2].content.truncate(2),
+    ];
+    for (index, change) in changes.into_iter().enumerate() {
+        let catalog = Catalog::published();
+        let mut files = claude().files;
+        change(&mut files, &another);
+        catalog.serve_package(&files);
+
+        assert_eq!(failure(catalog.fetch()), CatalogFailure::Altered, "{index}");
+    }
+}
+
+#[test]
+fn a_package_is_never_read_as_a_module_nor_a_module_as_a_package() {
+    let catalog = Catalog::published();
+    catalog
+        .server
+        .serve("/adapters/claude/0.2.0/manifest.json", Answer::ok(MODULE));
+    catalog.server.serve(
+        "/modules/status/0.1.0.wasm",
+        Answer::ok(claude().files[0].content.clone()),
+    );
+
+    assert_eq!(failure(catalog.fetch()), CatalogFailure::Altered);
+    assert_eq!(failure(catalog.download()), CatalogFailure::Altered);
 }

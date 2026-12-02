@@ -69,11 +69,12 @@ fn catalog(sequence: u64, entries: Vec<CatalogEntry>, revoked: &[&str]) -> Catal
         digest: format!("index {sequence}"),
         commit: "0".repeat(40),
         entries,
+        adapters: Vec::new(),
         revoked: revoked
             .iter()
             .map(|digest| Revocation {
                 digest: (*digest).to_owned(),
-                identifier: identifier(STATUS),
+                identifier: STATUS.to_owned(),
                 version: "0.0.1".to_owned(),
                 reason: "It sent more than it said.".to_owned(),
             })

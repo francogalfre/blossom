@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use super::adapter::CatalogAdapter;
 use super::entry::CatalogEntry;
 use super::revocation::Revocation;
 
@@ -10,5 +11,6 @@ pub struct CatalogIndex {
     pub sequence: u64,
     pub commit: String,
     pub plugins: Vec<CatalogEntry>,
+    pub adapters: Vec<CatalogAdapter>,
     pub revoked: Vec<Revocation>,
 }

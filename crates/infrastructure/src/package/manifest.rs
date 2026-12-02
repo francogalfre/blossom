@@ -5,7 +5,8 @@ use std::path::{Component, Path, PathBuf};
 
 use blossom_application::configuration::AdapterCommand;
 use blossom_application::package::{
-    HookTemplate, PackageIdentifier, PackageOrigin, PackageTool, PackageVersion, ResolvedPackage,
+    HookTemplate, PackageFile, PackageIdentifier, PackageOrigin, PackageTool, PackageVersion,
+    ResolvedPackage,
 };
 use serde::Deserialize;
 
@@ -15,14 +16,14 @@ use crate::plugin::text::is_plain_line;
 
 pub(super) const RUNTIME_OPTIONS: [&str; 3] =
     ["--no-env-file", "--config=/dev/null", "--no-install"];
-const MANIFEST: &str = "manifest.json";
+pub const MANIFEST: &str = "manifest.json";
 const FORMAT_VERSION: u32 = 1;
-const ENTRY: &str = "main.js";
+pub(super) const ENTRY: &str = "main.js";
 const HOOK_FOLDER: &str = "hooks";
 const HOOK_EXTENSION: &str = ".json";
 const MOST_HOOKS: usize = 8;
-const LARGEST_FILE: u64 = 4 << 20;
-const LARGEST_MANIFEST: u64 = 64 << 10;
+pub(super) const LARGEST_FILE: u64 = 4 << 20;
+pub(super) const LARGEST_MANIFEST: u64 = 64 << 10;
 const LONGEST_NAME: usize = 128;
 
 #[derive(Deserialize)]
@@ -33,7 +34,7 @@ pub(super) struct PackageManifest {
     version: String,
     display_name: String,
     tool: ToolDocument,
-    entry: FileDocument,
+    entry: NamedFile,
     #[serde(default)]
     hooks: Vec<HookDocument>,
 }
@@ -45,17 +46,17 @@ struct ToolDocument {
     program: String,
 }
 
-#[derive(Deserialize)]
-struct FileDocument {
-    path: String,
-    size: u64,
-    sha256: String,
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct NamedFile {
+    pub path: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 #[derive(Deserialize)]
 struct HookDocument {
     #[serde(flatten)]
-    file: FileDocument,
+    file: NamedFile,
     target: String,
 }
 
@@ -66,7 +67,8 @@ impl PackageManifest {
         origin: PackageOrigin,
         runtime: &Path,
     ) -> Option<ResolvedPackage> {
-        let manifest: Self = serde_json::from_slice(&contents(folder, MANIFEST, None)?).ok()?;
+        let bytes = contents(folder, MANIFEST, None)?;
+        let manifest: Self = serde_json::from_slice(&bytes).ok()?;
         let version = manifest.checked_version(identifier)?;
         let hooks = manifest
             .hooks
@@ -94,6 +96,7 @@ impl PackageManifest {
                 display_name: manifest.tool.display_name,
                 program: manifest.tool.program,
             },
+            digest: digest(&bytes),
             command: AdapterCommand {
                 program: runtime.to_str()?.to_owned(),
                 arguments,
@@ -122,12 +125,12 @@ impl PackageManifest {
         })
     }
 
-    fn files(&self) -> impl Iterator<Item = &FileDocument> {
+    fn files(&self) -> impl Iterator<Item = &NamedFile> {
         std::iter::once(&self.entry).chain(self.hooks.iter().map(|hook| &hook.file))
     }
 }
 
-impl FileDocument {
+impl NamedFile {
     fn is_in(&self, folder: &Path) -> bool {
         contents(folder, &self.path, Some(self.size))
             .is_some_and(|bytes| digest(&bytes) == self.sha256)
@@ -155,9 +158,48 @@ impl HookDocument {
             HookTemplate {
                 path: folder.join(&self.file.path),
                 target,
+                digest: self.file.sha256.clone(),
             }
         })
     }
+}
+
+pub fn named_files(bytes: &[u8]) -> Option<Vec<NamedFile>> {
+    let fits = u64::try_from(bytes.len()).is_ok_and(|size| size <= LARGEST_MANIFEST);
+    let manifest: PackageManifest = serde_json::from_slice(bytes).ok().filter(|_| fits)?;
+    let identifier = PackageIdentifier(manifest.identifier.clone());
+    manifest.checked_version(&identifier)?;
+    let are_hooks_named_well = manifest
+        .hooks
+        .iter()
+        .all(|hook| hook.template(Path::new("")).is_some());
+    let files: Vec<NamedFile> = manifest.files().cloned().collect();
+    let mut paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
+    paths.sort_unstable();
+    paths.dedup();
+    let is_each_named_once = paths.len() == files.len();
+    let are_sizes_possible = files.iter().all(|file| file.size <= LARGEST_FILE);
+    (are_hooks_named_well && is_each_named_once && are_sizes_possible).then_some(files)
+}
+
+pub fn packaged(
+    folder: &Path,
+    identifier: &PackageIdentifier,
+) -> Option<(ResolvedPackage, Vec<PackageFile>)> {
+    let package =
+        PackageManifest::resolve(folder, identifier, PackageOrigin::Catalog, Path::new("bun"))?;
+    let manifest = contents(folder, MANIFEST, None)?;
+    let mut files = vec![PackageFile {
+        path: MANIFEST.to_owned(),
+        content: manifest.clone(),
+    }];
+    for file in named_files(&manifest)? {
+        files.push(PackageFile {
+            content: contents(folder, &file.path, Some(file.size))?,
+            path: file.path,
+        });
+    }
+    Some((package, files))
 }
 
 fn contents(folder: &Path, path: &str, size: Option<u64>) -> Option<Vec<u8>> {

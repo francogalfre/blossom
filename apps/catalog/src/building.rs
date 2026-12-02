@@ -15,6 +15,7 @@ use blossom_protocol::plugin::{self, CredentialPermission};
 
 use crate::assembly::assemble;
 use crate::layout::Layout;
+use crate::packaging::{Packaged, candidates, package};
 use crate::record;
 
 const BATTERY_TEST: &str = "it_keeps_the_rules_every_plugin_keeps";
@@ -71,15 +72,31 @@ pub(crate) fn build(layout: &Layout) -> Result<CatalogIndex, Vec<String>> {
             module,
         });
     }
+    let mut packages = Vec::new();
+    for candidate in candidates(&layout.repository()).map_err(|problem| vec![problem])? {
+        match package(&candidate) {
+            Ok(packaged) => packages.push(packaged),
+            Err(problem) => problems.push(format!("adapters/{}: {problem}", candidate.identifier)),
+        }
+    }
     if !problems.is_empty() {
         return Err(problems);
     }
-    let index = assemble(entries, previous.as_ref(), revoked, commit)?;
-    write(layout, &index, &built).map_err(|problem| vec![problem])?;
+    let adapters = packages
+        .iter()
+        .map(|packaged| packaged.entry.clone())
+        .collect();
+    let index = assemble(entries, adapters, previous.as_ref(), revoked, commit)?;
+    write(layout, &index, &built, &packages).map_err(|problem| vec![problem])?;
     Ok(index)
 }
 
-pub(crate) fn write(layout: &Layout, index: &CatalogIndex, built: &[Built]) -> Result<(), String> {
+pub(crate) fn write(
+    layout: &Layout,
+    index: &CatalogIndex,
+    built: &[Built],
+    packages: &[Packaged],
+) -> Result<(), String> {
     let failed = |error: std::io::Error| error.to_string();
     match fs::remove_dir_all(layout.public()) {
         Err(error) if error.kind() != ErrorKind::NotFound => return Err(failed(error)),
@@ -94,6 +111,16 @@ pub(crate) fn write(layout: &Layout, index: &CatalogIndex, built: &[Built]) -> R
             fs::create_dir_all(folder).map_err(failed)?;
         }
         fs::write(path, &module.module).map_err(failed)?;
+    }
+    for packaged in packages {
+        let folder = layout.package(&packaged.entry.identifier, &packaged.entry.version);
+        for file in &packaged.files {
+            let path = folder.join(&file.path);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).map_err(failed)?;
+            }
+            fs::write(path, &file.content).map_err(failed)?;
+        }
     }
     fs::copy(layout.configuration(), layout.published_configuration()).map_err(failed)?;
     Ok(())
@@ -200,7 +227,7 @@ fn passes_its_script(bun: &BunPackage, module: &[u8]) -> Result<(), String> {
     }
 }
 
-fn runs(folder: &Path, script: &str) -> bool {
+pub(crate) fn runs(folder: &Path, script: &str) -> bool {
     Command::new("bun")
         .args(["run", script])
         .current_dir(folder)

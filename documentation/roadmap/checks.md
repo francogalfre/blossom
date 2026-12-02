@@ -40,6 +40,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
 | 13a | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
 | 13b | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
+| 13c | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks, a revocation, keyboard and VoiceOver; waits for the packager |
 | 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
@@ -326,6 +327,17 @@ Until the maintainer publishes, try it with a catalog of your own on the Mac, si
 7. **Keyboard and VoiceOver.** Reach "Browse the catalog", "Add", "Replace" and "README" with `Tab`; VoiceOver reads "Catalog" as a heading, "Add Status", "Replace Outdated with this version" and "Read the README of Status".
 
 Delete the scratch checkout, its key and the folder of the configuration afterwards.
+
+### 13c. Adapters from the catalog
+
+Not tried by hand: the section was rendered off screen in both themes and its rules have tests. It needs the packager of [../architecture/adapters.md](../architecture/adapters.md) and a build that brings packages inside the app, so it waits for that work. With the scratch checkout and the server of 13b, a configuration folder of your own and no real tool connected:
+
+1. **Checking.** Open the Agents pane: "From the catalog" reads nothing until "Check the catalog" is pressed; the server prints no request before.
+2. **An update.** Give `adapters/claude` a higher `version` in the scratch checkout, build and sign again, and press "Refresh": Claude Code shows "Update", the version it replaces, whether its hooks change, that it runs as you outside the sandbox, and the file its hooks go into. Press it: "Installing…", then "Starting <version>…", then the row goes away once it introduced itself, and `~/Library/Application Support/Blossom/previous/claude` of your folder is gone.
+3. **An update that does not start.** Publish a version whose `main.js` exits at once: after "Update", the pane says it did not start and that Blossom went back to the version before, and the adapter runs again on it.
+4. **Hooks.** Publish a version with another template of hooks: the row says that its hooks change before the update, and after it that connecting the tool again repairs them; the file of the tool is not touched.
+5. **A revocation.** Revoke the digest of the version that runs, sign and serve again, and press "Refresh": the adapter stops, its row says "Withdrawn" with the reason, and "Start again" stops it again; restart Blossom, and it is still withdrawn.
+6. **Keyboard and VoiceOver.** Reach "Check the catalog", "Update", "Install" and "README" with `Tab`; VoiceOver reads "From the catalog" as a heading, "Update Claude Code to <version>" and "Install <name>, which runs as you, outside the sandbox".
 
 ### 14. Login item and opening again
 

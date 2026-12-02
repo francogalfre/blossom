@@ -11,6 +11,7 @@ use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
 use blossom_application::outcome::Outcome;
+use blossom_application::package::PackageTrust;
 use blossom_application::ports::{AdapterHost, AdapterPackages, EventSink};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
@@ -91,6 +92,7 @@ impl AdapterHost for StdioAdapterHost {
         launch_number: LaunchNumber,
         adapter_identifier: &AdapterIdentifier,
         source: &AdapterSource,
+        trust: &PackageTrust,
         sink: EventSink,
     ) -> Result<(), StopReason> {
         let mut process = match source {
@@ -105,8 +107,11 @@ impl AdapterHost for StdioAdapterHost {
             } => {
                 let package = self
                     .packages
-                    .resolve(identifier)
+                    .resolve(identifier, trust)
                     .ok_or(StopReason::PackageNotFound)?;
+                if trust.is_revoked(&package) {
+                    return Err(StopReason::Revoked);
+                }
                 let mut process = Command::new(&package.command.program);
                 process
                     .args(&package.command.arguments)
@@ -833,6 +838,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
                 FIRST,
                 &adapter_identifier(),
                 &AdapterSource::Command(command(program, &[])),
+                &PackageTrust::default(),
                 Arc::new(|_| {}),
             )
         };
@@ -876,9 +882,30 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
                 FIRST,
                 &adapter_identifier(),
                 &package("codex"),
+                &PackageTrust::default(),
                 Arc::new(|_| {})
             ),
             Err(StopReason::PackageNotFound)
+        );
+        let claude = PackageFolders::new(&application, &folder.0)
+            .resolve(
+                &PackageIdentifier("claude".to_owned()),
+                &PackageTrust::default(),
+            )
+            .unwrap();
+        let revoked = PackageTrust {
+            installed: Vec::new(),
+            revoked: vec![claude.digest],
+        };
+        assert_eq!(
+            host.launch(
+                FIRST,
+                &adapter_identifier(),
+                &package("claude"),
+                &revoked,
+                Arc::new(|_| {})
+            ),
+            Err(StopReason::Revoked)
         );
     }
 
@@ -951,6 +978,7 @@ printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first"
             launch_number,
             &adapter_identifier(),
             source,
+            &PackageTrust::default(),
             Arc::new(move |reported| {
                 for event in reported {
                     let _ = sender.send(event);
