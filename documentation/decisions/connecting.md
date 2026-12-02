@@ -4,7 +4,7 @@
 
 ## Context
 
-Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI and Kiro CLI report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
+Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build and Kiro CLI report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
 
 The file is the user's. It holds their own hooks and, for Claude Code and Gemini CLI, every other setting, sometimes secrets. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
 
@@ -35,6 +35,7 @@ The template comes from the package the adapter host would run for that agent, c
 | Cursor CLI | `~/.cursor/hooks.json` | The `hooks` of the template of the `cursor` package, `adapters/cursor/hooks.json` in this repository |
 | GitHub Copilot CLI | `~/.copilot/hooks/blossom.json` | The `hooks` of the template of the `copilot` package, `adapters/copilot/hooks.json` in this repository: a file of Blossom's own, which Copilot CLI loads with the other files of `~/.copilot/hooks`, so no file of the user is merged. `COPILOT_HOME` is not followed |
 | Antigravity CLI | `~/.gemini/config/hooks.json` | The key `blossom` of the template of the `antigravity` package, `adapters/antigravity/hooks.json` in this repository: the keys of that file are names of hooks, each holding its events, so Blossom's hooks are the one key named after it, added after the hooks of the user. It is not the file of Gemini CLI, `~/.gemini/settings.json`, and each keeps its backups apart |
+| Grok Build | `~/.grok/hooks/blossom.json` | The `hooks` of the template of the `grok` package, `adapters/grok/hooks.json` in this repository: a file of Blossom's own, which Grok Build loads with the other files of `~/.grok/hooks`, always trusted, so no file of the user is merged. `GROK_HOME` is not followed |
 | Kiro CLI | `~/.kiro/hooks/blossom.json` | The `hooks` of the template of the `kiro` package, `adapters/kiro/hooks.json` in this repository: a file of Blossom's own, which Kiro CLI V3 loads with the other files of `~/.kiro/hooks`, so no file of the user is merged. `KIRO_HOME` is not followed |
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
@@ -45,9 +46,9 @@ Connecting also adds the adapter to Blossom's own configuration, as `{ "package"
 
 ### What is Blossom's
 
-A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity` or `kiro`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
+A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity`, `grok` or `kiro`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
 
-- **Grouped shape** (Claude Code, Codex, Gemini CLI): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
+- **Grouped shape** (Claude Code, Codex, Gemini CLI, Grok Build): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
 - **Flat shape** (Cursor CLI, Copilot CLI): an event holds hooks; each one is Blossom's or not.
 - **Named shape** (Antigravity CLI): the events are under the key `blossom` of the root, not under `hooks`, and every other key of the root is a hook of the user, kept whole. An item of an event that holds `hooks` is a group, as in the grouped shape, and any other item a hook, as in the flat shape. What the user adds inside `blossom`, `"enabled": false` among it, stays theirs.
 - **Listed shape** (Kiro CLI): `hooks` is a list of hooks, each naming its event in `trigger` and its command in `action.command`; each one is Blossom's or not. What the other shapes do for each event, this one does for the list.
@@ -78,7 +79,7 @@ Connecting makes Blossom's hooks equal to the template of the adapter.
 
 ### Disconnecting
 
-Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks`, or `blossom`, that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried. The file of Kiro CLI keeps its `version` and an empty list, `{"version": "v1", "hooks": []}`, since its schema requires `hooks`; that Kiro CLI loads it without a complaint is supposed, not tried.
+Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks`, or `blossom`, that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried. The file of Grok Build keeps `{}` and is not deleted; Grok Build reads a file without `hooks` as one with no hooks, as its source says. The file of Kiro CLI keeps its `version` and an empty list, `{"version": "v1", "hooks": []}`, since its schema requires `hooks`; that Kiro CLI loads it without a complaint is supposed, not tried.
 
 Undoing a connection is Disconnect. The backups hold every version Blossom replaced.
 
@@ -107,6 +108,7 @@ It is said in the row of the agent in Settings, never in the introduction:
 - The Cursor CLI may read hooks only from the `.cursor/hooks.json` of a project: a user reported that release 2026.11.05 on macOS never loads the user file, see [../roadmap/cursor.md](../roadmap/cursor.md). Blossom writes the user file, which the bundle that was read does load, and the row says how to put the hooks in a project.
 - Copilot CLI skips every hook but those of its policy in a repository whose settings set `disableAllHooks`, and managed settings can allow managed hooks only. Whether it loads the hooks folder of the user in a folder it was not told to trust is not documented. The row says nothing of it until a check by hand does, see [../roadmap/copilot.md](../roadmap/copilot.md).
 - Antigravity CLI writes no requirement in its documentation. Whether its hooks run inside its terminal sandbox, where the socket may be out of reach, is not documented; the row says nothing of it until a check by hand does, see [../roadmap/antigravity.md](../roadmap/antigravity.md).
+- Grok Build runs the hooks of `~/.grok/hooks` in every folder, and skips them where an organization sets `allow_managed_hooks_only`. It also runs the hooks Blossom writes for Claude Code and the Cursor CLI, see [../roadmap/grok.md](../roadmap/grok.md). The row says nothing of it.
 - Kiro CLI reads `~/.kiro/hooks` only in its V3 sessions, the default since 3.0.0, and asks the permission hook only from 3.4.0. The row says nothing of it until a check by hand does, see [../roadmap/kiro.md](../roadmap/kiro.md).
 
 ### Finding the agents
@@ -114,14 +116,14 @@ It is said in the row of the agent in Settings, never in the introduction:
 The core looks for each agent when it starts and whenever the Agents pane opens.
 
 - **The path of the user.** The login shell, `$SHELL -l -c`, or `/bin/zsh` without one, is asked for its `PATH` once per launch, with `HOME` and the path of the system, for 3 seconds at most; one that takes longer is killed with its process group and gives nothing.
-- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`.
-- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `kiro-cli` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
+- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`.
+- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
 
 ## Consequences
 
 - A fresh install connects its agents from the introduction, without a file edited by hand.
 - A user who keeps comments in the settings of Gemini CLI or in `hooks.json` of Cursor connects by hand, as the adapter README says, or takes the comments out.
-- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME` or `KIRO_HOME` connects by hand: Blossom writes the default folder, which the agent then does not read.
+- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME` or `KIRO_HOME` connects by hand: Blossom writes the default folder, which the agent then does not read.
 - Formatting outside Blossom's entries is kept. Blossom's entries are appended with the separator that came before the last entry of the list.
 - A write of the agent itself between the second reading and the rename is lost. The window is the time of one rename; the backup holds the version before.
 - The file Blossom puts in place is a new file: its extended attributes, its access control list and flags such as hidden are not carried over, and its group is the one of its folder.

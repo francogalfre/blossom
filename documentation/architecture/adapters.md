@@ -142,10 +142,11 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `cursor` | `hooks/hooks.json` | `.cursor/hooks.json` |
 | `copilot` | `hooks/hooks.json` | `.copilot/hooks/blossom.json`, a file of Blossom's own in the hooks folder of Copilot CLI |
 | `antigravity` | `hooks/hooks.json` | `.gemini/config/hooks.json`, the hooks file of Antigravity, where its hooks are the key `blossom` |
+| `grok` | `hooks/hooks.json` | `.grok/hooks/blossom.json`, a file of Blossom's own in the hooks folder of Grok Build |
 | `kiro` | `hooks/hooks.json` | `.kiro/hooks/blossom.json`, a file of Blossom's own in the global hooks folder of Kiro CLI, whose `hooks` is a list |
 | `opencode`, `actions` | none | |
 
-Codex, Gemini CLI, Copilot CLI and Kiro CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME` and `KIRO_HOME`; the target is where it is without them.
+Codex, Gemini CLI, Copilot CLI, Grok Build and Kiro CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME` and `KIRO_HOME`; the target is where it is without them.
 
 ## Building a package
 

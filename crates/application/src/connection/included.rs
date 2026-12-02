@@ -10,12 +10,13 @@ pub enum IncludedAdapter {
     OpenCode,
     Copilot,
     Antigravity,
+    Grok,
     Kiro,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -23,11 +24,12 @@ impl IncludedAdapter {
         Self::OpenCode,
         Self::Copilot,
         Self::Antigravity,
+        Self::Grok,
         Self::Kiro,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 8] = [
+    pub const AGENTS: [Self; 9] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -35,6 +37,7 @@ impl IncludedAdapter {
         Self::OpenCode,
         Self::Copilot,
         Self::Antigravity,
+        Self::Grok,
         Self::Kiro,
     ];
 
@@ -47,6 +50,7 @@ impl IncludedAdapter {
             Self::OpenCode => "opencode",
             Self::Copilot => "copilot",
             Self::Antigravity => "antigravity",
+            Self::Grok => "grok",
             Self::Kiro => "kiro",
             Self::Actions => "actions",
         }
@@ -65,6 +69,7 @@ impl IncludedAdapter {
             Self::OpenCode => "OpenCode",
             Self::Copilot => "Copilot CLI",
             Self::Antigravity => "Antigravity CLI",
+            Self::Grok => "Grok Build",
             Self::Kiro => "Kiro CLI",
             Self::Actions => "GitHub Actions",
         }
@@ -82,6 +87,7 @@ impl IncludedAdapter {
             | Self::OpenCode
             | Self::Copilot
             | Self::Antigravity
+            | Self::Grok
             | Self::Kiro => (0x00f2_f2f0, 0x0000_0000),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
             Self::Actions => (0x0020_88ff, 0x00ff_ffff),

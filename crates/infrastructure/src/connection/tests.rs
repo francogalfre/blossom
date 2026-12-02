@@ -243,6 +243,50 @@ fn antigravity_merges_its_hook_into_the_file_of_the_user_beside_gemini_and_leave
 }
 
 #[test]
+fn grok_is_found_in_its_folder_and_gets_a_hooks_file_of_blossom_alone() {
+    let home = TemporaryFolder::new("connections-grok");
+    program(&home.0.join(".grok/bin/grok"));
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Grok),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Grok,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Grok,
+            hooks: Hooks::Complete,
+        }
+    );
+    let created = home.0.join(".grok/hooks/blossom.json");
+    assert_eq!(
+        fs::read_to_string(&created).unwrap(),
+        fs::read_to_string(adapters().join("grok/hooks.json")).unwrap()
+    );
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Grok,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Grok,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&created).unwrap(), "{}\n");
+    assert_eq!(backups(&home.0, "grok").len(), 1);
+    assert_eq!(leftovers(&home.0.join(".grok/hooks")), ["blossom.json"]);
+}
+
+#[test]
 fn kiro_is_found_and_gets_a_hooks_file_of_blossom_alone_beside_those_of_the_user() {
     let home = TemporaryFolder::new("connections-kiro");
     program(&home.0.join(".local/bin/kiro-cli"));
@@ -658,6 +702,7 @@ impl AdapterPackages for Packages {
             "cursor" => ("cursor-agent", &[("hooks.json", ".cursor/hooks.json")]),
             "copilot" => ("copilot", &[("hooks.json", ".copilot/hooks/blossom.json")]),
             "antigravity" => ("agy", &[("hooks.json", ".gemini/config/hooks.json")]),
+            "grok" => ("grok", &[("hooks.json", ".grok/hooks/blossom.json")]),
             "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

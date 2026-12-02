@@ -1,0 +1,124 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"UserPromptSubmit\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"PreToolUse\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"PostToolUse\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"PostToolUseFailure\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"PermissionDenied\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"Notification\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"SubagentStart\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"SubagentStop\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"Stop\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"StopFailure\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "StopCancelled": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"StopCancelled\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ { /usr/bin/printf '{\"event\":\"SessionEnd\",\"payload\":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/grok/socket\" --header \"Blossom-Process: ${PPID-}\" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+          }
+        ]
+      }
+    ]
+  }
+}

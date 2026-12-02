@@ -162,6 +162,23 @@ fn the_hook_of_antigravity_is_taken_out_of_the_file_and_the_hooks_of_the_user_st
 }
 
 #[test]
+fn the_hooks_file_of_grok_is_emptied_of_blossom() {
+    let home = TemporaryFolder::new("uninstallation-grok");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".grok/hooks/blossom.json");
+    write(&hooks, include_str!("../../../../adapters/grok/hooks.json"));
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Grok);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), "{}\n");
+}
+
+#[test]
 fn the_hooks_file_of_kiro_is_emptied_of_blossom_and_keeps_its_version_and_list() {
     let home = TemporaryFolder::new("uninstallation-kiro");
     let folder = data(&home.0, "Blossom");

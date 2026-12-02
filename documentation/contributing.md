@@ -67,6 +67,8 @@ The GitHub Copilot CLI adapter runs the same way with `adapters/copilot/configur
 
 The Antigravity CLI adapter runs the same way with `adapters/antigravity/configuration.json`. A session of `agy` in a folder whose `.agents/hooks.json` is a copy of `adapters/antigravity/hooks.json` shows up with its first prompt; see [`../adapters/antigravity/README.md`](../adapters/antigravity/README.md).
 
+The Grok Build adapter runs the same way with `adapters/grok/configuration.json`. A session of `grok --trust` in a folder whose `.grok/hooks/blossom.json` is a copy of `adapters/grok/hooks.json` shows up with its first prompt; see [`../adapters/grok/README.md`](../adapters/grok/README.md).
+
 The Kiro CLI adapter runs the same way with `adapters/kiro/configuration.json`. A session of `kiro-cli` 3.4.0 or later in a folder whose `.kiro/hooks/blossom.json` is a copy of `adapters/kiro/hooks.json` shows up with its first prompt, and its permission prompts reach the notch; see [`../adapters/kiro/README.md`](../adapters/kiro/README.md).
 
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).

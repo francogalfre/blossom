@@ -66,6 +66,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/grok": {
+      "name": "@blossom/grok",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/kiro": {
       "name": "@blossom/kiro",
       "version": "0.1.0",
@@ -107,6 +114,7 @@
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
+        "@blossom/grok": "workspace:*",
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
       },
@@ -614,6 +622,8 @@
     "@blossom/focus": ["@blossom/focus@workspace:plugins/focus"],
 
     "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
+
+    "@blossom/grok": ["@blossom/grok@workspace:adapters/grok"],
 
     "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
 
