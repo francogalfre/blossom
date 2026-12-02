@@ -281,11 +281,11 @@ test("a review shows the characters that act or hide in the title as escapes", a
     "Run Potentially publish release of build-and-deploy on main\\u202e\\u000aAllow in vercel/next.js",
   );
   expect(host.names).toEqual([
-    `vercel/next.js/runs/${waitingRun} next.js · build-and-deploy main\\u202e\\u000aAllow`,
+    `vercel/next.js/runs/${waitingRun} build-and-deploy main\\u202e\\u000aAllow next.js`,
   ]);
 });
 
-test("a run is named after its repository and its workflow, with its branch", async () => {
+test("a run is named after its workflow, with its branch, in the project of its repository", async () => {
   const { host, command, watcher } = watching("oven-sh/bun");
   command.views.set(String(followedRun), await fixture("view/running"));
   command.list = await inProgress();
@@ -296,7 +296,7 @@ test("a run is named after its repository and its workflow, with its branch", as
   await watcher.poll();
 
   expect(host.names).toEqual([
-    `${followedSession} bun · Rust lints robobun/db4391ec/aot-check-type-only-files`,
+    `${followedSession} Rust lints robobun/db4391ec/aot-check-type-only-files bun`,
   ]);
 });
 

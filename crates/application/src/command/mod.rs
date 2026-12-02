@@ -6,11 +6,13 @@ use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
 use crate::plugin::{CommandIdentifier, PluginIdentifier, PluginIntent};
+use crate::project::Project;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     ShowRequest(RequestIdentifier),
     OpenSession(SessionIdentifier),
+    ToggleProject(Project),
     AskPlugin {
         plugin: PluginIdentifier,
         command: CommandIdentifier,
@@ -32,6 +34,7 @@ impl Command {
             Self::OpenPluginPanel(plugin) => Some(PluginIntent::OpenPanel(plugin.clone())),
             Self::ShowRequest(_)
             | Self::OpenSession(_)
+            | Self::ToggleProject(_)
             | Self::DismissFinishedSessions
             | Self::OpenSettings
             | Self::HideUntilNeeded

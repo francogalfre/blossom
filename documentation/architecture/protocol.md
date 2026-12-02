@@ -24,7 +24,7 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` of `session_info_update`, the `url` of a session, and `elicitation/create` were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` and the `project` of `session_info_update`, the `url` of a session, and `elicitation/create` were added within version `1`.
 
 ## Messages
 
@@ -145,11 +145,13 @@ The same notification names a session, with the update ACP calls `session_info_u
 }
 ```
 
-Blossom adds an optional `branch` to it: the branch the session works on, or the run runs for. Peek shows it after the title, in secondary. Both fields are optional, a field that is missing or blank changes nothing, and each one replaces the one before.
+Blossom adds an optional `branch` to it: the branch the session works on, or the run runs for. Peek shows it after the title, in secondary. Blossom also adds an optional `project`: the repository or folder the session belongs to, as short as the adapter can make it, such as the name of a repository without its owner. Where a session is named alone Blossom shows it before the title, `blossom · ci`, and two or more sessions of one agent with the same project stack in one row of peek and of the command bar, which already says the project, so their rows show the title alone. Every field is optional, a field that is missing or blank changes nothing, and each one replaces the one before. The host cleans `project` as a line, like the title.
 
 ```json
-{ "sessionUpdate": "session_info_update", "title": "CI", "branch": "main" }
+{ "sessionUpdate": "session_info_update", "title": "ci", "branch": "main", "project": "blossom" }
 ```
+
+`project` did not change the version: it is an addition, an adapter that does not send it is shown as before, and a host that does not know it skips it, as it skips any field it does not know.
 
 A session says what it is doing with a Blossom variant, `activity_update`:
 
@@ -372,7 +374,7 @@ await serve(manifest, (host) => {
 |---|---|
 | `startSession(session)` | `session/started` |
 | `updateSession(sessionId, status, reason)` | `session/update` with `status_update`. `reason` is optional |
-| `nameSession(sessionId, title, branch)` | `session/update` with `session_info_update`. `branch` is optional |
+| `nameSession(sessionId, title, branch, project)` | `session/update` with `session_info_update`. `branch` and `project` are optional |
 | `reportActivity(sessionId, activity, progress)` | `session/update` with `activity_update`. `progress` is optional |
 | `updateStages(sessionId, stages)` | `session/update` with `stages_update` |
 | `reportSubagents(sessionId, running)` | `session/update` with `subagents_update` |

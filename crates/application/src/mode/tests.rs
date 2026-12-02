@@ -12,8 +12,8 @@ use blossom_domain::session::{
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail,
-    SessionRow, ShownRequest, ShownToast,
+    IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, PeekEntry, PeekGroup,
+    SessionDetail, SessionRow, ShownRequest, ShownToast,
 };
 use crate::connection::{IncludedAdapter, Installation};
 use crate::event::Event;
@@ -22,8 +22,8 @@ use crate::preferences::{PreferenceChange, Shortcut};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{
-    IntroductionStep, NotchState, PanelForm, PendingRequest, RequestSource, ToastIdentifier,
-    ToastKind,
+    IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, RequestSource,
+    ToastIdentifier, ToastKind,
 };
 
 #[test]
@@ -98,7 +98,7 @@ fn live_says_what_the_session_does_or_else_its_title() {
     let Mode::Panel(Panel::Peek(peek)) = Mode::from(&peeking) else {
         panic!("peek is not open");
     };
-    assert_eq!(peek.groups[0].rows[0].progress, Progress::new(118, 240));
+    assert_eq!(rows(&peek.groups[0])[0].progress, Progress::new(118, 240));
 
     let withdrawn = after(
         acting.clone(),
@@ -629,24 +629,26 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
         [
             PeekGroup {
                 agent: agent("aurora"),
-                rows: vec![row(
+                session_count: 1,
+                entries: vec![PeekEntry::Session(row(
                     "second",
                     Some("Refactor the reducer"),
                     Priority::Routine
-                )],
+                ))],
             },
             PeekGroup {
                 agent: agent("borealis"),
-                rows: vec![
-                    SessionRow {
+                session_count: 2,
+                entries: vec![
+                    PeekEntry::Session(SessionRow {
                         reason: Some("run the tests".to_owned()),
                         ..row("first", None, Priority::NeedsYou)
-                    },
-                    SessionRow {
+                    }),
+                    PeekEntry::Session(SessionRow {
                         reason: Some("the build broke".to_owned()),
                         since: EpochMilliseconds(40),
                         ..row("third", None, Priority::Failed)
-                    },
+                    }),
                 ],
             },
         ]
@@ -673,7 +675,7 @@ fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
     };
 
     assert_eq!(
-        peek.groups[0].rows,
+        rows(&peek.groups[0]),
         [
             row("first", None, Priority::Done),
             row("second", None, Priority::Routine)
@@ -769,14 +771,14 @@ fn return_opens_the_selected_row_and_nothing_without_a_selection() {
         intent(Intent::RestPointer),
     ]);
 
-    let unchanged = after(peeking.clone(), [intent(Intent::OpenSelectedSession)]);
+    let unchanged = after(peeking.clone(), [intent(Intent::ChooseSelectedRow)]);
     assert_eq!(unchanged, peeking);
 
     let opened = after(
         peeking,
         [
-            intent(Intent::SelectNextSession),
-            intent(Intent::OpenSelectedSession),
+            intent(Intent::SelectNextRow),
+            intent(Intent::ChooseSelectedRow),
         ],
     );
     assert_eq!(
@@ -793,11 +795,14 @@ fn the_keys_move_the_selection_through_the_rows_and_stop_at_the_ends() {
         started("third", "borealis"),
         intent(Intent::RestPointer),
     ]);
-    assert_eq!(peeking.selected_session, None);
+    assert_eq!(peeking.peek_selection, None);
 
-    let down = |state| after(state, [intent(Intent::SelectNextSession)]);
-    let up = |state| after(state, [intent(Intent::SelectPreviousSession)]);
-    let selected = |state: &NotchState| state.selected_session.clone().map(|session| session.0);
+    let down = |state| after(state, [intent(Intent::SelectNextRow)]);
+    let up = |state| after(state, [intent(Intent::SelectPreviousRow)]);
+    let selected = |state: &NotchState| match state.peek_selection.clone() {
+        Some(PeekSelection::Session(session)) => Some(session.0),
+        _ => None,
+    };
 
     let top = down(peeking.clone());
     assert_eq!(selected(&top), Some("second".to_owned()));
@@ -810,7 +815,7 @@ fn the_keys_move_the_selection_through_the_rows_and_stop_at_the_ends() {
     assert_eq!(selected(&up(peeking)), Some("third".to_owned()));
 
     let closed = after(bottom, [intent(Intent::MovePointerAway)]);
-    assert_eq!(closed.selected_session, None);
+    assert_eq!(closed.peek_selection, None);
 }
 
 #[test]
@@ -819,13 +824,13 @@ fn the_selection_leaves_with_its_session_and_does_nothing_while_peek_is_closed()
         started("first", "aurora"),
         started("second", "aurora"),
         intent(Intent::RestPointer),
-        intent(Intent::SelectNextSession),
+        intent(Intent::SelectNextRow),
         Event::SessionClosed(SessionIdentifier("first".to_owned())),
     ]);
-    assert_eq!(selected.selected_session, None);
+    assert_eq!(selected.peek_selection, None);
 
     let working = apply([started("first", "aurora")]);
-    let unchanged = after(working.clone(), [intent(Intent::SelectNextSession)]);
+    let unchanged = after(working.clone(), [intent(Intent::SelectNextRow)]);
     assert_eq!(unchanged, working);
 }
 
@@ -998,7 +1003,10 @@ fn back_returns_to_peek_and_dismiss_removes_only_a_finished_session() {
 
     let back = after(detailed.clone(), [intent(Intent::ShowSessions)]);
     assert!(matches!(Mode::from(&back), Mode::Panel(Panel::Peek(_))));
-    assert_eq!(back.selected_session, Some(first.clone()));
+    assert_eq!(
+        back.peek_selection,
+        Some(PeekSelection::Session(first.clone()))
+    );
 
     let still_working = after(
         detailed.clone(),
@@ -1141,8 +1149,10 @@ fn back_returns_to_peek_from_detail_and_does_nothing_in_any_other_mode() {
         if situation == "detail" {
             assert!(matches!(Mode::from(&back), Mode::Panel(Panel::Peek(_))));
             assert_eq!(
-                back.selected_session,
-                Some(SessionIdentifier("first".to_owned()))
+                back.peek_selection,
+                Some(PeekSelection::Session(SessionIdentifier(
+                    "first".to_owned()
+                )))
             );
         } else {
             assert_eq!(back, state, "{situation}");
@@ -1197,8 +1207,10 @@ fn esc_leaves_the_notch_where_the_user_came_from_or_at_rest() {
     assert_eq!(peek_closed, live_beside("aurora", 1));
     assert!(matches!(back_in_peek, Mode::Panel(Panel::Peek(_))));
     assert_eq!(
-        from_detail.selected_session,
-        Some(SessionIdentifier("first".to_owned()))
+        from_detail.peek_selection,
+        Some(PeekSelection::Session(SessionIdentifier(
+            "first".to_owned()
+        )))
     );
     assert_eq!(
         waiting,
@@ -2226,6 +2238,7 @@ fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
         status: SessionStatus::Working,
         title: None,
         branch: None,
+        project: None,
         reason: None,
         since: EpochMilliseconds(since),
         turn_began: EpochMilliseconds(since),
@@ -2359,6 +2372,17 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         steps: Vec::new(),
         output: Vec::new(),
     })))
+}
+
+fn rows(group: &PeekGroup) -> Vec<SessionRow> {
+    group
+        .entries
+        .iter()
+        .flat_map(|entry| match entry {
+            PeekEntry::Session(row) => vec![row.clone()],
+            PeekEntry::Project(project) => project.rows.clone(),
+        })
+        .collect()
 }
 
 fn row(identifier: &str, title: Option<&str>, priority: Priority) -> SessionRow {

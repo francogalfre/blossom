@@ -50,6 +50,7 @@ pub(super) fn translate(
                         status: SessionStatus::Working,
                         title: None,
                         branch: None,
+                        project: None,
                         reason: None,
                         since: now,
                         turn_began: now,
@@ -89,9 +90,11 @@ pub(super) fn translate(
                             }),
                         }]
                     }
-                    SessionChange::SessionInfoUpdate { title, branch } => {
-                        described(&session_identifier, title, branch)
-                    }
+                    SessionChange::SessionInfoUpdate {
+                        title,
+                        branch,
+                        project,
+                    } => described(&session_identifier, title, branch, project),
                     SessionChange::StagesUpdate { stages } => vec![Event::StagesUpdated {
                         session_identifier,
                         stages: stages.into_iter().map(stage).collect(),
@@ -241,6 +244,7 @@ fn described(
     session_identifier: &SessionIdentifier,
     title: Option<String>,
     branch: Option<String>,
+    project: Option<String>,
 ) -> Vec<Event> {
     let titled = title
         .as_deref()
@@ -256,7 +260,19 @@ fn described(
             session_identifier: session_identifier.clone(),
             branch,
         });
-    titled.into_iter().chain(branched).collect()
+    let named_project =
+        project
+            .as_deref()
+            .and_then(line)
+            .map(|project| Event::SessionProjectNamed {
+                session_identifier: session_identifier.clone(),
+                project,
+            });
+    titled
+        .into_iter()
+        .chain(branched)
+        .chain(named_project)
+        .collect()
 }
 
 fn line(text: &str) -> Option<String> {
@@ -430,6 +446,7 @@ mod tests {
                 status: SessionStatus::Working,
                 title: None,
                 branch: None,
+                project: None,
                 reason: None,
                 since: EpochMilliseconds(7),
                 turn_began: EpochMilliseconds(7),
@@ -520,6 +537,31 @@ mod tests {
             ]
         );
         assert_eq!(blank, [titled]);
+    }
+
+    #[test]
+    fn a_session_takes_the_project_of_its_update_as_one_line() {
+        let named = notify(
+            r#""method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"session_info_update","title":"ci","project":"blossom\nnotch"}}"#,
+        );
+        let blank = notify(
+            r#""method":"session/update","params":{"sessionId":"run","update":{"sessionUpdate":"session_info_update","project":" "}}"#,
+        );
+
+        assert_eq!(
+            named,
+            [
+                Event::SessionTitled {
+                    session_identifier: SessionIdentifier("run".to_owned()),
+                    title: "ci".to_owned(),
+                },
+                Event::SessionProjectNamed {
+                    session_identifier: SessionIdentifier("run".to_owned()),
+                    project: "blossom notch".to_owned(),
+                },
+            ]
+        );
+        assert!(blank.is_empty());
     }
 
     #[test]
@@ -872,6 +914,7 @@ mod tests {
                     status: SessionStatus::Working,
                     title: None,
                     branch: None,
+                    project: None,
                     reason: None,
                     since: EpochMilliseconds(7),
                     turn_began: EpochMilliseconds(7),

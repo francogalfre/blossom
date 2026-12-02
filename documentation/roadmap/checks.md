@@ -44,7 +44,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 17 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 18 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 19 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
-| 20 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
+| 20 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar, a project opened and closed with `↩`, with a click and with VoiceOver |
 | 21 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 | 23 | Removing Blossom | medium | `--uninstall` of a Debug build: the plan, `no`, then `yes`, and what it leaves |
@@ -399,10 +399,19 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 
 **The stage bar.** With the pipeline:
 
-1. Rest on the notch while the first run works: peek shows "CI main", the bar and `Test · 2 of 4`.
+1. Rest on the notch while the first run works: peek shows "blossom · CI main", the bar and `Test · 2 of 4`.
 2. Click the row: detail lists Build, Test, Package and Deploy, "waiting" on the stages that have not started. `↩` after the dwell opens `https://example.com/nimbus/nimbus-main`. A quick `↩ ↩` on a row of peek opens detail and not the browser.
-3. When the second run fails: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
+3. When the second run of `blossom` fails, open its project: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
 4. VoiceOver reads "Stage 2 of 4". With Reduce Motion on, nothing new moves.
+
+**A project.** With the pipeline, once the three later runs started, about 22 seconds in:
+
+1. Rest on the notch: under Nimbus CI, one row "blossom · 3 runs" with a chevron to the right and the position of its run furthest along at the trailing edge, and "website · Deploy main" alone. Once the second run failed the trailing edge says "1 failed" in the Failed chip.
+2. Click "blossom · 3 runs": the chevron turns down and "CI main", "CI feature/stages" and "Lint feature/stages" follow it, indented. Peek grows with them; click "Lint": its detail opens, so the last row of the open project takes the click. `←`: peek is back with the project open and "Lint" selected.
+3. Click the row of the project: it closes and the selection is on it. Press `↓` until the accent is on it, `↩`: it opens; `↓` walks its three runs, then "website"; `↑` back to the project and `↩`: it closes.
+4. Move away and rest again: the project is closed.
+5. `⌥ Space`: under Sessions, "blossom · 3 runs" and "website · Deploy". `↓ ↩` opens the project in place and the bar stays; `↩` again closes it. Type `lint`: one result, "blossom · Lint feature/stages", not stacked.
+6. With VoiceOver, move to the row of the project: "blossom, 3 runs. 1 failed. Closed, button". VO-Space opens it, and it then says Open. In the bar, `↓` to it is announced the same way.
 
 ### 21. Full screen and displays
 

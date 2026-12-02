@@ -61,9 +61,10 @@ struct NotchModelTests {
     groups: [
       PeekGroup(
         agent: NotchModelTests.tile,
-        rows: [
-          NotchModelTests.row("first", isSelected: false),
-          NotchModelTests.row("second", isSelected: true),
+        sessionCount: 2,
+        entries: [
+          .session(row: NotchModelTests.row("first", isSelected: false)),
+          .session(row: NotchModelTests.row("second", isSelected: true)),
         ]
       )
     ],
@@ -258,19 +259,19 @@ struct NotchModelTests {
     model.show(snapshot(in: .panel(panel: .peek(peek: peek))))
 
     model.pointerRested()
-    model.selectNextSession()
-    model.selectPreviousSession()
+    model.selectNextRow()
+    model.selectPreviousRow()
     model.open(Self.row("first", isSelected: false))
-    model.openSelectedSession()
+    model.chooseSelectedRow()
     model.pointerLeft()
 
     #expect(
       sent == [
         .restPointer,
-        .selectNextSession,
-        .selectPreviousSession,
+        .selectNextRow,
+        .selectPreviousRow,
         .openSession(sessionIdentifier: "first"),
-        .openSelectedSession,
+        .chooseSelectedRow,
         .movePointerAway,
       ]
     )

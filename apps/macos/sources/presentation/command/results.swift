@@ -17,6 +17,7 @@ struct CommandResultsView: View {
         CommandResultView(result: result, pluginTile: pluginTile, accent: model.accent) {
           model.run(result.command)
         }
+        .padding(.leading, result.isInProject ? ThemeSpacing.projectIndent : .zero)
         .id(result.command)
       }
     }
