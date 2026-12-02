@@ -11,12 +11,17 @@ It has no command: the panel reads again each time it opens, and the indicator e
 
 ## What it reads
 
-It asks to read files under two paths, and nothing else:
+It asks to read files under two paths, and one folder you may choose, and nothing else:
 
 - `~/.claude/projects`
 - `~/.config/claude/projects`
+- `projects`, the projects folder of Claude Code, which you choose in the Plugins pane of settings when Claude Code keeps its logs somewhere else.
 
-Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. A folder or a file whose name starts with a dot is never listed into or read. The plugin is off until you turn on its files in the Plugins pane of settings.
+Claude Code writes one log per session there, `projects/<project>/<session>.jsonl`, and the logs of its subagents in folders under the session. A folder or a file whose name starts with a dot is never listed into or read. The plugin reads nothing until you turn on its files, or choose its folder, in the Plugins pane of settings; either is enough.
+
+**Another configuration folder.** Claude Code keeps its logs under `projects` of the folder named by the variable `CLAUDE_CONFIG_DIR` when it is set, see [where transcripts are stored](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored). A plugin cannot read the variables of your shell, so under Usage press "Choose…" next to "Projects folder of Claude Code" and pick `projects` inside that folder, such as `~/.claude-work/projects`. Choose that `projects` folder, not the configuration folder above it: a folder you choose lets the plugin read every file in it, and the configuration folder also keeps your settings and the history of your prompts. Blossom only keeps a folder under your home folder, so a configuration folder outside it cannot be read. With several configuration folders, choose the one you use most; the plugin reads one chosen folder. A log reached both by a path and by the chosen folder, when you choose `~/.claude/projects` itself, counts once.
+
+**If you granted it before.** The two paths have not changed, so nothing of a grant is cut, and where Blossom keeps the grant of a module that asks for more, the paths stay granted and read the same logs. The folder is new and is never granted by the grant of the paths: nothing is chosen until you choose it. Adding this build over an earlier one with "Add plugin", or updating it from the catalog, starts it with nothing granted, as for any plugin added over another: turn on its files again, and choose its folder if your logs live elsewhere.
 
 Each line of a log is one JSON object. The plugin keeps only the lines that carry `message.usage`, and of each only:
 
@@ -33,7 +38,7 @@ It never keeps or shows what was said: no prompt, no answer, no tool, no path bu
 
 ## Not verified with real logs
 
-The format comes from the open source code of `ccusage`, which reads the same logs, and was not checked against logs of a real Claude Code: the tests use logs written by hand in that shape, in `fixtures`. Lines that wrap a response of a subagent in `data.message.message` are not counted, since the subagent writes the same response in its own log, which is counted; the totals can differ slightly from those of `ccusage`. That a response can repeat on several lines with output that grows, the first lines holding a count taken before it was written, comes from a [report to `ccusage`](https://github.com/ryoppippi/ccusage/issues/888) and from the [documentation of the Agent SDK](https://code.claude.com/docs/en/agent-sdk/cost-tracking), which says the messages of one response share its identifier and its first count of output; `fixtures/streaming.jsonl` is a response of three such lines, written by hand. When no line of a response holds more than that first count, its output is counted short, and the log does not say by how much. To check it on your Mac, see "Checking it by hand" below.
+The format comes from the open source code of `ccusage`, which reads the same logs, and was not checked against logs of a real Claude Code: the tests use logs written by hand in that shape, in `fixtures`. Lines that wrap a response of a subagent in `data.message.message` are not counted, since the subagent writes the same response in its own log, which is counted; the totals can differ slightly from those of `ccusage`. That a response can repeat on several lines with output that grows, the first lines holding a count taken before it was written, comes from a [report to `ccusage`](https://github.com/ryoppippi/ccusage/issues/888) and from the [documentation of the Agent SDK](https://code.claude.com/docs/en/agent-sdk/cost-tracking), which says the messages of one response share its identifier and its first count of output; `fixtures/streaming.jsonl` is a response of three such lines, written by hand. When no line of a response holds more than that first count, its output is counted short, and the log does not say by how much. That `CLAUDE_CONFIG_DIR` moves the logs to `projects` of its folder comes from the documentation of Claude Code linked above, and was not tried. To check it on your Mac, see "Checking it by hand" below.
 
 ## Build, test and install
 
@@ -44,8 +49,10 @@ cargo test --package blossom-usage
 
 The tests load the plugin through the real host with a home folder they make under the temporary folder of the system, and never read the logs of the Mac.
 
-To install it, open the Plugins pane of settings, choose "Add plugin" and pick `target/wasm32-unknown-unknown/release/blossom_usage.wasm`, then turn on its files.
+To install it, open the Plugins pane of settings, choose "Add plugin" and pick `target/wasm32-unknown-unknown/release/blossom_usage.wasm`, then turn on its files, or choose its folder, or both.
 
 ## Checking it by hand
 
 With Claude Code used today and the plugin on and granted, hover the notch: the chip says `Usage` and a total on today. Then compare with the row of today in `bunx ccusage daily`, which counts the same tokens in the days of the local time. The totals should be close, and the projects in the panel should be the ones you worked in. A version of `ccusage` that keeps the first line of a response, as those before the fix of the report above did, shows less output than the plugin.
+
+With a second configuration folder, start Claude Code once with `CLAUDE_CONFIG_DIR` set to it, such as `CLAUDE_CONFIG_DIR=~/.claude-work claude`, and send a prompt. Under Usage in the Plugins pane, press "Choose…" and pick `~/.claude-work/projects`: the total of today grows by what that session used, and its project shows in the panel. Compare with `CLAUDE_CONFIG_DIR=~/.claude-work bunx ccusage daily`. Then choose `~/.claude/projects` itself as the folder: the total does not change.
