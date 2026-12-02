@@ -39,7 +39,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
 | 13 | Settings | medium | Agents, Plugins, the diagnostic, the appearance preview, plugins by permission, "Not saved", the shortcuts of the system, a refused login item |
 | 14 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
+| 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once, Coins in dev with its network and settings |
 | 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 17 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
 | 18 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
@@ -352,6 +352,18 @@ Remove the links under `~/.config/blossom` that the manifest and outdated checks
 6. Add `endless.js` renamed `status.js` over Status: it takes its place, off, and `status.wasm` of a plugin in Rust with that name, if there was one, is gone from the folder.
 
 Remove both plugins afterwards.
+
+**Coins**, the first plugin of the repository in JavaScript. It needs no token and no Keychain, so dev is enough; it reaches `api.coingecko.com`, so the Mac needs the internet.
+
+1. `cd plugins/coins && bun run build`, then start dev. Open settings with `⌘,`, choose Plugins, then "Add plugin", and pick `plugins/coins/build/coins.js`: Coins is added and on, with one switch of the network naming `api.coingecko.com` and off, and two settings, Coins with `bitcoin, ethereum, solana` as its placeholder and Currency with `usd`. The pane says that with the network it could send what is typed in its settings.
+2. Hover the ear: the chip says `Coins` and `Needs the network`. Open the command bar, type `coins` and pick "Open its panel": it says to turn on its network.
+3. Turn on its network, close peek and hover the ear again: the chip says `BTC`, a price such as `97.2k` and its change with `▲` or `▼`, close to what `coingecko.com/en/coins/bitcoin` shows. With VoiceOver, the chip reads the arrow.
+4. Open its panel: `Data provided by CoinGecko, in USD, with the change over 24 hours`, and three rows, Bitcoin, Ethereum and Solana, each with its price in dollars with commas, its change with an arrow and, for a rise, the green check, for a fall, the red cross; a change of `0.0%` has no icon. VoiceOver reads the state first, then the symbol, the name and the value.
+5. Within a minute, open the panel again: the same figures, kept from the last reading. After a minute it reads again and they may move.
+6. Type `solana, nocoin, Solana, bit coin` in Coins and `eur` in Currency, and open the panel: Solana in EUR, a row `nocoin` that says `Not found on CoinGecko` with the gray icon of a skipped stage, and a chip that says `bit coin` was ignored. Type `xyz` in Currency: a chip says the prices are shown in USD. Empty both fields: the defaults are back.
+7. Turn its network off: the chip says `Needs the network` again at the next look.
+
+Remove Coins afterwards.
 
 ### 16. The catalog
 
