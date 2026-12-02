@@ -14,4 +14,4 @@ This page and `index.json` are written by `bun run index` from what each plugin 
 | [Releases](releases/README.md) | The latest release of a few tools a developer of agents uses, from GitHub. | `api.github.com`, `github.com` | none | none | none | none | none | `repositories` | indicator, panel, Refresh | yes |
 | [Status](status/README.md) | The public status of the services a developer depends on. | `status.claude.com`, `status.openai.com`, `www.githubstatus.com` | none | none | none | none | none | none | indicator, panel, Refresh | yes |
 | [Todos](todos/README.md) | The TODO and FIXME marks of a folder the user chose. | none | none | none | none | `folder` | none | none | indicator, panel | yes |
-| [Usage](usage/README.md) | The tokens Claude Code used on its latest day, read from its local logs. | none | none | none | `~/.claude/projects`, `~/.config/claude/projects` | none | none | none | indicator, panel | yes |
+| [Usage](usage/README.md) | The tokens Claude Code used on its latest day, read from its local logs. | none | none | none | `~/.claude/projects`, `~/.config/claude/projects` | `projects` | none | none | indicator, panel | yes |

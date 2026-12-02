@@ -82,7 +82,7 @@ A registry or a store. Plugins that draw their own interface. Anything in the ea
 - `plugins/status`: the state of the public status pages of GitHub, Claude and OpenAI, with the network granted for exactly those three hosts. Built; its fixtures were read once from the real pages.
 - `plugins/branch`: the branch of the repository the user chooses in settings, read from `.git/HEAD` inside that folder only. Built; tested with fixtures. Tried once by hand, with the link it used before, on a real checkout, which showed its branch, and on a real linked worktree; with a chosen folder it was not tried by hand.
 - `plugins/todos`: the `TODO` and `FIXME` marks of the folder the user chooses in settings, walked with `list` inside limits of folders, files, bytes and depth. Built; tested with fixtures, and tried once by hand on this repository.
-- `plugins/usage`: the tokens Claude Code used today, in the local time, by project, read from `~/.claude/projects` and `~/.config/claude/projects` back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not tried against real logs; see its README.
+- `plugins/usage`: the tokens Claude Code used today, in the local time, by project, read from `~/.claude/projects`, `~/.config/claude/projects` and a `projects` folder the user may choose, for a configuration folder of its own, back from the end of each log. Built against the format the open source `ccusage` reads, tested with logs written by hand in that shape; not tried against real logs; see its README.
 
 ### The second plugins
 

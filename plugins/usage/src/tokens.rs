@@ -20,6 +20,24 @@ impl Tokens {
             .saturating_add(self.cache_read)
     }
 
+    pub(crate) fn largest(self, other: Self) -> Self {
+        Self {
+            input: self.input.max(other.input),
+            output: self.output.max(other.output),
+            cache_written: self.cache_written.max(other.cache_written),
+            cache_read: self.cache_read.max(other.cache_read),
+        }
+    }
+
+    pub(crate) fn beyond(self, earlier: Self) -> Self {
+        Self {
+            input: self.input.saturating_sub(earlier.input),
+            output: self.output.saturating_sub(earlier.output),
+            cache_written: self.cache_written.saturating_sub(earlier.cache_written),
+            cache_read: self.cache_read.saturating_sub(earlier.cache_read),
+        }
+    }
+
     pub(crate) fn add(&mut self, other: Self) {
         self.input = self.input.saturating_add(other.input);
         self.output = self.output.saturating_add(other.output);

@@ -43,6 +43,7 @@ struct LiveView: View {
   @ViewBuilder private var measure: some View {
     if let stage = session.stage {
       Text("\(Int(stage.position)) of \(Int(stage.count))")
+        .rollingDigits(Double(stage.position))
         .accessibilityLabel(Text("Stage \(Int(stage.position)) of \(Int(stage.count))"))
     } else if let progress = session.progress {
       HStack(spacing: ThemeSpacing.earItem) {
@@ -51,7 +52,10 @@ struct LiveView: View {
           .frame(width: ThemeSizes.liveRing, height: ThemeSizes.liveRing)
       }
     } else {
-      Text(Date(epochMilliseconds: session.sinceEpochMilliseconds), style: .timer)
+      ElapsedView(
+        beginning: Date(epochMilliseconds: session.sinceEpochMilliseconds),
+        rollsOnlyMinutes: true
+      )
     }
   }
 }

@@ -183,7 +183,7 @@
       "tokens": [],
       "sendsWithToken": [],
       "files": ["~/.claude/projects", "~/.config/claude/projects"],
-      "folders": [],
+      "folders": ["projects"],
       "settings": [],
       "hidden": [],
       "indicator": true,

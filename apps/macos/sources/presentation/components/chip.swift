@@ -3,21 +3,21 @@ import SwiftUI
 struct ChipView: View {
   private let label: Text
   private let color: Color
-  private let border: Color
+  private let border: ContrastColor<Color>
   private let isWhole: Bool
 
-  init(label: LocalizedStringKey, color: Color, border: Color) {
+  init(label: LocalizedStringKey, color: Color, border: ContrastColor<Color>) {
     self.label = Text(label)
     self.color = color
     self.border = border
     isWhole = true
   }
 
-  init(verbatim label: String, color: Color, border: Color) {
+  init(verbatim label: String, color: Color, border: ContrastColor<Color>) {
     self.init(clipped: Text(verbatim: label), color: color, border: border)
   }
 
-  init(clipped label: Text, color: Color, border: Color) {
+  init(clipped label: Text, color: Color, border: ContrastColor<Color>) {
     self.label = label
     self.color = color
     self.border = border

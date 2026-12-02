@@ -1,0 +1,64 @@
+# Privacy
+
+What Blossom reads, what it keeps, where it keeps it, and every connection it can make. The permissions it asks for, of macOS and of plugins, are in [permissions.md](permissions.md).
+
+In short: Blossom has no account, no server of its own that it reports to, no telemetry, no analytics and no crash reporting. What it shows stays on the Mac. It reaches the network only when you ask for the catalog, through a plugin you granted a host, or through an adapter you added.
+
+This page describes `main`. When a change makes a sentence here untrue, that change updates it.
+
+## What it reads
+
+| What | From | When |
+|---|---|---|
+| Its configuration | `~/Library/Application Support/Blossom/configuration.json`, or the file `BLOSSOM_CONFIGURATION` names | At start |
+| Its plugins | The folder `plugins` next to the configuration | At start, and when you add one |
+| What the adapters report | The standard output of each adapter Blossom started | While the adapter runs |
+| The pointer | Where it moves and where it is pressed, anywhere on the screen | While the ear is drawn, to know when the pointer reaches the notch |
+| One shortcut | The global shortcut you chose, `⌥ Space` by default | Always; no other key is read outside Blossom's own panels |
+| Full screen | Whether the app in front fills the screen | Always, to hide the ear |
+| Tokens of plugins | The Keychain | When a plugin's request to that host needs it |
+
+**Adapters.** An adapter is a program Blossom starts, which tells it about sessions in JSON over its standard output. What it reads to learn that is its own, and its guide says it. The adapters of this repository:
+
+| Adapter | Reads | Note |
+|---|---|---|
+| Claude Code, Codex, Gemini CLI, Cursor CLI | The payload of the tool's hooks, posted to a socket only your user can open, in `~/Library/Application Support/Blossom/<tool>/socket` | Prompts, the input of tools and what tools print are never shown as steps or output; see [decisions/hooks.md](decisions/hooks.md) and [decisions/socket.md](decisions/socket.md) |
+| OpenCode | The events of OpenCode's own background service, on the loopback, with the password OpenCode keeps for it | The title of a session is its folder, never your prompt |
+| GitHub Actions | The runs and jobs of the repositories you name, through your own `gh` | It writes nothing to GitHub; see [decisions/actions.md](decisions/actions.md) |
+
+A permission request shows what the agent asks to do, such as the command it wants to run, because that is what you answer.
+
+**Plugins.** A plugin reads only the paths and the folders you granted it, and only while it is on. The `usage` plugin of this repository, for example, reads the logs Claude Code writes in `~/.claude/projects` and `~/.config/claude/projects`, once you turn on its files, and keeps only token counts, times and the name of each project's folder; see [its README](../plugins/usage/README.md).
+
+## What it keeps
+
+| What | Where | Holds |
+|---|---|---|
+| The configuration | `configuration.json`, above | The adapters and their commands, your preferences, which plugins are on, what you granted each, their settings and the folders you chose, and the highest sequence of a catalog index it accepted |
+| Plugins | The folder `plugins` | The modules you added |
+| Sockets | One folder per hook adapter, mode `0700` | Nothing at rest; the socket only carries the hooks of a running session |
+| Tokens | The Keychain, one item per plugin and host, service `Blossom plugin credential` | The token, on this Mac only, never synchronized; see [decisions/credentials.md](decisions/credentials.md) |
+| Opening at login | The login items of macOS | Only after you turn it on |
+
+Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
+
+## Every connection it can make
+
+| Connection | To | When | Carries |
+|---|---|---|---|
+| The catalog | The one address compiled into Blossom, over `https` | Only when you open the catalog in settings or press Refresh, and when you add a plugin from it | No cookie, no identifier, a fixed user agent; see [decisions/catalog.md](decisions/catalog.md) |
+| Plugins | Only the hosts the plugin asks for and you granted, over `https` on port 443, or `localhost` when granted | When the plugin is asked for its indicator, its panel or a command | What the plugin sends; posting needs its own grant, and a token another; see [decisions/permissions.md](decisions/permissions.md) and [decisions/sending.md](decisions/sending.md) |
+| Adapters | Whatever the adapter reaches, as you | While it runs | The GitHub Actions adapter asks GitHub through `gh` every sixty seconds; the hook adapters use only their local socket; OpenCode's uses only the loopback |
+| Links | Your browser | When you open a page from a panel | Blossom hands the address to macOS |
+
+The catalog is not set up yet in `main`: until the maintainer sets its address and key, Blossom says so and reads nothing. Updates are not set up either: Sparkle is linked with its automatic checks off and no feed, so Blossom checks for nothing. When either is turned on, this table says what it sends.
+
+## Connecting a tool
+
+An adapter is a program that runs as you, outside any sandbox, with your rights: it can read and write what you can, and reach the network. Blossom starts the adapters listed in its configuration and nothing else, and you add them. Treat adding an adapter like installing any command line tool.
+
+To report sessions, most adapters need hooks in the configuration of the tool they watch. The guide of each adapter says which file, what the hooks send, and how to take them out. Blossom does not edit those files today: you add the hooks with the commands of the guide, which keep a copy of your file first.
+
+## Removing it
+
+Quit Blossom and delete `~/Library/Application Support/Blossom`. Turn off opening at login in settings before, or remove Blossom from the login items in System Settings. Take the hooks out of each tool as its adapter's guide says, and delete the Keychain items whose service is `Blossom plugin credential`.

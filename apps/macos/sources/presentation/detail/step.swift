@@ -2,8 +2,6 @@ import Bridge
 import SwiftUI
 
 struct StepRowView: View {
-  private static let anHour = Duration.seconds(3600)
-
   let step: Step
   let isCounting: Bool
 
@@ -43,18 +41,11 @@ struct StepRowView: View {
   @ViewBuilder private var time: some View {
     switch (step.status, step.beganAt, step.endedAt) {
     case (.working, let beganAt?, _) where isCounting:
-      Text(beganAt, style: .timer)
+      ElapsedView(beginning: beganAt, rollsOnlyMinutes: false)
     case (.completed, let beganAt?, let endedAt?), (.failed, let beganAt?, let endedAt?):
-      Text(verbatim: StepRowView.duration(from: beganAt, to: endedAt))
+      Text(verbatim: ElapsedView.clock(from: beganAt, to: endedAt))
     default:
       EmptyView()
     }
-  }
-
-  static func duration(from beganAt: Date, to endedAt: Date) -> String {
-    let elapsed = Duration.seconds(Int(max(endedAt.timeIntervalSince(beganAt), 0)))
-    let pattern: Duration.TimeFormatStyle.Pattern =
-      elapsed < anHour ? .minuteSecond : .hourMinuteSecond
-    return elapsed.formatted(.time(pattern: pattern))
   }
 }

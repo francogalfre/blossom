@@ -17,6 +17,7 @@ struct PeekSessionsView: View {
         Text("\(group.rows.count)")
           .font(ThemeTypography.label)
           .foregroundStyle(ThemeColors.textTertiary)
+          .rollingDigits(Double(group.rows.count))
           .accessibilityLabel(Text("\(group.rows.count) sessions"))
       }
       .padding(.horizontal, ThemeSpacing.listRowEdge)
