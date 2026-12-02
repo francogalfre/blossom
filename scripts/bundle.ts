@@ -45,8 +45,11 @@ function copyPackages(): void {
     const identifier = name.split("/").at(-1) ?? "";
     const folder = join(root, "adapters", identifier);
     const description = join(folder, "package.json");
-    if (!existsSync(description) || read(description).name !== name) {
+    if (!existsSync(description)) {
       continue;
+    }
+    if (read(description).name !== name) {
+      fail(`adapters/${identifier} is not ${name}; the folder of an adapter is its identifier`);
     }
     const built = join(folder, "build");
     if (!existsSync(join(built, "manifest.json"))) {

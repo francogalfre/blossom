@@ -13,6 +13,9 @@ const mostHooks = 8;
 const identifierPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const versionPattern = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 const templatePattern = /^[a-z0-9]+\.json$/;
+const printablePattern = /^[\x20-\x7e]+$/;
+const longestName = 128;
+const largestVersionPart = 2n ** 64n - 1n;
 
 interface Hook {
   template: string;
@@ -20,8 +23,8 @@ interface Hook {
 }
 
 interface Adapter {
-  displayName: string;
-  tool: { displayName: string; program: string };
+  displayName?: string;
+  tool?: { displayName?: string; program?: string };
   hooks?: Hook[];
 }
 
@@ -59,14 +62,31 @@ function identifierOf(adapter: Package): string {
 
 function versionOf(adapter: Package): string {
   const version = adapter.version;
-  if (version === undefined || !versionPattern.test(version) || version.length > 32) {
+  const fits =
+    version !== undefined &&
+    versionPattern.test(version) &&
+    version.length <= 32 &&
+    version.split(".").every((part) => BigInt(part) <= largestVersionPart);
+  if (!fits) {
     fail(`${adapter.name} needs a version of three whole numbers in its package.json`);
   }
   return version;
 }
 
+function plain(text: unknown, what: string): string {
+  const isPlain =
+    typeof text === "string" &&
+    text.trim().length > 0 &&
+    text.length <= longestName &&
+    printablePattern.test(text);
+  if (!isPlain) {
+    fail(`${what} must be one line of printable text, ${longestName} characters at most`);
+  }
+  return text;
+}
+
 function checkedHook(hook: Hook): Hook {
-  const target = normalize(hook.target);
+  const target = normalize(plain(hook.target, "the target of a template"));
   if (!templatePattern.test(hook.template)) {
     fail(`the template ${hook.template} must be one lowercase word with .json`);
   }
@@ -84,6 +104,11 @@ const declared = adapter.blossom?.adapter;
 if (declared === undefined) {
   fail(`${adapter.name} describes no blossom.adapter in its package.json`);
 }
+const displayName = plain(declared.displayName, "blossom.adapter.displayName");
+const tool = {
+  displayName: plain(declared.tool?.displayName, "blossom.adapter.tool.displayName"),
+  program: plain(declared.tool?.program, "blossom.adapter.tool.program"),
+};
 const hooks = (declared.hooks ?? []).map(checkedHook);
 if (hooks.length > mostHooks) {
   fail(`${adapter.name} has more than ${mostHooks} templates of hooks`);
@@ -125,8 +150,8 @@ const manifest = {
   formatVersion,
   identifier,
   version,
-  displayName: declared.displayName,
-  tool: { displayName: declared.tool.displayName, program: declared.tool.program },
+  displayName,
+  tool,
   entry: described(entry, entryPath),
   hooks: templates,
 };

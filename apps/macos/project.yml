@@ -32,7 +32,9 @@ targets:
           helpers="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
           mkdir -p "$helpers"
           cp "$SRCROOT/generated/runtime/bun" "$helpers/bun"
-          codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.runtime" "$helpers/bun"
+          if [ "$CODE_SIGNING_ALLOWED" = YES ]; then
+            codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.runtime" "$helpers/bun"
+          fi
         inputFiles:
           - $(SRCROOT)/generated/runtime/bun
         outputFiles:

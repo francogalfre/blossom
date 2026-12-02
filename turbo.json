@@ -68,7 +68,7 @@
     },
     "@blossom/macos#generate": {
       "dependsOn": ["@blossom/bridge#generate"],
-      "outputs": ["blossom.xcodeproj/**", "generated/**"]
+      "outputs": ["blossom.xcodeproj/**", "generated/Info.plist"]
     },
     "@blossom/macos#build": {
       "dependsOn": ["@blossom/macos#generate", "^build"],
