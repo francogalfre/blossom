@@ -26,12 +26,12 @@ use std::path::Path;
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterSource, ConfiguredAdapter};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Adapter {
     pub identifier: AdapterIdentifier,
-    pub command: AdapterCommand,
+    pub source: AdapterSource,
     pub status: AdapterStatus,
     pub display_name: Option<String>,
     pub agent_identifiers: Vec<AgentIdentifier>,
@@ -42,7 +42,7 @@ impl Adapter {
     pub fn new(number: u64, configured: ConfiguredAdapter) -> Self {
         Self {
             identifier: AdapterIdentifier(number.to_string()),
-            command: configured.command,
+            source: configured.source,
             status: if configured.is_enabled {
                 AdapterStatus::Starting
             } else {
@@ -55,18 +55,21 @@ impl Adapter {
     }
 
     pub fn name(&self) -> String {
-        self.display_name.clone().unwrap_or_else(|| {
-            Path::new(&self.command.program)
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or(&self.command.program)
-                .to_owned()
-        })
+        self.display_name
+            .clone()
+            .unwrap_or_else(|| match &self.source {
+                AdapterSource::Package { identifier, .. } => identifier.0.clone(),
+                AdapterSource::Command(command) => Path::new(&command.program)
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or(&command.program)
+                    .to_owned(),
+            })
     }
 
     pub fn configured(&self) -> ConfiguredAdapter {
         ConfiguredAdapter {
-            command: self.command.clone(),
+            source: self.source.clone(),
             is_enabled: self.status != AdapterStatus::Off,
         }
     }

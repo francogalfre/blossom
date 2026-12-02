@@ -33,7 +33,7 @@ impl AdapterSummary {
         Self {
             identifier: adapter.identifier.clone(),
             name: adapter.name(),
-            command_line: adapter.command.line(),
+            command_line: adapter.source.line(),
             agent: agent.cloned(),
             activity: activity(state, adapter),
             is_on: adapter.status != AdapterStatus::Off,

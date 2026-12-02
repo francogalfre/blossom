@@ -1,11 +1,11 @@
 use super::{Adapter, AdapterIdentifier, AdapterStatus};
-use crate::configuration::AdapterCommand;
+use crate::configuration::AdapterSource;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Launch {
     Start {
         adapter_identifier: AdapterIdentifier,
-        command: AdapterCommand,
+        source: AdapterSource,
     },
     End(AdapterIdentifier),
 }
@@ -22,7 +22,7 @@ pub fn launches(previous: &[Adapter], adapters: &[Adapter]) -> Vec<Launch> {
         .filter(|adapter| !has_a_process(previous, &adapter.identifier))
         .map(|adapter| Launch::Start {
             adapter_identifier: adapter.identifier.clone(),
-            command: adapter.command.clone(),
+            source: adapter.source.clone(),
         });
     ends.chain(starts).collect()
 }

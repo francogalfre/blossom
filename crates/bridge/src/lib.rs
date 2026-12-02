@@ -8,6 +8,8 @@ mod credential;
 mod cue;
 mod ear;
 mod error;
+#[cfg(test)]
+mod fixture;
 mod intent;
 mod keys;
 mod mode;

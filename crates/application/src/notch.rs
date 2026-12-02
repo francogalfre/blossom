@@ -8,7 +8,7 @@ use crate::adapter::{
     Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
 };
 use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::outcome::{Outcome, outcomes};
@@ -55,7 +55,7 @@ struct Effects {
 struct Start {
     launch_number: LaunchNumber,
     adapter_identifier: AdapterIdentifier,
-    command: AdapterCommand,
+    source: AdapterSource,
 }
 
 impl Effects {
@@ -281,7 +281,7 @@ impl Shared {
                 }
                 Launch::Start {
                     adapter_identifier,
-                    command,
+                    source,
                 } => {
                     self.issued_launch_count += 1;
                     let launch_number = LaunchNumber(self.issued_launch_count);
@@ -290,7 +290,7 @@ impl Shared {
                     effects.starts.push(Start {
                         launch_number,
                         adapter_identifier,
-                        command,
+                        source,
                     });
                 }
             }
@@ -390,7 +390,7 @@ fn launch(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, start: St
     let launched = adapter_host.launch(
         start.launch_number,
         &start.adapter_identifier,
-        &start.command,
+        &start.source,
         sink,
     );
     match launched {
@@ -446,7 +446,7 @@ mod tests {
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use std::collections::BTreeMap;
 
-    use crate::configuration::Configuration;
+    use crate::configuration::{AdapterCommand, Configuration};
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
         PluginReport, PluginSettings,
@@ -619,16 +619,16 @@ mod tests {
             &self,
             launch_number: LaunchNumber,
             adapter_identifier: &AdapterIdentifier,
-            command: &AdapterCommand,
+            source: &AdapterSource,
             sink: EventSink,
         ) -> Result<(), StopReason> {
             self.record(format!(
                 "launch {} of {}: {}",
                 launch_number.0,
                 adapter_identifier.0,
-                command.line()
+                source.line()
             ));
-            if command.program == BROKEN {
+            if source.line() == BROKEN {
                 return Err(StopReason::CommandNotFound);
             }
             self.sinks.lock().unwrap().push(sink);
@@ -1445,7 +1445,7 @@ mod tests {
                 &self,
                 launch_number: LaunchNumber,
                 adapter_identifier: &AdapterIdentifier,
-                _command: &AdapterCommand,
+                _source: &AdapterSource,
                 _sink: EventSink,
             ) -> Result<(), StopReason> {
                 self.calls
@@ -1586,7 +1586,7 @@ mod tests {
 
     fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
         ConfiguredAdapter {
-            command: AdapterCommand::parse(command_line).unwrap(),
+            source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
             is_enabled,
         }
     }

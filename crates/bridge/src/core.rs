@@ -1,9 +1,10 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use blossom_application::notch::Notch;
 use blossom_infrastructure::adapter::StdioAdapterHost;
 use blossom_infrastructure::catalog::{HttpsCatalog, KEYS, LOWEST_SEQUENCE};
+use blossom_infrastructure::package::PackageFolders;
 use blossom_infrastructure::plugin::{ExtismPluginHost, KINDS, extension};
 use blossom_infrastructure::storage::FileConfigurationStore;
 
@@ -29,9 +30,14 @@ pub struct Core {
 #[uniffi::export]
 impl Core {
     #[uniffi::constructor]
-    pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
+    pub fn start(
+        configuration_path: String,
+        application_path: String,
+    ) -> Result<Arc<Self>, CoreError> {
         let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
-        let adapter_host = StdioAdapterHost::new(configuration_store.folder());
+        let packages =
+            PackageFolders::new(Path::new(&application_path), &configuration_store.folder());
+        let adapter_host = StdioAdapterHost::new(configuration_store.folder(), Arc::new(packages));
         let credentials = Arc::new(KeeperSlot::default());
         let plugin_host = ExtismPluginHost::new(
             configuration_store.folder().join(PLUGIN_FOLDER),

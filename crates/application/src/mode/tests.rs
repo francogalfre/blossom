@@ -14,7 +14,7 @@ use super::{
     ShownRequest, ShownToast,
 };
 use crate::adapter::{Adapter, AdapterSummary};
-use crate::configuration::{AdapterCommand, ConfiguredAdapter};
+use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::preferences::PreferenceChange;
@@ -1713,7 +1713,7 @@ fn the_introduction_says_which_adapters_there_are_and_whether_blossom_opens_at_l
     let adapter = Adapter::new(
         1,
         ConfiguredAdapter {
-            command: AdapterCommand::parse("bun run mock.ts").unwrap(),
+            source: AdapterSource::Command(AdapterCommand::parse("bun run mock.ts").unwrap()),
             is_enabled: true,
         },
     );

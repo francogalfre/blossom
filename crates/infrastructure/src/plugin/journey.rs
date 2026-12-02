@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::catalog::{CatalogFailure, CatalogIntent, CatalogListing};
-use blossom_application::configuration::AdapterCommand;
+use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
@@ -424,7 +424,7 @@ impl AdapterHost for Adapters {
         &self,
         _launch_number: LaunchNumber,
         _adapter_identifier: &AdapterIdentifier,
-        _command: &AdapterCommand,
+        _source: &AdapterSource,
         sink: EventSink,
     ) -> Result<(), StopReason> {
         *self.sink.lock().unwrap() = Some(sink);
