@@ -27,6 +27,7 @@ Three groups, with rows 38 tall: the label on the left, the control on the right
 | Notch | Open Blossom at login | switch | off |
 | | Show on | segmented: Built-in display, Main display | Built-in display |
 | | Hide in full screen apps | switch | on |
+| | Hide over apps that fill the screen | switch, off while the row above is off | off |
 | | Hide until something needs you | switch | off |
 | Appearance | Theme | segmented: System, Light, Dark | System |
 | | Accent | four swatches | Bloom |

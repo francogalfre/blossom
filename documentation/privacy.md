@@ -16,6 +16,7 @@ This page describes `main`. When a change makes a sentence here untrue, that cha
 | The pointer | Where it moves and where it is pressed, anywhere on the screen | While the ear is drawn, to know when the pointer reaches the notch |
 | One shortcut | The global shortcut you chose, `⌥ Space` by default | Always; no other key is read outside Blossom's own panels |
 | Full screen | Whether the app in front fills the screen | Always, to hide the ear |
+| Windows of the app in front | The place and size of each window the app in front shows, from the window list of the system; not their names or what they show, and nothing is kept | Once a second, only while "Hide in full screen apps" and "Hide over apps that fill the screen" are both on and the notch can be seen |
 | Tokens of plugins | The Keychain | When a plugin's request to that host needs it |
 | Where your tools are | The `PATH` your login shell prints, `$SHELL -l -c`, run once per launch for 3 seconds at most, and a few usual folders | At start, to find Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode and `gh`; nothing found is run |
 | The hooks file of each tool | `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.gemini/settings.json`, `~/.cursor/hooks.json` | At start and when the Agents pane opens, to say whether Blossom's hooks are there; only Blossom's entries are looked at, and nothing read is shown |
@@ -26,6 +27,7 @@ This page describes `main`. When a change makes a sentence here untrue, that cha
 | Adapter | Reads | Note |
 |---|---|---|
 | Claude Code, Codex, Gemini CLI, Cursor CLI | The payload of the tool's hooks, posted to a socket only your user can open, in `~/Library/Application Support/Blossom/<tool>/socket` | Prompts, the input of tools and what tools print are never shown as steps or output; see [decisions/hooks.md](decisions/hooks.md) and [decisions/socket.md](decisions/socket.md) |
+| Claude Code | The end of the file of a session, its transcript in `~/.claude/projects`, at most its last 64 KiB, while the session works and its hooks are quiet | Only to know whether you interrupted the turn with `esc`, which sends no hook. Nothing read is kept, logged, sent to Blossom or shown; the adapter keeps a yes or a no. See [decisions/hooks.md](decisions/hooks.md#the-exception-the-end-of-the-transcript-after-esc) |
 | OpenCode | The events of OpenCode's own background service, on the loopback, with the password OpenCode keeps for it | The title of a session is its folder, never your prompt |
 | GitHub Actions | The runs and jobs of the repositories you name, through your own `gh` | It writes nothing to GitHub; see [decisions/actions.md](decisions/actions.md) |
 

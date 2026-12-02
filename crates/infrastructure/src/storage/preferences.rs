@@ -9,6 +9,7 @@ pub(super) struct PreferencesDocument {
     opens_at_login: bool,
     screen: ScreenDocument,
     hides_in_full_screen: bool,
+    counts_apps_that_fill_the_screen: bool,
     hides_until_needed: bool,
     scheme: SchemeDocument,
     accent: AccentDocument,
@@ -95,6 +96,7 @@ impl From<&Preferences> for PreferencesDocument {
                 Screen::Main => ScreenDocument::Main,
             },
             hides_in_full_screen: preferences.hides_in_full_screen,
+            counts_apps_that_fill_the_screen: preferences.counts_apps_that_fill_the_screen,
             hides_until_needed: preferences.hides_until_needed,
             scheme: match preferences.scheme {
                 Scheme::System => SchemeDocument::System,
@@ -133,6 +135,7 @@ impl From<PreferencesDocument> for Preferences {
                 ScreenDocument::Main => Screen::Main,
             },
             hides_in_full_screen: document.hides_in_full_screen,
+            counts_apps_that_fill_the_screen: document.counts_apps_that_fill_the_screen,
             hides_until_needed: document.hides_until_needed,
             scheme: match document.scheme {
                 SchemeDocument::System => Scheme::System,

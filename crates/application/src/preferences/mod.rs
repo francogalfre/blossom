@@ -19,6 +19,7 @@ pub struct Preferences {
     pub opens_at_login: bool,
     pub screen: Screen,
     pub hides_in_full_screen: bool,
+    pub counts_apps_that_fill_the_screen: bool,
     pub hides_until_needed: bool,
     pub scheme: Scheme,
     pub accent: Accent,
@@ -37,6 +38,7 @@ impl Default for Preferences {
             opens_at_login: false,
             screen: Screen::default(),
             hides_in_full_screen: true,
+            counts_apps_that_fill_the_screen: false,
             hides_until_needed: false,
             scheme: Scheme::default(),
             accent: Accent::default(),
@@ -66,6 +68,9 @@ impl Preferences {
             PreferenceChange::Screen(screen) => self.screen = screen,
             PreferenceChange::HidesInFullScreen(hides_in_full_screen) => {
                 self.hides_in_full_screen = hides_in_full_screen;
+            }
+            PreferenceChange::CountsAppsThatFillTheScreen(counts_apps_that_fill_the_screen) => {
+                self.counts_apps_that_fill_the_screen = counts_apps_that_fill_the_screen;
             }
             PreferenceChange::HidesUntilNeeded(hides_until_needed) => {
                 self.hides_until_needed = hides_until_needed;

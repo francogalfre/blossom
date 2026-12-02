@@ -882,6 +882,9 @@
     "Hide in full screen apps" : {
       "extractionState" : "manual"
     },
+    "Hide over apps that fill the screen" : {
+      "extractionState" : "manual"
+    },
     "Hide until something needs you" : {
       "extractionState" : "manual"
     },

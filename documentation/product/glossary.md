@@ -34,6 +34,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Rested** | Said of the pointer once it has stayed on the ear, or on live, for the hover delay. Resting opens peek. |
 | **Away** | Said of the pointer once it has stayed outside the shape for the leave delay. Peek, detail and the context menu close. A pointer that was inside when a panel became smaller is not away while it stays where it was. |
 | **Armed** | Said of the notch panel while keys reach it: a panel that takes keys is open, and the pointer is engaged and has either stayed inside for the dwell or clicked. |
+| **Swipe** | Two fingers moving down or up on the trackpad while the pointer is on the ear, or on the band as tall as the notch at the top of what is drawn. Down opens peek and up closes it, one action a gesture. It is an explicit interaction. |
 | **Dwell** | How long the pointer must stay inside a panel that takes keys before a hover arms it. |
 | **Pause** | The short time after the shown request changes in which neither a key nor a click answers. |
 | **Command bar** | The surface the command shortcut opens: a query and the results that answer it. Its mode is `command`. |

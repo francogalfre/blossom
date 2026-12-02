@@ -16,6 +16,7 @@ struct SettingsModelTests {
     opensAtLogin: false,
     screen: .main,
     hidesInFullScreen: true,
+    countsAppsThatFillTheScreen: false,
     hidesUntilNeeded: false,
     scheme: .light,
     accent: .sky,
