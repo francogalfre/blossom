@@ -4,4 +4,5 @@ use std::path::PathBuf;
 pub struct HookTemplate {
     pub path: PathBuf,
     pub target: PathBuf,
+    pub digest: String,
 }

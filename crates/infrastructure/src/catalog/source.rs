@@ -3,11 +3,12 @@ use std::thread;
 use std::time::Duration;
 
 use blossom_application::catalog::{
-    Catalog, CatalogEntry, CatalogFailure, CatalogReport, CatalogTask,
+    Catalog, CatalogAdapter, CatalogEntry, CatalogFailure, CatalogReport, CatalogTask,
 };
 use blossom_application::event::Event;
+use blossom_application::package::PackageFile;
 use blossom_application::ports::{CatalogSource, EventSink};
-use blossom_protocol::catalog::{MAXIMUM_INDEX_SIZE, SIGNATURE_LENGTH};
+use blossom_protocol::catalog::{MAXIMUM_INDEX_SIZE, MAXIMUM_MANIFEST_SIZE, SIGNATURE_LENGTH};
 use ureq::unversioned::transport::DefaultConnector;
 use ureq::{Agent, Error};
 
@@ -15,6 +16,7 @@ use super::address::CatalogAddress;
 use super::digest::digest;
 use super::read;
 use super::signature::is_configured;
+use crate::package::{MANIFEST, named_files};
 use crate::plugin::text::{MAXIMUM_DETAIL_LENGTH, flattened};
 use crate::vetting::Vetting;
 
@@ -77,6 +79,10 @@ impl CatalogSource for HttpsCatalog {
                     outcome: module(address.as_ref(), &entry),
                     entry,
                 },
+                CatalogTask::Fetch(adapter) => CatalogReport::Fetched {
+                    outcome: package(address.as_ref(), &adapter),
+                    adapter,
+                },
             };
             sink(vec![Event::CatalogReported(report)]);
         });
@@ -114,6 +120,56 @@ fn module(
         true => Ok(Arc::from(module)),
         false => Err(CatalogFailure::Altered),
     }
+}
+
+fn package(
+    address: Option<&CatalogAddress>,
+    adapter: &CatalogAdapter,
+) -> Result<Arc<[PackageFile]>, CatalogFailure> {
+    let address = address.ok_or(CatalogFailure::Unconfigured)?;
+    let named = |path: &str, size: u64| {
+        fetch(
+            address,
+            &address.package_file(adapter, path),
+            size,
+            MODULE_TIME,
+        )
+        .map_err(|failure| match failure {
+            CatalogFailure::TooLarge => CatalogFailure::Altered,
+            failure => failure,
+        })
+    };
+    let manifest = named(MANIFEST, adapter.size.min(MAXIMUM_MANIFEST_SIZE))?;
+    if digest(&manifest) != adapter.digest {
+        return Err(CatalogFailure::Altered);
+    }
+    let listed = named_files(&manifest).ok_or_else(|| {
+        CatalogFailure::Malformed("the manifest of the package cannot be read".to_owned())
+    })?;
+    let total = listed.iter().try_fold(
+        u64::try_from(manifest.len()).unwrap_or(u64::MAX),
+        |total, file| total.checked_add(file.size),
+    );
+    if total != Some(adapter.size) {
+        return Err(CatalogFailure::Altered);
+    }
+    let mut files = vec![PackageFile {
+        path: MANIFEST.to_owned(),
+        content: manifest,
+    }];
+    for file in &listed {
+        let content = named(&file.path, file.size)?;
+        let is_the_one_named =
+            u64::try_from(content.len()).ok() == Some(file.size) && digest(&content) == file.sha256;
+        if !is_the_one_named {
+            return Err(CatalogFailure::Altered);
+        }
+        files.push(PackageFile {
+            path: file.path.clone(),
+            content,
+        });
+    }
+    Ok(Arc::from(files))
 }
 
 fn fetch(

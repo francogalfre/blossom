@@ -14,7 +14,7 @@ mod toast;
 
 pub use command::{CommandBar, CommandGroup, CommandGroupKind, CommandResult};
 pub use detail::SessionDetail;
-pub use introduction::Introduction;
+pub use introduction::{IntroducedAgent, Introduction};
 pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;

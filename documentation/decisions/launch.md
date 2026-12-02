@@ -10,7 +10,7 @@ A wizard in a window is how every app introduces itself, and it teaches nothing 
 
 There is no onboarding window. On first launch Blossom opens three panels from the notch: what it is, which agents to turn on, and the global shortcut, learned by pressing it. Sound, haptics and opening at login are not asked; they keep their defaults.
 
-[login.md](login.md) replaces the part about opening at login: it starts off and first launch offers it.
+[login.md](login.md) adds to the part about opening at login: it starts off, first launch does not offer it, and only the General pane of settings turns it on. How the three panels are built is in [introduction.md](introduction.md).
 
 [introduction.md](introduction.md) says what is built: when a launch is the first, how it happens once, and which three steps there are. The step about the global shortcut is not one of them yet.
 

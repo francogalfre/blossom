@@ -20,11 +20,13 @@ final class Composition {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(
       configurationPath: Self.configurationPath,
-      applicationPath: Bundle.main.bundleURL.path
+      applicationPath: Bundle.main.bundleURL.path,
+      homePath: FileManager.default.homeDirectoryForCurrentUser.path
     )
     core.keepCredentialsIn(keeper: KeychainCredentials())
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?
+    weak var openedSettings: SettingsModel?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       isArmed: { subject in
@@ -32,6 +34,9 @@ final class Composition {
       },
       canAnswer: { subject in
         answeringPanel?.canAnswer(subject) ?? false
+      },
+      canBeChosen: { subject in
+        answeringPanel?.canBeChosen(subject) ?? false
       },
       send: { intent in
         core.send(intent: intent)
@@ -49,6 +54,14 @@ final class Composition {
       },
       showSettings: {
         openedSettingsWindow?.open()
+      },
+      bringOwnAgent: {
+        openedSettings?.showAgents(addingOne: true)
+        openedSettingsWindow?.open()
+      },
+      useAnotherShortcut: {
+        openedSettingsWindow?.open()
+        openedSettings?.showShortcuts()
       },
       terminate: {
         NSApplication.shared.terminate(nil)
@@ -151,6 +164,7 @@ final class Composition {
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
     openedSettingsWindow = settingsWindow
+    openedSettings = settings
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
       quitTitle: String(localized: "Quit Blossom"),
@@ -180,12 +194,17 @@ final class Composition {
     Task { [weak self] in
       for await snapshot in core.snapshots() {
         model.show(snapshot)
-        settings.show(snapshot.adapters)
+        settings.show(
+          snapshot.adapters,
+          available: snapshot.availableAdapters,
+          repositories: snapshot.repositories
+        )
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(unkeptCredential: snapshot.pluginUnkeptCredential)
         settings.show(catalog: snapshot.catalog)
+        settings.show(adapterCatalog: snapshot.adapterCatalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }

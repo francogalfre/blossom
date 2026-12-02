@@ -1,5 +1,7 @@
+mod adapter;
 mod entry;
 mod failure;
+mod hook;
 mod index;
 mod intent;
 mod listing;
@@ -13,8 +15,10 @@ mod task;
 #[cfg(test)]
 mod tests;
 
+pub use adapter::CatalogAdapter;
 pub use entry::CatalogEntry;
 pub use failure::CatalogFailure;
+pub use hook::CatalogHook;
 pub use index::Catalog;
 pub use intent::CatalogIntent;
 pub use listing::CatalogListing;

@@ -24,6 +24,15 @@ enum ThemeColors {
     standard: Color.black.opacity(0.22),
     increased: Color.black.opacity(0.50)
   )
+  static let largeKeycapBorder = ContrastColor(
+    standard: Color.white.opacity(0.28),
+    increased: Color.white.opacity(0.50)
+  )
+  static let checkboxBorder = ContrastColor(
+    standard: Color.white.opacity(0.28),
+    increased: Color.white.opacity(0.50)
+  )
+  static let onAccent = Color.white
   static let needsYou = Color(hexadecimal: 0xF5B544)
   static let needsYouChipBorder = ContrastColor(
     standard: needsYou.opacity(0.5),

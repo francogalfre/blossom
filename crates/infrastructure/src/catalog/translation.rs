@@ -1,15 +1,18 @@
-use blossom_application::catalog::{Catalog, CatalogEntry, CatalogFailure, Revocation};
+use blossom_application::catalog::{
+    Catalog, CatalogAdapter, CatalogEntry, CatalogFailure, Revocation,
+};
 use blossom_application::plugin::{
     Access, Command, CommandIdentifier, Contributions, Credential, CredentialKind, FolderName,
     PluginIdentifier, PluginKind, SettingKey,
 };
 use blossom_protocol::catalog::{
-    self, CATALOG_VERSION, MAXIMUM_ENTRY_COUNT, MAXIMUM_LIST_LENGTH, MAXIMUM_REVOCATION_COUNT,
-    MAXIMUM_VERSION_LENGTH,
+    self, CATALOG_VERSION, MAXIMUM_ADAPTER_COUNT, MAXIMUM_ENTRY_COUNT, MAXIMUM_LIST_LENGTH,
+    MAXIMUM_REVOCATION_COUNT, MAXIMUM_VERSION_LENGTH,
 };
 use blossom_protocol::plugin::{self, MAXIMUM_TEXT_LENGTH};
 use serde::Deserialize;
 
+use super::adapter;
 use super::digest::{DIGEST_LENGTH, digest};
 use super::hexadecimal::is_hexadecimal;
 use crate::logo::drawable;
@@ -75,6 +78,12 @@ fn checked(index: catalog::CatalogIndex, digest: String) -> Result<Catalog, Stri
             index.plugins.len()
         ));
     }
+    if index.adapters.len() > MAXIMUM_ADAPTER_COUNT {
+        return Err(format!(
+            "it lists {} adapters where {MAXIMUM_ADAPTER_COUNT} fit",
+            index.adapters.len()
+        ));
+    }
     if index.revoked.len() > MAXIMUM_REVOCATION_COUNT {
         return Err(format!(
             "it revokes {} modules where {MAXIMUM_REVOCATION_COUNT} fit",
@@ -86,6 +95,7 @@ fn checked(index: catalog::CatalogIndex, digest: String) -> Result<Catalog, Stri
         .into_iter()
         .map(revocation)
         .collect::<Result<Vec<_>, _>>()?;
+    let is_revoked = |digest: &str| revoked.iter().any(|revocation| revocation.digest == digest);
     let mut entries: Vec<CatalogEntry> = Vec::new();
     for listed in index.plugins {
         let entry = entry(listed)?;
@@ -95,10 +105,7 @@ fn checked(index: catalog::CatalogIndex, digest: String) -> Result<Catalog, Stri
         {
             return Err(format!("it lists `{}` twice", entry.identifier.0));
         }
-        if revoked
-            .iter()
-            .any(|revocation| revocation.digest == entry.digest)
-        {
+        if is_revoked(&entry.digest) {
             return Err(format!(
                 "it lists `{}` {}, which it revokes",
                 entry.identifier.0, entry.version
@@ -106,17 +113,38 @@ fn checked(index: catalog::CatalogIndex, digest: String) -> Result<Catalog, Stri
         }
         entries.push(entry);
     }
+    let mut adapters: Vec<CatalogAdapter> = Vec::new();
+    for listed in index.adapters {
+        let adapter = adapter::translated(listed)?;
+        if adapters
+            .iter()
+            .any(|known| known.identifier == adapter.identifier)
+        {
+            return Err(format!(
+                "it lists the adapter `{}` twice",
+                adapter.identifier.0
+            ));
+        }
+        if is_revoked(&adapter.digest) {
+            return Err(format!(
+                "it lists the adapter `{}` {}, which it revokes",
+                adapter.identifier.0, adapter.version
+            ));
+        }
+        adapters.push(adapter);
+    }
     Ok(Catalog {
         sequence: index.sequence,
         digest,
         commit: index.commit,
         entries,
+        adapters,
         revoked,
     })
 }
 
 fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
-    let identifier = identifier(entry.identifier)?;
+    let identifier = PluginIdentifier(identifier(entry.identifier)?);
     let name = identifier.0.clone();
     let version = version(entry.version)?;
     if !is_hexadecimal(&entry.sha256, DIGEST_LENGTH) {
@@ -127,6 +155,9 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
     let kind = match entry.kind {
         catalog::CatalogKind::Module => PluginKind::Module,
         catalog::CatalogKind::Script => PluginKind::Script,
+        catalog::CatalogKind::Adapter => {
+            return Err(format!("`{name}` is an adapter, listed among the plugins"));
+        }
     };
     let largest = largest(kind);
     if entry.size == 0 || entry.size > largest {
@@ -238,7 +269,7 @@ fn revocation(revocation: catalog::Revocation) -> Result<Revocation, String> {
         return Err("a revoked sha256 is not 64 lowercase hexadecimal digits".to_owned());
     }
     let identifier = identifier(revocation.identifier)?;
-    let name = identifier.0.clone();
+    let name = identifier.clone();
     Ok(Revocation {
         digest: revocation.sha256,
         version: version(revocation.version)?,
@@ -247,18 +278,18 @@ fn revocation(revocation: catalog::Revocation) -> Result<Revocation, String> {
     })
 }
 
-fn identifier(identifier: String) -> Result<PluginIdentifier, String> {
+pub(super) fn identifier(identifier: String) -> Result<String, String> {
     if is_identifier(&identifier) {
-        Ok(PluginIdentifier(identifier))
+        Ok(identifier)
     } else {
         Err(format!(
-            "it names a plugin `{}`, which is not lowercase words of letters and digits joined by hyphens",
+            "it names `{}`, which is not lowercase words of letters and digits joined by hyphens",
             flattened(&identifier, MAXIMUM_TEXT_LENGTH)
         ))
     }
 }
 
-fn version(version: String) -> Result<String, String> {
+pub(super) fn version(version: String) -> Result<String, String> {
     if is_version(&version) {
         Ok(version)
     } else {
@@ -269,7 +300,7 @@ fn version(version: String) -> Result<String, String> {
     }
 }
 
-fn line(text: String, name: &str, role: &str) -> Result<String, String> {
+pub(super) fn line(text: String, name: &str, role: &str) -> Result<String, String> {
     if is_plain_line(&text, MAXIMUM_TEXT_LENGTH) {
         Ok(text)
     } else {

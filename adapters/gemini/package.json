@@ -2,6 +2,7 @@
   "name": "@blossom/gemini",
   "version": "0.1.0",
   "private": true,
+  "description": "Shows the sessions of Gemini CLI, and when it waits for you to confirm a tool.",
   "type": "module",
   "scripts": {
     "build": "blossom-adapter",

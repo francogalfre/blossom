@@ -75,10 +75,13 @@ struct PressingTests {
     let model = NotchModel(
       isArmed: { _ in true },
       canAnswer: { _ in true },
+      canBeChosen: { _ in false },
       send: send,
       report: { _ in },
       play: { _ in },
       showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
       terminate: {}
     )
     let shown = ShownRequest(
@@ -116,7 +119,9 @@ struct PressingTests {
         ),
         adapters: [],
         hasUnsavedConfiguration: false,
-        catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+        catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+        adapterCatalog: AdapterCatalog(installed: [], available: [], installing: nil, failure: nil),
+        repositories: .closed
       )
     )
     return model

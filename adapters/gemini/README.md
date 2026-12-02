@@ -10,9 +10,15 @@ You need:
 - Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Gemini CLI. Read from the source of `v0.71.1`, not run against a real Gemini CLI; hook payloads may change between releases.
 - `curl`, which every hook runs as `/usr/bin/curl -q`, and `bash`, which Gemini CLI runs every hook with. macOS ships both.
-- `jq`, only to install or remove the hooks for every session.
+- `jq`, only to install or remove the hooks by hand.
 
 How it is built, what was read and what is not verified is in [../../documentation/roadmap/gemini.md](../../documentation/roadmap/gemini.md).
+
+## Connect from Blossom
+
+The quickest way. Blossom finds Gemini CLI on your Mac, and connecting it is one click: "Continue" on the second step of the introduction, with Gemini CLI checked, or its switch in Settings > Agents. Blossom then adds this adapter to its configuration, starts it, and puts the hooks of `adapters/gemini/settings.json` in `~/.gemini/settings.json`, after the hooks you already have. Nothing of yours changes, and a file that does not exist is created with the hooks alone.
+
+Before it writes over the file, Blossom keeps a copy of it in `~/Library/Application Support/Blossom/backups/gemini/`, named after the moment in UTC. It writes the new content to a file next to yours and moves it into place, so a failure halfway leaves your file as it was; a symbolic link stays a link. A file that is not plain JSON, such as one with comments, or that is read-only, Blossom leaves alone and says why in its row. Gemini CLI accepts comments in its settings; Blossom does not keep them, so a file with comments is connected by hand. Blossom does not follow `GEMINI_CLI_HOME`. Gemini CLI runs the hooks only in folders you trusted in it, which the row reminds you of. "Repair" in the row puts the hooks back when they are missing or not the ones this Blossom installs. "Disconnect", shown while the agent is off, takes the adapter out of Blossom and its hooks out of the file, and nothing else. What Blossom writes and why is in [the decision](../../documentation/decisions/connecting.md).
 
 ## Run Blossom with the adapter
 
@@ -57,9 +63,9 @@ What you should see:
 - The amber badge while Gemini CLI asks you to confirm a tool. Answer in Gemini CLI. Blossom shows no request panel for it.
 - The tile gone when the session closes.
 
-## Install for every session
+## Install by hand
 
-The `hooks` of `adapters/gemini/settings.json` go into your `~/.gemini/settings.json`, next to the hooks you already have. If you set `GEMINI_CLI_HOME`, the file is `$GEMINI_CLI_HOME/.gemini/settings.json` instead: use that path in every command below. Blossom never edits the file: the commands below write a new file, and you put its content in place.
+For a clone without the app, a settings file with comments, or a file Blossom leaves alone. The `hooks` of `adapters/gemini/settings.json` go into your `~/.gemini/settings.json`, next to the hooks you already have. If you set `GEMINI_CLI_HOME`, the file is `$GEMINI_CLI_HOME/.gemini/settings.json` instead: use that path in every command below. The commands below write a new file, and you put its content in place.
 
 If `~/.gemini/settings.json` does not exist, there is nothing to merge. Copy the file of the adapter and stop here. The copy never overwrites a file that is there:
 
@@ -95,9 +101,9 @@ Install once. Running the commands again adds every hook a second time; Gemini C
 
 A session started after that reports to Blossom, from its first prompt on, in every folder Gemini CLI trusts. A session that was already running when you installed is not expected to pick the hooks up.
 
-## Remove
+## Remove by hand
 
-Write your settings without the hooks of the adapter to a new file. The command drops the hooks named `blossom` whose command names the socket, the groups and events they leave empty, and `hooks` when nothing is left in it. Every other hook stays as it is, and so does any key under `hooks` that is not a list of hooks.
+After an install by hand; after connecting from Blossom, Disconnect does it. Write your settings without the hooks of the adapter to a new file. The command drops the hooks named `blossom` whose command names the socket, the groups and events they leave empty, and `hooks` when nothing is left in it. Every other hook stays as it is, and so does any key under `hooks` that is not a list of hooks.
 
 ```sh
 (umask 077 && jq '

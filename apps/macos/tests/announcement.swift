@@ -51,21 +51,24 @@ struct SpokenAnnouncementTests {
   }
 
   @Test func aStepOfTheIntroductionIsSaidWithItsPlace() {
+    let shortcut = Shortcut(
+      key: "Space", holdsCommand: false, holdsControl: false, holdsOption: true, holdsShift: false)
     let welcome = Introduction(
-      step: .welcome, position: 1, count: 3, adapters: [], opensAtLogin: false)
-    let login = Introduction(step: .login, position: 3, count: 3, adapters: [], opensAtLogin: false)
+      step: .welcome, position: 1, count: 3, agents: [], chosen: [], shortcut: shortcut)
+    let keyboard = Introduction(
+      step: .keyboard, position: 3, count: 3, agents: [], chosen: [], shortcut: shortcut)
 
     let saidWelcome = SpokenAnnouncement.sentence(
       IntroductionView.caption(of: welcome),
-      IntroductionView.heading(of: welcome.step)
+      IntroductionView.heading(of: welcome)
     )
-    let saidLogin = SpokenAnnouncement.sentence(
-      IntroductionView.caption(of: login),
-      IntroductionView.heading(of: login.step)
+    let saidKeyboard = SpokenAnnouncement.sentence(
+      IntroductionView.caption(of: keyboard),
+      IntroductionView.heading(of: keyboard)
     )
 
-    #expect(saidWelcome == "Step 1 of 3. Blossom lives up here")
-    #expect(saidLogin == "Step 3 of 3. Open Blossom at login?")
+    #expect(saidWelcome == "Welcome · 1 of 3. Blossom lives up here")
+    #expect(saidKeyboard == "Keyboard · 3 of 3. Press Option Space")
   }
 
   @Test func aRequestIsSaidWithWhatItAsks() {

@@ -31,7 +31,12 @@ fn a_built_app_starts_every_adapter_it_includes_with_its_own_runtime() {
     )
     .unwrap();
 
-    let core = Core::start(configuration.display().to_string(), application).unwrap();
+    let core = Core::start(
+        configuration.display().to_string(),
+        application.clone(),
+        application,
+    )
+    .unwrap();
     let snapshots = Snapshots::of(&core);
     let started = snapshots.until(|snapshot| {
         snapshot

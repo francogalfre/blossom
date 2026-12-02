@@ -10,14 +10,13 @@ use blossom_domain::session::{
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    Introduction, LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail, SessionRow,
-    ShownRequest, ShownToast,
+    IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail,
+    SessionRow, ShownRequest, ShownToast,
 };
-use crate::adapter::{Adapter, AdapterSummary};
-use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
+use crate::connection::{IncludedAdapter, Installation};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::preferences::PreferenceChange;
+use crate::preferences::{PreferenceChange, Shortcut};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{
@@ -1678,10 +1677,13 @@ fn a_new_notch_introduces_itself_one_step_at_a_time_and_only_once() {
         introduction(IntroductionStep::Agents, 2)
     );
 
-    let login = reduce(agents, intent(Intent::ContinueIntroduction));
-    assert_eq!(Mode::from(&login), introduction(IntroductionStep::Login, 3));
+    let keyboard = reduce(agents, intent(Intent::ContinueIntroduction));
+    assert_eq!(
+        Mode::from(&keyboard),
+        introduction(IntroductionStep::Keyboard, 3)
+    );
 
-    let ended = reduce(login, intent(Intent::ContinueIntroduction));
+    let ended = reduce(keyboard, intent(Intent::ContinueIntroduction));
     assert_eq!(ended.introduction, None);
     assert_eq!(Mode::from(&ended), Mode::Idle);
 
@@ -1709,38 +1711,35 @@ fn the_introduction_closes_at_any_step_and_does_not_come_back() {
 }
 
 #[test]
-fn the_introduction_says_which_adapters_there_are_and_whether_blossom_opens_at_login() {
-    let adapter = Adapter::new(
-        1,
-        ConfiguredAdapter {
-            source: AdapterSource::Command(AdapterCommand::parse("bun run mock.ts").unwrap()),
-            is_enabled: true,
-        },
-    );
-    let state = NotchState {
-        adapters: vec![adapter],
-        ..introducing()
+fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_has() {
+    let shortcut = Shortcut {
+        key: "K".to_owned(),
+        holds_command: true,
+        holds_control: false,
+        holds_option: false,
+        holds_shift: false,
     };
-    let accepted = reduce(
-        state.clone(),
-        intent(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
-            true,
+    let changed = reduce(
+        introducing(),
+        intent(Intent::ChangePreference(PreferenceChange::CommandShortcut(
+            shortcut.clone(),
         ))),
     );
 
-    let Mode::Panel(Panel::Introduction(shown)) = Mode::from(&state) else {
+    let Mode::Panel(Panel::Introduction(shown)) = Mode::from(&changed) else {
         panic!("the introduction is not shown");
     };
-    assert_eq!(shown.adapters, AdapterSummary::all(&state));
-    assert_eq!(shown.adapters.len(), 1);
-    assert!(!shown.opens_at_login);
-    assert!(matches!(
-        Mode::from(&accepted),
-        Mode::Panel(Panel::Introduction(Introduction {
-            opens_at_login: true,
-            ..
-        }))
-    ));
+    let names: Vec<&str> = shown
+        .agents
+        .iter()
+        .map(|agent| agent.identity.display_name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode"]
+    );
+    assert!(shown.agents.iter().all(|agent| !agent.is_marked));
+    assert_eq!(shown.shortcut, shortcut);
 }
 
 #[test]
@@ -1797,7 +1796,7 @@ fn a_request_put_off_over_the_introduction_waits_on_the_ear_until_it_ends() {
     );
 
     let continued = reduce(engaged, intent(Intent::ContinueIntroduction));
-    assert_eq!(continued.introduction, Some(IntroductionStep::Login));
+    assert_eq!(continued.introduction, Some(IntroductionStep::Keyboard));
 
     let reopened = after(
         continued,
@@ -1921,8 +1920,17 @@ fn introduction(step: IntroductionStep, position: usize) -> Mode {
         step,
         position,
         count: 3,
-        adapters: Vec::new(),
-        opens_at_login: false,
+        agents: IncludedAdapter::AGENTS
+            .into_iter()
+            .map(|adapter| IntroducedAgent {
+                adapter,
+                identity: adapter.identity(),
+                installation: Installation::Looking,
+                is_marked: false,
+            })
+            .collect(),
+        chosen: Vec::new(),
+        shortcut: Shortcut::default(),
     }))
 }
 

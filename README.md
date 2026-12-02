@@ -37,7 +37,7 @@ A global shortcut, `⌥ Space` by default, opens a command bar that searches the
 
 ## Agents
 
-Each agent connects through an adapter, a small process that speaks JSON-RPC over stdio. Its guide says how to run it and how to install and remove its hooks.
+Each agent connects through an adapter, a small process that speaks JSON-RPC over stdio. Blossom includes the adapters below and connects them with a click, from its introduction or from Settings > Agents; each guide also says how to run it and how to install and remove its hooks by hand.
 
 | Agent or service | Blossom shows | Answered from the notch | State |
 |---|---|---|---|
@@ -68,6 +68,17 @@ bun install && bun run bootstrap && bun run dev
 ```
 
 `bootstrap` installs the pinned Rust toolchain, xcodegen, periphery, cargo-machete and the git hooks. `dev` builds everything and runs the app with the mock adapter, which plays the scene above in the notch. Other configurations of the mock, such as five agents or a pipeline, are in [contributing.md](documentation/contributing.md).
+
+To use it with your own agents, build and open the app without a configuration:
+
+```sh
+bun run build
+open apps/macos/build/Build/Products/Debug/Blossom.app
+```
+
+The first time, Blossom introduces itself from the notch. Its second step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode and checks the ones found on your Mac; "Continue" connects them: Blossom starts their adapters and puts their hooks in the configuration of each agent, keeping a copy of what it replaces. Nothing to edit by hand. What it writes, where, and how to undo it is in [connecting.md](documentation/decisions/connecting.md). GitHub Actions, adapters of your own and those of the catalog are added in Settings > Agents.
+
+For development, `BLOSSOM_CONFIGURATION` names another configuration file, as `dev` does; a path that does not exist yet shows the introduction again.
 
 ## More
 
