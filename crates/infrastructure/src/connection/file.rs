@@ -1,5 +1,5 @@
 use std::fs::{self, DirBuilder, File, OpenOptions, Permissions};
-use std::io::{ErrorKind, Write};
+use std::io::{self, ErrorKind, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -51,6 +51,9 @@ pub(super) fn read(path: &Path) -> Result<Contents, HooksFault> {
     if metadata.len() > LARGEST_FILE {
         return Err(HooksFault::TooLarge);
     }
+    if metadata.nlink() > 1 {
+        return Err(HooksFault::HardLinked);
+    }
     let bytes = fs::read(&real).map_err(|_| HooksFault::Unreadable)?;
     let text = String::from_utf8(bytes).map_err(|_| HooksFault::NotJson)?;
     Ok(Contents::Present {
@@ -78,9 +81,13 @@ pub(super) fn write(
             backups
                 .keep(original.as_bytes())
                 .map_err(|_| HooksFault::NotWritten)?;
-            replace(real, *mode, text, || {
-                fs::read(real).is_ok_and(|current| current == original.as_bytes())
-            })
+            let temporary = temporary_beside(real, *mode, text)?;
+            if fs::read(real).is_ok_and(|current| current == original.as_bytes()) {
+                settle(&temporary, fs::rename(&temporary, real))
+            } else {
+                let _ = fs::remove_file(&temporary);
+                Err(HooksFault::ChangedMeanwhile)
+            }
         }
         Contents::Missing => {
             let folder = path.parent().ok_or(HooksFault::NotWritten)?;
@@ -89,48 +96,55 @@ pub(super) fn write(
                 .mode(CREATED_FOLDER_MODE)
                 .create(folder)
                 .map_err(|_| HooksFault::NotWritten)?;
-            replace(path, CREATED_MODE, text, || {
-                fs::symlink_metadata(path).is_err_and(|error| error.kind() == ErrorKind::NotFound)
-            })
+            let temporary = temporary_beside(path, CREATED_MODE, text)?;
+            match fs::hard_link(&temporary, path) {
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                    let _ = fs::remove_file(&temporary);
+                    Err(HooksFault::ChangedMeanwhile)
+                }
+                linked => {
+                    let settled = settle(&temporary, linked);
+                    let _ = fs::remove_file(&temporary);
+                    settled
+                }
+            }
         }
     }
 }
 
-fn replace(
-    destination: &Path,
-    mode: u32,
-    text: &str,
-    is_unchanged: impl Fn() -> bool,
-) -> Result<(), HooksFault> {
+fn temporary_beside(destination: &Path, mode: u32, text: &str) -> Result<PathBuf, HooksFault> {
     let folder = destination.parent().ok_or(HooksFault::NotWritten)?;
     let name = destination
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or(HooksFault::NotWritten)?;
     let temporary = folder.join(format!(".{name}.blossom-{}", std::process::id()));
-    let written = (|| {
-        let mut file: File = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(mode)
-            .open(&temporary)?;
-        file.set_permissions(Permissions::from_mode(mode))?;
-        file.write_all(text.as_bytes())?;
-        file.sync_all()
-    })();
+    let mut file: File = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&temporary)
+        .map_err(|_| HooksFault::NotWritten)?;
+    let written = file
+        .set_permissions(Permissions::from_mode(mode))
+        .and_then(|()| file.write_all(text.as_bytes()))
+        .and_then(|()| file.sync_all());
     if written.is_err() {
         let _ = fs::remove_file(&temporary);
         return Err(HooksFault::NotWritten);
     }
-    if !is_unchanged() {
-        let _ = fs::remove_file(&temporary);
-        return Err(HooksFault::ChangedMeanwhile);
-    }
-    if fs::rename(&temporary, destination).is_err() {
-        let _ = fs::remove_file(&temporary);
+    Ok(temporary)
+}
+
+fn settle(temporary: &Path, outcome: io::Result<()>) -> Result<(), HooksFault> {
+    if outcome.is_err() {
+        let _ = fs::remove_file(temporary);
         return Err(HooksFault::NotWritten);
     }
-    if let Ok(folder) = File::open(folder) {
+    if let Some(folder) = temporary
+        .parent()
+        .and_then(|folder| File::open(folder).ok())
+    {
         let _ = folder.sync_all();
     }
     Ok(())

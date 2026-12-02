@@ -10,7 +10,7 @@ mod shell;
 mod tests;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -21,11 +21,12 @@ use blossom_application::connection::{
     RepositoriesFault,
 };
 use blossom_application::event::Event;
+use blossom_application::package::PackageIdentifier;
 use blossom_application::ports::{AdapterPackages, Connections, EventSink};
 
 use backup::Backups;
 use finder::Finder;
-use hooks::{Template, inspect, installed, removed};
+use hooks::{Layout, Template, inspect, installed, removed};
 use location::Location;
 
 const SHELL_PATIENCE: Duration = Duration::from_secs(3);
@@ -87,11 +88,17 @@ struct Worker {
     finder: Option<Finder>,
 }
 
+struct HooksFile {
+    template: Template,
+    layout: Layout,
+    path: PathBuf,
+}
+
 impl Worker {
     fn perform(&mut self, task: ConnectionTask) -> Vec<Event> {
         let report = match task {
             ConnectionTask::Inspect => return self.inspected(),
-            ConnectionTask::Connect { adapter, arguments } => self.connect(adapter, arguments),
+            ConnectionTask::Connect { adapter, .. } => self.connect(adapter),
             ConnectionTask::Disconnect(adapter) => ConnectionReport::Disconnected {
                 adapter,
                 hooks: self.disconnect(adapter),
@@ -107,7 +114,7 @@ impl Worker {
             .map(|adapter| {
                 Event::ConnectionReported(ConnectionReport::Inspected {
                     adapter,
-                    installation: if self.finder().find(&Location::of(adapter)).is_some() {
+                    installation: if self.find(adapter).is_some() {
                         Installation::Found
                     } else {
                         Installation::Missing
@@ -119,57 +126,34 @@ impl Worker {
     }
 
     fn hooks(&self, adapter: IncludedAdapter) -> Hooks {
-        let Some(location) = Location::of(adapter).hooks else {
-            return Hooks::NotNeeded;
-        };
-        let layout = location.layout(adapter);
-        let Some(template) = self.template(adapter, &layout) else {
-            return Hooks::LeftAlone(HooksFault::MissingTemplate);
-        };
-        match file::read(&location.path(&self.home)) {
-            Ok(contents) => inspect(contents.text(), &template, &layout),
+        match self.hooks_file(adapter) {
+            Ok(None) => Hooks::NotNeeded,
+            Ok(Some(hooks)) => match file::read(&hooks.path) {
+                Ok(contents) => inspect(contents.text(), &hooks.template, &hooks.layout),
+                Err(fault) => Hooks::LeftAlone(fault),
+            },
             Err(fault) => Hooks::LeftAlone(fault),
         }
     }
 
-    fn connect(&mut self, adapter: IncludedAdapter, arguments: Vec<String>) -> ConnectionReport {
-        let Some(package) = self.packages.package(adapter) else {
-            return ConnectionReport::NotConnected {
-                adapter,
-                hooks: Hooks::LeftAlone(HooksFault::MissingTemplate),
+    fn connect(&self, adapter: IncludedAdapter) -> ConnectionReport {
+        let outcome = self.hooks_file(adapter).and_then(|hooks| {
+            let Some(hooks) = hooks else {
+                return Ok(Hooks::NotNeeded);
             };
-        };
-        let hooks = match Location::of(adapter).hooks {
-            None => Ok(Hooks::NotNeeded),
-            Some(location) => {
-                let layout = location.layout(adapter);
-                let path = location.path(&self.home);
-                match self.template(adapter, &layout) {
-                    None => Err(HooksFault::MissingTemplate),
-                    Some(template) => file::read(&path).and_then(|contents| {
-                        if let Some(text) = installed(contents.text(), &template, &layout)? {
-                            file::write(
-                                &path,
-                                &contents,
-                                &text,
-                                &Backups::of(&self.home, adapter.name()),
-                            )?;
-                        }
-                        Ok(Hooks::Complete)
-                    }),
-                }
+            let contents = file::read(&hooks.path)?;
+            if let Some(text) = installed(contents.text(), &hooks.template, &hooks.layout)? {
+                file::write(
+                    &hooks.path,
+                    &contents,
+                    &text,
+                    &Backups::of(&self.home, adapter.name()),
+                )?;
             }
-        };
-        match hooks {
-            Ok(hooks) => {
-                let mut command = package.command;
-                command.arguments.extend(arguments);
-                ConnectionReport::Connected {
-                    adapter,
-                    command,
-                    hooks,
-                }
-            }
+            Ok(Hooks::Complete)
+        });
+        match outcome {
+            Ok(hooks) => ConnectionReport::Connected { adapter, hooks },
             Err(fault) => ConnectionReport::NotConnected {
                 adapter,
                 hooks: Hooks::LeftAlone(fault),
@@ -178,39 +162,58 @@ impl Worker {
     }
 
     fn disconnect(&self, adapter: IncludedAdapter) -> Hooks {
-        let Some(location) = Location::of(adapter).hooks else {
-            return Hooks::NotNeeded;
-        };
-        let layout = location.layout(adapter);
-        let path = location.path(&self.home);
-        let outcome = file::read(&path).and_then(|contents| {
-            if let Some(text) = removed(contents.text(), &layout)? {
+        let outcome = self.hooks_file(adapter).and_then(|hooks| {
+            let Some(hooks) = hooks else {
+                return Ok(Hooks::NotNeeded);
+            };
+            let contents = file::read(&hooks.path)?;
+            if let Some(text) = removed(contents.text(), &hooks.layout)? {
                 file::write(
-                    &path,
+                    &hooks.path,
                     &contents,
                     &text,
                     &Backups::of(&self.home, adapter.name()),
                 )?;
             }
-            Ok(())
+            Ok(Hooks::Absent)
         });
-        match outcome {
-            Ok(()) => Hooks::Absent,
-            Err(fault) => Hooks::LeftAlone(fault),
-        }
+        outcome.unwrap_or_else(Hooks::LeftAlone)
     }
 
     fn repositories(&mut self) -> Result<Vec<String>, RepositoriesFault> {
         let program = self
-            .finder()
-            .find(&Location::of(IncludedAdapter::Actions))
+            .find(IncludedAdapter::Actions)
             .ok_or(RepositoriesFault::Failed)?;
         github::repositories(&program, &self.home, GITHUB_PATIENCE)
     }
 
-    fn template(&self, adapter: IncludedAdapter, layout: &hooks::Layout) -> Option<Template> {
-        let path = self.packages.package(adapter)?.hooks?;
-        Template::read(&fs::read_to_string(path).ok()?, layout)
+    fn hooks_file(&self, adapter: IncludedAdapter) -> Result<Option<HooksFile>, HooksFault> {
+        let package = self
+            .packages
+            .resolve(&identifier(adapter))
+            .ok_or(HooksFault::MissingTemplate)?;
+        let Some(hook) = package.hooks.first() else {
+            return Ok(None);
+        };
+        if !is_inside_the_home(&hook.target) {
+            return Err(HooksFault::MissingTemplate);
+        }
+        let layout = Location::of(adapter).layout(adapter);
+        let template = fs::read_to_string(&hook.path)
+            .ok()
+            .and_then(|text| Template::read(&text, &layout))
+            .ok_or(HooksFault::MissingTemplate)?;
+        Ok(Some(HooksFile {
+            template,
+            layout,
+            path: self.home.join(&hook.target),
+        }))
+    }
+
+    fn find(&mut self, adapter: IncludedAdapter) -> Option<PathBuf> {
+        let program = self.packages.resolve(&identifier(adapter))?.tool.program;
+        let folders = Location::of(adapter).folders;
+        self.finder().find(&program, folders)
     }
 
     fn finder(&mut self) -> &Finder {
@@ -221,4 +224,15 @@ impl Worker {
             )
         })
     }
+}
+
+fn identifier(adapter: IncludedAdapter) -> PackageIdentifier {
+    PackageIdentifier(adapter.name().to_owned())
+}
+
+fn is_inside_the_home(target: &Path) -> bool {
+    target.is_relative()
+        && target
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
 }

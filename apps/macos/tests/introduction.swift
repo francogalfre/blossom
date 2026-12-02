@@ -2,7 +2,6 @@ import Bridge
 import Foundation
 import Testing
 
-@MainActor
 struct IntroductionTests {
   @Test(.timeLimit(.minutes(1)))
   func aNotchWithoutAConfigurationIntroducesItselfOnceAndConnectsOnlyWhatIsMarked() async throws {
@@ -38,10 +37,13 @@ struct IntroductionTests {
         == ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode"]
     )
     #expect(agents?.agents.allSatisfy { $0.isMarked == ($0.installation == .found) } == true)
-    for agent in agents?.agents ?? [] where agent.isMarked {
+    let marked = agents?.agents.filter(\.isMarked) ?? []
+    for agent in marked {
       core.send(intent: .manageConnection(intent: .mark(adapter: agent.adapter, isMarked: false)))
     }
-    let unmarked = await introduction { $0?.agents.allSatisfy { !$0.isMarked } == true }
+    let unmarked =
+      marked.isEmpty
+      ? agents : await introduction { $0?.agents.allSatisfy { !$0.isMarked } == true }
     #expect(unmarked?.chosen.isEmpty == true)
 
     core.send(intent: .continueIntroduction)

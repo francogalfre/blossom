@@ -7,7 +7,7 @@ struct AdapterActivityView: View {
   var body: some View {
     switch activity {
     case .off:
-      AdapterStateView(label: "Off", color: ThemeWindowColors.textTertiary)
+      AdapterStateView(label: "Off", color: AnyShapeStyle(ThemeWindowColors.textTertiary))
     case .starting:
       AdapterStateView(label: "Starting")
     case .idle:

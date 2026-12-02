@@ -9,7 +9,7 @@ use super::text::line_indent;
 const DEFAULT_UNIT: &str = "  ";
 
 pub(crate) fn inspect(text: &str, template: &Template, layout: &Layout) -> Hooks {
-    if text.trim().is_empty() {
+    if is_blank(text) {
         return Hooks::Absent;
     }
     let root = match understood(text) {
@@ -77,7 +77,7 @@ pub(crate) fn installed(
     template: &Template,
     layout: &Layout,
 ) -> Result<Option<String>, HooksFault> {
-    if text.trim().is_empty() {
+    if is_blank(text) {
         return Ok(Some(template.text.clone()));
     }
     match inspect(text, template, layout) {
@@ -89,7 +89,7 @@ pub(crate) fn installed(
 }
 
 pub(crate) fn removed(text: &str, layout: &Layout) -> Result<Option<String>, HooksFault> {
-    if text.trim().is_empty() {
+    if is_blank(text) {
         return Ok(None);
     }
     rewritten(text, None, layout)
@@ -132,7 +132,8 @@ fn rewritten(
             &member_spans(members),
             members
                 .iter()
-                .map(|member| member_text(text, member).to_owned())
+                .enumerate()
+                .map(|(index, member)| (index, member_text(text, member).to_owned()))
                 .collect(),
             vec![member],
             &style,
@@ -150,8 +151,9 @@ fn rewritten(
         EventsChange::Emptied => {
             let kept = members
                 .iter()
-                .filter(|member| member.key != "hooks")
-                .map(|member| member_text(text, member).to_owned())
+                .enumerate()
+                .filter(|(_, member)| member.key != "hooks")
+                .map(|(index, member)| (index, member_text(text, member).to_owned()))
                 .collect();
             let rebuilt = rebuild(
                 text,
@@ -183,25 +185,25 @@ fn changed_events(
     let event_indent = child_indent(text, hooks, &member_spans(events), style);
     let mut kept_events = Vec::new();
     let mut has_changed = false;
-    for event in events {
+    for (event_index, event) in events.iter().enumerate() {
         let template_event = template.and_then(|template| template.event(&event.key));
         let Kind::Array(items) = &event.value.kind else {
             if template_event.is_some() {
                 return Err(HooksFault::NotUnderstood);
             }
-            kept_events.push(member_text(text, event).to_owned());
+            kept_events.push((event_index, member_text(text, event).to_owned()));
             continue;
         };
         let mut kept_items = Vec::new();
         let mut has_removed = false;
-        for item in items {
+        for (item_index, item) in items.iter().enumerate() {
             match layout.classify(item) {
                 Class::Ours => has_removed = true,
                 Class::Mixed { inner, ours } => {
                     has_removed = true;
-                    kept_items.push(without(text, item, inner, &ours, style));
+                    kept_items.push((item_index, without(text, item, inner, &ours, style)));
                 }
-                Class::Theirs => kept_items.push(slice(text, item).to_owned()),
+                Class::Theirs => kept_items.push((item_index, slice(text, item).to_owned())),
             }
         }
         let item_spans: Vec<(usize, usize)> =
@@ -217,7 +219,7 @@ fn changed_events(
             })
             .unwrap_or_default();
         if !has_removed && appended.is_empty() {
-            kept_events.push(member_text(text, event).to_owned());
+            kept_events.push((event_index, member_text(text, event).to_owned()));
             continue;
         }
         has_changed = true;
@@ -225,9 +227,9 @@ fn changed_events(
             continue;
         }
         let array = rebuild(text, &event.value, &item_spans, kept_items, appended, style);
-        kept_events.push(format!(
-            "{}{array}",
-            &text[event.key_start..event.value.start]
+        kept_events.push((
+            event_index,
+            format!("{}{array}", &text[event.key_start..event.value.start]),
         ));
     }
     let new_events: Vec<String> = template
@@ -268,7 +270,7 @@ fn without(text: &str, group: &Node, inner: &Node, ours: &[usize], style: &Style
         .iter()
         .enumerate()
         .filter(|(index, _)| !ours.contains(index))
-        .map(|(_, hook)| slice(text, hook).to_owned())
+        .map(|(index, hook)| (index, slice(text, hook).to_owned()))
         .collect();
     let array = rebuild(text, inner, &spans, kept, Vec::new(), style);
     format!(
@@ -325,43 +327,47 @@ fn rebuild(
     text: &str,
     container: &Node,
     spans: &[(usize, usize)],
-    kept: Vec<String>,
+    kept: Vec<(usize, String)>,
     appended: Vec<String>,
     style: &Style,
 ) -> String {
     let opening = &text[container.start..=container.start];
     let close = container.end - 1;
     let closing = &text[close..container.end];
-    let children: Vec<String> = kept.into_iter().chain(appended).collect();
-    if children.is_empty() {
+    if kept.is_empty() && appended.is_empty() {
         return format!("{opening}{closing}");
     }
-    let (lead, separator, trail) = match spans {
-        [] => {
-            let indent = line_indent(text, container.start);
-            let newline = style.newline;
-            let unit = &style.unit;
-            (
-                format!("{newline}{indent}{unit}"),
-                format!(",{newline}{indent}{unit}"),
-                format!("{newline}{indent}"),
-            )
-        }
-        [first, rest @ ..] => {
-            let lead = text[container.start + 1..first.0].to_owned();
-            let last = rest.last().unwrap_or(first);
-            let trail = text[last.1..close].to_owned();
-            let separator = match rest.first() {
-                Some(second) => text[first.1..second.0].to_owned(),
-                None => format!(",{lead}"),
-            };
-            (lead, separator, trail)
-        }
+    let Some((first, last)) = spans.first().zip(spans.last()) else {
+        let indent = line_indent(text, container.start);
+        let newline = style.newline;
+        let unit = &style.unit;
+        return format!(
+            "{opening}{newline}{indent}{unit}{}{newline}{indent}{closing}",
+            appended.join(&format!(",{newline}{indent}{unit}"))
+        );
     };
-    format!(
-        "{opening}{lead}{}{trail}{closing}",
-        children.join(&separator)
-    )
+    let lead = &text[container.start + 1..first.0];
+    let trail = &text[last.1..close];
+    let before = |index: usize| &text[spans[index - 1].1..spans[index].0];
+    let separator_of_appended = if spans.len() > 1 {
+        before(spans.len() - 1).to_owned()
+    } else {
+        format!(",{lead}")
+    };
+    let mut body = String::new();
+    for (position, (index, child)) in kept.iter().enumerate() {
+        if position > 0 {
+            body.push_str(before(*index));
+        }
+        body.push_str(child);
+    }
+    for child in appended {
+        if !body.is_empty() {
+            body.push_str(&separator_of_appended);
+        }
+        body.push_str(&child);
+    }
+    format!("{opening}{lead}{body}{trail}{closing}")
 }
 
 fn fresh_object(events: &[TemplateEvent], indent: &Indent, style: &Style) -> String {
@@ -441,4 +447,9 @@ fn slice<'text>(text: &'text str, node: &Node) -> &'text str {
 
 fn replaced(text: &str, node: &Node, replacement: &str) -> String {
     format!("{}{replacement}{}", &text[..node.start], &text[node.end..])
+}
+
+fn is_blank(text: &str) -> bool {
+    text.bytes()
+        .all(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'))
 }

@@ -1,5 +1,4 @@
 use super::{Hooks, IncludedAdapter, Installation, RepositoriesFault};
-use crate::configuration::AdapterCommand;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConnectionReport {
@@ -10,7 +9,6 @@ pub enum ConnectionReport {
     },
     Connected {
         adapter: IncludedAdapter,
-        command: AdapterCommand,
         hooks: Hooks,
     },
     NotConnected {

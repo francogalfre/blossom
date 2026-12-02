@@ -22,6 +22,10 @@ struct AdapterNameView: View {
         Text("Included with Blossom")
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeWindowColors.textTertiary)
+      case .package(let identifier):
+        Text(verbatim: identifier)
+          .font(ThemeTypography.code)
+          .foregroundStyle(ThemeWindowColors.textTertiary)
       }
     }
     .lineLimit(1)

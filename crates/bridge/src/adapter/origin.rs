@@ -1,4 +1,4 @@
-use blossom_application::configuration;
+use blossom_application::adapter;
 
 use crate::connection::IncludedAdapter;
 
@@ -6,14 +6,18 @@ use crate::connection::IncludedAdapter;
 pub enum AdapterOrigin {
     Own,
     Included { adapter: IncludedAdapter },
+    Package { identifier: String },
 }
 
-impl From<configuration::AdapterOrigin> for AdapterOrigin {
-    fn from(origin: configuration::AdapterOrigin) -> Self {
+impl From<adapter::AdapterOrigin> for AdapterOrigin {
+    fn from(origin: adapter::AdapterOrigin) -> Self {
         match origin {
-            configuration::AdapterOrigin::Own => Self::Own,
-            configuration::AdapterOrigin::Included(adapter) => Self::Included {
+            adapter::AdapterOrigin::Own => Self::Own,
+            adapter::AdapterOrigin::Included(adapter) => Self::Included {
                 adapter: adapter.into(),
+            },
+            adapter::AdapterOrigin::Package(identifier) => Self::Package {
+                identifier: identifier.0,
             },
         }
     }

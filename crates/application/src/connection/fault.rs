@@ -3,6 +3,7 @@ pub enum HooksFault {
     NotJson,
     NotUnderstood,
     TooLarge,
+    HardLinked,
     NotAFile,
     NotYours,
     ReadOnly,

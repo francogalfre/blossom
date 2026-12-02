@@ -41,22 +41,23 @@ impl Core {
         let credentials = Arc::new(KeeperSlot::default());
         let plugin_host = ExtismPluginHost::new(
             configuration_store.folder().join(PLUGIN_FOLDER),
-            Some(home.clone()),
+            std::env::home_dir(),
             Arc::clone(&credentials) as Arc<_>,
         );
         let catalog_address = std::env::var(CATALOG_VARIABLE)
             .ok()
             .or_else(|| CATALOG_ADDRESS.map(str::to_owned));
         let catalog_source = HttpsCatalog::new(catalog_address.as_deref(), &KEYS, LOWEST_SEQUENCE);
+        let packages = Arc::new(ClonePackages::new(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(ADAPTERS_OF_THE_CLONE),
+        ));
         let connections = HookConnections::new(
             home,
             std::env::var_os(SHELL_VARIABLE)
                 .map(PathBuf::from)
                 .filter(|shell| shell.is_absolute())
                 .unwrap_or_else(|| PathBuf::from(DEFAULT_SHELL)),
-            Arc::new(ClonePackages::new(
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(ADAPTERS_OF_THE_CLONE),
-            )),
+            Arc::clone(&packages) as Arc<_>,
         );
         let notch = Notch::start(
             Arc::new(configuration_store),
@@ -64,6 +65,7 @@ impl Core {
             Arc::new(plugin_host),
             Arc::new(catalog_source),
             Arc::new(connections),
+            packages,
         )?;
         Ok(Arc::new(Self { notch, credentials }))
     }

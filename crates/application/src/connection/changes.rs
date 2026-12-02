@@ -75,18 +75,12 @@ pub(crate) fn record(state: &mut NotchState, report: ConnectionReport) {
                 );
             }
         }
-        ConnectionReport::Connected {
-            adapter,
-            command,
-            hooks,
-        } => {
-            if matches!(
-                connections.working.get(&adapter),
-                Some(Work::Connecting { .. })
-            ) {
+        ConnectionReport::Connected { adapter, hooks } => {
+            if let Some(Work::Connecting { arguments }) = connections.working.get(&adapter).cloned()
+            {
                 connections.working.remove(&adapter);
                 follow(connections, adapter, hooks);
-                include(state, adapter, command);
+                include(state, adapter, arguments);
             }
         }
         ConnectionReport::NotConnected { adapter, hooks } => {

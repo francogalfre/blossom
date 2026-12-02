@@ -55,12 +55,17 @@ impl ConfigurationStore for FileConfigurationStore {
         let document: ConfigurationDocument =
             serde_json::from_str(&text).map_err(|error| failure(error.to_string()))?;
 
+        let adapters = document
+            .adapters
+            .into_iter()
+            .map(AdapterDocument::configured)
+            .collect::<Option<Vec<ConfiguredAdapter>>>()
+            .ok_or_else(|| {
+                failure("an adapter names exactly one of a command and a package".to_owned())
+            })?;
+
         Ok(Configuration {
-            adapters: document
-                .adapters
-                .into_iter()
-                .map(ConfiguredAdapter::from)
-                .collect(),
+            adapters,
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
@@ -174,7 +179,9 @@ impl FileConfigurationStore {
 
 fn names(entry: &Value, adapter: &ConfiguredAdapter) -> bool {
     serde_json::from_value::<AdapterDocument>(entry.clone())
-        .is_ok_and(|document| document.names(&adapter.command))
+        .ok()
+        .and_then(AdapterDocument::configured)
+        .is_some_and(|stored| stored.source == adapter.source)
 }
 
 fn merge(stored: &mut Value, known: Value) {
@@ -202,7 +209,7 @@ fn replace(stored: &mut Value, known: Value) {
 
 #[cfg(test)]
 mod tests {
-    use blossom_application::configuration::{AdapterCommand, AdapterOrigin};
+    use blossom_application::configuration::{AdapterCommand, AdapterSource};
     use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
@@ -589,9 +596,8 @@ mod tests {
 
     fn adapter(command_line: &str, is_enabled: bool) -> ConfiguredAdapter {
         ConfiguredAdapter {
-            command: AdapterCommand::parse(command_line).unwrap(),
+            source: AdapterSource::Command(AdapterCommand::parse(command_line).unwrap()),
             is_enabled,
-            origin: AdapterOrigin::Own,
         }
     }
 

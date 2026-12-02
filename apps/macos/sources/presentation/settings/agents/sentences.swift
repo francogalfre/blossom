@@ -6,6 +6,8 @@ enum AdapterSentences {
     switch reason {
     case .commandNotFound:
       "Blossom could not find its command in the folders it searches."
+    case .packageNotFound:
+      "Blossom could not find this adapter among the ones it brings."
     case .launchFailed:
       "Its command was found and could not be started."
     case .incompatibleVersion:
@@ -35,6 +37,8 @@ enum AdapterSentences {
       "Its configuration file has a shape Blossom does not know, so Blossom left it as it was."
     case .tooLarge:
       "Its configuration file is too large for Blossom to change."
+    case .hardLinked:
+      "Its configuration file has other hard links, so Blossom left it alone."
     case .notAFile:
       "Its configuration file is a folder or a link to nothing, so Blossom left it alone."
     case .notYours:
@@ -67,7 +71,7 @@ enum AdapterSentences {
     case .codex: "Codex runs these hooks once you trust them: open /hooks in Codex."
     case .gemini: "Gemini CLI runs its hooks only in folders you trusted in it."
     case .cursor:
-      "If its sessions do not show, this Cursor reads hooks only from a project: put them in .cursor/hooks.json there."
+      "If its sessions do not show, your Cursor may read hooks only from a project: put them in its .cursor/hooks.json."
     case .openCode, .actions: nil
     }
   }

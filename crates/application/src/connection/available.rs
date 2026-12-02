@@ -1,7 +1,7 @@
 use blossom_domain::agent::AgentIdentity;
 
 use super::{AgentConnection, Hooks, IncludedAdapter, Installation};
-use crate::configuration::AdapterOrigin;
+use crate::adapter::AdapterOrigin;
 use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,7 +20,7 @@ impl AvailableAdapter {
                 !state
                     .adapters
                     .iter()
-                    .any(|configured| configured.origin == AdapterOrigin::Included(adapter))
+                    .any(|configured| configured.origin() == AdapterOrigin::Included(adapter))
             })
             .filter(|&adapter| {
                 let connection = state.connections.of(adapter);

@@ -2,11 +2,12 @@ use super::{
     AvailableAdapter, ConnectionIntent, ConnectionReport, ConnectionTask, Hooks, HooksFault,
     IncludedAdapter, Installation, RepositoriesFault, RepositoryListing, connection_tasks,
 };
-use crate::adapter::{AdapterStatus, AdapterSummary};
-use crate::configuration::{AdapterCommand, AdapterOrigin};
+use crate::adapter::{AdapterOrigin, AdapterStatus, AdapterSummary};
+use crate::configuration::AdapterSource;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
+use crate::package::PackageIdentifier;
 use crate::reducer::reduce;
 use crate::state::{IntroductionStep, NotchState, PanelForm};
 
@@ -79,15 +80,15 @@ fn an_agent_is_configured_only_once_its_hooks_are_in_place() {
     );
     assert!(state.adapters.is_empty());
 
-    let state = after(
-        state,
-        [connected(IncludedAdapter::Claude, "bun run claude.ts")],
-    );
+    let state = after(state, [connected(IncludedAdapter::Claude)]);
 
     assert_eq!(state.adapters.len(), 1);
     assert_eq!(
-        state.adapters[0].origin,
-        AdapterOrigin::Included(IncludedAdapter::Claude)
+        state.adapters[0].source,
+        AdapterSource::Package {
+            identifier: PackageIdentifier("claude".to_owned()),
+            arguments: Vec::new(),
+        }
     );
     assert_eq!(state.adapters[0].status, AdapterStatus::Starting);
     assert_eq!(
@@ -113,7 +114,7 @@ fn connecting_again_keeps_one_adapter_and_turns_it_back_on() {
         state,
         [
             intent(ConnectionIntent::Connect(IncludedAdapter::Claude)),
-            connected(IncludedAdapter::Claude, "bun run claude.ts"),
+            connected(IncludedAdapter::Claude),
         ],
     );
 
@@ -123,18 +124,54 @@ fn connecting_again_keeps_one_adapter_and_turns_it_back_on() {
 }
 
 #[test]
-fn a_new_command_takes_the_place_of_the_old_one_under_a_new_identifier() {
+fn other_repositories_take_the_place_of_the_watched_ones_under_a_new_identifier() {
+    let watched = |state: NotchState, repository: &str| {
+        after(
+            state,
+            [
+                intent(ConnectionIntent::ListRepositories),
+                Event::ConnectionReported(ConnectionReport::Listed(Ok(vec![
+                    repository.to_owned(),
+                ]))),
+                intent(ConnectionIntent::Watch(vec![repository.to_owned()])),
+                connected(IncludedAdapter::Actions),
+            ],
+        )
+    };
+    let first = watched(NotchState::default(), "you/app");
+    let second = watched(first.clone(), "you/site");
+
+    assert_eq!(second.adapters.len(), 1);
+    assert_ne!(second.adapters[0].identifier, first.adapters[0].identifier);
+    assert_eq!(
+        second.adapters[0].source,
+        AdapterSource::Package {
+            identifier: PackageIdentifier("actions".to_owned()),
+            arguments: vec!["you/site".to_owned()],
+        }
+    );
+}
+
+#[test]
+fn repairing_keeps_the_entry_the_user_wrote_for_an_agent() {
+    let edited = AdapterSource::Package {
+        identifier: PackageIdentifier("claude".to_owned()),
+        arguments: vec!["--verbose".to_owned()],
+    };
+    let mut state = connected_claude();
+    state.adapters[0].source = edited.clone();
+    let identifier = state.adapters[0].identifier.clone();
+
     let state = after(
-        connected_claude(),
+        state,
         [
             intent(ConnectionIntent::Connect(IncludedAdapter::Claude)),
-            connected(IncludedAdapter::Claude, "bun run moved/claude.ts"),
+            connected(IncludedAdapter::Claude),
         ],
     );
 
-    assert_eq!(state.adapters.len(), 1);
-    assert_ne!(state.adapters[0].identifier.0, "1");
-    assert_eq!(state.adapters[0].command.line(), "bun run moved/claude.ts");
+    assert_eq!(state.adapters[0].identifier, identifier);
+    assert_eq!(state.adapters[0].source, edited);
 }
 
 #[test]
@@ -160,10 +197,7 @@ fn a_file_left_alone_says_why_and_configures_nothing() {
 
 #[test]
 fn a_report_nobody_asked_for_configures_nothing() {
-    let state = after(
-        NotchState::default(),
-        [connected(IncludedAdapter::Claude, "bun run claude.ts")],
-    );
+    let state = after(NotchState::default(), [connected(IncludedAdapter::Claude)]);
 
     assert!(state.adapters.is_empty());
 }
@@ -370,7 +404,7 @@ fn connected_claude() -> NotchState {
         NotchState::default(),
         [
             intent(ConnectionIntent::Connect(IncludedAdapter::Claude)),
-            connected(IncludedAdapter::Claude, "bun run claude.ts"),
+            connected(IncludedAdapter::Claude),
         ],
     )
 }
@@ -416,10 +450,9 @@ fn inspected(adapter: IncludedAdapter, installation: Installation) -> Event {
     })
 }
 
-fn connected(adapter: IncludedAdapter, command_line: &str) -> Event {
+fn connected(adapter: IncludedAdapter) -> Event {
     Event::ConnectionReported(ConnectionReport::Connected {
         adapter,
-        command: AdapterCommand::parse(command_line).unwrap(),
         hooks: Hooks::Complete,
     })
 }

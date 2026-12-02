@@ -1,7 +1,7 @@
 use blossom_domain::agent::AgentIdentity;
 
-use super::{Adapter, AdapterActivity, AdapterIdentifier, AdapterStatus};
-use crate::configuration::AdapterOrigin;
+use super::{Adapter, AdapterActivity, AdapterIdentifier, AdapterOrigin, AdapterStatus};
+use crate::configuration::AdapterSource;
 use crate::connection::{AgentConnection, IncludedAdapter};
 use crate::state::NotchState;
 
@@ -36,21 +36,23 @@ impl AdapterSummary {
                 .iter()
                 .find(|agent| &agent.identifier == identifier)
         });
-        let included = match adapter.origin {
-            AdapterOrigin::Included(included) => Some(included),
-            AdapterOrigin::Own => None,
-        };
+        let origin = adapter.origin();
+        let included = origin.included();
         Self {
             identifier: adapter.identifier.clone(),
             name: adapter.name(),
-            command_line: adapter.command.line(),
-            origin: adapter.origin,
+            command_line: match &adapter.source {
+                AdapterSource::Command(command) => command.line(),
+                AdapterSource::Package { identifier, .. } => identifier.0.clone(),
+            },
+            origin,
             agent: agent
                 .cloned()
                 .or_else(|| included.map(IncludedAdapter::identity)),
             activity: activity(state, adapter),
             is_on: adapter.status != AdapterStatus::Off,
-            can_be_removed: adapter.status == AdapterStatus::Off && included.is_none(),
+            can_be_removed: adapter.status == AdapterStatus::Off
+                && matches!(adapter.source, AdapterSource::Command(_)),
             can_be_disconnected: adapter.status == AdapterStatus::Off
                 && included.is_some_and(|included| !state.connections.is_working(included)),
             connection: included.map(|included| state.connections.of(included)),

@@ -35,7 +35,9 @@ struct IntroductionRosterView: View {
     let isFound = agent.installation == .found
 
     return Button {
-      mark(agent, !agent.isMarked)
+      if isFound {
+        mark(agent, !agent.isMarked)
+      }
     } label: {
       HStack(spacing: ThemeSpacing.introductionRowItem) {
         TileView(tile: agent.tile, size: .regular)
@@ -46,7 +48,10 @@ struct IntroductionRosterView: View {
             .foregroundStyle(isFound ? ThemeColors.text : ThemeColors.textSecondary)
           Text(finding(of: agent))
             .font(ThemeTypography.caption)
-            .foregroundStyle(isFound ? ThemeColors.textSecondary : ThemeColors.textTertiary)
+            .foregroundStyle(
+              isFound
+                ? AnyShapeStyle(ThemeColors.textSecondary) : AnyShapeStyle(ThemeColors.textTertiary)
+            )
         }
         .lineLimit(1)
         Spacer(minLength: 0)
@@ -58,7 +63,6 @@ struct IntroductionRosterView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .disabled(!isFound)
     .accessibilityRepresentation {
       Toggle(
         isOn: Binding(

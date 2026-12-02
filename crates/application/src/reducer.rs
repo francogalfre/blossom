@@ -5,7 +5,7 @@ use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus,
 
 use crate::adapter::changes;
 use crate::command::{Command, CommandSearch};
-use crate::configuration::AdapterOrigin;
+use crate::configuration::AdapterSource;
 use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
@@ -304,7 +304,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
             let is_own = state.adapters.iter().any(|adapter| {
-                adapter.identifier == adapter_identifier && adapter.origin == AdapterOrigin::Own
+                adapter.identifier == adapter_identifier
+                    && matches!(adapter.source, AdapterSource::Command(_))
             });
             if is_own {
                 changes::remove(&mut state, &adapter_identifier);

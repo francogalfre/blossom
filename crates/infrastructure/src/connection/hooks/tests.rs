@@ -157,6 +157,46 @@ fn hooks_of_the_user_before_and_after_those_of_blossom_keep_their_order() {
 }
 
 #[test]
+fn the_spacing_between_entries_of_the_user_survives_connecting_and_disconnecting() {
+    let (template, layout) = claude();
+    let original = "{\n  \"a\": 1,\n  \"b\": 2,\n\n  \"c\": 3,\n  \"hooks\": {\n    \"Stop\": [\n      {\"hooks\": [{\"command\": \"one\"}]}, {\"hooks\": [{\"command\": \"two\"}]},\n\n      {\"hooks\": [{\"command\": \"three\"}]}\n    ]\n  }\n}\n";
+
+    let written = installed(original, &template, &layout).unwrap().unwrap();
+
+    assert!(written.contains("\"b\": 2,\n\n  \"c\": 3"));
+    assert!(written.contains(
+        "{\"hooks\": [{\"command\": \"two\"}]},\n\n      {\"hooks\": [{\"command\": \"three\"}]}"
+    ));
+    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+}
+
+#[test]
+fn only_the_whitespace_of_json_makes_a_file_blank() {
+    let (template, layout) = claude();
+    for text in ["\u{3000}", "\u{c}", "\u{b}", "\u{a0}", "\u{2028}"] {
+        assert_eq!(
+            inspect(text, &template, &layout),
+            Hooks::LeftAlone(HooksFault::NotJson)
+        );
+        assert_eq!(
+            installed(text, &template, &layout),
+            Err(HooksFault::NotJson)
+        );
+    }
+}
+
+#[test]
+fn a_hook_that_only_mentions_the_socket_is_the_users() {
+    let (template, layout) = claude();
+    let original = r#"{"hooks": {"Stop": [{"hooks": [{"command": "test -S \"$HOME/Library/Application Support/Blossom/claude/socket\" && say up"}]}]}}"#;
+
+    assert_eq!(inspect(original, &template, &layout), Hooks::Absent);
+    assert_eq!(removed(original, &layout), Ok(None));
+    let written = installed(original, &template, &layout).unwrap().unwrap();
+    assert!(commands(&written, "Stop")[0].ends_with("&& say up"));
+}
+
+#[test]
 fn a_file_that_is_not_strict_json_is_left_alone() {
     let (template, layout) = claude();
     for text in ["// mine\n{}", "{\"hooks\": {},}", "{\"a\": 1", "\u{feff}{}"] {
@@ -324,7 +364,7 @@ fn grouped(name: &str) -> Layout {
 }
 
 fn marker(name: &str) -> String {
-    format!("Application Support/Blossom/{name}/socket")
+    format!("--unix-socket \"$HOME/Library/Application Support/Blossom/{name}/socket\"")
 }
 
 fn parsed(text: &str) -> Value {

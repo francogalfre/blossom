@@ -22,7 +22,7 @@ struct AvailableAdapterRowView: View {
           if available.isWorking {
             AdapterStateView(label: "Updating")
           } else {
-            AdapterStateView(label: "Off", color: ThemeWindowColors.textTertiary)
+            AdapterStateView(label: "Off", color: AnyShapeStyle(ThemeWindowColors.textTertiary))
           }
         }
         .accessibilityElement(children: .combine)
@@ -47,13 +47,7 @@ struct AvailableAdapterRowView: View {
           isChoosingRepositories = false
         }
       } else if !available.isWorking, case .leftAlone(let fault) = available.connection.hooks {
-        AdapterNoticeView(
-          sentence: AdapterSentences.leftAlone(fault),
-          action: "Try again",
-          actionLabel: Text("Connect \(available.tile.displayName) again")
-        ) {
-          model.connect(available.adapter)
-        }
+        AdapterNoticeView(sentence: AdapterSentences.leftAlone(fault))
       }
     }
   }

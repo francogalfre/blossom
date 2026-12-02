@@ -23,18 +23,20 @@ impl Backups {
     }
 
     pub(super) fn keep(&self, bytes: &[u8]) -> io::Result<PathBuf> {
+        for ancestor in self.folder.ancestors().take(3) {
+            match fs::symlink_metadata(ancestor) {
+                Ok(metadata) if metadata.file_type().is_symlink() => {
+                    return Err(io::Error::from(ErrorKind::InvalidInput));
+                }
+                Ok(_) => {}
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
         DirBuilder::new()
             .recursive(true)
             .mode(FOLDER_MODE)
             .create(&self.folder)?;
-        for ancestor in [
-            self.folder.as_path(),
-            self.folder.parent().unwrap_or(&self.folder),
-        ] {
-            if fs::symlink_metadata(ancestor)?.file_type().is_symlink() {
-                return Err(io::Error::from(ErrorKind::InvalidInput));
-            }
-        }
         let stamp = stamp(SystemTime::now());
         for attempt in 0..MOST_TRIES {
             let name = if attempt == 0 {

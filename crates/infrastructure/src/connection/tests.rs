@@ -57,11 +57,13 @@ fn connecting_merges_the_hooks_keeps_a_dated_copy_and_disconnecting_gives_the_fi
         adapter: IncludedAdapter::Claude,
         arguments: Vec::new(),
     });
-    let ConnectionReport::Connected { command, hooks, .. } = report(&reports) else {
-        panic!("not connected");
-    };
-    assert_eq!(hooks, Hooks::Complete);
-    assert_eq!(command.program, "bun");
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Claude,
+            hooks: Hooks::Complete,
+        }
+    );
     let written = fs::read_to_string(&settings).unwrap();
     assert!(written.starts_with("{\n  \"model\": \"opus\",\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"say done\""));
     assert!(written.contains("Blossom/claude/socket"));
@@ -159,6 +161,74 @@ fn a_file_blossom_cannot_or_may_not_write_is_left_as_it_was() {
 }
 
 #[test]
+fn a_hard_linked_file_and_a_stray_temporary_file_are_left_alone() {
+    let home = TemporaryFolder::new("connections-strays");
+    let settings = home.0.join(".claude/settings.json");
+    write(&settings, THEIRS);
+    fs::hard_link(&settings, home.0.join("copy.json")).unwrap();
+    let hooks = home.0.join(".codex/hooks.json");
+    write(&hooks, THEIRS);
+    let stray = home
+        .0
+        .join(format!(".codex/.hooks.json.blossom-{}", std::process::id()));
+    write(&stray, "mine");
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    next(&reports);
+
+    for (adapter, fault) in [
+        (IncludedAdapter::Claude, HooksFault::HardLinked),
+        (IncludedAdapter::Codex, HooksFault::NotWritten),
+    ] {
+        connections.perform(ConnectionTask::Connect {
+            adapter,
+            arguments: Vec::new(),
+        });
+        assert_eq!(
+            report(&reports),
+            ConnectionReport::NotConnected {
+                adapter,
+                hooks: Hooks::LeftAlone(fault),
+            }
+        );
+    }
+    assert_eq!(fs::read_to_string(&settings).unwrap(), THEIRS);
+    assert_eq!(fs::read_to_string(&stray).unwrap(), "mine");
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), THEIRS);
+}
+
+#[test]
+fn a_linked_backup_folder_creates_nothing_outside_and_writes_nothing() {
+    let home = TemporaryFolder::new("connections-backups");
+    let settings = home.0.join(".gemini/settings.json");
+    write(&settings, THEIRS);
+    let elsewhere = home.0.join("elsewhere");
+    fs::create_dir_all(&elsewhere).unwrap();
+    fs::create_dir_all(home.0.join("Library/Application Support/Blossom")).unwrap();
+    symlink(
+        &elsewhere,
+        home.0.join("Library/Application Support/Blossom/backups"),
+    )
+    .unwrap();
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    next(&reports);
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Gemini,
+        arguments: Vec::new(),
+    });
+
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Gemini,
+            hooks: Hooks::LeftAlone(HooksFault::NotWritten),
+        }
+    );
+    assert_eq!(fs::read_to_string(&settings).unwrap(), THEIRS);
+    assert_eq!(fs::read_dir(&elsewhere).unwrap().count(), 0);
+}
+
+#[test]
 fn a_linked_file_is_written_where_the_link_leads_and_the_link_stays() {
     let home = TemporaryFolder::new("connections-link");
     let real = home.0.join("dotfiles/claude.json");
@@ -199,17 +269,19 @@ fn opencode_connects_without_writing_anything() {
         arguments: Vec::new(),
     });
 
-    let ConnectionReport::Connected { hooks, command, .. } = report(&reports) else {
-        panic!("not connected");
-    };
-    assert_eq!(hooks, Hooks::NotNeeded);
-    assert!(command.arguments[1].ends_with("opencode/source/main.ts"));
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::OpenCode,
+            hooks: Hooks::NotNeeded,
+        }
+    );
     assert_eq!(fs::read_dir(&home.0).unwrap().count(), 1);
     assert!(home.0.join(".profile").exists());
 }
 
 #[test]
-fn the_repositories_to_watch_become_the_arguments_of_the_actions_adapter() {
+fn github_actions_lists_repositories_and_connects_without_writing() {
     let home = TemporaryFolder::new("connections-actions");
     let tools = home.0.join("tools");
     fs::create_dir_all(&tools).unwrap();
@@ -229,12 +301,12 @@ fn the_repositories_to_watch_become_the_arguments_of_the_actions_adapter() {
         adapter: IncludedAdapter::Actions,
         arguments: vec!["you/app".to_owned()],
     });
-    let ConnectionReport::Connected { command, .. } = report(&reports) else {
-        panic!("not connected");
-    };
     assert_eq!(
-        command.arguments.last().map(String::as_str),
-        Some("you/app")
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Actions,
+            hooks: Hooks::NotNeeded,
+        }
     );
 }
 

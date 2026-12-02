@@ -2,8 +2,6 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use super::location::Location;
-
 const FOLDERS_OF_THE_USER: [&str; 3] = [".local/bin", ".bun/bin", ".npm-global/bin"];
 const FOLDERS_OF_THE_MACHINE: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
 const ANYONE_RUNS: u32 = 0o111;
@@ -31,13 +29,15 @@ impl Finder {
         }
     }
 
-    pub(super) fn find(&self, location: &Location) -> Option<PathBuf> {
-        location
-            .folders
+    pub(super) fn find(&self, program: &str, folders: &[&str]) -> Option<PathBuf> {
+        if program.is_empty() || program.contains('/') {
+            return None;
+        }
+        folders
             .iter()
             .map(|folder| self.home.join(folder))
             .chain(self.searched.iter().cloned())
-            .map(|folder| folder.join(location.command))
+            .map(|folder| folder.join(program))
             .find(|candidate| is_a_program(candidate))
     }
 }
@@ -51,8 +51,6 @@ fn is_a_program(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use std::os::unix::fs::PermissionsExt;
-
-    use blossom_application::connection::IncludedAdapter;
 
     use super::*;
     use crate::temporary::TemporaryFolder;
@@ -68,18 +66,18 @@ mod tests {
         fs::create_dir_all(home.0.join(".local/bin/gemini")).unwrap();
 
         let finder = Finder::new(&home.0, vec![tools.clone()]);
-        let found = |adapter| finder.find(&Location::of(adapter));
 
-        assert_eq!(found(IncludedAdapter::Codex), Some(tools.join("codex")));
+        assert_eq!(finder.find("codex", &[]), Some(tools.join("codex")));
         assert_eq!(
-            found(IncludedAdapter::Claude),
+            finder.find("claude", &[]),
             Some(home.0.join(".local/bin/claude"))
         );
         assert_eq!(
-            found(IncludedAdapter::OpenCode),
+            finder.find("opencode", &[".opencode/bin"]),
             Some(home.0.join(".opencode/bin/opencode"))
         );
-        assert_eq!(found(IncludedAdapter::Gemini), None);
+        assert_eq!(finder.find("gemini", &[]), None);
+        assert_eq!(finder.find("../tools/codex", &[".local"]), None);
     }
 
     #[test]
@@ -91,7 +89,7 @@ mod tests {
 
         let finder = Finder::new(&home.0, Vec::new());
 
-        assert_eq!(finder.find(&Location::of(IncludedAdapter::Cursor)), None);
+        assert_eq!(finder.find("cursor-agent", &[]), None);
     }
 
     fn program(path: &Path) {

@@ -1,6 +1,6 @@
 use blossom_domain::agent::AgentIdentity;
 
-use crate::configuration::AdapterOrigin;
+use crate::adapter::AdapterOrigin;
 use crate::connection::{IncludedAdapter, Installation};
 use crate::preferences::Shortcut;
 use crate::state::{IntroductionStep, NotchState};
@@ -61,5 +61,5 @@ fn is_configured(state: &NotchState, adapter: IncludedAdapter) -> bool {
     state
         .adapters
         .iter()
-        .any(|configured| configured.origin == AdapterOrigin::Included(adapter))
+        .any(|configured| configured.origin() == AdapterOrigin::Included(adapter))
 }
