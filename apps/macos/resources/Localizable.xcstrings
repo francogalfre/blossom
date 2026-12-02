@@ -1346,6 +1346,9 @@
     "Show the request of %@" : {
       "extractionState" : "manual"
     },
+    "Show what a request would do" : {
+      "extractionState" : "manual"
+    },
     "skipped" : {
       "extractionState" : "manual"
     },

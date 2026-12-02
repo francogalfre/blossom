@@ -2,6 +2,7 @@
 
 pub mod acting;
 pub mod adapter;
+mod answering;
 pub mod catalog;
 pub mod command;
 pub mod configuration;
@@ -9,6 +10,7 @@ pub mod connection;
 pub mod diagnostic;
 pub mod event;
 pub mod intent;
+mod jump;
 pub mod keys;
 pub mod mode;
 pub mod notch;

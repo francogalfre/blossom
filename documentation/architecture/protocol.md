@@ -24,7 +24,9 @@ Names and shapes follow the [Agent Client Protocol](https://agentclientprotocol.
 
 The host sends the latest version it supports. The adapter answers with the same version if it supports it, otherwise with the latest it does. On a mismatch the host kills the adapter and marks it stopped, with that reason. An adapter that has not answered within thirty seconds of its launch is killed and marked stopped too, for not introducing itself.
 
-An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch` and the `project` of `session_info_update`, the `url` of a session, `elicitation/create`, and the `capabilities` of an agent with `session/new`, `session/prompt`, `session/cancel` and `session/close` and their answers and errors were added within version `1`.
+An addition does not change the version. The status `requires_action`, `session/closed`, `$/cancel_request`, the `logo` of an agent, the `reason` of a status, the updates `session_info_update`, `activity_update`, `stages_update`, `subagents_update`, `context_update`, `plan` and `output_update`, the `branch`, the `project` and the `terminal` of `session_info_update`, the `url` of a session, `elicitation/create` with its several questions and its typed answers, the `kind` and the `content` of a tool call with `takesNote` on an option and `note` in its answer, and the `capabilities` of an agent with `session/new`, `session/prompt`, `session/cancel` and `session/close` and their answers and errors were added within version `1`.
+
+Each of these is optional on both sides. A host that does not know a field skips it, as it skips any field, so an adapter that sends a terminal, what a request would do or an option that takes a note is shown by an older host as before; and an older host answers `cancel` to several questions or to a question without options, as to any question it cannot ask, so the agent asks in its own interface. An adapter that does not send them is never sent a note or a typed answer.
 
 The requests that act on a session did not change it either, though they go from the host to the adapter: the host sends them only to an agent whose manifest declares the capability, so an adapter written before them never receives one and keeps working as it did, and an adapter that declares them against an older host is announced as without them, since that host skips the field.
 
@@ -159,6 +161,39 @@ Blossom adds an optional `branch` to it: the branch the session works on, or the
 
 `project` did not change the version: it is an addition, an adapter that does not send it is shown as before, and a host that does not know it skips it, as it skips any field it does not know.
 
+`terminal`, also Blossom's own and optional, says where the session runs, so the user can go to it from the notch. It is an object of optional fields, each kept only when it passes its check, and a later one replaces the one before. The host shows none of it and keeps it in memory with the session; see [../decisions/place.md](../decisions/place.md).
+
+```json
+{
+  "sessionUpdate": "session_info_update",
+  "terminal": {
+    "device": "/dev/ttys004",
+    "processes": [4821, 4790, 702],
+    "program": "iTerm.app",
+    "bundleIdentifier": "com.googlecode.iterm2",
+    "itermSession": "w0t1p0:6F0E5C1A-2B3D-4E5F-8A9B-0C1D2E3F4A5B",
+    "tmuxSocket": "/private/tmp/tmux-501/default",
+    "tmuxPane": "%3"
+  }
+}
+```
+
+| Field | Holds | Kept when |
+|---|---|---|
+| `device` | The terminal device of the session | `/dev/tty` and 1 to 16 lowercase letters and digits |
+| `processes` | The processes from the parent of the hook upward, nearest first | Positive numbers of 32 bits; the first 16 |
+| `program` | `TERM_PROGRAM` | 1 to 128 of letters, digits and `. _ - : % @ , + =` |
+| `bundleIdentifier` | `__CFBundleIdentifier`, the application that started the shell | 1 to 128 of letters, digits, `.` and `-` |
+| `itermSession` | `ITERM_SESSION_ID` | As `program` |
+| `tmuxSocket`, `tmuxPane` | The socket of `TMUX`, before its first comma, and `TMUX_PANE` | A socket is an absolute path of 256 characters at most of letters, digits and `/ . _ - @ , + =`, with no `..`; a pane as `program` |
+| `weztermSocket`, `weztermPane` | `WEZTERM_UNIX_SOCKET` and `WEZTERM_PANE` | As for tmux |
+| `kittySocket`, `kittyWindow` | The path of a `unix:` address in `KITTY_LISTEN_ON`, and `KITTY_WINDOW_ID` | As for tmux |
+| `zellijSession`, `zellijPane` | `ZELLIJ_SESSION_NAME` and `ZELLIJ_PANE_ID`, sent only when `ZELLIJ` is set | As `program` |
+| `cmuxSurface` | `CMUX_SURFACE_ID` | As `program` |
+| `zed` | Whether `ZED_TERM` is `true` | A boolean |
+
+A field that fails its check is dropped alone; a terminal with nothing left, or one that is not an object of these types, is dropped and the rest of the update stays. When the user asks to go to the terminal of a session, the host brings its application forward, by `bundleIdentifier`, and nothing else yet.
+
 A session says what it is doing with a Blossom variant, `activity_update`:
 
 ```json
@@ -274,7 +309,56 @@ The host removes the session at once, with nothing left for the user to dismiss,
 }
 ```
 
-`toolCall.title` is the one text the request panel shows, in a code block. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. There is no separate field for the command or the path. It is what the user approves, so the host shows it as it would run: line breaks, tabs and spaces as they are, and every other character that acts, hides, reorders or draws nothing, such as a control character, a right-to-left override, a joiner, a filler or a space other than the plain one, by its code, `\u{202e}`, which the panel draws shaded so that the same six characters typed by the agent read differently. Every other character outside ASCII, an accented letter, a letter of Cyrillic or Greek that draws like a Latin one, a quote or a slash that looks like the ASCII one, a combining mark or a letter of a right-to-left script, is drawn as it is, underlined and isolated, so it cannot reorder what is around it. Past 8192 characters the host cuts the title and the request can still be rejected, put off or answered in the agent, never allowed in Blossom. The block scrolls; while it holds more than it shows, a line under it says so and the request cannot be allowed, by key or by click, until its end has been shown. Write the command first. The name of each option is treated as a line, like a title, and cut to 40. A request offers one to four options of four different kinds, each with an `optionId` of 1 to 128 characters, sent back as it is, and no two with the same `optionId` or with names that draw the same once what draws nothing is left out. The kind, not the name, gives an option its key, its place in the rows and whether it is drawn as the primary button: an adapter that names an `allow_once` option "Reject" gets a filled button that says Reject and answers to `A`. A request that breaks any of this, an option with a blank name or no option included, is answered `cancelled` at once and never shown, as a question Blossom cannot ask is: the agent asks in its own interface instead.
+`toolCall.title` is what the user approves, shown first in the request panel, in a code block; what the call would do, below, is shown under it as an aid. So `title` says what the agent wants to do, in the agent's own words, with the command or the path in it: `rm -rf build`, not `Run a command`. ACP agents write it the same way. The command or the path still belongs in the title, also when `content` repeats it. It is what the user approves, so the host shows it as it would run: line breaks, tabs and spaces as they are, and every other character that acts, hides, reorders or draws nothing, such as a control character, a right-to-left override, a joiner, a filler or a space other than the plain one, by its code, `\u{202e}`, which the panel draws shaded so that the same six characters typed by the agent read differently. Every other character outside ASCII, an accented letter, a letter of Cyrillic or Greek that draws like a Latin one, a quote or a slash that looks like the ASCII one, a combining mark or a letter of a right-to-left script, is drawn as it is, underlined and isolated, so it cannot reorder what is around it. Past 8192 characters the host cuts the title and the request can still be rejected, put off or answered in the agent, never allowed in Blossom. The block scrolls; while it holds more than it shows, a line under it says so and the request cannot be allowed, by key or by click, until its end has been shown. Write the command first. The name of each option is treated as a line, like a title, and cut to 40. A request offers one to four options of four different kinds, each with an `optionId` of 1 to 128 characters, sent back as it is, and no two with the same `optionId` or with names that draw the same once what draws nothing is left out. The kind, not the name, gives an option its key, its place in the rows and whether it is drawn as the primary button: an adapter that names an `allow_once` option "Reject" gets a filled button that says Reject and answers to `A`. A request that breaks any of this, an option with a blank name or no option included, is answered `cancelled` at once and never shown, as a question Blossom cannot ask is: the agent asks in its own interface instead.
+
+#### What a request would do
+
+A tool call may also carry the `kind` and the `content` of ACP, so the panel shows what the call would do and not only its title. Both are optional.
+
+```json
+{
+  "toolCallId": "edit-1",
+  "title": "Edit /Users/you/blossom/src/main.rs",
+  "kind": "edit",
+  "content": [
+    { "type": "diff", "path": "/Users/you/blossom/src/main.rs", "oldText": "fn a() {}", "newText": "fn b() {}" },
+    { "type": "diff", "path": "/Users/you/blossom/src/new.rs", "oldText": null, "newText": "pub mod b;" }
+  ]
+}
+```
+
+```json
+{
+  "toolCallId": "plan-1",
+  "title": "Leave plan mode and start on this plan",
+  "kind": "switch_mode",
+  "content": [{ "type": "content", "content": { "type": "text", "text": "## Refactor\n1. Split the reducer" } }]
+}
+```
+
+| Content | Shown as |
+|---|---|
+| Entries of type `diff` | The changes of files, each named by the last part of its `path`, with the text before, or none for a new file, and after |
+| Entries of type `content` holding a text, with the `kind` `execute` | The command, the texts joined by line breaks |
+| The same, with the `kind` `switch_mode` | A plan, in Markdown |
+
+Diffs come first: a call with diffs shows its diffs and no text. A text with another kind, or no kind, is not shown. `kind` is one of the ten of ACP, `read`, `edit`, `delete`, `move`, `search`, `execute`, `think`, `fetch`, `switch_mode` and `other`; a kind the host does not know counts as none. An entry the host cannot read, such as the `terminal` of ACP or an image, is dropped, and `content` that is not a list counts as empty; neither costs the request.
+
+The host keeps 65,536 characters of it in all, line breaks left out, 2,000 lines and 1,000 characters on a line, cuts the rest and says it cut it. It shows every control character but the line feed and the tab, and every character that hides or reorders text, by its code, and turns a carriage return and a line feed into one line feed. It keeps it only while the request is pending, only in memory, and shows it only in the panel of that request; the user can turn it off, and then it is dropped as it arrives. The title is still what the user approves: a cut content does not stop an approval, a cut title still does. See [../decisions/content.md](../decisions/content.md).
+
+An option may also say that its answer can carry a note for the agent, such as why a plan should change:
+
+```json
+{ "optionId": "keep", "name": "Keep planning", "kind": "reject_once", "takesNote": true }
+```
+
+The answer to that option may then carry `note`, what the user typed, never blank and 8 KiB at most. It is sent only with an option that takes one:
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "selected", "optionId": "keep", "note": "Keep the tests in Rust" } } }
+```
+
+#### The answer
 
 The host keeps the request pending until the user resolves it with one of the options it offered. Then it answers the adapter that asked, with the `id` of the request and the chosen option:
 
@@ -300,7 +384,7 @@ So a request the host could read gets exactly one response for as long as its ad
 
 ### elicitation/create
 
-The ACP request that asks the user for something, which Blossom shows as a question: one question and the options the agent offers, of which the user picks one. Blossom reads form mode, scoped to a session, with exactly one property, a single choice of one to four options, titled with `oneOf` or untitled with `enum`. Why this shape is in [../decisions/questions.md](../decisions/questions.md).
+The ACP request that asks the user for something, which Blossom shows as one to four questions. Blossom reads form mode, scoped to a session, with one to four properties, each a question: a single choice of one to four options, titled with `oneOf` or untitled with `enum`, which the user may also answer by typing when the property says `takesText`; or a string property with no options, which the user answers by typing. Why this shape is in [../decisions/questions.md](../decisions/questions.md).
 
 ```json
 {
@@ -329,12 +413,39 @@ The ACP request that asks the user for something, which Blossom shows as a quest
 }
 ```
 
-`message` is the question. The host reads it as a line, like a title, and cuts it to 240; the `title` of each option, or its value when it is untitled, is read the same way and cut to 40. The `const` is sent back as it is, so it means something only to the adapter; it is 128 characters at most. `toolCallId`, `required`, the `title` and `description` of the property and the `description` of an option are not read.
+With one property, `message` is the question. The host reads it as a line, like a title, and cuts it to 240; the `title` of each option, or its value when it is untitled, is read the same way and cut to 40. The `const` is sent back as it is, so it means something only to the adapter; it is 128 characters at most. `toolCallId`, `required`, the `title` and `description` of a single property and the `description` of an option are not read.
 
-The host keeps the question pending until the user picks one of its options, and answers with the value of that option under the name of the property:
+Several properties are several questions asked together. `message` is then a line above them, and the `title` of each property is its question, read as a line and cut to 240. The host asks them in the order of the names of their properties, so name them in order, such as `answer1` to `answer4`:
+
+```json
+{
+  "message": "Database · Table",
+  "requestedSchema": {
+    "type": "object",
+    "properties": {
+      "answer1": {
+        "type": "string",
+        "title": "Which database should I use?",
+        "oneOf": [{ "const": "1", "title": "Postgres" }, { "const": "2", "title": "SQLite" }],
+        "takesText": true
+      },
+      "answer2": { "type": "string", "title": "What should the table be called?" }
+    },
+    "required": ["answer1", "answer2"]
+  }
+}
+```
+
+`takesText` is Blossom's own: ACP and the schema it borrows have no way to offer options and a typed answer at once. An older host skips it and asks the choice alone.
+
+The host keeps the question pending until the user answers every question it holds, and answers with the value of each option chosen, or what the user typed, 8 KiB at most and never blank, under the name of its property. A typed answer equal to the value of an option reads as that option:
 
 ```json
 { "jsonrpc": "2.0", "id": 2, "result": { "action": "accept", "content": { "answer": "sqlite" } } }
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "result": { "action": "accept", "content": { "answer1": "2", "answer2": "users" } } }
 ```
 
 In every case where a permission is answered `cancelled`, a question is answered `cancel`, the response ACP gives for a request dismissed without a choice:
@@ -343,7 +454,7 @@ In every case where a permission is answered `cancelled`, a question is answered
 { "jsonrpc": "2.0", "id": 2, "result": { "action": "cancel" } }
 ```
 
-The host never answers `decline`. It also answers `cancel` at once, and shows nothing, when it can read the request and cannot ask it: another mode, such as `url`; a request scoped with `requestId` and no session; no property or several; a property that is not a string with `oneOf` or `enum`, or that has both; no option or more than four; a property name longer than 128; two options with the same value, or with names that draw the same once read and once what draws nothing is left out, such as a joiner or a blank braille cell; a blank question or name; or a value longer than 128. A request it cannot read at all is skipped like any other message it does not know. The host does not advertise `clientCapabilities.elicitation` in `initialize`.
+The host never answers `decline`. It also answers `cancel` at once, and shows nothing, when it can read the request and cannot ask it: another mode, such as `url`; a request scoped with `requestId` and no session; no property or more than four; several properties one of which has no title or a blank one; a property that is not a string, or that has both `oneOf` and `enum`; more than four options; a property name longer than 128; two options with the same value, or with names that draw the same once read and once what draws nothing is left out, such as a joiner or a blank braille cell; a blank question or name; or a value longer than 128. A request it cannot read at all is skipped like any other message it does not know. The host does not advertise `clientCapabilities.elicitation` in `initialize`.
 
 ### $/cancel_request
 
@@ -490,6 +601,7 @@ await serve(manifest, (host) => {
 | `startSession(session)` | `session/started` |
 | `updateSession(sessionId, status, reason)` | `session/update` with `status_update`. `reason` is optional |
 | `nameSession(sessionId, title, branch, project)` | `session/update` with `session_info_update`. Each of the three is optional, so a change of branch can be sent without the title |
+| `placeSession(sessionId, terminal)` | `session/update` with `session_info_update` and its `terminal` alone. Optional in the type, so a double of `Host` written before it still compiles |
 | `reportActivity(sessionId, activity, progress)` | `session/update` with `activity_update`. `progress` is optional |
 | `updateStages(sessionId, stages)` | `session/update` with `stages_update` |
 | `reportSubagents(sessionId, running)` | `session/update` with `subagents_update` |
@@ -497,8 +609,9 @@ await serve(manifest, (host) => {
 | `reportPlan(sessionId, entries)` | `session/update` with `plan`, cut to the limits of the host, and only when it differs from the plan sent last in the turn: a status makes the SDK forget it |
 | `reportOutput(sessionId, text)` | `session/update` with `output_update`, at most four times a second for a session: what is printed in between is joined and sent at the next quarter of a second, or before the next status of the session, and dropped when it closes |
 | `closeSession(sessionId)` | `session/closed` |
-| `requestPermission(request, withdrawal)` | `session/request_permission`. The promise resolves with the outcome the host answers. |
+| `requestPermission(request, withdrawal)` | `session/request_permission`, with its `content` cut to a little more than the limits of the host, so the message stays small and the host still says it was cut. The promise resolves with the outcome the host answers, with the `note` the user typed when the option takes one. |
 | `askQuestion(question, withdrawal)` | `elicitation/create` in form mode, with the question as `message` and its options as one titled single choice named `answer`. The promise resolves with the option chosen, `{ outcome: "selected", optionId }`, or with `{ outcome: "cancelled" }` for any other answer. |
+| `askQuestions(request, withdrawal)` | `elicitation/create` with one property for each of one to four questions, `answer` for one and `answer1` to `answer4` for several, each with its options and `takesText`. The promise resolves with `{ outcome: "answered", answers }`, one `{ optionId }` or `{ text }` for each question in order, or with `{ outcome: "cancelled" }`. Optional in the type, like `placeSession` |
 
 `withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
@@ -522,6 +635,6 @@ A handler that throws `new SessionRefusal(reason, message)` answers the error of
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 
-An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex`, `adapters/gemini`, `adapters/cursor`, `adapters/copilot`, `adapters/antigravity` and `adapters/grok`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini`, `adapters/cursor`, `adapters/antigravity` and `adapters/grok` have no such event and hold nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make. `SessionNames` names their sessions the same way: it takes the folder and the title of the prompt at each event of a session, reads the repository and the branch of the folder with `readRepository`, at most once every five seconds, and sends only what changed; `titleOfPrompt` takes the title out of a prompt, and `labelOfTool`, `shortLine` and `fileNameOf` make the words of a step. The rules are in [../decisions/names.md](../decisions/names.md).
+An adapter whose agent reports through hooks that post to a socket, such as `adapters/claude`, `adapters/codex`, `adapters/gemini`, `adapters/cursor`, `adapters/copilot`, `adapters/antigravity` and `adapters/grok`, takes the rest from the SDK too. `listenForHooks` claims a Unix socket in a folder of the user with the rules of [../decisions/socket.md](../decisions/socket.md), answers an observation at once with nothing, and holds the one event that awaits a decision until the adapter decides or the time is over; `adapters/gemini`, `adapters/cursor`, `adapters/antigravity` and `adapters/grok` have no such event and hold nothing. `processExists`, `withEveryCharacterVisible` and `isRecord` are the checks these adapters make. `terminalCapture` is the shell, as text, that finds where the session runs, and `terminalHeaders` the arguments of `curl` that send it, `Blossom-Terminal-Device`, `Blossom-Tmux-Pane` and the others; a hook that puts the first before its `curl` and the second among its arguments gets, from `listenForHooks`, the terminal its headers name, checked, as the third argument of `read`. Both name every variable with a default and print nothing. `adapters/claude` uses them in the hook of a prompt. `SessionNames` names their sessions the same way: it takes the folder and the title of the prompt at each event of a session, reads the repository and the branch of the folder with `readRepository`, at most once every five seconds, and sends only what changed; `titleOfPrompt` takes the title out of a prompt, and `labelOfTool`, `shortLine` and `fileNameOf` make the words of a step. The rules are in [../decisions/names.md](../decisions/names.md).
 
 The SDK types in `sdks/adapter/source/protocol/` are written by hand. A change to a message in `crates/protocol` changes them in the same commit. Generating them from the JSON Schema becomes worth its dependency once the protocol outgrows a handful of messages.

@@ -10,6 +10,7 @@ pub struct SessionDetail {
     pub row: SessionRow,
     pub can_be_dismissed: bool,
     pub web_address: Option<String>,
+    pub can_jump_to_terminal: bool,
     pub context: Vec<String>,
     pub steps: Vec<Step>,
     pub output: Vec<String>,
@@ -24,6 +25,7 @@ impl From<mode::SessionDetail> for SessionDetail {
             web_address: detail
                 .web_address
                 .map(|web_address| web_address.text().to_owned()),
+            can_jump_to_terminal: detail.can_jump_to_terminal,
             context: detail.context,
             steps: detail.steps.into_iter().map(Step::from).collect(),
             output: detail.output,

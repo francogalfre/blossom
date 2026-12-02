@@ -26,6 +26,7 @@ mod signal;
 mod snapshot;
 mod stage;
 mod step;
+mod terminal;
 mod tile;
 mod uninstallation;
 mod updates;

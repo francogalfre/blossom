@@ -16,4 +16,5 @@ pub enum PreferenceChange {
     DoneThreshold(DoneThreshold),
     CommandShortcut(Shortcut),
     ChecksForUpdates(bool),
+    ShowsWhatRequestsWouldDo(bool),
 }

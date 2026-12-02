@@ -6,6 +6,7 @@ mod progress;
 mod stage;
 mod status;
 mod step;
+mod terminal;
 
 pub use activity::Activity;
 pub use identifier::SessionIdentifier;
@@ -15,6 +16,7 @@ pub use progress::Progress;
 pub use stage::{Stage, StageStatus};
 pub use status::SessionStatus;
 pub use step::{Step, StepStatus};
+pub use terminal::Terminal;
 
 use crate::address::WebAddress;
 use crate::agent::AgentIdentifier;
@@ -34,6 +36,7 @@ pub struct Session {
     pub activity: Option<Activity>,
     pub stages: Vec<Stage>,
     pub web_address: Option<WebAddress>,
+    pub terminal: Option<Box<Terminal>>,
     pub context: Vec<String>,
     pub running_subagents: u32,
     pub steps: Vec<Step>,
@@ -150,6 +153,7 @@ mod tests {
                 })
                 .collect(),
             web_address: None,
+            terminal: None,
             context: Vec::new(),
             running_subagents: 0,
             steps: Vec::new(),

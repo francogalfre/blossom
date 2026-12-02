@@ -17,7 +17,7 @@ struct RequestPanelView: View {
           RequestSourceView(source: request.source)
         }
         switch request.kind {
-        case .permission(let description, let options):
+        case .permission(let description, let options, _):
           VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
             RequestDescriptionView(description: description) { content, visible, bottom in
               model.measureDescription(
@@ -39,7 +39,7 @@ struct RequestPanelView: View {
           ) { option in
             model.answer(request, with: option.identifier)
           }
-        case .question(let options):
+        case .question(let options, _):
           QuestionOptionsView(options: options) { option in
             model.answer(request, with: option.identifier)
           }

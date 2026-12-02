@@ -55,7 +55,9 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [recording.md](recording.md) | The system's shortcuts are turned off while a shortcut is recorded only if that needs no permission. |
 | [registration.md](registration.md) | The command shortcut is a Carbon hot key, found by the name of its key on the current layout. |
 | [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
-| [questions.md](questions.md) | A question travels as the form elicitation of ACP, with one single choice. |
+| [questions.md](questions.md) | A question travels as the form elicitation of ACP, one property for each question. |
+| [content.md](content.md) | A request may carry what it would do, kept only while it waits and shown only in its panel. |
+| [place.md](place.md) | A session may say which terminal it runs in, and Blossom only brings that terminal forward. |
 | [acting.md](acting.md) | Blossom may ask an agent to continue, stop or start, per agent, off by default, and only what its adapter declares. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |

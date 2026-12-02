@@ -27,6 +27,9 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
         | Event::SessionProjectNamed {
             session_identifier, ..
         }
+        | Event::SessionPlaced {
+            session_identifier, ..
+        }
         | Event::StagesUpdated {
             session_identifier, ..
         }

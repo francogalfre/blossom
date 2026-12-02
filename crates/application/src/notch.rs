@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::request::RequestIdentifier;
+use blossom_domain::session::Terminal;
 
 use crate::acting::{SessionCall, session_calls};
 use crate::adapter::limits::within_limits;
@@ -14,12 +15,13 @@ use crate::connection::{ConnectionTask, connection_tasks};
 use crate::diagnostic::{DiagnosticContext, diagnostic};
 use crate::event::Event;
 use crate::intent::Intent;
+use crate::jump::terminal_to_jump_to;
 use crate::outcome::{Outcome, outcomes};
 use crate::package::{PackageState, PackageTask, package_tasks};
 use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
 use crate::ports::{
     AdapterHost, CatalogSource, ConfigurationStore, Connections, EventSink, PackageInstaller,
-    PluginHost, StorageError,
+    PluginHost, StorageError, Terminals,
 };
 use crate::preferences::Preferences;
 use crate::reducer::reduce;
@@ -49,6 +51,7 @@ struct Shared {
     catalog_source: Arc<dyn CatalogSource>,
     connections: Arc<dyn Connections>,
     installer: Arc<dyn PackageInstaller>,
+    terminals: Option<Arc<dyn Terminals>>,
 }
 
 #[derive(Default)]
@@ -61,6 +64,7 @@ struct Effects {
     connection_tasks: Vec<ConnectionTask>,
     package_tasks: Vec<PackageTask>,
     calls: Vec<(LaunchNumber, SessionCall)>,
+    jumps: Vec<Terminal>,
 }
 
 struct Start {
@@ -79,6 +83,7 @@ impl Effects {
         self.connection_tasks.extend(later.connection_tasks);
         self.package_tasks.extend(later.package_tasks);
         self.calls.extend(later.calls);
+        self.jumps.extend(later.jumps);
     }
 }
 
@@ -138,6 +143,7 @@ impl Notch {
             catalog_source: Arc::clone(&catalog_source),
             connections: Arc::clone(&connections),
             installer: Arc::clone(&installer),
+            terminals: None,
         };
         let effects = shared.launch_what_changed(&[]);
         let notch = Self {
@@ -170,6 +176,10 @@ impl Notch {
             &self.adapter_host,
             Event::IntentReceived(intent),
         );
+    }
+
+    pub fn jump_with(&self, terminals: Arc<dyn Terminals>) {
+        lock(&self.running).terminals = Some(terminals);
     }
 
     pub fn keep_credential(&self, plugin: PluginIdentifier, host: String, secret: String) {
@@ -228,6 +238,9 @@ impl Shared {
                     let launch_number = self.launch_numbers.get(&adapter_identifier)?;
                     Some((*launch_number, call))
                 })
+                .collect(),
+            jumps: terminal_to_jump_to(&event, &self.state)
+                .into_iter()
                 .collect(),
             ..self.launch_what_changed(&previous_state.adapters)
         }
@@ -410,6 +423,14 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
         let connections = Arc::clone(&lock(running).connections);
         for task in effects.connection_tasks {
             connections.perform(task);
+        }
+    }
+    if !effects.jumps.is_empty() {
+        let terminals = lock(running).terminals.clone();
+        for terminal in effects.jumps {
+            if let Some(terminals) = &terminals {
+                terminals.jump(&terminal);
+            }
         }
     }
     if !effects.package_tasks.is_empty() {
@@ -2027,6 +2048,7 @@ mod tests {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            terminal: None,
             context: Vec::new(),
             running_subagents: 0,
             steps: Vec::new(),
@@ -2091,7 +2113,9 @@ mod tests {
                     identifier: OptionIdentifier("allow".to_owned()),
                     name: "Allow".to_owned(),
                     kind: PermissionOptionKind::AllowOnce,
+                    takes_note: false,
                 }],
+                content: None,
             }),
         }
     }

@@ -26,7 +26,8 @@ struct SettingsModelTests {
     playsHaptics: false,
     doneThreshold: .any,
     commandShortcut: SettingsModelTests.optionSpace,
-    checksForUpdates: false
+    checksForUpdates: false,
+    showsWhatRequestsWouldDo: true
   )
 
   @Test func copyingTheDiagnosticCopiesTheTextShownUntilItChanges() {

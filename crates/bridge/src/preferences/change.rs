@@ -46,6 +46,9 @@ pub enum PreferenceChange {
     ChecksForUpdates {
         checks_for_updates: bool,
     },
+    ShowsWhatRequestsWouldDo {
+        shows_what_requests_would_do: bool,
+    },
 }
 
 impl From<PreferenceChange> for preferences::PreferenceChange {
@@ -83,6 +86,9 @@ impl From<PreferenceChange> for preferences::PreferenceChange {
             PreferenceChange::ChecksForUpdates { checks_for_updates } => {
                 Self::ChecksForUpdates(checks_for_updates)
             }
+            PreferenceChange::ShowsWhatRequestsWouldDo {
+                shows_what_requests_would_do,
+            } => Self::ShowsWhatRequestsWouldDo(shows_what_requests_would_do),
         }
     }
 }

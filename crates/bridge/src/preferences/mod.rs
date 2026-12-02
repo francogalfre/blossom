@@ -29,6 +29,7 @@ pub struct Preferences {
     pub done_threshold: DoneThreshold,
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
+    pub shows_what_requests_would_do: bool,
 }
 
 impl From<&preferences::Preferences> for Preferences {
@@ -48,6 +49,7 @@ impl From<&preferences::Preferences> for Preferences {
             done_threshold: preferences.done_threshold.into(),
             command_shortcut: preferences.command_shortcut.clone().into(),
             checks_for_updates: preferences.checks_for_updates,
+            shows_what_requests_would_do: preferences.shows_what_requests_would_do,
         }
     }
 }

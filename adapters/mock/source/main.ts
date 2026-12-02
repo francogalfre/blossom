@@ -4,6 +4,8 @@ import {
   type PermissionRequest,
   type PlanEntryStatus,
   type QuestionRequest,
+  type QuestionsRequest,
+  type SessionTerminal,
   serve,
 } from "@blossom/adapter";
 import { Steering } from "./steering.ts";
@@ -19,6 +21,9 @@ const waitingDelayMilliseconds = 12_000;
 const withdrawnPermissionDelayMilliseconds = 14_000;
 const withdrawalDelayMilliseconds = 20_000;
 const closingDelayMilliseconds = 24_000;
+const planDelayMilliseconds = 16_000;
+const editDelayMilliseconds = 18_000;
+const questionsDelayMilliseconds = 26_000;
 const defaultAgentCount = 2;
 const borealisMark =
   "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
@@ -62,6 +67,13 @@ const testSuitePermission: PermissionRequest = {
   toolCall: {
     toolCallId: "borealis-tests-run",
     title: "Run the test suite",
+    kind: "execute",
+    content: [
+      {
+        type: "content",
+        content: { type: "text", text: "cd apps/macos\nbun run test --filter notch" },
+      },
+    ],
   },
   options: [
     { optionId: "allow", name: "Allow", kind: "allow_once" },
@@ -91,6 +103,95 @@ const databaseQuestion: QuestionRequest = {
     { optionId: "sqlite", name: "SQLite" },
     { optionId: "files", name: "Keep the JSON files" },
   ],
+};
+
+const planApproval: PermissionRequest = {
+  sessionId: "aurora-session",
+  toolCall: {
+    toolCallId: "aurora-plan",
+    title: "Leave plan mode and follow this plan",
+    kind: "switch_mode",
+    content: [
+      {
+        type: "content",
+        content: {
+          type: "text",
+          text: [
+            "## Refactor the reducer",
+            "",
+            "1. Split `advance` by the **kind** of event.",
+            "2. Move the rules of requests to `answering.rs`.",
+            "3. Run `cargo test` after each step.",
+            "",
+            "> Nothing changes for the app.",
+          ].join("\n"),
+        },
+      },
+    ],
+  },
+  options: [
+    { optionId: "approve", name: "Approve", kind: "allow_once" },
+    { optionId: "keep", name: "Keep planning", kind: "reject_once", takesNote: true },
+  ],
+};
+
+const editPermission: PermissionRequest = {
+  sessionId: "borealis-session",
+  toolCall: {
+    toolCallId: "borealis-fix-race",
+    title: "Edit apps/macos/tests/engagement.swift",
+    kind: "edit",
+    content: [
+      {
+        type: "diff",
+        path: "/Users/you/blossom/apps/macos/tests/engagement.swift",
+        oldText: "    try await Task.sleep(for: .milliseconds(50))\n    #expect(model.isEngaged)",
+        newText: "    await model.settle()\n    #expect(model.isEngaged)",
+      },
+      {
+        type: "diff",
+        path: "/Users/you/blossom/apps/macos/tests/settling.swift",
+        oldText: null,
+        newText: "extension NotchModel {\n  func settle() async {}\n}\n",
+      },
+    ],
+  },
+  options: [
+    { optionId: "allow", name: "Allow", kind: "allow_once" },
+    { optionId: "reject", name: "Reject", kind: "reject_once", takesNote: true },
+  ],
+};
+
+const setupQuestions: QuestionsRequest = {
+  sessionId: "aurora-session",
+  message: "Two things before I set up the database",
+  questions: [
+    {
+      question: "Which database should I use?",
+      options: [
+        { optionId: "postgres", name: "Postgres" },
+        { optionId: "sqlite", name: "SQLite" },
+      ],
+      takesText: true,
+    },
+    { question: "What should the first table be called?", options: [] },
+  ],
+};
+
+const terminals: Record<string, SessionTerminal> = {
+  aurora: {
+    device: "/dev/ttys004",
+    program: "Apple_Terminal",
+    bundleIdentifier: "com.apple.Terminal",
+  },
+  borealis: {
+    device: "/dev/ttys007",
+    program: "tmux",
+    bundleIdentifier: "com.googlecode.iterm2",
+    itermSession: "w0t1p0:6F0E5C1A-2B3D-4E5F-8A9B-0C1D2E3F4A5B",
+    tmuxSocket: "/private/tmp/tmux-501/default",
+    tmuxPane: "%3",
+  },
 };
 
 const migrationPermission: PermissionRequest = {
@@ -264,6 +365,20 @@ function play(host: Host): void {
     setTimeout(() => {
       narrate(host, auroraSecondTurn);
     }, secondTurnDelayMilliseconds);
+
+    setTimeout(() => {
+      void ask(host, planApproval);
+    }, planDelayMilliseconds);
+
+    setTimeout(() => {
+      void askQuestions(host, setupQuestions);
+    }, questionsDelayMilliseconds);
+  }
+
+  if (isAnnounced("borealis")) {
+    setTimeout(() => {
+      void ask(host, editPermission);
+    }, editDelayMilliseconds);
   }
 
   setTimeout(() => {
@@ -320,6 +435,10 @@ function start(host: Host, agent: AgentManifest): void {
   if (title !== undefined) {
     host.nameSession(`${agent.agentId}-session`, title);
   }
+  const terminal = terminals[agent.agentId];
+  if (terminal !== undefined) {
+    host.placeSession?.(`${agent.agentId}-session`, terminal);
+  }
 }
 
 function isAnnounced(agentId: string): boolean {
@@ -342,7 +461,11 @@ async function ask(
     if (isAllowed) {
       host.updateSession(permission.sessionId, "completed");
     } else {
-      host.updateSession(permission.sessionId, "failed", "The request was rejected");
+      host.updateSession(
+        permission.sessionId,
+        "failed",
+        outcome.note ?? "The request was rejected",
+      );
     }
   }
 }
@@ -361,6 +484,20 @@ async function askAQuestion(host: Host, question: QuestionRequest): Promise<void
       host.updateSession(question.sessionId, "completed");
     }, answeredQuestionWorkMilliseconds);
   }
+}
+
+async function askQuestions(host: Host, request: QuestionsRequest): Promise<void> {
+  const outcome = await host.askQuestions?.(request);
+  if (outcome?.outcome !== "answered") {
+    return;
+  }
+
+  const said = outcome.answers.map((answer) => ("text" in answer ? answer.text : answer.optionId));
+  host.updateSession(request.sessionId, "working");
+  host.reportActivity(request.sessionId, `Setting up ${said.join(" with ")}`);
+  setTimeout(() => {
+    host.updateSession(request.sessionId, "completed");
+  }, answeredQuestionWorkMilliseconds);
 }
 
 const steering = new Steering();

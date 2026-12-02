@@ -13,6 +13,7 @@ pub struct PermissionOption {
     pub kind: PermissionOptionKind,
     pub is_approval: bool,
     pub can_be_chosen: bool,
+    pub takes_note: bool,
     pub key: Option<AnswerKey>,
 }
 
@@ -28,6 +29,7 @@ impl PermissionOption {
             kind: option.kind.into(),
             is_approval: option.kind.is_approval(),
             can_be_chosen,
+            takes_note: option.takes_note,
             key: key.map(AnswerKey::from),
         }
     }

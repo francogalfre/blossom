@@ -43,7 +43,8 @@ struct NotchModelTests {
     source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
     description: "bun run test",
     kind: .permission(
-      description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [])
+      description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [],
+      content: nil)
   )
   private let toast = Toast(
     identifier: 7,
@@ -167,6 +168,7 @@ struct NotchModelTests {
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
       webAddress: nil,
+      canJumpToTerminal: false,
       context: [],
       steps: [],
       output: []
@@ -187,6 +189,7 @@ struct NotchModelTests {
       row: Self.row("first", isSelected: false),
       canBeDismissed: true,
       webAddress: nil,
+      canJumpToTerminal: false,
       context: [],
       steps: [],
       output: []
@@ -213,6 +216,7 @@ struct NotchModelTests {
       row: Self.row("second", isSelected: false),
       canBeDismissed: true,
       webAddress: nil,
+      canJumpToTerminal: false,
       context: [],
       steps: [],
       output: []
@@ -237,6 +241,7 @@ struct NotchModelTests {
       row: Self.row("run", isSelected: false),
       canBeDismissed: false,
       webAddress: "https://example.com/nimbus/run",
+      canJumpToTerminal: false,
       context: [],
       steps: [],
       output: []
@@ -616,7 +621,8 @@ struct NotchModelTests {
         holdsOption: true,
         holdsShift: false
       ),
-      checksForUpdates: false
+      checksForUpdates: false,
+      showsWhatRequestsWouldDo: true
     )
   }
 }

@@ -117,7 +117,8 @@ struct PressingTests {
             holdsOption: true,
             holdsShift: false
           ),
-          checksForUpdates: false
+          checksForUpdates: false,
+          showsWhatRequestsWouldDo: true
         ),
         adapters: [],
         hasUnsavedConfiguration: false,
@@ -140,13 +141,14 @@ struct PressingTests {
       agent: Self.tile,
       source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
       description: "Which database should I use?",
-      kind: .question(options: [
-        QuestionOption(
-          identifier: "postgres", name: "Postgres",
-          key: AnswerKey(character: "1", holdsShift: false)),
-        QuestionOption(
-          identifier: "sqlite", name: "SQLite", key: AnswerKey(character: "2", holdsShift: false)),
-      ])
+      kind: .question(
+        options: [
+          QuestionOption(
+            identifier: "postgres", name: "Postgres",
+            key: AnswerKey(character: "1", holdsShift: false)),
+          QuestionOption(
+            identifier: "sqlite", name: "SQLite", key: AnswerKey(character: "2", holdsShift: false)),
+        ], questions: [])
     )
   }
 
@@ -165,8 +167,7 @@ struct PressingTests {
           PermissionOption(
             identifier: "reject", name: "Reject", kind: .rejectOnce, isApproval: false,
             canBeChosen: true, key: AnswerKey(character: "d", holdsShift: false)),
-        ]
-      )
+        ], content: nil)
     )
   }
 

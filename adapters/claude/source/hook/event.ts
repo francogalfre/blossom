@@ -1,3 +1,4 @@
+import type { SessionTerminal } from "@blossom/adapter";
 import type { SuggestedRule } from "./rule.ts";
 
 export interface HookEvent {
@@ -15,4 +16,5 @@ export interface HookEvent {
   promptTitle: string | undefined;
   transcriptPath: string | undefined;
   processIdentifier: number | undefined;
+  terminal: SessionTerminal | undefined;
 }

@@ -1,7 +1,8 @@
 import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
-import { type AskedQuestion, questionOf } from "../question/answer.ts";
+import { type AskedPlan, askedPlanOf } from "../permission/plan.ts";
+import { type AskedQuestions, questionsOf } from "../question/answer.ts";
 import { PendingRequests } from "../request/pending.ts";
 import type { TranscriptEnd } from "../transcript/end.ts";
 import { toolInUseAfter } from "./activity.ts";
@@ -49,6 +50,7 @@ export class SessionTracker {
   readonly #requests: PendingRequests;
   readonly #processExists: (processIdentifier: number) => boolean;
   readonly #completionsThatWait = new Map<string, () => void>();
+  readonly #placedTerminals = new Map<string, string>();
   readonly #millisecondsACompletionWaits: number;
   readonly #runAfter: RunAfter;
   #isLooking = false;
@@ -84,6 +86,7 @@ export class SessionTracker {
       folder: event.subagentIdentifier === undefined ? event.workingDirectory : undefined,
       promptTitle: event.name === "UserPromptSubmit" ? event.promptTitle : undefined,
     });
+    this.#place(event);
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
@@ -103,9 +106,13 @@ export class SessionTracker {
 
   decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
     this.observe(event);
-    const question = questionAskedIn(event);
-    if (question !== undefined) {
-      return this.#requests.askQuestion(event, question, abandoned);
+    const questions = questionsAskedIn(event);
+    if (questions !== undefined) {
+      return this.#requests.askQuestions(event, questions, abandoned);
+    }
+    const plan = planAskedIn(event);
+    if (plan !== undefined) {
+      return this.#requests.approvePlan(event, plan, abandoned);
     }
     return raisesAPermission(event)
       ? this.#requests.requestPermission(event, abandoned)
@@ -242,9 +249,21 @@ export class SessionTracker {
     this.#completionsThatWait.delete(sessionIdentifier);
   }
 
+  #place(event: HookEvent): void {
+    if (event.terminal === undefined) {
+      return;
+    }
+    const placed = JSON.stringify(event.terminal);
+    if (this.#placedTerminals.get(event.sessionIdentifier) !== placed) {
+      this.#placedTerminals.set(event.sessionIdentifier, placed);
+      this.#host.placeSession?.(event.sessionIdentifier, event.terminal);
+    }
+  }
+
   #close(sessionIdentifier: string): void {
     this.#stopWaitingToComplete(sessionIdentifier);
     this.#names.forget(sessionIdentifier);
+    this.#placedTerminals.delete(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }
@@ -264,7 +283,11 @@ function startsASession(event: HookEvent): boolean {
 }
 
 function raisesARequest(event: HookEvent): boolean {
-  return raisesAPermission(event) || questionAskedIn(event) !== undefined;
+  return (
+    raisesAPermission(event) ||
+    questionsAskedIn(event) !== undefined ||
+    planAskedIn(event) !== undefined
+  );
 }
 
 function raisesAPermission(event: HookEvent): boolean {
@@ -275,9 +298,15 @@ function raisesAPermission(event: HookEvent): boolean {
   );
 }
 
-function questionAskedIn(event: HookEvent): AskedQuestion | undefined {
+function questionsAskedIn(event: HookEvent): AskedQuestions | undefined {
   return event.name === "PermissionRequest" && event.toolName === "AskUserQuestion"
-    ? questionOf(event.toolInput)
+    ? questionsOf(event.toolInput)
+    : undefined;
+}
+
+function planAskedIn(event: HookEvent): AskedPlan | undefined {
+  return event.name === "PermissionRequest" && event.toolName === "ExitPlanMode"
+    ? askedPlanOf(event.toolInput)
     : undefined;
 }
 

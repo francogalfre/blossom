@@ -1,7 +1,7 @@
 use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{
-    Activity, PlanEntry, Session, SessionIdentifier, SessionStatus, Stage,
+    Activity, PlanEntry, Session, SessionIdentifier, SessionStatus, Stage, Terminal,
 };
 use blossom_domain::time::EpochMilliseconds;
 
@@ -39,6 +39,10 @@ pub enum Event {
     SessionProjectNamed {
         session_identifier: SessionIdentifier,
         project: String,
+    },
+    SessionPlaced {
+        session_identifier: SessionIdentifier,
+        terminal: Terminal,
     },
     StagesUpdated {
         session_identifier: SessionIdentifier,

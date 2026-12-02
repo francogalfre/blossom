@@ -28,7 +28,8 @@ struct AboutPaneTests {
       holdsOption: true,
       holdsShift: false
     ),
-    checksForUpdates: false
+    checksForUpdates: false,
+    showsWhatRequestsWouldDo: true
   )
 
   @Test func aClickOnTheButtonChecksForUpdatesWhenTheCoreAllowsIt() async throws {

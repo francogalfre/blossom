@@ -1,3 +1,4 @@
+import type { SessionTerminal } from "@blossom/adapter";
 import type { HookEvent } from "../source/hook/event.ts";
 import { readHookEvent } from "../source/hook/payload.ts";
 
@@ -11,8 +12,12 @@ export function hook(sessionIdentifier: string, eventName: string, fields: objec
   };
 }
 
-export function eventOf(payload: object, processIdentifier?: number): HookEvent {
-  const event = readHookEvent(payload, processIdentifier);
+export function eventOf(
+  payload: object,
+  processIdentifier?: number,
+  terminal?: SessionTerminal,
+): HookEvent {
+  const event = readHookEvent(payload, processIdentifier, terminal);
   if (event === undefined) {
     throw new Error("the payload is not a hook event");
   }

@@ -530,6 +530,7 @@ mod tests {
                 holds_shift: true,
             },
             checks_for_updates: true,
+            shows_what_requests_would_do: false,
         };
 
         folder.store().save_preferences(&preferences).unwrap();

@@ -30,6 +30,7 @@ pub struct Preferences {
     pub done_threshold: DoneThreshold,
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
+    pub shows_what_requests_would_do: bool,
 }
 
 impl Default for Preferences {
@@ -49,6 +50,7 @@ impl Default for Preferences {
             done_threshold: DoneThreshold::default(),
             command_shortcut: Shortcut::default(),
             checks_for_updates: false,
+            shows_what_requests_would_do: true,
         }
     }
 }
@@ -95,6 +97,9 @@ impl Preferences {
             }
             PreferenceChange::ChecksForUpdates(checks_for_updates) => {
                 self.checks_for_updates = checks_for_updates;
+            }
+            PreferenceChange::ShowsWhatRequestsWouldDo(shows_what_requests_would_do) => {
+                self.shows_what_requests_would_do = shows_what_requests_would_do;
             }
         }
     }

@@ -20,6 +20,7 @@ pub(super) struct PreferencesDocument {
     done_threshold: DoneThresholdDocument,
     command_shortcut: ShortcutDocument,
     checks_for_updates: bool,
+    shows_what_requests_would_do: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -122,6 +123,7 @@ impl From<&Preferences> for PreferencesDocument {
                 shift: preferences.command_shortcut.holds_shift,
             },
             checks_for_updates: preferences.checks_for_updates,
+            shows_what_requests_would_do: preferences.shows_what_requests_would_do,
         }
     }
 }
@@ -161,6 +163,7 @@ impl From<PreferencesDocument> for Preferences {
                 holds_shift: document.command_shortcut.shift,
             },
             checks_for_updates: document.checks_for_updates,
+            shows_what_requests_would_do: document.shows_what_requests_would_do,
         }
     }
 }

@@ -600,6 +600,7 @@ fn session() -> Session {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         running_subagents: 0,
         steps: Vec::new(),
