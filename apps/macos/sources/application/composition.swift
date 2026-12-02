@@ -14,7 +14,11 @@ final class Composition {
   private let shortcutRecorder: ShortcutRecorder
   private let globalShortcut: GlobalShortcut
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
+  private let screenFilling: ScreenFilling
   private var preferences: Preferences?
+  private var screenChanges: ScreenChanges?
+  private var screenVisibility: ScreenVisibility?
+  private var menuBarHeights = MenuBarHeights()
 
   init() throws {
     let identity = try Identity(bundle: .main)
@@ -74,13 +78,18 @@ final class Composition {
       armingDwell: ThemeMotion.requestArmingDwell,
       answerPause: ThemeMotion.requestAnswerPause,
       restDelay: ThemeMotion.peekRestDelay,
-      leaveDelay: ThemeMotion.peekLeaveDelay
+      leaveDelay: ThemeMotion.peekLeaveDelay,
+      swipeAxisLock: ThemeGesture.swipeAxisLock,
+      swipeDominance: ThemeGesture.swipeDominance,
+      swipeDistance: ThemeGesture.swipeDistance
     ) { change in
       switch change {
       case .engaged: model.pointerEngaged()
       case .rested: model.pointerRested()
       case .left: model.pointerLeft()
       case .secondaryPressed: model.secondaryPressed()
+      case .swipedDown: core.send(intent: .openPeek)
+      case .swipedUp: core.send(intent: .closePeek)
       }
     }
     answeringPanel = panel
@@ -200,6 +209,9 @@ final class Composition {
     self.settingsWindow = settingsWindow
     self.shortcutRecorder = shortcutRecorder
     self.globalShortcut = globalShortcut
+    screenFilling = ScreenFilling { isInFront in
+      core.report(signal: .screenFillingChanged(isInFront: isInFront))
+    }
     shortcutRecorder.onOutcome = { [weak self] outcome in
       self?.recordingEnded(with: outcome)
     }
@@ -230,13 +242,16 @@ final class Composition {
       }
     }
 
-    Task { [weak self] in
-      let screenChanges = NotificationCenter.default.notifications(
-        named: NSApplication.didChangeScreenParametersNotification
-      )
-      for await _ in screenChanges {
-        self?.placeOverTheNotch()
-      }
+    screenChanges = ScreenChanges(notificationCenter: .default) { [weak self] in
+      self?.placeOverTheNotch()
+    }
+    screenVisibility = ScreenVisibility(
+      workspaceCenter: NSWorkspace.shared.notificationCenter,
+      distributedCenter: DistributedNotificationCenter.default(),
+      windowCenter: .default,
+      window: panel
+    ) { [weak self] canBeSeen in
+      self?.visibilityChanged(canBeSeen: canBeSeen)
     }
   }
 
@@ -262,6 +277,21 @@ final class Composition {
     settings.show(isLoginItemRefused: loginItem.wasRefused)
     registerTheCommandShortcut()
     if preferences.screen != previousScreen {
+      placeOverTheNotch()
+    }
+    watchTheAppsThatFillTheScreen()
+  }
+
+  private func watchTheAppsThatFillTheScreen() {
+    let isCounted =
+      preferences.map { $0.hidesInFullScreen && $0.countsAppsThatFillTheScreen } ?? false
+    screenFilling.follow(isCounted: isCounted, canBeSeen: screenVisibility?.canBeSeen != false)
+  }
+
+  private func visibilityChanged(canBeSeen: Bool) {
+    panel.visibilityChanged(canBeSeen: canBeSeen)
+    watchTheAppsThatFillTheScreen()
+    if canBeSeen {
       placeOverTheNotch()
     }
   }
@@ -312,7 +342,8 @@ final class Composition {
     guard let preferences else { return }
     let geometry = NotchGeometry(
       virtualWidth: ThemeSizes.virtualNotchWidth,
-      isOnMainDisplay: preferences.screen == .main
+      isOnMainDisplay: preferences.screen == .main,
+      menuBarHeights: &menuBarHeights
     )
     model.notchSize = geometry.frame.size
     model.notchSideSpace = geometry.sideSpace

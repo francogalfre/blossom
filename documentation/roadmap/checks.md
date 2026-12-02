@@ -25,7 +25,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 
 | Order | Surface | Value | Checks |
 |---|---|---|---|
-| 1 | Requests and the keyboard | high | The focus rule, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
+| 1 | Requests and the keyboard | high | The focus rule, a click on the top edge, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
 | 2 | Claude Code | high | The fifteen checks of its guide, the tool in use in live |
 | 3 | First launch and connecting | high | The three steps with a pointer and keys, the shortcut recognized, connecting and disconnecting each agent, files Blossom leaves alone |
 | 4 | Peek, detail and the context menu | high | Opening, keys, dismissing, the menu, a request never cancelled by a dismissal |
@@ -46,6 +46,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 21 | Live | low | The motion between live and the ear, a long activity |
+| 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 
 ### 1. Requests and the keyboard
 
@@ -58,6 +59,12 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 5. Answer a request with `A` after the pointer armed it: the next request keeps the keys and answers after the pause.
 6. Right click the ear over a request while a second one waits. Let the first be withdrawn under the menu and close the menu: the second opens.
 7. Control click a control of the settings window, away from the notch: it behaves as usual.
+
+**A click on the top edge.** With dev, the pointer pushed against the top of the screen:
+
+1. With the pointer against the top edge on the ear, click: peek opens as after any click, and nothing of the menu bar under it reacts more than it does today. Note what the menu bar does.
+2. Open the command bar with `⌥ Space`, open a request from it, push the pointer against the top edge over the panel and click: the bar's keyboard stays, and `esc` still puts the request off.
+3. With the pointer against the top edge over a request panel, press, drag along the edge and release inside the panel: it stays armed. Press again and drag down and out of the panel: it disarms.
 
 **`⌘Q` never quits over an armed panel.** With dev:
 
@@ -106,11 +113,11 @@ With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion`
 
 ### 2. Claude Code
 
-**The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), fifteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, and a question answered from the notch. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.
+**The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), sixteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, a question answered from the notch, and a turn interrupted with `esc`. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.
 
 **The tool in use in live.** Run the app with `BLOSSOM_CONFIGURATION=adapters/claude/configuration.json` and a session started with `claude --settings <absolute path of adapters/claude/settings.json> --permission-mode default`. Ask for a command: live says `Bash`. Reject it in Blossom: live goes back to the folder. Watch whether quick tools make live flicker, and whether a rejection in the terminal leaves the name of the tool.
 
-**What the research left.** "Not verified" in [adapter.md](adapter.md#not-verified), with a logger of raw hooks rather than the adapter: the race of the permission dialog, an interrupted turn, `idle_prompt`, hooks installed while a session runs, the identifiers of the desktop app and the IDE.
+**What the research left.** "Not verified" in [adapter.md](adapter.md#not-verified), with a logger of raw hooks rather than the adapter: the race of the permission dialog, `idle_prompt` after an interrupted turn, hooks installed while a session runs, the identifiers of the desktop app and the IDE.
 
 Two questions have no script: whether a local slash command such as `/help` fires `UserPromptSubmit`, which would leave the tile of a fresh session working; and a turn with a foreground subagent, or two subagents that end in one turn.
 
@@ -384,6 +391,66 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
 2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
 3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
+### 22. The window and the system
+
+**A tiling window manager.** With yabai or AeroSpace running and dev:
+
+1. Wait for the ear and for the request: neither the ear nor the panel is moved, resized or tiled, and no other window makes room for them.
+2. With VoiceOver, step 3 of "Manual checks" in [../quality.md](../quality.md): the window chooser lists the panel, and the request is said when it opens.
+
+**Displays that change.** With dev and a display without a notch:
+
+1. Connect it, set "Show on" to Main display and make it the main one: the notch moves there once, without a frame drawn stretched between the two displays.
+2. Change the resolution of either display in System Settings: the notch lands where the new notch or menu bar is, once.
+3. Close the lid with the display connected, and open it again: the notch follows each time.
+
+**Sleep, lock and the lid.** With dev and one session working in live:
+
+1. Lock the screen with `⌃⌘Q`, wait a minute and unlock: live is where it was, its time is right, and resting on it opens peek.
+2. Put the displays to sleep with `pmset displaysleepnow` and wake them: the same.
+3. Close the lid without an external display, wait, and open it: the same, and the ear is on the notch, not stretched or shifted.
+4. Switch to another user and back: the same.
+5. The cost, as "While the window cannot be seen" in [../quality.md](../quality.md) says.
+
+**Mission Control.** Not tried by hand: write what is seen here. With dev and live or peek shown:
+
+1. Open Mission Control with `⌃↑` or three fingers up, slowly with the trackpad: watch the notch while the overview opens, stays and closes. Expect it drawn as before, not stretched, squeezed or moved with the windows.
+2. The same with a request panel open, and with the ear alone.
+3. Close the overview and rest on the ear: peek opens as before.
+
+If the notch deforms, write it under "Known gaps" of [README.md](README.md). The fix may use only public calls, such as hiding the window while the overview shows; a window kept off screen and asked every moment whether the overview is open is not one of them.
+
+**Swiping between Spaces.** Not tried by hand: write what is seen here. With dev, live shown, two desktops and an app in native full screen:
+
+1. Swipe slowly with three or four fingers from one desktop to the other, and stop halfway: the notch stays where it is, on the notch, and does not slide with the desktop.
+2. The same between a desktop and the app in full screen, where the notch hides as "Full screen and displays" says: it does not slide out with the desktop before it hides.
+3. The same with `⌃→` and `⌃←`.
+
+The window asks to be on every Space and to stay put while they change, `canJoinAllSpaces` and `stationary`. If it slides anyway, it stays a known gap: the ways around it are private calls of the window server, which Blossom does not use. Write it under "Known gaps" of [README.md](README.md).
+
+**The first click.** The view that hosts the notch accepts the first click on a control although the panel does not have the keyboard: a throwaway test asked it, for a click on a button, and it said yes, and no for a click on empty space. So nothing was changed. With dev, typing in another app:
+
+1. Rest on the ear until peek opens, move into it and click a row at once, without waiting: detail opens with that one click.
+2. Click a chip at the foot of peek: its plugin panel opens with that one click.
+3. With a request open by itself, move into it and click an answer after the pause: it answers with that one click, and the app you typed in keeps its keyboard until then.
+
+**Apps that fill the screen.** With dev, live shown, and a game or a video player such as VLC in its own full screen, not the green button:
+
+1. With "Hide over apps that fill the screen" off, the default: the notch stays over it. Activity Monitor shows Blossom idle.
+2. Turn it on: within a second the notch hides; leaving the app, or its full screen, brings it back within a second. A request still opens its panel.
+3. Turn "Hide in full screen apps" off: the row below is dimmed and the notch stays over the app.
+4. A window zoomed to fill the space under the menu bar, not the whole display, does not hide the notch.
+
+**The swipe.** With dev, a MacBook trackpad, and typing in another app:
+
+1. Move onto the ear and at once swipe two fingers down: peek opens without the hover delay. Type a letter: it goes to the other app. Wait half a second without moving and press `↓`: the first row is selected.
+2. Swipe two fingers up on the strip of peek: peek closes and does not open again while the pointer stays. Swipe down: it opens.
+3. One long swipe down and up again without lifting: only the first direction acts.
+4. Swipe sideways on the ear, and scroll the list of a long peek: nothing opens or closes, and the list scrolls.
+5. With "Natural scrolling" off in the trackpad settings: down still opens and up still closes.
+6. With a request put off: swiping down on the ear opens nothing new over the request panel the pointer brings, and a swipe on the request panel answers nothing.
+7. A mouse wheel on the ear does nothing.
 
 ## Afterwards
 

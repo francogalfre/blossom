@@ -72,7 +72,7 @@ struct ApplicationMenuTests {
       armingDwell: 0,
       answerPause: 0,
       restDelay: 0,
-      leaveDelay: 0
+      leaveDelay: 0, swipeAxisLock: 4, swipeDominance: 1.5, swipeDistance: 16
     ) { _ in }
 
     #expect(settingsWindow.validateMenuItem(close))
