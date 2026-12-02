@@ -95,7 +95,7 @@ final class Composition {
     }
     answeringPanel = panel
     panel.onKeyboardLost = {
-      model.closeCommandBar()
+      model.keyboardLost()
     }
     panel.onKeyPressed = { pressed in
       model.press(

@@ -56,7 +56,7 @@ struct NotchModelTests {
       workedSeconds: nil)
   )
   private let peek = Peek(
-    groups: [
+    listing: .agents(groups: [
       PeekGroup(
         agent: NotchModelTests.tile,
         sessionCount: 2,
@@ -66,7 +66,9 @@ struct NotchModelTests {
         ],
         limits: []
       )
-    ],
+    ]),
+    sessionCount: 2,
+    renaming: nil,
     hasOpenedByItself: true
   )
 
@@ -629,7 +631,8 @@ struct NotchModelTests {
         holdsShift: false
       ),
       checksForUpdates: false,
-      showsWhatRequestsWouldDo: true
+      showsWhatRequestsWouldDo: true,
+      peekGrouping: .agent
     )
   }
 }
