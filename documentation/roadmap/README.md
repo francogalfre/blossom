@@ -51,6 +51,16 @@ The table says done only for a phase that was tried by hand. Built says that the
 
 The teaser shows views that no phase covers. [concepts.md](concepts.md) lists them and says where each would belong. What the detail panel and peek needed from the protocol is specified in [detail.md](detail.md) and built: the context, the steps, the output and the subagents of a session.
 
+## Studies
+
+Research written before any code, for the maintainer to decide on. Each separates what was confirmed from what is supposed, compares the options with their costs, recommends one and ends with the decisions it leaves to the maintainer. None is a phase yet.
+
+| Study | Question | Recommendation | Specification |
+|---|---|---|---|
+| Plan limits | Can the usage limits of Claude Code and Codex be asked of their own command line, and what would a toast at a threshold and a ring in idle need? | Limits as a new notification of the adapter protocol; Codex from its logs first and its app server as an option; Claude Code's `get_usage` only as an option, off by default, since it calls itself experimental | [limits.md](limits.md) |
+| GitHub Copilot CLI | Can Copilot CLI be a sixth adapter, and does it need to read its session files? | An adapter that observes through the documented hooks of Copilot CLI, like the Cursor CLI's; its session files are not read | [copilot.md](copilot.md) |
+| Cursor CLI waiting | Can the transcript of a Cursor CLI session tell that it waits for an approval or a question? | No code: nothing is written when it starts waiting; ask Cursor for a hook | [waiting.md](waiting.md) |
+
 ## Picking a task
 
 1. Take the first unclaimed task of the earliest ready phase.
