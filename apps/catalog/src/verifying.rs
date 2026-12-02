@@ -64,7 +64,7 @@ pub(crate) fn verify(layout: &Layout, keys: &[&str]) -> Result<u64, Vec<String>>
     }
 }
 
-pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
+fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
     let mut problems = Vec::new();
     let mut expected: BTreeSet<PathBuf> = BTreeSet::new();
     for entry in &catalog.entries {
@@ -102,7 +102,6 @@ pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
         layout.signature(),
         layout.modules(),
         layout.adapters(),
-        layout.published_configuration(),
     ]
     .into_iter()
     .collect();
@@ -111,9 +110,6 @@ pub(crate) fn contents(layout: &Layout, catalog: &Catalog) -> Vec<String> {
             .difference(&allowed)
             .map(|extra| format!("{} is not part of a catalog", extra.display())),
     );
-    if fs::read(layout.published_configuration()).ok() != fs::read(layout.configuration()).ok() {
-        problems.push("public/vercel.json is not apps/catalog/vercel.json".to_owned());
-    }
     problems
 }
 
