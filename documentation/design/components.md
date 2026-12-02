@@ -30,7 +30,7 @@ A 14 point icon at the start of a session row.
 
 | State | Icon |
 |---|---|
-| Working | A ring: a track at white 18% and a quarter arc in the text color. With known progress the arc shows it. It breathes: it shrinks to 84% at 70% opacity and comes back, every 1.2 s, and stays still with Reduce Motion. |
+| Working | A ring: a track at white 18% and an arc in the text color that turns once a second. With known progress the arc shows it and does not turn; it breathes instead: it shrinks to 84% at 70% opacity and comes back, every 1.2 s. Both stay still with Reduce Motion. |
 | Needs you | An 8 point amber dot |
 | Done | A green check, 2 point stroke, round caps |
 | Failed | A red cross, 2 point stroke, round caps |
