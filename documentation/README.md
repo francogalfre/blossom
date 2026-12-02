@@ -33,7 +33,7 @@ Read the rest when the task touches it.
 | [roadmap/checks.md](roadmap/checks.md) | What is left to check by hand, and how? |
 | [roadmap/platforms.md](roadmap/platforms.md) | What would Windows and Linux take, on the same core? |
 | [roadmap/limits.md](roadmap/limits.md) | Can Blossom ask Claude Code and Codex for the usage limits of a plan, and at what cost? |
-| [roadmap/copilot.md](roadmap/copilot.md) | Can GitHub Copilot CLI connect through hooks, or would it need its session files? |
+| [roadmap/copilot.md](roadmap/copilot.md) | How does GitHub Copilot CLI connect through its hooks, and what of it rests on its documentation alone? Answered: built from its hooks, never from its session files, and not yet run against a real Copilot CLI |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
