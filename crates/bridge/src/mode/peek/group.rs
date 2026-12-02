@@ -1,19 +1,21 @@
 use blossom_application::mode;
 
-use super::row::SessionRow;
+use super::entry::PeekEntry;
 use crate::tile::Tile;
 
 #[derive(uniffi::Record)]
 pub struct PeekGroup {
     pub agent: Tile,
-    pub rows: Vec<SessionRow>,
+    pub session_count: u32,
+    pub entries: Vec<PeekEntry>,
 }
 
 impl From<mode::PeekGroup> for PeekGroup {
     fn from(group: mode::PeekGroup) -> Self {
         Self {
             agent: group.agent.into(),
-            rows: group.rows.into_iter().map(SessionRow::from).collect(),
+            session_count: u32::try_from(group.session_count).unwrap_or(u32::MAX),
+            entries: group.entries.into_iter().map(PeekEntry::from).collect(),
         }
     }
 }

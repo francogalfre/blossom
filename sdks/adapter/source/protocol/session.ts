@@ -29,7 +29,12 @@ export type PlanEntryStatus = "pending" | "in_progress" | "completed" | "failed"
 export type SessionChange =
   | { sessionUpdate: "status_update"; status: SessionStatus; reason?: string | undefined }
   | { sessionUpdate: "activity_update"; activity: string; progress?: SessionProgress | undefined }
-  | { sessionUpdate: "session_info_update"; title: string; branch?: string | undefined }
+  | {
+      sessionUpdate: "session_info_update";
+      title: string;
+      branch?: string | undefined;
+      project?: string | undefined;
+    }
   | { sessionUpdate: "stages_update"; stages: Stage[] }
   | { sessionUpdate: "subagents_update"; running: number }
   | { sessionUpdate: "context_update"; context: string[] }

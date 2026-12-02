@@ -63,6 +63,18 @@ function output(text: string): unknown {
   return { sessionUpdate: "output_update", text };
 }
 
+describe("a name", () => {
+  test("carries its branch and its project next to the title", () => {
+    const { connection, transport } = connected();
+
+    connection.nameSession("run", "ci", "main", "blossom");
+
+    expect(transport.updates).toEqual([
+      { sessionUpdate: "session_info_update", title: "ci", branch: "main", project: "blossom" },
+    ]);
+  });
+});
+
 describe("output", () => {
   test("is sent at most four times a second, joining what was printed in between", () => {
     const { connection, transport, clock } = connected();

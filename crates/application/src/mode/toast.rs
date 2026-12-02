@@ -32,7 +32,7 @@ impl ShownToast {
             arrival: toast.arrival,
             agent: state.agent_of(session)?.clone(),
             kind: toast.kind,
-            line: session.reason.clone().or_else(|| session.title.clone()),
+            line: session.reason.clone().or_else(|| session.name()),
             stage: failed_stage,
             is_run: !session.stages.is_empty(),
             hold: toast.kind.hold(),

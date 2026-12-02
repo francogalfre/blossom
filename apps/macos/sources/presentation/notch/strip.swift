@@ -105,7 +105,7 @@ struct StripView: View {
       return Text("Request \(Int(request.position)) of \(Int(request.count))")
     }
     if let peek = model.shownPeek {
-      return Text("\(peek.groups.map(\.rows.count).reduce(0, +)) sessions")
+      return Text("\(Int(peek.groups.map(\.sessionCount).reduce(0, +))) sessions")
     }
     if let plugin = model.shownPluginPanel {
       return Text(verbatim: plugin.tile.displayName)

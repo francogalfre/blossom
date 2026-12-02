@@ -57,7 +57,8 @@ struct ReachTests {
     window.orderBack(nil)
     defer { window.orderOut(nil) }
     let peek = Peek(
-      groups: [PeekGroup(agent: Self.tile, rows: [Self.row])], hasOpenedByItself: false)
+      groups: [PeekGroup(agent: Self.tile, sessionCount: 1, entries: [.session(row: Self.row)])],
+      hasOpenedByItself: false)
 
     model.show(snapshot(in: .idle))
     try await Task.sleep(for: .milliseconds(300))

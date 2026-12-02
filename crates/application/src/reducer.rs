@@ -14,10 +14,11 @@ use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
 use crate::package::{PackageReport, package_of};
 use crate::plugin::{PluginIntent, PluginReport};
 use crate::preferences::PreferenceChange;
+use crate::project::Project;
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, IntroductionStep, NotchState, PanelForm, PendingRequest, Toast, ToastIdentifier,
-    ToastKind,
+    Cue, Ear, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, Toast,
+    ToastIdentifier, ToastKind,
 };
 
 const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
@@ -206,6 +207,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         } => {
             if let Some(session) = state.known_session_mut(&session_identifier) {
                 session.branch = Some(branch);
+            }
+        }
+        Event::SessionProjectNamed {
+            session_identifier,
+            project,
+        } => {
+            if let Some(session) = state.known_session_mut(&session_identifier) {
+                session.project = Some(project);
             }
         }
         Event::StagesUpdated {
@@ -528,15 +537,24 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 remember_dismissed(&mut state, [dismissed]);
             }
         }
-        Event::IntentReceived(Intent::OpenSelectedSession) => {
-            if state.panel == Some(PanelForm::Peek)
-                && let Some(session_identifier) = state.selected_session.clone()
-            {
-                open_session(&mut state, session_identifier);
+        Event::IntentReceived(Intent::ChooseSelectedRow) => {
+            if state.panel == Some(PanelForm::Peek) {
+                match state.peek_selection.clone() {
+                    Some(PeekSelection::Session(session_identifier)) => {
+                        open_session(&mut state, session_identifier);
+                    }
+                    Some(PeekSelection::Project(project)) => toggle_project(&mut state, project),
+                    None => {}
+                }
             }
         }
-        Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
-        Event::IntentReceived(Intent::SelectPreviousSession) => select_session(&mut state, -1),
+        Event::IntentReceived(Intent::SelectNextRow) => select_row(&mut state, 1),
+        Event::IntentReceived(Intent::SelectPreviousRow) => select_row(&mut state, -1),
+        Event::IntentReceived(Intent::ToggleProject(project)) => {
+            if state.panel == Some(PanelForm::Peek) {
+                toggle_project(&mut state, project);
+            }
+        }
         Event::IntentReceived(Intent::ToggleCommandBar) => {
             if is_introducing(&state) && state.introduction == Some(IntroductionStep::Keyboard) {
                 state.introduction = None;
@@ -556,10 +574,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::StepBack) => step_back(&mut state),
         Event::IntentReceived(Intent::SearchCommands(query)) => {
             if let Some(PanelForm::Command(search)) = &mut state.panel {
-                *search = CommandSearch {
-                    query,
-                    selected: None,
-                };
+                search.query = query;
+                search.selected = None;
             }
         }
         Event::IntentReceived(Intent::SelectNextCommand) => select_command(&mut state, 1),
@@ -633,7 +649,13 @@ fn close_to_the_waiting_request(state: &mut NotchState) {
 }
 
 fn show_sessions(state: &mut NotchState, session_identifier: SessionIdentifier) {
-    state.selected_session = Some(session_identifier);
+    let project = state.session(&session_identifier).and_then(Project::of);
+    if let Some(project) = project
+        && !state.open_projects.contains(&project)
+    {
+        state.open_projects.push(project);
+    }
+    state.peek_selection = Some(PeekSelection::Session(session_identifier));
     state.panel = Some(PanelForm::Peek);
     state.has_panel_opened_by_itself = false;
 }
@@ -722,12 +744,12 @@ fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
     state.has_panel_opened_by_itself = false;
 }
 
-fn select_session(state: &mut NotchState, step: isize) {
+fn select_row(state: &mut NotchState, step: isize) {
     let Some(Panel::Peek(peek)) = Panel::open(state) else {
         return;
     };
-    let rows: Vec<_> = peek.groups.iter().flat_map(|group| &group.rows).collect();
-    let selected = rows.iter().position(|row| row.is_selected);
+    let rows = peek.selections();
+    let selected = rows.iter().position(|(_, is_selected)| *is_selected);
     let next = match selected {
         Some(index) => index
             .saturating_add_signed(step)
@@ -735,7 +757,22 @@ fn select_session(state: &mut NotchState, step: isize) {
         None if step > 0 => 0,
         None => rows.len().saturating_sub(1),
     };
-    state.selected_session = rows.get(next).map(|row| row.identifier.clone());
+    state.peek_selection = rows.into_iter().nth(next).map(|(selection, _)| selection);
+}
+
+fn toggle_project(state: &mut NotchState, project: Project) {
+    if !project.is_grouped(state) {
+        return;
+    }
+    toggle(&mut state.open_projects, project);
+}
+
+fn toggle(open_projects: &mut Vec<Project>, project: Project) {
+    if open_projects.contains(&project) {
+        open_projects.retain(|open| *open != project);
+    } else {
+        open_projects.push(project);
+    }
 }
 
 fn select_command(state: &mut NotchState, step: isize) {
@@ -774,6 +811,12 @@ fn run_command(state: &mut NotchState, command: Command) {
         Command::OpenSession(session_identifier) => {
             open_session(state, session_identifier);
             state.has_panel_opened_from_the_command_bar = true;
+        }
+        Command::ToggleProject(project) => {
+            if let Some(PanelForm::Command(search)) = &mut state.panel {
+                toggle(&mut search.open_projects, project.clone());
+                search.selected = Some(Command::ToggleProject(project));
+            }
         }
         Command::AskPlugin { plugin, command } => {
             state
@@ -887,18 +930,50 @@ fn settle(mut state: NotchState) -> NotchState {
     state.waiting_requests.retain(|waiting| {
         is_under_another_panel && pending.iter().any(|request| &request.identifier == waiting)
     });
-    let is_selection_listed = state.panel == Some(PanelForm::Peek)
-        && state
-            .selected_session
-            .as_ref()
-            .is_some_and(|session_identifier| state.session(session_identifier).is_some());
-    if !is_selection_listed {
-        state.selected_session = None;
-    }
+    let is_peeking = state.panel == Some(PanelForm::Peek);
+    let keeps_open_projects = is_peeking || matches!(state.panel, Some(PanelForm::Detail(_)));
+    let open_projects = std::mem::take(&mut state.open_projects);
+    state.open_projects = open_projects
+        .into_iter()
+        .filter(|project| keeps_open_projects && project.is_grouped(&state))
+        .collect();
+    state.peek_selection = state
+        .peek_selection
+        .take()
+        .filter(|_| is_peeking)
+        .and_then(|selection| listed_selection(&state, selection));
     state
 }
 
+fn listed_selection(state: &NotchState, selection: PeekSelection) -> Option<PeekSelection> {
+    match selection {
+        PeekSelection::Session(session_identifier) => {
+            let session = state.session(&session_identifier)?;
+            match Project::of(session) {
+                Some(project)
+                    if project.is_grouped(state) && !state.open_projects.contains(&project) =>
+                {
+                    Some(PeekSelection::Project(project))
+                }
+                _ => Some(PeekSelection::Session(session_identifier)),
+            }
+        }
+        PeekSelection::Project(project) => project
+            .is_grouped(state)
+            .then_some(PeekSelection::Project(project)),
+    }
+}
+
 fn keep_offered(state: &NotchState, search: CommandSearch) -> CommandSearch {
+    let open_projects: Vec<Project> = search
+        .open_projects
+        .into_iter()
+        .filter(|project| project.is_grouped(state))
+        .collect();
+    let search = CommandSearch {
+        open_projects,
+        ..search
+    };
     let is_offered = CommandBar::project(state, &search)
         .commands()
         .any(|command| search.selected.as_ref() == Some(command));
@@ -1987,6 +2062,7 @@ mod tests {
             status: SessionStatus::Working,
             title: None,
             branch: None,
+            project: None,
             reason: None,
             since: EpochMilliseconds(0),
             turn_began: EpochMilliseconds(0),

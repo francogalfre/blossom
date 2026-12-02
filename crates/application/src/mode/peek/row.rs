@@ -3,7 +3,7 @@ use blossom_domain::session::{Progress, Session, SessionIdentifier, Stage};
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::mode::CurrentStage;
-use crate::state::{NotchState, PendingRequest};
+use crate::state::{NotchState, PeekSelection, PendingRequest};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionRow {
@@ -25,18 +25,14 @@ impl SessionRow {
         let request = pending
             .iter()
             .find(|request| request.session_identifier == session.identifier);
-        let priority = if state.asks(&session.identifier) {
-            Priority::NeedsYou
-        } else {
-            session.status.priority()
-        };
+        let priority = state.priority_of(session);
         let reason = request
             .map(PendingRequest::description)
             .or_else(|| session.reason.clone());
 
         Self {
             identifier: session.identifier.clone(),
-            title: session.title.clone(),
+            title: session.name(),
             branch: session.branch.clone(),
             priority,
             reason: reason.filter(|_| matches!(priority, Priority::NeedsYou | Priority::Failed)),
@@ -54,7 +50,15 @@ impl SessionRow {
                 Priority::Done => None,
                 Priority::Routine | Priority::NeedsYou => CurrentStage::of(session),
             },
-            is_selected: state.selected_session.as_ref() == Some(&session.identifier),
+            is_selected: state.peek_selection
+                == Some(PeekSelection::Session(session.identifier.clone())),
         }
+    }
+
+    pub fn selection(&self) -> (PeekSelection, bool) {
+        (
+            PeekSelection::Session(self.identifier.clone()),
+            self.is_selected,
+        )
     }
 }
