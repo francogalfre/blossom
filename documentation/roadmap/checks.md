@@ -112,6 +112,8 @@ With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion`
 
 **What the research left.** "Not verified" in [adapter.md](adapter.md#not-verified), with a logger of raw hooks rather than the adapter: the race of the permission dialog, an interrupted turn, `idle_prompt`, hooks installed while a session runs, the identifiers of the desktop app and the IDE.
 
+**`/clear` does not say done.** Checked with tests, not by hand, and nothing needed to change: the adapter closes a session on `SessionEnd` whatever its reason, with no status before it, and starts the next one only with its first prompt, the tests `a cleared session closes and the next one starts with its first prompt` and `a session cleared while it works closes without a completion` of `adapters/claude/tests/tracker.ts`; and the core raises no toast for a session that closes. A turn that ended before `/clear` said done when it ended, not when it was cleared. By hand: type `/clear` while a turn works, and again after one is done: the tile leaves at once, with no toast, no sound and no tap.
+
 Two questions have no script: whether a local slash command such as `/help` fires `UserPromptSubmit`, which would leave the tile of a fresh session working; and a turn with a foreground subagent, or two subagents that end in one turn.
 
 ### 3. First launch and connecting
