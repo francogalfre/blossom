@@ -202,7 +202,7 @@ fn replace(stored: &mut Value, known: Value) {
 
 #[cfg(test)]
 mod tests {
-    use blossom_application::configuration::AdapterCommand;
+    use blossom_application::configuration::{AdapterCommand, AdapterOrigin};
     use blossom_application::plugin::{Access, FolderName, SettingKey};
     use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
 
@@ -591,6 +591,7 @@ mod tests {
         ConfiguredAdapter {
             command: AdapterCommand::parse(command_line).unwrap(),
             is_enabled,
+            origin: AdapterOrigin::Own,
         }
     }
 

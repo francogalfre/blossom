@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use blossom_application::configuration::{AdapterCommand, ConfiguredAdapter};
+use blossom_application::configuration::{AdapterCommand, AdapterOrigin, ConfiguredAdapter};
+use blossom_application::connection::IncludedAdapter;
 use serde::{Deserialize, Serialize};
 
 use super::catalog::CatalogDocument;
@@ -26,6 +27,8 @@ pub(super) struct AdapterDocument {
     arguments: Vec<String>,
     #[serde(default = "enabled_unless_said")]
     enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    package: Option<String>,
 }
 
 impl AdapterDocument {
@@ -40,6 +43,10 @@ impl From<&ConfiguredAdapter> for AdapterDocument {
             command: adapter.command.program.clone(),
             arguments: adapter.command.arguments.clone(),
             enabled: adapter.is_enabled,
+            package: match adapter.origin {
+                AdapterOrigin::Included(included) => Some(included.name().to_owned()),
+                AdapterOrigin::Own => None,
+            },
         }
     }
 }
@@ -52,6 +59,11 @@ impl From<AdapterDocument> for ConfiguredAdapter {
                 arguments: document.arguments,
             },
             is_enabled: document.enabled,
+            origin: document
+                .package
+                .as_deref()
+                .and_then(IncludedAdapter::named)
+                .map_or(AdapterOrigin::Own, AdapterOrigin::Included),
         }
     }
 }
