@@ -40,6 +40,7 @@ Read the rest when the task touches it.
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
 | [changelog.md](changelog.md) | What changed for people who use Blossom, release by release? |
 | [troubleshooting.md](troubleshooting.md) | Which known pitfalls will waste my time? |
+| [installation.md](installation.md) | How do I install Blossom, allow its first launch, update it and remove it? |
 | [privacy.md](privacy.md) | What does Blossom read, keep and send, and to whom? |
 | [permissions.md](permissions.md) | Which permissions does Blossom ask of macOS, and which can a plugin ask of me? |
 | [quality.md](quality.md) | How accessible is Blossom, what does it cost at rest, and what is left to fix? |

@@ -47,6 +47,7 @@ A permission request shows what the agent asks to do, such as the command it wan
 | Opening at login | The login items of macOS | Only after you turn it on |
 | Copies of hooks files | `~/Library/Application Support/Blossom/backups/<tool>/`, mode `0700`, one file per write, mode `0600` | The bytes of a tool's hooks file as they were before each time Blossom wrote it; never overwritten, and deleted only when you remove Blossom with `--remove-backups` |
 | Hooks in your tools | The hooks file of each tool you connected | Blossom's own entries, which post to its socket; see [decisions/connecting.md](decisions/connecting.md) |
+| What Sparkle keeps | `~/Library/Preferences/dev.blossom.macos.plist`, `~/Library/Caches/dev.blossom.macos` and `~/Library/HTTPStorages/dev.blossom.macos`, written by Sparkle and the system for a release build that checked for updates | Whether to check automatically and when it last checked, an update while it downloads and installs, and what the system keeps of the requests to the feed. `--uninstall` leaves them; `brew uninstall --zap` moves them to the Trash |
 
 Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
 
@@ -62,8 +63,9 @@ Settings > About shows a short text for reports of problems and a button that co
 | Plugins | Only the hosts the plugin asks for and you granted, over `https` on port 443, or `localhost` when granted | When the plugin is asked for its indicator, its panel or a command | What the plugin sends; posting needs its own grant, and a token another; see [decisions/permissions.md](decisions/permissions.md) and [decisions/sending.md](decisions/sending.md) |
 | Adapters | Whatever the adapter reaches, as you | While it runs | The GitHub Actions adapter asks GitHub through `gh` every sixty seconds; the hook adapters use only their local socket; OpenCode's uses only the loopback |
 | Links | Your browser | When you open a page from a panel | Blossom hands the address to macOS |
+| Updates | `https://github.com/galfrevn/blossom/releases/latest/download/appcast.xml`, the feed of the latest release, which GitHub redirects to the servers of its release files; then the archive of that release, from the same place | When you press Check for Updates… in Settings > About, and once a day while "Check for updates automatically" is on, which it is not until you turn it on; the archive only when you accept an update. Never in a development build, in a build without the key of the maintainer, or while Blossom runs from where it cannot replace itself | A plain request with the user agent of Sparkle, which names Blossom, its version and Sparkle's; no profile of the system, since Blossom does not turn it on, no identifier and no cookie. GitHub sees the address of your Mac, as for any download. See [roadmap/distribution.md](roadmap/distribution.md#updates) |
 
-The catalog is not set up yet in `main`: until the maintainer sets its address and key, Blossom says so and reads nothing. Updates are not set up either: Sparkle is linked with its automatic checks off and no feed, so Blossom checks for nothing. When either is turned on, this table says what it sends.
+The catalog is not set up yet in `main`: until the maintainer sets its address and key, Blossom says so and reads nothing. Updates wait for the maintainer's key too: until it is in the build, About says the build has no key to check updates with, and Blossom checks for nothing.
 
 ## Connecting a tool
 
