@@ -1,6 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::acting::{NewSessionParameters, PromptParameters, SessionTarget};
 use crate::initialize::InitializeParameters;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -8,4 +9,10 @@ use crate::initialize::InitializeParameters;
 pub enum HostRequest {
     #[serde(rename = "initialize")]
     Initialize(InitializeParameters),
+    #[serde(rename = "session/new")]
+    NewSession(NewSessionParameters),
+    #[serde(rename = "session/prompt")]
+    Prompt(PromptParameters),
+    #[serde(rename = "session/close")]
+    CloseSession(SessionTarget),
 }

@@ -1,3 +1,4 @@
+use blossom_application::acting::Capabilities;
 use blossom_application::adapter::{AdapterIdentifier, MOST_AGENTS, StopReason};
 use blossom_application::event::Event;
 use blossom_domain::address::WebAddress;
@@ -204,6 +205,16 @@ fn announce(
     if result.manifest.agents.len() > MOST_AGENTS {
         return Err(StopReason::TooManyAgents);
     }
+    let capabilities: Vec<Capabilities> = result
+        .manifest
+        .agents
+        .iter()
+        .map(|agent| Capabilities {
+            can_start: agent.capabilities.start,
+            can_prompt: agent.capabilities.prompt,
+            can_cancel: agent.capabilities.cancel,
+        })
+        .collect();
     let agents = result
         .manifest
         .agents
@@ -221,10 +232,20 @@ fn announce(
             .map(|agent| agent.identifier.clone())
             .collect(),
     };
+    let declarations: Vec<Event> = agents
+        .iter()
+        .zip(capabilities)
+        .filter(|(_, capabilities)| !capabilities.is_none())
+        .map(|(agent, capabilities)| Event::CapabilitiesDeclared {
+            agent_identifier: agent.identifier.clone(),
+            capabilities,
+        })
+        .collect();
     Ok(agents
         .into_iter()
         .map(Event::AgentAnnounced)
         .chain([connected])
+        .chain(declarations)
         .collect())
 }
 
@@ -636,6 +657,26 @@ mod tests {
                 agent_identifiers: vec![AgentIdentifier("aurora".to_owned())],
             })
         );
+    }
+
+    #[test]
+    fn each_agent_declares_what_it_can_do_after_its_adapter_connects() {
+        let declared = |member: &str| announce_agent(member).get(2).cloned();
+        let aurora = || AgentIdentifier("aurora".to_owned());
+
+        assert_eq!(
+            declared(r#","capabilities":{"start":true,"cancel":true}"#),
+            Some(Event::CapabilitiesDeclared {
+                agent_identifier: aurora(),
+                capabilities: Capabilities {
+                    can_start: true,
+                    can_prompt: false,
+                    can_cancel: true,
+                },
+            })
+        );
+        assert_eq!(declared(r#","capabilities":{"prompt":"always"}"#), None);
+        assert_eq!(declared(r#","capabilities":{"prompt":false}"#), None);
     }
 
     #[test]

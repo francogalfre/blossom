@@ -40,6 +40,7 @@ pub(crate) fn add(state: &mut NotchState, identifier: &PackageIdentifier) {
                     arguments: Vec::new(),
                 },
                 is_enabled: true,
+                acting_agents: Vec::new(),
             },
         ));
     }

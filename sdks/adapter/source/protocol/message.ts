@@ -4,4 +4,5 @@ export interface Message {
   method?: string;
   params?: unknown;
   result?: unknown;
+  error?: { code: number; message: string };
 }

@@ -94,6 +94,15 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Screen** | Which display the notch lives on: the built-in one or the main one. The row that sets it is labeled Show on. |
 | **Accent** | The color the user picks for focus, selection and a switch that is on. The core knows its name; the theme knows its color. |
 | **Shortcut** | A key and the modifiers held with it. The command shortcut is the global one that opens the command bar, and the only one the user can change. |
+| **Acting** | Blossom asking an agent of the user to continue a session, stop its turn, start a session or close one Blossom started. Per agent, off until the user turns it on; see [../decisions/acting.md](../decisions/acting.md). |
+| **Owned session** | A session Blossom started, with `session/new`. Only an owned session can be closed from Blossom. |
+| **Observed session** | A session Blossom did not start, such as one the user began in a terminal. Blossom may reply to one or cancel its turn when the agent allows it, and never closes it. |
+| **Prompt** | The text the user sends to an agent from Blossom, by a reply or a new session. It leaves only from an intent of the user. |
+| **Reply** | The intent that sends a prompt to a session. It leaves at once when the session finished its turn and waits in the queue otherwise. |
+| **Queue** | The prompts that wait for a session to stop, in order, in the core and in memory. Interrupt is a cancel followed by a reply. |
+| **Cancel** | The intent that stops the turn a session works on. The session stays. |
+| **Approval preset** | How a session Blossom starts asks before acting: before commands, or before every edit. There is none that asks nothing. |
+| **Action** | A request Blossom sent to an adapter on a session, a start, a prompt or a close, while it waits for the answer. Not something the user does: that is an intent. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |
 
@@ -117,6 +126,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Off** | Said of an adapter the user turned off. It stays in the configuration and has no process. |
 | **Stopped** | Said of an adapter that should run and does not. It carries one stop reason. |
 | **Stop reason** | Why an adapter stopped: its command was not found, its package was not found or not what its manifest says, it could not be started, it speaks another protocol version, its manifest could not be used, it brought more than 16 agents, it did not introduce itself in time, it stopped running, it passed its sessions or its pending requests, it stopped reading what Blossom sends it, or its package was revoked. |
+| **Agent capability** | What an adapter declares in its manifest that it can do for one of its agents: start a session, continue one, cancel a turn. Not the capability of a plugin. |
 | **Host** | Blossom, seen from an adapter or a plugin. |
 | **Manifest** | What an adapter or a plugin says about itself when it connects. |
 | **Protocol** | The versioned JSON-RPC contract between host and adapters. |
@@ -165,7 +175,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | island, pill | notch, ear | One name per thing. |
 | bot, assistant, model | agent | An agent is the tool the user runs. |
 | task, job, run | session | A session is the unit Blossom tracks. |
-| prompt, approval | request | Permission and question are the two kinds of request. |
+| prompt, approval (for what an agent asks) | request | Permission and question are the two kinds of request. A prompt is what the user sends to an agent. |
 | integration, connector, provider | adapter | A plugin is something else. |
 | extension, add-on | plugin | An adapter is something else. |
 | action, command (for user input) | intent | A command is what a result of the command bar runs, and running it sends an intent. A plugin can add one to the bar. |

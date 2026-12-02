@@ -151,6 +151,7 @@ fn mint(state: &mut NotchState, source: AdapterSource) -> Adapter {
         ConfiguredAdapter {
             source,
             is_enabled: true,
+            acting_agents: Vec::new(),
         },
     )
 }

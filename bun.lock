@@ -19,7 +19,7 @@
     },
     "adapters/actions": {
       "name": "@blossom/actions",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -33,35 +33,35 @@
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/copilot": {
       "name": "@blossom/copilot",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/cursor": {
       "name": "@blossom/cursor",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/gemini": {
       "name": "@blossom/gemini",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -81,7 +81,7 @@
     },
     "adapters/opencode": {
       "name": "@blossom/opencode",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -149,6 +149,7 @@
         "@blossom/protocol": "workspace:*",
       },
       "devDependencies": {
+        "@blossom/mock": "workspace:*",
         "@blossom/tally": "workspace:*",
         "quickjs-wasi": "3.7.0",
       },
@@ -337,7 +338,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },

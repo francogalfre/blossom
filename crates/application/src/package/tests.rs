@@ -135,6 +135,7 @@ fn running_claude(installed: Option<ResolvedPackage>) -> NotchState {
                     arguments: Vec::new(),
                 },
                 is_enabled: true,
+                acting_agents: Vec::new(),
             },
         )],
         minted_adapter_count: 1,
@@ -579,6 +580,7 @@ fn an_adapter_of_the_catalog_that_is_off_can_be_removed_and_its_package_stays_tr
                     arguments: Vec::new(),
                 },
                 is_enabled: false,
+                acting_agents: Vec::new(),
             },
         )],
         ..state

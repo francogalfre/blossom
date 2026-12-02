@@ -6,6 +6,7 @@ import {
   type QuestionRequest,
   serve,
 } from "@blossom/adapter";
+import { Steering } from "./steering.ts";
 import { type Turn, narrate } from "./turn.ts";
 
 const otherAgentsDelayMilliseconds = 2_000;
@@ -28,12 +29,14 @@ const agents: AgentManifest[] = [
     displayName: "Aurora Code",
     colors: { background: "#d97757", foreground: "#ffffff" },
     logo: { catalog: "jenkins" },
+    capabilities: { start: true, prompt: true, cancel: true },
   },
   {
     agentId: "borealis",
     displayName: "Borealis",
     colors: { background: "#f2f2f0", foreground: "#0e0e10" },
     logo: { path: borealisMark },
+    capabilities: { prompt: true },
   },
   {
     agentId: "cirrus",
@@ -360,4 +363,13 @@ async function askAQuestion(host: Host, question: QuestionRequest): Promise<void
   }
 }
 
-await serve({ displayName: "Mock", agents: announcedAgents }, play);
+const steering = new Steering();
+
+await serve(
+  { displayName: "Mock", agents: announcedAgents },
+  (host) => {
+    steering.attach(host);
+    play(host);
+  },
+  steering,
+);

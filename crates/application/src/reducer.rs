@@ -4,6 +4,7 @@ use std::time::Duration;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
+use crate::acting;
 use crate::adapter::{AdapterStatus, changes, packaged};
 use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
@@ -299,6 +300,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             display_name,
             agent_identifiers,
         } => {
+            acting::changes::forget_capabilities(&mut state, &adapter_identifier);
             changes::connect(
                 &mut state,
                 &adapter_identifier,
@@ -328,6 +330,15 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 state.packages.failed(&identifier, reason);
             }
         }
+        Event::CapabilitiesDeclared {
+            agent_identifier,
+            capabilities,
+        } => acting::changes::declare(&mut state, agent_identifier, capabilities),
+        Event::ActionAnswered {
+            action_identifier,
+            answer,
+        } => acting::changes::answer(&mut state, action_identifier, answer),
+        Event::IntentReceived(Intent::Act(intent)) => acting::changes::act(&mut state, intent),
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
@@ -901,6 +912,7 @@ fn queue(state: &mut NotchState, subject: ToastSubject, kind: ToastKind, worked:
 
 fn settle(mut state: NotchState) -> NotchState {
     changes::forget_sessions_that_left(&mut state);
+    acting::changes::follow(&mut state);
 
     let pending = PendingRequest::all(&state);
     let is_shown_request_pending = pending
