@@ -28,6 +28,9 @@
       "project": ["source/**/*.ts", "tools/**/*.ts"],
       "ignoreDependencies": ["@blossom/protocol"]
     },
+    "scripts": {
+      "entry": ["bundle.ts"]
+    },
     "sdks/schema": {
       "ignoreDependencies": ["@blossom/protocol"]
     },
