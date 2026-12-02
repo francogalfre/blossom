@@ -19,7 +19,7 @@ pub struct Snapshot {
     pub mode: Mode,
     pub ear: Ear,
     pub cue: Option<Cue>,
-    pub approval: Option<Cue>,
+    pub tap: Option<Cue>,
     pub preferences: Preferences,
     pub adapters: Vec<Adapter>,
     pub has_unsaved_configuration: bool,
@@ -52,7 +52,7 @@ impl From<&NotchState> for Snapshot {
             mode: mode.into(),
             ear: state::Ear::from(notch_state).into(),
             cue: Cue::latest(notch_state),
-            approval: Cue::of_the_latest_approval(notch_state),
+            tap: Cue::of_the_latest_tap(notch_state),
             preferences: Preferences::from(&notch_state.preferences),
             adapters: AdapterSummary::all(notch_state)
                 .into_iter()

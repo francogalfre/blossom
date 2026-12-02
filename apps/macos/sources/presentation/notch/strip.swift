@@ -65,7 +65,7 @@ struct StripView: View {
       ZStack(alignment: .leading) {
         if let toast {
           ToastEdgeView(toast: toast)
-            .id(toast.identifier)
+            .id(toast.arrival)
             .fixedSize()
             .frame(width: side, alignment: .trailing)
             .transition(

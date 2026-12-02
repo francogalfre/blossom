@@ -85,7 +85,10 @@ struct StripTests {
     )
     model.notchSize = notch
     model.show(snapshot(in: mode))
-    let renderer = ImageRenderer(content: ShellView(model: model) { _ in })
+    let shell = ShellView(model: model) { _ in
+    } onToastRegionChange: { _ in
+    }
+    let renderer = ImageRenderer(content: shell)
     renderer.proposedSize = ProposedViewSize(ThemeSizes.canvas)
     renderer.scale = scale
     guard let image = renderer.cgImage else { return nil }
@@ -106,7 +109,7 @@ struct StripTests {
       mode: mode,
       ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: .needsYou),
       cue: nil,
-      approval: nil,
+      tap: nil,
       preferences: Preferences(
         opensAtLogin: false,
         screen: .builtIn,
@@ -119,6 +122,7 @@ struct StripTests {
         playsFailedSound: false,
         playsDoneSound: false,
         playsHaptics: false,
+        doneThreshold: .any,
         commandShortcut: Shortcut(
           key: "Space",
           holdsCommand: false,

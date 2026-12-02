@@ -42,10 +42,10 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
 | 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
 | 17 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
-| 18 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
+| 18 | Toast, sound and tap | medium | The cues, the taps of approving and of peek, the time of each toast, the pointer that holds one, Reduce Motion |
 | 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 21 | Live | low | The motion between live and the ear, a long activity |
+| 21 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 | 23 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 
@@ -120,6 +120,8 @@ With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion`
 
 **What the research left.** "Not verified" in [adapter.md](adapter.md#not-verified), with a logger of raw hooks rather than the adapter: the race of the permission dialog, `idle_prompt` after an interrupted turn, hooks installed while a session runs, the identifiers of the desktop app and the IDE.
 
+**`/clear` does not say done.** Checked with tests, not by hand, and nothing needed to change: the adapter closes a session on `SessionEnd` whatever its reason, with no status before it, and starts the next one only with its first prompt, the tests `a cleared session closes and the next one starts with its first prompt` and `a session cleared while it works closes without a completion` of `adapters/claude/tests/tracker.ts`; and the core raises no toast for a session that closes. A turn that ended before `/clear` said done when it ended, not when it was cleared. By hand: type `/clear` while a turn works, and again after one is done: the tile leaves at once, with no toast, no sound and no tap.
+
 Two questions have no script: whether a local slash command such as `/help` fires `UserPromptSubmit`, which would leave the tile of a fresh session working; and a turn with a foreground subagent, or two subagents that end in one turn.
 
 ### 3. First launch and connecting
@@ -140,9 +142,10 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 5. `↩` on step 2: step 3, "Press ⌥ Space", the field with the accent border and the turning ring. With Reduce Motion on, the ring stands still.
 6. Press `⌥ Space`: the introduction ends and the command bar opens. With a new folder, "Use another shortcut" opens the Shortcuts pane recording, and "Skip" ends the introduction.
 7. With a new folder, hover and press `esc` on step 1: it closes. Start again with the same path: no introduction.
-8. With the five agents as the configuration of a new folder, a request opens over step 2. `esc`, which is later, gives step 2 back.
-9. `⌥ Space` on step 1: the command bar opens over it, and `esc` gives step 1 back.
-10. With VoiceOver on, each step is said: "Welcome · 1 of 3. Blossom lives up here", "Agents · 2 of 3. Choose the agents Blossom connects", "Keyboard · 3 of 3. Press Option Space".
+8. With a new folder, continue to step 2 and quit Blossom from the context menu or with `kill`: the file says `"introduction": "agents"`. Start again with the same path: step 2 comes back. Continue to step 3, note `ls -l ~/.claude/settings.json` and the backups under `backups/claude/`, and quit. Start again: step 3, "Press ⌥ Space", with the connected agents in the strip; the agent's file and the backups did not change and the Agents pane lists each adapter once. Press `⌥ Space`: the file has no `introduction`, and the next start shows nothing.
+9. With the five agents as the configuration of a new folder, a request opens over step 2. `esc`, which is later, gives step 2 back.
+10. `⌥ Space` on step 1: the command bar opens over it, and `esc` gives step 1 back.
+11. With VoiceOver on, each step is said: "Welcome · 1 of 3. Blossom lives up here", "Agents · 2 of 3. Choose the agents Blossom connects", "Keyboard · 3 of 3. Press Option Space".
 
 **Connecting, per agent.** For each, connect it from step 2 of the introduction or with its switch in Settings > Agents, and then:
 
@@ -280,6 +283,8 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 2. Give the write permission back with `chmod u+w` and change the accent again: the notice leaves and the file holds the last accent.
 3. Turn "Open Blossom at login" on in a development run. If macOS asks or refuses, a note shows under the Notch group. Turn it off afterwards.
 
+**Done for work of at least.** With dev and "Play a sound when an agent is done" on, in the General pane choose "30 sec": `adapters/mock/local.json` says `"doneThreshold": 30`. The first session of the mock completes about 4 seconds after it starts working: no toast, no Pop and no tap, and its badge in the ear turns green. Choose "Any" and start again: the toast and the Pop are back. Reach the five choices with `Tab` and the arrows, and VoiceOver reads "Done for work of at least" with the one chosen.
+
 **The shortcuts of the system while recording.** See "Shortcuts and About" in [settings.md](settings.md#shortcuts-and-about). Open the Shortcuts pane, click the keycaps and press `⌘Space`. Expected today: Spotlight opens and nothing is recorded. A system shortcut whose press reaches Blossom is refused with a sentence; find one and see the sentence.
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
@@ -317,6 +322,8 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 **Choosing a folder.** With Branch added: press "Choose…" with the pointer and again with `Tab` and `space`, and check that VoiceOver reads "Choose the folder Repository for Branch" and its hint. Pick the home folder itself: the pane says to choose a folder inside it, not the home folder, and the path kept does not change. Pick a folder outside the home folder, such as `/Applications`: the pane says to choose one inside it. Make a link in the home folder to a repository elsewhere on the disk and pick the link: it is refused as outside; make one to a repository inside the home folder and pick it: the path shown is where it leads. Press "Forget": "No folder chosen", the chip says "Choose a repository" when peek opens again, and `grants.folders` of the configuration file is empty. Remove the plugin: its entry leaves the configuration file.
 
 **A setting.** With Releases added: its Repositories field shows the three defaults as its placeholder. Reach it with `Tab`, check that VoiceOver reads "Repositories of Releases" and the hint, type `openai/codex` and press return: open peek, and the chip names Codex alone. Type a repository with a tab pasted inside, or a reordering character: "Not saved" shows under the field and the chip does not change. Empty the field and leave it with `Tab`: the three defaults are back.
+
+**Removing keeps the settings.** With Releases added, on, granted the network and set to `openai/codex`: turn it off and remove it. The configuration file keeps `releases` with `"enabled": false`, its setting and empty `grants`. Quit and start again: still there. Add Releases again from the catalog or its file: it arrives off, the network not granted, and its Repositories field says `openai/codex`. With Linear, keep a token, remove it and look in Keychain Access: the item of Blossom for it is gone.
 
 **A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
 
@@ -365,11 +372,17 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 1. **The cues.** With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
-4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
+4. **The tap of peek.** With a finger resting on the trackpad, move the pointer to the ear and stop: peek opens with one tap, the same as on approving. Move away and back: one more. Swipe down with two fingers on the ear: peek opens with the same tap. Turn off "Trackpad tap on alerts, peek and approvals" in General: peek opens without a tap, and so do toasts and approvals. With "Hide until something needs you" on, nothing taps.
+5. **The time of each toast.** With five agents: the toast of the first session that completes leaves about 4 seconds after it grows; the one of the session that waits for the user, at about 12 seconds, stays about 6. With two sessions of a real agent that complete within a few seconds of each other, the second toast takes the place of the first when its time is over without the shape shrinking or growing again: only the words change, the second is held its whole 4 seconds, and VoiceOver says it.
+6. **How long it worked.** With dev, the toast of the first session says "is done · 4 sec" or close, after the name of its agent, on one line; VoiceOver says it with the rest. With Claude Code, a turn of about twelve minutes says "· 12 min", and a turn of twelve minutes that asked a question near its end still says "· 12 min". A failure says none.
+7. **The pointer holds a toast.** With dev, a Finder window under the notch, and the pointer away from the top of the screen: when the first toast grows, move the pointer onto it and keep it there for ten seconds. The toast stays. Click it: the Finder window under it takes the click, and Blossom takes no key. Move off: the toast leaves about 4 seconds later. Park the pointer where the toast will grow before it does, and do not move: it leaves after its time.
+8. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
 
 ### 19. GitHub Actions and the mock pipeline
 
 **GitHub Actions.** "Checks by hand" in [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand), six steps, with a workflow of two jobs started by `workflow_dispatch` and an environment that requires a review. Not tried by hand.
+
+**No toast for what ended before Blossom watched.** Checked with tests, not by hand, and nothing needed to change: the adapter does not start a session for a run that had finished when it first listed the runs, the test `runs that finished before the adapter watched are not shown` of `adapters/actions/tests/watcher.ts`, and the core raises no toast for a session that any adapter announces already done or failed, `a_session_an_adapter_announces_already_finished_raises_no_toast_and_no_cue` of the reducer; only a status that changes while Blossom runs raises one. By hand: with a run that finished a minute ago, start Blossom watching its repository: no toast and no sound. Start a run and let it finish: one toast.
 
 **The stage bar.** With the pipeline:
 
@@ -386,7 +399,7 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 
 ### 21. Live
 
-With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
+With dev: in the first two seconds the notch is wide on both sides; when the second session starts it stays wide, with the tile of the first agent and `+1` beside it, and the activity and the time of the first session; when that one completes, the second is live and the count goes; with five agents, the count rolls up and down as sessions start and end, and VoiceOver reads it as "2 more sessions working". Resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
 
 **Digits that roll.** With dev, and a session working without a progress:
 

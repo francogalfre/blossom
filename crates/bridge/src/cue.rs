@@ -19,9 +19,9 @@ impl Cue {
         })
     }
 
-    pub fn of_the_latest_approval(notch_state: &NotchState) -> Option<Self> {
-        (notch_state.approval_count > 0).then_some(Self {
-            number: notch_state.approval_count,
+    pub fn of_the_latest_tap(notch_state: &NotchState) -> Option<Self> {
+        (notch_state.tap_count > 0).then_some(Self {
+            number: notch_state.tap_count,
             sound: None,
             plays_haptic: notch_state.preferences.plays_haptics,
         })

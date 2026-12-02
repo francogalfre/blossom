@@ -10,6 +10,22 @@ struct GeneralPaneView: View {
 
   var body: some View {
     SettingsPaneView(title: "General") {
+      ViewThatFits(in: .vertical) {
+        groups
+        ScrollView {
+          groups
+        }
+      }
+    }
+    .onChange(of: model.isLoginItemRefused) { _, isRefused in
+      if isRefused {
+        AccessibilityNotification.Announcement(String(localized: Self.refusedLoginItem)).post()
+      }
+    }
+  }
+
+  private var groups: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.paneBlock) {
       SettingsGroupView(
         caption: "Notch",
         note: model.isLoginItemRefused ? Self.refusedLoginItem : nil
@@ -100,17 +116,23 @@ struct GeneralPaneView: View {
           }
         }
         RowSeparatorView()
-        SettingsRowView(label: "Trackpad tap when a panel opens or you approve") {
+        SettingsRowView(label: "Done for work of at least") {
+          SegmentedView(
+            label: "Done for work of at least",
+            options: [
+              (.any, "Any"), (.halfAMinute, "30 sec"), (.oneMinute, "1 min"),
+              (.twoMinutes, "2 min"), (.fiveMinutes, "5 min"),
+            ],
+            selection: binding(preferences.doneThreshold) { .doneThreshold(doneThreshold: $0) }
+          )
+        }
+        RowSeparatorView()
+        SettingsRowView(label: "Trackpad tap on alerts, peek and approvals") {
           SwitchView(
-            label: Text("Trackpad tap when a panel opens or you approve"),
+            label: Text("Trackpad tap on alerts, peek and approvals"),
             isOn: binding(preferences.playsHaptics) { .playsHaptics(playsHaptics: $0) }
           )
         }
-      }
-    }
-    .onChange(of: model.isLoginItemRefused) { _, isRefused in
-      if isRefused {
-        AccessibilityNotification.Announcement(String(localized: Self.refusedLoginItem)).post()
       }
     }
   }

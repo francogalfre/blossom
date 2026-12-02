@@ -6,6 +6,7 @@ use crate::catalog::CatalogRecord;
 use crate::configuration::{Configuration, ConfiguredAdapter};
 use crate::plugin::{PluginIdentifier, PluginSettings};
 use crate::preferences::Preferences;
+use crate::state::IntroductionStep;
 
 pub trait ConfigurationStore: Send + Sync {
     fn load(&self) -> Result<Configuration, StorageError>;
@@ -20,6 +21,8 @@ pub trait ConfigurationStore: Send + Sync {
     ) -> Result<(), NotSaved>;
 
     fn save_catalog(&self, record: &CatalogRecord) -> Result<(), NotSaved>;
+
+    fn save_introduction(&self, introduction: Option<IntroductionStep>) -> Result<(), NotSaved>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

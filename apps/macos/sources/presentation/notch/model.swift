@@ -18,7 +18,7 @@ public final class NotchModel {
   private(set) var heldBackApprovalCount = 0
   private(set) var isEarPointedAt = false
   private var hasPointerRested = false
-  private var playedApprovalNumber: UInt64?
+  private var playedTapNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
@@ -169,9 +169,9 @@ public final class NotchModel {
       playedCueNumber = cue.number
       play(cue)
     }
-    if let approval = snapshot.approval, approval.number != playedApprovalNumber {
-      playedApprovalNumber = approval.number
-      play(approval)
+    if let tap = snapshot.tap, tap.number != playedTapNumber {
+      playedTapNumber = tap.number
+      play(tap)
     }
   }
 
@@ -429,6 +429,10 @@ public final class NotchModel {
 
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
+  }
+
+  public func pointerOverToastChanged(_ isOver: Bool) {
+    report(.pointerOverToastChanged(isOver: isOver))
   }
 
   func cueHeld(_ number: UInt64) {

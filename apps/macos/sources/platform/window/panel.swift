@@ -19,6 +19,7 @@ public final class NotchPanel: NSPanel {
   public var onKeyPressed: (PressedKey) -> Bool = { _ in false }
   public var onEscapePressed: () -> Void = {}
   public var onLeftArrowPressed: () -> Bool = { false }
+  public var onPointerOverToastChange: (Bool) -> Void = { _ in }
 
   private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
@@ -26,7 +27,9 @@ public final class NotchPanel: NSPanel {
   private var swipe: PointerSwipe
   private var notchHeight: CGFloat = 0
   private var hold = KeyboardHold()
+  private var pointerOverTheToast = PointerOver()
   private var interactiveRegion: CGRect?
+  private var toastRegion: CGRect?
   private var canTakeKeys = false
   private var canBeSeen = true
   private var takesTheKeyboard = false
@@ -170,6 +173,7 @@ public final class NotchPanel: NSPanel {
       orderFrontRegardless()
     }
     regionChanged()
+    followTheToast { $0.regionChanged(to: screenRegion(of: toastRegion), pointerAt: $1) }
   }
 
   public func interact(
@@ -188,6 +192,12 @@ public final class NotchPanel: NSPanel {
     self.subject = subject
     followThePointerWhileItMatters()
     regionChanged()
+  }
+
+  public func watchThePointer(overTheToastIn region: CGRect?) {
+    toastRegion = region
+    followThePointerWhileItMatters()
+    followTheToast { $0.regionChanged(to: screenRegion(of: region), pointerAt: $1) }
   }
 
   public func visibilityChanged(canBeSeen: Bool) {
@@ -217,7 +227,7 @@ public final class NotchPanel: NSPanel {
   }
 
   private func followThePointerWhileItMatters() {
-    if interactiveRegion == nil || !canBeSeen {
+    if (interactiveRegion == nil && toastRegion == nil) || !canBeSeen {
       stopWatchingThePointer()
     } else {
       watchThePointer()
@@ -283,8 +293,8 @@ public final class NotchPanel: NSPanel {
     pointerMonitors = []
   }
 
-  private func regionChanged() {
-    let region = interactiveRegion.map { region in
+  private func screenRegion(of region: CGRect?) -> CGRect? {
+    region.map { region in
       CGRect(
         x: frame.minX + region.minX,
         y: frame.maxY - region.maxY,
@@ -292,6 +302,18 @@ public final class NotchPanel: NSPanel {
         height: region.height
       )
     }
+  }
+
+  private func followTheToast(_ change: (inout PointerOver, CGPoint) -> Void) {
+    let wasOver = pointerOverTheToast.isOver
+    change(&pointerOverTheToast, NSEvent.mouseLocation)
+    if pointerOverTheToast.isOver != wasOver {
+      onPointerOverToastChange(pointerOverTheToast.isOver)
+    }
+  }
+
+  private func regionChanged() {
+    let region = screenRegion(of: interactiveRegion)
     follow { engagement, instant in
       hold.regionChanged(
         canTakeKeys: canTakeKeys,
@@ -313,6 +335,7 @@ public final class NotchPanel: NSPanel {
 
   private func pointerMoved() {
     follow { $0.pointerMoved(to: NSEvent.mouseLocation, at: $1) }
+    followTheToast { $0.pointerMoved(to: $1) }
   }
 
   private func pointerPressedElsewhere() {

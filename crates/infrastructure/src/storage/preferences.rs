@@ -1,4 +1,6 @@
-use blossom_application::preferences::{Accent, Preferences, Scheme, Screen, Shortcut};
+use blossom_application::preferences::{
+    Accent, DoneThreshold, Preferences, Scheme, Screen, Shortcut,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -15,6 +17,7 @@ pub(super) struct PreferencesDocument {
     plays_failed_sound: bool,
     plays_done_sound: bool,
     plays_haptics: bool,
+    done_threshold: DoneThresholdDocument,
     command_shortcut: ShortcutDocument,
     checks_for_updates: bool,
 }
@@ -56,6 +59,28 @@ struct ShortcutDocument {
     shift: bool,
 }
 
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(try_from = "u64", into = "u64")]
+struct DoneThresholdDocument(DoneThreshold);
+
+impl TryFrom<u64> for DoneThresholdDocument {
+    type Error = String;
+
+    fn try_from(seconds: u64) -> Result<Self, Self::Error> {
+        DoneThreshold::ALL
+            .into_iter()
+            .find(|threshold| threshold.least_working_time().as_secs() == seconds)
+            .map(Self)
+            .ok_or_else(|| format!("{seconds} seconds is not a threshold for done"))
+    }
+}
+
+impl From<DoneThresholdDocument> for u64 {
+    fn from(document: DoneThresholdDocument) -> Self {
+        document.0.least_working_time().as_secs()
+    }
+}
+
 impl Default for PreferencesDocument {
     fn default() -> Self {
         Self::from(&Preferences::default())
@@ -88,6 +113,7 @@ impl From<&Preferences> for PreferencesDocument {
             plays_failed_sound: preferences.plays_failed_sound,
             plays_done_sound: preferences.plays_done_sound,
             plays_haptics: preferences.plays_haptics,
+            done_threshold: DoneThresholdDocument(preferences.done_threshold),
             command_shortcut: ShortcutDocument {
                 key: preferences.command_shortcut.key.clone(),
                 command: preferences.command_shortcut.holds_command,
@@ -126,6 +152,7 @@ impl From<PreferencesDocument> for Preferences {
             plays_failed_sound: document.plays_failed_sound,
             plays_done_sound: document.plays_done_sound,
             plays_haptics: document.plays_haptics,
+            done_threshold: document.done_threshold.0,
             command_shortcut: Shortcut {
                 key: document.command_shortcut.key,
                 holds_command: document.command_shortcut.command,

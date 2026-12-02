@@ -9,6 +9,6 @@ public final class FeedbackPlayer {
   }
 
   public func tap() {
-    NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+    NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
   }
 }

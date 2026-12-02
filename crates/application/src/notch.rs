@@ -19,6 +19,7 @@ use crate::ports::{
     AdapterHost, CatalogSource, ConfigurationStore, Connections, EventSink, PackageInstaller,
     PluginHost, StorageError,
 };
+use crate::preferences::Preferences;
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{IntroductionStep, NotchState};
@@ -87,10 +88,15 @@ impl Notch {
         installer: Arc<dyn PackageInstaller>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
+        let introduction = configuration
+            .introduction
+            .or(configuration.is_new.then_some(IntroductionStep::Welcome));
         let has_unsaved_preferences = configuration.is_new
-            && configuration_store
-                .save_preferences(&configuration.preferences)
-                .is_err();
+            && !save_the_preferences(
+                configuration_store.as_ref(),
+                &configuration.preferences,
+                introduction,
+            );
         let adapters: Vec<Adapter> = (1..)
             .zip(configuration.adapters)
             .map(|(number, configured)| Adapter::new(number, configured))
@@ -101,7 +107,7 @@ impl Notch {
                 minted_adapter_count: u64::try_from(adapters.len()).unwrap_or(u64::MAX),
                 adapters,
                 has_unsaved_preferences,
-                introduction: configuration.is_new.then_some(IntroductionStep::Welcome),
+                introduction,
                 plugins: PluginRegistry {
                     settings: configuration.plugins,
                     revoked: configuration.catalog.revoked,
@@ -212,7 +218,8 @@ impl Shared {
 
     fn save_what_changed(&mut self, previous: &NotchState) {
         let configured = configured(&self.state.adapters);
-        let have_preferences_changed = self.state.preferences != previous.preferences;
+        let have_preferences_changed = self.state.preferences != previous.preferences
+            || self.state.introduction != previous.introduction;
         let have_adapters_changed = configured != self::configured(&previous.adapters);
         let have_plugins_changed = self.state.plugins.settings != previous.plugins.settings;
         let catalog = record(&self.state);
@@ -228,10 +235,11 @@ impl Shared {
         let mut has_unsaved_adapters = self.state.has_unsaved_adapters;
         let mut has_unsaved_plugins = self.state.has_unsaved_plugins;
         if have_preferences_changed || has_unsaved_preferences {
-            has_unsaved_preferences = self
-                .configuration_store
-                .save_preferences(&self.state.preferences)
-                .is_err();
+            has_unsaved_preferences = !save_the_preferences(
+                self.configuration_store.as_ref(),
+                &self.state.preferences,
+                self.state.introduction,
+            );
         }
         if have_adapters_changed || has_unsaved_adapters {
             has_unsaved_adapters = self.configuration_store.save_adapters(&configured).is_err();
@@ -321,6 +329,16 @@ impl Shared {
             .retain(|adapter_identifier, _| has_a_process(adapters, adapter_identifier));
         effects
     }
+}
+
+fn save_the_preferences(
+    configuration_store: &dyn ConfigurationStore,
+    preferences: &Preferences,
+    introduction: Option<IntroductionStep>,
+) -> bool {
+    let are_preferences_saved = configuration_store.save_preferences(preferences).is_ok();
+    let is_introduction_saved = configuration_store.save_introduction(introduction).is_ok();
+    are_preferences_saved && is_introduction_saved
 }
 
 fn record(state: &NotchState) -> CatalogRecord {
@@ -483,6 +501,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use crate::configuration::{AdapterCommand, Configuration};
+    use crate::connection::{ConnectionReport, Hooks, IncludedAdapter, Installation};
     use crate::package::PackageTrust;
     use crate::plugin::{
         Access, Capability, Contributions, PluginDescription, PluginIdentifier, PluginIntent,
@@ -500,9 +519,11 @@ mod tests {
     struct RecordingStore {
         adapters: Vec<ConfiguredAdapter>,
         is_new: bool,
+        introduction: Option<IntroductionStep>,
         saved_preferences: Mutex<Vec<Preferences>>,
         saved_adapters: Mutex<Vec<Vec<ConfiguredAdapter>>>,
         saved_plugins: Mutex<Vec<BTreeMap<PluginIdentifier, PluginSettings>>>,
+        saved_introductions: Mutex<Vec<Option<IntroductionStep>>>,
         refused: Mutex<Vec<&'static str>>,
     }
 
@@ -511,22 +532,35 @@ mod tests {
             Arc::new(Self {
                 adapters: adapters.to_vec(),
                 is_new: false,
+                introduction: None,
                 saved_preferences: Mutex::default(),
                 saved_adapters: Mutex::default(),
                 saved_plugins: Mutex::default(),
+                saved_introductions: Mutex::default(),
                 refused: Mutex::default(),
             })
         }
 
         fn without_a_configuration(refused: &[&'static str]) -> Arc<Self> {
             Arc::new(Self {
-                adapters: Vec::new(),
                 is_new: true,
-                saved_preferences: Mutex::default(),
-                saved_adapters: Mutex::default(),
-                saved_plugins: Mutex::default(),
                 refused: Mutex::new(refused.to_vec()),
+                ..Arc::into_inner(Self::with(&[])).unwrap()
             })
+        }
+
+        fn introducing_at(
+            adapters: &[ConfiguredAdapter],
+            introduction: Option<IntroductionStep>,
+        ) -> Arc<Self> {
+            Arc::new(Self {
+                introduction,
+                ..Arc::into_inner(Self::with(adapters)).unwrap()
+            })
+        }
+
+        fn last_introduction(&self) -> Option<IntroductionStep> {
+            *self.saved_introductions.lock().unwrap().last().unwrap()
         }
 
         fn refuse(&self, parts: &[&'static str]) {
@@ -550,6 +584,7 @@ mod tests {
                 is_new: self.is_new,
                 plugins: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
+                introduction: self.introduction,
             })
         }
 
@@ -579,6 +614,15 @@ mod tests {
 
         fn save_catalog(&self, _record: &CatalogRecord) -> Result<(), NotSaved> {
             self.saved("catalog")
+        }
+
+        fn save_introduction(
+            &self,
+            introduction: Option<IntroductionStep>,
+        ) -> Result<(), NotSaved> {
+            self.saved("introduction")?;
+            self.saved_introductions.lock().unwrap().push(introduction);
+            Ok(())
         }
     }
 
@@ -643,6 +687,27 @@ mod tests {
         fn start(&self, _sink: EventSink) {}
 
         fn perform(&self, _task: ConnectionTask) {}
+    }
+
+    #[derive(Default)]
+    struct FindingClaudeCode {
+        performed: Mutex<Vec<ConnectionTask>>,
+    }
+
+    impl Connections for FindingClaudeCode {
+        fn start(&self, sink: EventSink) {
+            sink(vec![Event::ConnectionReported(
+                ConnectionReport::Inspected {
+                    adapter: IncludedAdapter::Claude,
+                    installation: Installation::Found,
+                    hooks: Hooks::Absent,
+                },
+            )]);
+        }
+
+        fn perform(&self, task: ConnectionTask) {
+            self.performed.lock().unwrap().push(task);
+        }
     }
 
     #[derive(Default)]
@@ -1013,13 +1078,110 @@ mod tests {
 
         store.refuse(&[]);
         notch.send(Intent::ContinueIntroduction);
-        assert!(lock(&notch.running).state.has_unsaved_configuration());
-
-        notch.send(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
-            true,
-        )));
         assert!(!lock(&notch.running).state.has_unsaved_configuration());
         assert_eq!(store.saved_preferences.lock().unwrap().len(), 1);
+        assert_eq!(store.last_introduction(), Some(IntroductionStep::Agents));
+    }
+
+    #[test]
+    fn an_introduction_left_halfway_comes_back_at_its_step_and_connects_nothing_again() {
+        let first_launch = RecordingStore::without_a_configuration(&[]);
+        let connections = Arc::new(FindingClaudeCode::default());
+        let first = Notch::start(
+            first_launch.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+            connections.clone(),
+            Arc::new(NoPackages),
+        )
+        .unwrap();
+        assert_eq!(
+            first_launch.last_introduction(),
+            Some(IntroductionStep::Welcome)
+        );
+
+        first.send(Intent::ContinueIntroduction);
+        assert_eq!(
+            first_launch.last_introduction(),
+            Some(IntroductionStep::Agents)
+        );
+        first.send(Intent::ContinueIntroduction);
+        assert_eq!(
+            first_launch.last_introduction(),
+            Some(IntroductionStep::Keyboard)
+        );
+        let connected_once = connections.performed.lock().unwrap().clone();
+        assert!(matches!(
+            connected_once.as_slice(),
+            [ConnectionTask::Connect {
+                adapter: IncludedAdapter::Claude,
+                ..
+            }]
+        ));
+        drop(first);
+
+        let restart = RecordingStore::introducing_at(
+            &[adapter("claude", true)],
+            first_launch.last_introduction(),
+        );
+        let connections_after = Arc::new(FindingClaudeCode::default());
+        let host = Arc::new(RecordingHost::default());
+        let second = Notch::start(
+            restart.clone(),
+            host.clone(),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+            connections_after.clone(),
+            Arc::new(NoPackages),
+        )
+        .unwrap();
+
+        let resumed = lock(&second.running).state.clone();
+        assert_eq!(resumed.introduction, Some(IntroductionStep::Keyboard));
+        assert!(connections_after.performed.lock().unwrap().is_empty());
+        assert!(restart.saved_adapters.lock().unwrap().is_empty());
+        assert!(restart.saved_introductions.lock().unwrap().is_empty());
+        assert_eq!(host.calls().len(), 1);
+
+        second.send(Intent::CloseIntroduction);
+        assert_eq!(restart.last_introduction(), None);
+        assert!(connections_after.performed.lock().unwrap().is_empty());
+
+        let afterwards = Notch::start(
+            RecordingStore::introducing_at(&[], restart.last_introduction()),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+            Arc::new(NoConnections),
+            Arc::new(NoPackages),
+        )
+        .unwrap();
+        assert_eq!(lock(&afterwards.running).state.introduction, None);
+    }
+
+    #[test]
+    fn a_resumed_introduction_at_the_agents_step_connects_only_when_the_user_continues() {
+        let store = RecordingStore::introducing_at(&[], Some(IntroductionStep::Agents));
+        let connections = Arc::new(FindingClaudeCode::default());
+        let notch = Notch::start(
+            store.clone(),
+            Arc::new(RecordingHost::default()),
+            Arc::new(NoPlugins),
+            Arc::new(NoCatalog),
+            connections.clone(),
+            Arc::new(NoPackages),
+        )
+        .unwrap();
+
+        assert_eq!(
+            lock(&notch.running).state.introduction,
+            Some(IntroductionStep::Agents)
+        );
+        assert!(connections.performed.lock().unwrap().is_empty());
+
+        notch.send(Intent::ContinueIntroduction);
+        assert_eq!(connections.performed.lock().unwrap().len(), 1);
     }
 
     #[test]
@@ -1757,6 +1919,7 @@ mod tests {
             branch: None,
             reason: None,
             since: EpochMilliseconds(0),
+            turn_began: EpochMilliseconds(0),
             activity: None,
             stages: Vec::new(),
             web_address: None,

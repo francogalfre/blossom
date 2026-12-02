@@ -20,7 +20,7 @@ A group is a tertiary caption above a container: a border, radius 10, rows separ
 
 ## General
 
-Three groups, with rows 38 tall: the label on the left, the control on the right.
+Three groups, with rows 38 tall: the label on the left, the control on the right. When they are taller than the window they scroll under the title.
 
 | Group | Row | Control | Default |
 |---|---|---|---|
@@ -32,7 +32,8 @@ Three groups, with rows 38 tall: the label on the left, the control on the right
 | Appearance | Theme | segmented: System, Light, Dark | System |
 | | Accent | four swatches | Bloom |
 | Feedback | Play a sound when an agent | three toggle buttons: needs you, fails, is done | needs you and fails |
-| | Trackpad tap when a panel opens or you approve | switch | on |
+| | Done for work of at least | segmented: Any, 30 sec, 1 min, 2 min, 5 min | Any |
+| | Trackpad tap on alerts, peek and approvals | switch | on |
 
 A label may carry a short clarification after a middle dot, in tertiary. The selected swatch is 20 points with a 2 point ring in the text color; the others are 16. A pressed toggle button has a 1.5 point accent border.
 

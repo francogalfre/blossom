@@ -219,6 +219,7 @@ fn started(session_identifier: &str) -> Event {
         branch: None,
         reason: None,
         since: EpochMilliseconds(0),
+        turn_began: EpochMilliseconds(0),
         activity: None,
         stages: Vec::new(),
         web_address: None,

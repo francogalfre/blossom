@@ -158,7 +158,7 @@ Radii below the notch apply to the bottom corners only. Top corners are square: 
 | Ear, peek, request, command bar and toast | each has its own arrival and departure, `earArrival` and `earDeparture` and so on; all five start as `opening` and `closing` |
 | A shape past where it goes | 12 points at most, `overshootLimit` |
 | Content inside a shape | hidden for the first 35% of the arrival of its shape, `contentHiddenShare`, then a 150 ms fade while it grows from 86% of its size, `contentEntryScale`; it leaves at once. What appears in the ear as a shape closes into it waits for the last 35% of the closing |
-| Toast | arrives and leaves as a shape, holds 4 s |
+| Toast | arrives and leaves as a shape, holds the time the core gives it |
 | Peek | 150 ms hover delay, closes 300 ms after the pointer leaves: the pair `.prompt` of `pointerPace`. The other pair, `.patient`, waits 250 ms and closes 180 ms after the pointer leaves |
 | The ear under the pointer | grows 10 points on its visible sides and 5 below, `pointedEarGrowth`, from the moment the pointer enters until peek takes its place; after a pointer that only crosses it, once the hover and the leave delays have passed; nothing with Reduce Motion |
 | A button under the pointer | grows to 102.2% of its size, `pointedScale`, with a spring of 0.2 s and bounce 0.2 |
@@ -223,11 +223,13 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | The ear in the first strip of a panel, place | its badge 12 from the right edge; it slides there and back with the spring of the panel, and with Reduce Motion cross-fades from one place to the other | The design says on the right, as in the ear. 12 is the inner margin of a panel, as for the toast |
 | Toast, leaving | as every shape, with `closing` | The design gives 200 ms, not the curve. A toast arrives and leaves like the other surfaces |
 | Toast, what it says | "<agent> is done", "<agent> failed", "<agent> needs you"; then "It is your turn", "It stopped on an error", "It is waiting for you" | The design gives a title and one secondary line, not their words |
+| Toast of done, how long it worked | after the title and a middle dot, in the same weight: "12 min", "45 sec", "1 hr 5 min", "2 hr", cut down to whole minutes | The design has no time in the toast. It goes in the title so the second line keeps its reason |
 | Toast, a title that does not fit | truncated at the end | |
 | Cue, held | until 2 s after it plays | The design does not say how close two sounds may be. While a cue is held, only a sound that would otherwise be missed plays |
-| Toast, its four seconds | count from the moment it starts to grow | The design gives the time, not where it starts. Its text is whole about 300 ms in |
+| Toast, its time | 4 s for done, 6 s for failed and needs you, given by the core with the toast and counted from the moment it starts to grow | The design gives 4 s for every toast, and not where it starts. A failure or a session that waits matters more, so it stays longer; the core decides it, so it is not a token of the theme. Its text is whole about 300 ms in |
+| Toast, one of the same kind that follows it | its words change in place; the shape and the content do not arrive again | The design draws one toast, not two in a row |
 | Sounds | the system's Tink for needs you, Basso for failed and Pop for done | The design asks for subtle sounds and names none. They are theme tokens |
-| Trackpad tap | the generic one, for every kind of cue | |
+| Trackpad tap | the alignment one, for every kind of cue, for peek opened by the pointer and for an approval | One pattern for all, as the maintainer decided; the design names none |
 | A logo that draws outside its 24 by 24 box | is cut at the edge of the box, which is 60% of the tile | The design gives the box, not what happens outside it. The color of the tile always shows around the mark, and nothing an adapter sends can cover a neighbour, the badge or a panel |
 | A logo that fills nothing inside its box | leaves its tile without a mark | Path data drawn to be stroked, as outline icon sets are, fills nothing where it is one straight line and an unintended shape elsewhere. The app does not judge what an adapter sends; the tile keeps its color and its name |
 | A logo in a tile of a stack | centered in the whole tile, like initials, so the tile above covers its trailing edge, 3.5 of its 12 points | The design centers the mark and overlaps the tiles; it does not say which wins |

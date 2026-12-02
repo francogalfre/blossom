@@ -24,6 +24,7 @@ struct SettingsModelTests {
     playsFailedSound: false,
     playsDoneSound: true,
     playsHaptics: false,
+    doneThreshold: .any,
     commandShortcut: SettingsModelTests.optionSpace,
     checksForUpdates: false
   )
