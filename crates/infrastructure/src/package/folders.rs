@@ -19,10 +19,12 @@ pub struct PackageFolders {
 
 impl PackageFolders {
     pub fn new(application: &Path, configuration_folder: &Path) -> Self {
+        let absolute =
+            |path: &Path| std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
         Self {
-            runtime: application.join(RUNTIME),
-            included: application.join(INCLUDED),
-            catalog: configuration_folder.join(CATALOG),
+            runtime: absolute(&application.join(RUNTIME)),
+            included: absolute(&application.join(INCLUDED)),
+            catalog: absolute(&configuration_folder.join(CATALOG)),
         }
     }
 
@@ -43,7 +45,8 @@ impl PackageFolders {
 
 impl AdapterPackages for PackageFolders {
     fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
-        if !is_identifier(&identifier.0) {
+        let has_a_runtime = fs::metadata(&self.runtime).is_ok_and(|metadata| metadata.is_file());
+        if !is_identifier(&identifier.0) || !has_a_runtime {
             return None;
         }
         let included = self.read(&self.included, identifier, PackageOrigin::Included);
@@ -75,9 +78,13 @@ mod tests {
 
     impl Fixture {
         fn new(name: &str) -> Self {
-            Self {
+            let fixture = Self {
                 folder: TemporaryFolder::new(name),
-            }
+            };
+            let runtime = fixture.application().join(RUNTIME);
+            fs::create_dir_all(runtime.parent().unwrap()).unwrap();
+            fs::write(runtime, b"").unwrap();
+            fixture
         }
 
         fn application(&self) -> PathBuf {
@@ -223,7 +230,7 @@ mod tests {
     }
 
     #[test]
-    fn a_link_is_never_followed_to_a_package_or_its_files() {
+    fn a_link_in_place_of_a_package_or_of_one_of_its_files_is_never_followed() {
         let fixture = Fixture::new("package-links");
         let elsewhere = fixture.install(PackageOrigin::Included, "codex", "0.1.0");
         fs::create_dir_all(fixture.configuration().join(CATALOG)).unwrap();
@@ -248,5 +255,25 @@ mod tests {
             assert_eq!(resolved(&fixture, name), None, "{name:?}");
         }
         assert_eq!(resolved(&fixture, "codex"), None);
+    }
+
+    #[test]
+    fn a_file_that_never_ends_to_open_is_passed_over_at_once() {
+        let fixture = Fixture::new("package-fifo");
+        let folder = fixture.install(PackageOrigin::Catalog, "claude", "0.1.0");
+        fs::remove_file(folder.join("manifest.json")).unwrap();
+        let path = std::ffi::CString::new(folder.join("manifest.json").to_str().unwrap()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+
+        assert_eq!(resolved(&fixture, "claude"), None);
+    }
+
+    #[test]
+    fn without_the_runtime_of_the_app_no_package_resolves() {
+        let fixture = Fixture::new("package-runtime");
+        fixture.install(PackageOrigin::Included, "claude", "0.1.0");
+        fs::remove_file(fixture.application().join(RUNTIME)).unwrap();
+
+        assert_eq!(resolved(&fixture, "claude"), None);
     }
 }

@@ -163,7 +163,7 @@ impl HookDocument {
 fn contents(folder: &Path, path: &str, size: Option<u64>) -> Option<Vec<u8>> {
     let file = OpenOptions::new()
         .read(true)
-        .custom_flags(libc::O_NOFOLLOW)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(folder.join(path))
         .ok()?;
     let length = file

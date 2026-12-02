@@ -421,7 +421,8 @@ mod tests {
             r#"{ "adapters": [
                 { "package": "claude" },
                 { "package": "actions", "arguments": ["you/app"], "enabled": false },
-                { "command": "bun", "arguments": ["run", "mock.ts"] }
+                { "command": "bun", "arguments": ["run", "mock.ts"] },
+                { "package": "../claude" }
             ] }"#,
         );
 
@@ -430,15 +431,14 @@ mod tests {
             [
                 package("claude", &[], true),
                 package("actions", &["you/app"], false),
-                adapter("bun run mock.ts", true)
+                adapter("bun run mock.ts", true),
+                package("../claude", &[], true)
             ]
         );
 
         for entry in [
             r#"{ "package": "claude", "command": "bun" }"#,
             r#"{ "arguments": ["run"] }"#,
-            r#"{ "package": "../claude" }"#,
-            r#"{ "package": "Claude" }"#,
         ] {
             folder.write(&format!(r#"{{ "adapters": [{entry}] }}"#));
             assert!(folder.store().load().is_err(), "{entry}");

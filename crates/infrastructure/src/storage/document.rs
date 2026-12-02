@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use super::catalog::CatalogDocument;
 use super::plugins::PluginDocument;
 use super::preferences::PreferencesDocument;
-use crate::plugin::naming::is_identifier;
 
 #[derive(Deserialize)]
 pub(super) struct ConfigurationDocument {
@@ -40,13 +39,10 @@ impl AdapterDocument {
 
     fn source(&self) -> Result<AdapterSource, String> {
         match (&self.package, &self.command) {
-            (Some(package), None) if is_identifier(package) => Ok(AdapterSource::Package {
+            (Some(package), None) => Ok(AdapterSource::Package {
                 identifier: PackageIdentifier(package.clone()),
                 arguments: self.arguments.clone(),
             }),
-            (Some(package), None) => Err(format!(
-                "`{package}` is not the identifier of a package of an adapter"
-            )),
             (None, Some(command)) => Ok(AdapterSource::Command(AdapterCommand {
                 program: command.clone(),
                 arguments: self.arguments.clone(),
