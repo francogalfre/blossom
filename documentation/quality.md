@@ -35,7 +35,8 @@ Nothing here touched the pointer, the keyboard, VoiceOver or a setting of the sy
 - **Focus ring.** Every control of the settings window draws a 2 point ring in the accent through `FocusRing`, and turns the system's off. The notch has no ring: its keys select a row, and the selected row takes the accent border. Whether Full Keyboard Access moves through the settings window as expected is not tried by hand.
 - **Reduce Motion.** Every animation and transition of the notch comes from `ThemeMotion`, either with the setting passed in or as a cross-fade already: a spring becomes nothing and content a 100 ms cross-fade. Nothing animates outside it, and the settings window has no animation. The digits of a time or a count roll with its curve, and with the setting change in place.
 - **String Catalog.** Every sentence goes through it. The build that extracts the strings found 149 keys in the code, every one of them in the catalog; the four entries of the catalog it did not find are `⌃`, `⌥`, `⇧` and `⌘`, which the Shortcuts pane looks up by value. What is drawn verbatim is data: names, titles, commands, reasons, the version. One composed label, the switch of an agent in the Agents pane, joins its name and its command with a comma written in code.
-- **Not handled.** Increase Contrast and Bold Text: the colors and weights are fixed tokens. Reduce Transparency does not apply: no surface shows what is behind it, with no vibrancy and no blur.
+- **Increase Contrast.** Borders and tertiary text take the stronger tokens of [design/tokens.md](design/tokens.md#increase-contrast), read from `colorSchemeContrast` of SwiftUI; the rest keeps its values.
+- **Not handled.** Bold Text: the weights are fixed tokens. Reduce Transparency does not apply: no surface shows what is behind it, with no vibrancy and no blur.
 
 ### Contrast
 
@@ -66,6 +67,8 @@ What fails, with the least value that would pass. No token was changed: they are
 | The switch when off, against a light container | 1.45, 1.61 on dark | Its knob position tells on from off; the track alone does not |
 
 The other accents pass as a focus ring everywhere: the lowest is sky on the light sidebar, 3.25.
+
+With Increase Contrast, tertiary text takes `#909097` in the notch and the dark window and `#68686F` in the light window, at least 4.73 on any surface, so the first two rows of "What fails" pass with the setting on; borders reach 3.38 at the least. The other three rows do not change with it. See [design/tokens.md](design/tokens.md#increase-contrast).
 
 ## Cost at rest
 
@@ -126,7 +129,7 @@ A pass with VoiceOver; Blossom is not tried with VoiceOver. With `bun run dev`, 
 6. Find the ear itself with the panel closed: expect one element, "Aurora Code, Borealis, An agent needs you" or as many as run.
 7. Open the command bar with `⌥ Space`, type, and press `↓`: VoiceOver says the selected result, with its agent or its plugin when it has one, and the focus stays in the field. Typing drops the selection and says nothing.
 8. Open settings with `⌘,`. Move through every pane with `VO-→`: each switch, segmented control, swatch and button should say what it does and its state. In Shortcuts, record a shortcut that macOS or another app already uses and that reaches Blossom, as the Shortcuts bullet of [roadmap/settings.md](roadmap/settings.md) explains: expect its note to be spoken.
-9. Turn on Reduce Motion, then Increase Contrast, and watch the ear grow and a panel open: expect cross-fades, and note that Increase Contrast changes nothing.
+9. Turn on Reduce Motion, then Increase Contrast, and watch the ear grow and a panel open: expect cross-fades. With Increase Contrast, expect stronger hairlines, chip and keycap borders and tertiary text in the notch and in settings, and nothing else to change.
 
 ## Fixes
 

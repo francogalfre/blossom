@@ -66,6 +66,20 @@ Settings is the only window. It follows the theme.
 | Selected item | white at 8% | black at 7% |
 | Switch, off | white at 16% | black at 16% |
 
+### Increase Contrast
+
+With Increase Contrast on in the settings of macOS, borders and tertiary text take a stronger value; every other token keeps its own. Tertiary text reaches 4.5 to 1 and a border 3 to 1, the WCAG AA ratios for text and for the parts of a control, on every surface it is drawn on but one, which the table names. The test `IncreasedContrastTests` measures each one.
+
+| Token | Increased | Least contrast, on |
+|---|---|---|
+| Notch, text, tertiary | `#909097` | 5.91, the raised fill |
+| Notch, hairline | white at 40% | 3.66, the notch |
+| Notch, keycap border | white at 40% | 3.66, the notch |
+| Notch, keycap border on the primary fill | black at 50% | 3.91, the primary fill |
+| Chip borders of needs you, failed and done | the state color whole, instead of at 50% | 6.11, failed on the raised fill. In the light window the failed chip reaches only 2.72 on the sidebar, as failed text does: the open question about failed in the light theme |
+| Window, text, tertiary | `#909097` dark, `#68686F` light | 4.77 dark and 4.73 light, a control fill |
+| Window, border, row separator and keycap border | white at 40% dark, black at 46% light | 3.67 dark and 3.38 light, a control fill |
+
 ## Type
 
 SF Pro, the system font, for everything. Geist Mono for code only. Numbers that change use tabular figures.
