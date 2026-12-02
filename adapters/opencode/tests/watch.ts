@@ -147,7 +147,7 @@ test("events of the service reach Blossom, and an answer reaches the service", a
   await until(() => service.requests.some((request) => request.startsWith("POST")));
 
   expect(host.calls).toEqual(["started first opencode", "requested first edit a.ts"]);
-  expect(host.work).toEqual(["first titled notch", "first in notch"]);
+  expect(host.work).toEqual(["first titled notch"]);
   expect(service.requests).toEqual([
     "subscribed 14",
     "listed the active sessions",

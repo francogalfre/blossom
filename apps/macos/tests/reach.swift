@@ -92,6 +92,56 @@ struct ReachTests {
     #expect(opened.count == 1)
   }
 
+  @Test func eachSideOfLiveIsAsWideAsWhatItHoldsAndTheNotchStaysInTheMiddle() async throws {
+    var regions: [CGRect?] = []
+    let model = NotchModel(
+      isArmed: { _ in false },
+      canAnswer: { _ in false },
+      canBeChosen: { _ in false },
+      send: { _ in },
+      report: { _ in },
+      play: { _ in },
+      showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
+      terminate: {}
+    )
+    let notch = CGSize(width: 185, height: 32)
+    model.notchSize = notch
+    model.notchSideSpace = 660
+    let window = NSWindow(
+      contentRect: canvas, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = NSHostingView(
+      rootView: ShellView(model: model) { region in
+        regions.append(region?.frame)
+      } onToastRegionChange: { _ in
+      }
+    )
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+    let session = LiveSession(
+      agent: Self.tile,
+      activity: "Running the tests of the whole application",
+      progress: nil,
+      sinceEpochMilliseconds: 0,
+      stage: nil,
+      othersWorking: 0
+    )
+
+    model.show(snapshot(in: .live(session: session)))
+    try await Task.sleep(for: .milliseconds(900))
+
+    let reported: CGRect? = regions.last ?? nil
+    let region = try #require(reported)
+    let leading = canvas.midX - notch.width / 2 - region.minX
+    let trailing = region.maxX - canvas.midX - notch.width / 2
+    let tileSide = ThemeSpacing.earTrailing + ThemeSizes.tile + ThemeSpacing.earLeading
+
+    #expect(abs(leading - tileSide) < 1)
+    #expect(trailing > leading * 2)
+    #expect(trailing <= model.liveSideLimit + 1)
+  }
+
   private func snapshot(in mode: Mode) -> Snapshot {
     Snapshot(
       mode: mode,

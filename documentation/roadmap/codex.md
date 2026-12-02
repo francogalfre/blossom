@@ -62,7 +62,7 @@ Every payload carries `session_id`, `cwd`, `transcript_path` and `hook_event_nam
 | Event | When (*documented*, unless marked) | The adapter reports |
 |---|---|---|
 | `SessionStart` | A session starts, resumes, is cleared, compacted or forked; `source` says which | Nothing: a session shows when it starts working, as the maintainer decided for Claude Code |
-| `UserPromptSubmit` | A prompt is about to be sent | Working, and the session started if it was unknown |
+| `UserPromptSubmit` | A prompt is about to be sent | Working, and the session started if it was unknown. The first line of `prompt` titles the session, and `cwd` gives its repository and branch, read again at the later events of the session; see [../decisions/names.md](../decisions/names.md) |
 | `PreToolUse`, `PostToolUse` | Before and after most local tools: `Bash` for shell commands, `apply_patch`, MCP tools as `mcp__server__tool`, and other function tools. Not hosted tools such as web search | Working. `PreToolUse` of `request_user_input` makes the session wait for the user (*supposed*: that tool is a local function tool and does not opt out in `core/src/tools/handlers/request_user_input.rs`) |
 | `PermissionRequest` | Codex is about to ask for approval: a command that needs it, a patch, an MCP tool, network access, more permissions. Not for a command that needs none | A permission request. See below |
 | `SubagentStart`, `SubagentStop` | A subagent started or stopped inside the session | Working |

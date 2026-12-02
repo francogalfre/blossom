@@ -135,7 +135,7 @@ struct PluginPanelModelTests {
           results: [command, opening].map {
             CommandResult(
               command: $0, agent: nil, title: nil, branch: nil, project: nil, isInProject: false,
-              count: nil, isOn: false, isSelected: false)
+              badge: nil, count: nil, isOn: false, isSelected: false)
           }
         )
       ]

@@ -26,35 +26,35 @@
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/copilot": {
       "name": "@blossom/copilot",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/cursor": {
       "name": "@blossom/cursor",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/gemini": {
       "name": "@blossom/gemini",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -67,7 +67,7 @@
     },
     "adapters/opencode": {
       "name": "@blossom/opencode",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -142,8 +142,28 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/clocks": {
+      "name": "@blossom/clocks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/coins": {
       "name": "@blossom/coins",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/countdown": {
+      "name": "@blossom/countdown",
       "version": "0.1.0",
       "dependencies": {
         "@blossom/javascript": "workspace:*",
@@ -274,7 +294,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },
@@ -500,11 +520,15 @@
 
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
+    "@blossom/clocks": ["@blossom/clocks@workspace:plugins/clocks"],
+
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
     "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
 
     "@blossom/copilot": ["@blossom/copilot@workspace:adapters/copilot"],
+
+    "@blossom/countdown": ["@blossom/countdown@workspace:plugins/countdown"],
 
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 

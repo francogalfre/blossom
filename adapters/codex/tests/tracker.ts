@@ -197,3 +197,29 @@ test("an event that names no process keeps the process the session had", () => {
 
   expect(scene.host.calls).toEqual(["started first codex", "completed first", "closed first"]);
 });
+
+test("a session is named after its first prompt and its folder, not after a subagent", () => {
+  const scene = openScene();
+  observe(
+    scene,
+    hook("first", "SessionStart", { source: "startup", cwd: "/projects/blossom" }),
+    hook("first", "UserPromptSubmit", {
+      cwd: "/projects/blossom",
+      prompt: "/review",
+    }),
+    hook("first", "PreToolUse", {
+      cwd: "/projects/elsewhere",
+      agent_id: "subagent",
+      agent_type: "worker",
+      tool_name: "Bash",
+    }),
+    hook("first", "UserPromptSubmit", { prompt: "Make the \u202etests pass\nfirst of all" }),
+    hook("second", "UserPromptSubmit", { cwd: 7, prompt: "Explain the reducer" }),
+  );
+
+  expect(scene.host.titles).toEqual([
+    "first blossom undefined undefined",
+    "first Make the tests pass undefined blossom",
+    "second Explain the reducer undefined undefined",
+  ]);
+});

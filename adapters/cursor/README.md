@@ -1,6 +1,6 @@
 # Cursor CLI adapter
 
-Shows the sessions of the command line agent of Cursor, `cursor-agent`, in the notch: working, done at the end of a turn, failed when a turn stops on an error, the tool in use, its folder, its tool calls as steps and how many subagents its `Task` tool runs.
+Shows the sessions of the command line agent of Cursor, `cursor-agent`, in the notch: working, done at the end of a turn, failed when a turn stops on an error, what the tool in use does, its repository and its branch, its tool calls as steps and how many subagents its `Task` tool runs.
 `cursor-agent` reports through hooks: each hook posts a few fields of its event with `curl` to a Unix socket in your own folder, `~/Library/Application Support/Blossom/cursor/socket`, where this adapter listens. Blossom launches the adapter.
 **Approvals and questions stay in `cursor-agent`, and Blossom does not see them.** A hook of Cursor can deny a tool and cannot allow one, and no hook fires while `cursor-agent` waits for you to approve or to answer. So a session that waits for you shows working in Blossom, with the tool it asks about as the tool in use, and you answer in `cursor-agent`.
 The hooks are entries of a Cursor `hooks.json`. You can try them in one folder, or install them for every session.
@@ -55,7 +55,7 @@ agent
 
 What you should see:
 
-- Nothing when the session opens. The tile appears next to the notch with the first prompt, named after the folder.
+- Nothing when the session opens. The tile appears next to the notch with the first prompt, named after the repository and the branch of the workspace, `blossom · plugin/clocks`, or after the folder outside a repository. The hooks pass on no prompt, so the prompt never titles a session.
 - No badge while it works, and the tool in use in live.
 - The green badge when a turn ends, also when you interrupt it; the red one when a turn stops on an error.
 - No change while `cursor-agent` asks you to approve a command: answer there.
@@ -135,7 +135,8 @@ An event that held an empty list before the install comes back without that key,
 - **Headless runs do not show.** `agent -p` fires neither the hook of a prompt nor the one of the end of a turn, so the adapter never starts its session.
 - **A session shows up with its first prompt.** An open session with nothing typed shows nothing, and so does a session that was already running when Blossom started, until its next prompt.
 - **An interrupted turn is done.** `cursor-agent` ends it with the status `aborted`, and it is your turn.
-- **Steps are tool calls, by name.** Each call of a tool is a step, from its start to its end; two calls of the same tool are paired with their ends oldest first. A step still running when the turn ends is shown failed. Only the name of a tool is sent, never what it was given or what it printed. A tool whose name has characters other than letters, digits, `_`, `:`, `.` and `-`, or is longer than 64, is not reported.
+- **The name is the repository and the branch.** The project is the repository and the branch of its folder, read from `HEAD` and the pointers of `.git` at most once every five seconds, without running `git`; the branch is the title. See [../../documentation/decisions/names.md](../../documentation/decisions/names.md).
+- **Steps are tool calls, saying what they do.** Each call of a tool is a step, from its start to its end; two calls of the same tool are paired with their ends oldest first. A step still running when the turn ends is shown failed. Only the name of a tool is sent, never what it was given or what it printed, so a step is a label made from that name, such as `Running a command` for `Shell` or `Reading a file` for `Read`. A tool whose name has characters other than letters, digits, `_`, `:`, `.` and `-`, or is longer than 64, is not reported.
 - **Subagents are counted from the `Task` tool.** A call of `Task` counts as a running subagent until it ends or the turn ends. If the tools of a subagent report under a conversation of their own, which the research could not settle, they show nowhere; if they report under the session, they are steps of it.
 - **The hooks send a few fields and nothing else.** `cursor-agent` gives a hook the whole event: your prompt, the input of a tool and its output, your email and the path of the transcript. Each hook reads the first mebibyte of it with `sed`, in the C locale, anchored at both ends of the payload, and sends only the identifier of the session, the name of its event, the name of the tool, the status of the end of a turn and, with a prompt, the folder of the workspace. A string of JSON cannot hold an unescaped quote, so no prompt or output can pass for one of those fields. A payload longer than a mebibyte sends nothing, and so does one whose fields are not in the order `cursor-agent` 2026.03.30 writes them.
 - **A tool whose event is larger than about a mebibyte ends failed.** `cursor-agent` gives the shell of a hook the payload among its arguments, which macOS limits to about a mebibyte with the environment; a larger event, such as the output of a tool that printed a lot, runs no hook at all, and the hooks read at most a mebibyte anyway. Its step stays running, as the tool in use, until the turn ends, and is then shown failed. Read from how the hook is started, not tried.
@@ -170,7 +171,7 @@ agent
 
 Then run Blossom with the adapter and, in a new folder, try the hooks of the adapter as above.
 
-3. **A turn.** Ask `hi`. *Does the tile appear with the prompt, named after the folder, with no badge, and turn green when the answer ends?*
+3. **A turn.** Ask `hi`. *Does the tile appear with the prompt, named after the folder, or the repository and the branch in a clone, with no badge, and turn green when the answer ends?*
 4. **A tool.** Ask `run the shell command sleep 5` and approve it. *Does live show `Shell`, does detail list it as a step, and does the tile turn green at the end?*
 5. **An approval.** Ask `run the shell command touch probe.txt` and do not answer yet. *Does the tile stay working, with no badge and no request panel?* Deny it. *Does the step end failed, and the tile turn green when the turn ends?*
 6. **An interrupt.** Ask `count from 1 to 300, one number per line` and interrupt it. *Does the tile turn green?*

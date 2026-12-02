@@ -7,6 +7,8 @@ export interface HookEvent {
   agentType: string | undefined;
   modelRequestKind: string | undefined;
   modelRequestStatus: string | undefined;
+  folder: string | undefined;
+  promptTitle: string | undefined;
   processIdentifier: number | undefined;
   transcriptPath: string | undefined;
 }

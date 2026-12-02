@@ -2,7 +2,7 @@
 
 ## Goal
 
-OpenCode, the open source coding agent of Anomaly, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its folder as context, its tool calls as steps and how many subagents run, and its permission requests and its questions of one choice, answered from Blossom.
+OpenCode, the open source coding agent of Anomaly, shows up in the notch next to the other agents: its sessions with their status, the tool in use, its repository, its branch and its folder as its name, its tool calls as steps and how many subagents run, and its permission requests and its questions of one choice, answered from Blossom.
 
 It takes "bring your own agent" beyond Claude Code, Codex and Gemini CLI. Its decisions are provisional, each the most conservative option found, and are listed in [README.md](README.md) under "OpenCode adapter".
 
@@ -92,7 +92,7 @@ A subagent is a session of its own whose `parentID` is the session that started 
 1. The adapter is a process Blossom launches. It reads the registration file every two seconds until it finds a service, and again whenever the stream ends. It reads the file without following a link and without waiting on a pipe, and only when it is a regular file of the user that no one else can read or write, of 64 KiB at most.
 2. It connects only to `http:` on `127.0.0.1`, `localhost` or `[::1]`, with nothing but a port after the host, only while the process the file names exists and is the user's, and never follows a redirect. A file left by a service that crashed names a process that is gone, so the password is not sent to whatever took its port since, another user's process included. A process of the same user that takes the port and the identifier is not told apart.
 3. It subscribes to the events above with the `types` filter, so the service sends nothing else, then starts the sessions `GET /api/session/active` lists, then reads the events one at a time, in order. Five seconds without an answer to the subscription, forty-five seconds without a byte on the stream, or an event larger than 16 MiB of text end the stream, and the adapter connects again.
-4. It sends Blossom only what the table says. The title of a session is the name of its folder, as for Claude Code, not the title OpenCode generates from the first prompt. The input and output of a tool, and the metadata of a permission, reach the adapter inside their events and are dropped unread. The title of a permission request is its action and its resources, which are what the user approves, cut to 16 KiB. A reply that the service refuses or does not answer makes the session need you.
+4. It sends Blossom only what the table says. A session is named after the repository and the branch of its folder, or its folder, not after the title OpenCode generates from the first prompt, and a step after what its tool does, from its name; see [../decisions/names.md](../decisions/names.md). The input and output of a tool, and the metadata of a permission, reach the adapter inside their events and are dropped unread. The title of a permission request is its action and its resources, which are what the user approves, cut to 16 KiB. A reply that the service refuses or does not answer makes the session need you.
 5. When the stream ends, every session closes and every pending request is withdrawn: the service stopped or restarted, and the events in between are lost. Sessions come back with their next event.
 6. Nothing is written to disk and nothing leaves the machine: the service is on the loopback interface.
 

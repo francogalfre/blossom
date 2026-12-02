@@ -1,4 +1,4 @@
-import { isRecord } from "@blossom/adapter";
+import { isRecord, titleOfPrompt } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
 import { readSuggestedRule } from "./rule.ts";
 
@@ -14,6 +14,7 @@ interface HookPayload {
   agent_type?: unknown;
   background_tasks?: unknown;
   cwd?: unknown;
+  prompt?: unknown;
   transcript_path?: unknown;
 }
 
@@ -38,6 +39,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     agentType: textOrNothing(body.agent_type),
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
     workingDirectory: textOrNothing(body.cwd),
+    promptTitle: typeof body.prompt === "string" ? titleOfPrompt(body.prompt) : undefined,
     transcriptPath: textOrNothing(body.transcript_path),
     processIdentifier,
   };

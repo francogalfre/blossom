@@ -35,6 +35,7 @@ Read the rest when the task touches it.
 | [roadmap/limits.md](roadmap/limits.md) | How does Blossom read the usage limits of the plans of Claude Code and Codex, and at what cost? Built: Codex from its logs, Claude Code through an experimental request, off by default, never run against the real tool |
 | [roadmap/copilot.md](roadmap/copilot.md) | How does GitHub Copilot CLI connect through its hooks, and what of it rests on its documentation alone? Answered: built from its hooks, never from its session files, and not yet run against a real Copilot CLI |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
+| [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |

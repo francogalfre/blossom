@@ -12,6 +12,7 @@ struct CommandBarModelTests {
     branch: nil,
     project: nil,
     isInProject: false,
+    badge: nil,
     count: nil,
     isOn: false,
     isSelected: false
@@ -23,6 +24,7 @@ struct CommandBarModelTests {
     branch: nil,
     project: nil,
     isInProject: false,
+    badge: nil,
     count: nil,
     isOn: false,
     isSelected: true
@@ -203,6 +205,7 @@ struct CommandBarModelTests {
       branch: nil,
       project: nil,
       isInProject: false,
+      badge: nil,
       count: nil,
       isOn: false,
       isSelected: false
