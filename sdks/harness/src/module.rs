@@ -28,12 +28,12 @@ pub(crate) fn built(package: &str) -> (Vec<u8>, PluginKind) {
     match member.module() {
         Some(module) => {
             if !module.exists() {
-                build_with_bun(&member.folder());
+                build_with_turbo(package);
             }
             let bytes = fs::read(&module).unwrap_or_else(|_| {
                 panic!(
-                    "{} could not be read: {package} did not build with bun run build, \
-                     which needs the types of its sdk, from bun run generate",
+                    "{} could not be read: {package} did not build with turbo, \
+                     which needs bun install first",
                     module.display()
                 )
             });
@@ -43,10 +43,11 @@ pub(crate) fn built(package: &str) -> (Vec<u8>, PluginKind) {
     }
 }
 
-fn build_with_bun(folder: &Path) {
+fn build_with_turbo(package: &str) {
     let _status = Command::new("bun")
-        .args(["run", "build"])
-        .current_dir(folder)
+        .args(["x", "turbo", "run", "build", "--output-logs=errors-only"])
+        .arg(format!("--filter={package}"))
+        .current_dir(workspace())
         .status();
 }
 
