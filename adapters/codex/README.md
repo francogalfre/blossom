@@ -12,7 +12,13 @@ You need:
 - [Bun](https://bun.sh), which runs the adapter.
 - Codex, with hooks, which are on by default. Read against 0.172.0; hook payloads may change between releases.
 - `curl`, which every hook runs as `/usr/bin/curl -q`. macOS ships it.
-- `jq`, to install or remove the hooks.
+- `jq`, only to install or remove the hooks by hand.
+
+## Connect from Blossom
+
+The quickest way. Blossom finds Codex on your Mac, and connecting it is one click: "Continue" on the second step of the introduction, with Codex checked, or its switch in Settings > Agents. Blossom then adds this adapter to its configuration, starts it, and puts the hooks of `adapters/codex/hooks.json` in `~/.codex/hooks.json`, after the hooks you already have. Nothing of yours changes, and a file that does not exist is created with the hooks alone.
+
+Before it writes over the file, Blossom keeps a copy of it in `~/Library/Application Support/Blossom/backups/codex/`, named after the moment in UTC. It writes the new content to a file next to yours and moves it into place, so a failure halfway leaves your file as it was; a symbolic link stays a link. A file that is not plain JSON, such as one with comments, or that is read-only, Blossom leaves alone and says why in its row. Blossom writes `~/.codex/hooks.json` and does not follow `CODEX_HOME`; if you set it, install by hand. Codex then runs no hook until you trust it: open `/hooks` in Codex and trust the eleven hooks, as the row says; see "Trust the hooks" below. "Repair" in the row puts the hooks back when they are missing or not the ones this Blossom installs. "Disconnect", shown while the agent is off, takes the adapter out of Blossom and its hooks out of the file, and nothing else. What Blossom writes and why is in [the decision](../../documentation/decisions/connecting.md).
 
 ## Run Blossom with the adapter
 
@@ -27,9 +33,9 @@ The notch shows nothing until a session of Codex reports. Run one Blossom at a t
 
 To run it next to the Claude Code adapter, or from Finder, put both in one configuration file, each with `bun` and its `source/main.ts` by absolute path, as [`../claude/README.md`](../claude/README.md) shows for one.
 
-## Install
+## Install by hand
 
-The `hooks` of `adapters/codex/hooks.json` go into the `hooks.json` of your Codex folder, after the hooks you already have. Blossom never edits that file: the commands below write a new file, and you put its content in place. Codex keeps its folder in `CODEX_HOME`, or in `~/.codex` when that is not set; the first line names it for the commands that follow, from the root of the clone:
+For a clone without the app, a Codex folder in `CODEX_HOME`, or a file Blossom leaves alone. The `hooks` of `adapters/codex/hooks.json` go into the `hooks.json` of your Codex folder, after the hooks you already have. The commands below write a new file, and you put its content in place. Codex keeps its folder in `CODEX_HOME`, or in `~/.codex` when that is not set; the first line names it for the commands that follow, from the root of the clone:
 
 ```sh
 codex_folder="${CODEX_HOME:-$HOME/.codex}"
@@ -67,13 +73,13 @@ Install once. Running the commands again adds every hook a second time; remove f
 
 ### Trust the hooks
 
-Codex runs no hook you have not reviewed. Start `codex`: it warns that hooks need review. Open `/hooks`, look at the eleven hooks whose command names `Blossom/codex/socket`, and trust them. In the desktop app the same list is under Settings > Hooks. Codex remembers the trust in your `config.toml`, against the exact text of each hook, so a hook that changes asks again.
+This holds also after connecting from Blossom. Codex runs no hook you have not reviewed. Start `codex`: it warns that hooks need review. Open `/hooks`, look at the eleven hooks whose command names `Blossom/codex/socket`, and trust them. In the desktop app the same list is under Settings > Hooks. Codex remembers the trust in your `config.toml`, against the exact text of each hook, so a hook that changes asks again.
 
 A session started after that reports to Blossom, from its first prompt on.
 
-## Remove
+## Remove by hand
 
-Write your hooks without those of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
+After an install by hand; after connecting from Blossom, Disconnect does it. Write your hooks without those of the adapter to a new file. The command drops the hooks whose command names the socket, and whatever they leave empty. Every other hook stays as it is.
 
 ```sh
 jq '

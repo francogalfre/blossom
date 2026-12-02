@@ -16,6 +16,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [bridge.md](bridge.md) | UniFFI exposes the core, with its own FFI records. |
 | [adapters.md](adapters.md) | Agents connect through external processes speaking JSON-RPC, after ACP. |
 | [socket.md](socket.md) | Claude Code hooks reach the adapter over a socket in the user's folder. |
+| [connecting.md](connecting.md) | Blossom writes the hooks of an agent into its configuration only when the user connects it, with a copy and an atomic write. |
 | [plugins.md](plugins.md) | In-process extensions are WASM modules in an Extism sandbox. |
 | [contributions.md](contributions.md) | A plugin describes an indicator, commands and a panel; Blossom draws them. |
 | [contract.md](contract.md) | A plugin exports four functions and builds a panel from four kinds of block. |
@@ -43,7 +44,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [commands.md](commands.md) | The core adds a fixed list of folders to the path of an adapter. |
 | [lifecycle.md](lifecycle.md) | The core keeps the adapters in the notch state, turns them on and off, and says why one stopped. |
 | [preferences.md](preferences.md) | The core owns the preferences and writes them into that file. |
-| [login.md](login.md) | Blossom opens at login only after the user says so, and only a release build reconciles. |
+| [login.md](login.md) | Blossom opens at login only after the user turns it on in settings, and only a release build reconciles. |
 | [focus.md](focus.md) | The notch never takes keyboard focus by itself. |
 | [keys.md](keys.md) | Keys reach the notch only while the pointer armed it or the user asked for it. |
 | [quit.md](quit.md) | `⌘Q` does not quit Blossom while the notch has the keyboard. |
@@ -61,7 +62,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [accent.md](accent.md) | The accent marks focus and selection, nothing else. |
 | [density.md](density.md) | Compact density, with a floor of eleven points. |
 | [launch.md](launch.md) | First launch happens in the notch, without a window. |
-| [introduction.md](introduction.md) | The core introduces Blossom once, and writes the first configuration to know it did. |
+| [introduction.md](introduction.md) | The core introduces Blossom once in three steps, connects the agents the user marks, and writes the first configuration to know it did. |
 | [logos.md](logos.md) | A logo is a one-color shape, sent by the adapter or named from the catalog. |
 | [monorepo.md](monorepo.md) | Bun workspaces and Turborepo drive all three languages. |
 | [project.md](project.md) | The Xcode project is generated and never committed. |

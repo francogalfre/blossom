@@ -105,12 +105,18 @@ None of them takes a state color but the status icon, none is light like the pri
 
 ## First launch
 
-There is no onboarding window. Blossom introduces itself from the notch, in three panels with the standard frame.
+There is no onboarding window. Blossom introduces itself from the notch, in three panels of 380 with the standard frame and no footer of keys. The values are in [tokens.md](tokens.md).
 
-Built, with differences from the three panels below, each a provisional decision listed in [../roadmap/README.md](../roadmap/README.md#provisional-decisions). The caption is "Step 1 of 3". The welcome is as drawn. The agents panel lists the adapters that are configured, one row of 32 each with the tile at 20, the name and what it is doing, under a title and one sentence, and an entry "Open Settings" with the `⌘,` keycap; it has no checkboxes and no "Bring your own agent", and the list scrolls past 160. The third panel is not the keyboard one: it offers opening at login, with a title, one sentence and an entry "Open Blossom at login" that shows a check when it is on and the `O` keycap. Every panel ends in its primary button with the `↩` keycap, "Find my agents", "Continue" and "Done", and the footer "Keys work only after you hover or click" with `esc` close.
+1. **Welcome · 1 of 3.** The mark at 44 in the accent, "Blossom lives up here" at the welcome title size, the paragraph "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch." in secondary, and a primary button "Find my agents", 32 high, with the `↩` keycap.
+2. **Agents · 2 of 3.** One row of 42 per agent: its tile at 20 with its logo, its name, "Found on this Mac" or "Not installed" on a second line, and a checkbox. A found agent starts checked; one that is not installed has its name in secondary, its second line in tertiary and its checkbox at half strength, and cannot be checked. The first strip stacks the tiles of the checked agents where the ear's would be. Footer, under a hairline: a link "Bring your own agent" and a primary "Continue", 28 high, with the `↩` keycap.
+3. **Keyboard · 3 of 3.** "Press" at the welcome title size followed by the shortcut in large keycaps, the sentence "Blossom never takes your keyboard by itself. This shortcut is how you hand it over, from any app.", and a field 32 high on the raised fill with a 2 point accent border, a turning ring and "Waiting for you to press it". The first strip stacks the tiles of the agents being connected. Pressing the shortcut finishes. Footer: links "Use another shortcut" and "Skip".
 
-1. **Welcome, 1 of 3.** The mark at 44, "Blossom lives up here" at the welcome title size, three short sentences in secondary, and a primary button "Find my agents" with the `↩` keycap.
-2. **Agents, 2 of 3.** One two-line row per known agent: tile, name, "Found on this Mac" or "Not installed", and a checkbox. Tiles appear in the first strip as agents are turned on. Footer: a link "Bring your own agent" and a primary "Continue".
-3. **Keyboard, 3 of 3.** "Press" followed by the shortcut in large keycaps, one sentence explaining that Blossom never takes the keyboard by itself, and a row with the accent border and a ring: "Waiting for you to press it". Pressing the shortcut finishes. Footer: links "Use another shortcut" and "Skip".
+Built as drawn. The differences, each listed in [../roadmap/README.md](../roadmap/README.md#provisional-decisions):
 
-Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is off until the user accepts it here or turns it on in settings; the design of the three panels does not place it yet; what is built offers it in the last step, a provisional decision, see [../decisions/login.md](../decisions/login.md).
+- The keycap on a light button keeps the color of the label, as on the request panel, not the grey of the design.
+- The tile of Gemini CLI takes the colors its adapter announces, `#8E75B2`, not the blue of the design.
+- The agents step has five rows: OpenCode joins the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
+- Until Blossom has looked, a row says "Looking on this Mac" and cannot be checked.
+- The ring stands still under Reduce Motion.
+
+Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is not asked either; it is in the General pane, see [../decisions/login.md](../decisions/login.md).

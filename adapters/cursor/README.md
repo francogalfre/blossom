@@ -11,9 +11,15 @@ You need:
 - [Bun](https://bun.sh), which runs the adapter.
 - `cursor-agent`, also started as `agent`. Read from the bundle of 2026.03.30 and never run here; hook payloads may change between releases, and a release that orders the fields of a payload differently makes the hooks send nothing.
 - `curl`, `head`, `sed` and `printf`, which every hook runs by their full paths under `/usr/bin`, and `zsh` or `bash`, the shell `cursor-agent` runs hooks with. macOS ships all of them.
-- `jq`, only to install or remove the hooks for every session.
+- `jq`, only to install or remove the hooks by hand.
 
 How it is built, what was read and what is not verified is in [../../documentation/roadmap/cursor.md](../../documentation/roadmap/cursor.md).
+
+## Connect from Blossom
+
+The quickest way. Blossom finds the Cursor CLI on your Mac, and connecting it is one click: "Continue" on the second step of the introduction, with the Cursor CLI checked, or its switch in Settings > Agents. Blossom then adds this adapter to its configuration, starts it, and puts the hooks of `adapters/cursor/hooks.json` in `~/.cursor/hooks.json`, after the hooks you already have. Nothing of yours changes, and a file that does not exist is created with the hooks alone.
+
+Before it writes over the file, Blossom keeps a copy of it in `~/Library/Application Support/Blossom/backups/cursor/`, named after the moment in UTC. It writes the new content to a file next to yours and moves it into place, so a failure halfway leaves your file as it was; a symbolic link stays a link. A file that is not plain JSON, such as one with comments, or that is read-only, Blossom leaves alone and says why in its row. `cursor-agent` accepts comments in the file; Blossom does not keep them, so a file with comments is connected by hand. A user reported that `cursor-agent` 2026.11.05 on macOS reads hooks only from the `.cursor/hooks.json` of a project; if a session does not show after you connect, put the same hooks there, as "Try it in one folder" below does, which the row reminds you of. "Repair" in the row puts the hooks back when they are missing or not the ones this Blossom installs. "Disconnect", shown while the agent is off, takes the adapter out of Blossom and its hooks out of the file, and nothing else. What Blossom writes and why is in [the decision](../../documentation/decisions/connecting.md).
 
 ## Run Blossom with the adapter
 
@@ -63,9 +69,9 @@ What you should see:
 - No change while `cursor-agent` asks you to approve a command: answer there.
 - The tile gone when the session ends.
 
-## Install for every session
+## Install by hand
 
-The `hooks` of `adapters/cursor/hooks.json` go into your `~/.cursor/hooks.json`, next to the hooks you already have. Blossom never edits the file: the commands below write a new file, and you put its content in place.
+For a clone without the app, a file with comments, or a file Blossom leaves alone. The `hooks` of `adapters/cursor/hooks.json` go into your `~/.cursor/hooks.json`, next to the hooks you already have. The commands below write a new file, and you put its content in place.
 
 A user reported that `cursor-agent` 2026.11.05 on macOS did not load `~/.cursor/hooks.json` while the file of a project worked; see the research in [../../documentation/roadmap/cursor.md](../../documentation/roadmap/cursor.md). If a session does not show after you install, try the hooks in one folder as above to tell the two apart.
 
@@ -101,9 +107,9 @@ jq -e . ~/.cursor/hooks.merged.json > /dev/null && cp ~/.cursor/hooks.merged.jso
 
 Install once. Running the commands again adds every hook a second time, and `cursor-agent` would run both: remove first.
 
-## Remove
+## Remove by hand
 
-Write your hooks without the hooks of the adapter to a new file. The command drops every hook whose command names the socket of the adapter and the events it leaves empty. Every other hook stays as it is.
+After an install by hand; after connecting from Blossom, Disconnect does it. Write your hooks without the hooks of the adapter to a new file. The command drops every hook whose command names the socket of the adapter and the events it leaves empty. Every other hook stays as it is.
 
 ```sh
 (umask 077 && jq '

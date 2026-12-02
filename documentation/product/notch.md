@@ -202,7 +202,13 @@ The settings window takes the keyboard, because the user opened it. Closing it g
 
 ## First launch
 
-There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to turn on, and the shortcut, which the user learns by pressing it. Built as [../decisions/introduction.md](../decisions/introduction.md) says: the first time Blossom starts without a configuration, and never again; the steps are what it is, which agents there are, and opening at login, and the step about the shortcut waits for the command bar. It takes no key until a hover or a click, return continues, `esc` closes it for good at any step, and a request is shown over it. Sound and haptics are not asked; they keep their defaults. Opening at login is off until the user accepts it at first launch or turns it on in settings, see [../decisions/login.md](../decisions/login.md).
+There is no onboarding window. Blossom introduces itself from the notch in three steps: what it is, which agents to connect, and the shortcut, which the user learns by pressing it. Built as [../decisions/introduction.md](../decisions/introduction.md) says: the first time Blossom starts without a configuration, and never again.
+
+- **Welcome.** "Blossom lives up here", what the notch will show, and "Find my agents".
+- **Agents.** Claude Code, Codex, Gemini CLI, Cursor and OpenCode, each "Found on this Mac" or "Not installed". What is found is marked; what is not installed cannot be. "Continue" connects every marked agent: Blossom adds its adapter, starts it and puts its hooks in the agent's configuration, with a copy and an atomic write, see [../decisions/connecting.md](../decisions/connecting.md). Nothing about files is shown here. "Bring your own agent" opens the Agents pane of settings to add an adapter by its command.
+- **Keyboard.** "Press `⌥ Space`", or the shortcut the preferences hold, and a field that waits for it. Pressing it ends the introduction and opens the command bar. "Use another shortcut" opens the Shortcuts pane of settings and records one; "Skip" ends.
+
+It takes no key until a hover or a click, `↩` continues once the pointer earned it, `esc` closes it for good at any step, and a request is shown over it. Sound and haptics are not asked; they keep their defaults. Opening at login is not asked either: it is off until the user turns it on in the General pane of settings, see [../decisions/login.md](../decisions/login.md). What an agent needs that Blossom cannot do, such as trusting its hooks in Codex, is said in the Agents pane, not here.
 
 ## Screens
 

@@ -61,7 +61,9 @@ A write of the configuration that fails does not undo the change. The store repo
 
 ### Ports
 
-The application declares what it needs as traits in `crates/application/src/ports`: an adapter host, a plugin host and a configuration store. Infrastructure implements them. The application never names an implementation.
+The application declares what it needs as traits in `crates/application/src/ports`: an adapter host, a plugin host, a configuration store, a catalog source, `Connections` and `AdapterPackages`. Infrastructure implements them. The application never names an implementation.
+
+`Connections` has two operations, start and perform, like the catalog source. Started, it looks for the agents Blossom includes an adapter for and reports, per agent, whether it is installed and whether its hooks are in place; performing a task, it connects an agent, disconnects one or lists the repositories of GitHub Actions, and reports how that ended. The core decides when: an intent of the user, continue on the agents step of the introduction or an action of the Agents pane, puts the agent in the work of the state, and a pure function, `connection_tasks`, turns what changed into tasks. Only once a connection succeeds does the reducer add the adapter, as a `package` entry with the identifier of the agent, or turn it on again. `HookConnections` implements it, on one thread of its own that takes the tasks in order. `AdapterPackages`, the port of [adapters.md](adapters.md), resolves the identifier of a package to the command that runs it, the program of its tool and the templates of its hooks with the file each one goes into; the core resolves a `package` entry each time it launches it, and `HookConnections` reads the templates and the program from the same answer. Until packages are built, `ClonePackages` resolves the included ones to the `adapters` folder of the clone the bridge was built from, run with `bun run`. What is written and how is in [../decisions/connecting.md](../decisions/connecting.md).
 
 ### Concurrency
 
@@ -71,7 +73,7 @@ The core writes to the standard input of adapters, and a write to an adapter tha
 
 ## The bridge
 
-`crates/bridge` exposes one object, `Core`, with five operations: start, subscribe, send an intent, report a signal and shut down, which ends the adapters when the app quits. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, whether a part of the configuration could not be saved, and the plugins with the file that could not be added and the round of their indicators, delivered together. The request panel reads its request from the mode. The core calls its observers after every event, also one that changed nothing; the stream of the Swift wrapper leaves out a snapshot equal to the last one it streamed.
+`crates/bridge` exposes one object, `Core`, with five operations: start, `Core.start(configurationPath:homePath:)`, which takes the home folder Blossom reads and writes the files of the agents in, subscribe, send an intent, report a signal and shut down, which ends the adapters when the app quits. It owns the Rust composition root and defines its own FFI records; application and domain types never cross the boundary directly. Mapping from application types to FFI records happens in the bridge. An observer receives a `Snapshot`: the projections of one state, the mode and the ear, the latest cue, the latest approval, the preferences, the adapters, whether a part of the configuration could not be saved, and the plugins with the file that could not be added and the round of their indicators, the included agents that can be connected and the repositories `gh` listed, delivered together. The request panel reads its request from the mode. The core calls its observers after every event, also one that changed nothing; the stream of the Swift wrapper leaves out a snapshot equal to the last one it streamed.
 
 `bun run generate` produces the Swift bindings from this crate. See [pipeline.md](pipeline.md).
 
@@ -127,7 +129,10 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 
 ```json
 {
-  "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"], "enabled": true }],
+  "adapters": [
+    { "command": "bun", "arguments": ["run", "source/main.ts"], "enabled": true },
+    { "package": "claude", "enabled": true }
+  ],
   "preferences": {
     "opensAtLogin": false,
     "screen": "builtIn",
@@ -146,7 +151,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 }
 ```
 
-Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
+Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: an adapter the file does not turn off is on. An entry has exactly one of `command` and `package`, and a file with an entry that has both or neither does not load. `package` names an included adapter, one of `claude`, `codex`, `gemini`, `cursor`, `opencode` and `actions`, and is written when the user connects it, with the repositories to watch as the `arguments` of `actions`; a `package` the core cannot resolve stops that adapter with the reason that its package was not found. An entry with `command` is the user's own adapter. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
 
 Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it. The core only says whether a shortcut can be global, which takes `⌘`, `⌃` or `⌥`.
 
