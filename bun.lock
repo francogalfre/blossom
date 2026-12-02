@@ -19,42 +19,42 @@
     },
     "adapters/actions": {
       "name": "@blossom/actions",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.2.0",
+      "version": "0.3.1",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/copilot": {
       "name": "@blossom/copilot",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/cursor": {
       "name": "@blossom/cursor",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/gemini": {
       "name": "@blossom/gemini",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -67,7 +67,7 @@
     },
     "adapters/opencode": {
       "name": "@blossom/opencode",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -321,7 +321,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },

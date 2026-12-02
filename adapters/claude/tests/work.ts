@@ -17,38 +17,33 @@ function workAfter(payloads: unknown[]): string[] {
   return host.work;
 }
 
-test("the folder of a session is its context, like its title, once", () => {
-  expect(
-    workAfter([
-      hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom" }),
-      hook("first", "PreToolUse", {
-        cwd: "/Users/someone/projects/blossom/apps",
-        tool_name: "Bash",
-      }),
-      hook("second", "UserPromptSubmit", { cwd: "/projects/left\u202eright" }),
-    ]).filter((line) => line.includes(" in ")),
-  ).toEqual(["first in blossom", "second in left\\u202eright"]);
-});
-
 test("each tool call of the session is a step that ends as it ran", () => {
   const work = workAfter([
     hook("first", "UserPromptSubmit"),
-    hook("first", "PreToolUse", { tool_name: "Read", tool_use_id: "one" }),
+    hook("first", "PreToolUse", {
+      tool_name: "Read",
+      tool_use_id: "one",
+      tool_input: { file_path: "/Users/someone/blossom/a.ts" },
+    }),
     hook("first", "PreToolUse", { tool_name: "Read", tool_use_id: "two" }),
     hook("first", "PostToolUse", { tool_name: "Read", tool_use_id: "two" }),
     hook("first", "PreToolUse", { tool_name: "Read", tool_use_id: "three", agent_id: "a1" }),
     hook("first", "PostToolUseFailure", { tool_name: "Read", tool_use_id: "one" }),
-    hook("first", "PreToolUse", { tool_name: "Bash", tool_use_id: "four" }),
+    hook("first", "PreToolUse", {
+      tool_name: "Bash",
+      tool_use_id: "four",
+      tool_input: { command: "bun test --secret", description: "Run the tests" },
+    }),
     hook("first", "PostToolBatch"),
   ]).filter((line) => line.includes(" plans "));
 
   expect(work).toEqual([
-    "first plans Read:in_progress",
-    "first plans Read:in_progress Read:in_progress",
-    "first plans Read:in_progress Read:completed",
-    "first plans Read:failed Read:completed",
-    "first plans Read:failed Read:completed Bash:in_progress",
-    "first plans Read:failed Read:completed Bash:failed",
+    "first plans Read a.ts:in_progress",
+    "first plans Read a.ts:in_progress Reading a file:in_progress",
+    "first plans Read a.ts:in_progress Reading a file:completed",
+    "first plans Read a.ts:failed Reading a file:completed",
+    "first plans Read a.ts:failed Reading a file:completed Run the tests:in_progress",
+    "first plans Read a.ts:failed Reading a file:completed Run the tests:failed",
   ]);
 });
 
@@ -59,7 +54,7 @@ test("a call without an identifier ends the oldest call of its tool that runs", 
     hook("first", "PostToolUse", { tool_name: "Edit" }),
   ]).filter((line) => line.includes(" plans "));
 
-  expect(work.at(-1)).toBe("first plans Edit:completed Edit:in_progress");
+  expect(work.at(-1)).toBe("first plans Editing a file:completed Editing a file:in_progress");
 });
 
 test("a prompt after the turn ended starts the steps again and fifty are kept", () => {
@@ -71,10 +66,10 @@ test("a prompt after the turn ended starts the steps again and fifty are kept", 
     hook("first", "Stop", { background_tasks: [] }),
     hook("first", "UserPromptSubmit"),
   ]).filter((line) => line.includes(" plans "));
-  const longest = work.at(-3)?.split(" ").slice(2) ?? [];
+  const longest = work.at(-3)?.slice("first plans ".length).split(":in_progress ") ?? [];
 
   expect(longest.length).toBe(50);
-  expect(longest[0]).toBe("Tool10:in_progress");
+  expect(longest[0]).toBe("Using Tool10");
   expect(work.at(-1)).toBe("first plans ");
 });
 
@@ -90,7 +85,7 @@ test("the prompt a session starts by itself after a subagent keeps the steps of 
     hook("first", "PreToolUse", { tool_name: "Read", tool_use_id: "two" }),
   ]).filter((line) => line.includes(" plans "));
 
-  expect(work.at(-1)).toBe("first plans Agent:completed Read:in_progress");
+  expect(work.at(-1)).toBe("first plans Running a subagent:completed Reading a file:in_progress");
 });
 
 test("a session that goes idle fails the calls that never reported", () => {
@@ -99,7 +94,7 @@ test("a session that goes idle fails the calls that never reported", () => {
     hook("first", "Notification", { notification_type: "idle_prompt" }),
   ]).filter((line) => line.includes(" plans "));
 
-  expect(work.at(-1)).toBe("first plans Bash:failed");
+  expect(work.at(-1)).toBe("first plans Running a command:failed");
 });
 
 test("a call with an identifier ends its own call before an older one of its tool", () => {
@@ -109,7 +104,7 @@ test("a call with an identifier ends its own call before an older one of its too
     hook("first", "PostToolUse", { tool_name: "Read", tool_use_id: "two" }),
   ]).filter((line) => line.includes(" plans "));
 
-  expect(work.at(-1)).toBe("first plans Read:in_progress Read:completed");
+  expect(work.at(-1)).toBe("first plans Reading a file:in_progress Reading a file:completed");
 });
 
 test("the subagents of a session are counted from their start to their stop", () => {
@@ -146,5 +141,5 @@ test("a failed turn forgets the subagents and ends the steps that ran", () => {
     hook("first", "StopFailure"),
   ]);
 
-  expect(work.slice(-2)).toEqual(["first plans Agent:failed", "first runs 0"]);
+  expect(work.slice(-2)).toEqual(["first plans Running a subagent:failed", "first runs 0"]);
 });

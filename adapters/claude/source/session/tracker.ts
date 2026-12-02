@@ -1,6 +1,4 @@
-import { homedir } from "node:os";
-import { basename, resolve } from "node:path";
-import { type Host, type SessionStatus, withEveryCharacterVisible } from "@blossom/adapter";
+import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { type AskedQuestion, questionOf } from "../question/answer.ts";
@@ -47,6 +45,7 @@ export class SessionTracker {
   readonly #host: Host;
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
+  readonly #names: SessionNames;
   readonly #requests: PendingRequests;
   readonly #processExists: (processIdentifier: number) => boolean;
   readonly #completionsThatWait = new Map<string, () => void>();
@@ -63,6 +62,7 @@ export class SessionTracker {
   ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
+    this.#names = new SessionNames(host);
     this.#requests = new PendingRequests(host);
     this.#processExists = processExists;
     this.#millisecondsACompletionWaits = millisecondsACompletionWaits;
@@ -80,6 +80,10 @@ export class SessionTracker {
     if (session === undefined) {
       return;
     }
+    this.#names.observe(event.sessionIdentifier, {
+      folder: event.subagentIdentifier === undefined ? event.workingDirectory : undefined,
+      promptTitle: event.name === "UserPromptSubmit" ? event.promptTitle : undefined,
+    });
     const nextSession = sessionAfter(event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
@@ -139,11 +143,6 @@ export class SessionTracker {
       return undefined;
     }
     this.#host.startSession({ sessionId: event.sessionIdentifier, agentId: this.#agentIdentifier });
-    const folder = folderTitle(event.workingDirectory);
-    if (folder !== undefined) {
-      this.#host.nameSession(event.sessionIdentifier, folder);
-      this.#host.reportContext(event.sessionIdentifier, [folder]);
-    }
     return {
       status: "working",
       reportedStatus: "working",
@@ -245,18 +244,11 @@ export class SessionTracker {
 
   #close(sessionIdentifier: string): void {
     this.#stopWaitingToComplete(sessionIdentifier);
+    this.#names.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }
   }
-}
-
-function folderTitle(workingDirectory: string | undefined): string | undefined {
-  if (workingDirectory === undefined || resolve(workingDirectory) === homedir()) {
-    return undefined;
-  }
-  const folder = basename(resolve(workingDirectory));
-  return folder === "" ? undefined : withEveryCharacterVisible(folder);
 }
 
 function isUnderway(status: SessionStatus): boolean {

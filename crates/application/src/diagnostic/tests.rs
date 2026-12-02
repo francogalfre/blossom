@@ -1,3 +1,11 @@
+use std::sync::Arc;
+
+use blossom_domain::agent::AgentIdentifier;
+use blossom_domain::session::{
+    Activity, Output, Session, SessionIdentifier, SessionStatus, Step, StepStatus,
+};
+use blossom_domain::time::EpochMilliseconds;
+
 use super::{DiagnosticContext, diagnostic};
 use crate::adapter::{Adapter, AdapterStatus, StopReason};
 use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
@@ -126,4 +134,40 @@ fn a_fact_of_the_mac_keeps_only_plain_characters_and_a_bounded_length() {
     assert!(!lines[3].contains('/'));
     assert!(lines[3].len() <= "Mac: ".len() + 64);
     assert_eq!(text.lines().filter(|line| *line == "- none").count(), 2);
+}
+
+#[test]
+fn the_diagnostic_never_carries_a_session_its_title_its_steps_or_what_it_did() {
+    let mut with_a_session = state();
+    with_a_session.sessions.push(Arc::new(Session {
+        identifier: SessionIdentifier("private-session".to_owned()),
+        agent_identifier: AgentIdentifier("claude".to_owned()),
+        status: SessionStatus::Working,
+        title: Some("Fix the private notch".to_owned()),
+        branch: Some("private/branch".to_owned()),
+        project: Some("private-repository".to_owned()),
+        reason: Some("private reason".to_owned()),
+        since: EpochMilliseconds(0),
+        turn_began: EpochMilliseconds(0),
+        activity: Some(Activity {
+            description: "Edit private.rs".to_owned(),
+            progress: None,
+        }),
+        stages: Vec::new(),
+        web_address: None,
+        context: vec!["private/context".to_owned()],
+        running_subagents: 0,
+        steps: vec![Step {
+            content: "Run the private tests".to_owned(),
+            status: StepStatus::Working,
+            began_at: None,
+            ended_at: None,
+        }],
+        output: Output::default(),
+    }));
+
+    let text = diagnostic(&with_a_session, &context());
+
+    assert!(!text.contains("private"), "a session is in {text}");
+    assert_eq!(text, diagnostic(&state(), &context()));
 }

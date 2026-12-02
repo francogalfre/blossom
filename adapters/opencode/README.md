@@ -1,6 +1,6 @@
 # OpenCode adapter
 
-Shows the sessions of OpenCode 2 in the notch: working, done at the end of a turn, failed when a turn fails, the tool in use, its folder, its tool calls as steps and how many subagents run. Its permission requests are answered from Blossom, with Allow or Reject, and so are its questions of one choice.
+Shows the sessions of OpenCode 2 in the notch: working, done at the end of a turn, failed when a turn fails, what the tool in use does, its repository and its branch, its tool calls as steps and how many subagents run. Its permission requests are answered from Blossom, with Allow or Reject, and so are its questions of one choice.
 OpenCode 2 runs one background service per user, which the terminal, the desktop app and `opencode run` all connect to. The adapter connects to it as one more client: it reads the file where the service registers itself, subscribes to its events, and replies to a permission or a question the way OpenCode's own clients do. **Nothing is installed in OpenCode and nothing of its configuration changes.**
 
 You need:
@@ -48,7 +48,7 @@ Turn the adapter off in the Agents pane of settings, then Disconnect it; one add
 - **Permissions are answered from Blossom, or in OpenCode.** A request of OpenCode opens the request panel with Allow and Reject; OpenCode asks in its own interface at the same time, and the first answer wins. An answer in OpenCode withdraws the panel. Allow replies "once": Blossom does not offer "always", which saves rules the panel does not show. The title of the request is its kind and what it is about, such as `shell git push origin main`.
 - **Questions of one choice are answered from Blossom.** When OpenCode asks one question with one to four options to pick one from, Blossom asks it, and your pick is OpenCode's answer. Several questions, a choice of several options, more than four options, options whose names Blossom cannot tell apart, such as two that differ only by a space, and any other form stay in OpenCode, and the session needs you until you answer there. A custom answer can only be typed in OpenCode.
 - **Subagents are part of their session.** A subagent of OpenCode is a session of its own whose parent is the session that started it. The adapter never shows it as a session: it counts the subagents that work in the session you started, and raises their requests in it.
-- **The title is the folder.** OpenCode titles a session from your first prompt; Blossom shows the name of the folder instead, as for Claude Code, so nothing you typed is drawn in the notch.
+- **The name is the repository and the branch.** OpenCode titles a session from your first prompt; Blossom does not show that title, which a model writes. The events it reads carry no prompt, so a session is named after the repository and the branch of its folder, read from `HEAD` and the pointers of `.git` at most once every five seconds, without running `git`: `blossom · plugin/clocks`, and the sessions of one repository stack. Outside a repository the name of the folder is the title. A step says what its tool does, from its name, such as `Running a command` or `Editing a file`. See [../../documentation/decisions/names.md](../../documentation/decisions/names.md).
 - **A session shows up when it works.** A session that was already working when the adapter connected shows at once, from the list of active sessions of the service.
 - **A reply OpenCode refuses leaves the session needing you.** If the service refuses or does not answer the reply to a permission or a question, the session turns amber and you answer in OpenCode.
 - **A service that goes silent is left.** The service sends a heartbeat every fifteen seconds; after forty-five seconds without a byte the adapter connects again.
@@ -66,7 +66,7 @@ The adapter was tested against a server that speaks what the source of OpenCode 
 Prepare once: run Blossom with the adapter, then, in another terminal, `cd "$(mktemp -d)"` and `opencode`.
 
 1. **The registration.** `ls -l "${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json"`. *Is it there, of mode `-rw-------`, while OpenCode runs?*
-2. **A turn.** Ask `hi`. *Does the tile appear, named after the folder, with no badge, and turn green when the answer ends?* That is `session.execution.started` and `session.execution.succeeded`.
+2. **A turn.** Ask `hi`. *Does the tile appear, named after the repository and the branch, or the folder outside a repository, with no badge, and turn green when the answer ends?* That is `session.execution.started` and `session.execution.succeeded`.
 3. **A tool.** Ask `list the files of this folder`. *Does live show the tool, and detail list it as a step?*
 4. **A permission answered in Blossom.** Ask `run the shell command touch probe.txt` with a configuration that asks before running commands. *Does the request panel show `shell touch probe.txt`?* Allow it in Blossom. *Does OpenCode withdraw its own prompt and run the command?*
 5. **A permission answered in OpenCode.** Ask again and answer in OpenCode. *Does the panel leave the notch?*

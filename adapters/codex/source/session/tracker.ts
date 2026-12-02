@@ -1,4 +1,4 @@
-import type { Host, SessionStatus } from "@blossom/adapter";
+import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { PendingPermissions } from "../permission/pending.ts";
@@ -19,6 +19,7 @@ export class SessionTracker {
   readonly #host: Host;
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
+  readonly #names: SessionNames;
   readonly #permissions: PendingPermissions;
   readonly #processExists: (processIdentifier: number) => boolean;
   readonly #failuresThatWait = new Map<string, () => void>();
@@ -34,6 +35,7 @@ export class SessionTracker {
   ) {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
+    this.#names = new SessionNames(host);
     this.#permissions = new PendingPermissions(host);
     this.#processExists = processExists;
     this.#millisecondsAFailureWaits = millisecondsAFailureWaits;
@@ -54,6 +56,10 @@ export class SessionTracker {
     if (session === undefined) {
       return;
     }
+    this.#names.observe(event.sessionIdentifier, {
+      folder: event.subagentIdentifier === undefined ? event.folder : undefined,
+      promptTitle: event.name === "UserPromptSubmit" ? event.promptTitle : undefined,
+    });
     this.#sessions.set(event.sessionIdentifier, {
       ...session,
       processIdentifier: event.processIdentifier ?? session.processIdentifier,
@@ -143,6 +149,7 @@ export class SessionTracker {
 
   #close(sessionIdentifier: string): void {
     this.#stopWaitingToFail(sessionIdentifier);
+    this.#names.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }

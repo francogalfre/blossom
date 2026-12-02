@@ -9,6 +9,7 @@ import type {
 
 export class RecordingHost implements Host {
   readonly calls: string[] = [];
+  readonly titles: string[] = [];
 
   startSession(session: SessionStarted): void {
     this.calls.push(`started ${session.sessionId} ${session.agentId}`);
@@ -18,7 +19,9 @@ export class RecordingHost implements Host {
     this.calls.push(`${status} ${sessionIdentifier}`);
   }
 
-  nameSession(): void {}
+  nameSession(sessionIdentifier: string, title?: string, branch?: string, project?: string): void {
+    this.titles.push(`${sessionIdentifier} ${title} ${branch} ${project}`);
+  }
 
   reportActivity(): void {}
 

@@ -26,15 +26,22 @@ function callsAfter(payloads: unknown[]): string[] {
   return host.calls;
 }
 
-test("a session is named after the folder it runs in, once", () => {
+test("a session is named after its first prompt and its folder, and a subagent moves nothing", () => {
   const host = new RecordingHost();
   const tracker = new SessionTracker(host, "claude", () => true, 1_000, new Clock().runAfter);
   const payloads = [
-    hook("first", "UserPromptSubmit", { cwd: "/Users/someone/projects/blossom/" }),
+    hook("first", "UserPromptSubmit", {
+      cwd: "/Users/someone/projects/blossom/",
+      prompt: "Fix the flaky notch tests\nand then the rest",
+    }),
     hook("first", "PreToolUse", { cwd: "/Users/someone/projects/blossom/apps" }),
-    hook("second", "UserPromptSubmit", { cwd: undefined }),
+    hook("first", "PreToolUse", { cwd: "/Users/someone/elsewhere", agent_id: "a1" }),
+    hook("first", "UserPromptSubmit", { prompt: "Now the countdown" }),
+    hook("second", "UserPromptSubmit", { cwd: undefined, prompt: "/clear" }),
     hook("third", "UserPromptSubmit", { cwd: homedir() }),
     hook("fourth", "UserPromptSubmit", { cwd: "/projects/left\u202eright" }),
+    hook("fifth", "PreToolUse", { cwd: "/projects/late" }),
+    hook("fifth", "UserPromptSubmit", { prompt: "Say \u202ewhat it is about" }),
   ];
 
   for (const payload of payloads) {
@@ -44,7 +51,12 @@ test("a session is named after the folder it runs in, once", () => {
     }
   }
 
-  expect(host.titles).toEqual(["first blossom", "fourth left\\u202eright"]);
+  expect(host.titles).toEqual([
+    "first Fix the flaky notch tests undefined blossom",
+    "fourth left\\u202eright undefined undefined",
+    "fifth late undefined undefined",
+    "fifth Say what it is about undefined late",
+  ]);
 });
 
 function journalAfter(payloads: unknown[]): string[] {
@@ -72,13 +84,13 @@ test("the tool in use is the activity of the session, said after its status", ()
   ]);
 
   expect(journal).toEqual([
-    'first does "Bash"',
+    'first does "Running a command"',
     'first does ""',
-    'first does "Edit"',
+    'first does "Editing a file"',
     'first does ""',
     "completed first",
     "working first",
-    'first does "Bash"',
+    'first does "Running a command"',
   ]);
 });
 
@@ -93,9 +105,9 @@ test("a tool that never ran is withdrawn by the end of its batch or the next pro
 
   expect(journal).toEqual([
     'first does ""',
-    'first does "Bash"',
+    'first does "Running a command"',
     'first does ""',
-    'first does "Bash"',
+    'first does "Running a command"',
     'first does ""',
   ]);
 });
@@ -112,7 +124,7 @@ test("a session that asks says no tool, and a tool without a name withdraws the 
     'first does ""',
     "requires_action first",
     "working first",
-    'first does "Read"',
+    'first does "Reading a file"',
     'first does ""',
   ]);
 });
@@ -409,6 +421,42 @@ test("the events cursor-agent posts through the hooks of claude code start and c
 
   expect(callsAfter(ofCursor("first"))).toEqual([]);
   expect(callsAfter([hook("second", "UserPromptSubmit"), ...ofCursor("second")])).toEqual(
+    callsAfter([hook("second", "UserPromptSubmit")]),
+  );
+});
+
+function withoutATranscript(sessionIdentifier: string): unknown[] {
+  return [
+    {
+      hook_event_name: "UserPromptSubmit",
+      session_id: sessionIdentifier,
+      prompt_id: "prompt",
+      prompt: "say hello",
+    },
+    {
+      hook_event_name: "PreToolUse",
+      session_id: sessionIdentifier,
+      cwd: "/project",
+      workspace_roots: ["/project"],
+      tool_name: "RunCommand",
+      tool_input: { command: "echo hello" },
+    },
+    {
+      hookEventName: "stop",
+      hook_event_name: "Stop",
+      sessionId: sessionIdentifier,
+      cwd: "/project",
+      workspaceRoot: "/project",
+    },
+    hook(sessionIdentifier, "Stop", { transcript_path: undefined }),
+    hook(sessionIdentifier, "StopFailure", { transcript_path: null }),
+    hook(sessionIdentifier, "SessionEnd", { transcript_path: 42 }),
+  ];
+}
+
+test("a payload without the transcript claude code always sends starts and changes nothing", () => {
+  expect(callsAfter(withoutATranscript("first"))).toEqual([]);
+  expect(callsAfter([hook("second", "UserPromptSubmit"), ...withoutATranscript("second")])).toEqual(
     callsAfter([hook("second", "UserPromptSubmit")]),
   );
 });

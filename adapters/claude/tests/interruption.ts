@@ -87,7 +87,7 @@ test("a turn the user interrupted ends once a whole check went by without an eve
     },
   ]);
   expect(scene.host.calls).toEqual(["started first claude", "completed first"]);
-  expect(scene.host.work.at(-1)).toBe("first plans Bash:failed");
+  expect(scene.host.work.at(-1)).toBe("first plans Running a command:failed");
 });
 
 test("the size of the last look is handed to the next one", async () => {
@@ -188,23 +188,16 @@ test("the same mark ends a turn once, and a new mark ends the next", async () =>
   ]);
 });
 
-test("a session that is done, or that gave no transcript, is not looked at", async () => {
+test("a session that is done is not looked at", async () => {
   const scene = new Scene();
   scene.ends = interrupted;
   scene.observe("first", "UserPromptSubmit");
   scene.observe("first", "Stop");
-  scene.observe("second", "UserPromptSubmit", { transcript_path: undefined });
-  scene.observe("third", "UserPromptSubmit", { transcript_path: 42 });
   await scene.check();
   await scene.check();
 
   expect(scene.looks).toEqual([]);
-  expect(scene.host.calls).toEqual([
-    "started first claude",
-    "completed first",
-    "started second claude",
-    "started third claude",
-  ]);
+  expect(scene.host.calls).toEqual(["started first claude", "completed first"]);
 });
 
 test("a transcript that cannot be read is not looked at again until the session reports", async () => {
@@ -254,5 +247,5 @@ test("the next prompt after an interrupted turn starts its steps again", async (
   scene.observe("first", "PreToolUse", { tool_name: "Read" });
 
   expect(scene.host.calls).toEqual(["started first claude", "completed first", "working first"]);
-  expect(scene.host.work.at(-1)).toBe("first plans Read:in_progress");
+  expect(scene.host.work.at(-1)).toBe("first plans Reading a file:in_progress");
 });
