@@ -28,7 +28,7 @@ struct StripView: View {
     let toastContent = ThemeMotion.content(of: .toast, reduceMotion: reduceMotion)
     let isAPanel = model.form == .panel || model.form == .command
     let earContent =
-      isAPanel ? requestContent : ThemeMotion.compactContent(reduceMotion: reduceMotion)
+      isAPanel ? requestContent : ThemeMotion.stripContent(reduceMotion: reduceMotion)
 
     return HStack(spacing: 0) {
       ZStack {
@@ -62,31 +62,38 @@ struct StripView: View {
       }
       .frame(width: side)
       Spacer().frame(width: model.notchSize.width)
-      if let toast {
-        ToastEdgeView(toast: toast)
-          .id(toast.identifier)
+      ZStack(alignment: .leading) {
+        if let toast {
+          ToastEdgeView(toast: toast)
+            .id(toast.identifier)
+            .fixedSize()
+            .frame(width: side, alignment: .trailing)
+            .transition(
+              .asymmetric(
+                insertion: toastContent,
+                removal: ThemeMotion.stripContent(reduceMotion: reduceMotion)
+              )
+            )
+        } else if let chosen = model.shownIntroduction?.chosen, !chosen.isEmpty {
+          StackView(tiles: chosen, transition: requestContent)
+            .padding(.trailing, ThemeSpacing.panelEdge)
+            .fixedSize()
+            .frame(width: side, alignment: .trailing)
+            .accessibilityHidden(true)
+        } else if let ear = model.visibleEar {
+          IdleView(
+            ear: ear,
+            transition: earContent,
+            trailingPadding: isAPanel ? ThemeSpacing.panelEdge : ThemeSpacing.earTrailing
+          )
           .fixedSize()
-          .frame(width: side, alignment: .trailing)
-          .transition(toastContent)
-      } else if let chosen = model.shownIntroduction?.chosen, !chosen.isEmpty {
-        StackView(tiles: chosen, transition: requestContent)
-          .padding(.trailing, ThemeSpacing.panelEdge)
-          .fixedSize()
-          .frame(width: side, alignment: .trailing)
-          .accessibilityHidden(true)
-      } else if let ear = model.visibleEar {
-        IdleView(
-          ear: ear,
-          transition: earContent,
-          trailingPadding: isAPanel ? ThemeSpacing.panelEdge : ThemeSpacing.earTrailing
-        )
-        .fixedSize()
-        .frame(width: side, alignment: isAPanel ? .trailing : .leading)
-        .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
-        .crossFading(at: isAPanel, with: earContent, reduceMotion: reduceMotion)
-      } else if let side {
-        Spacer()
-          .frame(width: side)
+          .frame(width: side, alignment: isAPanel ? .trailing : .leading)
+          .frame(maxWidth: model.form == .menu ? .infinity : nil, alignment: .leading)
+          .crossFading(at: isAPanel, with: earContent, reduceMotion: reduceMotion)
+        } else if let side {
+          Spacer()
+            .frame(width: side)
+        }
       }
     }
     .frame(width: model.shapeWidth, alignment: .leading)

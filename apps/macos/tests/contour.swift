@@ -70,6 +70,25 @@ struct ContourShapeTests {
     }
   }
 
+  @Test func theCutFollowsTheNotchWhenTheShapeReachesLeftOfIt() {
+    let notchLeading: CGFloat = 60
+    let rect = CGRect(
+      x: 0, y: 0, width: notchLeading + notch.width + ThemeSizes.menuWidth, height: 200)
+    let shape = ContourShape(
+      radius: ShellForm.menu.radius,
+      notch: notch,
+      notchLeading: notchLeading,
+      carvedDepth: ShellForm.menu.carvedDepth
+    )
+    let path = shape.path(in: rect)
+    let below = notch.height + 1
+
+    #expect(!path.contains(CGPoint(x: notchLeading + notch.width / 2, y: below)))
+    #expect(!path.contains(CGPoint(x: notchLeading / 2, y: below)))
+    #expect(
+      path.contains(CGPoint(x: notchLeading + notch.width + ShellForm.menu.radius * 2, y: below)))
+  }
+
   @Test func theFirstStripStaysWholeBetweenAnyTwoForms() {
     let forms: [ShellForm] = [.ear, .live, .menu, .toast, .panel, .command]
     let tall = CGRect(x: 0, y: 0, width: notch.width + ThemeSizes.menuWidth, height: 200)
@@ -88,7 +107,8 @@ struct ContourShapeTests {
   }
 
   private func shape(from: ShellForm, to: ShellForm, at fraction: CGFloat) -> ContourShape {
-    var shape = ContourShape(radius: to.radius, notch: notch, carvedDepth: to.carvedDepth)
+    var shape = ContourShape(
+      radius: to.radius, notch: notch, notchLeading: 0, carvedDepth: to.carvedDepth)
     shape.animatableData = from.carvedDepth + (to.carvedDepth - from.carvedDepth) * fraction
     return shape
   }

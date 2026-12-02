@@ -17,6 +17,7 @@ public final class NotchModel {
   private(set) var playedCueNumber: UInt64?
   private(set) var heldBackApprovalCount = 0
   private(set) var isEarPointedAt = false
+  private var hasPointerRested = false
   private var playedApprovalNumber: UInt64?
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
@@ -176,11 +177,12 @@ public final class NotchModel {
 
   public func pointerEngaged() {
     isEarPointedAt = true
+    hasPointerRested = false
     send(.engagePointer)
   }
 
   public func pointerRested() {
-    isEarPointedAt = false
+    hasPointerRested = true
     send(.restPointer)
   }
 
@@ -190,7 +192,9 @@ public final class NotchModel {
   }
 
   func earPointingEnded() {
-    isEarPointedAt = false
+    if !hasPointerRested {
+      isEarPointedAt = false
+    }
   }
 
   func open(_ row: SessionRow) {

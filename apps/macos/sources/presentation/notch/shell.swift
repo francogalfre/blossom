@@ -53,13 +53,11 @@ public struct ShellView: View {
     content
       .environment(\.isInSight, model.canBeSeen)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      .backgroundPreferenceValue(ShapeBoundsKey.self) { bounds in
-        surface(at: bounds, crossFade: ThemeMotion.crossFadeFill)
-      }
+      .background(ThemeColors.notch)
       .overlayPreferenceValue(ShapeBoundsKey.self) { bounds in
         ZStack {
           Rectangle()
-          surface(at: bounds, crossFade: ThemeMotion.crossFadeMask)
+          surface(at: bounds)
             .compositingGroup()
             .blendMode(.destinationOut)
         }
@@ -79,7 +77,7 @@ public struct ShellView: View {
       }
       .task(id: model.isEarPointedAt) {
         guard model.isEarPointedAt else { return }
-        try? await Task.sleep(for: .seconds(ThemeMotion.peekRestDelay))
+        try? await Task.sleep(for: .seconds(ThemeMotion.peekRestDelay + ThemeMotion.peekLeaveDelay))
         guard !Task.isCancelled else { return }
         model.earPointingEnded()
       }
@@ -170,7 +168,7 @@ public struct ShellView: View {
     ThemeMotion.shape(kind, isArriving: isArriving, reduceMotion: reduceMotion)
   }
 
-  private func surface(at bounds: Anchor<CGRect>?, crossFade: AnyTransition) -> some View {
+  private func surface(at bounds: Anchor<CGRect>?) -> some View {
     GeometryReader { geometry in
       if let bounds {
         let notch = CGRect(
@@ -184,8 +182,7 @@ public struct ShellView: View {
           notch: notch,
           radius: model.form.radius,
           carvedDepth: model.form.carvedDepth,
-          kind: kind,
-          crossFade: crossFade
+          kind: kind
         )
       }
     }

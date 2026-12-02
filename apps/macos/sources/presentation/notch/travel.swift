@@ -1,29 +1,28 @@
 import CoreGraphics
 
 struct EdgeTravel: Equatable {
-  let target: CGFloat
-  let origin: CGFloat
-  let isOutward: Bool
+  private let targets: [CGFloat]
 
   init(target: CGFloat) {
-    self.target = target
-    origin = target
-    isOutward = true
+    targets = [target]
   }
 
-  private init(target: CGFloat, origin: CGFloat, isOutward: Bool) {
-    self.target = target
-    self.origin = origin
-    self.isOutward = isOutward
+  private init(targets: [CGFloat]) {
+    self.targets = targets
+  }
+
+  var target: CGFloat {
+    targets.last ?? 0
   }
 
   func heading(to target: CGFloat) -> EdgeTravel {
-    EdgeTravel(target: target, origin: self.target, isOutward: target >= self.target)
+    guard target != self.target else { return self }
+    return EdgeTravel(targets: Array((targets + [target]).suffix(ThemeMotion.rememberedTargets)))
   }
 
   func limit(_ drawn: CGFloat) -> CGFloat {
-    isOutward
-      ? min(drawn, max(target, origin) + ThemeMotion.overshootLimit)
-      : max(drawn, min(target, origin))
+    let nearest = (targets.min() ?? drawn) - ThemeMotion.overshootLimit
+    let farthest = (targets.max() ?? drawn) + ThemeMotion.overshootLimit
+    return min(max(drawn, nearest), farthest)
   }
 }

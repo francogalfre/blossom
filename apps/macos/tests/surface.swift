@@ -51,30 +51,22 @@ struct SurfaceMotionTests {
     }
   }
 
-  @Test func anEdgeThatGrowsIsHeldWithinTheLimitPastItsTarget() {
-    let travel = EdgeTravel(target: 32).heading(to: 228)
+  @Test func anEdgeIsHeldWithinTheLimitPastTheFarthestPlaceItWasGoing() {
+    let travel = EdgeTravel(target: 32).heading(to: 200).heading(to: 228)
 
-    #expect(travel.isOutward)
-    #expect(travel.limit(120) == 120)
-    #expect(travel.limit(235) == 235)
     #expect(travel.limit(298) == 228 + ThemeMotion.overshootLimit)
+    #expect(travel.limit(235) == 235)
+    #expect(travel.limit(20) == 32 - ThemeMotion.overshootLimit)
   }
 
-  @Test func anEdgeThatShrinksNeverPassesItsTarget() {
-    let travel = EdgeTravel(target: 228).heading(to: 32)
+  @Test func anEdgeSentElsewhereWhileItMovesKeepsWhatIsDrawn() {
+    let growing = EdgeTravel(target: 32).heading(to: 228)
+    let shrinking = EdgeTravel(target: 228).heading(to: 32)
 
-    #expect(!travel.isOutward)
-    #expect(travel.limit(200) == 200)
-    #expect(travel.limit(300) == 300)
-    #expect(travel.limit(28) == 32)
-  }
-
-  @Test func aReversalKeepsWhatIsDrawnBetweenTheTwoTargets() {
-    let opening = EdgeTravel(target: 32).heading(to: 228)
-    let reversed = opening.heading(to: 32)
-
-    for drawn in stride(from: CGFloat(32), through: 240, by: 4) {
-      #expect(reversed.limit(drawn) == drawn)
+    for drawn in stride(from: CGFloat(32), through: 228, by: 4) {
+      #expect(growing.heading(to: 150).limit(drawn) == drawn)
+      #expect(shrinking.heading(to: 150).limit(drawn) == drawn)
+      #expect(growing.heading(to: 32).limit(drawn) == drawn)
     }
   }
 }

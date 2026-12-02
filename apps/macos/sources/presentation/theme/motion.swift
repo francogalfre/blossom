@@ -33,6 +33,7 @@ public enum ThemeMotion {
   static let toastArrival = opening
   static let toastDeparture = closing
   static let overshootLimit: CGFloat = 12
+  static let rememberedTargets = 3
   static let contentHiddenShare = 0.35
   static let contentEntryScale = 0.86
   static let pointedScale = 1.022
@@ -55,16 +56,6 @@ public enum ThemeMotion {
     return .asymmetric(
       insertion: .opacity.combined(with: .scale(scale: contentEntryScale, anchor: .top))
         .animation(contentFade.delay(kind.arrival.widthDuration * contentHiddenShare)),
-      removal: .opacity.animation(contentFade)
-    )
-  }
-
-  static func compactContent(reduceMotion: Bool) -> AnyTransition {
-    guard !reduceMotion else { return .opacity.animation(crossFade) }
-    return .asymmetric(
-      insertion: .opacity.animation(
-        contentFade.delay(closing.widthDuration * (1 - contentHiddenShare))
-      ),
       removal: .opacity.animation(contentFade)
     )
   }
@@ -109,19 +100,8 @@ public enum ThemeMotion {
     return ThemeShapes.fullTurn * (turn / waitingTurnDuration)
   }
 
-  static var crossFadeFill: AnyTransition {
-    .asymmetric(insertion: .identity, removal: .opacity.animation(crossFade))
-  }
-
-  static var crossFadeMask: AnyTransition {
-    .asymmetric(
-      insertion: .opacity.animation(crossFade),
-      removal: .modifier(
-        active: HoldModifier(animatableData: 1),
-        identity: HoldModifier(animatableData: 0)
-      )
-      .animation(crossFade)
-    )
+  static var crossFadeShape: AnyTransition {
+    .opacity.animation(crossFade)
   }
 
   static func digitRoll(reduceMotion: Bool) -> Animation? {
