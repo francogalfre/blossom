@@ -4,8 +4,5 @@
       "command": "bun",
       "arguments": ["run", "source/main.ts"]
     }
-  ],
-  "preferences": {
-    "commandShortcut": { "key": "Space", "control": true, "option": true }
-  }
+  ]
 }
