@@ -118,7 +118,7 @@ public struct Uninstaller {
     case .shared:
       String(
         localized:
-          "\(entry.path): it belongs to the installed Blossom, whose own uninstall removes it."
+          "\(entry.path): it is shared with an installed Blossom, whose own uninstall removes it. If there is none, Disconnect each tool in this build before you run this, or delete it yourself."
       )
     case .link:
       String(

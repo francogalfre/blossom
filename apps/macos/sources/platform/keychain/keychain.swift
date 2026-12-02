@@ -42,14 +42,15 @@ public struct Keychain: Sendable {
     var result: CFTypeRef?
     switch SecItemCopyMatching(query as CFDictionary, &result) {
     case errSecSuccess: return (result as? [[String: Any]])?.count
-    case errSecItemNotFound: return 0
+    case errSecItemNotFound, errSecMissingEntitlement, errSecNotAvailable: return 0
     default: return nil
     }
   }
 
   public func deleteAll() -> Bool {
     let deleted = SecItemDelete(items() as CFDictionary)
-    return deleted == errSecSuccess || deleted == errSecItemNotFound
+    return [errSecSuccess, errSecItemNotFound, errSecMissingEntitlement, errSecNotAvailable]
+      .contains(deleted)
   }
 
   private func item(account: String) -> [String: Any] {

@@ -2,12 +2,12 @@ import AppKit
 
 signal(SIGPIPE, SIG_IGN)
 
-switch CommandLine.arguments.dropFirst().first {
-case "--selftest":
+let arguments = CommandLine.arguments.dropFirst()
+if arguments.contains("--selftest") {
   exit(SelfTest.run())
-case "--uninstall":
-  exit(Removal.run(removesBackups: CommandLine.arguments.contains("--remove-backups")))
-default:
+} else if arguments.contains("--uninstall") {
+  exit(Removal.run(removesBackups: arguments.contains("--remove-backups")))
+} else {
   let delegate = ApplicationDelegate()
   NSApplication.shared.delegate = delegate
   NSApplication.shared.run()

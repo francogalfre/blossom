@@ -31,7 +31,7 @@
     "%@, the file of %@, as it is: Blossom cannot change it safely. Take its hooks out by hand, as the guide of its adapter says." : {
       "extractionState" : "manual"
     },
-    "%@: it belongs to the installed Blossom, whose own uninstall removes it." : {
+    "%@: it is shared with an installed Blossom, whose own uninstall removes it. If there is none, Disconnect each tool in this build before you run this, or delete it yourself." : {
       "extractionState" : "manual"
     },
     "%@: it is a link, so what it leads to is left alone. Remove it yourself." : {
