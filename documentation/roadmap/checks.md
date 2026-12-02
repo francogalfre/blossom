@@ -400,6 +400,7 @@ The values of the motion are starting points for the maintainer to tune by eye. 
 8. **The ring that breathes.** Open peek while a session works: its ring shrinks a little, dims and comes back, slowly; the done check and the amber dot stay still, and so does the ring with Reduce Motion. Too fast or too slow: `breathingHalfCycle`; too deep or too faint: `breathingScale` and `breathing` in `theme/opacity.swift`.
 9. **Loops out of sight.** Once the platform layer sets `canBeSeen`: with peek open on a working session, lock the screen with `⌃⌘Q` for twenty seconds and unlock; the time shows the right value at once and the ring breathes again. The rate of every loop is `loopFrameInterval`.
 10. **Live never empty.** With dev, watch live when a session ends and its toast comes, and when live gives way to the ear: the activity and the time stay drawn, cut by the shrinking shape, until the toast or the tiles appear; there is no black band without text in between. How long it stays: `contentHiddenShare`, which sets when it starts to fade.
+11. **Live on a narrow screen.** Nothing to see: a side of live is a third of the space beside the notch, never less than about 100 points on the narrowest screens macOS offers, 800 wide without a notch and 1024 with one, where the tile and the whole time fit. Live never has to drop its tile or its text. The test `aSideOfLiveHoldsTheTileAndTheWholeTimeOnEveryScreen` holds it on three screens.
 
 ## Afterwards
 
