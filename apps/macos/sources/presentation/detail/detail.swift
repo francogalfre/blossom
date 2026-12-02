@@ -20,6 +20,9 @@ struct DetailView: View {
         if !detail.context.isEmpty {
           ContextView(labels: detail.context)
         }
+        if !detail.limits.isEmpty {
+          DetailLimitsView(limits: detail.limits)
+        }
         if !detail.row.stages.isEmpty {
           stages
         } else if !detail.steps.isEmpty {

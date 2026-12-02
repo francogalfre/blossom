@@ -35,7 +35,13 @@ struct ToastMessageView: View {
   }
 
   static func title(of toast: Toast) -> String {
-    switch (toast.badge, toast.workedSeconds) {
+    if let limit = toast.limit {
+      let window = PlanLimitPhrases.window(of: limit)
+      return String(
+        localized:
+          "\(toast.agent.displayName) used \(Int(limit.usedPercent))% of its \(window) limit")
+    }
+    return switch (toast.badge, toast.workedSeconds) {
     case (.needsYou, _): String(localized: "\(toast.agent.displayName) needs you")
     case (.failed, _): String(localized: "\(toast.agent.displayName) failed")
     case (.done, .some(let seconds)):
@@ -61,6 +67,9 @@ struct ToastMessageView: View {
   }
 
   static func line(of toast: Toast) -> String {
+    if let limit = toast.limit {
+      return String(localized: "It resets in \(PlanLimitPhrases.reset(of: limit))")
+    }
     if let stage = toast.stage {
       return String(localized: "Stopped at \(stage)")
     }

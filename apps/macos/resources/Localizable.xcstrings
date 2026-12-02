@@ -7,10 +7,19 @@
     "%@ %@ did not start, so Blossom went back to %@." : {
       "extractionState" : "manual"
     },
+    "%@ %lld%%" : {
+      "extractionState" : "manual"
+    },
     "%@ can send what you type here to these hosts." : {
       "extractionState" : "manual"
     },
+    "%@ limit, %lld percent used, resets in %@" : {
+      "extractionState" : "manual"
+    },
     "%@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ used %lld%% of its %@ limit" : {
       "extractionState" : "manual"
     },
     "%@ was not installed: it is not what the catalog says it is." : {
@@ -46,7 +55,31 @@
     "%@: the copies of the files of your tools from before each time Blossom wrote them. Delete it yourself, or run this again with --remove-backups." : {
       "extractionState" : "manual"
     },
+    "%lld d" : {
+      "extractionState" : "manual"
+    },
+    "%lld days" : {
+      "extractionState" : "manual"
+    },
     "%lld failed" : {
+      "extractionState" : "manual"
+    },
+    "%lld h" : {
+      "extractionState" : "manual"
+    },
+    "%lld weeks" : {
+      "extractionState" : "manual"
+    },
+    "50%" : {
+      "extractionState" : "manual"
+    },
+    "75%" : {
+      "extractionState" : "manual"
+    },
+    "90%" : {
+      "extractionState" : "manual"
+    },
+    "95%" : {
       "extractionState" : "manual"
     },
     "A token is kept" : {
@@ -157,6 +190,9 @@
     "Closed" : {
       "extractionState" : "manual"
     },
+    "Codex limits come from its own logs on this Mac. Claude Code keeps none: with this on, Blossom starts your claude command, which asks Anthropic for your usage with your account, through a request its authors mark as experimental." : {
+      "extractionState" : "manual"
+    },
     "Comes with Blossom, for %@" : {
       "extractionState" : "manual"
     },
@@ -224,6 +260,21 @@
       "extractionState" : "manual"
     },
     "Gemini CLI runs its hooks only in folders you trusted in it." : {
+      "extractionState" : "manual"
+    },
+    "It resets in %@" : {
+      "extractionState" : "manual"
+    },
+    "Plan limits" : {
+      "extractionState" : "manual"
+    },
+    "Start command lines to read limits" : {
+      "extractionState" : "manual"
+    },
+    "Warn when a plan limit passes" : {
+      "extractionState" : "manual"
+    },
+    "day" : {
       "extractionState" : "manual"
     },
     "gh could not list your repositories." : {
@@ -611,6 +662,12 @@
       "extractionState" : "manual"
     },
     "Withdrawn from the catalog. It stays off until you remove it." : {
+      "extractionState" : "manual"
+    },
+    "resets in %@" : {
+      "extractionState" : "manual"
+    },
+    "week" : {
       "extractionState" : "manual"
     },
     "· %lld runs" : {

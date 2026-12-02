@@ -129,7 +129,8 @@ struct SpokenAnnouncementTests {
       isRun: isRun,
       holdMilliseconds: 4000,
       isHeld: false,
-      workedSeconds: workedSeconds
+      workedSeconds: workedSeconds,
+      limit: nil
     )
   }
 

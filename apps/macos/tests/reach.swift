@@ -57,7 +57,9 @@ struct ReachTests {
     window.orderBack(nil)
     defer { window.orderOut(nil) }
     let peek = Peek(
-      groups: [PeekGroup(agent: Self.tile, sessionCount: 1, entries: [.session(row: Self.row)])],
+      groups: [
+        PeekGroup(agent: Self.tile, sessionCount: 1, entries: [.session(row: Self.row)], limits: [])
+      ],
       hasOpenedByItself: false)
 
     model.show(snapshot(in: .idle))
@@ -109,6 +111,8 @@ struct ReachTests {
         playsDoneSound: false,
         playsHaptics: false,
         doneThreshold: .any,
+        limitThreshold: .off,
+        asksCommandLinesForLimits: false,
         commandShortcut: Shortcut(
           key: "Space",
           holdsCommand: false,
