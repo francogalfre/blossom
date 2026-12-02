@@ -257,6 +257,20 @@ fn a_status_other_than_200_is_said() {
 }
 
 #[test]
+fn a_catalog_with_nothing_published_yet_says_so_instead_of_a_status() {
+    let catalog = Catalog::published();
+    catalog.server.serve(
+        "/index.json",
+        Answer {
+            status: 404,
+            ..Answer::ok(Vec::new())
+        },
+    );
+
+    assert_eq!(failure(catalog.read()), CatalogFailure::Unpublished);
+}
+
+#[test]
 fn an_index_or_a_signature_past_its_limit_is_refused() {
     let catalog = Catalog::published();
     catalog

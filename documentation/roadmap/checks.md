@@ -353,9 +353,9 @@ Remove both plugins afterwards.
 
 ### 16. The catalog
 
-Until the maintainer publishes, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
+Without the catalog published, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
 
-1. In a scratch checkout: `bun run catalog key --private <a folder outside it>/test.key`, paste the public half in `KEYS`, commit it there, and `bun run catalog build` then `bun run catalog sign --key <that file>`.
+1. In a scratch checkout: `bun run catalog key --private <a folder outside it>/test.key`, paste the public half in `KEYS`, commit it there, and `bun run catalog build`; then sign it as the workflow does, from `apps/catalog/public`, with an OpenSSL 3 or later first in `PATH` and `CATALOG_KEY="$(base64 < <that file>)"` exported: the lines of the step `sign` of `.github/workflows/catalog.yml`.
 2. Serve the folder: `cd apps/catalog/public && python3 -m http.server 8137 --bind 127.0.0.1`, and start that build of Blossom with `BLOSSOM_CONFIGURATION` naming a file in a folder of your own and `BLOSSOM_CATALOG=http://127.0.0.1:8137/`.
 3. **Browsing.** Open the Plugins pane: nothing is read until "Browse the catalog" is pressed; the server prints no request before. Press it: the plugins of the repository, each with what it asks for, "Passed the checks every plugin passes", its size and "README".
 4. **Adding.** "Add" on Status: "Adding…", then Status in the list above, off, with its network switch off. "Added" in the catalog.

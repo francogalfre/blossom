@@ -10,7 +10,6 @@ const ADAPTERS: &str = "adapters";
 const INDEX: &str = "index.json";
 const SIGNATURE: &str = "index.sig";
 const REVOKED: &str = "revoked.json";
-const CONFIGURATION: &str = "vercel.json";
 
 pub(crate) struct Layout {
     root: PathBuf,
@@ -61,10 +60,6 @@ impl Layout {
         self.adapters().join(identifier).join(version)
     }
 
-    pub(crate) fn published_configuration(&self) -> PathBuf {
-        self.public().join(CONFIGURATION)
-    }
-
     pub(crate) fn published_index(&self) -> PathBuf {
         self.root.join(PUBLISHED).join(INDEX)
     }
@@ -75,9 +70,5 @@ impl Layout {
 
     pub(crate) fn revoked(&self) -> PathBuf {
         self.root.join(REVOKED)
-    }
-
-    pub(crate) fn configuration(&self) -> PathBuf {
-        self.root.join(CONFIGURATION)
     }
 }
