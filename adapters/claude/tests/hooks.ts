@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { terminalCapture, terminalHeaders } from "@blossom/adapter";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
 import { hook } from "./payload.ts";
@@ -16,6 +17,9 @@ interface HookCommand {
 
 interface Surroundings {
   HOME: string;
+  TERM_PROGRAM?: string;
+  __CFBundleIdentifier?: string;
+  TMUX_PANE?: string;
   CURL_HOME?: string;
   XDG_CONFIG_HOME?: string;
   CLAUDE_CODE_ENTRYPOINT?: string;
@@ -48,8 +52,8 @@ const configurationsThatAllow = [
 ];
 const socketOfTheUser = '"$HOME/Library/Application Support/Blossom/claude/socket"';
 const processThatIsOnlyDigits =
-  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*|???????????*) process=${PPID-};; *) process=$CLAUDE_PID;; esac; ";
-const processOfClaudeCode = '--header "Blossom-Process: $process"';
+  "{ case ${CLAUDE_PID-} in ''|*[!0-9]*|???????????*) process=${PPID-};; *) process=${CLAUDE_PID-};; esac; ";
+const processOfClaudeCode = '--header "Blossom-Process: ${process-}"';
 const forgedPayload = JSON.stringify({ session_id: "forged", hook_event_name: "SessionEnd" });
 const bodyInTheProcess = `4821\r\nContent-Length: ${forgedPayload.length}\r\n\r\n${forgedPayload}`;
 const processThatRunsTheHooks = String(process.pid);
@@ -71,6 +75,7 @@ const otherAgentsLeftEmpty: Partial<Surroundings> = {
   TRAE_PROJECT_DIR: "",
 };
 const shells = ["/bin/sh", "/bin/bash", "/bin/zsh"];
+const variablesAnotherAgentChecksBeforeAHookRuns = /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/gu;
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "settings.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
@@ -177,7 +182,8 @@ test("every event the adapter translates has one hook", () => {
 test("every hook skips a headless run and another agent, then runs the curl of the system without the configuration of the user", () => {
   for (const { eventName, command } of commands) {
     const trap = eventName === "StopFailure" ? "trap '' TERM; " : "";
-    const start = `${trap}${skippedInAHeadlessRun}${skippedInAnotherAgent}${processThatIsOnlyDigits}/usr/bin/curl -q `;
+    const capture = eventName === "UserPromptSubmit" ? `${terminalCapture} ` : "";
+    const start = `${trap}${skippedInAHeadlessRun}${skippedInAnotherAgent}${processThatIsOnlyDigits}${capture}/usr/bin/curl -q `;
 
     const bound =
       eventName === "PermissionRequest"
@@ -188,6 +194,24 @@ test("every hook skips a headless run and another agent, then runs the curl of t
     expect(command).toContain(bound);
     expect(command).toContain(` --unix-socket ${socketOfTheUser} ${processOfClaudeCode} `);
     expect(command.endsWith(" --json @- http://localhost/; } || /usr/bin/true")).toBe(true);
+  }
+});
+
+test("the only variable a hook names without a default is HOME, so an agent that checks them runs it", () => {
+  for (const { command } of commands) {
+    const named = [...command.matchAll(variablesAnotherAgentChecksBeforeAHookRuns)].map(
+      (match) => match[1] ?? match[2],
+    );
+    expect(named).toEqual(["HOME"]);
+  }
+});
+
+test("only the hook of a prompt finds the terminal, with the capture of the sdk", () => {
+  for (const { eventName, command } of commands) {
+    const findsIt = eventName === "UserPromptSubmit";
+
+    expect(command.includes(terminalCapture)).toBe(findsIt);
+    expect(command.includes(` ${processOfClaudeCode} ${terminalHeaders} --json @- `)).toBe(findsIt);
   }
 });
 
@@ -338,6 +362,50 @@ test("the adapter keeps the process a hook names only when it is a process ident
     await Bun.sleep(1);
   }
   expect(kept).toEqual(namedAndKept.flatMap(([, process]) => commands.map(() => process)));
+  stopListening();
+});
+
+test("the adapter reads the terminal the hook of a prompt found, and no other hook finds one", async () => {
+  const surroundings = hostileSurroundings("terminal");
+  const found: HookEvent[] = [];
+  const stopListening = await listenForClaudeCodeHooks(
+    {
+      observe: (event) => found.push(event),
+      decide: (event) => {
+        found.push(event);
+        return Promise.resolve(undefined);
+      },
+    },
+    socketIn(surroundings.HOME),
+    longerThanAnyTest,
+  );
+  const terminal = {
+    TERM_PROGRAM: "Apple_Terminal",
+    __CFBundleIdentifier: "com.apple.Terminal",
+    TMUX_PANE: "%3\r\nBlossom-Process: 1",
+  };
+
+  for (const shellPath of shells) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...terminal }, shellPath)).toEqual(quiet);
+    }
+  }
+  while (found.length < shells.length * commands.length) {
+    await Bun.sleep(1);
+  }
+  for (const event of found) {
+    if (event.name === "UserPromptSubmit") {
+      expect(event.terminal).toMatchObject({
+        program: "Apple_Terminal",
+        bundleIdentifier: "com.apple.Terminal",
+      });
+      expect(event.terminal?.processes?.[0]).toBe(process.pid);
+      expect(event.terminal?.tmuxPane).toBeUndefined();
+      expect(event.processIdentifier).toBe(process.pid);
+    } else {
+      expect(event.terminal).toBeUndefined();
+    }
+  }
   stopListening();
 });
 

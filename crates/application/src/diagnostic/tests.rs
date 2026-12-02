@@ -158,6 +158,7 @@ fn the_diagnostic_never_carries_a_session_its_title_its_steps_or_what_it_did() {
         }),
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: vec!["private/context".to_owned()],
         running_subagents: 0,
         steps: vec![Step {

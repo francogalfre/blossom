@@ -1,11 +1,17 @@
+import type { SessionTerminal } from "../protocol/session.ts";
 import { claimSocketPath, createdForTheUserOnly, ownershipOf } from "./socket.ts";
+import { terminalOf } from "./terminal.ts";
 
 const headerOfTheProcess = "Blossom-Process";
 const positiveInteger = /^[1-9]\d*$/;
 
 export interface HookReceiver<Event> {
   readonly adapterName: string;
-  read(body: unknown, processIdentifier: number | undefined): Event | undefined;
+  read(
+    body: unknown,
+    processIdentifier: number | undefined,
+    terminal: SessionTerminal | undefined,
+  ): Event | undefined;
   awaitsADecision(event: Event): boolean;
   observe(event: Event): void;
   decide(event: Event, abandoned: AbortSignal): Promise<object | undefined>;
@@ -27,6 +33,7 @@ export async function listenForHooks<Event>(
         const event = receiver.read(
           parse(await request.text(), report),
           processIdentifierOf(request),
+          terminalOf(request.headers),
         );
         if (event === undefined) {
           return new Response();

@@ -558,6 +558,7 @@ fn started(identifier: &str, status: SessionStatus) -> Event {
         activity: None,
         stages: Vec::new(),
         web_address: None,
+        terminal: None,
         context: Vec::new(),
         running_subagents: 0,
         steps: Vec::new(),
@@ -592,6 +593,7 @@ fn permission(identifier: &str, session_identifier: &str) -> Request {
                     identifier: OptionIdentifier("allow".to_owned()),
                     name: "Allow".to_owned(),
                     kind: PermissionOptionKind::AllowOnce,
+                    takes_note: false,
                 }],
             )
             .unwrap(),

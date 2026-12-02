@@ -86,14 +86,16 @@ struct SpokenAnnouncementTests {
       source: RequestSource(adapterName: "Aurora", position: 1, isLookalike: false),
       description: "bun run test",
       kind: .permission(
-        description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [])
+        description: RequestDescription(parts: [], isCut: false, hasMarks: false), options: [],
+        content: nil)
     )
     let question = PendingRequest(
       identifier: "second",
       agent: Self.tile,
       source: RequestSource(adapterName: "Aurora", position: 1, isLookalike: false),
       description: "Which database should I use?",
-      kind: .question(options: [QuestionOption(identifier: "sqlite", name: "SQLite", key: nil)])
+      kind: .question(
+        options: [QuestionOption(identifier: "sqlite", name: "SQLite", key: nil)], questions: [])
     )
 
     let saidPermission = SpokenAnnouncement.sentence(

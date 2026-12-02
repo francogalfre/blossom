@@ -7,6 +7,8 @@ pub enum PermissionOutcome {
     Selected {
         #[serde(rename = "optionId")]
         option_identifier: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
     },
     Cancelled,
 }

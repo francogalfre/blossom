@@ -412,5 +412,6 @@ fn session() -> Session {
         running_subagents: 0,
         steps: Vec::new(),
         output: Output::default(),
+        terminal: None,
     }
 }

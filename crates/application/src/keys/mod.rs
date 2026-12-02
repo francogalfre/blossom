@@ -178,10 +178,12 @@ mod tests {
         let whole = PermissionRequest {
             description: Description::read("rm -rf build"),
             options: options.clone(),
+            content: None,
         };
         let cut = PermissionRequest {
             description: Description::read(&"x".repeat(8193)),
             options,
+            content: None,
         };
 
         assert_eq!(
@@ -251,6 +253,7 @@ mod tests {
             identifier: OptionIdentifier(identifier.to_owned()),
             name: identifier.to_owned(),
             kind,
+            takes_note: false,
         }
     }
 }

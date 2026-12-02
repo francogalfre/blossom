@@ -3,12 +3,13 @@ mod option;
 pub use option::{PermissionOption, PermissionOptionKind};
 
 use super::option::can_be_offered;
-use super::{Description, OptionIdentifier};
+use super::{Description, OptionIdentifier, RequestContent};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PermissionRequest {
     pub description: Description,
     pub options: Vec<PermissionOption>,
+    pub content: Option<RequestContent>,
 }
 
 impl PermissionRequest {
@@ -25,7 +26,12 @@ impl PermissionRequest {
         (can_be_offered(&named) && has_one_option_of_each_kind).then_some(Self {
             description,
             options,
+            content: None,
         })
+    }
+
+    pub fn with_content(self, content: Option<RequestContent>) -> Self {
+        Self { content, ..self }
     }
 
     pub fn option(&self, option_identifier: &OptionIdentifier) -> Option<&PermissionOption> {
@@ -149,6 +155,7 @@ mod tests {
             identifier: OptionIdentifier(identifier.to_owned()),
             name: name.to_owned(),
             kind: PermissionOptionKind::AllowOnce,
+            takes_note: false,
         }
     }
 }

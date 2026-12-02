@@ -3,7 +3,18 @@ import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { titleOfToolCall } from "../hook/title.ts";
 import { decisionAfter, optionsFor } from "../permission/answer.ts";
-import { type AskedQuestion, decisionAfterAnswer, optionsOf } from "../question/answer.ts";
+import { whatTheCallWouldDo } from "../permission/content.ts";
+import {
+  type AskedPlan,
+  decisionAfterPlan,
+  planOptions,
+  toolCallOfPlan,
+} from "../permission/plan.ts";
+import {
+  type AskedQuestions,
+  decisionAfterAnswers,
+  questionsRequestOf,
+} from "../question/answer.ts";
 
 interface ToolCall {
   sessionIdentifier: string;
@@ -34,6 +45,7 @@ export class PendingRequests {
             toolCall: {
               toolCallId: crypto.randomUUID(),
               title: titleOfToolCall(toolName, event.toolInput, event.agentType),
+              ...whatTheCallWouldDo(toolName, event.toolInput),
             },
             options: optionsFor(event.suggestedRule),
           },
@@ -43,22 +55,38 @@ export class PendingRequests {
     );
   }
 
-  askQuestion(
+  approvePlan(
     event: HookEvent,
-    question: AskedQuestion,
+    plan: AskedPlan,
     abandoned: AbortSignal,
   ): Promise<HookDecision | undefined> {
     return this.#hold(event, abandoned, (_, withdrawn) =>
       this.#host
-        .askQuestion(
+        .requestPermission(
           {
             sessionId: event.sessionIdentifier,
-            question: question.question,
-            options: optionsOf(question),
+            toolCall: toolCallOfPlan(plan),
+            options: planOptions,
           },
           withdrawn,
         )
-        .then((outcome) => decisionAfterAnswer(outcome, question)),
+        .then((outcome) => decisionAfterPlan(outcome, plan)),
+    );
+  }
+
+  askQuestions(
+    event: HookEvent,
+    questions: AskedQuestions,
+    abandoned: AbortSignal,
+  ): Promise<HookDecision | undefined> {
+    return this.#hold(event, abandoned, async (_, withdrawn) =>
+      decisionAfterAnswers(
+        await this.#host.askQuestions?.(
+          questionsRequestOf(event.sessionIdentifier, questions),
+          withdrawn,
+        ),
+        questions,
+      ),
     );
   }
 

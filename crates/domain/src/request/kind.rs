@@ -10,7 +10,7 @@ impl RequestKind {
     pub fn description(&self) -> String {
         match self {
             Self::Permission(permission) => permission.description.text(),
-            Self::Question(question) => question.question().to_owned(),
+            Self::Question(question) => question.message().to_owned(),
         }
     }
 }

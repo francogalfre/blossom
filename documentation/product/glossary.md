@@ -66,7 +66,11 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Context** | Short labels a session gives about where it works, such as its folder and its branch. |
 | **Output** | The latest lines a session printed in its turn. |
 | **Request** | Something a session cannot continue without. Either a permission or a question. |
-| **Question** | A request in which the agent asks something only the user knows and offers answers of its own, none of them an allow. The user picks one. |
+| **Question** | A request in which the agent asks something only the user knows and offers answers of its own, none of them an allow. The user picks one, or types one where the question takes text. One request may hold up to four questions, answered together. |
+| **What a request would do** | What a permission request says its call would do, as the agent's adapter sent it: the change of a file, the text of a command or a plan in Markdown. It exists only while the request waits, only in memory, and only the request panel shows it. The preference "Show what a request would do" turns it off. In code, the content of a request. |
+| **Note** | A text the user types for the agent when they answer a permission request with an option that takes one, such as why a plan should change. |
+| **Terminal** (of a session) | Where a session runs: its terminal device, the processes above it and the identifiers its terminal program and multiplexer give it. Blossom keeps it in memory and never shows it; it uses it to go to that terminal. |
+| **Jump** | Going from the notch to the terminal of a session. Today it brings the application of that terminal forward. |
 | **Option** | One of the answers an agent offers with a request: allow or reject in a permission, the agent's own choices in a question. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run, shown as a session with stages. |
@@ -87,7 +91,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Intent** | Something the user asked the notch to do. An intent enters the reducer as an event. |
 | **Signal** | Something the app observed and the user did not ask for: a toast was held for its duration, the pointer moved onto a toast or off it, a full screen app came to the front. A signal enters the reducer as an event. |
 | **Reducer** | The pure function that turns a state and an event into the next state. The only place state changes. |
-| **Outcome** | How a request ended for the adapter that asked: one of its options was selected, or it was cancelled. |
+| **Outcome** | How a request ended for the adapter that asked: one of its options was selected, with a note or without, its questions were answered, or it was cancelled. |
 | **Withdrawn** | Said of a pending request that its adapter takes back. An adapter that cancels it, because the user answered somewhere else, is answered `cancelled`. When the adapter is gone the host drops the request and answers no one. |
 | **Projection** | A view of the state shaped for rendering. The ear, the mode and the pending requests are projections. |
 | **Concealed** | Said of the notch while a setting hides it and nothing needs you or failed. Its mode is `hidden`. |

@@ -10,6 +10,7 @@ use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 use crate::project::Project;
+use crate::request::QuestionAnswer;
 
 #[derive(uniffi::Enum)]
 pub enum Intent {
@@ -17,6 +18,18 @@ pub enum Intent {
     ResolveRequest {
         request_identifier: String,
         option_identifier: String,
+    },
+    ResolveRequestWithNote {
+        request_identifier: String,
+        option_identifier: String,
+        note: String,
+    },
+    AnswerQuestions {
+        request_identifier: String,
+        answers: Vec<QuestionAnswer>,
+    },
+    JumpToTerminal {
+        session_identifier: String,
     },
     ChangePreference {
         change: PreferenceChange,
@@ -96,6 +109,25 @@ impl From<Intent> for intent::Intent {
                 request_identifier: RequestIdentifier(request_identifier),
                 option_identifier: OptionIdentifier(option_identifier),
             },
+            Intent::ResolveRequestWithNote {
+                request_identifier,
+                option_identifier,
+                note,
+            } => Self::ResolveRequestWithNote {
+                request_identifier: RequestIdentifier(request_identifier),
+                option_identifier: OptionIdentifier(option_identifier),
+                note,
+            },
+            Intent::AnswerQuestions {
+                request_identifier,
+                answers,
+            } => Self::AnswerQuestions {
+                request_identifier: RequestIdentifier(request_identifier),
+                answers: answers.into_iter().map(Into::into).collect(),
+            },
+            Intent::JumpToTerminal { session_identifier } => {
+                Self::JumpToTerminal(SessionIdentifier(session_identifier))
+            }
             Intent::ChangePreference { change } => Self::ChangePreference(change.into()),
             Intent::EngagePointer => Self::EngagePointer,
             Intent::ShowNextRequest { request_identifier } => {

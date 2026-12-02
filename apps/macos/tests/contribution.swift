@@ -215,7 +215,8 @@ struct PluginPanelModelTests {
           holdsOption: true,
           holdsShift: false
         ),
-        checksForUpdates: false
+        checksForUpdates: false,
+        showsWhatRequestsWouldDo: true
       ),
       adapters: [],
       hasUnsavedConfiguration: false,

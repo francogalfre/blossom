@@ -1,10 +1,16 @@
 import type { PermissionOutcome, PermissionRequest } from "./protocol/permission.ts";
-import type { QuestionOutcome, QuestionRequest } from "./protocol/question.ts";
+import type {
+  QuestionOutcome,
+  QuestionRequest,
+  QuestionsOutcome,
+  QuestionsRequest,
+} from "./protocol/question.ts";
 import type {
   PlanEntry,
   SessionProgress,
   SessionStarted,
   SessionStatus,
+  SessionTerminal,
   Stage,
 } from "./protocol/session.ts";
 
@@ -12,6 +18,7 @@ export interface Host {
   startSession(session: SessionStarted): void;
   updateSession(sessionId: string, status: SessionStatus, reason?: string): void;
   nameSession(sessionId: string, title?: string, branch?: string, project?: string): void;
+  placeSession?(sessionId: string, terminal: SessionTerminal): void;
   reportActivity(sessionId: string, activity: string, progress?: SessionProgress): void;
   updateStages(sessionId: string, stages: Stage[]): void;
   reportSubagents(sessionId: string, running: number): void;
@@ -24,4 +31,5 @@ export interface Host {
     withdrawal?: AbortSignal,
   ): Promise<PermissionOutcome>;
   askQuestion(request: QuestionRequest, withdrawal?: AbortSignal): Promise<QuestionOutcome>;
+  askQuestions?(request: QuestionsRequest, withdrawal?: AbortSignal): Promise<QuestionsOutcome>;
 }

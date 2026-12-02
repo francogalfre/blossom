@@ -4,6 +4,8 @@ mod mode;
 mod primitive;
 mod property;
 mod result;
+#[cfg(test)]
+mod tests;
 
 pub use choice::TitledChoice;
 pub use form::ElicitationForm;

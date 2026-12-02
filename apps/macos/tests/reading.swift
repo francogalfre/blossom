@@ -110,6 +110,7 @@ struct DescriptionReadingTests {
       kind: kind,
       isApproval: isApproval,
       canBeChosen: canBeChosen,
+      takesNote: false,
       key: key
     )
   }

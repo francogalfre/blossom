@@ -9,4 +9,10 @@ pub struct PermissionOption {
     pub option_identifier: String,
     pub name: String,
     pub kind: PermissionOptionKind,
+    #[serde(
+        rename = "takesNote",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub takes_note: bool,
 }

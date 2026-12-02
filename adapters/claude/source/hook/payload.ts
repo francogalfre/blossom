@@ -1,4 +1,4 @@
-import { isRecord, titleOfPrompt } from "@blossom/adapter";
+import { isRecord, type SessionTerminal, titleOfPrompt } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
 import { readSuggestedRule } from "./rule.ts";
 
@@ -23,7 +23,11 @@ interface BackgroundTask {
   status?: unknown;
 }
 
-export function readHookEvent(body: unknown, processIdentifier?: number): HookEvent | undefined {
+export function readHookEvent(
+  body: unknown,
+  processIdentifier?: number,
+  terminal?: SessionTerminal,
+): HookEvent | undefined {
   if (!isHookPayload(body)) {
     return undefined;
   }
@@ -42,6 +46,7 @@ export function readHookEvent(body: unknown, processIdentifier?: number): HookEv
     promptTitle: typeof body.prompt === "string" ? titleOfPrompt(body.prompt) : undefined,
     transcriptPath: body.transcript_path,
     processIdentifier,
+    terminal,
   };
 }
 

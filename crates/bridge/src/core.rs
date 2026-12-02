@@ -18,6 +18,7 @@ use crate::intent::Intent;
 use crate::observer::StateObserver;
 use crate::signal::Signal;
 use crate::snapshot::Snapshot;
+use crate::terminal::{ForeignTerminals, TerminalJumper};
 
 const PLUGIN_FOLDER: &str = "plugins";
 const CATALOG_ADDRESS: Option<&str> = Some("https://galfrevn.github.io/blossom/");
@@ -92,6 +93,10 @@ impl Core {
 
     pub fn keep_credentials_in(&self, keeper: Arc<dyn CredentialKeeper>) {
         self.credentials.hold(keeper);
+    }
+
+    pub fn jump_with(&self, jumper: Arc<dyn TerminalJumper>) {
+        self.notch.jump_with(Arc::new(ForeignTerminals(jumper)));
     }
 
     pub fn keep_credential(&self, plugin_identifier: String, host: String, secret: String) {

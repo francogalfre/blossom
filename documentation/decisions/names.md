@@ -75,7 +75,7 @@ The adapter keeps the title, never the prompt: the hook payload is read, the tit
 
 ## Consequences
 
-- A screen someone else sees now shows the first line of a prompt, the description of a command and the names of files. The rest of the prompt, the text of a command, the content and the path of a file are still never shown. Nothing of it leaves the Mac or is written to disk, and the diagnostic of About carries no session; [../privacy.md](../privacy.md) says it.
+- A screen someone else sees now shows the first line of a prompt, the description of a command and the names of files. The rest of the prompt and the path of a file are still never shown; the text of a command and the content of a file show only in the panel of a request that asks to run or change them, while it waits, see [content.md](content.md). Nothing of it leaves the Mac or is written to disk, and the diagnostic of About carries no session; [../privacy.md](../privacy.md) says it.
 - The adapters read `HEAD`, `commondir` and the `.git` file of the folder of each session, a few small files, at most once every five seconds per session.
 - A session in a worktree and one in the checkout of the same repository stack under one project, each with its branch.
 - The hook of `BeforeAgent` of Gemini CLI changed, so its users connect it again to get the folder; until then a session is unnamed, as before.

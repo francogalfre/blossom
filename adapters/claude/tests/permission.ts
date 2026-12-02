@@ -283,7 +283,7 @@ test("a request that is cancelled or answered with an option not offered gets no
   ).toBeUndefined();
 });
 
-test("a question without options, a plan and a call without a tool raise no request", async () => {
+test("a question without options, a plan without text and a call without a tool raise no request", async () => {
   const scene = new Scene();
   const questions = { questions: [{ question: "Which color?", header: "Color" }] };
 
@@ -291,7 +291,7 @@ test("a question without options, a plan and a call without a tool raise no requ
     await scene.ask("first", { tool_name: "AskUserQuestion", tool_input: questions }),
   ).toBeUndefined();
   expect(
-    await scene.ask("first", { tool_name: "ExitPlanMode", tool_input: { plan: "Do it" } }),
+    await scene.ask("first", { tool_name: "ExitPlanMode", tool_input: { planFilePath: "/p.md" } }),
   ).toBeUndefined();
   expect(await scene.ask("first", { tool_input: { command: "ls" } })).toBeUndefined();
   expect(scene.host.raised).toEqual([]);

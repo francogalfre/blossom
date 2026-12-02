@@ -1,3 +1,4 @@
+import type { ToolCallContent } from "../protocol/permission.ts";
 import type { PlanEntry } from "../protocol/session.ts";
 
 const longestLabel = 40;
@@ -7,6 +8,8 @@ const keptEntryCount = 50;
 const longestText = 64 * 1024;
 const roomForWhatTheHostCollapses = 4;
 const somethingToDraw = /\S/u;
+const mostContentCharacters = 65_536;
+const mostContentLines = 2000;
 
 export function contextWithinLimits(context: string[]): string[] {
   return context
@@ -28,6 +31,32 @@ export function textWithinLimit(text: string): string {
   }
   const end = text.slice(-(longestText + 1));
   return isLowSurrogate(end.charCodeAt(0)) ? text.slice(-(longestText + 2)) : end;
+}
+
+export function contentWithinLimits(content: ToolCallContent[]): ToolCallContent[] {
+  let left = mostContentCharacters + mostContentLines + 1;
+  const take = (text: string): string => {
+    const kept = Array.from(text).slice(0, Math.max(left, 0));
+    left -= kept.length;
+    return kept.join("");
+  };
+  const kept: ToolCallContent[] = [];
+  for (const entry of content) {
+    if (left <= 0) {
+      break;
+    }
+    if (entry.type === "diff") {
+      const oldText = typeof entry.oldText === "string" ? take(entry.oldText) : entry.oldText;
+      kept.push(
+        oldText === undefined
+          ? { ...entry, newText: take(entry.newText) }
+          : { ...entry, oldText, newText: take(entry.newText) },
+      );
+    } else {
+      kept.push({ ...entry, content: { ...entry.content, text: take(entry.content.text) } });
+    }
+  }
+  return kept;
 }
 
 function shortened(text: string, limit: number): string {

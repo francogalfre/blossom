@@ -36,6 +36,8 @@ Step 2 of the order is built: the foundations, with no agent and no screen.
 
 No adapter of a real agent declares a capability yet, and the app sends none of the new intents; steps 3 and on are next.
 
+Phase 25 built what the plan with an approval and the reply to a request need, with no screen: a permission request may carry what it would do, so the plan of `ExitPlanMode` reaches the notch as Markdown, and an option may take a note, so "Keep planning" tells the agent why; a question may hold up to four questions and take typed answers; and a session may say which terminal it runs in, so the notch can take the user there. The Claude Code adapter answers its plans and its questions this way, through the hook of `PermissionRequest`. See [../decisions/content.md](../decisions/content.md) and [../decisions/place.md](../decisions/place.md).
+
 ## How it was researched
 
 No agent was run, nothing was installed, and nothing under `~/.claude`, `~/.codex`, `~/.gemini`, `~/.cursor`, `~/.copilot`, `~/.config` or `~/Library/Application Support` was read. Every statement comes from reading, on 2 December 2026:

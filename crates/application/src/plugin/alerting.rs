@@ -294,6 +294,7 @@ fn with_focus() -> NotchState {
             activity: None,
             stages: Vec::new(),
             web_address: None,
+            terminal: None,
             context: Vec::new(),
             running_subagents: 0,
             steps: Vec::new(),
@@ -415,7 +416,9 @@ fn request() -> Request {
                 identifier: OptionIdentifier("allow".to_owned()),
                 name: "Allow".to_owned(),
                 kind: PermissionOptionKind::AllowOnce,
+                takes_note: false,
             }],
+            content: None,
         }),
     }
 }

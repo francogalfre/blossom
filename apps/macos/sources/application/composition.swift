@@ -31,6 +31,7 @@ final class Composition {
     )
     core.keepCredentialsIn(
       keeper: KeychainCredentials(keychain: Keychain(service: identity.credentialService)))
+    core.jumpWith(jumper: TerminalJumps())
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?
     weak var openedSettings: SettingsModel?

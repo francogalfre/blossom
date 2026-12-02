@@ -284,14 +284,14 @@ public final class NotchModel {
       return false
     }
     switch request.kind {
-    case .permission(_, let options):
+    case .permission(_, let options, _):
       guard let option = options.first(where: { $0.key == key }) else { return false }
       guard !option.isApproval || letsKeysApprove(request) else {
         heldBackApprovalCount += 1
         return true
       }
       answer(request, with: option.identifier)
-    case .question(let options):
+    case .question(let options, _):
       guard let option = options.first(where: { $0.key == key }) else { return false }
       answer(request, with: option.identifier)
     }
