@@ -12,13 +12,13 @@ Blossom has no release yet. Only the latest `main` is looked at.
 
 ## What counts
 
-Blossom answers permission requests for coding agents, runs plugins in a sandbox and installs plugins from a signed catalog, so these matter most:
+Blossom answers permission requests for coding agents, runs plugins in a sandbox and installs plugins and adapters from a signed catalog, so these matter most:
 
 | Area | For example |
 |---|---|
 | Hooks and sockets | Another user of the Mac reads a hook payload, or answers a permission request |
 | Plugins | A plugin reaches a host, a path or a token it was not granted, or leaves its limits |
-| Catalog | Blossom installs a module the maintainer did not sign, or accepts an older index |
+| Catalog | Blossom installs a module or an adapter the maintainer did not sign, runs a revoked one, installs an older version, or accepts an older index |
 | Tokens | A token kept in the Keychain reaches a plugin, the configuration file or a log |
 | Adapters | An adapter of this repository runs a command or allows a request nobody approved |
 

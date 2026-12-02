@@ -4,6 +4,7 @@ mod assembly;
 mod building;
 mod failure;
 mod layout;
+mod packaging;
 mod record;
 mod secrecy;
 mod signing;

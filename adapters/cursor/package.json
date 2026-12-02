@@ -2,6 +2,7 @@
   "name": "@blossom/cursor",
   "version": "0.1.0",
   "private": true,
+  "description": "Shows the sessions of the Cursor CLI: its status, the tool in use, its folder and its steps.",
   "type": "module",
   "scripts": {
     "build": "blossom-adapter",

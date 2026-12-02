@@ -1,4 +1,4 @@
-use super::{CatalogEntry, CatalogIntent, CatalogListing};
+use super::{CatalogAdapter, CatalogEntry, CatalogIntent, CatalogListing};
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::state::NotchState;
@@ -7,6 +7,7 @@ use crate::state::NotchState;
 pub enum CatalogTask {
     Read,
     Download(Box<CatalogEntry>),
+    Fetch(Box<CatalogAdapter>),
 }
 
 pub fn catalog_tasks(
@@ -29,6 +30,15 @@ pub fn catalog_tasks(
             current
                 .entry(identifier)
                 .map(|entry| CatalogTask::Download(Box::new(entry.clone())))
+                .into_iter()
+                .collect()
+        }
+        Event::IntentReceived(Intent::ManageCatalog(CatalogIntent::Install(identifier)))
+            if previous.installing.is_none() && current.installing.as_ref() == Some(identifier) =>
+        {
+            current
+                .adapter(identifier)
+                .map(|adapter| CatalogTask::Fetch(Box::new(adapter.clone())))
                 .into_iter()
                 .collect()
         }

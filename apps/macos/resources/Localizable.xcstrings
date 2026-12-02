@@ -1,10 +1,19 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@ did not start, so Blossom removed it." : {
+      "extractionState" : "manual"
+    },
+    "%@ %@ did not start, so Blossom went back to %@." : {
+      "extractionState" : "manual"
+    },
     "%@ can send what you type here to these hosts." : {
       "extractionState" : "manual"
     },
     "%@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ was not installed: it is not what the catalog says it is." : {
       "extractionState" : "manual"
     },
     "%@, sends data to it" : {
@@ -34,6 +43,15 @@
     "Blossom could not reach the catalog." : {
       "extractionState" : "manual"
     },
+    "Blossom keeps %@ until %@ starts, and goes back to it if it does not." : {
+      "extractionState" : "manual"
+    },
+    "Blossom's maintainer withdrew this version from the catalog, so it does not start." : {
+      "extractionState" : "manual"
+    },
+    "Blossom's maintainer withdrew this version: %@ It is stopped and does not start." : {
+      "extractionState" : "manual"
+    },
     "Blossom could not read its configuration file." : {
       "extractionState" : "manual"
     },
@@ -53,6 +71,12 @@
       "extractionState" : "manual"
     },
     "Catalog" : {
+      "extractionState" : "manual"
+    },
+    "Check the catalog" : {
+      "extractionState" : "manual"
+    },
+    "Check the catalog again" : {
       "extractionState" : "manual"
     },
     "Choose" : {
@@ -79,6 +103,9 @@
     "Choosing a folder lets %@ read everything in it." : {
       "extractionState" : "manual"
     },
+    "Comes with Blossom, for %@" : {
+      "extractionState" : "manual"
+    },
     "Claude Code runs its hooks only in folders you trusted in it." : {
       "extractionState" : "manual"
     },
@@ -95,6 +122,9 @@
       "extractionState" : "manual"
     },
     "Delete the token of %@ for %@" : {
+      "extractionState" : "manual"
+    },
+    "Did not pass its tests" : {
       "extractionState" : "manual"
     },
     "Did not pass the checks every plugin passes" : {
@@ -115,6 +145,12 @@
     "Forget the folder %@ of %@" : {
       "extractionState" : "manual"
     },
+    "From the catalog" : {
+      "extractionState" : "manual"
+    },
+    "From the catalog, for %@" : {
+      "extractionState" : "manual"
+    },
     "Found on this Mac" : {
       "extractionState" : "manual"
     },
@@ -133,6 +169,21 @@
     "Hidden paths it reads in them" : {
       "extractionState" : "manual"
     },
+    "Install" : {
+      "extractionState" : "manual"
+    },
+    "Install %@, which runs as you, outside the sandbox" : {
+      "extractionState" : "manual"
+    },
+    "Installing…" : {
+      "extractionState" : "manual"
+    },
+    "It brings other hooks. After the update, press Repair in its row so the hooks in its files match." : {
+      "extractionState" : "manual"
+    },
+    "It installs no hooks." : {
+      "extractionState" : "manual"
+    },
     "If its sessions do not show, your Cursor may read hooks only from a project: put them in its .cursor/hooks.json." : {
       "extractionState" : "manual"
     },
@@ -140,6 +191,15 @@
       "extractionState" : "manual"
     },
     "It is not the plugin the catalog described, so it was not added." : {
+      "extractionState" : "manual"
+    },
+    "It runs as you, outside the sandbox: it can read your files and reach the network like any program you start." : {
+      "extractionState" : "manual"
+    },
+    "Its hooks go into these files of %@" : {
+      "extractionState" : "manual"
+    },
+    "Its hooks stay the same." : {
       "extractionState" : "manual"
     },
     "It is off, so Blossom does not start it, and its hooks stay in the tool and post nothing. Disconnect takes them out." : {
@@ -211,6 +271,9 @@
     "Not saved: one line of 256 characters at most, with no hidden characters." : {
       "extractionState" : "manual"
     },
+    "Passed its tests in the build that published it" : {
+      "extractionState" : "manual"
+    },
     "Option" : {
       "extractionState" : "manual"
     },
@@ -274,6 +337,9 @@
     "Settings you fill in" : {
       "extractionState" : "manual"
     },
+    "Starting %@…" : {
+      "extractionState" : "manual"
+    },
     "Shift" : {
       "extractionState" : "manual"
     },
@@ -287,6 +353,9 @@
       "extractionState" : "manual"
     },
     "The catalog answered with the status %lld, so nothing changed." : {
+      "extractionState" : "manual"
+    },
+    "The catalog has no update and no other adapter for now." : {
       "extractionState" : "manual"
     },
     "The catalog is not signed by a key this Blossom trusts, so nothing changed." : {
@@ -310,7 +379,10 @@
     "The catalog served list %lld, older than list %lld that Blossom already accepted, so nothing changed." : {
       "extractionState" : "manual"
     },
-    "The file downloaded is not the one the catalog names, so it was not added." : {
+    "A file downloaded is not the one the catalog names, so nothing was added or installed." : {
+      "extractionState" : "manual"
+    },
+    "The hooks of this version are not those of the one before. If you connected %@, press Repair in its row so its hooks match." : {
       "extractionState" : "manual"
     },
     "This build of Blossom has no catalog set up, so it reads nothing." : {
@@ -334,6 +406,15 @@
     "Token of %@ for %@" : {
       "extractionState" : "manual"
     },
+    "Update" : {
+      "extractionState" : "manual"
+    },
+    "Update %@ to %@" : {
+      "extractionState" : "manual"
+    },
+    "Updates of the adapters Blossom has, and adapters of others, reviewed and signed by Blossom's maintainer. Blossom asks for the list only when you press the button, and never updates by itself." : {
+      "extractionState" : "manual"
+    },
     "Try again" : {
       "extractionState" : "manual"
     },
@@ -350,6 +431,12 @@
       "extractionState" : "manual"
     },
     "Uses a token for %@ that you keep in the Keychain, and sends data to it with that token" : {
+      "extractionState" : "manual"
+    },
+    "Version %@ is installed beside %@. Blossom keeps %@ until %@ introduces itself, and goes back to it if %@ does not start." : {
+      "extractionState" : "manual"
+    },
+    "Version %@ replaces %@" : {
       "extractionState" : "manual"
     },
     "Waiting for you to press it" : {

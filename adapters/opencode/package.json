@@ -2,6 +2,7 @@
   "name": "@blossom/opencode",
   "version": "0.1.0",
   "private": true,
+  "description": "Shows the sessions of OpenCode and lets you answer its permission requests from Blossom.",
   "type": "module",
   "scripts": {
     "build": "blossom-adapter",

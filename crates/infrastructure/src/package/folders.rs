@@ -13,8 +13,8 @@ const CATALOG: &str = "adapters";
 
 pub struct PackageFolders {
     runtime: PathBuf,
-    included: PathBuf,
-    catalog: PathBuf,
+    pub(super) included: PathBuf,
+    pub(super) catalog: PathBuf,
 }
 
 impl PackageFolders {
@@ -28,7 +28,7 @@ impl PackageFolders {
         }
     }
 
-    fn read(
+    pub(super) fn read(
         &self,
         folders: &Path,
         identifier: &PackageIdentifier,
@@ -44,17 +44,18 @@ impl PackageFolders {
 }
 
 impl AdapterPackages for PackageFolders {
-    fn resolve(&self, identifier: &PackageIdentifier) -> Option<ResolvedPackage> {
+    fn candidates(&self, identifier: &PackageIdentifier) -> Vec<ResolvedPackage> {
         let has_a_runtime = fs::metadata(&self.runtime).is_ok_and(|metadata| metadata.is_file());
         if !is_identifier(&identifier.0) || !has_a_runtime {
-            return None;
+            return Vec::new();
         }
-        let included = self.read(&self.included, identifier, PackageOrigin::Included);
-        let catalog = self.read(&self.catalog, identifier, PackageOrigin::Catalog);
-        match (included, catalog) {
-            (Some(included), Some(catalog)) if catalog.version > included.version => Some(catalog),
-            (included, catalog) => included.or(catalog),
-        }
+        [
+            self.read(&self.included, identifier, PackageOrigin::Included),
+            self.read(&self.catalog, identifier, PackageOrigin::Catalog),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 }
 
@@ -62,11 +63,12 @@ impl AdapterPackages for PackageFolders {
 mod tests {
     use std::os::unix::fs::symlink;
 
-    use blossom_application::package::{HookTemplate, PackageVersion};
+    use blossom_application::package::{HookTemplate, PackageTrust, PackageVersion};
     use serde_json::json;
 
     use super::*;
-    use crate::package::fixture::{manifest, write_manifest, write_package};
+    use crate::catalog::digest;
+    use crate::package::fixture::{TEMPLATE, manifest, write_manifest, write_package};
     use crate::package::manifest::RUNTIME_OPTIONS;
     use crate::temporary::TemporaryFolder;
 
@@ -119,9 +121,26 @@ mod tests {
     }
 
     fn resolved(fixture: &Fixture, name: &str) -> Option<(PackageOrigin, PackageVersion)> {
+        let packages = fixture.packages();
+        let trust = PackageTrust {
+            installed: packages
+                .candidates(&identifier(name))
+                .into_iter()
+                .map(|package| package.digest)
+                .collect(),
+            revoked: Vec::new(),
+        };
+        trusted(fixture, name, &trust)
+    }
+
+    fn trusted(
+        fixture: &Fixture,
+        name: &str,
+        trust: &PackageTrust,
+    ) -> Option<(PackageOrigin, PackageVersion)> {
         fixture
             .packages()
-            .resolve(&identifier(name))
+            .resolve(&identifier(name), trust)
             .map(|package| (package.origin, package.version))
     }
 
@@ -138,7 +157,10 @@ mod tests {
         let fixture = Fixture::new("package-included");
         let folder = fixture.install(PackageOrigin::Included, "claude", "0.1.0");
 
-        let package = fixture.packages().resolve(&identifier("claude")).unwrap();
+        let package = fixture
+            .packages()
+            .resolve(&identifier("claude"), &PackageTrust::default())
+            .unwrap();
 
         assert_eq!(package.origin, PackageOrigin::Included);
         assert_eq!(package.version, version(0, 1, 0));
@@ -156,6 +178,7 @@ mod tests {
             [HookTemplate {
                 path: folder.join("hooks/settings.json"),
                 target: PathBuf::from(".claude/settings.json"),
+                digest: digest(TEMPLATE),
             }]
         );
     }
@@ -275,5 +298,39 @@ mod tests {
         fs::remove_file(fixture.application().join(RUNTIME)).unwrap();
 
         assert_eq!(resolved(&fixture, "claude"), None);
+    }
+
+    #[test]
+    fn a_package_of_the_catalog_runs_only_when_blossom_installed_it_from_the_index() {
+        let fixture = Fixture::new("package-trusted");
+        fixture.install(PackageOrigin::Included, "claude", "0.1.0");
+        let catalog = fixture.install(PackageOrigin::Catalog, "claude", "0.2.0");
+        let installed = fixture.packages().candidates(&identifier("claude"))[1]
+            .digest
+            .clone();
+        let trust = PackageTrust {
+            installed: vec![installed],
+            revoked: Vec::new(),
+        };
+        assert_eq!(
+            trusted(&fixture, "claude", &trust),
+            Some((PackageOrigin::Catalog, version(0, 2, 0)))
+        );
+
+        fixture.install(PackageOrigin::Catalog, "claude", "99.0.0");
+        assert_eq!(
+            trusted(&fixture, "claude", &trust),
+            Some((PackageOrigin::Included, version(0, 1, 0)))
+        );
+
+        write_package(&catalog, "claude", "0.2.0", b"console.log('changed')\n");
+        assert_eq!(
+            trusted(&fixture, "claude", &trust),
+            Some((PackageOrigin::Included, version(0, 1, 0)))
+        );
+        assert_eq!(
+            trusted(&fixture, "claude", &PackageTrust::default()),
+            Some((PackageOrigin::Included, version(0, 1, 0)))
+        );
     }
 }

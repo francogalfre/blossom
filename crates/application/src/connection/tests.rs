@@ -7,7 +7,7 @@ use crate::configuration::AdapterSource;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel};
-use crate::package::PackageIdentifier;
+use crate::package::{PackageIdentifier, PackageTrust};
 use crate::reducer::reduce;
 use crate::state::{IntroductionStep, NotchState, PanelForm};
 
@@ -210,7 +210,13 @@ fn disconnecting_removes_the_adapter_at_once_and_then_its_hooks() {
     );
 
     assert!(state.adapters.is_empty());
-    assert_eq!(tasks, [ConnectionTask::Disconnect(IncludedAdapter::Claude)]);
+    assert_eq!(
+        tasks,
+        [ConnectionTask::Disconnect {
+            adapter: IncludedAdapter::Claude,
+            trust: PackageTrust::default(),
+        }]
+    );
 
     let state = after(
         state,
@@ -296,7 +302,10 @@ fn only_listed_repositories_are_watched() {
         NotchState::default(),
         intent(ConnectionIntent::ListRepositories),
     );
-    assert_eq!(tasks, [ConnectionTask::ListRepositories]);
+    assert_eq!(
+        tasks,
+        [ConnectionTask::ListRepositories(PackageTrust::default())]
+    );
 
     let state = after(
         state,
@@ -327,6 +336,7 @@ fn only_listed_repositories_are_watched() {
         [ConnectionTask::Connect {
             adapter: IncludedAdapter::Actions,
             arguments: vec!["you/app".to_owned()],
+            trust: PackageTrust::default(),
         }]
     );
     assert_eq!(state.connections.repositories, RepositoryListing::Closed);
@@ -461,5 +471,6 @@ fn connect(adapter: IncludedAdapter) -> ConnectionTask {
     ConnectionTask::Connect {
         adapter,
         arguments: Vec::new(),
+        trust: PackageTrust::default(),
     }
 }

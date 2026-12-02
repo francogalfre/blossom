@@ -3,13 +3,14 @@ use std::sync::Arc;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
-use crate::adapter::changes;
+use crate::adapter::{AdapterStatus, changes, packaged};
+use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
-use crate::configuration::AdapterSource;
 use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
+use crate::package::{PackageReport, package_of};
 use crate::plugin::{PluginIntent, PluginReport};
 use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
@@ -272,12 +273,17 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             adapter_identifier,
             display_name,
             agent_identifiers,
-        } => changes::connect(
-            &mut state,
-            &adapter_identifier,
-            display_name,
-            agent_identifiers,
-        ),
+        } => {
+            changes::connect(
+                &mut state,
+                &adapter_identifier,
+                display_name,
+                agent_identifiers,
+            );
+            if let Some(identifier) = package_of(&state, &adapter_identifier) {
+                state.packages.presented(&identifier);
+            }
+        }
         Event::SessionClaimed {
             adapter_identifier,
             session_identifier,
@@ -285,7 +291,18 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::AdapterStopped {
             adapter_identifier,
             reason,
-        } => changes::stop(&mut state, &adapter_identifier, reason),
+        } => {
+            let was_starting = state.adapters.iter().any(|adapter| {
+                adapter.identifier == adapter_identifier
+                    && adapter.status == AdapterStatus::Starting
+            });
+            changes::stop(&mut state, &adapter_identifier, reason);
+            if let Some(identifier) = package_of(&state, &adapter_identifier)
+                && was_starting
+            {
+                state.packages.failed(&identifier, reason);
+            }
+        }
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
@@ -303,11 +320,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             changes::add(&mut state, &command_line);
         }
         Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
-            let is_own = state.adapters.iter().any(|adapter| {
-                adapter.identifier == adapter_identifier
-                    && matches!(adapter.source, AdapterSource::Command(_))
+            let is_not_included = state.adapters.iter().any(|adapter| {
+                adapter.identifier == adapter_identifier && adapter.origin().included().is_none()
             });
-            if is_own {
+            if is_not_included {
                 changes::remove(&mut state, &adapter_identifier);
             }
         }
@@ -325,11 +341,49 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             follow_the_plugin_panel(&mut state, false);
         }
         Event::CatalogReported(report) => {
+            if let CatalogReport::Fetched {
+                adapter,
+                outcome: Ok(_),
+            } = &report
+                && state.catalog.is_installing(adapter)
+            {
+                state.packages.install(&adapter.digest);
+            }
             state.catalog.record(&report, &mut state.plugins);
+            packaged::withdraw_the_revoked(&mut state);
             follow_the_plugin_panel(&mut state, false);
         }
+        Event::PackageReported(report) => {
+            if matches!(report, PackageReport::Installed { .. }) {
+                state.catalog.installing = None;
+            }
+            state.packages.record(&report);
+            match &report {
+                PackageReport::Installed {
+                    identifier,
+                    outcome: Ok(listing),
+                } => {
+                    if listing
+                        .trial(identifier)
+                        .is_some_and(|trial| trial.previous.is_none())
+                    {
+                        packaged::add(&mut state, identifier);
+                    }
+                    packaged::rerun(&mut state, identifier);
+                }
+                PackageReport::Restored { identifier, .. } => {
+                    if state.packages.package(identifier).is_some() {
+                        packaged::rerun(&mut state, identifier);
+                    }
+                }
+                PackageReport::Listed(_) | PackageReport::Installed { .. } => {}
+            }
+            packaged::withdraw_the_revoked(&mut state);
+        }
         Event::IntentReceived(Intent::ManageCatalog(intent)) => {
-            state.catalog.manage(&intent, &mut state.plugins);
+            state
+                .catalog
+                .manage(&intent, &mut state.plugins, &mut state.packages);
         }
         Event::ConnectionReported(report) => connection::changes::record(&mut state, report),
         Event::IntentReceived(Intent::ManageConnection(intent)) => {

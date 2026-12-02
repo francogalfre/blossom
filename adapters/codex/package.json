@@ -2,6 +2,7 @@
   "name": "@blossom/codex",
   "version": "0.1.0",
   "private": true,
+  "description": "Shows the sessions of Codex and lets you answer its approval requests from Blossom.",
   "type": "module",
   "scripts": {
     "build": "blossom-adapter",
