@@ -126,7 +126,7 @@ public final class NotchModel {
   }
 
   var pluginPanelSubject: String? {
-    shownPluginPanel.map(subject(of:))
+    shownPluginPanel.map { subject(of: $0) }
   }
 
   var introductionSubject: String? {

@@ -9,6 +9,7 @@
     "tsconfig.json",
     "package.json"
   ],
+  "globalEnv": ["DEVELOPER_DIR"],
   "tasks": {
     "bootstrap": {
       "cache": false

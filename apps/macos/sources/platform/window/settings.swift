@@ -22,11 +22,13 @@ public final class SettingsWindow: NSWindow {
     Task { [weak self] in
       let activations = NSWorkspace.shared.notificationCenter.notifications(
         named: NSWorkspace.didActivateApplicationNotification
-      )
-      for await activation in activations {
+      ).map { @Sendable activation in
         let application =
           activation.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-        self?.remember(application)
+        return application?.processIdentifier
+      }
+      for await processIdentifier in activations {
+        self?.remember(processIdentifier.flatMap(NSRunningApplication.init(processIdentifier:)))
       }
     }
   }

@@ -9,7 +9,7 @@ struct LiveTimeWidthTests {
   private let beginning = Date(timeIntervalSinceReferenceDate: 0)
 
   @Test func theTimeOfLiveKeepsItsWidthUntilItGainsADigit() {
-    let sameDigits = [61, 75, 119, 342, 599].map(width(after:))
+    let sameDigits = [61, 75, 119, 342, 599].map { width(after: $0) }
     let moreDigits = width(after: 600)
 
     #expect(Set(sameDigits).count == 1)

@@ -5,7 +5,7 @@
     "build": "cargo build --package blossom-outdated --target wasm32-unknown-unknown",
     "lint": "cargo clippy --package blossom-outdated --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-outdated --tests -- -D warnings && cargo machete . && cargo run --quiet --package blossom-harness --bin index -- blossom-outdated",
     "format": "cargo fmt --package blossom-outdated",
-    "test": "cargo test --package blossom-outdated"
+    "test": "cargo test --package blossom-outdated -- --test-threads=1"
   },
   "dependencies": {
     "@blossom/plugin": "workspace:*"

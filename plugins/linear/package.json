@@ -5,7 +5,7 @@
     "build": "cargo build --package blossom-linear --target wasm32-unknown-unknown",
     "lint": "cargo clippy --package blossom-linear --target wasm32-unknown-unknown -- -D warnings && cargo clippy --package blossom-linear --tests -- -D warnings && cargo machete . && cargo run --quiet --package blossom-harness --bin index -- blossom-linear",
     "format": "cargo fmt --package blossom-linear",
-    "test": "cargo test --package blossom-linear"
+    "test": "cargo test --package blossom-linear -- --test-threads=1"
   },
   "dependencies": {
     "@blossom/plugin": "workspace:*"

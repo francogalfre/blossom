@@ -24,6 +24,8 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **oxfmt wants to rewrite Markdown, YAML or TOML.** It should not see them. Check the ignore patterns in `.oxfmtrc.json`.
 
+**A variable set in a workflow or a shell does not reach a task.** Turbo runs tasks in strict mode: a task sees only the variables named in `globalEnv` or `env` of `turbo.json`, besides a few of its own such as `PATH` and `HOME`. Name the variable there, as `DEVELOPER_DIR` is, which picks the Xcode of the `compatibility` job; a name in `globalEnv` also enters the hash of every task, so a cached result made with another value is not reused.
+
 **The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
 
 ## Bridge and app
@@ -47,6 +49,10 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 This was measured on macOS 26 only.
 
 **The app traps at launch, `Trace/BPT trap: 5`, after adding a Combine or key-value observation.** A closure written inside a `@MainActor` declaration is isolated to the main actor, and Swift 6 checks that when it runs. A publisher may call it from another thread. Mark the closure `@Sendable` so it is not isolated, and keep it free of main actor state. `Frontmost` in the platform layer is the example, and it has a test that reads its first value.
+
+**`compatibility` fails with "non-sendable result type 'Notification?' cannot be sent from nonisolated context in call to instance method 'next()'".** A `for await` over `notifications(named:)` inside a `@MainActor` type. With the deployment target at macOS 14 the loop calls the `next()` of the sequence, which runs outside the main actor, and up to Xcode 16.4 the SDK does not mark `Notification` as `Sendable`, so handing it back to the main actor is refused; Xcode 26 accepts it, so the local build passes. Map each notification to a value that is `Sendable` with a `@Sendable` closure before the loop, `.map { @Sendable _ in }`, or the identifier of the application as `SettingsWindow` does.
+
+**`compatibility` fails with "call to main actor-isolated static method in a synchronous nonisolated context".** A method of a type isolated to the main actor passed as a value, `.map(line(for:))`. Swift 6.0 takes the reference for a function that is not isolated; Swift 6.2 does not. Write the closure, `.map { line(for: $0) }`, which keeps the isolation of where it is written.
 
 **The app runs and nothing shows.** Check, in order:
 
