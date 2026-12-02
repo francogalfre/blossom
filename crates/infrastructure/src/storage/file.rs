@@ -70,7 +70,10 @@ impl ConfigurationStore for FileConfigurationStore {
             Some(catalog) => catalog,
             None => {
                 self.move_catalog();
-                document.catalog
+                document
+                    .catalog
+                    .and_then(|catalog| serde_json::from_value(catalog).ok())
+                    .unwrap_or_default()
             }
         };
 
@@ -204,7 +207,9 @@ impl FileConfigurationStore {
             .and_then(|text| serde_json::from_str::<Map<String, Value>>(&text).ok())
             .and_then(|mut document| document.remove(CATALOG_KEY));
         let has_earlier = earlier.is_some();
-        let moved = earlier.unwrap_or_else(|| Value::Object(Map::new()));
+        let moved = earlier
+            .filter(|catalog| serde_json::from_value::<CatalogDocument>(catalog.clone()).is_ok())
+            .unwrap_or_else(|| Value::Object(Map::new()));
         let is_kept = update(&self.state_path(), |document| {
             document.entry(CATALOG_KEY.to_owned()).or_insert(moved);
             Ok(())
@@ -1043,6 +1048,22 @@ mod tests {
         assert!(folder.state().is_file());
         assert!(!dotfiles.join("state.json").exists());
         assert!(folder.file().is_symlink());
+    }
+
+    #[test]
+    fn a_catalog_of_the_configuration_that_cannot_be_read_trusts_nothing_and_stops_nothing() {
+        let folder = TemporaryFolder::new("catalog-garbled");
+        folder.write(r#"{ "catalog": [1, 2], "preferences": { "scheme": "dark" } }"#);
+
+        let loaded = folder.store().load().unwrap();
+
+        assert_eq!(loaded.catalog, CatalogRecord::default());
+        assert_eq!(loaded.preferences.scheme, Scheme::Dark);
+        assert_eq!(folder.document(&folder.file()).get("catalog"), None);
+        assert_eq!(
+            folder.store().load().unwrap().catalog,
+            CatalogRecord::default()
+        );
     }
 
     #[test]

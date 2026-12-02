@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use blossom_application::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use blossom_application::package::PackageIdentifier;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
-use super::catalog::CatalogDocument;
 use super::introduction::IntroductionDocument;
 use super::plugins::PluginDocument;
 use super::preferences::PreferencesDocument;
@@ -18,7 +18,7 @@ pub(super) struct ConfigurationDocument {
     #[serde(default)]
     pub plugins: BTreeMap<String, PluginDocument>,
     #[serde(default)]
-    pub catalog: CatalogDocument,
+    pub catalog: Option<Value>,
     #[serde(default)]
     pub introduction: Option<IntroductionDocument>,
 }
