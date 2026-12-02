@@ -24,6 +24,8 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **oxfmt wants to rewrite Markdown, YAML or TOML.** It should not see them. Check the ignore patterns in `.oxfmtrc.json`.
 
+**A variable set in a workflow or a shell does not reach a task.** Turbo runs tasks in strict mode: a task sees only the variables named in `globalEnv` or `env` of `turbo.json`, besides a few of its own such as `PATH` and `HOME`. Name the variable there, as `DEVELOPER_DIR` is, which picks the Xcode of the `compatibility` job; a name in `globalEnv` also enters the hash of every task, so a cached result made with another value is not reused.
+
 **The commit is rejected.** Read the commitlint message. The usual causes are an uppercase letter anywhere, including the body, a scope that is not in the list, or a co-author trailer.
 
 ## Bridge and app
