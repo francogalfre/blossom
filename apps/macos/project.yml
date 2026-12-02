@@ -48,7 +48,7 @@ targets:
         LSUIElement: true
         SUEnableAutomaticChecks: false
         SUFeedURL: https://github.com/galfrevn/blossom/releases/latest/download/appcast.xml
-        SUPublicEDKey: the-public-key-of-the-maintainer-goes-here
+        SUPublicEDKey: LU5IUaynzoBortoZWQZv16IY9V8VxlQ+6lQDDpYn3vo=
         ATSApplicationFontsPath: "."
         CFBundleDisplayName: $(BLOSSOM_IDENTITY)
         CFBundleShortVersionString: $(MARKETING_VERSION)
