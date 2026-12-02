@@ -5,6 +5,7 @@ use blossom_domain::session::SessionIdentifier;
 
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
+use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
@@ -69,6 +70,9 @@ pub enum Intent {
     ManageCatalog {
         intent: CatalogIntent,
     },
+    ManageConnection {
+        intent: ConnectionIntent,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -127,6 +131,7 @@ impl From<Intent> for intent::Intent {
             Intent::RunCommand { command } => Self::RunCommand(command.into()),
             Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
             Intent::ManageCatalog { intent } => Self::ManageCatalog(intent.into()),
+            Intent::ManageConnection { intent } => Self::ManageConnection(intent.into()),
         }
     }
 }

@@ -4,6 +4,8 @@ use std::sync::Arc;
 use blossom_application::notch::Notch;
 use blossom_infrastructure::adapter::StdioAdapterHost;
 use blossom_infrastructure::catalog::{HttpsCatalog, KEYS, LOWEST_SEQUENCE};
+use blossom_infrastructure::connection::HookConnections;
+use blossom_infrastructure::package::ClonePackages;
 use blossom_infrastructure::plugin::{ExtismPluginHost, KINDS, extension};
 use blossom_infrastructure::storage::FileConfigurationStore;
 
@@ -19,6 +21,9 @@ use crate::snapshot::Snapshot;
 const PLUGIN_FOLDER: &str = "plugins";
 const CATALOG_ADDRESS: Option<&str> = None;
 const CATALOG_VARIABLE: &str = "BLOSSOM_CATALOG";
+const SHELL_VARIABLE: &str = "SHELL";
+const DEFAULT_SHELL: &str = "/bin/zsh";
+const ADAPTERS_OF_THE_CLONE: &str = "../../adapters";
 
 #[derive(uniffi::Object)]
 pub struct Core {
@@ -29,24 +34,36 @@ pub struct Core {
 #[uniffi::export]
 impl Core {
     #[uniffi::constructor]
-    pub fn start(configuration_path: String) -> Result<Arc<Self>, CoreError> {
+    pub fn start(configuration_path: String, home_path: String) -> Result<Arc<Self>, CoreError> {
+        let home = PathBuf::from(home_path);
         let configuration_store = FileConfigurationStore::new(PathBuf::from(configuration_path));
         let adapter_host = StdioAdapterHost::new(configuration_store.folder());
         let credentials = Arc::new(KeeperSlot::default());
         let plugin_host = ExtismPluginHost::new(
             configuration_store.folder().join(PLUGIN_FOLDER),
-            std::env::home_dir(),
+            Some(home.clone()),
             Arc::clone(&credentials) as Arc<_>,
         );
         let catalog_address = std::env::var(CATALOG_VARIABLE)
             .ok()
             .or_else(|| CATALOG_ADDRESS.map(str::to_owned));
         let catalog_source = HttpsCatalog::new(catalog_address.as_deref(), &KEYS, LOWEST_SEQUENCE);
+        let connections = HookConnections::new(
+            home,
+            std::env::var_os(SHELL_VARIABLE)
+                .map(PathBuf::from)
+                .filter(|shell| shell.is_absolute())
+                .unwrap_or_else(|| PathBuf::from(DEFAULT_SHELL)),
+            Arc::new(ClonePackages::new(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(ADAPTERS_OF_THE_CLONE),
+            )),
+        );
         let notch = Notch::start(
             Arc::new(configuration_store),
             Arc::new(adapter_host),
             Arc::new(plugin_host),
             Arc::new(catalog_source),
+            Arc::new(connections),
         )?;
         Ok(Arc::new(Self { notch, credentials }))
     }

@@ -1,9 +1,11 @@
 use blossom_application::adapter::AdapterSummary;
+use blossom_application::connection;
 use blossom_application::mode;
 use blossom_application::state::{self, NotchState};
 
 use crate::adapter::Adapter;
 use crate::catalog::PluginCatalog;
+use crate::connection::{AvailableAdapter, RepositoryListing};
 use crate::cue::Cue;
 use crate::ear::Ear;
 use crate::mode::Mode;
@@ -36,6 +38,9 @@ pub struct Snapshot {
     pub catalog: PluginCatalog,
     #[uniffi(default = false)]
     pub keeps_the_keys_where_the_panel_was: bool,
+    #[uniffi(default = [])]
+    pub available_adapters: Vec<AvailableAdapter>,
+    pub repositories: RepositoryListing,
 }
 
 impl From<&NotchState> for Snapshot {
@@ -77,6 +82,11 @@ impl From<&NotchState> for Snapshot {
                 .map(PluginUnkeptCredential::from),
             catalog: PluginCatalog::from(notch_state),
             keeps_the_keys_where_the_panel_was,
+            available_adapters: connection::AvailableAdapter::all(notch_state)
+                .into_iter()
+                .map(AvailableAdapter::from)
+                .collect(),
+            repositories: notch_state.connections.repositories.clone().into(),
         }
     }
 }

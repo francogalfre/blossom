@@ -3,6 +3,7 @@
 mod adapter;
 mod catalog;
 mod command;
+mod connection;
 mod core;
 mod credential;
 mod cue;
