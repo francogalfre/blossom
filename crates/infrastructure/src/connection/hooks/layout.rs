@@ -4,6 +4,7 @@ use super::document::{Kind, Node};
 pub(crate) enum Shape {
     Grouped,
     Flat,
+    Listed,
 }
 
 #[derive(Debug, Clone)]
@@ -25,7 +26,14 @@ impl Layout {
     pub(super) fn classify<'node>(&self, item: &'node Node) -> Class<'node> {
         match self.shape {
             Shape::Flat if self.is_our_hook(item) => Class::Ours,
-            Shape::Flat => Class::Theirs,
+            Shape::Listed
+                if item
+                    .member("action")
+                    .is_some_and(|action| self.is_our_hook(&action.value)) =>
+            {
+                Class::Ours
+            }
+            Shape::Flat | Shape::Listed => Class::Theirs,
             Shape::Grouped => {
                 let Some(inner) = item.member("hooks").map(|member| &member.value) else {
                     return Class::Theirs;

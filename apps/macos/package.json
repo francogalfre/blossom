@@ -18,6 +18,7 @@
     "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",
     "@blossom/gemini": "workspace:*",
+    "@blossom/kiro": "workspace:*",
     "@blossom/opencode": "workspace:*"
   },
   "devDependencies": {

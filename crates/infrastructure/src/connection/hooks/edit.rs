@@ -2,7 +2,7 @@ use blossom_application::connection::{Hooks, HooksFault};
 use serde_json::Value;
 
 use super::document::{Kind, Malformed, Member, Node, parse};
-use super::layout::{Class, Layout};
+use super::layout::{Class, Layout, Shape};
 use super::template::{Template, TemplateEvent, TemplateItem};
 use super::text::line_indent;
 
@@ -19,6 +19,9 @@ pub(crate) fn inspect(text: &str, template: &Template, layout: &Layout) -> Hooks
     let Some(hooks) = root.member("hooks") else {
         return Hooks::Absent;
     };
+    if layout.shape == Shape::Listed {
+        return inspect_list(text, &hooks.value, template, layout);
+    }
     let Kind::Object(events) = &hooks.value.kind else {
         return Hooks::LeftAlone(HooksFault::NotUnderstood);
     };
@@ -122,10 +125,18 @@ fn rewritten(
             return Ok(None);
         };
         let indent = child_indent(text, &root, &member_spans(members), &style);
-        let member = format!(
-            "\"hooks\": {}",
-            fresh_object(&template.events, &indent, &style)
-        );
+        let added = if layout.shape == Shape::Listed {
+            template
+                .events
+                .iter()
+                .map(|event| fresh_member(event, &indent, &style))
+                .collect()
+        } else {
+            vec![format!(
+                "\"hooks\": {}",
+                fresh_object(&template.events, &indent, &style)
+            )]
+        };
         let rebuilt = rebuild(
             text,
             &root,
@@ -135,11 +146,15 @@ fn rewritten(
                 .enumerate()
                 .map(|(index, member)| (index, member_text(text, member).to_owned()))
                 .collect(),
-            vec![member],
+            added,
             &style,
         );
         return Ok(Some(replaced(text, &root, &rebuilt)));
     };
+    if layout.shape == Shape::Listed {
+        let list = changed_list(text, &hooks.value, template, layout, &style)?;
+        return Ok(list.map(|list| replaced(text, &hooks.value, &list)));
+    }
     let Kind::Object(events) = &hooks.value.kind else {
         return Err(HooksFault::NotUnderstood);
     };
@@ -259,6 +274,60 @@ fn changed_events(
         new_events,
         style,
     ))))
+}
+
+fn inspect_list(text: &str, list: &Node, template: &Template, layout: &Layout) -> Hooks {
+    let Kind::Array(items) = &list.kind else {
+        return Hooks::LeftAlone(HooksFault::NotUnderstood);
+    };
+    let ours: Vec<Option<Value>> = items
+        .iter()
+        .filter(|item| layout.is_whole_ours(item))
+        .map(|item| serde_json::from_str::<Value>(slice(text, item)).ok())
+        .collect();
+    let expected: Vec<Option<Value>> = template
+        .events
+        .iter()
+        .flat_map(|event| &event.items)
+        .map(|item| Some(item.value.clone()))
+        .collect();
+    if ours.is_empty() {
+        Hooks::Absent
+    } else if ours == expected {
+        Hooks::Complete
+    } else {
+        Hooks::Outdated
+    }
+}
+
+fn changed_list(
+    text: &str,
+    list: &Node,
+    template: Option<&Template>,
+    layout: &Layout,
+    style: &Style,
+) -> Result<Option<String>, HooksFault> {
+    let Kind::Array(items) = &list.kind else {
+        return Err(HooksFault::NotUnderstood);
+    };
+    let kept: Vec<(usize, String)> = items
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| !layout.is_whole_ours(item))
+        .map(|(index, item)| (index, slice(text, item).to_owned()))
+        .collect();
+    let spans: Vec<(usize, usize)> = items.iter().map(|item| (item.start, item.end)).collect();
+    let indent = child_indent(text, list, &spans, style);
+    let appended: Vec<String> = template
+        .into_iter()
+        .flat_map(|template| &template.events)
+        .flat_map(|event| &event.items)
+        .map(|item| rendered(item, &indent, style))
+        .collect();
+    if kept.len() == items.len() && appended.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(rebuild(text, list, &spans, kept, appended, style)))
 }
 
 fn without(text: &str, group: &Node, inner: &Node, ours: &[usize], style: &Style) -> String {

@@ -8,6 +8,7 @@ const CODEX: &str = include_str!("../../../../../adapters/codex/hooks.json");
 const GEMINI: &str = include_str!("../../../../../adapters/gemini/settings.json");
 const CURSOR: &str = include_str!("../../../../../adapters/cursor/hooks.json");
 const COPILOT: &str = include_str!("../../../../../adapters/copilot/hooks.json");
+const KIRO: &str = include_str!("../../../../../adapters/kiro/hooks.json");
 
 const THEIRS: &str = r#"{
   "model": "opus",
@@ -367,6 +368,92 @@ fn copilot_hooks_are_flat_in_a_file_of_their_own_that_keeps_its_version_when_emp
 }
 
 #[test]
+fn kiro_hooks_are_a_list_in_a_file_of_their_own_that_keeps_its_version_and_list_when_emptied() {
+    let layout = listed("kiro");
+    let template = Template::read(KIRO, &layout).unwrap();
+
+    assert_eq!(installed("", &template, &layout), Ok(Some(KIRO.to_owned())));
+    assert_eq!(inspect(KIRO, &template, &layout), Hooks::Complete);
+    let emptied = removed(KIRO, &layout).unwrap().unwrap();
+    assert_eq!(emptied, "{\n  \"version\": \"v1\",\n  \"hooks\": []\n}\n");
+    assert_eq!(removed(&emptied, &layout), Ok(None));
+    assert_eq!(inspect(&emptied, &template, &layout), Hooks::Absent);
+    assert_eq!(
+        installed(&emptied, &template, &layout).unwrap().unwrap(),
+        KIRO
+    );
+    assert_eq!(
+        installed("{\"version\": \"v1\"}", &template, &layout)
+            .map(|written| written.map(|text| parsed(&text))),
+        Ok(Some(parsed(KIRO)))
+    );
+}
+
+#[test]
+fn kiro_hooks_of_the_user_stay_before_those_of_blossom_and_come_back_as_they_were() {
+    let layout = listed("kiro");
+    let template = Template::read(KIRO, &layout).unwrap();
+    let original = r#"{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint on save",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": { "type": "command", "command": "npx eslint --fix" }
+    },
+    {
+      "name": "Review",
+      "trigger": "Stop",
+      "action": { "type": "agent", "prompt": "Review the changes" }
+    }
+  ]
+}
+"#;
+
+    let written = installed(original, &template, &layout).unwrap().unwrap();
+
+    assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
+    assert!(written.starts_with(&original[..original.rfind("\n  ]").unwrap()]));
+    let hooks = parsed(&written)["hooks"].as_array().unwrap().clone();
+    assert_eq!(hooks.len(), 8);
+    assert_eq!(hooks[0]["name"], "Lint on save");
+    assert_eq!(hooks[1]["name"], "Review");
+    assert_eq!(
+        &hooks[2..],
+        parsed(KIRO)["hooks"].as_array().unwrap().as_slice()
+    );
+    assert_eq!(installed(&written, &template, &layout), Ok(None));
+    assert_eq!(removed(&written, &layout), Ok(Some(original.to_owned())));
+    assert_eq!(inspect(original, &template, &layout), Hooks::Absent);
+}
+
+#[test]
+fn kiro_hooks_that_changed_are_outdated_and_connecting_puts_back_the_template() {
+    let layout = listed("kiro");
+    let template = Template::read(KIRO, &layout).unwrap();
+    let changed = KIRO.replacen("\"timeout\": 65", "\"timeout\": 30", 1);
+    let shortened = removed(KIRO, &layout)
+        .unwrap()
+        .unwrap()
+        .replace("[]", &format!("[{}]", template_item(KIRO, 0)));
+
+    assert_eq!(inspect(&changed, &template, &layout), Hooks::Outdated);
+    assert_eq!(inspect(&shortened, &template, &layout), Hooks::Outdated);
+    assert_eq!(
+        installed(&changed, &template, &layout).unwrap().unwrap(),
+        KIRO
+    );
+    assert_eq!(
+        inspect("{\"version\": \"v1\", \"hooks\": {}}", &template, &layout),
+        Hooks::LeftAlone(HooksFault::NotUnderstood)
+    );
+    assert!(Template::read(KIRO, &grouped("kiro")).is_none());
+    assert!(Template::read(COPILOT, &listed("copilot")).is_none());
+    assert!(Template::read("{\"version\": \"v1\", \"hooks\": []}", &layout).is_none());
+}
+
+#[test]
 fn a_template_that_holds_a_hook_of_someone_else_is_refused() {
     let layout = grouped("claude");
 
@@ -385,6 +472,17 @@ fn grouped(name: &str) -> Layout {
         marker: marker(name),
         shape: Shape::Grouped,
     }
+}
+
+fn listed(name: &str) -> Layout {
+    Layout {
+        marker: marker(name),
+        shape: Shape::Listed,
+    }
+}
+
+fn template_item(text: &str, index: usize) -> String {
+    serde_json::to_string(&parsed(text)["hooks"][index]).unwrap()
 }
 
 fn marker(name: &str) -> String {
