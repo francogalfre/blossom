@@ -24,6 +24,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/antigravity": {
+      "name": "@blossom/antigravity",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/claude": {
       "name": "@blossom/claude",
       "version": "0.3.0",
@@ -86,6 +93,7 @@
       "name": "@blossom/macos",
       "dependencies": {
         "@blossom/actions": "workspace:*",
+        "@blossom/antigravity": "workspace:*",
         "@blossom/bridge": "workspace:*",
         "@blossom/claude": "workspace:*",
         "@blossom/codex": "workspace:*",
@@ -501,6 +509,8 @@
     "@blossom/actions": ["@blossom/actions@workspace:adapters/actions"],
 
     "@blossom/adapter": ["@blossom/adapter@workspace:sdks/adapter"],
+
+    "@blossom/antigravity": ["@blossom/antigravity@workspace:adapters/antigravity"],
 
     "@blossom/application": ["@blossom/application@workspace:crates/application"],
 

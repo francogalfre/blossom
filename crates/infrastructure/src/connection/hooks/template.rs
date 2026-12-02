@@ -4,7 +4,7 @@ use super::document::{Kind, parse};
 use super::layout::Layout;
 use super::text::line_indent;
 
-const KEPT_MEMBERS: [&str; 2] = ["hooks", "version"];
+const VERSION: &str = "version";
 
 pub(crate) struct Template {
     pub(super) text: String,
@@ -30,11 +30,11 @@ impl Template {
         };
         if !members
             .iter()
-            .all(|member| KEPT_MEMBERS.contains(&member.key.as_str()))
+            .all(|member| member.key == layout.container() || member.key == VERSION)
         {
             return None;
         }
-        let Kind::Object(events) = &root.member("hooks")?.value.kind else {
+        let Kind::Object(events) = &root.member(layout.container())?.value.kind else {
             return None;
         };
         let mut read = Vec::new();

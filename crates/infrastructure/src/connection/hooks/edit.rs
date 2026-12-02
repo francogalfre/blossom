@@ -16,7 +16,7 @@ pub(crate) fn inspect(text: &str, template: &Template, layout: &Layout) -> Hooks
         Ok(root) => root,
         Err(fault) => return Hooks::LeftAlone(fault),
     };
-    let Some(hooks) = root.member("hooks") else {
+    let Some(hooks) = root.member(layout.container()) else {
         return Hooks::Absent;
     };
     let Kind::Object(events) = &hooks.value.kind else {
@@ -117,13 +117,17 @@ fn rewritten(
     let Kind::Object(members) = &root.kind else {
         return Err(HooksFault::NotUnderstood);
     };
-    let Some(hooks) = members.iter().find(|member| member.key == "hooks") else {
+    let Some(hooks) = members
+        .iter()
+        .find(|member| member.key == layout.container())
+    else {
         let Some(template) = template else {
             return Ok(None);
         };
         let indent = child_indent(text, &root, &member_spans(members), &style);
         let member = format!(
-            "\"hooks\": {}",
+            "\"{}\": {}",
+            layout.container(),
             fresh_object(&template.events, &indent, &style)
         );
         let rebuilt = rebuild(
@@ -152,7 +156,7 @@ fn rewritten(
             let kept = members
                 .iter()
                 .enumerate()
-                .filter(|(_, member)| member.key != "hooks")
+                .filter(|(_, member)| member.key != layout.container())
                 .map(|(index, member)| (index, member_text(text, member).to_owned()))
                 .collect();
             let rebuilt = rebuild(
