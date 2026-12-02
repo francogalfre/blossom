@@ -18,6 +18,11 @@ struct LiveView: View {
       }
       .padding(.leading, ThemeSpacing.earTrailing)
       .padding(.trailing, ThemeSpacing.earLeading)
+      .background {
+        GeometryReader { geometry in
+          Color.clear.preference(key: LiveLeadingKey.self, value: geometry.frame(in: .global).minX)
+        }
+      }
       HStack(spacing: ThemeSpacing.earItem) {
         if let activity = what {
           Text(verbatim: activity)
