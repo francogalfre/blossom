@@ -25,7 +25,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 
 | Order | Surface | Value | Checks |
 |---|---|---|---|
-| 1 | Requests and the keyboard | high | The focus rule, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
+| 1 | Requests and the keyboard | high | The focus rule, a click on the top edge, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
 | 2 | Claude Code | high | The fifteen checks of its guide, the tool in use in live |
 | 3 | First launch and connecting | high | The three steps with a pointer and keys, the shortcut recognized, connecting and disconnecting each agent, files Blossom leaves alone |
 | 4 | Peek, detail and the context menu | high | Opening, keys, dismissing, the menu, a request never cancelled by a dismissal |
@@ -57,6 +57,12 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 5. Answer a request with `A` after the pointer armed it: the next request keeps the keys and answers after the pause.
 6. Right click the ear over a request while a second one waits. Let the first be withdrawn under the menu and close the menu: the second opens.
 7. Control click a control of the settings window, away from the notch: it behaves as usual.
+
+**A click on the top edge.** With dev, the pointer pushed against the top of the screen:
+
+1. With the pointer against the top edge on the ear, click: peek opens as after any click, and nothing of the menu bar under it reacts more than it does today. Note what the menu bar does.
+2. Open the command bar with `⌥ Space`, open a request from it, push the pointer against the top edge over the panel and click: the bar's keyboard stays, and `esc` still puts the request off.
+3. With the pointer against the top edge over a request panel, press, drag along the edge and release inside the panel: it stays armed. Press again and drag down and out of the panel: it disarms.
 
 **`⌘Q` never quits over an armed panel.** With dev:
 

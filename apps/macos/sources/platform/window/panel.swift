@@ -187,7 +187,9 @@ public final class NotchPanel: NSPanel {
     let global = NSEvent.addGlobalMonitorForEvents(
       matching: Self.pointerMovements.union(Self.pointerPresses)
     ) { [weak self] event in
-      if Self.pointerPresses.contains(NSEvent.EventTypeMask(type: event.type)) {
+      if Self.isPrimary(event), self?.engagement.isOnTheTopEdge(NSEvent.mouseLocation) == true {
+        self?.pointerPressed()
+      } else if Self.pointerPresses.contains(NSEvent.EventTypeMask(type: event.type)) {
         self?.pointerPressedElsewhere()
       } else {
         self?.pointerMoved()
@@ -210,6 +212,10 @@ public final class NotchPanel: NSPanel {
       return isSecondary && event.type == .leftMouseDown && isTakenFromTheView ? nil : event
     }
     pointerMonitors = [global, local].compactMap { $0 }
+  }
+
+  private static func isPrimary(_ event: NSEvent) -> Bool {
+    event.type == .leftMouseDown && !event.modifierFlags.contains(.control)
   }
 
   private func stopWatchingThePointer() {

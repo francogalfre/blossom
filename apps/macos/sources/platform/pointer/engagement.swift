@@ -43,6 +43,11 @@ struct PointerEngagement {
     subject == self.subject
   }
 
+  func isOnTheTopEdge(_ location: CGPoint) -> Bool {
+    guard let region, Self.isInside(region, location) else { return false }
+    return location.y >= region.maxY - Self.topEdgeThickness
+  }
+
   func hasPaused(for subject: String, at instant: TimeInterval) -> Bool {
     isShowing(subject) && answeringInstant <= instant
   }
@@ -143,6 +148,8 @@ struct PointerEngagement {
     armingInstant = nil
     isArmed = false
   }
+
+  private static let topEdgeThickness: CGFloat = 1
 
   private static func isInside(_ region: CGRect?, _ location: CGPoint) -> Bool {
     guard let region else { return false }
