@@ -55,6 +55,7 @@ struct SpokenSelectionTests {
       branch: nil,
       project: nil,
       isInProject: false,
+      badge: nil,
       count: nil,
       isOn: false,
       isSelected: true
@@ -66,6 +67,7 @@ struct SpokenSelectionTests {
       branch: nil,
       project: nil,
       isInProject: false,
+      badge: nil,
       count: nil,
       isOn: false,
       isSelected: true
@@ -78,6 +80,7 @@ struct SpokenSelectionTests {
       branch: nil,
       project: nil,
       isInProject: false,
+      badge: nil,
       count: nil,
       isOn: false,
       isSelected: true

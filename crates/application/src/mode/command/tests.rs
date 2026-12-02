@@ -458,6 +458,7 @@ fn blossom(command: Command, count: Option<usize>, is_on: bool) -> CommandResult
         branch: None,
         project: None,
         is_in_project: false,
+        priority: None,
         count,
         is_on,
         is_selected: false,
