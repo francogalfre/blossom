@@ -8,6 +8,7 @@ use super::{
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginDescription {
+    pub contract_version: u32,
     pub display_name: String,
     pub logo: Option<Logo>,
     pub digest: String,
@@ -16,6 +17,7 @@ pub struct PluginDescription {
     pub folders: Vec<Folder>,
     pub settings: Vec<Setting>,
     pub credentials: Vec<Credential>,
+    pub asks_for_alerts: bool,
 }
 
 impl PluginDescription {

@@ -3,6 +3,9 @@ use blossom_application::connection;
 #[derive(uniffi::Enum)]
 pub enum HooksFault {
     NotJson,
+    NotToml,
+    NotYaml,
+    TurnedOff,
     NotUnderstood,
     TooLarge,
     HardLinked,
@@ -19,6 +22,9 @@ impl From<connection::HooksFault> for HooksFault {
     fn from(fault: connection::HooksFault) -> Self {
         match fault {
             connection::HooksFault::NotJson => Self::NotJson,
+            connection::HooksFault::NotToml => Self::NotToml,
+            connection::HooksFault::NotYaml => Self::NotYaml,
+            connection::HooksFault::TurnedOff => Self::TurnedOff,
             connection::HooksFault::NotUnderstood => Self::NotUnderstood,
             connection::HooksFault::TooLarge => Self::TooLarge,
             connection::HooksFault::HardLinked => Self::HardLinked,

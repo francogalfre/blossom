@@ -5,7 +5,7 @@ use extism::{Error, Function, PTR, UserData, ValType};
 use super::capabilities::Capabilities;
 use super::function::HostFunction;
 
-pub(super) fn functions(capabilities: &Arc<Capabilities>) -> [Function; 5] {
+pub(super) fn functions(capabilities: &Arc<Capabilities>) -> [Function; HostFunction::ALL.len()] {
     HostFunction::ALL.map(|function| linked(function, Arc::clone(capabilities)))
 }
 

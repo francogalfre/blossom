@@ -13,6 +13,7 @@
     "sdks/javascript/template",
     "sdks/parity",
     "sdks/plugin",
+    "sdks/second",
     "sdks/template",
     "plugins/*"
   ],
@@ -22,18 +23,18 @@
     },
     "sdks/assemblyscript": {
       "project": ["tools/**/*.ts"],
-      "ignoreDependencies": ["@blossom/protocol"]
+      "ignoreDependencies": ["@blossom/contract"]
     },
     "sdks/javascript": {
       "entry": ["tools/*.ts"],
       "project": ["source/**/*.ts", "tools/**/*.ts"],
-      "ignoreDependencies": ["@blossom/protocol"]
+      "ignoreDependencies": ["@blossom/contract"]
     },
     "scripts": {
       "entry": ["bundle.ts", "release.ts", "tests/*.ts"]
     },
     "sdks/schema": {
-      "ignoreDependencies": ["@blossom/protocol"]
+      "ignoreDependencies": ["@blossom/contract"]
     },
     "adapters/mock": {
       "entry": ["source/main.ts", "source/pipeline.ts"]

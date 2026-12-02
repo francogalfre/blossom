@@ -8,7 +8,7 @@
 
 ## Decision
 
-Every call to a plugin follows from something the user did, and the rule that says so is a pure function in the application layer, `tasks`, next to the reducer. The host only carries the calls out.
+Every call to a plugin follows from something the user did, and the rule that says so is a pure function in the application layer, `tasks`, next to the reducer. The host only carries the calls out. The one exception is a wake, [alerts.md](alerts.md): a plugin of version 2 the user granted Alerts is asked `wake` once at the time of the alarm it set, within the same limits as every call.
 
 - **The indicator is asked when the user opens peek.** Only of a plugin that is loaded and on and declares one, and only while its indicator is stale. Asking makes it fresh, and a failed answer makes it stale again. Peek that opens because an agent changed something, such as a closed session that leaves detail, asks nothing.
 - **Fresh until the app says the interval passed.** Each time indicators are asked the registry counts a round, and the snapshot carries it. The app holds the round for the interval of its theme and reports a signal with the round. A report for the latest round makes every indicator stale; any other is ignored. The core never reads a clock, as [modes.md](modes.md) decided.
@@ -26,7 +26,7 @@ Every call to a plugin follows from something the user did, and the rule that sa
 - A plugin that never answers costs its own thread two seconds per thing the user did, and nothing else.
 - The interface reports the signal 60 seconds after each round, the token `pluginIndicatorInterval` of its theme. Until it does, an indicator stays as answered, which is the safe side of "not more often than an interval".
 - Indicators are not asked again while peek stays open. They are as old as the moment peek opened.
-- A plugin that shows a count and nothing else cannot refresh it by itself: nothing asks it until the user opens peek.
+- A plugin that shows a count and nothing else cannot refresh it by itself: nothing asks it until the user opens peek. A timer it sends moves without asking it, and a wake makes its indicator stale, see [alerts.md](alerts.md).
 - The open plugin panel is in the registry, and the notch shows it as a form of its panel, `PanelForm::Plugin`; the reducer keeps the two as one and decides what opens and closes it, see The plugin panel in [../architecture/plugins.md](../architecture/plugins.md).
 - Rejected: a timer in the core, which [modes.md](modes.md) already rejected for toasts.
 - Rejected: asking every indicator each time peek opens, which lets a plugin be called as often as the pointer moves.

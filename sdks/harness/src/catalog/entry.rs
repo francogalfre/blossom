@@ -28,6 +28,8 @@ pub struct Entry {
     pub commands: Vec<Command>,
     pub panel: bool,
     pub conformance: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub alerts: bool,
 }
 
 impl Entry {
@@ -75,6 +77,7 @@ impl Entry {
                 .collect(),
             panel: description.contributions.has_panel,
             conformance: runs_the_battery(member),
+            alerts: description.asks_for_alerts,
         }
     }
 }

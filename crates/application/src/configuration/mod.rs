@@ -9,7 +9,7 @@ pub use source::AdapterSource;
 use std::collections::BTreeMap;
 
 use crate::catalog::CatalogRecord;
-use crate::plugin::{PluginIdentifier, PluginSettings};
+use crate::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
 use crate::preferences::Preferences;
 use crate::state::IntroductionStep;
 
@@ -19,6 +19,7 @@ pub struct Configuration {
     pub preferences: Preferences,
     pub is_new: bool,
     pub plugins: BTreeMap<PluginIdentifier, PluginSettings>,
+    pub plugin_records: BTreeMap<PluginIdentifier, PluginRecord>,
     pub catalog: CatalogRecord,
     pub introduction: Option<IntroductionStep>,
 }

@@ -38,6 +38,8 @@ The template comes from the package the adapter host would run for that agent, c
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
 
+The extension of the file gives its format: `.json` is strict JSON, `.toml` is TOML and `.yaml` or `.yml` is YAML, see [Files in TOML and YAML](#files-in-toml-and-yaml). A file with another extension is refused as a missing template.
+
 Connecting also adds the adapter to Blossom's own configuration, as `{ "package": "<name>" }`, and starts it. It is added only once its hooks are in place. The file each template goes into, the template itself and the program looked for come from the package, through the port of [../architecture/adapters.md](../architecture/adapters.md); Blossom also refuses a target that is absolute or leaves the home folder.
 
 ### What is Blossom's
@@ -69,7 +71,7 @@ Connecting makes Blossom's hooks equal to the template of the adapter.
 
 ### Copy and atomic write
 
-- **Backup.** Before any write over a file that exists, its bytes are copied to `~/Library/Application Support/Blossom/backups/<name>/<stamp>.json`, where the stamp is the moment in UTC, such as `20261201T214530Z`. The copy has the mode `0600` in a folder of `0700`, is never overwritten, and is not deleted by Blossom unless the user removes Blossom with `--remove-backups`, see [removal.md](removal.md). When `backups`, its folder or the folder of the agent is a symbolic link, nothing is created and nothing is written; when the copy fails, nothing is written.
+- **Backup.** Before any write over a file that exists, its bytes are copied to `~/Library/Application Support/Blossom/backups/<name>/<stamp>.<extension>`, the extension being `json`, `toml` or `yaml` after the format of the file, where the stamp is the moment in UTC, such as `20261201T214530Z`. The copy has the mode `0600` in a folder of `0700`, is never overwritten, and is not deleted by Blossom unless the user removes Blossom with `--remove-backups`, see [removal.md](removal.md). When `backups`, its folder or the folder of the agent is a symbolic link, nothing is created and nothing is written; when the copy fails, nothing is written.
 - **Atomic.** The new content goes to a temporary file, `.<file>.blossom-<pid>`, next to the real file, created only if no file has that name, with the same mode, and flushed to disk. Before the rename the original is read again; if it changed meanwhile, the temporary file is removed and nothing is written. A file that did not exist is put in place with a link that fails if a file appeared meanwhile, so it never replaces one. A symbolic link is resolved: the file it leads to is replaced, and the link stays a link.
 
 ### Disconnecting
@@ -77,6 +79,22 @@ Connecting makes Blossom's hooks equal to the template of the adapter.
 Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks` that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried. The file of Kiro CLI keeps its `version` and an empty list, `{"version": "v1", "hooks": []}`, since its schema requires `hooks`; that Kiro CLI loads it without a complaint is supposed, not tried.
 
 Undoing a connection is Disconnect. The backups hold every version Blossom replaced.
+
+### Files in TOML and YAML
+
+No agent Blossom includes keeps its hooks in TOML or YAML yet. The core can already connect one, with the guarantees above: the copy before each write, the atomic write, the links, the owner, the size and the refusals of the file, and Disconnect that gives back the bytes of before. An agent is added by naming its file, whose extension gives the format, and by shipping a template in that format: the entries of the template, in the places the template puts them, are the shape of the agent.
+
+- **TOML** is read with `toml_edit`, which keeps where each table, key and value is in the text. An entry is a table of an array of tables, such as `[[hooks]]` or `[[hooks.hooks]]`, and it is Blossom's when its `command` holds the socket of the adapter. The template holds only such entries, each one Blossom's, and the key and values of the tables above them that the hooks need to run, such as `enabled = true` under `[hooks]`; nothing at the root.
+- **YAML** is read with `saphyr-parser`, which gives where each node starts and ends. An entry is an item of a list in block style, and it is Blossom's when it is a mapping whose `command` holds the socket. The template is a mapping of mappings whose leaves are lists of entries, all of them Blossom's, such as `hooks:` with events under it.
+- **Kept as written.** Neither file is written again from what was read. Blossom takes out the lines of its own entries, from the line of the table or of the dash to the end of the last line of the entry, with the blank lines just before it, and adds the lines of the template after the last entry of the user in the same list. A list, an event, a table or `hooks` that the file lacks is added after the last line of what holds it, at the indentation of its siblings in YAML; the lines come from the template as they are written there. Comments, order, spaces, quotes, the byte order mark and the line endings of the user, `\r\n` included, stay; a comment written inside an entry of Blossom's goes with it.
+- **Checked before and after.** The result is read again before it is written: it must be valid, hold the entries of the template, and mean what the file meant once the entries of Blossom, the keys the template needs and what is left empty without them are set aside on both sides. If not, nothing is written and the row says the shape is not one Blossom knows.
+- **Needed keys.** A key the template needs and the file lacks is added under the header of its table, or with the header when the table has none. A file that gives it another value, such as `enabled = false`, has its hooks turned off by the user: Blossom leaves it alone and the row says so. Disconnect takes the key out with the last entry of that table, and the header when nothing else is under it; while entries of the user remain, it stays.
+
+Refused as well, with the file left as it was:
+
+- a file that is not valid TOML, a key or a table given twice included, or not valid YAML;
+- in TOML: entries written as an inline array, `hooks = [{ ... }]`, where Blossom would add or take out one; a place of the template that the file holds as something else, such as `[hooks]` where `[[hooks]]` is expected, or a table made of dotted keys or written inline where a key must be added;
+- in YAML: a root that is not a mapping, more than one document, a key given twice in any mapping, nesting deeper than 64; where Blossom would add or take out an entry, a list or mapping in flow style, `[ ]` or `{ }`, one with an anchor or a tag, a merge key `<<`, or an empty value written `~` or `null`; an entry of Blossom's that an alias elsewhere points to.
 
 ### What cannot be automated
 
@@ -107,7 +125,12 @@ The core looks for each agent when it starts and whenever the Agents pane opens.
 - Repair of an agent keeps the entry of Blossom's configuration as it is, arguments included; only GitHub Actions takes new arguments, the repositories chosen.
 - The backups grow with each write and are the user's to delete.
 - The temporary file lives next to the agent's file for the time of the write.
+- In TOML, Blossom's entries go after the last entry of the user in the same array of tables and before the tables that follow it, so the array stays in one piece. A comment between the user's last entry and the next table ends up after Blossom's entries; Disconnect puts the bytes back as they were.
+- In TOML and YAML, Disconnect after Connect gives back the bytes of before, except that a `hooks`, an event, a table or a list the user had left empty and Blossom filled comes back without its key, and a file that held only Blossom's entries comes back empty. The agents read both the same way.
+- A key a template needs, such as `enabled = true`, also turns on the hooks of the user under the same table. `Blossom --uninstall`, which does not read the templates, takes out the entries and leaves such a key.
 - Rejected: showing what is written, as a diff or a confirmation, in the introduction. The maintainer rejected it: users do not want to review files. The documentation says what is written and where.
 - Rejected: reading the file into a JSON value and writing it again. It changes the formatting, the order of keys and the text of numbers and escapes of the user's own entries.
+- Rejected: editing TOML through the document of `toml_edit`, which keeps most of the formatting but ties the comments before a table to it and places new tables by its own rules; and for YAML, every library that writes YAML again, since none keeps comments. Both formats are edited by lines at the positions their parsers give, and checked by reading the result again.
+- Rejected: a block of Blossom's own between two marker comments in YAML. The hooks of an event must be in its one list, and a key given twice is read differently by different parsers.
 - Rejected: backups next to the file. That writes outside the file of the agent.
 - Rejected: asking the login shell at every start of an adapter; [commands.md](commands.md) stands for adapters.

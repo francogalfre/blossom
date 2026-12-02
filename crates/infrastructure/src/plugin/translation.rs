@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use blossom_application::plugin::{
-    Access, Answer, Block, Button, Command, CommandIdentifier, Contributions, Credential,
+    Access, Alert, Answer, Block, Button, Command, CommandIdentifier, Contributions, Credential,
     CredentialKind, Folder, FolderName, Indicator, Link, MAXIMUM_SETTING_LENGTH, Meter, Panel,
-    PluginDescription, PluginFailure, Row, Setting, SettingKey, is_setting_value,
+    PluginDescription, PluginFailure, Row, Setting, SettingKey, TimedRow, Timer, is_setting_value,
 };
+use blossom_contract::{self as second, LATEST_MOMENT};
 use blossom_domain::address::WebAddress;
 use blossom_domain::session::Progress;
 use blossom_protocol::plugin::{
@@ -32,41 +33,91 @@ pub(super) fn read(manifest: &[u8]) -> Result<PluginDescription, PluginFailure> 
     };
 
     let versioned: plugin::Versioned = serde_json::from_slice(manifest).map_err(unreadable)?;
-    if versioned.contract_version != CONTRACT_VERSION {
-        return Err(PluginFailure::Incompatible(versioned.contract_version));
+    let version = versioned.contract_version;
+    if !(CONTRACT_VERSION..=second::CONTRACT_VERSION).contains(&version) {
+        return Err(PluginFailure::Incompatible(version));
     }
     let manifest = serde_json::from_slice(manifest).map_err(unreadable)?;
     describe(manifest).map_err(PluginFailure::Invalid)
 }
 
-pub(super) fn indicator(answer: &[u8]) -> Result<Answer, PluginFailure> {
-    let indicator: Option<plugin::Indicator> = parsed(answer)?;
-    let checked = indicator.map(|indicator| {
-        Ok(Indicator {
-            label: short_line(indicator.label, "label of the indicator")?,
-            value: short_line(indicator.value, "value of the indicator")?,
-        })
-    });
-    checked
-        .transpose()
-        .map(Answer::Indicator)
-        .map_err(PluginFailure::Invalid)
+pub(super) fn indicator(answer: &[u8], version: u32) -> Result<Answer, PluginFailure> {
+    let indicator: Option<second::Indicator> = parsed(answer)?;
+    let Some(indicator) = indicator else {
+        return Ok(Answer::Indicator(None));
+    };
+    let checked = Indicator {
+        label: short_line(indicator.label, "label of the indicator")
+            .map_err(PluginFailure::Invalid)?,
+        value: short_line(indicator.value, "value of the indicator")
+            .map_err(PluginFailure::Invalid)?,
+    };
+    match indicator
+        .timer
+        .filter(|_| version >= second::CONTRACT_VERSION)
+    {
+        Some(timer) => Ok(Answer::TimedIndicator {
+            indicator: checked,
+            timer: self::timer(timer).map_err(PluginFailure::Invalid)?,
+        }),
+        None => Ok(Answer::Indicator(Some(checked))),
+    }
 }
 
-pub(super) fn command(answer: &[u8], hosts: &BTreeSet<String>) -> Result<Answer, PluginFailure> {
-    let result: plugin::CommandResult = parsed(answer)?;
+pub(super) fn command(
+    answer: &[u8],
+    hosts: &BTreeSet<String>,
+    version: u32,
+) -> Result<Answer, PluginFailure> {
+    let result: second::CommandResult = parsed(answer)?;
     result
         .panel
-        .map(|panel| described_panel(panel, hosts))
+        .map(|panel| described_panel(panel, hosts, version))
         .transpose()
         .map(Answer::Command)
         .map_err(PluginFailure::Invalid)
 }
 
-pub(super) fn panel(answer: &[u8], hosts: &BTreeSet<String>) -> Result<Answer, PluginFailure> {
-    described_panel(parsed(answer)?, hosts)
+pub(super) fn panel(
+    answer: &[u8],
+    hosts: &BTreeSet<String>,
+    version: u32,
+) -> Result<Answer, PluginFailure> {
+    described_panel(parsed(answer)?, hosts, version)
         .map(Answer::Panel)
         .map_err(PluginFailure::Invalid)
+}
+
+pub(super) fn wake(answer: &[u8]) -> Result<Answer, PluginFailure> {
+    let awakening: second::Awakening = parsed(answer)?;
+    awakening
+        .alert
+        .map(|alert| {
+            Ok(Alert {
+                title: line(alert.title, "title of the alert")?,
+                detail: alert
+                    .detail
+                    .map(|detail| line(detail, "detail of the alert"))
+                    .transpose()?,
+            })
+        })
+        .transpose()
+        .map(Answer::Wake)
+        .map_err(PluginFailure::Invalid)
+}
+
+fn timer(timer: second::Timer) -> Result<Timer, String> {
+    let (timer, moment) = match timer {
+        second::Timer::Until(moment) => (Timer::Until(moment), moment),
+        second::Timer::Since(moment) => (Timer::Since(moment), moment),
+    };
+    if moment <= LATEST_MOMENT {
+        Ok(timer)
+    } else {
+        Err(format!(
+            "a timer names the moment {moment}, past {LATEST_MOMENT}, the last second of the year 9999"
+        ))
+    }
 }
 
 fn parsed<Shape: DeserializeOwned>(answer: &[u8]) -> Result<Shape, PluginFailure> {
@@ -78,7 +129,11 @@ fn parsed<Shape: DeserializeOwned>(answer: &[u8]) -> Result<Shape, PluginFailure
     })
 }
 
-fn described_panel(panel: plugin::Panel, hosts: &BTreeSet<String>) -> Result<Panel, String> {
+fn described_panel(
+    panel: second::Panel,
+    hosts: &BTreeSet<String>,
+    version: u32,
+) -> Result<Panel, String> {
     Ok(Panel {
         title: line(panel.title, "title of the panel")?,
         subtitle: panel
@@ -87,26 +142,26 @@ fn described_panel(panel: plugin::Panel, hosts: &BTreeSet<String>) -> Result<Pan
             .transpose()?,
         blocks: counted(panel.blocks, "blocks", 0)?
             .into_iter()
-            .map(|block| self::block(block, hosts))
+            .map(|block| self::block(block, hosts, version))
             .collect::<Result<_, _>>()?,
     })
 }
 
-fn block(block: plugin::Block, hosts: &BTreeSet<String>) -> Result<Block, String> {
+fn block(block: second::Block, hosts: &BTreeSet<String>, version: u32) -> Result<Block, String> {
     Ok(match block {
-        plugin::Block::Rows { rows } => Block::Rows(
+        second::Block::Rows { rows } => Block::Rows(
             counted(rows, "rows", 1)?
                 .into_iter()
                 .map(row)
                 .collect::<Result<_, _>>()?,
         ),
-        plugin::Block::Chips { chips } => Block::Chips(
+        second::Block::Chips { chips } => Block::Chips(
             counted(chips, "chips", 1)?
                 .into_iter()
                 .map(|chip| line(chip.label, "label of a chip"))
                 .collect::<Result<_, _>>()?,
         ),
-        plugin::Block::Code { text } => {
+        second::Block::Code { text } => {
             if !is_plain_text(&text, MAXIMUM_CODE_LENGTH) {
                 return Err(format!(
                     "a code block is not plain text of {MAXIMUM_CODE_LENGTH} characters at most"
@@ -114,24 +169,49 @@ fn block(block: plugin::Block, hosts: &BTreeSet<String>) -> Result<Block, String
             }
             Block::Code(text)
         }
-        plugin::Block::Buttons { buttons } => Block::Buttons(
+        second::Block::Buttons { buttons } => Block::Buttons(
             counted(buttons, "buttons", 1)?
                 .into_iter()
                 .map(button)
                 .collect::<Result<_, _>>()?,
         ),
-        plugin::Block::Meters { meters } => Block::Meters(
+        second::Block::Meters { meters } => Block::Meters(
             counted(meters, "meters", 1)?
                 .into_iter()
                 .map(meter)
                 .collect::<Result<_, _>>()?,
         ),
-        plugin::Block::Links { links } => Block::Links(
+        second::Block::Links { links } => Block::Links(
             counted(links, "links", 1)?
                 .into_iter()
                 .map(|link| self::link(link, hosts))
                 .collect::<Result<_, _>>()?,
         ),
+        second::Block::Timers { timers } => {
+            if version < second::CONTRACT_VERSION {
+                return Err(format!(
+                    "a block of timers needs version {} of the contract",
+                    second::CONTRACT_VERSION
+                ));
+            }
+            Block::Timers(
+                counted(timers, "timers", 1)?
+                    .into_iter()
+                    .map(timed_row)
+                    .collect::<Result<_, _>>()?,
+            )
+        }
+    })
+}
+
+fn timed_row(row: second::TimedRow) -> Result<TimedRow, String> {
+    Ok(TimedRow {
+        title: line(row.title, "title of a timer")?,
+        subtitle: row
+            .subtitle
+            .map(|subtitle| line(subtitle, "subtitle of a timer"))
+            .transpose()?,
+        timer: timer(row.timer)?,
     })
 }
 
@@ -240,8 +320,12 @@ fn short_line(text: String, role: &str) -> Result<String, String> {
     }
 }
 
-fn describe(manifest: plugin::PluginManifest) -> Result<PluginDescription, String> {
+fn describe(manifest: second::PluginManifest) -> Result<PluginDescription, String> {
+    let asks_for_alerts =
+        manifest.permissions.alerts && manifest.contract_version >= second::CONTRACT_VERSION;
     Ok(PluginDescription {
+        contract_version: manifest.contract_version,
+        asks_for_alerts,
         display_name: line(manifest.display_name, "name of the plugin")?,
         logo: manifest.logo.and_then(drawable),
         digest: String::new(),
@@ -352,7 +436,7 @@ fn folders(asked: Vec<plugin::FolderPermission>) -> Result<Vec<Folder>, String> 
     Ok(folders)
 }
 
-fn asks(permissions: plugin::Permissions) -> Result<Access, String> {
+fn asks(permissions: second::Permissions) -> Result<Access, String> {
     let (hosts, sends, credentialed, sends_with_credential) =
         permissions
             .network
@@ -494,6 +578,8 @@ mod tests {
         assert_eq!(
             description,
             Ok(PluginDescription {
+                contract_version: 1,
+                asks_for_alerts: false,
                 display_name: "Tally".to_owned(),
                 logo: None,
                 digest: String::new(),
@@ -692,7 +778,7 @@ mod tests {
 
     #[test]
     fn a_manifest_of_another_version_of_the_contract_is_refused() {
-        for version in [0, 2] {
+        for version in [0, 3] {
             let refusal = described(&format!(
                 r#"{{"contractVersion":{version},"name":"Later","contributions":7}}"#
             ))
@@ -964,7 +1050,7 @@ mod tests {
     #[test]
     fn a_link_opens_only_a_host_the_plugin_was_granted_and_never_the_machine() {
         let granted = BTreeSet::from(["api.example.com".to_owned(), "localhost".to_owned()]);
-        let opening = |url: &str| panel(panel_answer(&links(url)).as_bytes(), &granted);
+        let opening = |url: &str| panel(panel_answer(&links(url)).as_bytes(), &granted, 1);
 
         assert!(opening("https://api.example.com").is_ok());
         assert!(opening("https://api.example.com?x").is_ok());
@@ -983,7 +1069,7 @@ mod tests {
             let url = format!("https://{host}/");
             assert!(
                 matches!(
-                    panel(panel_answer(&links(&url)).as_bytes(), &granted),
+                    panel(panel_answer(&links(&url)).as_bytes(), &granted, 1),
                     Err(PluginFailure::Invalid(_))
                 ),
                 "{host}"
@@ -1008,7 +1094,8 @@ mod tests {
         assert!(matches!(
             panel(
                 panel_answer(&links("https://api.example.com/")).as_bytes(),
-                &BTreeSet::new()
+                &BTreeSet::new(),
+                1
             ),
             Err(PluginFailure::Invalid(_))
         ));
@@ -1019,7 +1106,8 @@ mod tests {
                     panel_answer(&links("https://other.example.com/"))
                 )
                 .as_bytes(),
-                &granted
+                &granted,
+                1
             ),
             Err(PluginFailure::Invalid(_))
         ));
@@ -1050,6 +1138,7 @@ mod tests {
         panel(
             panel_answer(blocks).as_bytes(),
             &BTreeSet::from(["api.example.com".to_owned()]),
+            1,
         )
     }
 
@@ -1059,6 +1148,74 @@ mod tests {
 
     fn links(url: &str) -> String {
         format!(r#"[{{"block":"links","links":[{{"label":"Open","url":"{url}"}}]}}]"#)
+    }
+
+    #[test]
+    fn only_a_manifest_of_the_second_version_asks_for_alerts() {
+        let asking = |version: u32| {
+            described(&format!(
+                r#"{{"contractVersion":{version},"displayName":"Focus","permissions":{{"alerts":true}}}}"#
+            ))
+            .map(|description| (description.contract_version, description.asks_for_alerts))
+        };
+
+        assert_eq!(asking(1), Ok((1, false)));
+        assert_eq!(asking(2), Ok((2, true)));
+    }
+
+    #[test]
+    fn a_timer_is_read_only_from_a_plugin_of_the_second_version_and_up_to_the_year_9999() {
+        let timed = br#"{"label":"Focus","value":"Over","timer":{"until":1764583200}}"#;
+        let late = br#"{"label":"Focus","value":"Over","timer":{"since":253402300800}}"#;
+        let indicator = Indicator {
+            label: "Focus".to_owned(),
+            value: "Over".to_owned(),
+        };
+
+        assert_eq!(
+            super::indicator(timed, 1),
+            Ok(Answer::Indicator(Some(indicator.clone())))
+        );
+        assert_eq!(
+            super::indicator(timed, 2),
+            Ok(Answer::TimedIndicator {
+                indicator,
+                timer: Timer::Until(1_764_583_200),
+            })
+        );
+        assert!(matches!(
+            super::indicator(late, 2),
+            Err(PluginFailure::Invalid(_))
+        ));
+        let timers = r#"[{"block":"timers","timers":[{"title":"Focus","timer":{"until":1}}]}]"#;
+        let granted = BTreeSet::new();
+        assert!(matches!(
+            panel(panel_answer(timers).as_bytes(), &granted, 1),
+            Err(PluginFailure::Invalid(_))
+        ));
+        assert!(panel(panel_answer(timers).as_bytes(), &granted, 2).is_ok());
+    }
+
+    #[test]
+    fn a_wake_answers_with_nothing_or_with_an_alert_of_plain_lines() {
+        assert_eq!(wake(b"{}"), Ok(Answer::Wake(None)));
+        assert_eq!(
+            wake(br#"{"alert":{"title":"Focus is over","detail":"Take 5 minutes."}}"#),
+            Ok(Answer::Wake(Some(Alert {
+                title: "Focus is over".to_owned(),
+                detail: Some("Take 5 minutes.".to_owned()),
+            })))
+        );
+        for alert in [
+            r#"{"alert":{"title":""}}"#,
+            r#"{"alert":{"title":"Claude\nneeds you"}}"#,
+            "{\"alert\":{\"title\":\"Focus\",\"detail\":\"\u{202e}over\"}}",
+        ] {
+            assert!(
+                matches!(wake(alert.as_bytes()), Err(PluginFailure::Invalid(_))),
+                "{alert}"
+            );
+        }
     }
 
     fn described(manifest: &str) -> Result<PluginDescription, PluginFailure> {

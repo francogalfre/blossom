@@ -1,0 +1,14 @@
+{
+  "name": "@blossom/contract",
+  "private": true,
+  "scripts": {
+    "generate": "cargo run --package blossom-contract -- generated",
+    "build": "cargo build --package blossom-contract",
+    "lint": "cargo clippy --package blossom-contract --all-targets -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-contract",
+    "test": "cargo test --package blossom-contract"
+  },
+  "dependencies": {
+    "@blossom/protocol": "workspace:*"
+  }
+}

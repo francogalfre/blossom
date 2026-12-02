@@ -33,12 +33,14 @@ A plugin starts with nothing. It can only ask, in its manifest, and gets what it
 | Sending with its token | Yes, off, a switch of its own | Posting to that host with the token, which lets the plugin do there whatever the token allows, deleting included | Requests with the token are `GET` only |
 | Files | Yes, off | Reading, never writing, the paths under your home folder that the manifest names, and listing a granted folder one level deep; see [decisions/listing.md](decisions/listing.md) | Every read answers `not_granted` |
 | Folders | Yes, nothing chosen | Reading everything in a folder you choose with "Choose…"; choosing is the grant; see [decisions/folders.md](decisions/folders.md) | The plugin reads nothing there |
+| Alerts | Yes, off, a switch of its own, only for a plugin of version 2 | Waking at a time the plugin sets, 60 seconds to a day ahead, one alarm at a time and 12 wakes an hour at most, and showing a short message as a toast of the plugin, 6 an hour at most, with the sound of done only while that sound is on; see [decisions/alerts.md](decisions/alerts.md) | Its alarm answers `not_granted`: it is never woken and never alerts, and a timer it shows still moves |
 | Settings | Needs no grant | Reading the values you typed in its settings. A value never widens what the plugin may reach; see [decisions/settings.md](decisions/settings.md) | — |
 | Clock | Needs no grant | The current time and the offset of the local time; see [decisions/clock.md](decisions/clock.md) | — |
+| A kept text | Needs no grant, version 2 | Keeping one text of its own, 4096 bytes at most, which Blossom keeps between restarts, shows the size of in the pane and deletes with the plugin; see [decisions/alerts.md](decisions/alerts.md) | — |
 
-A plugin with both the network and files can send what it reads to the hosts it was granted. The pane shows the paths and the hosts next to each switch so you can judge that. Under the list, "By permission" turns it around: each host, path, folder and token you granted, with the plugins that hold it.
+A plugin with both the network and files can send what it reads to the hosts it was granted. The pane shows the paths and the hosts next to each switch so you can judge that. Under the list, "By permission" turns it around: each host, path, folder and token you granted, and Alerts, with the plugins that hold it.
 
-Every plugin, granted or not, runs in a sandbox with fixed limits of time, work and memory per call, and is asked only when you do something; see [decisions/asking.md](decisions/asking.md). A plugin cannot start a program, open a socket, write a file or reach the clipboard.
+Every plugin, granted or not, runs in a sandbox with fixed limits of time, work and memory per call, and is asked only when you do something, or once at the time of its alarm when you granted it Alerts; see [decisions/asking.md](decisions/asking.md). A plugin cannot start a program, open a socket, write a file or reach the clipboard.
 
 ## Adapters
 

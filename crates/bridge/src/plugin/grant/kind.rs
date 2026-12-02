@@ -6,4 +6,5 @@ pub enum PluginGrantKind {
     SendingWithToken,
     File,
     Folder,
+    Alerts,
 }

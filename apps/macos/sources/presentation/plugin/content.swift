@@ -126,6 +126,8 @@ struct PluginPanelView: View {
           }
         case .meters(let meters):
           PluginMetersView(meters: meters)
+        case .timers(let timers):
+          PluginTimersView(timers: timers)
         case .links(let links):
           let first = firstControl(ofBlock: index, in: description)
           VStack(alignment: .leading, spacing: ThemeSpacing.answer) {

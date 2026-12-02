@@ -1,7 +1,9 @@
+use std::path::Path;
+
 use blossom_application::connection::IncludedAdapter;
 
 use super::SHARED_FOLDER;
-use super::hooks::{Layout, Shape};
+use super::hooks::{Format, Layout, Shape};
 
 pub(super) struct Location {
     pub(super) folders: &'static [&'static str],
@@ -32,13 +34,14 @@ impl Location {
         }
     }
 
-    pub(super) fn layout(&self, adapter: IncludedAdapter) -> Layout {
-        Layout {
+    pub(super) fn layout(&self, adapter: IncludedAdapter) -> Option<Layout> {
+        Some(Layout {
             marker: format!(
                 "--unix-socket \"$HOME/{SHARED_FOLDER}/{}/socket\"",
                 adapter.name()
             ),
             shape: self.shape,
-        }
+            format: Format::of(Path::new(self.target?))?,
+        })
     }
 }

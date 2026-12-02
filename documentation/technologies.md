@@ -20,6 +20,8 @@ Adding a technology is a decision. Record it in [decisions/](decisions/README.md
 | libc | `waitid` without reaping, `kill` and `killpg`, to end an adapter with its process group | The standard library does not offer them; already in the tree through wasmtime and Extism. Unix only | `crates/infrastructure` |
 | icu_properties | The Unicode category of each character in the text of a plugin | Already in the tree through Extism, and kept current with Unicode | `crates/infrastructure` |
 | ureq | The `GET` a plugin may send once granted, and the `POST` to a host it sends to, over rustls with the bundled `webpki-roots` | Blocking, no runtime, and it lets the core vet addresses and refuse redirects; it trusts the roots it ships, not the keychain | `crates/infrastructure` |
+| toml_edit | Reads a hooks file in TOML with where each table, key and value is, so Blossom adds and takes out its entries by lines and keeps the rest as written | Maintained by the authors of the `toml` crate, and already compiled for the macros of Extism; only its parser is built, without the writer | `crates/infrastructure` |
+| saphyr-parser | Reads a hooks file in YAML as events with where each node starts and ends, for the same edit by lines | The maintained successor of `yaml-rust`; a parser alone, without the loader or a writer, since none in Rust keeps comments when it writes | `crates/infrastructure` |
 | thiserror | Error types | Removes boilerplate without changing the public types | `crates/application`, `crates/bridge` |
 
 ## macOS app

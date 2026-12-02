@@ -35,6 +35,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [headers.md](headers.md) | A plugin names the headers of an answer it wants back, plain and never a cookie. |
 | [javascript.md](javascript.md) | A plugin in JavaScript runs in one engine Blossom brings, pinned by its hash, which alone gets the relaxations it needs. |
 | [clock.md](clock.md) | A plugin reads the time, in seconds and with the offset of the local time, without a permission. |
+| [alerts.md](alerts.md) | A plugin of version 2 of the contract draws timers Blossom moves, wakes at a time it sets and alerts with the user's grant, and keeps a small text of its own. |
 | [prices.md](prices.md) | The usage plugins estimate a cost from a dated list of official prices they carry, and say `≥` for what they cannot price. |
 | [conformance.md](conformance.md) | Every plugin passes one battery of rules, run by the harness from what the plugin says. |
 | [catalog.md](catalog.md) | The catalog is static files on GitHub Pages, signed and deployed by continuous integration when a change is merged into `main`, and Blossom trusts only that signature, for plugins and for adapters, which it installs only from there, never updates by itself, and tries before it drops the version before. |

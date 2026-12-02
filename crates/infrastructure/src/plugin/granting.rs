@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use blossom_application::plugin::{
     Access, Answer, Block, CommandIdentifier, Credential, CredentialKind, FolderName,
     FolderRefusal, Indicator, PluginFailure, PluginKind, PluginReport, PluginTask, Question,
-    Secret, SettingKey, TIME_LIMIT,
+    Secret, SettingKey, Situation, TIME_LIMIT,
 };
 use blossom_application::ports::{CredentialStore, PluginHost};
 use blossom_protocol::plugin::{
@@ -122,6 +122,7 @@ fn the_time_told_stands_still_within_a_call_and_moves_between_calls() {
             generation: 1,
             question: command("now"),
             access: Access::default(),
+            situation: Situation::default(),
         });
         let Ok(Answer::Command(Some(panel))) = reports.answer().2 else {
             panic!("the probe did not tell the time");
@@ -257,6 +258,7 @@ fn a_plugin_posts_only_to_a_host_it_declares_it_sends_to_and_only_json_within_it
             generation: 1,
             question: command("post"),
             access: access.clone(),
+            situation: Situation::default(),
         });
         let Ok(Answer::Command(Some(panel))) = reports.answer().2 else {
             panic!("the probe did not answer with a panel");
@@ -326,6 +328,7 @@ fn a_credential_kept_for_a_host_reaches_it_only_as_granted_and_never_the_plugin(
             generation: 1,
             question: command("credential"),
             access: access.clone(),
+            situation: Situation::default(),
         });
         let Ok(Answer::Command(Some(panel))) = reports.answer().2 else {
             panic!("the probe did not answer with a panel");
@@ -1135,6 +1138,7 @@ impl Probing {
             generation: 1,
             question,
             access: access.clone(),
+            situation: Situation::default(),
         });
         self.reports.answer().2
     }

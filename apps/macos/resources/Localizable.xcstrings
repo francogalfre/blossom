@@ -301,10 +301,19 @@
     "Its configuration file is not plain JSON, so Blossom left it as it was." : {
       "extractionState" : "manual"
     },
+    "Its configuration file is not valid TOML, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file is not valid YAML, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
     "Its configuration file is read-only, so Blossom left it as it was." : {
       "extractionState" : "manual"
     },
     "Its configuration file is too large for Blossom to change." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file turns its hooks off, so Blossom left it as it was." : {
       "extractionState" : "manual"
     },
     "Its hooks are not in place, so its sessions do not reach Blossom." : {
@@ -1428,6 +1437,39 @@
       "extractionState" : "manual"
     },
     "Write your own plugin" : {
+      "extractionState" : "manual"
+    },
+    "Plugin" : {
+      "extractionState" : "manual"
+    },
+    "%@, a plugin: %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ left" : {
+      "extractionState" : "manual"
+    },
+    "Alerts" : {
+      "extractionState" : "manual"
+    },
+    "Lets it wake at a time it sets and show a short message as a toast, at most 6 an hour." : {
+      "extractionState" : "manual"
+    },
+    "Wakes at a time it sets and shows a short message" : {
+      "extractionState" : "manual"
+    },
+    "Keeps %@ of its own, removed with it" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network, to read files and for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Asks for the network and for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Asks to read files and for alerts" : {
+      "extractionState" : "manual"
+    },
+    "Asks for alerts" : {
       "extractionState" : "manual"
     }
   },

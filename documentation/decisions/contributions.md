@@ -8,7 +8,7 @@ Plugins exist so people can add small things without a release. Left free, each 
 
 ## Decision
 
-A plugin contributes up to three things: an indicator, commands and a panel. It describes them with the parts Blossom already has, and Blossom draws them. It never appears in the ear, never opens anything and never raises a toast by itself: the user asks, the plugin answers. It starts with no network, no files and no clipboard, and each capability is granted by the user, per plugin.
+A plugin contributes up to three things: an indicator, commands and a panel. It describes them with the parts Blossom already has, and Blossom draws them. It never appears in the ear, never opens anything and never raises a toast by itself: the user asks, the plugin answers. The one exception is [alerts.md](alerts.md): a plugin the user granted Alerts may be woken at a time it set and say one line, drawn as a toast of the plugin. It starts with no network, no files and no clipboard, and each capability is granted by the user, per plugin.
 
 ## Consequences
 

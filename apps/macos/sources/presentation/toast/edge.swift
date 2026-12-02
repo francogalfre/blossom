@@ -6,8 +6,13 @@ struct ToastEdgeView: View {
 
   var body: some View {
     HStack(spacing: ThemeSpacing.earItem) {
-      TileView(tile: toast.agent, size: .regular)
-      BadgeView(badge: toast.badge)
+      switch toast.content {
+      case .session(let agent, let badge, _, _, _, _):
+        TileView(tile: agent, size: .regular)
+        BadgeView(badge: badge)
+      case .alert(_, let tile, _, _):
+        PluginTileView(tile: tile, size: .regular)
+      }
     }
     .padding(.trailing, ThemeSpacing.panelEdge)
     .accessibilityHidden(true)

@@ -33,12 +33,12 @@ fn the_sample_plugin_is_described_with_its_three_contributions() {
 
 #[test]
 fn a_module_that_cannot_be_described_says_why() {
-    let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
+    let later = r#"{"contractVersion":3,"displayName":"Later"}"#;
     let nameless = r#"{"contractVersion":1,"displayName":""}"#;
 
     assert_eq!(
         describe(&fixture::describing(later)),
-        Err(PluginFailure::Incompatible(2))
+        Err(PluginFailure::Incompatible(3))
     );
     for module in [
         fixture::describing("not a manifest"),
@@ -79,7 +79,7 @@ fn a_module_gets_no_more_memory_than_a_plugin_may_have() {
 #[test]
 fn the_host_finds_the_modules_of_its_folder_and_describes_each() {
     let temporary = TemporaryFolder::new("discover");
-    let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
+    let later = r#"{"contractVersion":3,"displayName":"Later"}"#;
     fs::write(temporary.path().join("tally.wasm"), fixture::tally()).unwrap();
     fs::write(temporary.path().join("hanging.wasm"), hanging()).unwrap();
     fs::write(
@@ -105,7 +105,7 @@ fn the_host_finds_the_modules_of_its_folder_and_describes_each() {
     assert_eq!(described[&named("hanging")], Err(PluginFailure::Exhausted));
     assert_eq!(
         described[&named("later")],
-        Err(PluginFailure::Incompatible(2))
+        Err(PluginFailure::Incompatible(3))
     );
     assert_eq!(
         described[&named("tally")]
@@ -160,7 +160,7 @@ fn a_module_the_user_adds_is_copied_into_the_folder_under_a_usable_name() {
 fn a_file_that_is_not_a_plugin_is_rejected_and_never_reaches_the_folder() {
     let temporary = TemporaryFolder::new("reject");
     let (host, reports) = started(temporary.path().join("plugins"));
-    let later = r#"{"contractVersion":2,"displayName":"Later"}"#;
+    let later = r#"{"contractVersion":3,"displayName":"Later"}"#;
     let files = [
         ("notes.txt", b"not web assembly".to_vec()),
         ("later.wasm", fixture::describing(later)),
@@ -183,7 +183,7 @@ fn a_file_that_is_not_a_plugin_is_rejected_and_never_reaches_the_folder() {
     assert_eq!(rejected[0].file_name, "hanging.wasm");
     assert_eq!(rejected[0].failure, PluginFailure::Exhausted);
     assert_eq!(rejected[1].file_name, "later.wasm");
-    assert_eq!(rejected[1].failure, PluginFailure::Incompatible(2));
+    assert_eq!(rejected[1].failure, PluginFailure::Incompatible(3));
     assert_eq!(rejected[2].file_name, "missing.wasm");
     assert!(matches!(rejected[2].failure, PluginFailure::Unreadable(_)));
     assert_eq!(rejected[3].file_name, "notes.txt");
