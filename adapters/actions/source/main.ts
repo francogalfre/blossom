@@ -12,8 +12,8 @@ const manifest: AdapterManifest = {
     {
       agentId: serviceIdentifier,
       displayName: "GitHub Actions",
-      colors: { background: "#2088ff", foreground: "#ffffff" },
-      logo: { catalog: "actions" },
+      colors: { background: "#f2f2f0", foreground: "#181717" },
+      logo: { catalog: "github" },
     },
   ],
 };

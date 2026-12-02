@@ -43,7 +43,7 @@ struct LiveView: View {
   }
 
   private var what: String? {
-    session.stage?.name ?? session.activity
+    session.stage == nil ? session.activity : nil
   }
 
   @ViewBuilder private var measure: some View {

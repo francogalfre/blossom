@@ -1,6 +1,6 @@
 {
   "name": "@blossom/actions",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Shows the runs of your GitHub repositories, their jobs as stages, and runs that wait for your review.",
   "type": "module",

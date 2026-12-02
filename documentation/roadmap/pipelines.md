@@ -94,7 +94,7 @@ What could not be known without inventing: the repository of the folder an agent
 
 #### The adapter
 
-Built in `adapters/actions`, a workspace with the commit scope `actions`. It announces the service GitHub Actions, with the `actions` logo of the catalog, and watches the repositories its arguments name, written as `owner/name` or `host/owner/name`; a part made only of dots is refused. How to run it and the checks by hand are in [`adapters/actions/README.md`](../../adapters/actions/README.md).
+Built in `adapters/actions`, a workspace with the commit scope `actions`. It announces the service GitHub Actions, with the `github` logo of the catalog, which reads as GitHub at the size of a tile where the mark of Actions did not, and watches the repositories its arguments name, written as `owner/name` or `host/owner/name`; a part made only of dots is refused. How to run it and the checks by hand are in [`adapters/actions/README.md`](../../adapters/actions/README.md).
 
 - It finds `gh` in its `PATH`, then in `/opt/homebrew/bin` and `/usr/local/bin`, so it works when Blossom is opened from Finder. Without `gh`, or with no repository named, it says so on standard error and shows nothing. A `gh` that is not signed in fails every poll; the adapter says so once and shows nothing until it can read the runs.
 - It runs `gh` with no standard input, with prompts and the update notice turned off, and gives it thirty seconds, after which it says that `gh` did not answer. It polls every repository one after the other, then waits sixty seconds, so two polls never overlap.

@@ -10,7 +10,8 @@ struct LogoCatalogTests {
     "opencode", "warp", "qwen", "mistral", "v0", "codex",
   ]
   private static let pipelines = [
-    "actions", "gitlab", "circleci", "jenkins", "buildkite", "bitbucket", "travis", "teamcity",
+    "github", "actions", "gitlab", "circleci", "jenkins", "buildkite", "bitbucket", "travis",
+    "teamcity",
     "drone", "argo", "vercel", "netlify", "cloudflare", "railway", "render", "codemagic", "bitrise",
     "fastlane", "xcode", "docker",
   ]
