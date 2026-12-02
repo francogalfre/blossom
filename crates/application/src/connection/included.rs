@@ -9,29 +9,32 @@ pub enum IncludedAdapter {
     Cursor,
     OpenCode,
     Copilot,
+    Antigravity,
     Grok,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
         Self::Cursor,
         Self::OpenCode,
         Self::Copilot,
+        Self::Antigravity,
         Self::Grok,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 7] = [
+    pub const AGENTS: [Self; 8] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
         Self::Cursor,
         Self::OpenCode,
         Self::Copilot,
+        Self::Antigravity,
         Self::Grok,
     ];
 
@@ -43,6 +46,7 @@ impl IncludedAdapter {
             Self::Cursor => "cursor",
             Self::OpenCode => "opencode",
             Self::Copilot => "copilot",
+            Self::Antigravity => "antigravity",
             Self::Grok => "grok",
             Self::Actions => "actions",
         }
@@ -60,6 +64,7 @@ impl IncludedAdapter {
             Self::Cursor => "Cursor",
             Self::OpenCode => "OpenCode",
             Self::Copilot => "Copilot CLI",
+            Self::Antigravity => "Antigravity CLI",
             Self::Grok => "Grok Build",
             Self::Actions => "GitHub Actions",
         }
@@ -72,9 +77,12 @@ impl IncludedAdapter {
     pub fn identity(self) -> AgentIdentity {
         let (background, foreground) = match self {
             Self::Claude => (0x00d9_7757, 0x00ff_ffff),
-            Self::Codex | Self::Cursor | Self::OpenCode | Self::Copilot | Self::Grok => {
-                (0x00f2_f2f0, 0x0000_0000)
-            }
+            Self::Codex
+            | Self::Cursor
+            | Self::OpenCode
+            | Self::Copilot
+            | Self::Antigravity
+            | Self::Grok => (0x00f2_f2f0, 0x0000_0000),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
             Self::Actions => (0x0020_88ff, 0x00ff_ffff),
         };

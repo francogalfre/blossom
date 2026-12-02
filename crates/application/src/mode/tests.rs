@@ -2010,6 +2010,7 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Cursor",
             "OpenCode",
             "Copilot CLI",
+            "Antigravity CLI",
             "Grok Build"
         ]
     );
