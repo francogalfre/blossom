@@ -18,7 +18,7 @@ use crate::project::Project;
 use crate::signal::Signal;
 use crate::state::{
     Cue, Ear, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, Toast,
-    ToastIdentifier, ToastKind,
+    ToastIdentifier, ToastKind, ToastSubject,
 };
 
 const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
@@ -68,7 +68,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
     if state.panel.is_some() {
         state
             .toasts
-            .retain(|toast| Some(toast.identifier) != shown_toast || toast.kind != ToastKind::Done);
+            .retain(|toast| Some(toast.identifier) != shown_toast || !toast.kind.is_passing());
     }
     let new_toast = state
         .toasts
@@ -362,7 +362,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             ) {
                 state.catalog.adding = None;
             }
-            state.plugins.record(report);
+            if let Some((plugin, alert)) = state.plugins.record(report) {
+                queue(
+                    &mut state,
+                    ToastSubject::Alert { plugin, alert },
+                    ToastKind::Alert,
+                    None,
+                );
+            }
             follow_the_plugin_panel(&mut state, false);
         }
         Event::CatalogReported(report) => {
@@ -871,16 +878,25 @@ fn queue_toast(
         .session(&session_identifier)
         .is_some_and(|session| state.agent_of(session).is_some());
     if has_a_known_agent {
-        state.issued_toast_count += 1;
-        let identifier = ToastIdentifier(state.issued_toast_count);
-        state.toasts.push(Toast {
-            identifier,
-            arrival: identifier,
-            session_identifier,
+        queue(
+            state,
+            ToastSubject::Session(session_identifier),
             kind,
-            worked: worked.filter(|worked| kind == ToastKind::Done && worked.as_secs() > 0),
-        });
+            worked.filter(|worked| kind == ToastKind::Done && worked.as_secs() > 0),
+        );
     }
+}
+
+fn queue(state: &mut NotchState, subject: ToastSubject, kind: ToastKind, worked: Option<Duration>) {
+    state.issued_toast_count += 1;
+    let identifier = ToastIdentifier(state.issued_toast_count);
+    state.toasts.push(Toast {
+        identifier,
+        arrival: identifier,
+        subject,
+        kind,
+        worked,
+    });
 }
 
 fn settle(mut state: NotchState) -> NotchState {
@@ -987,15 +1003,22 @@ fn keep_offered(state: &NotchState, search: CommandSearch) -> CommandSearch {
 }
 
 fn is_still_true(state: &NotchState, toast: &Toast) -> bool {
-    let is_said_by_a_request = toast.kind == ToastKind::NeedsYou
-        && state
-            .requests
-            .iter()
-            .any(|request| request.session_identifier == toast.session_identifier);
-    let status = state
-        .session(&toast.session_identifier)
-        .map(|session| session.status);
-    !is_said_by_a_request && status.and_then(ToastKind::of_status) == Some(toast.kind)
+    match &toast.subject {
+        ToastSubject::Session(session_identifier) => {
+            let is_said_by_a_request = toast.kind == ToastKind::NeedsYou
+                && state
+                    .requests
+                    .iter()
+                    .any(|request| &request.session_identifier == session_identifier);
+            let status = state
+                .session(session_identifier)
+                .map(|session| session.status);
+            !is_said_by_a_request && status.and_then(ToastKind::of_status) == Some(toast.kind)
+        }
+        ToastSubject::Alert { plugin, .. } => {
+            state.plugins.is_enabled(plugin) && state.plugins.is_alerting(plugin)
+        }
+    }
 }
 
 #[cfg(test)]

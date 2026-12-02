@@ -6,4 +6,8 @@ export { parse } from "./source/json";
 export { network } from "./source/network";
 export { type Exports, type Plugin, plugin } from "./source/plugin";
 export { settings } from "./source/settings";
+export { storage } from "./source/storage";
 export { text } from "./source/text";
+export { SECOND_CONTRACT_VERSION } from "./source/version";
+export { waking } from "./source/wake";
+export { alarm } from "./source/alarm";

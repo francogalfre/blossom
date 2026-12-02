@@ -14,7 +14,7 @@ pub use panel::PanelForm;
 pub use pending::PendingRequest;
 pub use selection::PeekSelection;
 pub use source::RequestSource;
-pub use toast::{Toast, ToastIdentifier, ToastKind};
+pub use toast::{Toast, ToastIdentifier, ToastKind, ToastSubject};
 
 use std::sync::Arc;
 

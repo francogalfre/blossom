@@ -32,7 +32,7 @@ struct ElapsedView: View {
     return Double(rollsOnlyMinutes ? seconds / secondsInAMinute : seconds)
   }
 
-  private static func spoken(from beginning: Date, to end: Date) -> String {
+  static func spoken(from beginning: Date, to end: Date) -> String {
     elapsed(from: beginning, to: end)
       .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
   }

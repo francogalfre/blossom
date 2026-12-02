@@ -46,7 +46,7 @@ struct PluginRowView: View {
       .frame(height: ThemeSizes.pluginRow)
       if plugin.revocation == nil,
         !plugin.permissions.isEmpty || !plugin.folders.isEmpty || !plugin.settings.isEmpty
-          || !plugin.credentials.isEmpty
+          || !plugin.credentials.isEmpty || plugin.keptLength > 0
       {
         permissions
       }
@@ -108,6 +108,14 @@ struct PluginRowView: View {
           .foregroundStyle(ThemeWindowColors.textTertiary)
           .fixedSize(horizontal: false, vertical: true)
       }
+      if plugin.keptLength > 0 {
+        Text(
+          "Keeps \(Int64(clamping: plugin.keptLength).formatted(.byteCount(style: .file))) of its own, removed with it"
+        )
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+      }
     }
     .padding(.leading, ThemeSpacing.rowEdge + TileSize.settings.side + ThemeSpacing.adapterRowItem)
     .padding(.trailing, ThemeSpacing.rowEdge)
@@ -161,11 +169,15 @@ struct PluginRowView: View {
     guard description != nil else { return nil }
     let capabilities = Set(plugin.permissions.map(\.capability))
     let readsFiles = capabilities.contains(.files) || !plugin.folders.isEmpty
-    return switch (capabilities.contains(.network), readsFiles) {
-    case (true, true): "Asks for the network and to read files"
-    case (true, false): "Asks for the network"
-    case (false, true): "Asks to read files"
-    case (false, false): "Asks for nothing"
+    return switch (capabilities.contains(.network), readsFiles, capabilities.contains(.alerts)) {
+    case (true, true, false): "Asks for the network and to read files"
+    case (true, false, false): "Asks for the network"
+    case (false, true, false): "Asks to read files"
+    case (false, false, false): "Asks for nothing"
+    case (true, true, true): "Asks for the network, to read files and for alerts"
+    case (true, false, true): "Asks for the network and for alerts"
+    case (false, true, true): "Asks to read files and for alerts"
+    case (false, false, true): "Asks for alerts"
     }
   }
 }

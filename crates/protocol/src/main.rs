@@ -6,7 +6,6 @@ use std::{env, fs, io};
 use schemars::Schema;
 
 const PROTOCOL_FILE: &str = "schema.json";
-const PLUGIN_FILE: &str = "plugin.json";
 
 fn main() -> io::Result<()> {
     let Some(folder) = env::args().nth(1) else {
@@ -15,11 +14,7 @@ fn main() -> io::Result<()> {
     let folder = Path::new(&folder);
 
     fs::create_dir_all(folder)?;
-    write(&folder.join(PROTOCOL_FILE), &blossom_protocol::schema())?;
-    write(
-        &folder.join(PLUGIN_FILE),
-        &blossom_protocol::plugin_schema(),
-    )
+    write(&folder.join(PROTOCOL_FILE), &blossom_protocol::schema())
 }
 
 fn write(destination: &Path, schema: &Schema) -> io::Result<()> {

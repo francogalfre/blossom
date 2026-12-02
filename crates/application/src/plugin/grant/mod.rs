@@ -10,4 +10,5 @@ pub enum Grant {
     SendingWithToken(String),
     File(String),
     Folder(String),
+    Alerts,
 }

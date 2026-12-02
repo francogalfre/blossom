@@ -4,7 +4,7 @@ use thiserror::Error;
 
 use crate::catalog::CatalogRecord;
 use crate::configuration::{Configuration, ConfiguredAdapter};
-use crate::plugin::{PluginIdentifier, PluginSettings};
+use crate::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
 use crate::preferences::Preferences;
 use crate::state::IntroductionStep;
 
@@ -21,6 +21,11 @@ pub trait ConfigurationStore: Send + Sync {
     ) -> Result<(), NotSaved>;
 
     fn save_catalog(&self, record: &CatalogRecord) -> Result<(), NotSaved>;
+
+    fn save_plugin_records(
+        &self,
+        records: &BTreeMap<PluginIdentifier, PluginRecord>,
+    ) -> Result<(), NotSaved>;
 
     fn save_introduction(&self, introduction: Option<IntroductionStep>) -> Result<(), NotSaved>;
 }

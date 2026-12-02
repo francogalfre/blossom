@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use blossom_application::event::Event;
 use blossom_application::plugin::{
-    Answer, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Question,
+    Answer, Changes, PluginDescription, PluginFailure, PluginIdentifier, PluginReport, Question,
 };
 use blossom_application::ports::EventSink;
 
@@ -49,6 +49,15 @@ impl Reports {
                 outcome,
                 ..
             } => (identifier, question, outcome),
+            other => panic!("the host reported {other:?}"),
+        }
+    }
+
+    pub(in crate::plugin) fn changed(&self) -> (Result<Answer, PluginFailure>, Changes) {
+        match self.next() {
+            PluginReport::Answered {
+                outcome, changes, ..
+            } => (outcome, changes),
             other => panic!("the host reported {other:?}"),
         }
     }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use blossom_application::catalog::CatalogRecord;
 use blossom_application::configuration::{Configuration, ConfiguredAdapter};
-use blossom_application::plugin::{PluginIdentifier, PluginSettings};
+use blossom_application::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
 use blossom_application::ports::{ConfigurationStore, NotSaved, StorageError};
 use blossom_application::preferences::Preferences;
 use blossom_application::state::IntroductionStep;
@@ -16,6 +16,7 @@ use super::document::{AdapterDocument, ConfigurationDocument};
 use super::introduction::IntroductionDocument;
 use super::plugins;
 use super::preferences::PreferencesDocument;
+use super::records;
 use super::state::StateDocument;
 
 const ADAPTERS_KEY: &str = "adapters";
@@ -53,6 +54,12 @@ impl ConfigurationStore for FileConfigurationStore {
 
         let mut state = self.state()?;
         let introduction = state.as_mut().and_then(|state| state.introduction.take());
+        let plugin_records = records::records(
+            state
+                .as_mut()
+                .map(|state| std::mem::take(&mut state.plugins))
+                .unwrap_or_default(),
+        );
         let kept = state.and_then(|state| state.catalog);
         let Some(text) = read(&self.path).map_err(|error| failure(error.to_string()))? else {
             if kept.is_none() {
@@ -61,6 +68,7 @@ impl ConfigurationStore for FileConfigurationStore {
             return Ok(Configuration {
                 is_new: true,
                 catalog: kept.unwrap_or_default().into(),
+                plugin_records,
                 ..Configuration::default()
             });
         };
@@ -88,6 +96,7 @@ impl ConfigurationStore for FileConfigurationStore {
             preferences: document.preferences.into(),
             is_new: false,
             plugins: plugins::settings(document.plugins),
+            plugin_records,
             catalog: catalog.into(),
             introduction: introduction
                 .or(document.introduction)
@@ -160,6 +169,18 @@ impl ConfigurationStore for FileConfigurationStore {
                     document.insert(CATALOG_KEY.to_owned(), known);
                 }
             }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
+    }
+
+    fn save_plugin_records(
+        &self,
+        records: &BTreeMap<PluginIdentifier, PluginRecord>,
+    ) -> Result<(), NotSaved> {
+        update(&self.state_path(), |document| {
+            let known = serde_json::to_value(records::document(records))?;
+            document.insert(PLUGINS_KEY.to_owned(), known);
             Ok(())
         })
         .map_err(|_| NotSaved)
@@ -379,6 +400,7 @@ mod tests {
                 },
                 is_new: false,
                 plugins: BTreeMap::new(),
+                plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
             }
@@ -470,6 +492,7 @@ mod tests {
                 },
                 is_new: false,
                 plugins: BTreeMap::new(),
+                plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
             }
@@ -511,6 +534,7 @@ mod tests {
                 preferences,
                 is_new: false,
                 plugins: BTreeMap::new(),
+                plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
             }
@@ -631,6 +655,7 @@ mod tests {
                 preferences: Preferences::default(),
                 is_new: false,
                 plugins: BTreeMap::new(),
+                plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
             }
@@ -955,6 +980,59 @@ mod tests {
     }
 
     #[test]
+    fn the_alarm_and_the_text_of_a_plugin_live_in_the_state_and_survive_a_restart() {
+        let folder = TemporaryFolder::new("plugin-records");
+        folder.write(r#"{ "plugins": {} }"#);
+        let store = folder.store();
+        let records = BTreeMap::from([(
+            PluginIdentifier("focus".to_owned()),
+            PluginRecord {
+                alarm: Some(1_764_583_200),
+                kept: r#"{"segment":"focus"}"#.to_owned(),
+            },
+        )]);
+
+        store.save_plugin_records(&records).unwrap();
+
+        assert_eq!(store.load().unwrap().plugin_records, records);
+        let state = folder.document(&folder.state());
+        assert_eq!(state["plugins"]["focus"]["alarm"], 1_764_583_200);
+        assert_eq!(
+            folder.document(&folder.file())["plugins"],
+            serde_json::json!({})
+        );
+        store.save_plugin_records(&BTreeMap::new()).unwrap();
+        assert!(store.load().unwrap().plugin_records.is_empty());
+    }
+
+    #[test]
+    fn a_kept_text_past_its_limit_or_a_record_that_cannot_be_read_is_dropped() {
+        let folder = TemporaryFolder::new("plugin-records-hostile");
+        let flood = "x".repeat(4097);
+        fs::create_dir_all(folder.0.join("nested")).unwrap();
+        fs::write(
+            folder.state(),
+            format!(
+                r#"{{ "plugins": {{ "flood": {{ "kept": "{flood}" }}, "broken": {{ "alarm": "soon" }}, "kept": {{ "kept": "fine" }} }} }}"#
+            ),
+        )
+        .unwrap();
+
+        let records = folder.store().load().unwrap().plugin_records;
+
+        assert_eq!(
+            records,
+            BTreeMap::from([(
+                PluginIdentifier("kept".to_owned()),
+                PluginRecord {
+                    alarm: None,
+                    kept: "fine".to_owned(),
+                },
+            )])
+        );
+    }
+
+    #[test]
     fn the_record_of_the_catalog_lives_next_to_the_configuration_and_not_in_it() {
         let folder = TemporaryFolder::new("catalog-state");
         let store = folder.store();
@@ -1092,6 +1170,7 @@ mod tests {
             .map(|(name, is_enabled)| {
                 let settings = PluginSettings {
                     is_enabled,
+                    is_alerting: false,
                     granted: Access::default(),
                     values: Default::default(),
                     credentials: Default::default(),

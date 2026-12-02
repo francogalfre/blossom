@@ -58,7 +58,7 @@ impl Preferences {
         match kind {
             ToastKind::NeedsYou => self.plays_needs_you_sound,
             ToastKind::Failed => self.plays_failed_sound,
-            ToastKind::Done => self.plays_done_sound,
+            ToastKind::Done | ToastKind::Alert => self.plays_done_sound,
         }
     }
 

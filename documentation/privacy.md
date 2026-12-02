@@ -43,7 +43,7 @@ A permission request shows what the agent asks to do, such as the command it wan
 | What | Where | Holds |
 |---|---|---|
 | The configuration | `configuration.json`, above | The adapters and their commands or packages, your preferences, which plugins are on, what you granted each, their settings and the folders you chose |
-| What belongs to this Mac | `state.json`, next to the configuration file | The highest sequence of a catalog index it accepted, its digest, the revocations it listed and the digests of the packages installed from it; see [roadmap/dotfiles.md](roadmap/dotfiles.md) |
+| What belongs to this Mac | `state.json`, next to the configuration file | The highest sequence of a catalog index it accepted, its digest, the revocations it listed and the digests of the packages installed from it; and, for each plugin of version 2 that set one, the moment of its alarm and the text it keeps, 4096 bytes at most, written by the plugin and deleted with it; see [roadmap/dotfiles.md](roadmap/dotfiles.md) and [decisions/alerts.md](decisions/alerts.md) |
 | Plugins | The folder `plugins` | The modules you added |
 | Sockets | One folder per hook adapter, mode `0700` | Nothing at rest; the socket only carries the hooks of a running session |
 | Tokens | The Keychain, one item per plugin and host, service `Blossom plugin credential` | The token, on this Mac only, never synchronized; see [decisions/credentials.md](decisions/credentials.md) |
@@ -52,7 +52,7 @@ A permission request shows what the agent asks to do, such as the command it wan
 | Hooks in your tools | The hooks file of each tool you connected | Blossom's own entries, which post to its socket; see [decisions/connecting.md](decisions/connecting.md) |
 | What Sparkle keeps | `~/Library/Preferences/dev.blossom.macos.plist`, `~/Library/Caches/dev.blossom.macos` and `~/Library/HTTPStorages/dev.blossom.macos`, written by Sparkle and the system for a release build that checked for updates | Whether to check automatically and when it last checked, an update while it downloads and installs, and what the system keeps of the requests to the feed. `--uninstall` leaves them; `brew uninstall --zap` moves them to the Trash |
 
-Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
+Sessions, requests, steps, what agents print and what plugins answer live in memory and are gone when Blossom quits, except the alarm and the text a plugin of version 2 keeps, above. A plugin decides what goes in its text; Blossom never reads it, only keeps it and gives it back to that plugin. Blossom writes no log file of its own. A token never enters the state, the configuration or a report: plugins do not see it, Blossom adds it to the request.
 
 ## Diagnostics
 

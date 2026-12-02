@@ -1,0 +1,21 @@
+{
+  "name": "@blossom/breaks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Blossom plugin: an alert to stand up or rest the eyes every few minutes, only within the working hours the user sets.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-javascript",
+    "lint": "tsc --project tsconfig.json && cargo run --quiet --package blossom-harness --bin index -- @blossom/breaks",
+    "test": "blossom-javascript && bun test ./tests/breaks.ts && cargo run --quiet --package blossom-harness --bin conform -- @blossom/breaks"
+  },
+  "dependencies": {
+    "@blossom/javascript": "workspace:*"
+  },
+  "devDependencies": {
+    "@blossom/harness": "workspace:*"
+  },
+  "blossom": {
+    "module": "build/breaks.js"
+  }
+}

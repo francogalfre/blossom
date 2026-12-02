@@ -54,7 +54,7 @@ fn a_script_is_described_and_keeps_what_it_remembers_between_calls() {
     let mut sandbox = opened(&script);
     for count in ["1", "2", "3"] {
         assert_eq!(
-            sandbox.ask(&Question::Indicator),
+            sandbox.asked(&Question::Indicator),
             Ok(Answer::Indicator(Some(Indicator {
                 label: "Count".to_owned(),
                 value: count.to_owned(),
@@ -175,7 +175,7 @@ fn nothing_beyond_the_language_and_the_functions_of_blossom_is_there() {
         "{answer}"
     );
     assert!(
-        answer.contains("\"functions\":[\"fetch\",\"list\",\"now\",\"read\",\"settings\"]"),
+        answer.contains("\"functions\":[\"alarm\",\"fetch\",\"list\",\"now\",\"read\",\"recall\",\"remember\",\"settings\"]"),
         "{answer}"
     );
 }
@@ -239,7 +239,7 @@ fn a_script_that_never_stops_is_cut_off_within_its_limits() {
         let script = format!("{DESCRIBED}export function indicator() {{ {endless} }}");
         let started = Instant::now();
         assert_eq!(
-            opened(&script).ask(&Question::Indicator),
+            opened(&script).asked(&Question::Indicator),
             Err(PluginFailure::Exhausted),
             "{endless}"
         );
@@ -254,7 +254,7 @@ fn a_script_that_waits_on_a_function_of_blossom_is_cut_off_by_the_clock() {
     );
     let started = Instant::now();
     assert_eq!(
-        opened(&script).ask(&Question::Indicator),
+        opened(&script).asked(&Question::Indicator),
         Err(PluginFailure::Exhausted)
     );
     assert!(started.elapsed() < Duration::from_secs(10));
@@ -270,7 +270,7 @@ fn a_script_that_recurses_or_allocates_without_end_fails_and_the_next_one_runs()
         "return 'x'.repeat(1 << 30);",
     ] {
         let script = format!("{DESCRIBED}export function indicator() {{ {endless} }}");
-        let failure = opened(&script).ask(&Question::Indicator);
+        let failure = opened(&script).asked(&Question::Indicator);
         assert!(
             matches!(
                 failure,
@@ -282,7 +282,7 @@ fn a_script_that_recurses_or_allocates_without_end_fails_and_the_next_one_runs()
     let counting = format!(
         "{DESCRIBED}export function indicator() {{ return JSON.stringify({{ label: 'Count', value: '1' }}); }}"
     );
-    assert!(opened(&counting).ask(&Question::Indicator).is_ok());
+    assert!(opened(&counting).asked(&Question::Indicator).is_ok());
 }
 
 #[test]
@@ -333,7 +333,7 @@ fn an_answer_past_its_size_is_refused_without_being_read() {
     let script =
         format!("{DESCRIBED}export function indicator() {{ return ' '.repeat(1 << 22); }}");
     assert!(matches!(
-        opened(&script).ask(&Question::Indicator),
+        opened(&script).asked(&Question::Indicator),
         Err(PluginFailure::Invalid(detail)) if detail.contains("longer than")
     ));
 }

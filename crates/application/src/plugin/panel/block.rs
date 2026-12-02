@@ -1,4 +1,4 @@
-use super::{Button, Link, Meter, Row};
+use super::{Button, Link, Meter, Row, TimedRow};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Block {
@@ -8,4 +8,5 @@ pub enum Block {
     Buttons(Vec<Button>),
     Meters(Vec<Meter>),
     Links(Vec<Link>),
+    Timers(Vec<TimedRow>),
 }

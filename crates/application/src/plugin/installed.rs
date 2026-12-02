@@ -1,13 +1,19 @@
-use super::{Access, Contributions, Indicator, PluginFailure, PluginIdentifier, PluginStatus};
+use super::{
+    Access, Contributions, Indicator, PluginFailure, PluginIdentifier, PluginStatus, Timer,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstalledPlugin {
     pub identifier: PluginIdentifier,
     pub status: PluginStatus,
     pub indicator: Option<Indicator>,
+    pub timer: Option<Timer>,
     pub is_indicator_fresh: bool,
     pub unavailability: Option<PluginFailure>,
     pub generation: u64,
+    pub waking: Option<u64>,
+    pub wakes: Vec<u64>,
+    pub alerts: Vec<u64>,
 }
 
 impl InstalledPlugin {
@@ -16,9 +22,13 @@ impl InstalledPlugin {
             identifier,
             status,
             indicator: None,
+            timer: None,
             is_indicator_fresh: false,
             unavailability: None,
             generation: 0,
+            waking: None,
+            wakes: Vec::new(),
+            alerts: Vec::new(),
         }
     }
 
