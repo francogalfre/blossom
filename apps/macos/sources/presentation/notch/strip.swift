@@ -7,7 +7,7 @@ struct StripView: View {
 
   var body: some View {
     let toast = model.shownToast
-    let side = model.form.width.map { ($0 - model.notchSize.width) / 2 }
+    let side = model.shapeWidth.map { ($0 - model.notchSize.width) / 2 }
 
     if let live = model.shownLive {
       LiveView(
@@ -67,6 +67,12 @@ struct StripView: View {
           .fixedSize()
           .frame(width: side, alignment: .trailing)
           .transition(toastContent)
+      } else if let chosen = model.shownIntroduction?.chosen, !chosen.isEmpty {
+        StackView(tiles: chosen, transition: requestContent)
+          .padding(.trailing, ThemeSpacing.panelEdge)
+          .fixedSize()
+          .frame(width: side, alignment: .trailing)
+          .accessibilityHidden(true)
       } else if let ear = model.visibleEar {
         IdleView(
           ear: ear,
@@ -82,7 +88,7 @@ struct StripView: View {
           .frame(width: side)
       }
     }
-    .frame(width: model.form.width, alignment: .leading)
+    .frame(width: model.shapeWidth, alignment: .leading)
     .frame(height: model.notchSize.height)
   }
 

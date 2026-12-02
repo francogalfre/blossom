@@ -23,9 +23,12 @@ public final class NotchPanel: NSPanel {
   private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
   private var rest: PointerRest
+  private var swipe: PointerSwipe
+  private var notchHeight: CGFloat = 0
   private var hold = KeyboardHold()
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
+  private var canBeSeen = true
   private var takesTheKeyboard = false
   private var hasOpenedWithoutAClick = false
   private var keepsTheKeysWhereItWas = false
@@ -39,11 +42,19 @@ public final class NotchPanel: NSPanel {
     answerPause: TimeInterval,
     restDelay: TimeInterval,
     leaveDelay: TimeInterval,
+    swipeAxisLock: CGFloat,
+    swipeDominance: CGFloat,
+    swipeDistance: CGFloat,
     onPointerChange: @escaping (PointerChange) -> Void
   ) {
     self.onPointerChange = onPointerChange
     engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
     rest = PointerRest(restDelay: restDelay, leaveDelay: leaveDelay)
+    swipe = PointerSwipe(
+      axisLock: swipeAxisLock,
+      dominance: swipeDominance,
+      distance: swipeDistance
+    )
     super.init(
       contentRect: .zero,
       styleMask: [.borderless, .nonactivatingPanel],
@@ -65,8 +76,16 @@ public final class NotchPanel: NSPanel {
 
   public override var canBecomeMain: Bool { false }
 
+  public override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+    .unknown
+  }
+
   public func isArmed(for subject: String) -> Bool {
     engagement.isArmed(for: subject) || isHeld(for: subject)
+  }
+
+  public func canBeChosen(_ subject: String) -> Bool {
+    engagement.hasPaused(for: subject, at: ProcessInfo.processInfo.systemUptime)
   }
 
   public func canAnswer(_ subject: String) -> Bool {
@@ -133,14 +152,23 @@ public final class NotchPanel: NSPanel {
   }
 
   public func place(over notchFrame: CGRect, canvas: CGSize) {
+    notchHeight = notchFrame.height
     let frame = CGRect(
       x: notchFrame.midX - canvas.width / 2,
       y: notchFrame.maxY - canvas.height,
       width: canvas.width,
       height: canvas.height
     )
-    setFrame(frame, display: true)
-    orderFrontRegardless()
+    if isVisible, !self.frame.intersects(frame) {
+      orderOut(nil)
+      setFrame(frame, display: false)
+      Task { [weak self] in
+        self?.orderFrontRegardless()
+      }
+    } else {
+      setFrame(frame, display: true)
+      orderFrontRegardless()
+    }
     regionChanged()
   }
 
@@ -158,12 +186,22 @@ public final class NotchPanel: NSPanel {
     self.hasOpenedWithoutAClick = hasOpenedWithoutAClick
     self.keepsTheKeysWhereItWas = keepsTheKeysWhereItWas
     self.subject = subject
-    if region == nil {
-      stopWatchingThePointer()
-    } else {
-      watchThePointer()
-    }
+    followThePointerWhileItMatters()
     regionChanged()
+  }
+
+  public func visibilityChanged(canBeSeen: Bool) {
+    self.canBeSeen = canBeSeen
+    followThePointerWhileItMatters()
+    regionChanged()
+  }
+
+  var isWatchingThePointer: Bool {
+    !pointerMonitors.isEmpty
+  }
+
+  var isWaitingForTheDwell: Bool {
+    pendingDwell != nil
   }
 
   private func isHeld(for subject: String) -> Bool {
@@ -178,20 +216,34 @@ public final class NotchPanel: NSPanel {
     (firstResponder as? NSTextView)?.hasMarkedText() == true
   }
 
+  private func followThePointerWhileItMatters() {
+    if interactiveRegion == nil || !canBeSeen {
+      stopWatchingThePointer()
+    } else {
+      watchThePointer()
+    }
+  }
+
   private func watchThePointer() {
     guard pointerMonitors.isEmpty else { return }
     let global = NSEvent.addGlobalMonitorForEvents(
       matching: Self.pointerMovements.union(Self.pointerPresses)
     ) { [weak self] event in
-      if Self.pointerPresses.contains(NSEvent.EventTypeMask(type: event.type)) {
+      if Self.isPrimary(event), self?.engagement.isOnTheTopEdge(NSEvent.mouseLocation) == true {
+        self?.pointerPressed()
+      } else if Self.pointerPresses.contains(NSEvent.EventTypeMask(type: event.type)) {
         self?.pointerPressedElsewhere()
       } else {
         self?.pointerMoved()
       }
     }
     let local = NSEvent.addLocalMonitorForEvents(
-      matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown])
+      matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown, .scrollWheel])
     ) { [weak self] event in
+      if event.type == .scrollWheel {
+        self?.scrolled(event)
+        return event
+      }
       let isSecondary =
         event.type == .rightMouseDown
         || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
@@ -206,6 +258,24 @@ public final class NotchPanel: NSPanel {
       return isSecondary && event.type == .leftMouseDown && isTakenFromTheView ? nil : event
     }
     pointerMonitors = [global, local].compactMap { $0 }
+  }
+
+  private static func isPrimary(_ event: NSEvent) -> Bool {
+    event.type == .leftMouseDown && !event.modifierFlags.contains(.control)
+  }
+
+  private static func swipePhase(of event: NSEvent) -> PointerSwipe.Phase? {
+    guard event.momentumPhase.isEmpty, event.hasPreciseScrollingDeltas else { return nil }
+    if event.phase.contains(.began) {
+      return .began
+    }
+    if event.phase.contains(.changed) || event.phase.contains(.stationary) {
+      return .changed
+    }
+    if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+      return .ended
+    }
+    return nil
   }
 
   private func stopWatchingThePointer() {
@@ -258,6 +328,28 @@ public final class NotchPanel: NSPanel {
     follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
       onPointerChange(.engaged)
+    }
+  }
+
+  private func scrolled(_ event: NSEvent) {
+    guard event.window === self, let phase = Self.swipePhase(of: event) else { return }
+    let fingersDown =
+      event.isDirectionInvertedFromDevice ? event.scrollingDeltaY : -event.scrollingDeltaY
+    let direction = swipe.scrolled(
+      phase,
+      across: event.scrollingDeltaX,
+      down: fingersDown,
+      isOnTheEar: engagement.isNearTheTop(NSEvent.mouseLocation, within: notchHeight)
+    )
+    switch direction {
+    case .down where !canTakeKeys:
+      follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+      rest.restAtOnce()
+      onPointerChange(.swipedDown)
+    case .up:
+      onPointerChange(.swipedUp)
+    case .down, nil:
+      break
     }
   }
 
@@ -320,7 +412,7 @@ public final class NotchPanel: NSPanel {
       .compactMap { $0 }
       .min()
     pendingDwell?.cancel()
-    pendingDwell = wakingInstant.map { wakingInstant in
+    pendingDwell = (canBeSeen ? wakingInstant : nil).map { wakingInstant in
       Task { [weak self] in
         try? await Task.sleep(for: .seconds(wakingInstant - instant))
         guard !Task.isCancelled else { return }

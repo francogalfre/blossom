@@ -7,15 +7,17 @@ use std::time::{Duration, Instant};
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::catalog::{CatalogFailure, CatalogIntent, CatalogListing};
 use blossom_application::configuration::AdapterSource;
+use blossom_application::connection::ConnectionTask;
 use blossom_application::event::Event;
 use blossom_application::intent::Intent;
 use blossom_application::notch::Notch;
 use blossom_application::outcome::Outcome;
+use blossom_application::package::PackageTrust;
 use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
     PanelContent, PluginFailure, PluginIntent, PluginKind, PluginStatus,
 };
-use blossom_application::ports::{AdapterHost, EventSink};
+use blossom_application::ports::{AdapterHost, Connections, EventSink};
 use blossom_application::signal::Signal;
 use blossom_application::state::{NotchState, PanelForm};
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
@@ -33,9 +35,17 @@ use super::{CredentialMemory, ExtismPluginHost};
 use crate::catalog::fixture::Signer;
 use crate::catalog::server::{Answer, CatalogServer};
 use crate::catalog::{HttpsCatalog, digest};
+use crate::package::FolderPackages;
 use crate::storage::FileConfigurationStore;
 
 const PATIENCE: Duration = Duration::from_secs(60);
+
+fn packages(temporary: &TemporaryFolder) -> FolderPackages {
+    FolderPackages::new(
+        &temporary.path().join("Blossom.app"),
+        &temporary.path().join("support"),
+    )
+}
 const NOT_GRANTED: &str = "refused: NotGranted";
 
 #[test]
@@ -60,6 +70,8 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
             Arc::new(CredentialMemory::default()),
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
+        Arc::new(Unconnected),
+        Arc::new(packages(&temporary)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -153,6 +165,8 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
             Arc::new(CredentialMemory::default()),
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
+        Arc::new(Unconnected),
+        Arc::new(packages(&temporary)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -227,6 +241,8 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
             Arc::new(CredentialMemory::default()),
         )),
         Arc::new(HttpsCatalog::new(None, &[], 0)),
+        Arc::new(Unconnected),
+        Arc::new(packages(&temporary)),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -326,6 +342,8 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
                 Arc::new(CredentialMemory::default()),
             )),
             Arc::new(HttpsCatalog::new(Some(&server.base()), &[&signer.key()], 0)),
+            Arc::new(Unconnected),
+            Arc::new(packages(&temporary)),
         )
         .unwrap()
     };
@@ -407,6 +425,14 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
     );
 }
 
+struct Unconnected;
+
+impl Connections for Unconnected {
+    fn start(&self, _sink: EventSink) {}
+
+    fn perform(&self, _task: ConnectionTask) {}
+}
+
 #[derive(Default)]
 struct Adapters {
     sink: Mutex<Option<EventSink>>,
@@ -425,6 +451,7 @@ impl AdapterHost for Adapters {
         _launch_number: LaunchNumber,
         _adapter_identifier: &AdapterIdentifier,
         _source: &AdapterSource,
+        _trust: &PackageTrust,
         sink: EventSink,
     ) -> Result<(), StopReason> {
         *self.sink.lock().unwrap() = Some(sink);
@@ -641,6 +668,7 @@ fn publish(
         sequence,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         plugins,
+        adapters: Vec::new(),
         revoked,
     })
     .unwrap();

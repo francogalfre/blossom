@@ -3,11 +3,14 @@ use std::sync::Arc;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 
-use crate::adapter::changes;
+use crate::adapter::{AdapterStatus, changes, packaged};
+use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
+use crate::connection;
 use crate::event::Event;
 use crate::intent::Intent;
 use crate::mode::{CommandBar, Mode, Panel, SessionDetail};
+use crate::package::{PackageReport, package_of};
 use crate::plugin::{PluginIntent, PluginReport};
 use crate::preferences::PreferenceChange;
 use crate::signal::Signal;
@@ -270,12 +273,17 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             adapter_identifier,
             display_name,
             agent_identifiers,
-        } => changes::connect(
-            &mut state,
-            &adapter_identifier,
-            display_name,
-            agent_identifiers,
-        ),
+        } => {
+            changes::connect(
+                &mut state,
+                &adapter_identifier,
+                display_name,
+                agent_identifiers,
+            );
+            if let Some(identifier) = package_of(&state, &adapter_identifier) {
+                state.packages.presented(&identifier);
+            }
+        }
         Event::SessionClaimed {
             adapter_identifier,
             session_identifier,
@@ -283,7 +291,18 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::AdapterStopped {
             adapter_identifier,
             reason,
-        } => changes::stop(&mut state, &adapter_identifier, reason),
+        } => {
+            let was_starting = state.adapters.iter().any(|adapter| {
+                adapter.identifier == adapter_identifier
+                    && adapter.status == AdapterStatus::Starting
+            });
+            changes::stop(&mut state, &adapter_identifier, reason);
+            if let Some(identifier) = package_of(&state, &adapter_identifier)
+                && was_starting
+            {
+                state.packages.failed(&identifier, reason);
+            }
+        }
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
             has_unsaved_adapters,
@@ -301,7 +320,12 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             changes::add(&mut state, &command_line);
         }
         Event::IntentReceived(Intent::RemoveAdapter(adapter_identifier)) => {
-            changes::remove(&mut state, &adapter_identifier);
+            let is_not_included = state.adapters.iter().any(|adapter| {
+                adapter.identifier == adapter_identifier && adapter.origin().included().is_none()
+            });
+            if is_not_included {
+                changes::remove(&mut state, &adapter_identifier);
+            }
         }
         Event::IntentReceived(Intent::RestartAdapter(adapter_identifier)) => {
             changes::restart(&mut state, &adapter_identifier);
@@ -317,11 +341,53 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             follow_the_plugin_panel(&mut state, false);
         }
         Event::CatalogReported(report) => {
+            if let CatalogReport::Fetched {
+                adapter,
+                outcome: Ok(_),
+            } = &report
+                && state.catalog.is_installing(adapter)
+            {
+                state.packages.install(&adapter.digest);
+            }
             state.catalog.record(&report, &mut state.plugins);
+            packaged::withdraw_the_revoked(&mut state);
             follow_the_plugin_panel(&mut state, false);
         }
+        Event::PackageReported(report) => {
+            if matches!(report, PackageReport::Installed { .. }) {
+                state.catalog.installing = None;
+            }
+            state.packages.record(&report);
+            match &report {
+                PackageReport::Installed {
+                    identifier,
+                    outcome: Ok(listing),
+                } => {
+                    if listing
+                        .trial(identifier)
+                        .is_some_and(|trial| trial.previous.is_none())
+                    {
+                        packaged::add(&mut state, identifier);
+                    }
+                    packaged::rerun(&mut state, identifier);
+                }
+                PackageReport::Restored { identifier, .. } => {
+                    if state.packages.package(identifier).is_some() {
+                        packaged::rerun(&mut state, identifier);
+                    }
+                }
+                PackageReport::Listed(_) | PackageReport::Installed { .. } => {}
+            }
+            packaged::withdraw_the_revoked(&mut state);
+        }
         Event::IntentReceived(Intent::ManageCatalog(intent)) => {
-            state.catalog.manage(&intent, &mut state.plugins);
+            state
+                .catalog
+                .manage(&intent, &mut state.plugins, &mut state.packages);
+        }
+        Event::ConnectionReported(report) => connection::changes::record(&mut state, report),
+        Event::IntentReceived(Intent::ManageConnection(intent)) => {
+            connection::changes::manage(&mut state, &intent);
         }
         Event::IntentReceived(Intent::ManagePlugin(intent)) => {
             let is_opening = matches!(intent, PluginIntent::OpenPanel(_));
@@ -351,11 +417,20 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::RestPointer) => {
-            let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
-                && !Ear::from(&state).tiles.is_empty();
-            if is_on_the_ear && state.shown_request.is_none() {
+            if can_peek(&state) {
                 state.panel = Some(PanelForm::Peek);
                 state.has_panel_opened_by_itself = true;
+            }
+        }
+        Event::IntentReceived(Intent::OpenPeek) => {
+            if can_peek(&state) {
+                state.panel = Some(PanelForm::Peek);
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::ClosePeek) => {
+            if state.panel == Some(PanelForm::Peek) {
+                close_to_the_waiting_request(&mut state);
             }
         }
         Event::IntentReceived(Intent::MovePointerAway) => {
@@ -388,6 +463,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::ContinueIntroduction) => {
             if is_introducing(&state) {
+                if state.introduction == Some(IntroductionStep::Agents) {
+                    connection::changes::connect_marked(&mut state);
+                }
                 state.introduction = state.introduction.and_then(IntroductionStep::next);
             }
         }
@@ -444,6 +522,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::SelectNextSession) => select_session(&mut state, 1),
         Event::IntentReceived(Intent::SelectPreviousSession) => select_session(&mut state, -1),
         Event::IntentReceived(Intent::ToggleCommandBar) => {
+            if is_introducing(&state) && state.introduction == Some(IntroductionStep::Keyboard) {
+                state.introduction = None;
+            }
             if matches!(state.panel, Some(PanelForm::Command(_))) {
                 close_to_the_waiting_request(&mut state);
             } else {
@@ -484,6 +565,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::SignalReceived(Signal::FullScreenChanged { is_in_front }) => {
             state.is_full_screen_application_in_front = is_in_front;
+        }
+        Event::SignalReceived(Signal::ScreenFillingChanged { is_in_front }) => {
+            state.is_screen_filling_application_in_front = is_in_front;
         }
         Event::SignalReceived(Signal::IndicatorsAged { round }) => {
             state.plugins.age_indicators(round);
@@ -528,6 +612,12 @@ fn show_sessions(state: &mut NotchState, session_identifier: SessionIdentifier) 
     state.selected_session = Some(session_identifier);
     state.panel = Some(PanelForm::Peek);
     state.has_panel_opened_by_itself = false;
+}
+
+fn can_peek(state: &NotchState) -> bool {
+    let is_on_the_ear = matches!(Mode::from(state), Mode::Idle | Mode::Live(_))
+        && !Ear::from(state).tiles.is_empty();
+    is_on_the_ear && state.shown_request.is_none()
 }
 
 fn step_back(state: &mut NotchState) {
@@ -1241,6 +1331,7 @@ mod tests {
                 opens_at_login: false,
                 screen: Screen::BuiltIn,
                 hides_in_full_screen: true,
+                counts_apps_that_fill_the_screen: false,
                 hides_until_needed: false,
                 scheme: Scheme::System,
                 accent: Accent::Bloom,
@@ -1293,6 +1384,7 @@ mod tests {
                 PreferenceChange::OpensAtLogin(true),
                 PreferenceChange::Screen(Screen::Main),
                 PreferenceChange::HidesInFullScreen(false),
+                PreferenceChange::CountsAppsThatFillTheScreen(true),
                 PreferenceChange::HidesUntilNeeded(true),
                 PreferenceChange::Scheme(Scheme::Light),
                 PreferenceChange::Accent(Accent::Graphite),
@@ -1312,6 +1404,7 @@ mod tests {
                 opens_at_login: true,
                 screen: Screen::Main,
                 hides_in_full_screen: false,
+                counts_apps_that_fill_the_screen: true,
                 hides_until_needed: true,
                 scheme: Scheme::Light,
                 accent: Accent::Graphite,

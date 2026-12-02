@@ -35,7 +35,11 @@ public struct NotchGeometry: Equatable, Sendable {
   }
 
   @MainActor
-  public init(virtualWidth: CGFloat, isOnMainDisplay: Bool) {
+  public init(
+    virtualWidth: CGFloat,
+    isOnMainDisplay: Bool,
+    menuBarHeights: inout MenuBarHeights
+  ) {
     let mainDisplay = NSScreen.screens.first
     let screen =
       isOnMainDisplay
@@ -47,9 +51,15 @@ public struct NotchGeometry: Equatable, Sendable {
       safeAreaTop: screen?.safeAreaInsets.top ?? 0,
       leftAreaWidth: screen?.auxiliaryTopLeftArea?.width ?? 0,
       rightAreaWidth: screen?.auxiliaryTopRightArea?.width ?? 0,
-      menuBarHeight: Self.menuBarHeight(
+      menuBarHeight: menuBarHeights.height(
         shown: screenFrame.maxY - (screen?.visibleFrame.maxY ?? screenFrame.maxY),
-        statusBarThickness: NSStatusBar.system.thickness
+        statusBarThickness: NSStatusBar.system.thickness,
+        on: MenuBarHeights.Screen(
+          displayIdentifier: Self.displayIdentifier(of: screen),
+          width: screenFrame.width,
+          height: screenFrame.height,
+          scale: screen?.backingScaleFactor ?? 1
+        )
       ),
       virtualWidth: virtualWidth
     )
@@ -60,4 +70,10 @@ public struct NotchGeometry: Equatable, Sendable {
   }
 
   private static let excessOfTheShownHeight: CGFloat = 1
+  private static let screenNumberKey = NSDeviceDescriptionKey("NSScreenNumber")
+
+  @MainActor
+  private static func displayIdentifier(of screen: NSScreen?) -> UInt32 {
+    (screen?.deviceDescription[screenNumberKey] as? NSNumber)?.uint32Value ?? 0
+  }
 }

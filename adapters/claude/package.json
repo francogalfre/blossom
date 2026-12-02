@@ -1,12 +1,13 @@
 {
   "name": "@blossom/claude",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "description": "Shows the sessions of Claude Code and lets you answer its permission requests from Blossom.",
   "type": "module",
   "scripts": {
     "build": "blossom-adapter",
     "lint": "tsc --project tsconfig.json",
-    "test": "bun test --timeout 60000 ./tests/tracker.ts ./tests/work.ts ./tests/grace.ts ./tests/liveness.ts ./tests/permission.ts ./tests/question.ts ./tests/title.ts ./tests/socket.ts ./tests/hooks.ts ./tests/server.ts"
+    "test": "bun test --timeout 60000 ./tests/tracker.ts ./tests/work.ts ./tests/grace.ts ./tests/liveness.ts ./tests/interruption.ts ./tests/transcript.ts ./tests/permission.ts ./tests/question.ts ./tests/title.ts ./tests/socket.ts ./tests/hooks.ts ./tests/server.ts"
   },
   "dependencies": {
     "@blossom/adapter": "workspace:*"

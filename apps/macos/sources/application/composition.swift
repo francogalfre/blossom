@@ -14,17 +14,23 @@ final class Composition {
   private let shortcutRecorder: ShortcutRecorder
   private let globalShortcut: GlobalShortcut
   private let loginItem = LoginItem(reconcilesAtLaunch: Composition.isReleaseBuild)
+  private let screenFilling: ScreenFilling
   private var preferences: Preferences?
+  private var screenChanges: ScreenChanges?
+  private var screenVisibility: ScreenVisibility?
+  private var menuBarHeights = MenuBarHeights()
 
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
     let core = try Core.start(
       configurationPath: Self.configurationPath,
-      applicationPath: Bundle.main.bundleURL.path
+      applicationPath: Bundle.main.bundleURL.path,
+      homePath: FileManager.default.homeDirectoryForCurrentUser.path
     )
     core.keepCredentialsIn(keeper: KeychainCredentials())
     weak var answeringPanel: NotchPanel?
     weak var openedSettingsWindow: SettingsWindow?
+    weak var openedSettings: SettingsModel?
     let feedbackPlayer = FeedbackPlayer()
     let model = NotchModel(
       isArmed: { subject in
@@ -32,6 +38,9 @@ final class Composition {
       },
       canAnswer: { subject in
         answeringPanel?.canAnswer(subject) ?? false
+      },
+      canBeChosen: { subject in
+        answeringPanel?.canBeChosen(subject) ?? false
       },
       send: { intent in
         core.send(intent: intent)
@@ -50,6 +59,14 @@ final class Composition {
       showSettings: {
         openedSettingsWindow?.open()
       },
+      bringOwnAgent: {
+        openedSettings?.showAgents(addingOne: true)
+        openedSettingsWindow?.open()
+      },
+      useAnotherShortcut: {
+        openedSettingsWindow?.open()
+        openedSettings?.showShortcuts()
+      },
       terminate: {
         NSApplication.shared.terminate(nil)
       }
@@ -58,13 +75,18 @@ final class Composition {
       armingDwell: ThemeMotion.requestArmingDwell,
       answerPause: ThemeMotion.requestAnswerPause,
       restDelay: ThemeMotion.peekRestDelay,
-      leaveDelay: ThemeMotion.peekLeaveDelay
+      leaveDelay: ThemeMotion.peekLeaveDelay,
+      swipeAxisLock: ThemeGesture.swipeAxisLock,
+      swipeDominance: ThemeGesture.swipeDominance,
+      swipeDistance: ThemeGesture.swipeDistance
     ) { change in
       switch change {
       case .engaged: model.pointerEngaged()
       case .rested: model.pointerRested()
       case .left: model.pointerLeft()
       case .secondaryPressed: model.secondaryPressed()
+      case .swipedDown: core.send(intent: .openPeek)
+      case .swipedUp: core.send(intent: .closePeek)
       }
     }
     answeringPanel = panel
@@ -151,6 +173,7 @@ final class Composition {
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
     openedSettingsWindow = settingsWindow
+    openedSettings = settings
     NSApplication.shared.mainMenu = ApplicationMenu(
       settingsTitle: String(localized: "Settings…"),
       quitTitle: String(localized: "Quit Blossom"),
@@ -173,6 +196,9 @@ final class Composition {
     self.settingsWindow = settingsWindow
     self.shortcutRecorder = shortcutRecorder
     self.globalShortcut = globalShortcut
+    screenFilling = ScreenFilling { isInFront in
+      core.report(signal: .screenFillingChanged(isInFront: isInFront))
+    }
     shortcutRecorder.onOutcome = { [weak self] outcome in
       self?.recordingEnded(with: outcome)
     }
@@ -180,12 +206,17 @@ final class Composition {
     Task { [weak self] in
       for await snapshot in core.snapshots() {
         model.show(snapshot)
-        settings.show(snapshot.adapters)
+        settings.show(
+          snapshot.adapters,
+          available: snapshot.availableAdapters,
+          repositories: snapshot.repositories
+        )
         settings.show(snapshot.plugins, rejection: snapshot.pluginRejection)
         settings.show(refusedFolder: snapshot.pluginRefusedFolder)
         settings.show(refusedSetting: snapshot.pluginRefusedSetting)
         settings.show(unkeptCredential: snapshot.pluginUnkeptCredential)
         settings.show(catalog: snapshot.catalog)
+        settings.show(adapterCatalog: snapshot.adapterCatalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         self?.follow(snapshot.preferences)
       }
@@ -197,13 +228,16 @@ final class Composition {
       }
     }
 
-    Task { [weak self] in
-      let screenChanges = NotificationCenter.default.notifications(
-        named: NSApplication.didChangeScreenParametersNotification
-      )
-      for await _ in screenChanges {
-        self?.placeOverTheNotch()
-      }
+    screenChanges = ScreenChanges(notificationCenter: .default) { [weak self] in
+      self?.placeOverTheNotch()
+    }
+    screenVisibility = ScreenVisibility(
+      workspaceCenter: NSWorkspace.shared.notificationCenter,
+      distributedCenter: DistributedNotificationCenter.default(),
+      windowCenter: .default,
+      window: panel
+    ) { [weak self] canBeSeen in
+      self?.visibilityChanged(canBeSeen: canBeSeen)
     }
   }
 
@@ -229,6 +263,21 @@ final class Composition {
     settings.show(isLoginItemRefused: loginItem.wasRefused)
     registerTheCommandShortcut()
     if preferences.screen != previousScreen {
+      placeOverTheNotch()
+    }
+    watchTheAppsThatFillTheScreen()
+  }
+
+  private func watchTheAppsThatFillTheScreen() {
+    let isCounted =
+      preferences.map { $0.hidesInFullScreen && $0.countsAppsThatFillTheScreen } ?? false
+    screenFilling.follow(isCounted: isCounted, canBeSeen: screenVisibility?.canBeSeen != false)
+  }
+
+  private func visibilityChanged(canBeSeen: Bool) {
+    panel.visibilityChanged(canBeSeen: canBeSeen)
+    watchTheAppsThatFillTheScreen()
+    if canBeSeen {
       placeOverTheNotch()
     }
   }
@@ -279,7 +328,8 @@ final class Composition {
     guard let preferences else { return }
     let geometry = NotchGeometry(
       virtualWidth: ThemeSizes.virtualNotchWidth,
-      isOnMainDisplay: preferences.screen == .main
+      isOnMainDisplay: preferences.screen == .main,
+      menuBarHeights: &menuBarHeights
     )
     model.notchSize = geometry.frame.size
     model.notchSideSpace = geometry.sideSpace

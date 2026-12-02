@@ -65,4 +65,23 @@ enum ThemeSpacing {
   static let aboutIdentityItem: CGFloat = 12
   static let aboutLine: CGFloat = 4
   static let link: CGFloat = 16
+  static let addSymbol: CGFloat = 6
+  static let introductionTop: CGFloat = 14
+  static let introductionEdge: CGFloat = 16
+  static let introductionBlock: CGFloat = 14
+  static let introductionLine: CGFloat = 6
+  static let introductionLeading: CGFloat = 4
+  static let introductionButtonEdge: CGFloat = 12
+  static let introductionFooterButtonEdge: CGFloat = 10
+  static let introductionKeycap: CGFloat = 8
+  static let introductionListTop: CGFloat = 6
+  static let introductionListBottom: CGFloat = 8
+  static let introductionRowItem: CGFloat = 10
+  static let introductionFooterTop: CGFloat = 10
+  static let introductionFooterBottom: CGFloat = 12
+  static let pressItem: CGFloat = 6
+  static let largeKeycapHorizontal: CGFloat = 8
+  static let waitingFieldEdge: CGFloat = 10
+  static let waitingFieldItem: CGFloat = 8
+  static let repositoryRow: CGFloat = 4
 }

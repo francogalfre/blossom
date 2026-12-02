@@ -14,6 +14,10 @@ gh run list --repo <owner>/<name> --limit 1
 
 The last command must print a run. If it says you are not signed in, or prints `HTTP 404`, the adapter will say the same and show nothing.
 
+## Connect from Blossom
+
+With `gh` installed and signed in, as above, Settings > Agents lists GitHub Actions. Turn its switch on: Blossom asks `gh` for your repositories, 200 at most and only your own, and lists them. Check the ones whose runs you want to see and click "Watch": Blossom adds this adapter with those repositories as its arguments and starts it. No token is asked for or written; the adapter uses the session of `gh`. A repository of an organization is added by hand, as below. "Disconnect", shown while it is off, takes the adapter out. See [the decision](../../documentation/decisions/connecting.md).
+
 ## Run it
 
 Blossom includes this adapter as the package `actions`. Name the repositories to watch as its arguments, `owner/name`, or `host/owner/name` for GitHub Enterprise, in the configuration of Blossom, `~/Library/Application Support/Blossom/configuration.json`:

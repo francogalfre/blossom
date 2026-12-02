@@ -50,7 +50,7 @@ struct CatalogFaultView: View {
       Text(
         "The catalog served list \(Int(sequence)) again with other contents, so nothing changed.")
     case .altered:
-      Text("The file downloaded is not the one the catalog names, so it was not added.")
+      Text("A file downloaded is not the one the catalog names, so nothing was added or installed.")
     }
   }
 

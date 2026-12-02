@@ -3,27 +3,36 @@ import SwiftUI
 
 struct IntroductionGreetingView: View {
   let accent: Accent
+  let proceed: (_ isChosenWithVoiceOver: Bool) -> Void
 
   var body: some View {
-    HStack(alignment: .top, spacing: ThemeSpacing.headerItem) {
+    VStack(alignment: .leading, spacing: ThemeSpacing.introductionBlock) {
       MarkShape()
         .fill(ThemeAccents.color(of: accent))
         .frame(width: ThemeSizes.introductionMark, height: ThemeSizes.introductionMark)
         .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-        Text(verbatim: IntroductionView.heading(of: .welcome))
+      VStack(alignment: .leading, spacing: ThemeSpacing.introductionLine) {
+        Text("Blossom lives up here")
           .font(ThemeTypography.welcomeTitle)
           .foregroundStyle(ThemeColors.text)
           .accessibilityAddTraits(.isHeader)
-        Group {
-          Text("Your coding agents show up next to the notch.")
-          Text("When one of them needs you, a panel opens here.")
-          Text("Blossom never takes the keyboard by itself.")
-        }
+        Text(
+          "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch."
+        )
         .font(ThemeTypography.body)
+        .lineSpacing(ThemeSpacing.introductionLeading)
         .foregroundStyle(ThemeColors.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
       }
+      IntroductionButtonView(
+        title: "Find my agents",
+        height: ThemeSizes.requestControl,
+        edge: ThemeSpacing.introductionButtonEdge,
+        action: proceed
+      )
     }
+    .padding(.top, ThemeSpacing.introductionTop)
+    .padding(.horizontal, ThemeSpacing.introductionEdge)
+    .padding(.bottom, ThemeSpacing.introductionEdge)
   }
 }

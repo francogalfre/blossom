@@ -10,6 +10,8 @@ public final class SettingsModel {
   private(set) var isRecordingShortcut = false
   private(set) var wasShortcutRefused = false
   private(set) var adapters: [Adapter] = []
+  private(set) var availableAdapters: [AvailableAdapter] = []
+  private(set) var repositories = RepositoryListing.closed
   private(set) var hasUnsavedConfiguration = false
   private(set) var isLoginItemRefused = false
   private(set) var isAddingAdapter = false
@@ -21,6 +23,7 @@ public final class SettingsModel {
   private(set) var pluginRefusedSetting: PluginRefusedSetting?
   private(set) var pluginUnkeptCredential: PluginUnkeptCredential?
   private(set) var catalog: PluginCatalog?
+  private(set) var adapterCatalog: AdapterCatalog?
   private var switchedPermissions: [String: Bool] = [:]
   private let send: (Intent) -> Void
   private let record: (Bool) -> Void
@@ -51,9 +54,31 @@ public final class SettingsModel {
     self.preferences = preferences
   }
 
-  public func show(_ adapters: [Adapter]) {
+  public func show(
+    _ adapters: [Adapter],
+    available: [AvailableAdapter],
+    repositories: RepositoryListing
+  ) {
     if adapters != self.adapters {
       self.adapters = adapters
+    }
+    if available != availableAdapters {
+      availableAdapters = available
+    }
+    if repositories != self.repositories {
+      self.repositories = repositories
+    }
+  }
+
+  public func showAgents(addingOne isAdding: Bool) {
+    section = .agents
+    isAddingAdapter = isAdding
+  }
+
+  public func showShortcuts() {
+    section = .shortcuts
+    if !isRecordingShortcut {
+      toggleRecording()
     }
   }
 
@@ -94,6 +119,12 @@ public final class SettingsModel {
   public func show(catalog: PluginCatalog) {
     if catalog != self.catalog {
       self.catalog = catalog
+    }
+  }
+
+  public func show(adapterCatalog: AdapterCatalog) {
+    if adapterCatalog != self.adapterCatalog {
+      self.adapterCatalog = adapterCatalog
     }
   }
 
@@ -149,6 +180,26 @@ public final class SettingsModel {
 
   func removeAdapter(_ adapter: Adapter) {
     send(.removeAdapter(adapterIdentifier: adapter.identifier))
+  }
+
+  func inspectAgents() {
+    send(.manageConnection(intent: .inspect))
+  }
+
+  func connect(_ adapter: IncludedAdapter) {
+    send(.manageConnection(intent: .connect(adapter: adapter)))
+  }
+
+  func disconnect(_ adapter: IncludedAdapter) {
+    send(.manageConnection(intent: .disconnect(adapter: adapter)))
+  }
+
+  func listRepositories() {
+    send(.manageConnection(intent: .listRepositories))
+  }
+
+  func watch(_ repositories: [String]) {
+    send(.manageConnection(intent: .watch(repositories: repositories)))
   }
 
   func beginAddingAdapter() {
@@ -229,6 +280,10 @@ public final class SettingsModel {
 
   func add(_ entry: CatalogPlugin) {
     send(.manageCatalog(intent: .add(pluginIdentifier: entry.identifier)))
+  }
+
+  func install(_ adapter: OfferedAdapter) {
+    send(.manageCatalog(intent: .install(packageIdentifier: adapter.identifier)))
   }
 
   private func manage(_ intent: PluginIntent) {

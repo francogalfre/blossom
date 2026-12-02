@@ -7,6 +7,7 @@ struct SnapshotStreamTests {
     opensAtLogin: false,
     screen: .builtIn,
     hidesInFullScreen: true,
+    countsAppsThatFillTheScreen: false,
     hidesUntilNeeded: false,
     scheme: .system,
     accent: .bloom,
@@ -53,7 +54,9 @@ struct SnapshotStreamTests {
       preferences: Self.preferences,
       adapters: [],
       hasUnsavedConfiguration: false,
-      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil)
+      catalog: PluginCatalog(status: .closed, entries: [], failure: nil, adding: nil),
+      adapterCatalog: AdapterCatalog(installed: [], available: [], installing: nil, failure: nil),
+      repositories: .closed
     )
   }
 }

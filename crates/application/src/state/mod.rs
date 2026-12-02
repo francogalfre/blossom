@@ -23,6 +23,8 @@ use blossom_domain::session::{Session, SessionIdentifier};
 
 use crate::adapter::Adapter;
 use crate::catalog::CatalogState;
+use crate::connection::ConnectionState;
+use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 
@@ -51,11 +53,24 @@ pub struct NotchState {
     pub selected_session: Option<SessionIdentifier>,
     pub introduction: Option<IntroductionStep>,
     pub is_full_screen_application_in_front: bool,
+    pub is_screen_filling_application_in_front: bool,
     pub plugins: PluginRegistry,
     pub catalog: CatalogState,
+    pub connections: ConnectionState,
+    pub packages: PackageState,
 }
 
 impl NotchState {
+    pub fn package_trust(&self) -> PackageTrust {
+        self.packages.trust(
+            self.plugins
+                .revoked
+                .iter()
+                .map(|revocation| revocation.digest.clone())
+                .collect(),
+        )
+    }
+
     pub fn has_unsaved_configuration(&self) -> bool {
         self.has_unsaved_preferences || self.has_unsaved_adapters || self.has_unsaved_plugins
     }
@@ -112,8 +127,11 @@ impl NotchState {
     }
 
     pub fn is_concealed(&self) -> bool {
-        let hides_behind_full_screen =
-            self.preferences.hides_in_full_screen && self.is_full_screen_application_in_front;
+        let counts_the_app_that_fills_the_screen =
+            self.preferences.counts_apps_that_fill_the_screen
+                && self.is_screen_filling_application_in_front;
+        let hides_behind_full_screen = self.preferences.hides_in_full_screen
+            && (self.is_full_screen_application_in_front || counts_the_app_that_fills_the_screen);
         let hides = self.preferences.hides_until_needed || hides_behind_full_screen;
         hides && self.priority() < Priority::Failed
     }

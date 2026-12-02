@@ -37,7 +37,7 @@ Built: the window, its sidebar with the General, Shortcuts and About items, the 
 Built. Every row of the table sends `ChangePreference` and shows what the core answers.
 
 - **Takes effect at once:** the theme, the accent, the screen the notch lives on, and opening at login. The app is added to or removed from the login items when the switch changes. The switch starts off, and what a release build does when it starts is in [../decisions/login.md](../decisions/login.md).
-- **Since phase 6:** hiding in full screen apps, hiding until something needs you, and the sounds and the trackpad tap of a cue take effect, the tap on approving a request included.
+- **Since phase 6:** hiding in full screen apps, hiding over apps that fill the screen, hiding until something needs you, and the sounds and the trackpad tap of a cue take effect, the tap on approving a request included.
 
 - Layers: presentation, platform.
 - Each row changes its preference through an intent and takes effect at once: opening at login, the screen the notch lives on, hiding in full screen apps, hiding until something needs you, the theme and the accent. Sounds and haptics store their preference; playing them belongs to the phase that builds each mode.
@@ -68,13 +68,13 @@ Built, with two preferences more in the core: the command shortcut, `⌥ Space` 
 
 ### First launch
 
-Built, in three steps: welcome, agents and opening at login. How it works is in [../decisions/introduction.md](../decisions/introduction.md). The core starts it when there is no configuration and writes the first one at once, so it never runs twice. Left from the specification below: the keyboard step, which waits for the maintainer to say where it goes now that the global shortcut of [command.md](command.md) is registered, and an agents step that lists the adapters Blossom knows how to launch and whether each agent is installed; today it lists the adapters that are configured and opens the settings window to add one.
+Built, in the three steps of the design: welcome, agents and keyboard. How it works is in [../decisions/introduction.md](../decisions/introduction.md). The core starts it when there is no configuration and writes the first one at once, so it never runs twice. The agents step lists Claude Code, Codex, Gemini CLI, Cursor and OpenCode with whether each is installed, and "Continue" connects the marked ones, see [../decisions/connecting.md](../decisions/connecting.md). The keyboard step ends when the user presses the global shortcut of [command.md](command.md), or skips. Opening at login is offered only in the General pane.
 
-The core has reducer tests, a test goes through the real core with a login item whose registrar is injected, and the three steps were rendered off screen. The first step was also seen in the running app. Not tried by hand with a pointer or a key; the steps are in [checks.md](checks.md).
+The core has reducer tests, a test goes through the real core with a temporary home folder, the editing of the files of each agent has tests with ugly files, and the three steps and the Agents pane were rendered off screen. Not tried by hand with a pointer, a key or a real agent; the steps are in [checks.md](checks.md).
 
 - Layers: application, infrastructure, bridge, presentation.
-- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. One of the panels offers opening at login, which stays off unless the user accepts; which panel and with which control is a provisional decision, under "Provisional decisions" in [README.md](README.md#provisional-decisions).
-- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who accepted it.
+- With no configuration, Blossom opens the three panels of the specification from the notch. The agents step lists the adapters Blossom knows how to launch and whether each agent is installed. The keyboard step finishes when the user presses the shortcut, or skips. Opening at login is not offered there.
+- Done when: a fresh install reaches a working notch without a window and without a file edited by hand; first launch never runs twice; skipping at any step leaves a usable app; opening at login is on only for a user who turned it on in settings.
 
 ### What settings could not do
 
@@ -91,6 +91,7 @@ Answers the maintainer gave to open questions of this phase. The provisional dec
 
 | Question | Decision | State |
 |---|---|---|
-| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, with the offer in the last step of first launch |
+| Opening at login on a fresh install | [../decisions/login.md](../decisions/login.md) | Built, in the General pane only |
+| The steps of first launch, and connecting with one click | [../decisions/introduction.md](../decisions/introduction.md), [../decisions/connecting.md](../decisions/connecting.md) | Built |
 | `⌘Q` | [../decisions/quit.md](../decisions/quit.md) | Built in the main menu and in the context menu of phase 6, where only a click or return quits |
 | The system's shortcuts while a shortcut is recorded | They are turned off only while the global shortcut is being recorded, and always turned back on, unless the only way to do it needs a permission of the system that raises a dialog. | Not built: [../decisions/recording.md](../decisions/recording.md) |

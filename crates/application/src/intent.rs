@@ -4,6 +4,7 @@ use blossom_domain::session::SessionIdentifier;
 use crate::adapter::AdapterIdentifier;
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
+use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
@@ -18,6 +19,8 @@ pub enum Intent {
     EngagePointer,
     RestPointer,
     MovePointerAway,
+    OpenPeek,
+    ClosePeek,
     ShowNextRequest(RequestIdentifier),
     PutOffRequest,
     OpenSession(SessionIdentifier),
@@ -48,4 +51,5 @@ pub enum Intent {
     RunCommand(Command),
     ManagePlugin(PluginIntent),
     ManageCatalog(CatalogIntent),
+    ManageConnection(ConnectionIntent),
 }

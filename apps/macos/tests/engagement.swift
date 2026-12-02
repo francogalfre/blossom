@@ -103,6 +103,15 @@ struct PointerEngagementTests {
     #expect(engagement.pendingArmingInstant == nil)
   }
 
+  @Test func aPanelThatOpenedByItselfIsChosenWithVoiceOverOnlyAfterThePauseAndNeverArms() {
+    let engagement = engagementOutsideTheRegion(hasOpenedWithoutAClick: true)
+
+    #expect(!engagement.hasPaused(for: "first", at: start + answerPause / 2))
+    #expect(engagement.hasPaused(for: "first", at: start + answerPause))
+    #expect(!engagement.hasPaused(for: "second", at: start + answerPause))
+    #expect(!engagement.canAnswer("first", at: start + answerPause))
+  }
+
   @Test func aRegionThatAppearsUnderARestingPointerNeitherArmsNorTakesTheMouse() {
     var engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
 
@@ -1006,6 +1015,43 @@ struct PointerEngagementTests {
 
     #expect(engagement.isArmed)
     #expect(!engagement.canAnswer("first", at: start))
+  }
+
+  @Test func onlyTheTopRowOfPointsInsideTheRegionIsItsTopEdge() {
+    let engagement = engagementOutsideTheRegion()
+
+    #expect(engagement.isOnTheTopEdge(CGPoint(x: 200, y: region.maxY)))
+    #expect(engagement.isOnTheTopEdge(CGPoint(x: 200, y: region.maxY - 0.5)))
+    #expect(engagement.isOnTheTopEdge(CGPoint(x: 200, y: region.maxY - 1)))
+    #expect(!engagement.isOnTheTopEdge(CGPoint(x: 200, y: region.maxY - 2)))
+    #expect(!engagement.isOnTheTopEdge(CGPoint(x: region.minX - 1, y: region.maxY)))
+    #expect(!engagement.isOnTheTopEdge(CGPoint(x: region.maxX, y: region.maxY)))
+  }
+
+  @Test func theBandOfTheEarIsTheDepthOfTheNotchFromTheTopOfTheRegion() {
+    let engagement = engagementOutsideTheRegion()
+
+    #expect(engagement.isNearTheTop(CGPoint(x: 200, y: region.maxY - 31), within: 32))
+    #expect(engagement.isNearTheTop(CGPoint(x: 200, y: region.maxY - 32), within: 32))
+    #expect(!engagement.isNearTheTop(CGPoint(x: 200, y: region.maxY - 33), within: 32))
+    #expect(!engagement.isNearTheTop(CGPoint(x: region.maxX + 1, y: region.maxY), within: 32))
+  }
+
+  @Test func withoutARegionNothingIsTheTopEdge() {
+    let engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
+
+    #expect(!engagement.isOnTheTopEdge(CGPoint(x: 200, y: region.maxY)))
+  }
+
+  @Test func aPressOnTheTopEdgeArmsAtOnceLikeAPressInside() {
+    var engagement = engagementOutsideTheRegion()
+    let topEdge = CGPoint(x: 200, y: region.maxY)
+    engagement.pointerMoved(to: topEdge, at: start)
+
+    engagement.pointerPressed(on: topEdge, at: start)
+
+    #expect(engagement.isEngaged)
+    #expect(engagement.isArmed)
   }
 
   private func engagementOnTheEar() -> PointerEngagement {

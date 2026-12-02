@@ -65,7 +65,7 @@ public struct ShellView: View {
           .transition(ThemeMotion.toastContent(reduceMotion: reduceMotion))
       }
     }
-    .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : form.width)
+    .frame(width: form == .menu ? model.notchSize.width + model.menuWidth : model.shapeWidth)
     .background(
       SurfaceView(
         radius: form.radius,

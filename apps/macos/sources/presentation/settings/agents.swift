@@ -7,19 +7,19 @@ struct AgentsPaneView: View {
   var body: some View {
     SettingsPaneView(
       title: "Agents",
-      sentence: "Blossom runs the adapter of each agent and shows what it is doing."
+      sentence: "Blossom launches every agent that is on and listens to what it reports."
     ) {
-      WindowButtonView(title: "Add agent", isPrimary: true) {
+      WindowButtonView(title: "Add agent", isPrimary: true, symbol: ThemeSymbols.add) {
         model.beginAddingAdapter()
       }
       .disabled(model.isAddingAdapter)
       .opacity(model.isAddingAdapter ? ThemeOpacity.disabled : ThemeOpacity.shown)
     } groups: {
       ViewThatFits(in: .vertical) {
-        list
+        content
         ScrollViewReader { reader in
           ScrollView {
-            list
+            content
           }
           .onChange(of: model.adapters.last?.identifier) { _, last in
             if let last {
@@ -35,18 +35,35 @@ struct AgentsPaneView: View {
       Spacer(minLength: 0)
       footer
     }
+    .onAppear {
+      model.inspectAgents()
+    }
+  }
+
+  private var content: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.paneBlock) {
+      list
+      AdapterCatalogView(model: model)
+    }
   }
 
   private var list: some View {
     VStack(spacing: 0) {
-      ForEach(model.adapters, id: \.identifier) { adapter in
-        if adapter.identifier != model.adapters.first?.identifier {
+      ForEach(Array(model.adapters.enumerated()), id: \.element.identifier) { index, adapter in
+        if index > 0 {
           RowSeparatorView()
         }
         AdapterRowView(model: model, adapter: adapter)
           .id(adapter.identifier)
       }
-      if model.adapters.isEmpty {
+      ForEach(Array(model.availableAdapters.enumerated()), id: \.element.tile.identifier) {
+        index, available in
+        if index > 0 || !model.adapters.isEmpty {
+          RowSeparatorView()
+        }
+        AvailableAdapterRowView(model: model, available: available)
+      }
+      if model.adapters.isEmpty && model.availableAdapters.isEmpty {
         Text("No agents yet. Add one by the command of its adapter.")
           .font(ThemeTypography.body)
           .foregroundStyle(ThemeWindowColors.textTertiary)
@@ -60,11 +77,9 @@ struct AgentsPaneView: View {
 
   private var footer: some View {
     HStack(spacing: ThemeSpacing.link) {
-      Text(
-        "An agent is a coding tool Blossom watches through an adapter, a command that speaks the Blossom protocol."
-      )
-      .font(ThemeTypography.caption)
-      .foregroundStyle(ThemeWindowColors.textTertiary)
+      Text("An agent is any program that speaks the adapter protocol.")
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textTertiary)
       Spacer(minLength: 0)
       Link(destination: SettingsLinks.adapterProtocol) {
         SettingsLinkView(title: "Write your own")

@@ -10,14 +10,13 @@ use blossom_domain::session::{
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    Introduction, LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail, SessionRow,
-    ShownRequest, ShownToast,
+    IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, PeekGroup, SessionDetail,
+    SessionRow, ShownRequest, ShownToast,
 };
-use crate::adapter::{Adapter, AdapterSummary};
-use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
+use crate::connection::{IncludedAdapter, Installation};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::preferences::PreferenceChange;
+use crate::preferences::{PreferenceChange, Shortcut};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{
@@ -722,6 +721,74 @@ fn peek_closes_when_the_pointer_moves_away_and_when_the_ear_leaves() {
     );
     assert_eq!(Mode::from(&closed), Mode::Idle);
     assert_eq!(closed.panel, None);
+}
+
+#[test]
+fn a_swipe_opens_peek_as_the_user_asked_and_the_other_way_closes_it() {
+    let swiped = apply([started("first", "aurora"), intent(Intent::OpenPeek)]);
+    let Mode::Panel(Panel::Peek(opened)) = Mode::from(&swiped) else {
+        panic!("peek is not open");
+    };
+    assert!(!opened.has_opened_by_itself);
+
+    let closed = after(swiped.clone(), [intent(Intent::ClosePeek)]);
+    assert_eq!(Mode::from(&closed), live("aurora"));
+    assert_eq!(closed.panel, None);
+
+    let opened_again = after(closed, [intent(Intent::OpenPeek)]);
+    assert!(matches!(
+        Mode::from(&opened_again),
+        Mode::Panel(Panel::Peek(_))
+    ));
+}
+
+#[test]
+fn a_swipe_opens_peek_only_where_resting_would_and_closes_only_peek() {
+    let nothing = apply([intent(Intent::OpenPeek)]);
+    assert_eq!(nothing.panel, None);
+
+    let asked = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        intent(Intent::OpenPeek),
+    ]);
+    assert_eq!(asked.panel, None);
+
+    let answering = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert_eq!(
+        after(answering.clone(), [intent(Intent::ClosePeek)]),
+        answering
+    );
+
+    let in_detail = apply([
+        started("first", "aurora"),
+        intent(Intent::OpenPeek),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+    ]);
+    assert_eq!(
+        after(in_detail.clone(), [intent(Intent::ClosePeek)]),
+        in_detail
+    );
+}
+
+#[test]
+fn a_request_waiting_under_a_swiped_peek_opens_when_it_closes() {
+    let waiting = apply([
+        started("first", "aurora"),
+        intent(Intent::OpenPeek),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert!(matches!(Mode::from(&waiting), Mode::Panel(Panel::Peek(_))));
+
+    let closed = after(waiting, [intent(Intent::ClosePeek)]);
+    let Mode::Panel(Panel::Request(shown)) = Mode::from(&closed) else {
+        panic!("the request is not shown");
+    };
+    assert!(shown.has_opened_by_itself);
 }
 
 #[test]
@@ -1665,6 +1732,44 @@ fn a_full_screen_application_in_front_hides_the_notch_while_the_preference_is_on
 }
 
 #[test]
+fn an_application_that_fills_the_screen_hides_the_notch_only_while_it_is_counted() {
+    let filling = Event::SignalReceived(Signal::ScreenFillingChanged { is_in_front: true });
+    let counting = intent(Intent::ChangePreference(
+        PreferenceChange::CountsAppsThatFillTheScreen(true),
+    ));
+
+    let not_counted = apply([started("first", "aurora"), filling.clone()]);
+    assert_eq!(Mode::from(&not_counted), live("aurora"));
+
+    let hidden = after(not_counted, [counting.clone()]);
+    assert_eq!(Mode::from(&hidden), Mode::Hidden);
+
+    let failed = after(hidden.clone(), [updated("first", SessionStatus::Failed)]);
+    assert_eq!(Mode::from(&failed), toast(1, "aurora", ToastKind::Failed));
+
+    let restored = after(
+        hidden,
+        [Event::SignalReceived(Signal::ScreenFillingChanged {
+            is_in_front: false,
+        })],
+    );
+    assert_eq!(Mode::from(&restored), live("aurora"));
+
+    let shown_while_full_screen_is_not_hidden = apply([
+        intent(Intent::ChangePreference(
+            PreferenceChange::HidesInFullScreen(false),
+        )),
+        counting,
+        started("first", "aurora"),
+        filling,
+    ]);
+    assert_eq!(
+        Mode::from(&shown_while_full_screen_is_not_hidden),
+        live("aurora")
+    );
+}
+
+#[test]
 fn a_new_notch_introduces_itself_one_step_at_a_time_and_only_once() {
     let welcome = introducing();
     assert_eq!(
@@ -1678,10 +1783,13 @@ fn a_new_notch_introduces_itself_one_step_at_a_time_and_only_once() {
         introduction(IntroductionStep::Agents, 2)
     );
 
-    let login = reduce(agents, intent(Intent::ContinueIntroduction));
-    assert_eq!(Mode::from(&login), introduction(IntroductionStep::Login, 3));
+    let keyboard = reduce(agents, intent(Intent::ContinueIntroduction));
+    assert_eq!(
+        Mode::from(&keyboard),
+        introduction(IntroductionStep::Keyboard, 3)
+    );
 
-    let ended = reduce(login, intent(Intent::ContinueIntroduction));
+    let ended = reduce(keyboard, intent(Intent::ContinueIntroduction));
     assert_eq!(ended.introduction, None);
     assert_eq!(Mode::from(&ended), Mode::Idle);
 
@@ -1709,38 +1817,35 @@ fn the_introduction_closes_at_any_step_and_does_not_come_back() {
 }
 
 #[test]
-fn the_introduction_says_which_adapters_there_are_and_whether_blossom_opens_at_login() {
-    let adapter = Adapter::new(
-        1,
-        ConfiguredAdapter {
-            source: AdapterSource::Command(AdapterCommand::parse("bun run mock.ts").unwrap()),
-            is_enabled: true,
-        },
-    );
-    let state = NotchState {
-        adapters: vec![adapter],
-        ..introducing()
+fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_has() {
+    let shortcut = Shortcut {
+        key: "K".to_owned(),
+        holds_command: true,
+        holds_control: false,
+        holds_option: false,
+        holds_shift: false,
     };
-    let accepted = reduce(
-        state.clone(),
-        intent(Intent::ChangePreference(PreferenceChange::OpensAtLogin(
-            true,
+    let changed = reduce(
+        introducing(),
+        intent(Intent::ChangePreference(PreferenceChange::CommandShortcut(
+            shortcut.clone(),
         ))),
     );
 
-    let Mode::Panel(Panel::Introduction(shown)) = Mode::from(&state) else {
+    let Mode::Panel(Panel::Introduction(shown)) = Mode::from(&changed) else {
         panic!("the introduction is not shown");
     };
-    assert_eq!(shown.adapters, AdapterSummary::all(&state));
-    assert_eq!(shown.adapters.len(), 1);
-    assert!(!shown.opens_at_login);
-    assert!(matches!(
-        Mode::from(&accepted),
-        Mode::Panel(Panel::Introduction(Introduction {
-            opens_at_login: true,
-            ..
-        }))
-    ));
+    let names: Vec<&str> = shown
+        .agents
+        .iter()
+        .map(|agent| agent.identity.display_name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode"]
+    );
+    assert!(shown.agents.iter().all(|agent| !agent.is_marked));
+    assert_eq!(shown.shortcut, shortcut);
 }
 
 #[test]
@@ -1797,7 +1902,7 @@ fn a_request_put_off_over_the_introduction_waits_on_the_ear_until_it_ends() {
     );
 
     let continued = reduce(engaged, intent(Intent::ContinueIntroduction));
-    assert_eq!(continued.introduction, Some(IntroductionStep::Login));
+    assert_eq!(continued.introduction, Some(IntroductionStep::Keyboard));
 
     let reopened = after(
         continued,
@@ -1921,8 +2026,17 @@ fn introduction(step: IntroductionStep, position: usize) -> Mode {
         step,
         position,
         count: 3,
-        adapters: Vec::new(),
-        opens_at_login: false,
+        agents: IncludedAdapter::AGENTS
+            .into_iter()
+            .map(|adapter| IntroducedAgent {
+                adapter,
+                identity: adapter.identity(),
+                installation: Installation::Looking,
+                is_marked: false,
+            })
+            .collect(),
+        chosen: Vec::new(),
+        shortcut: Shortcut::default(),
     }))
 }
 

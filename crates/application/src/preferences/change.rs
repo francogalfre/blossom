@@ -5,6 +5,7 @@ pub enum PreferenceChange {
     OpensAtLogin(bool),
     Screen(Screen),
     HidesInFullScreen(bool),
+    CountsAppsThatFillTheScreen(bool),
     HidesUntilNeeded(bool),
     Scheme(Scheme),
     Accent(Accent),

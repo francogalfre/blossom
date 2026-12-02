@@ -1,4 +1,4 @@
-use blossom_protocol::catalog::{CatalogEntry, CatalogIndex};
+use blossom_protocol::catalog::{CatalogAdapter, CatalogEntry, CatalogIndex};
 
 pub(crate) fn summary(previous: Option<&CatalogIndex>, next: &CatalogIndex) -> Vec<String> {
     let mut lines = vec![format!(
@@ -31,6 +31,41 @@ pub(crate) fn summary(previous: Option<&CatalogIndex>, next: &CatalogIndex) -> V
             lines.push(format!("Removes {} {}.", old.identifier, old.version));
         }
     }
+    let before: &[CatalogAdapter] = previous.map_or(&[], |previous| &previous.adapters);
+    for adapter in &next.adapters {
+        match before
+            .iter()
+            .find(|old| old.identifier == adapter.identifier)
+        {
+            None => {
+                lines.push(format!(
+                    "Adds the adapter {} {}, for {}, which runs as the user, outside the sandbox.",
+                    adapter.identifier, adapter.version, adapter.tool.display_name
+                ));
+                lines.extend(hooks(adapter, None));
+            }
+            Some(old) if old.sha256 != adapter.sha256 => {
+                lines.push(format!(
+                    "Changes the adapter {} from {} to {}.",
+                    adapter.identifier, old.version, adapter.version
+                ));
+                lines.extend(hooks(adapter, Some(old)));
+            }
+            Some(_) => {}
+        }
+    }
+    for old in before {
+        if !next
+            .adapters
+            .iter()
+            .any(|adapter| adapter.identifier == old.identifier)
+        {
+            lines.push(format!(
+                "Removes the adapter {} {}.",
+                old.identifier, old.version
+            ));
+        }
+    }
     for revocation in &next.revoked {
         let was_revoked = previous.is_some_and(|previous| {
             previous
@@ -46,6 +81,25 @@ pub(crate) fn summary(previous: Option<&CatalogIndex>, next: &CatalogIndex) -> V
         }
     }
     lines
+}
+
+fn hooks(adapter: &CatalogAdapter, old: Option<&CatalogAdapter>) -> Vec<String> {
+    let installs = match old {
+        Some(_) => "installs other hooks into",
+        None => "installs hooks into",
+    };
+    adapter
+        .hooks
+        .iter()
+        .filter(|hook| old.is_none_or(|old| !old.hooks.contains(hook)))
+        .map(move |hook| format!("  {installs} ~/{}", hook.target))
+        .chain(
+            old.map_or(&[][..], |old| &old.hooks)
+                .iter()
+                .filter(|hook| !adapter.hooks.iter().any(|kept| kept.target == hook.target))
+                .map(|hook| format!("  no longer installs hooks into ~/{}", hook.target)),
+        )
+        .collect()
 }
 
 fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
@@ -84,7 +138,7 @@ fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::assembly::assemble;
-    use crate::fixture::{entry, revocation};
+    use crate::fixture::{adapter, entry, revocation};
 
     const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -95,6 +149,7 @@ mod tests {
                 entry("status", "0.1.0", b"one"),
                 entry("news", "0.1.0", b"news"),
             ],
+            Vec::new(),
             None,
             Vec::new(),
             COMMIT.to_owned(),
@@ -104,6 +159,7 @@ mod tests {
         changed.network.push("api.github.com".to_owned());
         let next = assemble(
             vec![changed, entry("todos", "0.1.0", b"todos")],
+            Vec::new(),
             Some(&first),
             vec![revocation("status", "0.1.0", b"one")],
             COMMIT.to_owned(),
@@ -122,6 +178,49 @@ mod tests {
                 "  asks for the host www.githubstatus.com".to_owned(),
                 "Removes news 0.1.0.".to_owned(),
                 "Revokes status 0.1.0: It sent more than it said.".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
+    fn it_says_which_adapters_change_and_which_files_their_hooks_touch() {
+        let first = assemble(
+            Vec::new(),
+            vec![adapter("claude", "0.1.0", &[(".claude/settings.json", "{}")]).entry],
+            None,
+            Vec::new(),
+            COMMIT.to_owned(),
+        )
+        .unwrap();
+        let mut codex = adapter("codex", "0.1.0", &[(".codex/hooks.json", "{}")]).entry;
+        codex.tool.display_name = "Codex".to_owned();
+        let next = assemble(
+            Vec::new(),
+            vec![
+                adapter(
+                    "claude",
+                    "0.2.0",
+                    &[(".claude/settings.json", "{\"hooks\":{}}")],
+                )
+                .entry,
+                codex,
+            ],
+            Some(&first),
+            Vec::new(),
+            COMMIT.to_owned(),
+        )
+        .unwrap();
+
+        let lines = summary(Some(&first), &next);
+
+        assert_eq!(
+            lines[1..],
+            [
+                "Changes the adapter claude from 0.1.0 to 0.2.0.".to_owned(),
+                "  installs other hooks into ~/.claude/settings.json".to_owned(),
+                "Adds the adapter codex 0.1.0, for Codex, which runs as the user, outside the sandbox."
+                    .to_owned(),
+                "  installs hooks into ~/.codex/hooks.json".to_owned(),
             ]
         );
     }

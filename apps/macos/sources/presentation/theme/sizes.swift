@@ -46,7 +46,6 @@ public enum ThemeSizes {
   static let detailStepsLimit: CGFloat = 224
   static let detailPlanLimit: CGFloat = 112
   static let detailOutputLimit: CGFloat = 84
-  static let introductionListLimit: CGFloat = 160
   static let detailReasonLineLimit = 6
   static let tile: CGFloat = 20
   static let headerTile: CGFloat = 28
@@ -62,4 +61,8 @@ public enum ThemeSizes {
   static let readingTolerance: CGFloat = 1
   static let questionOptionLineLimit = 2
   static let waitingRow: CGFloat = 36
+  static let checkbox: CGFloat = 14
+  static let repositoriesLimit: CGFloat = 160
+  static let checkboxBorder: CGFloat = 1
+  static let largeKeycap: CGFloat = 24
 }

@@ -2,6 +2,7 @@
 
 pub mod adapter;
 pub mod catalog;
+pub mod connection;
 pub mod package;
 pub mod plugin;
 pub mod storage;

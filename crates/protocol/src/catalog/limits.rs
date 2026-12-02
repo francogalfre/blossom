@@ -1,7 +1,13 @@
-pub const CATALOG_VERSION: u32 = 2;
+pub const CATALOG_VERSION: u32 = 3;
 pub const MAXIMUM_INDEX_SIZE: u64 = 1024 * 1024;
 pub const SIGNATURE_LENGTH: usize = 128;
 pub const MAXIMUM_ENTRY_COUNT: usize = 256;
+pub const MAXIMUM_ADAPTER_COUNT: usize = 64;
+pub const MAXIMUM_MANIFEST_SIZE: u64 = 64 * 1024;
+pub const MAXIMUM_PACKAGE_FILE_SIZE: u64 = 4 * 1024 * 1024;
+pub const MAXIMUM_HOOK_COUNT: usize = 8;
+pub const MAXIMUM_PACKAGE_SIZE: u64 =
+    MAXIMUM_MANIFEST_SIZE + (1 + MAXIMUM_HOOK_COUNT as u64) * MAXIMUM_PACKAGE_FILE_SIZE;
 pub const MAXIMUM_REVOCATION_COUNT: usize = 4096;
 pub const MAXIMUM_LIST_LENGTH: usize = 32;
 pub const MAXIMUM_VERSION_LENGTH: usize = 32;

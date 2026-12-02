@@ -25,9 +25,9 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 
 | Order | Surface | Value | Checks |
 |---|---|---|---|
-| 1 | Requests and the keyboard | high | The focus rule, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
+| 1 | Requests and the keyboard | high | The focus rule, a click on the top edge, `⌘Q` over a panel, the keyboard lent back to settings, a question of an agent |
 | 2 | Claude Code | high | The fifteen checks of its guide, the tool in use in live |
-| 3 | First launch | high | The three steps with a pointer and keys, the offer to open at login |
+| 3 | First launch and connecting | high | The three steps with a pointer and keys, the shortcut recognized, connecting and disconnecting each agent, files Blossom leaves alone |
 | 4 | Peek, detail and the context menu | high | Opening, keys, dismissing, the menu, a request never cancelled by a dismissal |
 | 5 | Command bar and global shortcut | high | The shortcut over any app, recording it, the keyboard of the bar |
 | 6 | Starting from Finder | high | An adapter found outside the path of the shell |
@@ -36,15 +36,17 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
 | 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
 | 11 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
-| 12 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
-| 13 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
-| 13a | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
-| 13b | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
-| 14 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
-| 15 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
-| 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
-| 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
-| 18 | Live | low | The motion between live and the ear, a long activity |
+| 12 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
+| 13 | Settings | medium | Agents, Plugins, "Not saved", the shortcuts of the system, a refused login item |
+| 14 | Plugins in the notch | medium | The chip in peek, the plugin panel, the group in the command bar, the plugins of use, choosing a folder and a setting |
+| 15 | Plugins in JavaScript | medium | Adding a `.js`, its chip and panel, a script that runs away or throws, the engine compiled once |
+| 16 | The catalog | medium | Browsing, adding off, a revocation, a failure, keyboard and VoiceOver, with a catalog served from the Mac |
+| 17 | Login item and opening again | medium | A release build that reconciles, opening Blossom again opens settings |
+| 18 | Toast, sound and tap | medium | The cues, the tap on approving, Reduce Motion |
+| 19 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
+| 20 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
+| 21 | Live | low | The motion between live and the ear, a long activity |
+| 22 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 
 ### 1. Requests and the keyboard
 
@@ -57,6 +59,12 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 5. Answer a request with `A` after the pointer armed it: the next request keeps the keys and answers after the pause.
 6. Right click the ear over a request while a second one waits. Let the first be withdrawn under the menu and close the menu: the second opens.
 7. Control click a control of the settings window, away from the notch: it behaves as usual.
+
+**A click on the top edge.** With dev, the pointer pushed against the top of the screen:
+
+1. With the pointer against the top edge on the ear, click: peek opens as after any click, and nothing of the menu bar under it reacts more than it does today. Note what the menu bar does.
+2. Open the command bar with `⌥ Space`, open a request from it, push the pointer against the top edge over the panel and click: the bar's keyboard stays, and `esc` still puts the request off.
+3. With the pointer against the top edge over a request panel, press, drag along the edge and release inside the panel: it stays armed. Press again and drag down and out of the panel: it disarms.
 
 **`⌘Q` never quits over an armed panel.** With dev:
 
@@ -105,33 +113,53 @@ With Claude Code, check 15 of its guide: a question asked with `AskUserQuestion`
 
 ### 2. Claude Code
 
-**The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), fifteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, and a question answered from the notch. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.
+**The guide.** "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), sixteen steps, run as it says from a scratch folder with `--permission-mode default`: who shows the request, allow, reject, always, answering and denying in the terminal, answering nowhere for more than a minute, a slow command, quitting Blossom, a failed turn, the desktop app and the IDE extensions, a session killed with `kill -9`, two identical calls, the subagents and the steps in detail, a question answered from the notch, and a turn interrupted with `esc`. Step 11 settles how the desktop app and the IDE report themselves, and step 14 how subagents are counted; both are known gaps until then.
 
 **The tool in use in live.** Run the app with `BLOSSOM_CONFIGURATION=adapters/claude/configuration.json` and a session started with `claude --settings <absolute path of adapters/claude/settings.json> --permission-mode default`. Ask for a command: live says `Bash`. Reject it in Blossom: live goes back to the folder. Watch whether quick tools make live flicker, and whether a rejection in the terminal leaves the name of the tool.
 
-**What the research left.** "Not verified" in [adapter.md](adapter.md#not-verified), with a logger of raw hooks rather than the adapter: the race of the permission dialog, an interrupted turn, `idle_prompt`, hooks installed while a session runs, the identifiers of the desktop app and the IDE.
+**What the research left.** "Not verified" in [adapter.md](adapter.md#not-verified), with a logger of raw hooks rather than the adapter: the race of the permission dialog, `idle_prompt` after an interrupted turn, hooks installed while a session runs, the identifiers of the desktop app and the IDE.
 
 Two questions have no script: whether a local slash command such as `/help` fires `UserPromptSubmit`, which would leave the tile of a fresh session working; and a turn with a foreground subagent, or two subagents that end in one turn.
 
-### 3. First launch
+### 3. First launch and connecting
 
-Not tried by hand with a pointer or a key. Each run needs a configuration that does not exist yet:
+Not tried by hand with a pointer, a key or a real agent. These steps write the files of the agents in your home folder: run them as a user of the Mac made for it, or keep a copy of each file first, such as `cp -p ~/.claude/settings.json ~/claude-settings.copy.json`. Each run of the introduction needs a configuration that does not exist yet:
 
 ```sh
 dir="$(mktemp -d)"
 BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom
 ```
 
-1. Type in another app without touching Blossom: the letters go there, and `↩` and `esc` do nothing in Blossom.
-2. Rest on the panel for half a second, then `↩`: step 2, "Your agents", empty, with "Open Settings" and `⌘,`. A second `↩` at once does nothing for half a second, then continues.
-3. Click "Open Settings" and add an agent, such as the mock: its row appears in step 2.
-4. On step 3 press `↩`: the introduction ends, the entry stays unchecked, and `opensAtLogin` is `false` in the file.
-5. With a new folder, on step 3 press `O`: the check shows and Blossom is in the login items of System Settings. A Debug build is added for real. Press `O` again to take it out, then `esc`.
-6. With a new folder, hover and press `esc` on step 1: it closes. Start again with the same path: no introduction.
-7. With the five agents as the configuration of a new folder, a request opens over step 2. `esc`, which is later, gives step 2 back, and a click on it does not bring the request back. Close the introduction and click the ear: the request opens.
-8. `⌥ Space` on step 1: the command bar opens over it, and `esc` gives step 1 back.
+**The three steps.**
 
-Each step should also be announced to VoiceOver, "Step 1 of 3. Blossom lives up here"; not tried with VoiceOver. Afterwards delete the folders and take Blossom out of the login items if it is there.
+1. Type in another app without touching Blossom: the letters go there, and `↩` and `esc` do nothing in Blossom.
+2. Rest on the panel for half a second, then `↩`: step 2, "Agents · 2 of 3", the five agents, each "Found on this Mac" or "Not installed"; what is found is checked and its tile stacks in the strip. A second `↩` at once does nothing for half a second.
+3. Click a found agent: its check and its tile in the strip go. Click it again. A row that says "Not installed" does not change.
+4. Click "Bring your own agent": settings opens on Agents, with the row to type a command.
+5. `↩` on step 2: step 3, "Press ⌥ Space", the field with the accent border and the turning ring. With Reduce Motion on, the ring stands still.
+6. Press `⌥ Space`: the introduction ends and the command bar opens. With a new folder, "Use another shortcut" opens the Shortcuts pane recording, and "Skip" ends the introduction.
+7. With a new folder, hover and press `esc` on step 1: it closes. Start again with the same path: no introduction.
+8. With the five agents as the configuration of a new folder, a request opens over step 2. `esc`, which is later, gives step 2 back.
+9. `⌥ Space` on step 1: the command bar opens over it, and `esc` gives step 1 back.
+10. With VoiceOver on, each step is said: "Welcome · 1 of 3. Blossom lives up here", "Agents · 2 of 3. Choose the agents Blossom connects", "Keyboard · 3 of 3. Press Option Space".
+
+**Connecting, per agent.** For each, connect it from step 2 of the introduction or with its switch in Settings > Agents, and then:
+
+1. **Claude Code.** `~/.claude/settings.json` holds your settings as before, byte for byte, with the twelve hooks of `adapters/claude/settings.json` after yours. `~/Library/Application Support/Blossom/backups/claude/` holds the file as it was. Run "Checks by hand" of [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand) without `--settings`, in a folder you trust. The row says that Claude Code runs hooks only in trusted folders while it is Idle. Turn it off and click "Disconnect": the file is the backup again, `cmp` says so, unless an event held an empty list before.
+2. **Codex.** `~/.codex/hooks.json` as above, with the eleven hooks of `adapters/codex/hooks.json`. Codex warns that hooks need review: trust them in `/hooks`, as the row says. Run "Checks by hand" of [`../../adapters/codex/README.md`](../../adapters/codex/README.md#checks-by-hand). Disconnect, and compare with the backup under `backups/codex/`.
+3. **Gemini CLI.** `~/.gemini/settings.json`, with the six hooks named `blossom`. Run the thirteenth check of [`../../adapters/gemini/README.md`](../../adapters/gemini/README.md#checks-by-hand) without `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`, in a trusted folder. Disconnect, and compare with `backups/gemini/`.
+4. **Cursor CLI.** `~/.cursor/hooks.json`, with the six hooks of `adapters/cursor/hooks.json`. Start `agent` in a new folder and ask `hi`. *Does the tile appear?* If not, copy the hooks into `.cursor/hooks.json` of that folder, as the row says, and write down the release of `cursor-agent`. Disconnect, and compare with `backups/cursor/`.
+5. **OpenCode.** Nothing in your home folder changes and `backups/opencode/` does not exist. Run "Checks by hand" of [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand). Disconnect: the adapter leaves the list.
+6. **GitHub Actions.** With `gh` signed in, turn on its row in Settings > Agents: your repositories are listed. Check one and click "Watch": the adapter starts with it, and "Checks by hand" of [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand) applies. With `GH_CONFIG_DIR` set to an empty folder before the app, the row says that `gh` is not signed in.
+
+**Files Blossom leaves alone.** On a copy, never on your only file:
+
+1. Add a comment line, `// mine`, at the top of `~/.gemini/settings.json` and connect Gemini CLI: nothing changes in the file, and the row says it is not plain JSON, with "Try again".
+2. `chmod a-w ~/.cursor/hooks.json` and connect Cursor: the row says the file is read-only. `chmod u+w` it afterwards.
+3. Make `~/.claude/settings.json` a symbolic link to a file elsewhere and connect: the file the link leads to gets the hooks and the link stays a link. A link to nothing is left alone.
+4. Change one hook of Blossom's in `~/.claude/settings.json` by hand, keeping the socket in its command: the row offers "Repair", and Repair puts the hook of the template back and leaves yours where they were.
+
+Afterwards delete the folders and the backups you made, and put back the copies you kept.
 
 ### 4. Peek, detail and the context menu
 
@@ -219,7 +247,19 @@ The pass of "Manual checks" in [../quality.md](../quality.md#manual-checks), nin
 
 Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the ear read by the name of its agent like a tile of initials, check 2 of "Manual checks" in [logos.md](logos.md#manual-checks).
 
-### 12. Settings
+### 12. Adapters from the catalog
+
+Not tried by hand: the section was rendered off screen in both themes and its rules have tests. With the scratch checkout and the server of 16, a configuration folder of your own and no real tool connected:
+
+1. **Checking.** Open the Agents pane: "From the catalog" reads nothing until "Check the catalog" is pressed; the server prints no request before.
+2. **An update.** Give `adapters/claude` a higher `version` in the scratch checkout, build and sign again, and press "Refresh": Claude Code shows "Update", the version it replaces, whether its hooks change, that it runs as you outside the sandbox, and the file its hooks go into. Press it: "Installing…", then "Starting <version>…", then the row goes away once it introduced itself, and `~/Library/Application Support/Blossom/previous/claude` of your folder is gone.
+3. **An update that does not start.** Publish a version whose `main.js` exits at once: after "Update", the pane says it did not start and that Blossom went back to the version before, and the adapter runs again on it.
+4. **Hooks.** Publish a version with another template of hooks: the row says that its hooks change before the update, and after it that Repair in the row of the agent puts them right; the file of the tool is not touched until you press Repair, which then writes the hooks of the new version and the note goes away.
+5. **A revocation.** Revoke the digest of the version that runs, sign and serve again, and press "Refresh": the adapter stops, its row says "Withdrawn" with the reason, and "Start again" stops it again; restart Blossom, and it is still withdrawn.
+6. **Keyboard and VoiceOver.** Reach "Check the catalog", "Update", "Install" and "README" with `Tab`; VoiceOver reads "From the catalog" as a heading, "Update Claude Code to <version>" and "Install <name>, which runs as you, outside the sandbox".
+7. **A package written by hand.** Put a copy of `adapters/claude` with a higher `version` and another hook command in `adapters/claude` of your folder, without the catalog: Claude Code keeps running the version that came with Blossom, and "Repair" or "Continue" in the introduction write the hooks of that version, never those of the copy.
+
+### 13. Settings
 
 **Agents.** See "Agents" in [settings.md](settings.md#agents). With dev, rest on the request panel until armed, press `⌘,` and open Agents:
 
@@ -243,7 +283,7 @@ Also left: Full Keyboard Access in settings, Bold Text, and a logo tile in the e
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.
 
-### 13. Plugins in the notch
+### 14. Plugins in the notch
 
 Add the sample and turn it on as under Settings above. The scripts are in "Drawing the contributions" of [plugins.md](plugins.md#drawing-the-contributions); in short:
 
@@ -283,7 +323,7 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 Remove the links under `~/.config/blossom` that the manifest and outdated checks made afterwards.
 
-### 13a. Plugins in JavaScript
+### 15. Plugins in JavaScript
 
 1. `cd sdks/javascript/examples/status && bun run build`. In the Plugins pane, "Add plugin": the panel of the system offers `.wasm` and `.js` files. Pick `build/status.js`: Status is added and on, and its network switch is off.
 2. Hover the ear: the chip says `Status` and `Needs the network`. Turn on its network: the next look says how the three services are, and its panel lists them with their links and "Refresh", as the plugin in Rust does.
@@ -294,7 +334,7 @@ Remove the links under `~/.config/blossom` that the manifest and outdated checks
 
 Remove both plugins afterwards.
 
-### 13b. The catalog
+### 16. The catalog
 
 Until the maintainer publishes, try it with a catalog of your own on the Mac, signed with a key of the test: Blossom must trust that key, so this needs a build of your own with its public half in `KEYS` of `crates/infrastructure/src/catalog/keys.rs`, never committed.
 
@@ -308,7 +348,7 @@ Until the maintainer publishes, try it with a catalog of your own on the Mac, si
 
 Delete the scratch checkout, its key and the folder of the configuration afterwards.
 
-### 14. Login item and opening again
+### 17. Login item and opening again
 
 **A release build reconciles.** See "Release builds" in [distribution.md](distribution.md#release-builds). Build Release and start it with `opensAtLogin` set to `true`: Blossom shows in the login items of System Settings. Take it out there and start it again: it is back. Turn the switch off in settings: it leaves and stays out after the next start. Note which status the system reports for an app signed ad hoc.
 
@@ -319,14 +359,14 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 3. With settings open, switch app, open Blossom again and `⌘W`: the other app gets the keyboard.
 4. Log in with "Open Blossom at login" on: settings does not open by itself.
 
-### 15. Toast, sound and tap
+### 18. Toast, sound and tap
 
 1. **The cues.** With dev and "Play a sound when an agent is done" on: a Pop and a tap at about 4 seconds with the toast, a Tink and a tap at about 6 with the question; the permission at 8 may play nothing, since it falls inside the two seconds a cue holds.
 2. **One cue for several things.** Three sessions that complete within a second play one sound; a failure two seconds after a completion plays its own.
 3. **The tap on approving.** On a MacBook trackpad, with a finger resting on it, approve with a click: one tap. Approve with `A` and note whether it is felt. Approve right after a failure toast: the sound of the failure still plays.
 4. **Motion.** "Motion" in [design.md](design.md#motion), six steps: the springs, Reduce Motion turned on while running and at start, `Tab` twice within a third of a second while a request fades in, and a blink on macOS 14 and 15. Its first step does not account for the toast, which shows at 4 seconds.
 
-### 16. GitHub Actions and the mock pipeline
+### 19. GitHub Actions and the mock pipeline
 
 **GitHub Actions.** "Checks by hand" in [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand), six steps, with a workflow of two jobs started by `workflow_dispatch` and an environment that requires a review. Not tried by hand.
 
@@ -337,13 +377,13 @@ Delete the scratch checkout, its key and the folder of the configuration afterwa
 3. When the second run fails: "CI feature/stages", three full segments and one dim, "Stopped at Package" and the chip Failed.
 4. VoiceOver reads "Stage 2 of 4". With Reduce Motion on, nothing new moves.
 
-### 17. Full screen and displays
+### 20. Full screen and displays
 
 1. **Full screen.** With dev and an app in native full screen: the ear is gone while that app is active and back when another app or the desktop is. A request still opens its panel. Swiping between two full screen spaces does not flash the ear.
 2. **A display without a notch.** The ear and live end where the menu bar ends, with the menu bar shown and set to hide.
 3. **macOS 14 and 15.** Check 3 of "Manual checks" in [logos.md](logos.md#manual-checks): with five agents, the first tile shows a logo of the catalog, the second the mark the mock sends, the third initials. The blink of step 6 of Motion above too.
 
-### 18. Live
+### 21. Live
 
 With dev: in the first two seconds the notch is wide on both sides; when the second session starts it springs back to the ear; resting on live, also far from the notch, opens peek. A long activity is cut with an ellipsis in live and in a row of peek, never wrapped.
 
@@ -352,6 +392,66 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 1. Watch the time in live: its seconds change in place, and when a minute passes the digits roll once, over about 300 ms, without a flash. The activity and the badge beside it do not move.
 2. Open peek and detail: the time of a working row, of the header of detail and of a working step rolls every second, and the `+N` of the ear, the count of a group, `118 / 240` and the position of a stage roll when they change. None of them grows or shrinks while the number of its digits stays the same.
 3. Turn on Reduce Motion: every one of them changes in place, with no roll.
+
+### 22. The window and the system
+
+**A tiling window manager.** With yabai or AeroSpace running and dev:
+
+1. Wait for the ear and for the request: neither the ear nor the panel is moved, resized or tiled, and no other window makes room for them.
+2. With VoiceOver, step 3 of "Manual checks" in [../quality.md](../quality.md): the window chooser lists the panel, and the request is said when it opens.
+
+**Displays that change.** With dev and a display without a notch:
+
+1. Connect it, set "Show on" to Main display and make it the main one: the notch moves there once, without a frame drawn stretched between the two displays.
+2. Change the resolution of either display in System Settings: the notch lands where the new notch or menu bar is, once.
+3. Close the lid with the display connected, and open it again: the notch follows each time.
+
+**Sleep, lock and the lid.** With dev and one session working in live:
+
+1. Lock the screen with `⌃⌘Q`, wait a minute and unlock: live is where it was, its time is right, and resting on it opens peek.
+2. Put the displays to sleep with `pmset displaysleepnow` and wake them: the same.
+3. Close the lid without an external display, wait, and open it: the same, and the ear is on the notch, not stretched or shifted.
+4. Switch to another user and back: the same.
+5. The cost, as "While the window cannot be seen" in [../quality.md](../quality.md) says.
+
+**Mission Control.** Not tried by hand: write what is seen here. With dev and live or peek shown:
+
+1. Open Mission Control with `⌃↑` or three fingers up, slowly with the trackpad: watch the notch while the overview opens, stays and closes. Expect it drawn as before, not stretched, squeezed or moved with the windows.
+2. The same with a request panel open, and with the ear alone.
+3. Close the overview and rest on the ear: peek opens as before.
+
+If the notch deforms, write it under "Known gaps" of [README.md](README.md). The fix may use only public calls, such as hiding the window while the overview shows; a window kept off screen and asked every moment whether the overview is open is not one of them.
+
+**Swiping between Spaces.** Not tried by hand: write what is seen here. With dev, live shown, two desktops and an app in native full screen:
+
+1. Swipe slowly with three or four fingers from one desktop to the other, and stop halfway: the notch stays where it is, on the notch, and does not slide with the desktop.
+2. The same between a desktop and the app in full screen, where the notch hides as "Full screen and displays" says: it does not slide out with the desktop before it hides.
+3. The same with `⌃→` and `⌃←`.
+
+The window asks to be on every Space and to stay put while they change, `canJoinAllSpaces` and `stationary`. If it slides anyway, it stays a known gap: the ways around it are private calls of the window server, which Blossom does not use. Write it under "Known gaps" of [README.md](README.md).
+
+**The first click.** The view that hosts the notch accepts the first click on a control although the panel does not have the keyboard: a throwaway test asked it, for a click on a button, and it said yes, and no for a click on empty space. So nothing was changed. With dev, typing in another app:
+
+1. Rest on the ear until peek opens, move into it and click a row at once, without waiting: detail opens with that one click.
+2. Click a chip at the foot of peek: its plugin panel opens with that one click.
+3. With a request open by itself, move into it and click an answer after the pause: it answers with that one click, and the app you typed in keeps its keyboard until then.
+
+**Apps that fill the screen.** With dev, live shown, and a game or a video player such as VLC in its own full screen, not the green button:
+
+1. With "Hide over apps that fill the screen" off, the default: the notch stays over it. Activity Monitor shows Blossom idle.
+2. Turn it on: within a second the notch hides; leaving the app, or its full screen, brings it back within a second. A request still opens its panel.
+3. Turn "Hide in full screen apps" off: the row below is dimmed and the notch stays over the app.
+4. A window zoomed to fill the space under the menu bar, not the whole display, does not hide the notch.
+
+**The swipe.** With dev, a MacBook trackpad, and typing in another app:
+
+1. Move onto the ear and at once swipe two fingers down: peek opens without the hover delay. Type a letter: it goes to the other app. Wait half a second without moving and press `↓`: the first row is selected.
+2. Swipe two fingers up on the strip of peek: peek closes and does not open again while the pointer stays. Swipe down: it opens.
+3. One long swipe down and up again without lifting: only the first direction acts.
+4. Swipe sideways on the ear, and scroll the list of a long peek: nothing opens or closes, and the list scrolls.
+5. With "Natural scrolling" off in the trackpad settings: down still opens and up still closes.
+6. With a request put off: swiping down on the ear opens nothing new over the request panel the pointer brings, and a swipe on the request panel answers nothing.
+7. A mouse wheel on the ear does nothing.
 
 ## Afterwards
 

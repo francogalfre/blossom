@@ -9,7 +9,8 @@ use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus}
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    Adapter, AdapterActivity, AdapterIdentifier, AdapterSummary, Launch, StopReason, launches,
+    Adapter, AdapterActivity, AdapterIdentifier, AdapterOrigin, AdapterSummary, Launch, StopReason,
+    launches,
 };
 use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
@@ -50,10 +51,15 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
             identifier: identifier("1"),
             name: "Mock".to_owned(),
             command_line: "bun run mock.ts".to_owned(),
+            origin: AdapterOrigin::Own,
+            version: None,
             agent: Some(agent("aurora")),
             activity: AdapterActivity::Idle,
             is_on: true,
             can_be_removed: false,
+            can_be_disconnected: false,
+            connection: None,
+            is_working: false,
         }
     );
     assert!(launches(&starting.adapters, &running.adapters).is_empty());

@@ -5,6 +5,7 @@ use blossom_domain::session::SessionIdentifier;
 
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
+use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 
@@ -25,6 +26,8 @@ pub enum Intent {
     PutOffRequest,
     RestPointer,
     MovePointerAway,
+    OpenPeek,
+    ClosePeek,
     OpenSession {
         session_identifier: String,
     },
@@ -69,6 +72,9 @@ pub enum Intent {
     ManageCatalog {
         intent: CatalogIntent,
     },
+    ManageConnection {
+        intent: ConnectionIntent,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -90,6 +96,8 @@ impl From<Intent> for intent::Intent {
             Intent::PutOffRequest => Self::PutOffRequest,
             Intent::RestPointer => Self::RestPointer,
             Intent::MovePointerAway => Self::MovePointerAway,
+            Intent::OpenPeek => Self::OpenPeek,
+            Intent::ClosePeek => Self::ClosePeek,
             Intent::OpenSession { session_identifier } => {
                 Self::OpenSession(SessionIdentifier(session_identifier))
             }
@@ -127,6 +135,7 @@ impl From<Intent> for intent::Intent {
             Intent::RunCommand { command } => Self::RunCommand(command.into()),
             Intent::ManagePlugin { intent } => Self::ManagePlugin(intent.into()),
             Intent::ManageCatalog { intent } => Self::ManageCatalog(intent.into()),
+            Intent::ManageConnection { intent } => Self::ManageConnection(intent.into()),
         }
     }
 }

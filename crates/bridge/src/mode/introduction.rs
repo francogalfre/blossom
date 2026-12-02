@@ -1,21 +1,32 @@
 use blossom_application::{mode, state};
 
-use crate::adapter::Adapter;
+use crate::connection::{IncludedAdapter, Installation};
+use crate::preferences::Shortcut;
+use crate::tile::Tile;
 
 #[derive(uniffi::Record)]
 pub struct Introduction {
     pub step: IntroductionStep,
     pub position: u32,
     pub count: u32,
-    pub adapters: Vec<Adapter>,
-    pub opens_at_login: bool,
+    pub agents: Vec<IntroducedAgent>,
+    pub chosen: Vec<Tile>,
+    pub shortcut: Shortcut,
+}
+
+#[derive(uniffi::Record)]
+pub struct IntroducedAgent {
+    pub adapter: IncludedAdapter,
+    pub tile: Tile,
+    pub installation: Installation,
+    pub is_marked: bool,
 }
 
 #[derive(uniffi::Enum)]
 pub enum IntroductionStep {
     Welcome,
     Agents,
-    Login,
+    Keyboard,
 }
 
 impl From<mode::Introduction> for Introduction {
@@ -24,16 +35,22 @@ impl From<mode::Introduction> for Introduction {
             step: match introduction.step {
                 state::IntroductionStep::Welcome => IntroductionStep::Welcome,
                 state::IntroductionStep::Agents => IntroductionStep::Agents,
-                state::IntroductionStep::Login => IntroductionStep::Login,
+                state::IntroductionStep::Keyboard => IntroductionStep::Keyboard,
             },
             position: u32::try_from(introduction.position).unwrap_or(u32::MAX),
             count: u32::try_from(introduction.count).unwrap_or(u32::MAX),
-            adapters: introduction
-                .adapters
+            agents: introduction
+                .agents
                 .into_iter()
-                .map(Adapter::from)
+                .map(|agent| IntroducedAgent {
+                    adapter: agent.adapter.into(),
+                    tile: agent.identity.into(),
+                    installation: agent.installation.into(),
+                    is_marked: agent.is_marked,
+                })
                 .collect(),
-            opens_at_login: introduction.opens_at_login,
+            chosen: introduction.chosen.into_iter().map(Tile::from).collect(),
+            shortcut: introduction.shortcut.into(),
         }
     }
 }

@@ -8,6 +8,7 @@ pub struct ResolvedPackage {
     pub origin: PackageOrigin,
     pub display_name: String,
     pub tool: PackageTool,
+    pub digest: String,
     pub command: AdapterCommand,
     pub hooks: Vec<HookTemplate>,
 }

@@ -318,6 +318,7 @@ mod tests {
             opens_at_login: true,
             screen: Screen::Main,
             hides_in_full_screen: false,
+            counts_apps_that_fill_the_screen: true,
             hides_until_needed: true,
             scheme: Scheme::Light,
             accent: Accent::Violet,
@@ -767,10 +768,11 @@ mod tests {
             digest: "cd".repeat(32),
             revoked: vec![blossom_application::catalog::Revocation {
                 digest: "ab".repeat(32),
-                identifier: PluginIdentifier("status".to_owned()),
+                identifier: "status".to_owned(),
                 version: "0.1.0".to_owned(),
                 reason: "It sent more than it said.".to_owned(),
             }],
+            installed: vec!["ef".repeat(32)],
         };
 
         store.save_catalog(&record).unwrap();
