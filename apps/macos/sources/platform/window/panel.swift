@@ -23,6 +23,8 @@ public final class NotchPanel: NSPanel {
   private let onPointerChange: (PointerChange) -> Void
   private var engagement: PointerEngagement
   private var rest: PointerRest
+  private var swipe: PointerSwipe
+  private var notchHeight: CGFloat = 0
   private var hold = KeyboardHold()
   private var interactiveRegion: CGRect?
   private var canTakeKeys = false
@@ -40,11 +42,19 @@ public final class NotchPanel: NSPanel {
     answerPause: TimeInterval,
     restDelay: TimeInterval,
     leaveDelay: TimeInterval,
+    swipeAxisLock: CGFloat,
+    swipeDominance: CGFloat,
+    swipeDistance: CGFloat,
     onPointerChange: @escaping (PointerChange) -> Void
   ) {
     self.onPointerChange = onPointerChange
     engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
     rest = PointerRest(restDelay: restDelay, leaveDelay: leaveDelay)
+    swipe = PointerSwipe(
+      axisLock: swipeAxisLock,
+      dominance: swipeDominance,
+      distance: swipeDistance
+    )
     super.init(
       contentRect: .zero,
       styleMask: [.borderless, .nonactivatingPanel],
@@ -142,6 +152,7 @@ public final class NotchPanel: NSPanel {
   }
 
   public func place(over notchFrame: CGRect, canvas: CGSize) {
+    notchHeight = notchFrame.height
     let frame = CGRect(
       x: notchFrame.midX - canvas.width / 2,
       y: notchFrame.maxY - canvas.height,
@@ -227,8 +238,12 @@ public final class NotchPanel: NSPanel {
       }
     }
     let local = NSEvent.addLocalMonitorForEvents(
-      matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown])
+      matching: Self.pointerMovements.union([.leftMouseDown, .rightMouseDown, .scrollWheel])
     ) { [weak self] event in
+      if event.type == .scrollWheel {
+        self?.scrolled(event)
+        return event
+      }
       let isSecondary =
         event.type == .rightMouseDown
         || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
@@ -247,6 +262,20 @@ public final class NotchPanel: NSPanel {
 
   private static func isPrimary(_ event: NSEvent) -> Bool {
     event.type == .leftMouseDown && !event.modifierFlags.contains(.control)
+  }
+
+  private static func swipePhase(of event: NSEvent) -> PointerSwipe.Phase? {
+    guard event.momentumPhase.isEmpty, event.hasPreciseScrollingDeltas else { return nil }
+    if event.phase.contains(.began) {
+      return .began
+    }
+    if event.phase.contains(.changed) || event.phase.contains(.stationary) {
+      return .changed
+    }
+    if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+      return .ended
+    }
+    return nil
   }
 
   private func stopWatchingThePointer() {
@@ -299,6 +328,28 @@ public final class NotchPanel: NSPanel {
     follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
     if wasEngaged, engagement.isEngaged {
       onPointerChange(.engaged)
+    }
+  }
+
+  private func scrolled(_ event: NSEvent) {
+    guard event.window === self, let phase = Self.swipePhase(of: event) else { return }
+    let fingersDown =
+      event.isDirectionInvertedFromDevice ? event.scrollingDeltaY : -event.scrollingDeltaY
+    let direction = swipe.scrolled(
+      phase,
+      across: event.scrollingDeltaX,
+      down: fingersDown,
+      isOnTheEar: engagement.isNearTheTop(NSEvent.mouseLocation, within: notchHeight)
+    )
+    switch direction {
+    case .down where !canTakeKeys:
+      follow { $0.pointerPressed(on: NSEvent.mouseLocation, at: $1) }
+      rest.restAtOnce()
+      onPointerChange(.swipedDown)
+    case .up:
+      onPointerChange(.swipedUp)
+    case .down, nil:
+      break
     }
   }
 

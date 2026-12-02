@@ -75,13 +75,18 @@ final class Composition {
       armingDwell: ThemeMotion.requestArmingDwell,
       answerPause: ThemeMotion.requestAnswerPause,
       restDelay: ThemeMotion.peekRestDelay,
-      leaveDelay: ThemeMotion.peekLeaveDelay
+      leaveDelay: ThemeMotion.peekLeaveDelay,
+      swipeAxisLock: ThemeGesture.swipeAxisLock,
+      swipeDominance: ThemeGesture.swipeDominance,
+      swipeDistance: ThemeGesture.swipeDistance
     ) { change in
       switch change {
       case .engaged: model.pointerEngaged()
       case .rested: model.pointerRested()
       case .left: model.pointerLeft()
       case .secondaryPressed: model.secondaryPressed()
+      case .swipedDown: core.send(intent: .openPeek)
+      case .swipedUp: core.send(intent: .closePeek)
       }
     }
     answeringPanel = panel

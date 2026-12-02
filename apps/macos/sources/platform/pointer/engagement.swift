@@ -44,8 +44,12 @@ struct PointerEngagement {
   }
 
   func isOnTheTopEdge(_ location: CGPoint) -> Bool {
+    isNearTheTop(location, within: Self.topEdgeThickness)
+  }
+
+  func isNearTheTop(_ location: CGPoint, within depth: CGFloat) -> Bool {
     guard let region, Self.isInside(region, location) else { return false }
-    return location.y >= region.maxY - Self.topEdgeThickness
+    return location.y >= region.maxY - depth
   }
 
   func hasPaused(for subject: String, at instant: TimeInterval) -> Bool {

@@ -724,6 +724,74 @@ fn peek_closes_when_the_pointer_moves_away_and_when_the_ear_leaves() {
 }
 
 #[test]
+fn a_swipe_opens_peek_as_the_user_asked_and_the_other_way_closes_it() {
+    let swiped = apply([started("first", "aurora"), intent(Intent::OpenPeek)]);
+    let Mode::Panel(Panel::Peek(opened)) = Mode::from(&swiped) else {
+        panic!("peek is not open");
+    };
+    assert!(!opened.has_opened_by_itself);
+
+    let closed = after(swiped.clone(), [intent(Intent::ClosePeek)]);
+    assert_eq!(Mode::from(&closed), live("aurora"));
+    assert_eq!(closed.panel, None);
+
+    let opened_again = after(closed, [intent(Intent::OpenPeek)]);
+    assert!(matches!(
+        Mode::from(&opened_again),
+        Mode::Panel(Panel::Peek(_))
+    ));
+}
+
+#[test]
+fn a_swipe_opens_peek_only_where_resting_would_and_closes_only_peek() {
+    let nothing = apply([intent(Intent::OpenPeek)]);
+    assert_eq!(nothing.panel, None);
+
+    let asked = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+        intent(Intent::PutOffRequest),
+        intent(Intent::OpenPeek),
+    ]);
+    assert_eq!(asked.panel, None);
+
+    let answering = apply([
+        started("first", "aurora"),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert_eq!(
+        after(answering.clone(), [intent(Intent::ClosePeek)]),
+        answering
+    );
+
+    let in_detail = apply([
+        started("first", "aurora"),
+        intent(Intent::OpenPeek),
+        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
+    ]);
+    assert_eq!(
+        after(in_detail.clone(), [intent(Intent::ClosePeek)]),
+        in_detail
+    );
+}
+
+#[test]
+fn a_request_waiting_under_a_swiped_peek_opens_when_it_closes() {
+    let waiting = apply([
+        started("first", "aurora"),
+        intent(Intent::OpenPeek),
+        Event::RequestRaised(request("tests", "first")),
+    ]);
+    assert!(matches!(Mode::from(&waiting), Mode::Panel(Panel::Peek(_))));
+
+    let closed = after(waiting, [intent(Intent::ClosePeek)]);
+    let Mode::Panel(Panel::Request(shown)) = Mode::from(&closed) else {
+        panic!("the request is not shown");
+    };
+    assert!(shown.has_opened_by_itself);
+}
+
+#[test]
 fn a_request_that_arrives_under_peek_opens_its_panel_when_peek_closes() {
     let asked = apply([
         started("first", "aurora"),

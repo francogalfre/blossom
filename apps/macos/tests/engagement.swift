@@ -1028,6 +1028,15 @@ struct PointerEngagementTests {
     #expect(!engagement.isOnTheTopEdge(CGPoint(x: region.maxX, y: region.maxY)))
   }
 
+  @Test func theBandOfTheEarIsTheDepthOfTheNotchFromTheTopOfTheRegion() {
+    let engagement = engagementOutsideTheRegion()
+
+    #expect(engagement.isNearTheTop(CGPoint(x: 200, y: region.maxY - 31), within: 32))
+    #expect(engagement.isNearTheTop(CGPoint(x: 200, y: region.maxY - 32), within: 32))
+    #expect(!engagement.isNearTheTop(CGPoint(x: 200, y: region.maxY - 33), within: 32))
+    #expect(!engagement.isNearTheTop(CGPoint(x: region.maxX + 1, y: region.maxY), within: 32))
+  }
+
   @Test func withoutARegionNothingIsTheTopEdge() {
     let engagement = PointerEngagement(armingDwell: armingDwell, answerPause: answerPause)
 

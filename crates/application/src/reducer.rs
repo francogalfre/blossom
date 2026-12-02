@@ -363,11 +363,20 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::RestPointer) => {
-            let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
-                && !Ear::from(&state).tiles.is_empty();
-            if is_on_the_ear && state.shown_request.is_none() {
+            if can_peek(&state) {
                 state.panel = Some(PanelForm::Peek);
                 state.has_panel_opened_by_itself = true;
+            }
+        }
+        Event::IntentReceived(Intent::OpenPeek) => {
+            if can_peek(&state) {
+                state.panel = Some(PanelForm::Peek);
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::ClosePeek) => {
+            if state.panel == Some(PanelForm::Peek) {
+                close_to_the_waiting_request(&mut state);
             }
         }
         Event::IntentReceived(Intent::MovePointerAway) => {
@@ -549,6 +558,12 @@ fn show_sessions(state: &mut NotchState, session_identifier: SessionIdentifier) 
     state.selected_session = Some(session_identifier);
     state.panel = Some(PanelForm::Peek);
     state.has_panel_opened_by_itself = false;
+}
+
+fn can_peek(state: &NotchState) -> bool {
+    let is_on_the_ear = matches!(Mode::from(state), Mode::Idle | Mode::Live(_))
+        && !Ear::from(state).tiles.is_empty();
+    is_on_the_ear && state.shown_request.is_none()
 }
 
 fn step_back(state: &mut NotchState) {

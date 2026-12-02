@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen |
+| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control, swiping between Spaces, the first click, apps that fill the screen, the swipe |
 
 ### 1. Requests and the keyboard
 
@@ -428,6 +428,16 @@ The window asks to be on every Space and to stay put while they change, `canJoin
 2. Turn it on: within a second the notch hides; leaving the app, or its full screen, brings it back within a second. A request still opens its panel.
 3. Turn "Hide in full screen apps" off: the row below is dimmed and the notch stays over the app.
 4. A window zoomed to fill the space under the menu bar, not the whole display, does not hide the notch.
+
+**The swipe.** With dev, a MacBook trackpad, and typing in another app:
+
+1. Move onto the ear and at once swipe two fingers down: peek opens without the hover delay. Type a letter: it goes to the other app. Wait half a second without moving and press `↓`: the first row is selected.
+2. Swipe two fingers up on the strip of peek: peek closes and does not open again while the pointer stays. Swipe down: it opens.
+3. One long swipe down and up again without lifting: only the first direction acts.
+4. Swipe sideways on the ear, and scroll the list of a long peek: nothing opens or closes, and the list scrolls.
+5. With "Natural scrolling" off in the trackpad settings: down still opens and up still closes.
+6. With a request put off: swiping down on the ear opens nothing new over the request panel the pointer brings, and a swipe on the request panel answers nothing.
+7. A mouse wheel on the ear does nothing.
 
 ## Afterwards
 
