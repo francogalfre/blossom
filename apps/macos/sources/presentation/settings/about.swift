@@ -83,10 +83,36 @@ struct AboutPaneView: View {
     }
   }
 
-  private var checkForUpdates: some View {
-    WindowButtonView(title: "Check for Updates…", isPrimary: false) {}
-      .disabled(true)
-      .opacity(ThemeOpacity.disabled)
+  @ViewBuilder private var checkForUpdates: some View {
+    switch model.updates {
+    case .allowed:
+      WindowButtonView(title: "Check for Updates…", isPrimary: false) {
+        model.checkForUpdates()
+      }
+    case .refused(let refusal):
+      Text(Self.reason(of: refusal))
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+        .multilineTextAlignment(.trailing)
+        .fixedSize(horizontal: false, vertical: true)
+    case nil:
+      WindowButtonView(title: "Check for Updates…", isPrimary: false) {}
+        .disabled(true)
+        .opacity(ThemeOpacity.disabled)
+    }
+  }
+
+  private static func reason(of refusal: UpdateRefusal) -> LocalizedStringResource {
+    switch refusal {
+    case .developmentBuild:
+      "A development build does not update itself. Build it again from the source instead."
+    case .noKey:
+      "This build has no key to check updates with, so it never looks for them."
+    case .translocated, .readOnlyVolume:
+      "Blossom cannot update itself from where it is. Move it to the Applications folder, open it from there, and check again."
+    case .unwritableFolder:
+      "Blossom cannot update itself in this folder. Move it to a folder you can change, such as Applications."
+    }
   }
 
   private func link(_ title: LocalizedStringKey, to destination: URL) -> some View {

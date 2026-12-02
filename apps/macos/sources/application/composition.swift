@@ -149,6 +149,7 @@ final class Composition {
       systemVersion: Machine.systemVersion,
       model: Machine.model
     )
+    let updater = Updater()
     let settings = SettingsModel(
       version: Self.version,
       send: { intent in
@@ -187,6 +188,9 @@ final class Composition {
       },
       copy: { text in
         Pasteboard.copy(text)
+      },
+      checkUpdates: {
+        updater.checkForUpdates()
       }
     )
     settingsWindow.show(SettingsView(model: settings).environment(\.logoCatalog, catalog))
@@ -214,6 +218,18 @@ final class Composition {
     self.settingsWindow = settingsWindow
     self.shortcutRecorder = shortcutRecorder
     self.globalShortcut = globalShortcut
+    let place = ApplicationPlace(of: Bundle.main.bundleURL)
+    core.report(
+      signal: .updateConditionsReported(
+        conditions: UpdateConditions(
+          isReleaseBuild: Self.isReleaseBuild,
+          publicKey: Updater.publicKey,
+          isTranslocated: place.isTranslocated,
+          isOnReadOnlyVolume: place.isOnReadOnlyVolume,
+          canWriteTheFolder: place.canWriteTheFolder
+        )
+      )
+    )
     screenFilling = ScreenFilling { isInFront in
       core.report(signal: .screenFillingChanged(isInFront: isInFront))
     }
@@ -238,6 +254,10 @@ final class Composition {
         settings.show(adapterCatalog: snapshot.adapterCatalog)
         settings.show(hasUnsavedConfiguration: snapshot.hasUnsavedConfiguration)
         settings.show(diagnostic: core.diagnostic(context: diagnosticContext))
+        settings.show(updates: snapshot.updates)
+        if case .allowed(let checksAutomatically) = snapshot.updates {
+          updater.allow(checkingAutomatically: checksAutomatically)
+        }
         self?.follow(snapshot.preferences)
       }
     }

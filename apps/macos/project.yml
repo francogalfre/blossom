@@ -11,10 +11,13 @@ settings:
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
     CODE_SIGN_IDENTITY: "-"
+  configs:
+    Release:
+      ARCHS: arm64
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    from: 2.6.0
+    exactVersion: 2.10.1
 targets:
   Blossom:
     type: application
@@ -44,8 +47,12 @@ targets:
       properties:
         LSUIElement: true
         SUEnableAutomaticChecks: false
+        SUFeedURL: https://github.com/galfrevn/blossom/releases/latest/download/appcast.xml
+        SUPublicEDKey: the-public-key-of-the-maintainer-goes-here
         ATSApplicationFontsPath: "."
         CFBundleDisplayName: $(BLOSSOM_IDENTITY)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         BlossomIdentity: $(BLOSSOM_IDENTITY)
         BlossomCommit: $(BLOSSOM_COMMIT)
     settings:
@@ -79,6 +86,8 @@ targets:
     platform: macOS
     sources:
       - sources/platform
+    dependencies:
+      - package: Sparkle
   Bridge:
     type: library.static
     platform: macOS
@@ -96,6 +105,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        LD_RUNPATH_SEARCH_PATHS: $(inherited) @loader_path/../../../Blossom.app/Contents/Frameworks
     dependencies:
       - target: Platform
       - target: Presentation
