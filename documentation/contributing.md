@@ -90,7 +90,7 @@ Many contributors, people and coding agents, work here at once. These habits kee
 
 ## The pull request
 
-The description answers four questions, so the next contributor needs no other context.
+The description answers four questions, so the next contributor needs no other context. GitHub fills a new pull request with `.github/PULL_REQUEST_TEMPLATE.md`, which asks them; issues start from the forms in `.github/ISSUE_TEMPLATE`.
 
 1. **What changed**, in two or three lines.
 2. **Why**, with a link to the roadmap task or the decision behind it.
