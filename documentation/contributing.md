@@ -99,7 +99,7 @@ Many contributors, people and coding agents, work here at once. These habits kee
 - **An open pull request is a claim.** Check the open ones before starting. Do not work on a task someone else has claimed.
 - **Stay inside the task.** Do not reformat, rename or tidy files the task does not need. Report what you notice instead.
 - **Keep it small.** A pull request that touches one layer or one recipe merges quickly and conflicts rarely.
-- **Rebase, do not merge.** Bring your branch up to date with `main` by rebasing. Never force-push `main` and never rewrite history that others have pulled.
+- **Merge, do not rebase.** Bring your branch up to date by merging `main` into it, and a pull request enters `main` as a merge commit whose subject follows the commit rules. Never force-push and never rewrite history that others have pulled.
 - **Resolve lockfiles by regenerating.** On a conflict in `bun.lock` or `Cargo.lock`, take the version from `main` and run `bun install` or `cargo build` again. Never merge them by hand.
 - **Expect conflicts in shared files.** `turbo.json`, `CLAUDE.md`, the decision index and the roadmap tables are edited by many tasks. Keep your edit to those files to the lines you need.
 - **One decision per file, one phase per file.** That is why the documentation is split the way it is. Add files rather than growing shared ones.

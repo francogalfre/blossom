@@ -163,5 +163,5 @@ Every workflow gives its token `contents: read` and nothing more, and `verify`, 
 
 - A pull request that moves an action also updates the table above, by hand.
 - A new version of `quickjs-wasi` fails the tests until `ENGINE_DIGEST` changes with it, as [../decisions/javascript.md](../decisions/javascript.md) says. That is the point: the engine changes only on purpose.
-- Dependabot writes its own commit messages, which can break the commit rules, with an uppercase owner or a long header. Reword the message when squashing.
+- Dependabot writes its own commit messages, which can break the commit rules, with an uppercase owner or a long header. Give the merge commit a subject that follows them.
 - Not covered: the Rust toolchain of `rust-toolchain.toml`, Sparkle, which `apps/macos/project.yml` names, and the tools `bun run bootstrap` installs.
