@@ -45,7 +45,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 16 | GitHub Actions and the mock pipeline | medium | The six checks of its guide, the stage bar |
 | 17 | Full screen and displays | medium | Hiding behind a full screen app, a display without a notch, macOS 14 and 15 |
 | 18 | Live | low | The motion between live and the ear, a long activity |
-| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid |
+| 19 | The window and the system | medium | A tiling window manager, displays that change, sleep, lock and the lid, Mission Control |
 
 ### 1. Requests and the keyboard
 
@@ -399,6 +399,14 @@ With dev: in the first two seconds the notch is wide on both sides; when the sec
 3. Close the lid without an external display, wait, and open it: the same, and the ear is on the notch, not stretched or shifted.
 4. Switch to another user and back: the same.
 5. The cost, as "While the window cannot be seen" in [../quality.md](../quality.md) says.
+
+**Mission Control.** Not tried by hand: write what is seen here. With dev and live or peek shown:
+
+1. Open Mission Control with `⌃↑` or three fingers up, slowly with the trackpad: watch the notch while the overview opens, stays and closes. Expect it drawn as before, not stretched, squeezed or moved with the windows.
+2. The same with a request panel open, and with the ear alone.
+3. Close the overview and rest on the ear: peek opens as before.
+
+If the notch deforms, write it under "Known gaps" of [README.md](README.md). The fix may use only public calls, such as hiding the window while the overview shows; a window kept off screen and asked every moment whether the overview is open is not one of them.
 
 ## Afterwards
 
