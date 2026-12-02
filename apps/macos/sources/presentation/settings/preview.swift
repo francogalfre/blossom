@@ -14,9 +14,9 @@ struct AppearancePreviewView: View {
     let side = (ThemeSizes.panelWidth - Self.notch.width) / 2
 
     VStack(spacing: 0) {
-      HStack(spacing: 0) {
-        Spacer()
-          .frame(width: side + Self.notch.width)
+      SidesLayout(notchWidth: Self.notch.width, sideLimit: side) {
+        Color.clear
+          .frame(width: side)
         IdleView(
           ear: Self.preview.ear,
           transition: .identity,
@@ -27,7 +27,9 @@ struct AppearancePreviewView: View {
       }
       .frame(height: Self.notch.height)
       SessionRowView(row: Self.preview.row, accent: accent) {}
-        .padding([.horizontal, .bottom], ThemeSpacing.panelEdge)
+        .focusable(false)
+        .padding(.horizontal, ThemeSpacing.listHorizontal)
+        .padding(.vertical, ThemeSpacing.listVertical)
     }
     .frame(width: ThemeSizes.panelWidth)
     .background(
