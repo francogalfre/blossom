@@ -1,3 +1,5 @@
+import type { LimitsSource } from "./limits.ts";
+
 export interface AdapterManifest {
   displayName: string;
   agents: AgentManifest[];
@@ -8,6 +10,7 @@ export interface AgentManifest {
   displayName: string;
   colors: { background: string; foreground: string };
   logo?: Logo;
+  limits?: LimitsSource;
 }
 
 export type Logo = { catalog: string; path?: never } | { path: string; catalog?: never };

@@ -21,6 +21,6 @@
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit false",
     "lint": "tsc --project tsconfig.json && tsc --project tests/tsconfig.json && tsc --project tools/tsconfig.json",
-    "test": "bun test ./tests/connection.ts"
+    "test": "bun test ./tests/connection.ts ./tests/limits.ts"
   }
 }

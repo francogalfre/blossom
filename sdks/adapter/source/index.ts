@@ -1,5 +1,6 @@
 export type { Host } from "./host.ts";
 export { type HookReceiver, listenForHooks } from "./hook/listener.ts";
+export type { LimitsReader, LimitsReading, LimitsSource, LimitWindow } from "./protocol/limits.ts";
 export type { AdapterManifest, AgentManifest, Logo } from "./protocol/manifest.ts";
 export type {
   PermissionOption,
