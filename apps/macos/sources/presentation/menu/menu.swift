@@ -11,7 +11,7 @@ struct MenuView: View {
       MenuEntryView(label: "Settings", accent: shownSelection == .settings ? model.accent : nil) {
         choose(.settings)
       } trailing: {
-        KeysView.settings
+        EmptyView()
       }
       MenuEntryView(
         label: "Dismiss finished sessions",
