@@ -51,7 +51,9 @@ impl ConfigurationStore for FileConfigurationStore {
             reason,
         };
 
-        let kept = self.state()?.and_then(|state| state.catalog);
+        let mut state = self.state()?;
+        let introduction = state.as_mut().and_then(|state| state.introduction.take());
+        let kept = state.and_then(|state| state.catalog);
         let Some(text) = read(&self.path).map_err(|error| failure(error.to_string()))? else {
             if kept.is_none() {
                 self.move_catalog();
@@ -84,7 +86,9 @@ impl ConfigurationStore for FileConfigurationStore {
             is_new: false,
             plugins: plugins::settings(document.plugins),
             catalog: catalog.into(),
-            introduction: document.introduction.map(IntroductionStep::from),
+            introduction: introduction
+                .or(document.introduction)
+                .map(IntroductionStep::from),
         })
     }
 
@@ -159,7 +163,7 @@ impl ConfigurationStore for FileConfigurationStore {
     }
 
     fn save_introduction(&self, introduction: Option<IntroductionStep>) -> Result<(), NotSaved> {
-        self.update(|document| {
+        update(&self.state_path(), |document| {
             match introduction {
                 Some(step) => {
                     let known = serde_json::to_value(IntroductionDocument::from(step))?;
@@ -171,7 +175,20 @@ impl ConfigurationStore for FileConfigurationStore {
             }
             Ok(())
         })
-        .map_err(|_| NotSaved)
+        .map_err(|_| NotSaved)?;
+        let is_in_the_configuration = read(&self.path)
+            .ok()
+            .flatten()
+            .and_then(|text| serde_json::from_str::<Map<String, Value>>(&text).ok())
+            .is_some_and(|document| document.contains_key(INTRODUCTION_KEY));
+        if is_in_the_configuration {
+            self.update(|document| {
+                document.remove(INTRODUCTION_KEY);
+                Ok(())
+            })
+            .map_err(|_| NotSaved)?;
+        }
+        Ok(())
     }
 }
 
@@ -385,9 +402,24 @@ mod tests {
             Some(IntroductionStep::Agents)
         );
 
+        assert_eq!(
+            folder.document(&folder.state())["introduction"],
+            serde_json::json!("agents")
+        );
+        assert!(
+            !fs::read_to_string(folder.file())
+                .unwrap()
+                .contains("introduction")
+        );
+
         folder.store().save_introduction(None).unwrap();
         let text = fs::read_to_string(folder.file()).unwrap();
         assert!(!text.contains("introduction"));
+        assert!(
+            !fs::read_to_string(folder.state())
+                .unwrap()
+                .contains("introduction")
+        );
         assert!(text.contains(r#""mine": 1"#));
         assert_eq!(folder.store().load().unwrap().introduction, None);
         assert_eq!(
