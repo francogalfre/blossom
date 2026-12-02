@@ -17,6 +17,7 @@ final class Composition {
   private var preferences: Preferences?
   private var screenChanges: ScreenChanges?
   private var screenVisibility: ScreenVisibility?
+  private var menuBarHeights = MenuBarHeights()
 
   init() throws {
     let catalog = try LogoCatalog(contentsOf: Self.catalogLocation)
@@ -309,7 +310,8 @@ final class Composition {
     guard let preferences else { return }
     let geometry = NotchGeometry(
       virtualWidth: ThemeSizes.virtualNotchWidth,
-      isOnMainDisplay: preferences.screen == .main
+      isOnMainDisplay: preferences.screen == .main,
+      menuBarHeights: &menuBarHeights
     )
     model.notchSize = geometry.frame.size
     model.notchSideSpace = geometry.sideSpace
