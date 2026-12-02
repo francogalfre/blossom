@@ -13,11 +13,13 @@ Blossom has no Apple Developer ID. Builds are signed ad hoc and are not notarize
 
 Every way of installing must say this before the user meets the dialog.
 
-The maintainer chose, in December 2026: Homebrew as the way in, through a tap of the project; no Apple Developer account for now, so every build is signed ad hoc; Apple silicon only, because the app carries the arm64 Bun that runs its adapters in `Contents/Helpers` and a second runtime for Intel is not worth its 94 MB; and the EdDSA key of Sparkle is the maintainer's alone. The rest of what this phase needed, the maintainer decided too; see "Decisions of the maintainer" at the end.
+The maintainer chose, in December 2026: Homebrew as the way in, through a tap of the project; every build signed ad hoc until there is an Apple Developer account; Apple silicon only, because the app carries the arm64 Bun that runs its adapters in `Contents/Helpers` and a second runtime for Intel is not worth its 94 MB; and the EdDSA key of Sparkle is the maintainer's alone. The rest of what this phase needed, the maintainer decided too; see "Decisions of the maintainer" at the end.
+
+Later in December 2026 the maintainer decided to pay for the Apple Developer Program. The enrollment is not through yet, so there is no certificate, team identifier or notary key, and nothing of it could be tried. Releases stay signed ad hoc until it is; "With a Developer ID" below specifies what is added then, and "What only the maintainer does" the steps of the account.
 
 ## State
 
-Built: the release workflow, its rehearsal in pull requests, the checks of what it packs, updates with Sparkle, the rule of where the app runs from, the text of the cask and the installation guide. Not built: the app icon. Not done, because only the maintainer can: the key of Sparkle, the environment `release`, the rule of tags, the repository of the tap and the first release; see "What only the maintainer does". Nothing here has run against a real tag: what only the first release will tell is under "Known only after the first release".
+Built: the release workflow, its rehearsal in pull requests, the checks of what it packs, updates with Sparkle, the rule of where the app runs from, the text of the cask and the installation guide. Not built: the app icon, and signing with a Developer ID and notarizing, which are specified and wait for the account. Not done, because only the maintainer can: the key of Sparkle, the environment `release`, the rule of tags, the repository of the tap and the first release; see "What only the maintainer does". Nothing here has run against a real tag: what only the first release will tell is under "Known only after the first release".
 
 ## Scope
 
@@ -25,7 +27,7 @@ Release builds, the app icon, the update feed, a Homebrew tap and the installati
 
 ## Out of scope
 
-Notarization, the Mac App Store, and the official Homebrew cask repository. Intel Macs. Windows and Linux packages. Prereleases. Updating the cask from the workflow.
+Building notarization before the account exists; it is specified, not built. The Mac App Store, and the official Homebrew cask repository. Intel Macs. Windows and Linux packages. Prereleases. Updating the cask from the workflow.
 
 ## Tasks
 
@@ -51,7 +53,7 @@ Notarization, the Mac App Store, and the official Homebrew cask repository. Inte
 - Layers: the macOS app resources, the repository workflows.
 - The app carries the Bun that runs its adapters, `Contents/Helpers/bun`, and the packages, `Contents/Resources/adapters`; see [../decisions/packages.md](../decisions/packages.md). Xcode signs the runtime when it copies it, with the identity of the app, and the packages are resources sealed by the signature of the app. Nothing inside the app is written while it runs: packages of the catalog go next to the configuration file.
 - Signed ad hoc, as today, `codesign --verify --deep --strict` passes and the runtime starts. Signing with a Developer ID later changes only the identity: the runtime is already a separate executable in a place `codesign` signs, and needs no other layout.
-- What notarization will need, not done: the hardened runtime on the app and on the runtime, and for the runtime the entitlements its own signature from Bun carries, which its JIT needs: `com.apple.security.cs.allow-jit`, `allow-unsigned-executable-memory`, `disable-executable-page-protection`, `disable-library-validation` and `allow-dyld-environment-variables`; each one to be checked and dropped when the adapters run without it. An entitlements file for the runtime alone, given to its copy phase, keeps them off the app.
+- What notarization will need, not done: the hardened runtime on the app and on the runtime, with the entitlements of each, in "With a Developer ID" below. An entitlements file for the runtime alone, given to its copy phase, keeps the runtime's off the app.
 - Intel is out, by decision: the runtime of this machine is the one copied, arm64, and the release builds only arm64. Adding Intel later takes the runtime for x86_64 too, `@oven/bun-darwin-x64` of the same version, about 94 MB, joined with `lipo` or shipped as a second app. The cask says `depends_on arch: :arm64`, so Homebrew refuses an Intel Mac before downloading.
 - Done when: a release build starts its adapters on a clean Apple silicon Mac with no Bun; once there is a Developer ID, the notarized build passes `spctl --assess`.
 
@@ -155,21 +157,69 @@ end
 
 - Done when: `brew install` from the tap puts Blossom in Applications, and the caveats are shown at the end.
 
-### Homebrew, against a notarized disk image
+### With a Developer ID
 
-What changes with the choice of a tap and ad hoc signing, against the usual notarized disk image:
+- Layers: the repository workflows, the macOS app resources, platform.
+- Specified, not built: the account does not exist yet, and code that signs with a certificate nobody has could not run once. Everything below marked *to verify* waits for the first real certificate.
 
-| | Tap, signed ad hoc | Notarized disk image |
+What changes, against today:
+
+| | Today, signed ad hoc | With a Developer ID |
 |---|---|---|
-| Account | None | A paid Apple Developer account |
-| First launch | Blocked; the user allows it once in Privacy and Security, after `brew install` too | Opens after one confirmation |
-| What is published | One archive, `.zip`, and the feed | A signed, notarized and stapled `.dmg`, and the feed |
-| Secrets of the release | The key of Sparkle | The key of Sparkle, the certificate of the Developer ID and its password, and a key of App Store Connect for the notary |
-| Steps of `build` and `sign` | `build` builds, packs and verifies; `sign` signs the archive for Sparkle | `build` the same, with the hardened runtime and the entitlements of the runtime; `sign` also signs the app again with the Developer ID, sends it to the notary and waits for Apple, then `stapler staple` and `spctl --assess`, all without code of the repository |
-| Homebrew | A tap of the project; the official repository refuses it | The official repository accepts it |
-| Updates | Sparkle, by its EdDSA signature | The same, and the code signature of the Developer ID too |
+| Account | None | The Apple Developer Program, 99 dollars a year |
+| First launch | Blocked; the user allows it once in Privacy and Security, after `brew install` too | One confirmation that the app was downloaded from the internet; nothing in System Settings |
+| What is published | One archive, `.zip`, and the feed | The same `.zip`, holding the app signed with the Developer ID, notarized and stapled, and the feed |
+| Jobs | `check`, `build`, `sign`, `publish` | The same four, with `notarize` and `verify` inserted between `build` and `sign` |
+| Secrets of the environment `release` | `SPARKLE_PRIVATE_KEY` | The same, and five for Apple, below |
+| Homebrew | A tap of the project; the official repository refuses it | The tap, without the caveat of the first launch; the official repository becomes possible, by its own rules of notability |
+| Updates | Sparkle, by its EdDSA signature | The same; see "Sparkle" below |
+| Tokens of plugins | Kept by no build, see [signin.md](signin.md#the-keychain-of-an-ad-hoc-build) | Kept across updates, once the keychain group below works |
 
-Nothing in the four jobs depends on the left column alone: adding a Developer ID adds secrets and steps to `sign`, the one job that holds secrets, and leaves `check`, `build` and `publish` as they are.
+**The jobs.** Signing with a Developer ID is a job of its own, `notarize`, not steps added to `sign`. It needs the certificate and the notary key; `sign` keeps only the key of Sparkle. A job that leaks gives away one kind of key, not all three, and the archive Sparkle signs is the one Apple already notarized. `notarize` follows the rule of `sign`: it names the environment `release`, checks out nothing, runs no code of the repository and writes nothing. Since `notarize` cannot run the app it signed, a sixth job without secrets, `verify`, checks it. The workflow then reads:
+
+| Job | Needs | Secrets | Does |
+|---|---|---|---|
+| `check` | | none | As today. |
+| `build` | `check` | none | As today; also puts the entitlements files and the provisioning profile in the artifact, as data covered by `sums.txt`. |
+| `notarize` | `build` | the certificate and its password, the notary key and its two identifiers | Checks the sums. Imports the certificate into a keychain of its own in `$RUNNER_TEMP`, made with a random password and deleted in the same step. Unpacks the app and signs it again from the inside out, below. Sends a `.zip` of it to the notary, `xcrun notarytool submit --key <file> --key-id <identifier> --issuer <issuer> --wait`, and fails, printing `xcrun notarytool log`, unless the answer is Accepted. Staples the ticket to the app, `xcrun stapler staple Blossom.app`, and uploads the stapled app as the artifact `notarized`, with its SHA-256 as an output. |
+| `verify` | `check`, `notarize` | none | Checks out the commit, downloads `notarized` and checks its sum, and runs `release.ts pack` on that app, which packs it again, unpacks it and checks it as `build` does, `--selftest` included, and writes the feed, the notes and the sums for `sign` and `publish`. Then `spctl --assess --type execute -vv` must print `accepted` and `source=Notarized Developer ID`, `xcrun stapler validate` must pass, and `codesign -d` must show the team of the release and the hardened runtime on every executable listed below. |
+| `sign` | `verify` | `SPARKLE_PRIVATE_KEY` | As today, on what `verify` hands over. |
+| `publish` | `check`, `verify`, `sign` | none | As today. |
+
+So adding the Developer ID inserts two jobs and changes what `sign` and `publish` need; `check`, `build`, `sign` and `publish` keep their steps. `release.ts pack` already takes any app, packs it and checks the archive; `verify` gives it the notarized one. Its only new check, `spctl` and `stapler validate`, is a step of `verify`.
+
+**Signing from the inside out.** `codesign --force --timestamp --options runtime --sign "Developer ID Application: <name> (<team>)"`, each nested piece of code before what contains it, since signing a bundle seals the signatures inside it ([placing content in a bundle](https://developer.apple.com/documentation/xcode/embedding-nonstandard-code-structures-in-a-bundle)). `--options runtime` turns on the [hardened runtime](https://developer.apple.com/documentation/security/hardened-runtime), which notarization requires, and `--timestamp` a secure timestamp, which it requires too ([notarizing macOS software](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)). What the release app holds, read from a Release build in December 2026:
+
+| Code | Entitlements | Why |
+|---|---|---|
+| `Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc`, `Downloader.xpc`, `Autoupdate`, `Updater.app`, then `Sparkle.framework` | Their own, `--preserve-metadata=entitlements` | Sparkle ships them signed ad hoc with the hardened runtime; each is signed again with the identity of the app, as [Sparkle's guide to code signing](https://sparkle-project.org/documentation/sandboxing/) says. The two XPC services serve sandboxed apps; Blossom is not sandboxed, and taking them out is allowed by that guide and saves two signatures. |
+| `Contents/Helpers/bun` | `runtime.entitlements`: `com.apple.security.cs.allow-jit`, `allow-unsigned-executable-memory`, `disable-executable-page-protection`, `disable-library-validation`, `allow-dyld-environment-variables` | The five Bun's own signature carries, read with `codesign -d --entitlements -` on Bun 1.4.5; its JavaScript engine compiles at run time. Each one is to be dropped when the adapters run without it (*to verify*). |
+| `Contents/MacOS/Blossom` and the bundle | `team.entitlements`: those of `application.entitlements`, below, and the keychain group | The core compiles WebAssembly at run time: wasmtime 49 maps memory, writes the code and then makes it executable with `mprotect`, without `MAP_JIT` (*source*: `wasmtime-49.0.7/src/runtime/vm/sys/unix/mmap.rs`). Under the hardened runtime that takes [`com.apple.security.cs.allow-unsigned-executable-memory`](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.allow-unsigned-executable-memory); [`allow-jit`](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.allow-jit) covers only memory mapped with `MAP_JIT` (*supposed*; *to verify* by adding a plugin, and a plugin in JavaScript, whose engine runs inside wasmtime, in the notarized build). |
+
+- Nothing else needs an entitlement: the adapters are packages of JavaScript in `Contents/Resources/adapters`, sealed by the signature of the app and run by the runtime, and the processes Blossom starts, the runtime, an adapter of the user's own, `gh`, carry their own signatures. The hardened runtime limits what is loaded into Blossom's own process, not what it launches.
+- The entitlements files go in `apps/macos/resources/entitlements/`: `application.entitlements`, with `allow-unsigned-executable-memory` alone, `runtime.entitlements` and `team.entitlements`. A first step that needs no account: set `ENABLE_HARDENED_RUNTIME` and `CODE_SIGN_ENTITLEMENTS` to `application.entitlements` for Release in `project.yml`, and give `runtime.entitlements` to the phase `Runtime`, still signed ad hoc, so the rehearsal of every pull request runs `--selftest` and the tests of the plugins under the hardened runtime before any certificate exists. `team.entitlements` cannot go into that build: an app signed ad hoc that claims a keychain group without a profile is not allowed to launch (*supposed*), so only `notarize` signs with it. A Debug build keeps none.
+
+**The Keychain.** With a Developer ID, the data protection keychain that `apps/macos/sources/platform/keychain/keychain.swift` uses needs an access group, and "These entitlements must be authorized by a provisioning profile" ([TN3137](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)). So `team.entitlements` also holds [`keychain-access-groups`](https://developer.apple.com/documentation/bundleresources/entitlements/keychain-access-groups) with `<team>.dev.blossom.macos`, `com.apple.application-identifier` with `<team>.dev.blossom.macos` and `com.apple.developer.team-identifier`, and the app carries a provisioning profile of type Developer ID for that App ID as `Contents/embedded.provisionprofile`, which `notarize` puts in place before it signs the bundle. A profile holds no secret and lives in the repository, beside the entitlements; it expires and is renewed with the certificate. All of it is *to verify* with the first certificate: a token pasted in one release is read by the next. If the profile complicates the release, the alternative is the file-based keychain that [signin.md](signin.md#the-way-that-works-the-file-based-keychain-and-a-new-paste-after-an-update) describes: it needs no entitlement and no profile, and with a team identifier issued by Apple its partition, `teamid:<team>`, survives an update (*supposed* there; not tried). A Debug build signed ad hoc keeps neither, as today.
+
+**The archive.** It stays one `.zip`. A ticket cannot be stapled to a `.zip`; it is stapled to the app, and the app is packed again, which `verify` does. Sparkle and the cask both read the `.zip`, so a disk image would only add a window to drag the app from. It can come later as a second download for the page of the release, notarized and stapled on its own, without changing the feed or the cask.
+
+**Sparkle.** It keeps checking the EdDSA signature. With a Developer ID it also accepts an update whose app satisfies the designated requirement of the running one, which makes the certificate a second key that can deliver an update (*source*: [signin.md](signin.md), "Sparkle would gain a second key"). Whether Sparkle 2.10.1 can be told to require EdDSA always is *to verify* before the first notarized release; if not, the certificate is guarded like the key of Sparkle, which it is anyway. The first notarized release reaches builds signed ad hoc through EdDSA alone, as every update does today.
+
+**The cask and the first launch.** The caveat of the first launch goes: macOS asks once whether to open an app downloaded from the internet, and Homebrew's quarantine leads to that same question. The caveat about `--uninstall` stays. [../installation.md](../installation.md), the README and [../decisions/signing.md](../decisions/signing.md) lose the approval in System Settings in the same change.
+
+**New secrets of the environment `release`**, set by the maintainer, read only by `notarize`:
+
+| Secret | Holds |
+|---|---|
+| `DEVELOPER_ID_CERTIFICATE` | The certificate "Developer ID Application" with its private key, exported as `.p12`, in base64 |
+| `DEVELOPER_ID_CERTIFICATE_PASSWORD` | The password of that `.p12` |
+| `NOTARY_KEY` | The text of the `.p8` of the API key of App Store Connect |
+| `NOTARY_KEY_IDENTIFIER` | Its key identifier |
+| `NOTARY_ISSUER` | The issuer identifier of the team |
+
+The team identifier is not a secret: it goes into `project.yml`, the entitlements and the workflow, where `verify` compares it.
+
+- Done when: a tag produces a draft whose app `spctl --assess` accepts as Notarized Developer ID, opens on a clean Mac after one confirmation, runs a plugin and a plugin in JavaScript, starts its adapters, and keeps a token across an update; and `sign` still never sees the certificate, nor `notarize` the key of Sparkle.
 
 ### Installing, explained
 
@@ -220,6 +270,25 @@ In order. The first four happen once, before the first tag; the commands run fro
    5. Publish it: `gh release edit v0.1.0 --repo galfrevn/blossom --draft=false --latest`. `curl -sL https://github.com/galfrevn/blossom/releases/latest/download/appcast.xml` now shows its item.
    6. Update the cask: in the tap, set `version` and `sha256`, the digest GitHub shows for the archive, `gh release view v0.1.0 --repo galfrevn/blossom --json assets --jq '.assets[] | select(.name == "Blossom-0.1.0.zip") | .digest'` without its `sha256:`. Then `brew audit --cask galfrevn/blossom/blossom` and `brew install galfrevn/blossom/blossom` on a Mac without Blossom, and push.
 7. **Every later release** is step 6 with the next version, and `CURRENT_PROJECT_VERSION` one higher.
+8. **The Apple Developer account**, once, before the change that builds "With a Developer ID". Until then step 6 releases builds signed ad hoc.
+   1. **Enroll** in the Apple Developer Program as an individual or an organization, [enroll](https://developer.apple.com/programs/enroll/); Apple confirms it, which can take a day or two. The certificate below needs the role Account Holder, which the person who enrolls has.
+   2. **Write down the team identifier**, ten characters, shown under Membership details at [developer.apple.com/account](https://developer.apple.com/account). It is not a secret; it goes into `project.yml`, the entitlements and the workflow in the change that builds the jobs.
+   3. **Create the certificate "Developer ID Application"**, as [Developer ID certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) says: in Certificates, Identifiers & Profiles, Certificates, the add button, Developer ID, Developer ID Application, a certificate signing request made with Keychain Access on the Mac, download, double-click. Not Developer ID Installer: Blossom ships no installer package. Then export it with its private key: in Keychain Access, My Certificates, select "Developer ID Application: <name> (<team>)", File, Export Items, format `.p12`, a new password, to `~/Documents/blossom-developer-id.p12`. Keep the `.p12` and its password in a password manager: Apple allows five such certificates, and one lost or leaked is revoked and replaced.
+   4. **Register the App ID and make the profile.** In Identifiers, register an explicit App ID `dev.blossom.macos`, [register an App ID](https://developer.apple.com/help/account/identifiers/register-an-app-id); in Profiles, the add button, Distribution, Developer ID, that App ID and the certificate of step 3; download it, [profiles](https://developer.apple.com/help/account/provisioning-profiles/edit-download-or-delete-profiles). It holds no secret: it goes into the repository with the change that builds the jobs.
+   5. **Create the key of the notary**: in App Store Connect, Users and Access, Integrations, App Store Connect API, Team Keys, a key with the access notarization needs, [creating API keys](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api). Download `AuthKey_<key identifier>.p8`, which Apple offers once, and write down the key identifier and the issuer identifier shown on that page. `notarytool` uses the three, [customizing the notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+   6. **Put them in the environment `release`**, then delete the files from the Mac once they are in the password manager:
+
+      ```sh
+      base64 -i ~/Documents/blossom-developer-id.p12 | gh secret set DEVELOPER_ID_CERTIFICATE --env release --repo galfrevn/blossom
+      gh secret set DEVELOPER_ID_CERTIFICATE_PASSWORD --env release --repo galfrevn/blossom
+      gh secret set NOTARY_KEY --env release --repo galfrevn/blossom < ~/Documents/AuthKey_<key identifier>.p8
+      gh secret set NOTARY_KEY_IDENTIFIER --env release --repo galfrevn/blossom --body <key identifier>
+      gh secret set NOTARY_ISSUER --env release --repo galfrevn/blossom --body <issuer identifier>
+      rm -P ~/Documents/blossom-developer-id.p12 ~/Documents/AuthKey_<key identifier>.p8
+      ```
+
+      `gh secret set` without `--body` asks for the password without echoing it.
+   7. **Ask for the change** that builds "With a Developer ID", giving the team identifier and the profile. Its rehearsal runs without the secrets; the first tag after it is the first notarized release, checked by hand with step 25 of [checks.md](checks.md), and with a token pasted before an update and read after it.
 
 ## Known only after the first release
 
@@ -248,3 +317,4 @@ The maintainer answered the open questions of this phase in December 2026. Each 
 | Which Sparkle, and where does `sign_update` come from? | Sparkle with `exactVersion` in `project.yml`, 2.10.1, and `sign_update` from the archive of that same release on GitHub, checked by its SHA-256 in the workflow. | A range such as `from: 2.6.0`, which can link one version and sign with the tools of another. |
 | When are the key and the environment made? | By the maintainer, before the first tag. | Any key or environment made by someone else. |
 | Who publishes? | The maintainer, after checking the draft the workflow leaves. | The workflow publishing by itself once its own checks pass. |
+| An Apple Developer account? | Yes, decided later in December 2026; releases stay signed ad hoc until it exists, and signing with the Developer ID and notarizing are specified, not built, until there is a certificate to try them with. | Building them before the account, code nobody could run. |
