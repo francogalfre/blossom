@@ -103,6 +103,25 @@ struct HooksFile {
     path: PathBuf,
 }
 
+impl HooksFile {
+    fn connect(&self, home: &Path, name: &str) -> Result<(), HooksFault> {
+        let contents = file::read(&self.path, self.layout.format)?;
+        if let Some(text) = installed(contents.text(), &self.template, &self.layout)? {
+            file::write(
+                &self.path,
+                &contents,
+                &text,
+                &Backups::of(home, name, self.layout.format.extension()),
+            )?;
+        }
+        Ok(())
+    }
+
+    fn disconnect(&self, home: &Path, name: &str) -> Result<(), HooksFault> {
+        removal::take_out(home, name, &self.path, &self.layout, Some(&self.template))
+    }
+}
+
 impl Worker {
     fn perform(&mut self, task: ConnectionTask) -> Vec<Event> {
         let report = match task {
@@ -139,7 +158,7 @@ impl Worker {
     fn hooks(&self, adapter: IncludedAdapter, trust: &PackageTrust) -> Hooks {
         match self.hooks_file(adapter, self.running(adapter, trust)) {
             Ok(None) => Hooks::NotNeeded,
-            Ok(Some(hooks)) => match file::read(&hooks.path) {
+            Ok(Some(hooks)) => match file::read(&hooks.path, hooks.layout.format) {
                 Ok(contents) => inspect(contents.text(), &hooks.template, &hooks.layout),
                 Err(fault) => Hooks::LeftAlone(fault),
             },
@@ -153,15 +172,7 @@ impl Worker {
             let Some(hooks) = hooks else {
                 return Ok(Hooks::NotNeeded);
             };
-            let contents = file::read(&hooks.path)?;
-            if let Some(text) = installed(contents.text(), &hooks.template, &hooks.layout)? {
-                file::write(
-                    &hooks.path,
-                    &contents,
-                    &text,
-                    &Backups::of(&self.home, adapter.name()),
-                )?;
-            }
+            hooks.connect(&self.home, adapter.name())?;
             Ok(Hooks::Complete)
         });
         match outcome {
@@ -179,7 +190,7 @@ impl Worker {
             let Some(hooks) = hooks else {
                 return Ok(Hooks::NotNeeded);
             };
-            removal::take_out(&self.home, adapter, &hooks.path, &hooks.layout)?;
+            hooks.disconnect(&self.home, adapter.name())?;
             Ok(Hooks::Absent)
         });
         outcome.unwrap_or_else(Hooks::LeftAlone)
@@ -204,7 +215,9 @@ impl Worker {
             ([hook], Some(target)) if hook.target == Path::new(target) => hook,
             _ => return Err(HooksFault::MissingTemplate),
         };
-        let layout = location.layout(adapter);
+        let layout = location
+            .layout(adapter)
+            .ok_or(HooksFault::MissingTemplate)?;
         let template = fs::read(&hook.path)
             .ok()
             .filter(|bytes| digest(bytes) == hook.digest)

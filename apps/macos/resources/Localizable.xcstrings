@@ -301,10 +301,19 @@
     "Its configuration file is not plain JSON, so Blossom left it as it was." : {
       "extractionState" : "manual"
     },
+    "Its configuration file is not valid TOML, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file is not valid YAML, so Blossom left it as it was." : {
+      "extractionState" : "manual"
+    },
     "Its configuration file is read-only, so Blossom left it as it was." : {
       "extractionState" : "manual"
     },
     "Its configuration file is too large for Blossom to change." : {
+      "extractionState" : "manual"
+    },
+    "Its configuration file turns its hooks off, so Blossom left it as it was." : {
       "extractionState" : "manual"
     },
     "Its hooks are not in place, so its sessions do not reach Blossom." : {
