@@ -121,6 +121,7 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 | `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`; the `build` of an adapter is its package. |
 | `rust` | Linux | a crate in `crates/` or an app in `apps/` other than `apps/macos` is affected | `lint`, `build` and `test` of every crate and of those apps, such as `apps/catalog`; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
 | `plugins` | Linux | a plugin or a plugin SDK in `sdks/` is affected, or `plugins/index.json` changed | `lint`, `build` and `test` of `plugins/*` and of every workspace under `sdks/`, nested ones such as those of `sdks/assemblyscript` included, but `sdks/adapter`, then the index of the plugins checked against every manifest. Three legs of one matrix, each on its own runner: `plugins` for `plugins/*`, `harness` for `sdks/harness` and the check of the index, `sdks` for the rest. |
+| `catalog` | macOS | a plugin, an adapter, an SDK or `apps/catalog` is affected | `bun run catalog check` against the catalog published, fetched by `.github/actions/published`: a plugin or an adapter whose published version would get other bytes, a version that goes back or a revocation dropped fails here, before the merge publishes it. On macOS, where the workflow of the catalog builds what it publishes. See [../roadmap/catalog.md](../roadmap/catalog.md). |
 | `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json`, `scripts/bootstrap.sh` or `scripts/bundle.ts` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the packages of the adapters, the app with them and the runtime, its tests, swift-format and periphery; then `--selftest` on the app it built. |
 | `compatibility` | macOS 15, Xcode 16.0 | a push to `main`, and a pull request that changes `.github/` or `apps/macos/project.yml` | The same app built and tested with the oldest Xcode Blossom supports, then `--selftest` on it. No lint: swift-format and periphery follow the Xcode of `macos`. |
 | `verify` | Linux | always | Fails if any job above failed or was cancelled. A job skipped because the change cannot break it counts as passed. This is the one check a pull request needs. |
@@ -150,12 +151,15 @@ Every action from outside the repository is pinned to the full SHA of a commit, 
 | `actions/checkout` | v4.4.0 | `11d5960a326750d5838078e36cf38b85af677262` |
 | `actions/cache` | v4.3.0 | `0057852bfaa89a56745cba8c7296529d2fc39830` |
 | `actions/upload-artifact` | v4.6.2 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+| `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `actions/upload-pages-artifact` | v5.0.0 | `fc324d3547104276b827a68afc52ff2a11cc49c9` |
+| `actions/deploy-pages` | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346` |
 | `oven-sh/setup-bun` | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6` |
 | `Swatinem/rust-cache` | v2.9.3 | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` |
 
 A change that moves an action, one from Dependabot included, updates its row in the same pull request. To check a row, `gh api repos/<owner>/<action>/tags` lists the tags of an action with the commit of each.
 
-Every workflow gives its token `contents: read` and nothing more, and `verify`, which checks nothing out, gets no permission at all. Every checkout sets `persist-credentials: false`, so the token is not left in the git configuration of the runner for later steps to read. No job pushes, comments or publishes.
+Every workflow gives its token `contents: read` and nothing more, and `verify`, which checks nothing out, gets no permission at all. Every checkout sets `persist-credentials: false`, so the token is not left in the git configuration of the runner for later steps to read. No job pushes or comments. Two jobs of `.github/workflows/catalog.yml`, which runs only on `main`, are the exceptions: `sign` gets no permission and the secret of the environment `catalog`, and `deploy`, the one job that publishes, gets `pages: write` and `id-token: write` and checks nothing out; see [../roadmap/catalog.md](../roadmap/catalog.md#continuous-integration).
 
 ### Dependency updates
 
