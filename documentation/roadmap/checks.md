@@ -655,16 +655,30 @@ Then the real tools. Nobody has run these. The Codex adapter was tested only aga
 
 ### 33. What a request would do
 
-Nobody has seen these on screen: the app does not draw the diff, the plan, the note or the typed answers yet, and Claude Code was not run against the adapter. What can be checked now is what reaches the notch and what does not.
+Claude Code was not run against the adapter. These check what reaches the notch and what does not; how the panel draws it is 34.
 
-1. **The mock.** Run `bun run dev`. At sixteen seconds Aurora asks to "Leave plan mode and follow this plan", at eighteen Borealis asks to edit two files, at twenty-six Aurora asks two questions at once. *Does each open the request panel with its title, and does Settings > General have "Show what a request would do", on?* The panel shows no diff and no plan yet.
+1. **The mock.** Run `bun run dev`. At sixteen seconds Aurora asks to "Leave plan mode and follow this plan", at eighteen Borealis asks to edit two files, at twenty-six Aurora asks two questions at once. *Does each open the request panel with its title, and does Settings > General have "Show what a request would do", on?*
 2. **Nothing elsewhere.** While those requests wait, open peek, the command bar and the detail of each session. *Does any of them show a line of the plan, of a file or of the command?* None should.
 3. **The switch.** Turn "Show what a request would do" off, quit and run dev again without deleting anything: the requests arrive the same, and Blossom drops what they would do. *Does `adapters/mock/local.json` say `"showsWhatRequestsWouldDo": false` among its preferences, and does `adapters/mock/state.json` hold nothing of a request?*
 4. **About.** Copy the text of Settings > About while a request waits. *Does it hold nothing of the plan, the files, the command or a terminal?*
 5. **Claude Code, a plan.** With Claude Code connected, start it in plan mode with `claude --permission-mode plan` and ask it to plan a small change. *Does the request panel open on "Leave plan mode and start on this plan" while the terminal shows its own dialog?* Answer in the terminal and note what Claude Code does. Ask again and answer Approve in Blossom: *does Claude Code leave plan mode and start, and in which mode?* Ask a third time and answer Keep planning in Blossom: *does Claude Code stay in plan mode and say that the plan was not approved?*
-6. **Claude Code, two questions.** Ask `use the AskUserQuestion tool to ask me two questions at once: which database, Postgres or SQLite, and which cache, Redis or none`. *Does one request hold both?* Answer them in the terminal; Blossom cannot take a typed answer until the panel has a field.
+6. **Claude Code, two questions.** Ask `use the AskUserQuestion tool to ask me two questions at once: which database, Postgres or SQLite, and which cache, Redis or none`. *Does one request hold both?* Answer the first in Blossom and type the second: *does Claude Code go on with both answers?*
 7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. A jump has no button yet; a test of the core does it. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
 8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
+
+### 34. The request panel draws what a request would do
+
+The window tests in `apps/macos/tests/answering.swift` click and type into a real window, and the app was run with the mock and its window captured; no one has used it with a hand, a trackpad, VoiceOver or a real agent. Run dev with a configuration of your own whose mock arguments end with `--first=edit`, `--first=plan`, `--first=questions` or `--first=command`, so that request opens first, three seconds in; see [`../../adapters/mock/README.md`](../../adapters/mock/README.md).
+
+1. **The diff.** With `--first=edit`: two files, `engagement.swift` with `+2 −1` and its lines, the removed one red with `−`, the added ones green with `+`, three unchanged lines around them and a fold above, and `settling.swift`, "new", all green. *Do the colors read on the black, and do the signs line up?* Click the name of a file: its lines fold and show again, and the answers below do not move. Scroll the block with the trackpad, and with `↓` and `↑` once the pointer has armed the keys.
+2. **A long diff.** Edit a file of a few thousand lines with Claude Code, or change the mock to send one. *Does the panel stay on the screen with the answers in sight, the block scrolling inside, and "Cut: the rest is in the terminal" under it?* Allow answers with a click and with `A`.
+3. **The plan.** With `--first=plan`: the heading, the numbered steps with code and strong text, the quote at the side. *Is anything of the Markdown left as raw marks?* Press `D` or click "Keep planning": a field takes its place with the keyboard. Type `1`, `2`, `d`, `Tab` and the arrows: they type or move in the field, and nothing answers. `esc` brings the options back and sends nothing; open it again, type a note and press `↩`: the session of Aurora fails with the note as its reason.
+4. **Several questions.** With `--first=questions`: "Question 1 of 2" over Postgres, SQLite and "Type an answer" with `3`. Press `2`: the second question shows, with its field and `1`, and a second press of `2` right after does nothing. `esc` goes back to the first; `esc` again puts the request off. Answer the first, press `1`, type a name and `↩`: Aurora says "Setting up sqlite with <name>".
+5. **The command.** With `--first=command`: the two lines of the command under its title, in the code font.
+6. **The switch off.** Turn "Show what a request would do" off and run again with `--first=edit`: the panel shows the title and the answers, as before.
+7. **Typing elsewhere.** With a request open by itself and an editor in front, keep typing in the editor while the pointer rests away from the notch: nothing lands in a field of the panel. Then move the pointer onto the panel and keep typing: still nothing lands in a field until a click on it or its key.
+8. **VoiceOver.** Move through a diff: the name of a file says its counts, each line says "Added", "Removed" or "Unchanged" and its text; a plan reads its items with their number or "Done" and "To do"; a field says what it is for.
+9. **Dictation.** Note whether dictation and the writing tools of macOS offer themselves in the field, and whether that matters to the maintainer: the field turns off corrections, completions and predictions only.
 
 ## Afterwards
 
