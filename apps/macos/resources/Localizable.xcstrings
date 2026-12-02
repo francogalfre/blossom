@@ -633,13 +633,25 @@
     "1" : {
       "extractionState" : "manual"
     },
+    "1 min" : {
+      "extractionState" : "manual"
+    },
     "2" : {
+      "extractionState" : "manual"
+    },
+    "2 min" : {
       "extractionState" : "manual"
     },
     "3" : {
       "extractionState" : "manual"
     },
+    "30 sec" : {
+      "extractionState" : "manual"
+    },
     "4" : {
+      "extractionState" : "manual"
+    },
+    "5 min" : {
       "extractionState" : "manual"
     },
     "A" : {
@@ -700,6 +712,9 @@
       "extractionState" : "manual"
     },
     "Answers to %@" : {
+      "extractionState" : "manual"
+    },
+    "Any" : {
       "extractionState" : "manual"
     },
     "Appearance" : {
@@ -805,6 +820,9 @@
       "extractionState" : "manual"
     },
     "Done" : {
+      "extractionState" : "manual"
+    },
+    "Done for work of at least" : {
       "extractionState" : "manual"
     },
     "esc" : {

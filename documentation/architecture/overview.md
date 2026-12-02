@@ -144,6 +144,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
     "playsFailedSound": true,
     "playsDoneSound": false,
     "playsHaptics": true,
+    "doneThreshold": 0,
     "commandShortcut": { "key": "Space", "command": false, "control": false, "option": true, "shift": false },
     "checksForUpdates": false
   },
@@ -153,7 +154,7 @@ The core reads one JSON file, and writes it. Its path is `~/Library/Application 
 
 An adapter is a `package`, an adapter the app includes or the catalog installed, named by its identifier; or a `command` of the user's own. Packages and how the core finds and checks one are in [adapters.md](adapters.md). Connecting an included agent writes its `package` entry, with the repositories to watch as the `arguments` of `actions`. Adapters start in the folder that contains the file, so commands may be relative to it. `arguments` and `enabled` are optional: the arguments follow the command or the package, and an adapter the file does not turn off is on. Plugins live in the folder `plugins` next to the file, and `plugins` in the file says which ones are on and what each was granted; a plugin it does not name is off and was granted nothing. See [plugins.md](plugins.md).
 
-Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, and `accent` is `bloom`, `violet`, `sky` or `graphite`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it. The core only says whether a shortcut can be global, which takes `⌘`, `⌃` or `⌥`.
+Every preference is optional, and so is `preferences`: what the file does not say keeps the default of [../design/settings.md](../design/settings.md), shown above. `screen` is `builtIn` or `main`, `scheme` is `system`, `light` or `dark`, `accent` is `bloom`, `violet`, `sky` or `graphite`, and `doneThreshold` is the least time a session works before its toast of done is raised, in seconds: `0`, `30`, `60`, `120` or `300`. A value outside those makes the file invalid. `commandShortcut` is a key and the modifiers held with it; a modifier it does not name is not held. The `key` is the name the platform that recorded it gives the key, such as `Space`, `K` or `F5` on macOS, and the core does not interpret it. The core only says whether a shortcut can be global, which takes `⌘`, `⌃` or `⌥`.
 
 The core writes the file when it starts without one, when a preference changes, when the list of adapters or one of their switches changes, and when the settings of a plugin change, and only then. For a preference it sets the preferences it knows and keeps every other key, also the ones it does not know, and it leaves `adapters` as the file has it. For the adapters it writes the list of the state over the one of the file: an adapter whose command and arguments stay the same keeps its other keys, and one added to the file by hand while Blossom runs is lost. It creates the file and its folder when they are missing. The app never writes it.
 

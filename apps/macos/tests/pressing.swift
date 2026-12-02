@@ -108,6 +108,7 @@ struct PressingTests {
           playsFailedSound: true,
           playsDoneSound: true,
           playsHaptics: true,
+          doneThreshold: .any,
           commandShortcut: Shortcut(
             key: "Space",
             holdsCommand: false,

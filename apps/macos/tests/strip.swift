@@ -121,6 +121,7 @@ struct StripTests {
         playsFailedSound: false,
         playsDoneSound: false,
         playsHaptics: false,
+        doneThreshold: .any,
         commandShortcut: Shortcut(
           key: "Space",
           holdsCommand: false,

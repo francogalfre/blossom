@@ -21,6 +21,7 @@ struct SettingsWindowTests {
     playsFailedSound: false,
     playsDoneSound: true,
     playsHaptics: false,
+    doneThreshold: .any,
     commandShortcut: Shortcut(
       key: "Space",
       holdsCommand: false,

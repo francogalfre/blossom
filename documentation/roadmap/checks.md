@@ -272,6 +272,8 @@ Not tried by hand: the section was rendered off screen in both themes and its ru
 2. Give the write permission back with `chmod u+w` and change the accent again: the notice leaves and the file holds the last accent.
 3. Turn "Open Blossom at login" on in a development run. If macOS asks or refuses, a note shows under the Notch group. Turn it off afterwards.
 
+**Done for work of at least.** With dev and "Play a sound when an agent is done" on, in the General pane choose "30 sec": `adapters/mock/local.json` says `"doneThreshold": 30`. The first session of the mock completes about 4 seconds after it starts working: no toast, no Pop and no tap, and its badge in the ear turns green. Choose "Any" and start again: the toast and the Pop are back. Reach the five choices with `Tab` and the arrows, and VoiceOver reads "Done for work of at least" with the one chosen.
+
 **The shortcuts of the system while recording.** See "Shortcuts and About" in [settings.md](settings.md#shortcuts-and-about). Open the Shortcuts pane, click the keycaps and press `⌘Space`. Expected today: Spotlight opens and nothing is recorded. A system shortcut whose press reaches Blossom is refused with a sentence; find one and see the sentence.
 
 **The Licenses link.** Check 1 of "Manual checks" in [logos.md](logos.md#manual-checks): About, then Licenses opens [../licenses.md](../licenses.md) in the browser.

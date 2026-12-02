@@ -90,6 +90,17 @@ struct GeneralPaneView: View {
           }
         }
         RowSeparatorView()
+        SettingsRowView(label: "Done for work of at least") {
+          SegmentedView(
+            label: "Done for work of at least",
+            options: [
+              (.any, "Any"), (.halfAMinute, "30 sec"), (.oneMinute, "1 min"),
+              (.twoMinutes, "2 min"), (.fiveMinutes, "5 min"),
+            ],
+            selection: binding(preferences.doneThreshold) { .doneThreshold(doneThreshold: $0) }
+          )
+        }
+        RowSeparatorView()
         SettingsRowView(label: "Trackpad tap on alerts, peek and approvals") {
           SwitchView(
             label: Text("Trackpad tap on alerts, peek and approvals"),

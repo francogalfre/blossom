@@ -207,7 +207,7 @@ mod tests {
     use blossom_application::configuration::{AdapterCommand, AdapterSource};
     use blossom_application::package::PackageIdentifier;
     use blossom_application::plugin::{Access, FolderName, SettingKey};
-    use blossom_application::preferences::{Accent, Scheme, Screen, Shortcut};
+    use blossom_application::preferences::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
 
     use super::*;
     use crate::temporary::TemporaryFolder;
@@ -286,6 +286,19 @@ mod tests {
     }
 
     #[test]
+    fn the_threshold_for_done_is_one_of_five_numbers_of_seconds() {
+        let folder = TemporaryFolder::new("threshold");
+        folder.write(r#"{ "preferences": { "doneThreshold": 120 } }"#);
+        assert_eq!(
+            folder.store().load().unwrap().preferences.done_threshold,
+            DoneThreshold::TwoMinutes
+        );
+
+        folder.write(r#"{ "preferences": { "doneThreshold": 45 } }"#);
+        assert!(folder.store().load().is_err());
+    }
+
+    #[test]
     fn a_shortcut_without_modifiers_in_the_file_holds_none() {
         let folder = TemporaryFolder::new("shortcut");
         folder.write(r#"{ "preferences": { "commandShortcut": { "key": "K" } } }"#);
@@ -325,6 +338,7 @@ mod tests {
             plays_failed_sound: false,
             plays_done_sound: true,
             plays_haptics: false,
+            done_threshold: DoneThreshold::OneMinute,
             command_shortcut: Shortcut {
                 key: "K".to_owned(),
                 holds_command: true,

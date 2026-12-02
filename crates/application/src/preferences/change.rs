@@ -1,4 +1,4 @@
-use super::{Accent, Scheme, Screen, Shortcut};
+use super::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PreferenceChange {
@@ -12,6 +12,7 @@ pub enum PreferenceChange {
     PlaysFailedSound(bool),
     PlaysDoneSound(bool),
     PlaysHaptics(bool),
+    DoneThreshold(DoneThreshold),
     CommandShortcut(Shortcut),
     ChecksForUpdates(bool),
 }

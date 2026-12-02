@@ -14,6 +14,7 @@ struct SnapshotStreamTests {
     playsFailedSound: true,
     playsDoneSound: false,
     playsHaptics: true,
+    doneThreshold: .any,
     commandShortcut: Shortcut(
       key: "Space",
       holdsCommand: false,

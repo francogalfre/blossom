@@ -1,6 +1,6 @@
 use blossom_application::preferences;
 
-use super::{Accent, Scheme, Screen, Shortcut};
+use super::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
 
 #[derive(uniffi::Enum)]
 pub enum PreferenceChange {
@@ -14,6 +14,7 @@ pub enum PreferenceChange {
     PlaysFailedSound { plays_failed_sound: bool },
     PlaysDoneSound { plays_done_sound: bool },
     PlaysHaptics { plays_haptics: bool },
+    DoneThreshold { done_threshold: DoneThreshold },
     CommandShortcut { shortcut: Shortcut },
     ChecksForUpdates { checks_for_updates: bool },
 }
@@ -41,6 +42,9 @@ impl From<PreferenceChange> for preferences::PreferenceChange {
                 Self::PlaysDoneSound(plays_done_sound)
             }
             PreferenceChange::PlaysHaptics { plays_haptics } => Self::PlaysHaptics(plays_haptics),
+            PreferenceChange::DoneThreshold { done_threshold } => {
+                Self::DoneThreshold(done_threshold.into())
+            }
             PreferenceChange::CommandShortcut { shortcut } => {
                 Self::CommandShortcut(shortcut.into())
             }
