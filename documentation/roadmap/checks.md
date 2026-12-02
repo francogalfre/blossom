@@ -17,7 +17,7 @@ The times of the mock count from its start: the first session completes at 4 sec
 
 Only one Blossom can hold the socket of each adapter: quit any other running Blossom, from another clone or worktree too, before you start.
 
-Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI, `cursor-agent` or `copilot`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
+Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gemini CLI, `cursor-agent`, `copilot` or `agy`; OpenCode 2 with a provider; `gh` signed in, with a repository where Actions run and an environment that requires a review; a MacBook trackpad; a display without a notch; and, for the oldest systems Blossom supports, macOS 14 and 15.
 
 ## By surface
 
@@ -51,6 +51,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 24 | Live | low | The motion between live and the ear, the count of the other sessions that work, a long activity |
 | 25 | Motion | low | The starting values of the motion, tuned by eye, each with the token to change |
 | 26 | The first release | high, once | The workflow on a tag, the first launch from the archive, a disk image and a folder that cannot be written, the runtime, no request until asked, Homebrew, and an update between two releases |
+| 27 | Antigravity CLI | high | The seventeen checks of its guide, starting with the payloads, an empty answer of a hook and the process of a hook; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -160,7 +161,8 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 4. **Cursor CLI.** `~/.cursor/hooks.json`, with the six hooks of `adapters/cursor/hooks.json`. Start `agent` in a new folder and ask `hi`. *Does the tile appear?* If not, copy the hooks into `.cursor/hooks.json` of that folder, as the row says, and write down the release of `cursor-agent`. Disconnect, and compare with `backups/cursor/`.
 5. **OpenCode.** Nothing in your home folder changes and `backups/opencode/` does not exist. Run "Checks by hand" of [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand). Disconnect: the adapter leaves the list.
 6. **Copilot CLI.** `~/.copilot/hooks/blossom.json` is created with the ten hooks of `adapters/copilot/hooks.json` alone, and nothing else under `~/.copilot` changes. Start `copilot` in a new folder and ask `hi`. *Does the tile appear?* Write down whether Copilot CLI asked to trust the folder. Disconnect: the file holds `{"version": 1}`, `backups/copilot/` holds it as it was, and *does `copilot` start without a complaint about the file?*
-7. **GitHub Actions.** With `gh` signed in, turn on its row in Settings > Agents: your repositories are listed. Check one and click "Watch": the adapter starts with it, and "Checks by hand" of [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand) applies. With `GH_CONFIG_DIR` set to an empty folder before the app, the row says that `gh` is not signed in.
+7. **Antigravity CLI.** `~/.gemini/config/hooks.json` holds your hooks as before, byte for byte, with the key `blossom` of `adapters/antigravity/hooks.json` after them, `~/.gemini/settings.json` does not change, and `backups/antigravity/` holds the file as it was. Start `agy` in a new folder and ask `hi`. *Does the tile appear?* Disconnect, and compare with the backup: `cmp` says they are the same.
+8. **GitHub Actions.** With `gh` signed in, turn on its row in Settings > Agents: your repositories are listed. Check one and click "Watch": the adapter starts with it, and "Checks by hand" of [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand) applies. With `GH_CONFIG_DIR` set to an empty folder before the app, the row says that `gh` is not signed in.
 
 **Files Blossom leaves alone.** On a copy, never on your only file:
 
@@ -582,6 +584,10 @@ Only the maintainer can run these, with a tag and the draft it leaves; the steps
 7. **Homebrew.** Publish the draft and update the cask. `brew install galfrevn/blossom/blossom` on a Mac without Blossom: the caveats show, the app is in Applications, and its first launch asks for approval as in 2. Note whether it ran translocated before the approval: About says so if it did. `brew uninstall --zap galfrevn/blossom/blossom` after `Blossom --uninstall`: the four paths of the `zap` are in the Trash.
 8. **The second release.** With the next release published, an installed build finds it, shows its notes as the changelog section, downloads, verifies and installs it, and starts again in the new version with its settings. Write down whether Sparkle refused the update for its code signature, an ad hoc signature of another build; see "Updates" in [distribution.md](distribution.md#updates). Then, with the older build installed again, serve from the Mac a copy of the feed with one character of `sparkle:edSignature` changed, point Sparkle at it with `defaults write dev.blossom.macos SUFeedURL http://localhost:<port>/appcast.xml`, which Sparkle still reads for tests, and check: Sparkle refuses the update. `defaults delete dev.blossom.macos SUFeedURL` after.
 9. **Release builds.** The checks of the login items, of opening Blossom again and of the virtual notch in "Release builds" of [distribution.md](distribution.md#release-builds), and 17 above.
+
+### 27. Antigravity CLI
+
+"Checks by hand" in [`../../adapters/antigravity/README.md`](../../adapters/antigravity/README.md#checks-by-hand), seventeen steps. The adapter was written from the documentation of Antigravity and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter; if a hook that prints nothing makes Antigravity warn or refuse a tool, the hooks of the adapter need an answer, and the rest waits for a change. Write down the release of `agy`.
 
 ## Afterwards
 

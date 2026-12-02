@@ -119,6 +119,10 @@ This was measured on macOS 26 only.
 
 **Copilot CLI asks and Blossom shows no request.** That is expected. Blossom shows that the session needs you, from the notification Copilot CLI sends when it asks, and you answer in Copilot CLI.
 
+**Antigravity CLI sessions do not show up.** Check, in order: Blossom runs with the Antigravity CLI adapter, and only one Blossom, since the adapter holds `~/Library/Application Support/Blossom/antigravity/socket` and a second one logs `cannot listen for the hooks of antigravity`; `/hooks` in `agy` lists `blossom`, from `~/.gemini/config/hooks.json` or the `.agents/hooks.json` of the folder; the hook `blossom` has no `"enabled": false`; you typed a prompt since Blossom started; and `agy` runs with the same `HOME` as Blossom. None of this was tried with a real Antigravity CLI; see [`../adapters/antigravity/README.md`](../adapters/antigravity/README.md#checks-by-hand).
+
+**Antigravity CLI asks to allow a tool and Blossom shows it working.** That is expected. No hook of Antigravity says that a permission prompt is on screen, so you answer in `agy`.
+
 **OpenCode sessions do not show up.** Check, in order: Blossom runs with the OpenCode adapter; OpenCode is version 2, which runs a background service, and the service runs: `${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json` exists; Blossom started with the same `XDG_STATE_HOME` as OpenCode, which a Blossom opened from Finder does not get; and the service listens on the loopback, since the adapter connects nowhere else. The adapter writes what went wrong, once, on its standard error. See [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
 **An adapter connects and no agent appears.** The host kills an adapter whose protocol version differs or whose manifest is invalid, for example a color that is not `#rrggbb`, and the core marks it stopped with that reason. The Agents pane of settings says why, and offers to start it again.
