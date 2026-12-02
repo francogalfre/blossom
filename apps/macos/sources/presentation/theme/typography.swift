@@ -25,6 +25,12 @@ enum ThemeTypography {
   static let checkboxMark = Font.system(size: 9, weight: .bold)
   static let addSymbol = Font.system(size: 10, weight: .bold)
   static let requestCode = geistMono(size: 12)
+  static let planHeading = Font.system(size: 13, weight: .semibold)
+  static let planSubheading = Font.system(size: 12, weight: .semibold)
+  static let planStrong = Font.system(size: 12, weight: .semibold)
+  static let planEmphasis = Font.system(size: 12).italic()
+  static let planStrongEmphasis = Font.system(size: 12, weight: .semibold).italic()
+  static var typing: NSFont { NSFont.systemFont(ofSize: 12) }
 
   private static func geistMono(size: CGFloat) -> Font {
     Font(

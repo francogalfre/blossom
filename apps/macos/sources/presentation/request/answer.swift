@@ -15,6 +15,11 @@ struct RequestAnswerButton: View {
         Text(verbatim: option.name)
           .font(ThemeTypography.button)
           .lineLimit(1)
+        if option.takesNote {
+          Image(systemName: ThemeSymbols.note)
+            .font(ThemeTypography.caption)
+            .accessibilityHidden(true)
+        }
         if let key {
           KeycapView(key: AnswerLegend.label(of: key), isOnPrimary: isPrimary)
         }
@@ -35,7 +40,12 @@ struct RequestAnswerButton: View {
     .buttonStyle(.pressing)
     .disabled(!canBeClicked)
     .opacity(canBeClicked ? ThemeOpacity.shown : ThemeOpacity.disabled)
-    .accessibilityHint(AnswerLegend.hint(of: key))
+    .accessibilityHint(hint)
+  }
+
+  private var hint: Text {
+    guard option.takesNote else { return AnswerLegend.hint(of: key) }
+    return Text("Opens a field to write a note for the agent")
   }
 
   private var isPrimary: Bool {

@@ -60,6 +60,10 @@ public enum ThemeSizes {
   static let requestControl: CGFloat = 32
   static let requestAnswerRowLimit = 3
   static let requestCodeLimit: CGFloat = 160
+  static let requestContentLimit: CGFloat = 200
+  static let requestBlockLeast: CGFloat = 48
+  static let quoteBar: CGFloat = 2
+  static let scrolledRows = 3
   static let readingTolerance: CGFloat = 1
   static let questionOptionLineLimit = 2
   static let waitingRow: CGFloat = 36

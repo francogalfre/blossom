@@ -142,9 +142,8 @@ public final class NotchPanel: NSPanel {
     guard hasTheKeyboard, !keyDown.isARepeat || Self.movesTheSelection(keyDown) else {
       return true
     }
+    guard !isEditingText else { return false }
     switch Int(keyDown.keyCode) {
-    case kVK_Escape where isComposingText:
-      return false
     case kVK_Escape:
       onEscapePressed()
       return true
@@ -228,8 +227,8 @@ public final class NotchPanel: NSPanel {
     engagement.isArmed || hold.isHeld
   }
 
-  private var isComposingText: Bool {
-    (firstResponder as? NSTextView)?.hasMarkedText() == true
+  private var isEditingText: Bool {
+    firstResponder is NSTextView
   }
 
   private func followThePointerWhileItMatters() {

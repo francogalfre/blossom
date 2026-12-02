@@ -85,4 +85,10 @@ enum ThemeSpacing {
   static let waitingFieldEdge: CGFloat = 10
   static let waitingFieldItem: CGFloat = 8
   static let repositoryRow: CGFloat = 4
+  static let changedLine: CGFloat = 2
+  static let changedFile: CGFloat = 6
+  static let planBlock: CGFloat = 6
+  static let planIndent: CGFloat = 14
+  static let planMarker: CGFloat = 6
+  static let tableCell: CGFloat = 8
 }

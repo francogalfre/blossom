@@ -22,6 +22,7 @@ public final class NotchModel {
   private var plugins: [Plugin] = []
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
+  private var draft: AnswerDraft?
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let canBeChosen: (String) -> Bool
@@ -239,11 +240,23 @@ public final class NotchModel {
 
   public func goBack() -> Bool {
     guard shownCommandBar == nil else { return false }
+    if let request = shownRequest?.request, previousQuestion(of: request) {
+      return true
+    }
     showSessions()
     return true
   }
 
   public func stepBack() {
+    if let request = shownRequest?.request {
+      if draft(of: request).notedOptionIdentifier != nil {
+        closeNote(of: request)
+        return
+      }
+      if previousQuestion(of: request) {
+        return
+      }
+    }
     send(.stepBack)
   }
 
@@ -279,6 +292,14 @@ public final class NotchModel {
     )
   }
 
+  func answer(_ request: PendingRequest, with option: PermissionOption) {
+    if option.takesNote {
+      openNote(of: request, for: option)
+    } else {
+      answer(request, with: option.identifier)
+    }
+  }
+
   public func press(_ keystroke: Keystroke) -> Bool {
     guard let request = shownRequest?.request, let key = answerKey(keystroke: keystroke) else {
       return false
@@ -290,12 +311,96 @@ public final class NotchModel {
         heldBackApprovalCount += 1
         return true
       }
-      answer(request, with: option.identifier)
-    case .question(let options, _):
-      guard let option = options.first(where: { $0.key == key }) else { return false }
-      answer(request, with: option.identifier)
+      answer(request, with: option)
+    case .question(let questions):
+      guard let question = self.question(of: request, in: questions) else { return false }
+      guard draft(of: request).hasPaused(at: ProcessInfo.processInfo.systemUptime) else {
+        return true
+      }
+      if key == question.typingKey {
+        if canAnswer(request.identifier) {
+          startTyping(in: request)
+        }
+      } else if let option = question.options.first(where: { $0.key == key }) {
+        choose(option, in: request)
+      } else {
+        return false
+      }
     }
     return true
+  }
+
+  func draft(of request: PendingRequest) -> AnswerDraft {
+    if let draft, draft.requestIdentifier == request.identifier {
+      return draft
+    }
+    return AnswerDraft(requestIdentifier: request.identifier)
+  }
+
+  func question(of request: PendingRequest, in questions: [AskedQuestion]) -> AskedQuestion? {
+    let step = draft(of: request).step(of: questions)
+    return questions.indices.contains(step) ? questions[step] : nil
+  }
+
+  func openNote(of request: PendingRequest, for option: PermissionOption) {
+    guard canAnswer(request.identifier) else { return }
+    change(request) { draft in
+      draft.notedOptionIdentifier = option.identifier
+      draft.isTyping = true
+    }
+  }
+
+  func closeNote(of request: PendingRequest) {
+    change(request) { draft in
+      draft.notedOptionIdentifier = nil
+      draft.isTyping = false
+    }
+  }
+
+  func resolve(_ request: PendingRequest, withNote note: String) -> Bool {
+    guard let option = draft(of: request).notedOptionIdentifier, canBeSent(typed: note) else {
+      return false
+    }
+    if canAnswer(request.identifier) {
+      send(
+        .resolveRequestWithNote(
+          requestIdentifier: request.identifier,
+          optionIdentifier: option,
+          note: note
+        )
+      )
+    }
+    return true
+  }
+
+  func choose(_ option: QuestionOption, in request: PendingRequest) {
+    record(.chosen(optionIdentifier: option.identifier), in: request)
+  }
+
+  func type(_ text: String, in request: PendingRequest) -> Bool {
+    guard canBeSent(typed: text) else { return false }
+    record(.typed(text: text), in: request)
+    return true
+  }
+
+  func previousQuestion(of request: PendingRequest) -> Bool {
+    guard !draft(of: request).answers.isEmpty else { return false }
+    change(request) { draft in
+      draft.answers.removeLast()
+      draft.isTyping = false
+      draft.changedAt = ProcessInfo.processInfo.systemUptime
+    }
+    return true
+  }
+
+  func startTyping(in request: PendingRequest) {
+    guard !draft(of: request).isTyping else { return }
+    change(request) { $0.isTyping = true }
+  }
+
+  func stopTyping(in request: PendingRequest) {
+    guard draft(of: request).isTyping else { return }
+    change(request) { $0.isTyping = false }
   }
 
   func measureDescription(
@@ -441,5 +546,27 @@ public final class NotchModel {
 
   func cueHeld(_ number: UInt64) {
     report(.cueElapsed(number: number))
+  }
+
+  private func record(_ answer: QuestionAnswer, in request: PendingRequest) {
+    guard case .question(let questions) = request.kind, canAnswer(request.identifier) else {
+      return
+    }
+    let instant = ProcessInfo.processInfo.systemUptime
+    var recorded = draft(of: request)
+    guard recorded.hasPaused(at: instant), recorded.answers.count < questions.count else { return }
+    recorded.answers.append(answer)
+    recorded.isTyping = false
+    recorded.changedAt = instant
+    draft = recorded
+    if recorded.answers.count == questions.count {
+      send(.answerQuestions(requestIdentifier: request.identifier, answers: recorded.answers))
+    }
+  }
+
+  private func change(_ request: PendingRequest, _ change: (inout AnswerDraft) -> Void) {
+    var changed = draft(of: request)
+    change(&changed)
+    draft = changed
   }
 }

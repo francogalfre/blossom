@@ -3,18 +3,20 @@ import SwiftUI
 
 struct RequestHeaderView: View {
   let request: PendingRequest
+  let question: AskedQuestion?
 
   var body: some View {
-    HStack(alignment: isQuestion ? .top : .center, spacing: ThemeSpacing.headerItem) {
+    HStack(alignment: question == nil ? .center : .top, spacing: ThemeSpacing.headerItem) {
       TileView(tile: request.agent, size: .header)
         .accessibilityHidden(true)
-      if isQuestion {
+      if let question {
         VStack(alignment: .leading, spacing: ThemeSpacing.rowLine) {
-          Text(verbatim: Self.title(of: request))
+          Text(verbatim: caption)
             .font(ThemeTypography.caption)
             .foregroundStyle(ThemeColors.textSecondary)
-            .lineLimit(1)
-          Text(verbatim: request.description)
+            .lineLimit(ThemeSizes.questionOptionLineLimit)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(verbatim: question.text)
             .font(ThemeTypography.title)
             .foregroundStyle(ThemeColors.text)
             .fixedSize(horizontal: false, vertical: true)
@@ -43,7 +45,10 @@ struct RequestHeaderView: View {
     }
   }
 
-  private var isQuestion: Bool {
-    if case .question = request.kind { true } else { false }
+  private var caption: String {
+    guard case .question(let questions) = request.kind, questions.count > 1 else {
+      return Self.title(of: request)
+    }
+    return String(localized: "\(request.agent.displayName) asks: \(request.description)")
   }
 }

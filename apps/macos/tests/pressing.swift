@@ -18,16 +18,19 @@ struct PressingTests {
 
   @Test func theDigitKeyOfAFrenchKeyboardAnswersAQuestionWithOrWithoutShift() {
     var sent: [Intent] = []
-    let model = model(showing: question()) { sent.append($0) }
+    let unshifted = model(showing: question()) { sent.append($0) }
+    let shifted = model(showing: question()) { sent.append($0) }
 
-    #expect(model.press(keystroke("&", digitPosition: 1)))
-    #expect(model.press(keystroke("2", digitPosition: 2, holdsShift: true)))
-    #expect(!model.press(keystroke("a")))
+    #expect(!unshifted.press(keystroke("a")))
+    #expect(unshifted.press(keystroke("&", digitPosition: 1)))
+    #expect(shifted.press(keystroke("2", digitPosition: 2, holdsShift: true)))
 
     #expect(
       sent == [
-        .resolveRequest(requestIdentifier: "asked", optionIdentifier: "postgres"),
-        .resolveRequest(requestIdentifier: "asked", optionIdentifier: "sqlite"),
+        .answerQuestions(
+          requestIdentifier: "asked", answers: [.chosen(optionIdentifier: "postgres")]),
+        .answerQuestions(
+          requestIdentifier: "asked", answers: [.chosen(optionIdentifier: "sqlite")]),
       ]
     )
   }
@@ -143,14 +146,20 @@ struct PressingTests {
       agent: Self.tile,
       source: RequestSource(adapterName: nil, position: nil, isLookalike: true),
       description: "Which database should I use?",
-      kind: .question(
-        options: [
-          QuestionOption(
-            identifier: "postgres", name: "Postgres",
-            key: AnswerKey(character: "1", holdsShift: false)),
-          QuestionOption(
-            identifier: "sqlite", name: "SQLite", key: AnswerKey(character: "2", holdsShift: false)),
-        ], questions: [])
+      kind: .question(questions: [
+        AskedQuestion(
+          text: "Which database should I use?",
+          options: [
+            QuestionOption(
+              identifier: "postgres", name: "Postgres",
+              key: AnswerKey(character: "1", holdsShift: false)),
+            QuestionOption(
+              identifier: "sqlite", name: "SQLite",
+              key: AnswerKey(character: "2", holdsShift: false)),
+          ],
+          typingKey: nil
+        )
+      ])
     )
   }
 

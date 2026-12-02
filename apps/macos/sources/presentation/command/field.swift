@@ -8,10 +8,24 @@ final class QueryTextField: NSTextField {
     "a": #selector(NSResponder.selectAll(_:)),
   ]
 
+  var focusesWhenShown = true
+  var onFocus: () -> Void = {}
+
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
-    window?.makeFirstResponder(self)
-    (currentEditor() as? NSTextView)?.insertionPointColor = NSColor(ThemeColors.text)
+    if focusesWhenShown {
+      window?.makeFirstResponder(self)
+    }
+  }
+
+  override func becomeFirstResponder() -> Bool {
+    let becomes = super.becomeFirstResponder()
+    if becomes, let editor = currentEditor() as? NSTextView {
+      editor.insertionPointColor = NSColor(ThemeColors.text)
+      Self.typeOnlyWhatIsTyped(in: editor)
+      onFocus()
+    }
+    return becomes
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -25,5 +39,18 @@ final class QueryTextField: NSTextField {
       return super.performKeyEquivalent(with: event)
     }
     return NSApp.sendAction(action, to: editor, from: self)
+  }
+
+  private static func typeOnlyWhatIsTyped(in editor: NSTextView) {
+    editor.isAutomaticSpellingCorrectionEnabled = false
+    editor.isContinuousSpellCheckingEnabled = false
+    editor.isGrammarCheckingEnabled = false
+    editor.isAutomaticTextReplacementEnabled = false
+    editor.isAutomaticTextCompletionEnabled = false
+    editor.isAutomaticQuoteSubstitutionEnabled = false
+    editor.isAutomaticDashSubstitutionEnabled = false
+    editor.isAutomaticLinkDetectionEnabled = false
+    editor.isAutomaticDataDetectionEnabled = false
+    editor.inlinePredictionType = .no
   }
 }
