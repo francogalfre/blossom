@@ -1,5 +1,5 @@
 use blossom_application::preferences::{
-    Accent, DoneThreshold, Preferences, Scheme, Screen, Shortcut,
+    Accent, DoneThreshold, LimitThreshold, Preferences, Scheme, Screen, Shortcut,
 };
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,8 @@ pub(super) struct PreferencesDocument {
     plays_done_sound: bool,
     plays_haptics: bool,
     done_threshold: DoneThresholdDocument,
+    limit_threshold: LimitThresholdDocument,
+    asks_command_lines_for_limits: bool,
     command_shortcut: ShortcutDocument,
     checks_for_updates: bool,
 }
@@ -81,6 +83,28 @@ impl From<DoneThresholdDocument> for u64 {
     }
 }
 
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+struct LimitThresholdDocument(LimitThreshold);
+
+impl TryFrom<u8> for LimitThresholdDocument {
+    type Error = String;
+
+    fn try_from(percent: u8) -> Result<Self, Self::Error> {
+        LimitThreshold::ALL
+            .into_iter()
+            .find(|threshold| threshold.percent().unwrap_or(0) == percent)
+            .map(Self)
+            .ok_or_else(|| format!("{percent} percent is not a threshold for limits"))
+    }
+}
+
+impl From<LimitThresholdDocument> for u8 {
+    fn from(document: LimitThresholdDocument) -> Self {
+        document.0.percent().unwrap_or(0)
+    }
+}
+
 impl Default for PreferencesDocument {
     fn default() -> Self {
         Self::from(&Preferences::default())
@@ -114,6 +138,8 @@ impl From<&Preferences> for PreferencesDocument {
             plays_done_sound: preferences.plays_done_sound,
             plays_haptics: preferences.plays_haptics,
             done_threshold: DoneThresholdDocument(preferences.done_threshold),
+            limit_threshold: LimitThresholdDocument(preferences.limit_threshold),
+            asks_command_lines_for_limits: preferences.asks_command_lines_for_limits,
             command_shortcut: ShortcutDocument {
                 key: preferences.command_shortcut.key.clone(),
                 command: preferences.command_shortcut.holds_command,
@@ -153,6 +179,8 @@ impl From<PreferencesDocument> for Preferences {
             plays_done_sound: document.plays_done_sound,
             plays_haptics: document.plays_haptics,
             done_threshold: document.done_threshold.0,
+            limit_threshold: document.limit_threshold.0,
+            asks_command_lines_for_limits: document.asks_command_lines_for_limits,
             command_shortcut: Shortcut {
                 key: document.command_shortcut.key,
                 holds_command: document.command_shortcut.command,

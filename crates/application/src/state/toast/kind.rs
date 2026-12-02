@@ -6,12 +6,14 @@ use blossom_domain::session::SessionStatus;
 const DONE_HOLD: Duration = Duration::from_secs(2);
 const NEEDS_YOU_HOLD: Duration = Duration::from_secs(2);
 const FAILED_HOLD: Duration = Duration::from_secs(2);
+const LIMIT_HOLD: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {
     Done,
     Failed,
     NeedsYou,
+    Limit,
 }
 
 impl ToastKind {
@@ -26,7 +28,7 @@ impl ToastKind {
 
     pub fn priority(self) -> Priority {
         match self {
-            Self::Done => Priority::Done,
+            Self::Done | Self::Limit => Priority::Done,
             Self::Failed => Priority::Failed,
             Self::NeedsYou => Priority::NeedsYou,
         }
@@ -37,6 +39,7 @@ impl ToastKind {
             Self::Done => DONE_HOLD,
             Self::Failed => FAILED_HOLD,
             Self::NeedsYou => NEEDS_YOU_HOLD,
+            Self::Limit => LIMIT_HOLD,
         }
     }
 }

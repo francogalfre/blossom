@@ -1,6 +1,6 @@
 use blossom_application::preferences;
 
-use super::{Accent, DoneThreshold, Scheme, Screen, Shortcut};
+use super::{Accent, DoneThreshold, LimitThreshold, Scheme, Screen, Shortcut};
 
 #[derive(uniffi::Enum)]
 pub enum PreferenceChange {
@@ -40,6 +40,12 @@ pub enum PreferenceChange {
     DoneThreshold {
         done_threshold: DoneThreshold,
     },
+    LimitThreshold {
+        limit_threshold: LimitThreshold,
+    },
+    AsksCommandLinesForLimits {
+        asks_command_lines_for_limits: bool,
+    },
     CommandShortcut {
         shortcut: Shortcut,
     },
@@ -77,6 +83,12 @@ impl From<PreferenceChange> for preferences::PreferenceChange {
             PreferenceChange::DoneThreshold { done_threshold } => {
                 Self::DoneThreshold(done_threshold.into())
             }
+            PreferenceChange::LimitThreshold { limit_threshold } => {
+                Self::LimitThreshold(limit_threshold.into())
+            }
+            PreferenceChange::AsksCommandLinesForLimits {
+                asks_command_lines_for_limits,
+            } => Self::AsksCommandLinesForLimits(asks_command_lines_for_limits),
             PreferenceChange::CommandShortcut { shortcut } => {
                 Self::CommandShortcut(shortcut.into())
             }

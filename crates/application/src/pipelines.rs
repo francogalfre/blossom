@@ -438,6 +438,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
         hold: kind.hold(),
         is_held: false,
         worked: None,
+        limit: None,
     })
 }
 

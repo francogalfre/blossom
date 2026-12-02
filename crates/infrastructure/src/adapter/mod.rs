@@ -1,3 +1,4 @@
+mod alarm;
 mod connection;
 mod host;
 mod introduction;
@@ -6,6 +7,7 @@ mod origins;
 mod output;
 mod pace;
 mod process;
+mod readings;
 mod reply;
 mod search;
 mod terminal;

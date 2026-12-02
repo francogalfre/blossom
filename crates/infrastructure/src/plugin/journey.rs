@@ -465,6 +465,20 @@ impl AdapterHost for Adapters {
     fn shut_down(&self) {}
 
     fn answer(&self, _request_identifier: &RequestIdentifier, _outcome: &Outcome) {}
+
+    fn read_limits(
+        &self,
+        _launch_number: LaunchNumber,
+        _agent_identifier: &blossom_domain::agent::AgentIdentifier,
+    ) {
+    }
+
+    fn schedule_limits(
+        &self,
+        _at: Option<blossom_domain::time::EpochMilliseconds>,
+        _sink: EventSink,
+    ) {
+    }
 }
 
 struct States(Receiver<NotchState>);

@@ -14,7 +14,7 @@ pub use panel::PanelForm;
 pub use pending::PendingRequest;
 pub use selection::PeekSelection;
 pub use source::RequestSource;
-pub use toast::{Toast, ToastIdentifier, ToastKind};
+pub use toast::{Toast, ToastIdentifier, ToastKind, ToastSubject};
 
 use std::sync::Arc;
 
@@ -26,6 +26,7 @@ use blossom_domain::session::{Session, SessionIdentifier};
 use crate::adapter::Adapter;
 use crate::catalog::CatalogState;
 use crate::connection::ConnectionState;
+use crate::limits::AgentLimits;
 use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
@@ -65,6 +66,7 @@ pub struct NotchState {
     pub connections: ConnectionState,
     pub packages: PackageState,
     pub update_conditions: Option<UpdateConditions>,
+    pub limits: Vec<AgentLimits>,
 }
 
 impl NotchState {

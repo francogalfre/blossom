@@ -1,6 +1,7 @@
 mod command;
 mod detail;
 mod introduction;
+mod limit;
 mod live;
 mod menu;
 mod panel;
@@ -16,6 +17,7 @@ mod toast;
 pub use command::{CommandBar, CommandGroup, CommandGroupKind, CommandResult};
 pub use detail::SessionDetail;
 pub use introduction::{IntroducedAgent, Introduction};
+pub use limit::ShownLimit;
 pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;

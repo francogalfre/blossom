@@ -42,6 +42,12 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
             session_identifier, ..
         }
         | Event::SessionClosed(session_identifier) => own(&mut session_identifier.0),
+        Event::LimitsOffered {
+            agent_identifier, ..
+        }
+        | Event::LimitsRead {
+            agent_identifier, ..
+        } => own(&mut agent_identifier.0),
         Event::RequestRaised(request) => own(&mut request.session_identifier.0),
         Event::RequestWithdrawn(_) => {}
         Event::AdapterConnected {

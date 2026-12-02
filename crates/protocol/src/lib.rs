@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod elicitation;
 pub mod envelope;
 pub mod initialize;
+pub mod limits;
 pub mod logo;
 pub mod message;
 pub mod permission;

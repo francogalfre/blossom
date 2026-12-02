@@ -1,5 +1,6 @@
 use blossom_application::mode;
 
+use super::limit::PlanLimit;
 use super::peek::SessionRow;
 use crate::step::Step;
 use crate::tile::Tile;
@@ -13,6 +14,7 @@ pub struct SessionDetail {
     pub context: Vec<String>,
     pub steps: Vec<Step>,
     pub output: Vec<String>,
+    pub limits: Vec<PlanLimit>,
 }
 
 impl From<mode::SessionDetail> for SessionDetail {
@@ -27,6 +29,7 @@ impl From<mode::SessionDetail> for SessionDetail {
             context: detail.context,
             steps: detail.steps.into_iter().map(Step::from).collect(),
             output: detail.output,
+            limits: detail.limits.into_iter().map(PlanLimit::from).collect(),
         }
     }
 }

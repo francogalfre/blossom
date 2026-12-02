@@ -1,5 +1,6 @@
 use blossom_application::mode;
 
+use super::limit::PlanLimit;
 use crate::ear::Badge;
 use crate::tile::Tile;
 
@@ -15,6 +16,7 @@ pub struct Toast {
     pub hold_milliseconds: u64,
     pub is_held: bool,
     pub worked_seconds: Option<u64>,
+    pub limit: Option<PlanLimit>,
 }
 
 impl From<mode::ShownToast> for Toast {
@@ -30,6 +32,7 @@ impl From<mode::ShownToast> for Toast {
             hold_milliseconds: u64::try_from(toast.hold.as_millis()).unwrap_or(u64::MAX),
             is_held: toast.is_held,
             worked_seconds: toast.worked.map(|worked| worked.as_secs()),
+            limit: toast.limit.map(PlanLimit::from),
         }
     }
 }

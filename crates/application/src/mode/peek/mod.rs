@@ -8,7 +8,7 @@ pub use group::PeekGroup;
 pub use project::ProjectRow;
 pub use row::SessionRow;
 
-use super::ProjectSummary;
+use super::{ProjectSummary, ShownLimit};
 use crate::project::Listing;
 use crate::state::{NotchState, PeekSelection, PendingRequest};
 
@@ -63,6 +63,7 @@ impl Peek {
                     agent: agent.clone(),
                     session_count: sessions.len(),
                     entries,
+                    limits: ShownLimit::of(state, &agent.identifier),
                 }
             })
             .filter(|group| group.session_count > 0)

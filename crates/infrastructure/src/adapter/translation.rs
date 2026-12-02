@@ -1,5 +1,6 @@
 use blossom_application::adapter::{AdapterIdentifier, MOST_AGENTS, StopReason};
 use blossom_application::event::Event;
+use blossom_application::limits::{LimitWindow, LimitsReading, LimitsSource};
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
@@ -14,6 +15,7 @@ use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::elicitation::{ElicitationMode, ElicitationRequest};
 use blossom_protocol::initialize::{AgentManifest, InitializeResult};
+use blossom_protocol::limits::{self, LimitsResult};
 use blossom_protocol::message::{AdapterMessage, AdapterNotification, AdapterRequest};
 use blossom_protocol::permission;
 use blossom_protocol::session::{self, SessionChange};
@@ -36,10 +38,19 @@ pub(super) fn translate(
     remember: impl FnOnce(u64, Reply) -> RequestIdentifier,
     find: impl FnOnce(u64) -> Option<RequestIdentifier>,
     refuse: impl FnOnce(u64, Reply),
+    finish_reading: impl FnOnce(u64) -> Option<AgentIdentifier>,
     now: EpochMilliseconds,
 ) -> Result<Vec<Event>, StopReason> {
     match message {
         AdapterMessage::Response(response) => announce(adapter_identifier, response.result),
+        AdapterMessage::Limits(response) => Ok(finish_reading(response.id)
+            .map(|agent_identifier| Event::LimitsRead {
+                agent_identifier,
+                reading: reading(response.result),
+                at: now,
+            })
+            .into_iter()
+            .collect()),
         AdapterMessage::Notification(notification) => Ok(match notification.call {
             AdapterNotification::SessionStarted(started) => {
                 let session_identifier = SessionIdentifier(started.session_identifier);
@@ -208,7 +219,7 @@ fn announce(
         .manifest
         .agents
         .into_iter()
-        .map(agent_identity)
+        .map(|agent| Some((agent.limits, agent_identity(agent)?)))
         .collect::<Option<Vec<_>>>()
         .ok_or(StopReason::InvalidManifest)?;
     let display_name =
@@ -218,14 +229,43 @@ fn announce(
         display_name,
         agent_identifiers: agents
             .iter()
-            .map(|agent| agent.identifier.clone())
+            .map(|(_, agent)| agent.identifier.clone())
             .collect(),
     };
     Ok(agents
         .into_iter()
-        .map(Event::AgentAnnounced)
+        .flat_map(|(limits, agent)| {
+            let offered = limits.map(|source| Event::LimitsOffered {
+                agent_identifier: agent.identifier.clone(),
+                source: match source {
+                    limits::LimitsSource::Files => LimitsSource::Files,
+                    limits::LimitsSource::Command => LimitsSource::Command,
+                },
+            });
+            [Event::AgentAnnounced(agent)].into_iter().chain(offered)
+        })
         .chain([connected])
         .collect())
+}
+
+fn reading(result: LimitsResult) -> LimitsReading {
+    match result {
+        LimitsResult::Read { windows } => LimitsReading::Read(
+            windows
+                .into_iter()
+                .filter_map(|window| {
+                    LimitWindow::read(
+                        one_line(&window.bucket, LONGEST_NAME)?,
+                        window.used_percent.as_f64()?,
+                        window.window_minutes,
+                        window.resets_at,
+                    )
+                })
+                .collect(),
+        ),
+        LimitsResult::Unavailable => LimitsReading::Unavailable,
+        LimitsResult::Failed => LimitsReading::Failed,
+    }
 }
 
 fn agent_identity(agent: AgentManifest) -> Option<AgentIdentity> {
@@ -625,6 +665,81 @@ mod tests {
     }
 
     #[test]
+    fn an_agent_that_offers_its_limits_says_how_and_one_the_host_cannot_read_offers_none() {
+        let offers = |member: &str| {
+            let Ok(events) = answer_to_initialize(1, "#d97757", member) else {
+                panic!("the host dropped the adapter");
+            };
+            events
+                .into_iter()
+                .filter_map(|event| match event {
+                    Event::LimitsOffered { source, .. } => Some(source),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(offers(r#","limits":"files""#), [LimitsSource::Files]);
+        assert_eq!(offers(r#","limits":"command""#), [LimitsSource::Command]);
+        assert_eq!(offers(r#","limits":"radio""#), []);
+        assert_eq!(offers(r#","limits":7"#), []);
+        assert_eq!(offers(""), []);
+    }
+
+    #[test]
+    fn a_reading_reaches_the_agent_asked_with_each_window_read_as_a_whole_share() {
+        let windows = r#"[{"bucket":" codex ","usedPercent":130.2,"windowMinutes":300,"resetsAt":5},{"bucket":" ","usedPercent":1,"windowMinutes":300,"resetsAt":5},{"bucket":"codex","usedPercent":-2,"windowMinutes":300,"resetsAt":5},{"bucket":"codex","usedPercent":31,"windowMinutes":0,"resetsAt":5}]"#;
+        let read = format!(
+            r#"{{"jsonrpc":"2.0","id":3,"result":{{"status":"read","windows":{windows}}}}}"#
+        );
+
+        assert_eq!(
+            limits_read(&read, true),
+            [Event::LimitsRead {
+                agent_identifier: AgentIdentifier("codex".to_owned()),
+                reading: LimitsReading::Read(vec![LimitWindow {
+                    bucket: "codex".to_owned(),
+                    used_percent: 100,
+                    window_minutes: 300,
+                    resets_at: EpochMilliseconds(5000),
+                }]),
+                at: EpochMilliseconds(7),
+            }]
+        );
+        assert_eq!(limits_read(&read, false), []);
+        for (status, reading) in [
+            ("unavailable", LimitsReading::Unavailable),
+            ("failed", LimitsReading::Failed),
+        ] {
+            let answer = format!(r#"{{"jsonrpc":"2.0","id":3,"result":{{"status":"{status}"}}}}"#);
+            assert!(matches!(
+                limits_read(&answer, true).as_slice(),
+                [Event::LimitsRead { reading: read, .. }] if *read == reading
+            ));
+        }
+    }
+
+    fn limits_read(line: &str, was_asked: bool) -> Vec<Event> {
+        let Ok(message) = serde_json::from_str::<AdapterMessage>(line) else {
+            panic!("the host could not read {line}");
+        };
+        let Ok(events) = translate(
+            &AdapterIdentifier("7".to_owned()),
+            message,
+            |_, _| RequestIdentifier(String::new()),
+            |_| None,
+            |_, _| {},
+            |wire_identifier| {
+                (was_asked && wire_identifier == 3).then(|| AgentIdentifier("codex".to_owned()))
+            },
+            EpochMilliseconds(7),
+        ) else {
+            panic!("the host dropped the adapter");
+        };
+        events
+    }
+
+    #[test]
     fn a_manifest_connects_its_adapter_under_its_name_with_its_agents() {
         let events = announce_agent("");
 
@@ -739,6 +854,7 @@ mod tests {
                 |_, _| RequestIdentifier(String::new()),
                 |_| None,
                 |_, _| {},
+                |_| None,
                 EpochMilliseconds(0),
             )
             .map(|events| events.len())
@@ -786,6 +902,7 @@ mod tests {
                 |_, _| RequestIdentifier("minted".to_owned()),
                 |_| None,
                 |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+                |_| None,
                 EpochMilliseconds(7),
             ) else {
                 panic!("the host dropped the adapter");
@@ -837,6 +954,7 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
+            |_| None,
             EpochMilliseconds(0),
         )
     }
@@ -853,6 +971,7 @@ mod tests {
             |_, _| RequestIdentifier("minted".to_owned()),
             |_| None,
             |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -882,6 +1001,7 @@ mod tests {
             |_, _| RequestIdentifier("minted".to_owned()),
             |_| None,
             |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -902,6 +1022,7 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
+            |_| None,
             EpochMilliseconds(7),
         );
 
@@ -1346,6 +1467,7 @@ mod tests {
             },
             |_| None,
             |wire_identifier, reply| refused = Some((wire_identifier, reply)),
+            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1376,6 +1498,7 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
+            |_| None,
             EpochMilliseconds(7),
         ) else {
             panic!("the host dropped the adapter");
@@ -1423,6 +1546,7 @@ mod tests {
             |_, _| RequestIdentifier(String::new()),
             |_| None,
             |_, _| {},
+            |_| None,
             EpochMilliseconds(0),
         )
     }

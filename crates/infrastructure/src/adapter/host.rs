@@ -10,23 +10,28 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
+use blossom_application::limits::LimitsReading;
 use blossom_application::outcome::Outcome;
 use blossom_application::package::PackageTrust;
 use blossom_application::ports::{AdapterHost, AdapterPackages, EventSink};
+use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::envelope::{JsonRpcVersion, Request};
 use blossom_protocol::initialize::InitializeParameters;
+use blossom_protocol::limits::LimitsParameters;
 use blossom_protocol::message::{AdapterMessage, HostRequest};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
+use super::alarm::Alarm;
 use super::connection::Connection;
 use super::origins::Origins;
 use super::output::{AdapterOutput, OutputLine};
 use super::pace::Pace;
 use super::process::AdapterProcess;
+use super::readings::Readings;
 use super::reply::Reply;
 use super::search::SearchPath;
 use super::translation::translate;
@@ -34,6 +39,7 @@ use super::translation::translate;
 const INITIALIZE_REQUEST_IDENTIFIER: u64 = 0;
 const GRACE_BEFORE_A_KILL: Duration = Duration::from_secs(2);
 const PATIENCE_FOR_A_MANIFEST: Duration = Duration::from_secs(30);
+const PATIENCE_FOR_LIMITS: Duration = Duration::from_secs(25);
 const BURST_OF_MESSAGES: u32 = 1000;
 const MESSAGES_PER_SECOND: u32 = 500;
 const MOST_UNWRITTEN_BYTES: usize = 4 << 20;
@@ -45,11 +51,15 @@ pub struct StdioAdapterHost {
     search_path: SearchPath,
     grace: Duration,
     patience_for_a_manifest: Duration,
+    patience_for_limits: Duration,
     burst_of_messages: u32,
     messages_per_second: u32,
     most_unwritten_bytes: usize,
     origins: Arc<Mutex<Origins>>,
+    readings: Arc<Mutex<Readings>>,
     processes: Arc<Mutex<HashMap<LaunchNumber, Arc<AdapterProcess>>>>,
+    sinks: Arc<Mutex<HashMap<LaunchNumber, EventSink>>>,
+    alarm: Alarm,
 }
 
 #[derive(Deserialize)]
@@ -77,11 +87,15 @@ impl StdioAdapterHost {
             search_path: SearchPath::default(),
             grace: GRACE_BEFORE_A_KILL,
             patience_for_a_manifest: PATIENCE_FOR_A_MANIFEST,
+            patience_for_limits: PATIENCE_FOR_LIMITS,
             burst_of_messages: BURST_OF_MESSAGES,
             messages_per_second: MESSAGES_PER_SECOND,
             most_unwritten_bytes: MOST_UNWRITTEN_BYTES,
             origins: Arc::default(),
+            readings: Arc::default(),
             processes: Arc::default(),
+            sinks: Arc::default(),
+            alarm: Alarm::default(),
         }
     }
 }
@@ -140,13 +154,16 @@ impl AdapterHost for StdioAdapterHost {
             .ok_or(StopReason::LaunchFailed)?;
         send_initialize(&connection);
         lock(&self.processes).insert(launch_number, Arc::clone(&process));
+        lock(&self.sinks).insert(launch_number, Arc::clone(&sink));
         let awaited = Arc::clone(&process);
         let deadline = Instant::now() + self.patience_for_a_manifest;
         thread::spawn(move || awaited.end_unless_introduced_by(deadline));
 
         let adapter_identifier = adapter_identifier.clone();
         let origins = Arc::clone(&self.origins);
+        let readings = Arc::clone(&self.readings);
         let processes = Arc::clone(&self.processes);
+        let sinks = Arc::clone(&self.sinks);
         let pace = Pace::new(self.burst_of_messages, self.messages_per_second);
         thread::spawn(move || {
             let reason = forward_events(
@@ -154,7 +171,7 @@ impl AdapterHost for StdioAdapterHost {
                 pace,
                 &adapter_identifier,
                 &process,
-                &origins,
+                (&origins, &readings),
                 &sink,
             );
             process.end();
@@ -166,6 +183,8 @@ impl AdapterHost for StdioAdapterHost {
                 reason
             };
             lock(&processes).remove(&launch_number);
+            lock(&sinks).remove(&launch_number);
+            lock(&readings).forget(&connection);
             let withdrawn = lock(&origins).forget(&connection);
             let withdrawals = withdrawn.into_iter().map(Event::RequestWithdrawn);
             let stopped = Event::AdapterStopped {
@@ -217,6 +236,44 @@ impl AdapterHost for StdioAdapterHost {
             }
         }
     }
+
+    fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier) {
+        let Some(process) = lock(&self.processes).get(&launch_number).cloned() else {
+            return;
+        };
+        let Some(sink) = lock(&self.sinks).get(&launch_number).cloned() else {
+            return;
+        };
+        let connection = Arc::clone(&process.connection);
+        let wire_identifier = lock(&self.readings).begin(&connection, agent_identifier.clone());
+        connection.send(&Request {
+            jsonrpc: JsonRpcVersion::Two,
+            id: wire_identifier,
+            call: HostRequest::ReadLimits(LimitsParameters {
+                agent_identifier: agent_identifier.0.clone(),
+            }),
+        });
+        if connection.has_overflowed() {
+            process.end();
+        }
+        let readings = Arc::clone(&self.readings);
+        let patience = self.patience_for_limits;
+        thread::spawn(move || {
+            thread::sleep(patience);
+            let unanswered = lock(&readings).finish(&connection, wire_identifier);
+            if let Some(agent_identifier) = unanswered {
+                sink(vec![Event::LimitsRead {
+                    agent_identifier,
+                    reading: LimitsReading::Failed,
+                    at: now(),
+                }]);
+            }
+        });
+    }
+
+    fn schedule_limits(&self, at: Option<EpochMilliseconds>, sink: EventSink) {
+        self.alarm.set(at, sink);
+    }
 }
 
 fn send_initialize(connection: &Connection) {
@@ -234,7 +291,7 @@ fn forward_events(
     mut pace: Pace,
     adapter_identifier: &AdapterIdentifier,
     process: &AdapterProcess,
-    origins: &Mutex<Origins>,
+    (origins, readings): (&Mutex<Origins>, &Mutex<Readings>),
     sink: &EventSink,
 ) -> StopReason {
     let connection = &process.connection;
@@ -264,14 +321,23 @@ fn forward_events(
         let refuse = |wire_identifier, reply: Reply| {
             reply.send(connection, wire_identifier, &Outcome::Cancelled);
         };
-        match translate(adapter_identifier, message, remember, find, refuse, now()) {
+        let finish_reading = |wire_identifier| lock(readings).finish(connection, wire_identifier);
+        match translate(
+            adapter_identifier,
+            message,
+            remember,
+            find,
+            refuse,
+            finish_reading,
+            now(),
+        ) {
             Ok(events) => sink(events),
             Err(reason) => return reason,
         }
     }
 }
 
-fn now() -> EpochMilliseconds {
+pub(super) fn now() -> EpochMilliseconds {
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -302,7 +368,9 @@ mod tests {
     use blossom_domain::session::{SessionIdentifier, SessionStatus};
 
     use blossom_application::configuration::AdapterCommand;
+    use blossom_application::limits::LimitWindow;
     use blossom_application::package::PackageIdentifier;
+    use blossom_application::signal::Signal;
 
     use super::*;
     use crate::package::PackageFolders;
@@ -426,6 +494,20 @@ esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
 
+    const LIMITED_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+read -r request
+case "$request" in
+  *'"method":"limits/read","params":{"agentId":"codex"}'*) ;;
+  *) exit 1 ;;
+esac
+identifier=${request#*\"id\":}
+identifier=${identifier%%,*}
+printf '{"jsonrpc":"2.0","id":%s,"result":{"status":"read","windows":[{"bucket":"codex","usedPercent":62.4,"windowMinutes":300,"resetsAt":1796131800}]}}\n' "$identifier"
+while read -r line; do :; done
+"#;
+
     const CANCELLATION: &str =
         r#"{"jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":7}}"#;
 
@@ -443,6 +525,81 @@ case "$refusal $answer" in
 esac
 printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"first","update":{"sessionUpdate":"status_update","status":"%s"}}}\n' "$status"
 "#;
+
+    #[test]
+    fn a_reading_of_limits_reaches_the_agent_that_was_asked() {
+        let host = host();
+        let events = start(&host, FIRST, &script(LIMITED_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.read_limits(FIRST, &AgentIdentifier("codex".to_owned()));
+
+        let Ok(Event::LimitsRead {
+            agent_identifier,
+            reading,
+            ..
+        }) = events.recv_timeout(PATIENCE)
+        else {
+            panic!("the fake adapter read no limits");
+        };
+        assert_eq!(agent_identifier, AgentIdentifier("codex".to_owned()));
+        assert_eq!(
+            reading,
+            LimitsReading::Read(vec![LimitWindow {
+                bucket: "codex".to_owned(),
+                used_percent: 62,
+                window_minutes: 300,
+                resets_at: EpochMilliseconds(1_796_131_800_000),
+            }])
+        );
+    }
+
+    #[test]
+    fn a_reading_of_limits_left_unanswered_fails_after_the_patience() {
+        let host = StdioAdapterHost {
+            patience_for_limits: Duration::from_millis(100),
+            ..host()
+        };
+        let events = start(
+            &host,
+            FIRST,
+            &script(PATIENT_ADAPTER, &[MANIFEST, COMPLETED]),
+        );
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.read_limits(FIRST, &AgentIdentifier("codex".to_owned()));
+
+        assert!(matches!(
+            events.recv_timeout(PATIENCE),
+            Ok(Event::LimitsRead {
+                reading: LimitsReading::Failed,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn the_alarm_rings_once_its_moment_has_come_and_not_once_it_is_withdrawn() {
+        let host = host();
+        let (sender, rang) = mpsc::channel();
+        let sink: EventSink = Arc::new(move |events| {
+            for event in events {
+                let _ = sender.send(event);
+            }
+        });
+
+        host.schedule_limits(Some(EpochMilliseconds(now().0 + 50)), Arc::clone(&sink));
+        assert!(matches!(
+            rang.recv_timeout(PATIENCE),
+            Ok(Event::SignalReceived(Signal::AlarmRang { .. }))
+        ));
+        host.schedule_limits(Some(EpochMilliseconds(now().0 + 200)), Arc::clone(&sink));
+        host.schedule_limits(None, sink);
+        assert_eq!(
+            rang.recv_timeout(Duration::from_millis(600)),
+            Err(RecvTimeoutError::Timeout)
+        );
+    }
 
     #[test]
     fn a_question_is_answered_with_the_chosen_value_and_one_it_cannot_ask_is_cancelled() {
