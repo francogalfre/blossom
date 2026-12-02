@@ -142,8 +142,28 @@
         "@blossom/harness": "workspace:*",
       },
     },
+    "plugins/clocks": {
+      "name": "@blossom/clocks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
     "plugins/coins": {
       "name": "@blossom/coins",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/javascript": "workspace:*",
+      },
+      "devDependencies": {
+        "@blossom/harness": "workspace:*",
+      },
+    },
+    "plugins/countdown": {
+      "name": "@blossom/countdown",
       "version": "0.1.0",
       "dependencies": {
         "@blossom/javascript": "workspace:*",
@@ -500,11 +520,15 @@
 
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
+    "@blossom/clocks": ["@blossom/clocks@workspace:plugins/clocks"],
+
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
     "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
 
     "@blossom/copilot": ["@blossom/copilot@workspace:adapters/copilot"],
+
+    "@blossom/countdown": ["@blossom/countdown@workspace:plugins/countdown"],
 
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 

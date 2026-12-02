@@ -98,6 +98,8 @@ struct CommandResultView: View {
     if let summary = result.project {
       ProjectUrgencyView(summary: summary)
         .accessibilityHidden(true)
+    } else if let badge = result.badge {
+      OutcomeChipView(badge: badge)
     } else if let count = result.count {
       Text("\(Int(count))")
         .font(ThemeTypography.label)

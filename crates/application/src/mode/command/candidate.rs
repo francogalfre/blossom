@@ -1,4 +1,5 @@
 use blossom_domain::agent::AgentIdentity;
+use blossom_domain::priority::Priority;
 use blossom_domain::session::Session;
 
 use super::CommandResult;
@@ -43,7 +44,12 @@ impl Candidate {
         }
     }
 
-    pub fn of_session(agent: &AgentIdentity, session: &Session, is_in_project: bool) -> Self {
+    pub fn of_session(
+        agent: &AgentIdentity,
+        session: &Session,
+        priority: Priority,
+        is_in_project: bool,
+    ) -> Self {
         let name = session.name();
         Self {
             words: format!(
@@ -60,6 +66,7 @@ impl Candidate {
                 },
                 branch: session.branch.clone(),
                 is_in_project,
+                priority: Some(priority),
                 ..plain(Command::OpenSession(session.identifier.clone()))
             },
         }
@@ -92,6 +99,7 @@ fn plain(command: Command) -> CommandResult {
         branch: None,
         project: None,
         is_in_project: false,
+        priority: None,
         count: None,
         is_on: false,
         is_selected: false,

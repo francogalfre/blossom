@@ -18,11 +18,12 @@ enum EarSwell {
         height: bounds.height + growth.height
       )
     case .live:
-      let side = min(growth.width, max(freeSide - (notch.minX - bounds.minX), 0))
+      let leading = min(growth.width, max(freeSide - (notch.minX - bounds.minX), 0))
+      let trailing = min(growth.width, max(freeSide - (bounds.maxX - notch.maxX), 0))
       return CGRect(
-        x: bounds.minX - side,
+        x: bounds.minX - leading,
         y: bounds.minY,
-        width: bounds.width + side * 2,
+        width: bounds.width + leading + trailing,
         height: bounds.height + growth.height
       )
     case .menu, .toast, .panel, .command:
