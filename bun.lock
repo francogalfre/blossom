@@ -40,7 +40,7 @@
     },
     "adapters/claude": {
       "name": "@blossom/claude",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -158,7 +158,7 @@
     },
     "adapters/opencode": {
       "name": "@blossom/opencode",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },

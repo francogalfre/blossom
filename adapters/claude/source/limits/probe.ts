@@ -2,6 +2,7 @@ import { type ChildProcessByStdio, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import { isRecord, type LimitsReading, type LimitWindow } from "@blossom/adapter";
+import { environmentOutsideASession } from "../process/environment.ts";
 
 export interface ProbeOptions {
   program: string;
@@ -23,13 +24,6 @@ const probeArguments = [
   "--strict-mcp-config",
   "--settings",
   '{"disableAllHooks":true}',
-];
-
-const variablesOfASession = [
-  "CLAUDE_CODE_ENTRYPOINT",
-  "CLAUDECODE",
-  "CLAUDE_CODE_SSE_PORT",
-  "CLAUDE_PROJECT_DIR",
 ];
 
 const windowLengths: [string, number][] = [
@@ -85,12 +79,8 @@ export class UsageProbe {
   }
 
   #start(): Probe {
-    const environment = { ...this.#options.environment };
-    for (const variable of variablesOfASession) {
-      delete environment[variable];
-    }
     const child = spawn(this.#options.program, probeArguments, {
-      env: environment,
+      env: environmentOutsideASession(this.#options.environment),
       stdio: ["pipe", "pipe", "ignore"],
     });
     this.#child = child;

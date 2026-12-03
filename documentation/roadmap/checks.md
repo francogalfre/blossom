@@ -34,7 +34,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 7 | Codex | high | The thirteen checks of its guide |
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
-| 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
+| 10 | OpenCode | high | The twenty-five checks of its guide: the service it finds, a permission and a question answered from Blossom, and from 14 a session started from the notch and what it asks, a reply to a session open in the terminal, the queue, Stop and Interrupt, no service, a close over standard input, and the sessions Blossom started interrupted when it quits |
 | 11 | GitHub Copilot CLI | high | The fifteen checks of its guide, starting with the payload on standard input and the process of a hook; nobody has run them yet |
 | 12 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
@@ -82,6 +82,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 55 | Gajae-Code | high | The eight checks of its guide, starting with the module loaded, `ask` shown as needing you, a turn that compacts its context and Gajae-Code without Blossom; nobody has run them yet |
 | 56 | Amp | high | The seven checks of its guide, starting with the plugin listed, a turn with no step, two threads and Amp without Blossom; nobody has run them yet |
 | 57 | MiMoCode | high | The eight checks of its guide, starting with the plugin loaded, a step shown once, a permission shown as needing you, a subagent and MiMoCode without Blossom; nobody has run them yet |
+| 58 | Acting on Claude Code | high, when Claude Code or the adapter changes | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply, the queue, Stop and Interrupt, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; the maintainer tried acting by hand against a real Claude Code, and it worked |
 
 ### 1. Requests and the keyboard
 
@@ -293,7 +294,7 @@ Write `~/Library/Application Support/Blossom Development/configuration.json`, th
 
 ### 10. OpenCode
 
-"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says.
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), twenty-five steps. The adapter was tested against a server that speaks what the source of OpenCode 2.4.3 says, and the maintainer tried it by hand against a real OpenCode on 3 December 2026, and it worked. Steps 14 to 25 act on OpenCode, whose adapter declares `start`, `prompt` and `cancel`; run them again when OpenCode or the adapter changes, as "Acting on sessions" below asks of every adapter. All but 24 use the app: the switch of Settings > Agents, the new session panel, the reply panel and the steering form; 24 drives the adapter over its standard input, since no screen closes a session. They cover checks 12 and 13 of [acting.md](acting.md#not-verified).
 
 ### 11. GitHub Copilot CLI
 
@@ -850,6 +851,10 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 ### 57. MiMoCode
 
 "Checks by hand" in [`../../adapters/mimo/README.md`](../../adapters/mimo/README.md#checks-by-hand), eight steps. The adapter and its plugin were written from the source of MiMoCode and have not been run against a real one: the plugin was loaded into a double of its plugin API. The checks need MiMoCode connected, which writes `~/.config/mimocode/plugins/blossom.ts`: it starts with no error, a turn, a tool shown as one step, a permission shown as needing you, a subagent with no tile of its own, quitting it, MiMoCode without Blossom, and Disconnect. Write down the release of MiMoCode and how it was installed.
+
+### 58. Acting on Claude Code
+
+"Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), steps 23 to 37, for the adapter that declares `start` for Claude Code. The maintainer tried it by hand against a real Claude Code on 3 December 2026, and it worked: a new session started, asked its permissions in the notch, and could be continued and stopped. As surface 30 asks of every adapter of a real agent, that came before the capability reached `main`; the steps are the list to run again when Claude Code or the adapter changes. Steps 23 to 33 and 35 to 37 use the app, Settings > Agents, the new session panel, the reply panel and the steering form; 34 drives the adapter over its standard input, since no screen closes a session. Each prompt draws on the plan of whoever runs them. They cover checks 1 to 3 and 19 of [acting.md](acting.md#not-verified) for what the adapter uses: two writers on one session are avoided rather than tried, `--permission-prompt-tool stdio` is tried in 25, and `SIGINT` is not used. What a step finds that differs belongs in an issue or a pull request; a request that never reaches the notch in 25, or the hooks of the folder running in 31, mean the adapter must stop declaring `start` until it is fixed.
 
 ## Afterwards
 
