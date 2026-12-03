@@ -20,7 +20,7 @@ struct NotchPanelMovingTests {
     #expect(!panel.isVisible)
     #expect(panel.frame.midX == farFromEveryScreenElsewhere.midX)
 
-    try await Task.sleep(for: .milliseconds(50))
+    try await Eventually.wait { panel.isVisible }
 
     #expect(panel.isVisible)
     panel.orderOut(nil)

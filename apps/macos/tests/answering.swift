@@ -13,6 +13,7 @@ final class RequestBench {
   let model: NotchModel
   var sent: [Intent] = []
   var region: CGRect?
+  var instant: TimeInterval = 0
 
   init() {
     let panel = NotchPanel(
@@ -31,9 +32,11 @@ final class RequestBench {
       showSettings: {},
       bringOwnAgent: {},
       useAnotherShortcut: {},
-      terminate: {}
+      terminate: {},
+      uptime: { bench?.instant ?? 0 }
     )
     bench = self
+    panel.visibilityChanged(canBeSeen: false)
   }
 }
 
@@ -65,10 +68,17 @@ struct RequestWindowTests {
     let bench = try await open(permission(content: .changes(changes: [change], isCut: false)))
     defer { bench.panel.orderOut(nil) }
 
+    let added: (Pixel) -> Bool = { $0.green > 0.55 && $0.red < 0.4 }
+    let removed: (Pixel) -> Bool = { $0.red > 0.75 && $0.green < 0.5 && $0.blue < 0.45 }
+    try await Eventually.wait(every: Eventually.drawing) {
+      guard let region = bench.region, let drawn = bitmap(of: bench.panel) else { return false }
+      return hasPixel(in: region, of: drawn, matching: added)
+        && hasPixel(in: region, of: drawn, matching: removed)
+    }
     let region = try #require(bench.region)
     let drawn = try #require(bitmap(of: bench.panel))
-    #expect(hasPixel(in: region, of: drawn) { $0.green > 0.55 && $0.red < 0.4 })
-    #expect(hasPixel(in: region, of: drawn) { $0.red > 0.75 && $0.green < 0.5 && $0.blue < 0.45 })
+    #expect(hasPixel(in: region, of: drawn, matching: added))
+    #expect(hasPixel(in: region, of: drawn, matching: removed))
 
     try await clickTheFirstAnswer(in: bench, at: 0.2)
 
@@ -85,11 +95,12 @@ struct RequestWindowTests {
       permission(content: .changes(changes: [change], isCut: true), title: longTitle))
     defer { bench.panel.orderOut(nil) }
 
+    try await Eventually.wait { (bench.region?.height ?? 0) > ThemeSizes.requestContentLimit }
+    try await clickTheFirstAnswer(in: bench, at: 0.2)
+
     let region = try #require(bench.region)
     #expect(region.maxY <= canvas.height)
     #expect(region.height > ThemeSizes.requestContentLimit)
-
-    try await clickTheFirstAnswer(in: bench, at: 0.2)
 
     #expect(
       bench.sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "allow")])
@@ -104,10 +115,10 @@ struct RequestWindowTests {
       permission(content: .changes(changes: [change], isCut: true), title: longTitle))
     defer { bench.panel.orderOut(nil) }
 
+    try await clickTheFirstAnswer(in: bench, at: 0.8)
+
     let region = try #require(bench.region)
     #expect(region.maxY <= canvas.height)
-
-    try await clickTheFirstAnswer(in: bench, at: 0.8)
 
     #expect(
       bench.sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "reject")])
@@ -130,7 +141,7 @@ struct RequestWindowTests {
     defer { bench.panel.orderOut(nil) }
 
     press(kVK_ANSI_D, "d", in: bench)
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { bench.panel.firstResponder is NSTextView }
     #expect(bench.panel.firstResponder is NSTextView)
 
     type("Keep 1 2 3 4 a d", in: bench)
@@ -153,13 +164,13 @@ struct RequestWindowTests {
     defer { bench.panel.orderOut(nil) }
 
     try await clickTheFirstAnswer(in: bench, at: 0.75)
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { bench.panel.firstResponder is NSTextView }
     #expect(bench.panel.firstResponder is NSTextView)
 
     press(kVK_Return, "\r", in: bench)
     type("Not yet", in: bench)
     press(kVK_Escape, "\u{1b}", in: bench)
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { !(bench.panel.firstResponder is NSTextView) }
 
     #expect(bench.sent.isEmpty)
     #expect(!(bench.panel.firstResponder is NSTextView))
@@ -170,13 +181,16 @@ struct RequestWindowTests {
   @Test func twoQuestionsAreAnsweredOneByOneAndSentTogether() async throws {
     let bench = try await open(questions())
     defer { bench.panel.orderOut(nil) }
+    let request = try #require(bench.model.shownRequest?.request)
 
     press(kVK_ANSI_2, "2", in: bench)
-    try await Task.sleep(for: .milliseconds(600))
     #expect(bench.sent.isEmpty)
-
     press(kVK_ANSI_1, "1", in: bench)
-    try await Task.sleep(for: .milliseconds(300))
+    #expect(!bench.model.draft(of: request).isTyping)
+
+    bench.instant += ThemeMotion.requestAnswerPause
+    press(kVK_ANSI_1, "1", in: bench)
+    try await Eventually.wait { bench.panel.firstResponder is NSTextView }
     #expect(bench.panel.firstResponder is NSTextView)
     type("users 1 2", in: bench)
     press(kVK_Tab, "\t", in: bench)
@@ -199,7 +213,7 @@ struct RequestWindowTests {
     let request = try #require(bench.model.shownRequest?.request)
 
     press(kVK_ANSI_1, "1", in: bench)
-    try await Task.sleep(for: .milliseconds(600))
+    bench.instant += ThemeMotion.requestAnswerPause
     #expect(bench.model.draft(of: request).answers.count == 1)
 
     press(kVK_Escape, "\u{1b}", in: bench)
@@ -256,7 +270,7 @@ struct RequestWindowTests {
     )
     panel.orderBack(nil)
     bench.model.show(snapshot(showing: request))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { bench.region != nil }
     let region = try #require(bench.region)
     for (takesTheKeyboard, subject) in [(true, nil), (false, request.identifier)]
       as [(Bool, String?)]
@@ -274,26 +288,12 @@ struct RequestWindowTests {
   }
 
   private func clickTheFirstAnswer(in bench: RequestBench, at share: CGFloat) async throws {
-    let region = try #require(bench.region)
     let request = try #require(bench.model.shownRequest?.request)
-    let column = region.minX + region.width * share
-    var depth = region.maxY - ThemeSpacing.footerBottom
-    while depth > region.minY, bench.sent.isEmpty,
-      bench.model.draft(of: request).notedOptionIdentifier == nil
-    {
-      let point = CGPoint(x: column, y: canvas.height - depth)
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        bench.panel.sendEvent(
-          try #require(
-            NSEvent.mouseEvent(
-              with: type, location: point, modifierFlags: [],
-              timestamp: ProcessInfo.processInfo.systemUptime,
-              windowNumber: bench.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-              pressure: 1)))
-      }
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    try await Eventually.click(
+      in: bench.panel, within: { bench.region },
+      along: { Eventually.up($0.minX + $0.width * share, of: $0) },
+      until: { !bench.sent.isEmpty || bench.model.draft(of: request).notedOptionIdentifier != nil }
+    )
   }
 
   private func type(_ text: String, in bench: RequestBench) {

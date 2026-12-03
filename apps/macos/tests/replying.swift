@@ -23,6 +23,7 @@ final class ReplyBench {
   let canvas = CGRect(origin: .zero, size: ThemeSizes.canvas)
   var sent: [Intent] = []
   var region: InteractiveRegion?
+  var instant: TimeInterval = 0
 
   init() {
     let panel = NotchPanel(
@@ -41,11 +42,13 @@ final class ReplyBench {
       showSettings: {},
       bringOwnAgent: {},
       useAnotherShortcut: {},
-      terminate: {}
+      terminate: {},
+      uptime: { bench?.instant ?? 0 }
     )
     bench = self
     model.notchSize = CGSize(width: 185, height: 32)
     panel.setFrame(canvas, display: false)
+    panel.visibilityChanged(canBeSeen: false)
     panel.onKeyPressed = { [model] pressed in
       model.press(
         Keystroke(
@@ -80,15 +83,28 @@ final class ReplyBench {
     panel.firstResponder as? NSTextView
   }
 
-  func show(_ mode: Mode) async throws {
-    model.show(Self.snapshot(in: .idle))
-    try await Task.sleep(for: .milliseconds(300))
-    try await update(mode)
+  var field: CGRect? {
+    editor?.enclosingScrollView.map { $0.convert($0.bounds, to: nil) }
   }
 
-  func update(_ mode: Mode) async throws {
+  var height: CGFloat {
+    region?.frame.height ?? 0
+  }
+
+  func show(_ mode: Mode, until isReady: (ReplyBench) -> Bool) async throws {
+    model.show(Self.snapshot(in: .idle))
+    try await Eventually.wait { region != nil }
+    try await update(mode, until: isReady)
+  }
+
+  func update(_ mode: Mode, until isReady: (ReplyBench) -> Bool) async throws {
     model.show(Self.snapshot(in: mode))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { isReady(self) }
+  }
+
+  func showsTheReply(canReply: Bool = true) -> Bool {
+    region?.subject == "reply aurora-session" && region?.takesTheKeyboard == canReply
+      && (editor != nil) == canReply
   }
 
   func type(_ text: String) {
@@ -106,50 +122,6 @@ final class ReplyBench {
         isARepeat: false, keyCode: UInt16(keyCode))
     else { return }
     panel.sendEvent(event)
-  }
-
-  func click(at point: CGPoint) {
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: type, location: point, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
-        context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-      if let event {
-        panel.sendEvent(event)
-      }
-    }
-  }
-
-  func clickDown(_ column: CGFloat, until isDone: () -> Bool) async throws {
-    let frame = try #require(region?.frame)
-    var depth = frame.minY + ThemeSpacing.panelTop
-    while depth < frame.maxY, !isDone() {
-      click(at: CGPoint(x: frame.minX + column, y: canvas.height - depth))
-      try await Task.sleep(for: .milliseconds(20))
-      depth += 4
-    }
-  }
-
-  func clickUp(_ column: CGFloat, until isDone: () -> Bool) async throws {
-    let frame = try #require(region?.frame)
-    var depth = frame.maxY - ThemeSpacing.footerBottom
-    while depth > frame.minY, !isDone() {
-      click(at: CGPoint(x: frame.minX + column, y: canvas.height - depth))
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
-  }
-
-  func settle(until isDone: () -> Bool) async throws {
-    var waited = 0
-    while !isDone(), waited < 30 {
-      try await Task.sleep(for: .milliseconds(100))
-      waited += 1
-    }
-  }
-
-  var height: CGFloat {
-    region?.frame.height ?? 0
   }
 
   static func reply(
@@ -252,111 +224,112 @@ final class ReplyBench {
 
 @MainActor
 struct ReplyingTests {
+  private let reply = Intent.act(
+    intent: .reply(sessionIdentifier: "aurora-session", prompt: "Run the tests"))
+
   @Test func returnSendsWhatWasTypedToThatSessionAndEmptiesTheField() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(ReplyBench.reply(isWorking: false))
+    try await bench.show(ReplyBench.reply(isWorking: false)) { $0.showsTheReply() }
 
     #expect(bench.region?.takesTheKeyboard == true)
     #expect(bench.region?.subject == "reply aurora-session")
     _ = try #require(bench.editor)
-    bench.type("Add tests")
+    bench.type("Run the tests")
     bench.press(kVK_Return, "\r")
-    try await bench.settle { bench.editor?.string == "" }
+    #expect(bench.sent == [reply])
 
-    #expect(
-      bench.sent == [
-        .act(intent: .reply(sessionIdentifier: "aurora-session", prompt: "Add tests"))
-      ])
+    try await Eventually.wait { bench.editor?.string == "" }
     #expect(bench.editor?.string == "")
   }
 
   @Test func shiftReturnBreaksTheLineAndEscapeGoesBackWithoutSending() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(ReplyBench.reply(isWorking: false))
+    try await bench.show(ReplyBench.reply(isWorking: false)) { $0.showsTheReply() }
 
     bench.type("Add")
     bench.press(kVK_Return, "\r", holding: .shift)
     bench.type("tests")
-    try await Task.sleep(for: .milliseconds(100))
     #expect(bench.editor?.string == "Add\ntests")
     #expect(bench.sent.isEmpty)
 
     bench.press(kVK_Escape, "\u{1b}")
-    try await Task.sleep(for: .milliseconds(100))
     #expect(bench.sent == [.stepBack])
   }
 
   @Test func aBlankReplyIsNotSentAndSaysWhy() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(ReplyBench.reply(isWorking: false))
+    try await bench.show(ReplyBench.reply(isWorking: false)) { $0.showsTheReply() }
 
     let height = bench.height
     bench.type("   ")
     bench.press(kVK_Return, "\r")
-    try await Task.sleep(for: .milliseconds(900))
-
     #expect(bench.sent.isEmpty)
-    #expect(bench.editor?.string == "   ")
+
+    try await Eventually.wait { bench.height > height }
     #expect(bench.height > height)
+    #expect(bench.editor?.string == "   ")
+    #expect(bench.sent.isEmpty)
   }
 
   @Test func aQuickReplyOnlyFillsTheField() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(ReplyBench.reply(isWorking: false))
+    try await bench.show(ReplyBench.reply(isWorking: false)) { $0.showsTheReply() }
     let editor = try #require(bench.editor)
+    let field = try #require(bench.field)
 
-    try await bench.clickUp(ThemeSpacing.panelEdge + 20) {
-      !editor.string.isEmpty || !bench.sent.isEmpty
-    }
+    try await Eventually.click(
+      in: bench.panel, within: { bench.region?.frame },
+      along: { Eventually.up($0.minX + ThemeSpacing.panelEdge + 20, of: $0) },
+      avoiding: { field },
+      until: { !editor.string.isEmpty || !bench.sent.isEmpty }
+    )
 
     #expect(editor.string == "Run the tests")
     #expect(bench.sent.isEmpty)
 
     bench.press(kVK_Return, "\r")
-    try await Task.sleep(for: .milliseconds(100))
-    #expect(
-      bench.sent == [
-        .act(intent: .reply(sessionIdentifier: "aurora-session", prompt: "Run the tests"))
-      ])
+    #expect(bench.sent == [reply])
   }
 
   @Test func withActingOffThereIsNoFieldAndTheKeyboardIsNotTaken() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(ReplyBench.reply(isWorking: false, canReply: false))
+    try await bench.show(ReplyBench.reply(isWorking: false, canReply: false)) {
+      $0.showsTheReply(canReply: false)
+    }
 
     #expect(bench.editor == nil)
     #expect(bench.region?.takesTheKeyboard == false)
-    bench.type("Add tests")
+    bench.type("Run the tests")
     bench.press(kVK_Return, "\r")
-    try await Task.sleep(for: .milliseconds(100))
     #expect(bench.sent.isEmpty)
   }
 
   @Test func aRefusalSaysSoAndGivesBackWhatTheUserTyped() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(ReplyBench.reply(isWorking: false, canInterrupt: false))
+    try await bench.show(ReplyBench.reply(isWorking: false, canInterrupt: false)) {
+      $0.showsTheReply()
+    }
 
     bench.type("Run the tests")
     bench.press(kVK_Return, "\r")
-    try await bench.settle { bench.editor?.string == "" }
+    #expect(bench.sent == [reply])
+    try await Eventually.wait { bench.editor?.string == "" }
     #expect(bench.editor?.string == "")
     let height = bench.height
 
     try await bench.update(
       ReplyBench.reply(
-        isWorking: false, canInterrupt: false, failure: .held, failedPrompt: "Run the tests"))
+        isWorking: false, canInterrupt: false, failure: .held, failedPrompt: "Run the tests")
+    ) { $0.editor?.string == "Run the tests" && $0.height > height }
 
     #expect(bench.editor?.string == "Run the tests")
     #expect(bench.height > height)
-    #expect(
-      bench.sent == [
-        .act(intent: .reply(sessionIdentifier: "aurora-session", prompt: "Run the tests"))
-      ])
+    #expect(bench.sent == [reply])
   }
 }
