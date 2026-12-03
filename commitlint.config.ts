@@ -33,6 +33,7 @@ const scopes = [
   "cursor",
   "opencode",
   "copilot",
+  "landing",
   "theme",
   "documentation",
   "repo",

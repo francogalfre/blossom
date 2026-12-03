@@ -190,6 +190,7 @@ pub(super) fn translate(
                 match asked {
                     Some(asked) => vec![Event::RequestRaised(Request {
                         identifier: remember(request.id, Reply::Permission),
+                        asked_at: now,
                         session_identifier: SessionIdentifier(permission.session_identifier),
                         kind: RequestKind::Permission(asked),
                     })],
@@ -203,6 +204,7 @@ pub(super) fn translate(
                 Some((session_identifier, properties, question)) => {
                     vec![Event::RequestRaised(Request {
                         identifier: remember(request.id, Reply::Question { properties }),
+                        asked_at: now,
                         session_identifier,
                         kind: RequestKind::Question(question),
                     })]
@@ -1427,6 +1429,7 @@ mod tests {
             events,
             [Event::RequestRaised(Request {
                 identifier: RequestIdentifier("minted".to_owned()),
+                asked_at: EpochMilliseconds(7),
                 session_identifier: SessionIdentifier("first".to_owned()),
                 kind: RequestKind::Question(expected.expect("the expected question is fit")),
             })]
@@ -1450,6 +1453,7 @@ mod tests {
             events,
             [Event::RequestRaised(Request {
                 identifier: RequestIdentifier("minted".to_owned()),
+                asked_at: EpochMilliseconds(7),
                 session_identifier: SessionIdentifier("first".to_owned()),
                 kind: RequestKind::Question(
                     asked_once("Your name?", Vec::new(), true).expect("a question that takes text")

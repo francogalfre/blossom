@@ -10,6 +10,14 @@ An argument `--first=<request>` in the configuration asks that request three sec
 { "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts", "--first=edit"] }] }
 ```
 
+## Several things waiting at once
+
+With `--waiting` the mock plays nothing of the above. It also announces Nimbus CI, starts Aurora's `Add the usage endpoint` of `api`, `Refactor the reducer` and `Write the changelog`, Borealis' `Fix the flaky notch tests` and `Review the settings pane`, all of `blossom`, and the run `Deploy` of `website` on `main`, and three seconds later, at once, Aurora finishes `Refactor the reducer`, `Deploy` fails at `Package`, 3 of 4, Aurora asks which database to use and Borealis asks to run the test suite with its command. Four things wait together and two sessions keep working, so the inbox opens by itself:
+
+```json
+{ "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts", "--waiting"] }] }
+```
+
 `bun test ./tests/opening.ts` checks the arguments.
 
 ## Plan limits

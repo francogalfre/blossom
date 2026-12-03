@@ -13,6 +13,7 @@ use super::*;
 use crate::adapter::{Adapter, AdapterIdentifier, AdapterSummary, StopReason};
 use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
+use crate::inbox::items;
 use crate::intent::Intent;
 use crate::mode::{Mode, Panel, ShownReply};
 use crate::outcome::{Outcome, outcomes};
@@ -487,9 +488,11 @@ fn a_done_toast_and_the_detail_open_the_reply_only_for_an_agent_acting_is_on_for
     assert_eq!(toast.reply, Some(session("done")));
     assert_eq!(after(on.clone(), [open_reply("other")]).panel, None);
 
+    assert!(!items(&on).is_empty());
     let replying = after(on, [open_reply("done")]);
     assert_eq!(replying.panel, Some(PanelForm::Reply(session("done"))));
     assert!(replying.toasts.is_empty());
+    assert!(items(&replying).is_empty());
     let shown = shown_reply(&replying);
     assert!(!shown.is_working && shown.can_reply && shown.can_interrupt);
     assert_eq!(shown.worked, Some(Duration::from_secs(60)));
@@ -787,6 +790,7 @@ fn updated_at(identifier: &str, status: SessionStatus, at: u64) -> Event {
 fn permission(identifier: &str, session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier(identifier.to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: session(session_identifier),
         kind: RequestKind::Permission(
             PermissionRequest::new(

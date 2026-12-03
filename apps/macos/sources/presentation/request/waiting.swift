@@ -5,9 +5,10 @@ struct RequestWaitingView: View {
   let agent: Tile
   let takesTab: Bool
   let showNext: () -> Void
+  let openInbox: () -> Void
 
   var body: some View {
-    Button(action: showNext) {
+    Button(action: openInbox) {
       HStack(spacing: ThemeSpacing.waitingItem) {
         TileView(tile: agent, size: .regular)
           .accessibilityHidden(true)
@@ -23,8 +24,15 @@ struct RequestWaitingView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .keyboardShortcut(takesTab ? KeyboardShortcut(.tab, modifiers: []) : nil)
-    .accessibilityLabel(Text("Show the request of \(agent.displayName)"))
+    .accessibilityLabel(Text("Show what needs you"))
+    .accessibilityAction(named: Text("Show the request of \(agent.displayName)"), showNext)
+    .background {
+      Button("Show the request of \(agent.displayName)", action: showNext)
+        .keyboardShortcut(takesTab ? KeyboardShortcut(.tab, modifiers: []) : nil)
+        .buttonStyle(.plain)
+        .opacity(ThemeOpacity.hidden)
+        .accessibilityHidden(true)
+    }
     .overlay(alignment: .top) {
       HairlineView()
     }

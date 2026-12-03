@@ -572,6 +572,7 @@ fn agent(identifier: &str) -> AgentIdentity {
 fn request(identifier: &str, session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier(identifier.to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("run the tests"),

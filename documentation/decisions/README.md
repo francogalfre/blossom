@@ -57,6 +57,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [opening.md](opening.md) | A request opens its panel by itself; no toast comes first. |
 | [questions.md](questions.md) | A question travels as the form elicitation of ACP, one property for each question. |
 | [content.md](content.md) | A request may carry what it would do, kept only while it waits and shown only in its panel. |
+| [inbox.md](inbox.md) | With two or more things waiting, one list of what needs you opens in place of the request panel, in the order of attention, and answers the short ones in their row. |
 | [place.md](place.md) | A session may say which terminal it runs in, and Blossom uses it only to go there when asked. |
 | [jumping.md](jumping.md) | A jump follows a plan the core makes, and the app runs it with values it never puts into code. |
 | [acting.md](acting.md) | Blossom may ask an agent to continue, stop or start, per agent, off by default, and only what its adapter declares. |
@@ -75,6 +76,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [introduction.md](introduction.md) | The core introduces Blossom once in three steps, connects the agents the user marks, and writes the first configuration to know it did. |
 | [logos.md](logos.md) | A logo is a one-color shape, sent by the adapter or named from the catalog. |
 | [monorepo.md](monorepo.md) | Bun workspaces and Turborepo drive all three languages. |
+| [landing.md](landing.md) | The landing page is a Next.js app in the monorepo, with the files of a page next to it. |
 | [project.md](project.md) | The Xcode project is generated and never committed. |
 | [naming.md](naming.md) | File and folder names are one lowercase word. |
 | [comments.md](comments.md) | Code carries no comments. |

@@ -1,7 +1,8 @@
 {
   "$schema": "./node_modules/knip/schema.json",
   "ignoreWorkspaces": [
-    "apps/*",
+    "apps/catalog",
+    "apps/macos",
     "crates/*",
     "sdks/assemblyscript/examples/*",
     "sdks/assemblyscript/fixtures/*",

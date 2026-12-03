@@ -437,7 +437,8 @@ struct RequestWindowTests {
       mode: .panel(
         panel: .request(
           request: ShownRequest(
-            request: request, position: 1, count: 1, nextAgent: nil, hasOpenedByItself: false))),
+            request: request, position: 1, count: 1, nextAgent: nil, hasOpenedByItself: false,
+            returnsToTheInbox: false))),
       ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: .needsYou),
       cue: nil,
       tap: nil,

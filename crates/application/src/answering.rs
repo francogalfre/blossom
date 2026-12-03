@@ -26,7 +26,7 @@ mod tests {
     use crate::diagnostic::{DiagnosticContext, diagnostic};
     use crate::event::Event;
     use crate::intent::Intent;
-    use crate::mode::{CommandBar, Peek, SessionDetail, ShownRequest};
+    use crate::mode::{CommandBar, Inbox, Peek, SessionDetail, ShownRequest};
     use crate::outcome::{Outcome, outcomes};
     use crate::preferences::PreferenceChange;
     use crate::reducer::reduce;
@@ -35,7 +35,7 @@ mod tests {
     const SECRET: &str = "let token = \"hunter2\";";
 
     #[test]
-    fn what_a_request_would_do_reaches_the_panel_of_that_request_and_nothing_else() {
+    fn what_a_request_would_do_reaches_its_panel_and_its_row_in_the_inbox_and_nothing_else() {
         let asked = apply(Preferences::default(), [edit("edit", "first")]);
 
         let shown = ShownRequest::project(&asked).expect("the request panel opens by itself");
@@ -43,6 +43,7 @@ mod tests {
             panic!("an edit is a permission");
         };
         assert!(format!("{:?}", permission.content).contains("hunter2"));
+        assert!(format!("{:?}", Inbox::project(&asked)).contains("hunter2"));
         let elsewhere = format!(
             "{:?} {:?} {:?} {:?} {:?}",
             Peek::project(&asked),
@@ -219,6 +220,7 @@ mod tests {
             ])));
         Event::RequestRaised(Request {
             identifier: RequestIdentifier(identifier.to_owned()),
+            asked_at: EpochMilliseconds(0),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Permission(permission),
         })
@@ -239,6 +241,7 @@ mod tests {
             .expect("a question that takes text");
         Request {
             identifier: RequestIdentifier(identifier.to_owned()),
+            asked_at: EpochMilliseconds(0),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Question(
                 QuestionRequest::new("Two things".to_owned(), vec![choice, text])

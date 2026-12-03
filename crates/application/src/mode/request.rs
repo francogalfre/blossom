@@ -7,6 +7,7 @@ pub struct ShownRequest {
     pub count: usize,
     pub next: Option<PendingRequest>,
     pub has_opened_by_itself: bool,
+    pub returns_to_the_inbox: bool,
 }
 
 impl ShownRequest {
@@ -23,6 +24,7 @@ impl ShownRequest {
             count: pending.len(),
             next,
             has_opened_by_itself: state.has_panel_opened_by_itself,
+            returns_to_the_inbox: state.returns_to_the_inbox,
         })
     }
 }

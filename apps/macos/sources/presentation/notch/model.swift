@@ -7,6 +7,8 @@ import Observation
 @MainActor
 @Observable
 public final class NotchModel {
+  static let inboxSubject = "the inbox"
+  private static let deletion = "\u{7f}"
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
   public var canBeSeen = true
@@ -23,6 +25,7 @@ public final class NotchModel {
   private(set) var indicatorRound: UInt64 = 0
   private var descriptionReading = DescriptionReading()
   private var draft: AnswerDraft?
+  private var inboxArrangement: [InboxSubject]?
   private(set) var nameDraft = ""
   private var stopAskedSessionIdentifier: String?
   private var stopAskedInstant = -TimeInterval.infinity
@@ -73,6 +76,15 @@ public final class NotchModel {
   var shownRequest: ShownRequest? {
     guard case .panel(.request(let request)) = mode else { return nil }
     return request
+  }
+
+  var shownInbox: Inbox? {
+    guard case .panel(.inbox(let inbox)) = mode else { return nil }
+    return inbox
+  }
+
+  var inboxSubject: String? {
+    shownInbox.map { _ in Self.inboxSubject }
   }
 
   var shownToast: Toast? {
@@ -174,6 +186,7 @@ public final class NotchModel {
 
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
+    pauseWhenTheInboxMoves()
     let renaming = shownPeek?.renaming
     if renaming?.sessionIdentifier != renamedSessionIdentifier {
       renamedSessionIdentifier = renaming?.sessionIdentifier
@@ -381,11 +394,18 @@ public final class NotchModel {
   }
 
   public func press(_ keystroke: Keystroke) -> Bool {
+    if shownInbox != nil, Self.deletion == keystroke.typed, !keystroke.holdsAnotherModifier {
+      putAsideTheSelectedRow()
+      return true
+    }
     if let reply = shownReply, keystroke.holdsAnotherModifier, keystroke.typed == "." {
       stop(reply)
       return true
     }
     guard let key = answerKey(keystroke: keystroke) else { return false }
+    if shownInbox != nil {
+      return pressInInbox(key)
+    }
     if shownPeek != nil {
       return pressInPeek(key)
     }
@@ -629,7 +649,7 @@ public final class NotchModel {
     switch command {
     case .openSettings: showSettings()
     case .quit: terminate()
-    case .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel,
+    case .openInbox, .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel,
       .dismissFinishedSessions, .hideUntilNeeded:
       break
     }
@@ -704,6 +724,78 @@ public final class NotchModel {
 
   func cueHeld(_ number: UInt64) {
     report(.cueElapsed(number: number))
+  }
+
+  func openInbox() {
+    send(.openInbox)
+  }
+
+  func choose(_ row: InboxRow) {
+    if row.isSelected {
+      chooseSelectedRow()
+    } else {
+      send(.selectInboxRow(subject: row.subject))
+    }
+  }
+
+  func putAsideTheSelectedRow() {
+    guard let row = shownInbox?.rows.first(where: \.isSelected) else { return }
+    send(.putAside(subject: row.subject))
+  }
+
+  func answerInPlace(_ request: PendingRequest, with optionIdentifier: String) {
+    guard mayAnswerInPlace(request) else { return }
+    send(.resolveRequest(requestIdentifier: request.identifier, optionIdentifier: optionIdentifier))
+  }
+
+  func answerInPlace(_ request: PendingRequest, choosing option: QuestionOption) {
+    guard mayAnswerInPlace(request) else { return }
+    send(
+      .answerQuestions(
+        requestIdentifier: request.identifier,
+        answers: [.chosen(optionIdentifier: option.identifier)]
+      )
+    )
+  }
+
+  private var selectedInboxRequest: PendingRequest? {
+    guard case .request(let request, true)? = shownInbox?.rows.first(where: \.isSelected)?.matter
+    else {
+      return nil
+    }
+    return request
+  }
+
+  private func mayAnswerInPlace(_ request: PendingRequest) -> Bool {
+    let instant = ProcessInfo.processInfo.systemUptime
+    return selectedInboxRequest?.identifier == request.identifier
+      && canAnswer(Self.inboxSubject) && draft(of: request).hasPaused(at: instant)
+  }
+
+  private func pressInInbox(_ key: AnswerKey) -> Bool {
+    guard let request = selectedInboxRequest else { return false }
+    switch request.kind {
+    case .permission(_, let options, _):
+      guard let option = options.first(where: { $0.key == key }) else { return false }
+      answerInPlace(request, with: option.identifier)
+    case .question(let questions):
+      guard let option = questions.first?.options.first(where: { $0.key == key }) else {
+        return false
+      }
+      answerInPlace(request, choosing: option)
+    }
+    return true
+  }
+
+  private func pauseWhenTheInboxMoves() {
+    let arrangement = shownInbox.map { inbox in
+      inbox.rows.map(\.subject) + inbox.rows.filter(\.isSelected).map(\.subject)
+    }
+    guard arrangement != inboxArrangement else { return }
+    inboxArrangement = arrangement
+    if let request = selectedInboxRequest {
+      change(request) { $0.changedAt = ProcessInfo.processInfo.systemUptime }
+    }
   }
 
   private func answers(_ reply: ShownReply) -> Bool {

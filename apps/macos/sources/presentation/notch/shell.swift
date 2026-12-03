@@ -26,6 +26,7 @@ public struct ShellView: View {
         shape(.request, isArriving: model.shownRequest != nil), value: model.shownRequest?.request
       )
       .animation(shape(.request, isArriving: true), value: model.shownRequest?.nextAgent)
+      .animation(shape(.request, isArriving: model.shownInbox != nil), value: model.shownInbox)
       .animation(shape(.peek, isArriving: model.shownPeek != nil), value: model.shownPeek)
       .animation(shape(.peek, isArriving: model.shownDetail != nil), value: model.shownDetail)
       .animation(shape(.peek, isArriving: model.shownReply != nil), value: model.shownReply)
@@ -116,8 +117,17 @@ public struct ShellView: View {
 
   @ViewBuilder private var panels: some View {
     if let shown = model.shownRequest {
-      RequestPanelView(model: model, request: shown.request, nextAgent: shown.nextAgent)
-        .id(shown.request.identifier)
+      RequestPanelView(
+        model: model,
+        request: shown.request,
+        nextAgent: shown.nextAgent,
+        returnsToTheInbox: shown.returnsToTheInbox
+      )
+      .id(shown.request.identifier)
+      .transition(ThemeMotion.content(of: .request, reduceMotion: reduceMotion))
+    }
+    if let inbox = model.shownInbox {
+      InboxView(model: model, inbox: inbox)
         .transition(ThemeMotion.content(of: .request, reduceMotion: reduceMotion))
     }
     if let peek = model.shownPeek {
@@ -161,7 +171,7 @@ public struct ShellView: View {
   }
 
   private var kind: SurfaceKind {
-    if model.shownRequest != nil || model.shownIntroduction != nil {
+    if model.shownRequest != nil || model.shownInbox != nil || model.shownIntroduction != nil {
       return .request
     }
     switch model.form {
@@ -259,11 +269,12 @@ public struct ShellView: View {
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command || model.isRenaming || model.isTypingAnAnswer
         || model.isWritingAReply,
-      hasOpenedWithoutAClick: request?.hasOpenedByItself
+      hasOpenedWithoutAClick: request?.hasOpenedByItself ?? model.shownInbox?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
         ?? (introduction != nil),
       keepsTheKeysWhereItWas: model.keepsTheKeysWhereThePanelWas,
-      subject: request?.request.identifier ?? model.shownDetail?.row.identifier
+      subject: request?.request.identifier ?? model.inboxSubject ?? model.shownDetail?.row
+        .identifier
         ?? model.replySubject ?? model.pluginPanelSubject ?? model.introductionSubject
     )
   }

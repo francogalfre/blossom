@@ -16,6 +16,12 @@ test("the request named by --first is asked three seconds in and the others keep
   expect(opening.delayOf("plan", 16_000)).toBe(16_000);
 });
 
+test("--waiting leaves several things waiting three seconds in and nothing else asks it", () => {
+  expect(new Opening(["--waiting"]).leavesSeveralWaiting).toBe(true);
+  expect(new Opening(["--waiting"]).waitingDelayMilliseconds).toBe(3_000);
+  expect(new Opening(["--first=edit"]).leavesSeveralWaiting).toBe(false);
+});
+
 test("a name the mock does not ask is ignored", () => {
   const opening = new Opening(["--first=deploy"]);
 

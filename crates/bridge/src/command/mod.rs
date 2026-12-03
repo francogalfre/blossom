@@ -7,6 +7,7 @@ use crate::project::Project;
 
 #[derive(uniffi::Enum)]
 pub enum Command {
+    OpenInbox,
     ShowRequest {
         request_identifier: String,
     },
@@ -32,6 +33,7 @@ pub enum Command {
 impl From<command::Command> for Command {
     fn from(command: command::Command) -> Self {
         match command {
+            command::Command::OpenInbox => Self::OpenInbox,
             command::Command::ShowRequest(request_identifier) => Self::ShowRequest {
                 request_identifier: request_identifier.0,
             },
@@ -59,6 +61,7 @@ impl From<command::Command> for Command {
 impl From<Command> for command::Command {
     fn from(command: Command) -> Self {
         match command {
+            Command::OpenInbox => Self::OpenInbox,
             Command::ShowRequest { request_identifier } => {
                 Self::ShowRequest(RequestIdentifier(request_identifier))
             }
