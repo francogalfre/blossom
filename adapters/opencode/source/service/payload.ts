@@ -169,7 +169,7 @@ function optionOf(option: unknown): { value: string; label: string } | undefined
     : undefined;
 }
 
-function identifierOrNothing(value: unknown): string | undefined {
+export function identifierOrNothing(value: unknown): string | undefined {
   return typeof value === "string" && identifierOfTheService.test(value) ? value : undefined;
 }
 

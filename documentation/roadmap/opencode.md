@@ -97,13 +97,49 @@ A subagent is a session of its own whose `parentID` is the session that started 
 6. Nothing is written to disk and nothing leaves the machine: the service is on the loopback interface.
 7. A session carries no terminal: OpenCode reports through its background service, which runs in no terminal, and no event names the terminal or the process of the client the user types in. A permission request carries its title alone: for a command, `resources` are the parts OpenCode parsed, not the command (*source*: `packages/core/src/shell/permissions.ts`), and the `metadata` of an edit is a record the schema leaves open, whose `files` hold unified diffs that the patch tool shortens by the indentation they share and that do not say a file moves (*source*: `packages/core/src/tool/plugin/patch.ts`, `trimDiff`; `packages/schema/src/permission.ts`). Showing them would show something other than what runs.
 
+## Acting on sessions
+
+Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt`, `session/cancel` and `session/close`. The maintainer tried it by hand against a real OpenCode on 3 December 2026, and it worked, as surface 30 of [checks.md](checks.md) asks before an adapter declares a capability; checks 14 to 25 of [the adapter's guide](../../adapters/opencode/README.md#checks-by-hand), which cover checks 12 and 13 of [acting.md](acting.md#not-verified), are the list to run again when OpenCode or the adapter changes. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. The research did not run OpenCode; the adapter was tested against a server in the tests that speaks what the source says, before the maintainer's trial.
+
+### What was read
+
+| Question | Answer | Marked |
+|---|---|---|
+| Create a session in a folder | `POST /api/session` with `location.directory`; `agent`, `model` and `permissions` are optional. The answer is `{ data: Session.Info }` with its `id`, `ses_` and more | *documented*: server, "Create a session at the requested location"; *source*: `packages/protocol/src/groups/session.ts`, `session.create` |
+| Which agent and model | None given: the session uses the configured default agent, else `build`, else the first agent that is not a subagent or hidden, and the model the user selected | *source*: `packages/core/src/agent.ts`, `selectedDefault`; `packages/core/src/session/context.ts` |
+| What a new session may do | Every agent starts with `{action: "*", resource: "*", effect: "allow"}`: nothing asks unless a rule says so. Rules are ordered and the last match wins; no match asks | *documented*: permissions; *source*: `packages/schema/src/agent.ts`, `Info.default`; `packages/core/src/permission/policy.ts` |
+| Rules of one session | `permissions` of the session are evaluated after the agent's, "the last matching rule wins". Approvals saved with "always" then settle what still asks, and never a `deny`; a plugin may change the result. Children inherit the rules of their parent | *source*: `packages/schema/src/session.ts`, `permissions`; `packages/core/src/permission.ts`, `configured` and `evaluateInput`; `packages/core/src/session.ts`, `create`; *documented*: permissions, "never override a configured `deny`" |
+| The actions | `shell` for commands, `edit` for `edit`, `write` and `patch` | *documented*: permissions |
+| The rules of the default agent | `GET /api/agent` with `location[directory]` lists the agents of that folder, the selected default first, each with its `mode`, `hidden` and `permissions` | *source*: `packages/protocol/src/groups/agent.ts`, `packages/core/src/agent.ts`, `list` |
+| Send a message | `POST /api/session/:id/prompt` with `text`; `delivery` is `steer` by default, which joins a turn that works before its next model call; the agent starts unless `resume` is false, and a staged revert is committed first. It "returns once the message is queued, not when the agent finishes": the end is in the events `session.execution.*`. A session that does not exist answers `404` | *documented*: server; *source*: `packages/core/src/session/session.ts`, `prompt`; `packages/protocol/src/errors.ts` |
+| The end of a turn | One `session.execution.succeeded`, `failed` or `interrupted` for each busy period, covering every message steered into it | *source*: `packages/core/src/session/execution.ts`, `settled` |
+| Abort a turn | `POST /api/session/:id/interrupt`, which stops the agent "if it is running in this server process"; the interruption then publishes `session.execution.interrupted` with the reason `user` | *documented*: server; *source*: `execution.ts`, `interrupt` |
+| Close a session | `DELETE /api/session/:id` deletes it and its children; `PATCH /api/session/:id` with `archived: true` archives it, and a later prompt unarchives it | *documented*: server, for deleting; *source*: `session.update` in `packages/server/src/handlers/session.ts` for archiving |
+| A session open in the terminal | The terminal is a client of the service: its store admits each message enqueued in a session, from any client, and shows the turn | *source*: `packages/tui/src/context/data.tsx` uses `packages/client/src/solid/data.ts`, `session.inbox.enqueued`; that the terminal draws it is *supposed* |
+| Another process | Executions are owned by the process that runs them; a standalone server, `opencode --standalone` or a service turned off, runs its own. Nothing in the service says a session is busy in another process | *source*: `packages/cli/src/services/server-connection.ts`; `execution.ts`, "Process-local execution" |
+
+### What the adapter does
+
+| Request | To the service |
+|---|---|
+| `session/new` | `GET /api/agent?location[directory]=<cwd>`, the first agent that is neither a subagent nor hidden; then `POST /api/session` with `location.directory` as Blossom sent it and the rules below, no agent and no model. It announces the session, named after its folder, and answers its identifier |
+| `session/prompt` | `POST /api/session/:id/prompt` with `{ text }` alone; the answer is `end_turn` at `succeeded` or `failed`, and `cancelled` at `interrupted` or when the session is deleted. Only a session the adapter follows is accepted; `404` is unknown |
+| A cancellation of that prompt | `POST /api/session/:id/interrupt`, then `cancelled` |
+| `session/cancel` of any session the adapter follows, with no prompt of Blossom in flight, such as a turn started in OpenCode | `POST /api/session/:id/interrupt`, once; with a prompt in flight, the interrupt of that prompt is the only one. A session the adapter does not follow is refused as unknown and nothing is sent |
+| The end of the adapter's input | `POST /api/session/:id/interrupt` for each session Blossom started, all at once, within the second the SDK gives; the sessions stay in OpenCode, not archived |
+| `session/close` | Only for a session Blossom started: `POST /api/session/:id/interrupt`, then `PATCH /api/session/:id` with `archived: true`, then `session/closed` |
+
+The rules of a new session, for `shell` with "commands" and for `shell` and `edit` with "every edit": `{action, resource: "*", effect: "ask"}`, then every rule of the default agent whose action matches, with that action, its resource, and `ask` in place of `allow`. Evaluated last, they give, for those actions, what the agent's own rules give, with nothing allowed that did not ask. They are computed once, for the default agent: if the user switches the session to another agent, these rules still apply over it for `shell` and `edit`.
+
+With `main` today, the reply panel sends `session/prompt` from the toast of done and from detail, once the user turns on "Let Blossom act on the sessions of OpenCode" in Settings > Agents; the new session of the notch sends `session/new`, and no screen sends `session/close`. The capabilities are `start`, `prompt` and `cancel`. The core lets Blossom stop a session it started with `start` alone; `cancel` adds Stop and Interrupt to the steering form of every other OpenCode session, such as one started in OpenCode's terminal. The host cancels any session that works, also a turn started in OpenCode's terminal, and the SDK hands every cancel to the adapter with `cancelTurn`; a cancel of a prompt Blossom sent is interrupted once, by the signal of that prompt. A prompt to a session open in the terminal is accepted, as decision 3 of [acting.md](acting.md) says for OpenCode: it is never refused with `-32010`. With no service the adapter refuses with a plain error, which the host counts as refused; it never starts OpenCode.
+
 ## Scope
 
 The adapter in `adapters/opencode`, written with the TypeScript SDK; how to run it in `adapters/opencode/README.md`. No protocol change.
 
 ## Out of scope
 
-OpenCode 1.x. A plugin. Always for a permission. Several questions, a multiple choice or a custom answer from Blossom. Starting or prompting sessions from Blossom, which the service would allow and Blossom does not do. The titles OpenCode generates.
+OpenCode 1.x. A plugin. Always for a permission. Several questions, a multiple choice or a custom answer from Blossom. The titles OpenCode generates. Archiving the sessions Blossom started when Blossom quits. Choosing the agent or the model of a new session. A worktree.
 
 ## Tasks
 
@@ -115,9 +151,15 @@ Built in `adapters/opencode`, with the commit scope `opencode`; its first commit
 
 ## Not verified
 
-Each of these needs OpenCode 2.x running with a provider. The checks are under "Checks by hand" in [`adapters/opencode/README.md`](../../adapters/opencode/README.md).
+Each of these needs OpenCode 2.x running with a provider. The checks are under "Checks by hand" in [`adapters/opencode/README.md`](../../adapters/opencode/README.md). The maintainer's trial of 3 December 2026 showed that acting on OpenCode works; it was not written down check by check, nor with which version of OpenCode, so each item below stays as it is until a check settles it.
 
 1. That a terminal session of 2.4.3 registers the service where the source says, and that the stream carries the events of every client.
 2. That a permission answered in Blossom withdraws the prompt of the terminal, and one answered in the terminal reaches the adapter as `permission.replied`.
 3. That a failed turn ends with `session.execution.failed` and nothing after it.
 4. What `resources` hold for the commands of a pipeline.
+5. That the rules of a session Blossom starts ask before a command, and before an edit with "every edit", and keep a `deny` of the user's configuration, and that `location[directory]` reaches `GET /api/agent` as OpenCode's own client sends it; checks 15 to 17.
+6. That the terminal shows a message sent to its session through the service, and its turn; check 18, and check 12 of [acting.md](acting.md#not-verified).
+7. That the queue of Blossom leaves only once the turn ends, and that an interrupt in the terminal publishes `session.execution.interrupted`; checks 20 and 21.
+8. That an interrupt through the service stops a turn the terminal started, which the terminal then shows as interrupted; check 22.
+9. That with no service nothing starts OpenCode, and that an archived session keeps its messages and leaves the lists of the terminal; checks 23 and 24.
+10. That the interrupts sent when the adapter's input ends reach the service before the adapter exits; check 25.
