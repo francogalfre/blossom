@@ -242,6 +242,28 @@ fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_
 }
 
 #[test]
+fn the_configuration_of_zcode_loses_the_hooks_of_blossom_and_the_switch_they_needed() {
+    let home = TemporaryFolder::new("uninstallation-zcode");
+    let folder = data(&home.0, "Blossom");
+    let configuration = home.0.join(".zcode/cli/config.json");
+    write(
+        &configuration,
+        "{\n  \"theme\": \"dark\",\n  \"hooks\": {\n    \"enabled\": true,\n    \"events\": {\n      \"Stop\": [\n        {\n          \"hooks\": [\n            {\n              \"type\": \"command\",\n              \"command\": \"curl --unix-socket \\\"$HOME/Library/Application Support/Blossom/zcode/socket\\\" http://localhost/\"\n            }\n          ]\n        }\n      ]\n    }\n  }\n}\n",
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::ZCode);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(
+        fs::read_to_string(&configuration).unwrap(),
+        "{\n  \"theme\": \"dark\"\n}\n"
+    );
+}
+
+#[test]
 fn the_hooks_file_of_kiro_is_emptied_of_blossom_and_keeps_its_version_and_list() {
     let home = TemporaryFolder::new("uninstallation-kiro");
     let folder = data(&home.0, "Blossom");

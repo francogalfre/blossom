@@ -15,6 +15,7 @@ pub enum IncludedAdapter {
     Vibe,
     Qoder,
     Qwen,
+    ZCode,
     Actions,
 }
 
@@ -34,6 +35,7 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Vibe => Self::Vibe,
             connection::IncludedAdapter::Qoder => Self::Qoder,
             connection::IncludedAdapter::Qwen => Self::Qwen,
+            connection::IncludedAdapter::ZCode => Self::ZCode,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -55,6 +57,7 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Vibe => Self::Vibe,
             IncludedAdapter::Qoder => Self::Qoder,
             IncludedAdapter::Qwen => Self::Qwen,
+            IncludedAdapter::ZCode => Self::ZCode,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

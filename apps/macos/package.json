@@ -25,7 +25,8 @@
     "@blossom/opencode": "workspace:*",
     "@blossom/qoder": "workspace:*",
     "@blossom/qwen": "workspace:*",
-    "@blossom/vibe": "workspace:*"
+    "@blossom/vibe": "workspace:*",
+    "@blossom/zcode": "workspace:*"
   },
   "devDependencies": {
     "@blossom/mock": "workspace:*"

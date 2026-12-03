@@ -41,6 +41,7 @@ impl Location {
             IncludedAdapter::Vibe => (&[], Some(".vibe/hooks.toml"), Shape::Flat),
             IncludedAdapter::Qoder => (&[], Some(".qoder/settings.json"), Shape::Grouped),
             IncludedAdapter::Qwen => (&[], Some(".qwen/settings.json"), Shape::Grouped),
+            IncludedAdapter::ZCode => (&[], Some(".zcode/cli/config.json"), Shape::Nested),
         };
         Self {
             folders,

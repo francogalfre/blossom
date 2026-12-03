@@ -420,6 +420,81 @@ fn hooks_qwen_code_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
     ));
 }
 
+#[test]
+fn zcode_is_found_and_its_hooks_nest_turned_on_beside_those_of_the_user_and_leave_again() {
+    let home = TemporaryFolder::new("connections-zcode");
+    program(&home.0.join(".local/bin/zcode"));
+    let path = home.0.join(".zcode/cli/config.json");
+    let theirs = "{\n  \"hooks\": {\n    \"enabled\": true,\n    \"timeoutMs\": 60000\n  }\n}\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::ZCode),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::ZCode,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::ZCode,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(
+        "{\n  \"hooks\": {\n    \"enabled\": true,\n    \"timeoutMs\": 60000,\n    \"events\": {\n"
+    ));
+    assert!(written.contains("Blossom/zcode/socket"));
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::ZCode,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::ZCode,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert_eq!(backups(&home.0, "zcode").len(), 2);
+}
+
+#[test]
+fn hooks_zcode_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
+    let home = TemporaryFolder::new("connections-zcode-off");
+    program(&home.0.join(".local/bin/zcode"));
+    let path = home.0.join(".zcode/cli/config.json");
+    let theirs = "{\"hooks\": {\"enabled\": false}}\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::ZCode),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::ZCode,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::ZCode,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert!(backups(&home.0, "zcode").is_empty());
+}
+
 fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) {
     let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
     program(&home.0.join(program_path));
@@ -884,6 +959,7 @@ impl AdapterPackages for Packages {
             "vibe" => ("vibe", &[("hooks.toml", ".vibe/hooks.toml")]),
             "qoder" => ("qoder", &[("settings.json", ".qoder/settings.json")]),
             "qwen" => ("qwen", &[("settings.json", ".qwen/settings.json")]),
+            "zcode" => ("zcode", &[("config.json", ".zcode/cli/config.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

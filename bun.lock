@@ -121,6 +121,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/zcode": {
+      "name": "@blossom/zcode",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "apps/catalog": {
       "name": "@blossom/catalog",
       "dependencies": {
@@ -747,6 +754,8 @@
     "@blossom/vibe": ["@blossom/vibe@workspace:adapters/vibe"],
 
     "@blossom/weather": ["@blossom/weather@workspace:plugins/weather"],
+
+    "@blossom/zcode": ["@blossom/zcode@workspace:adapters/zcode"],
 
     "@commitlint/cli": ["@commitlint/cli@21.3.0", "", { "dependencies": { "@commitlint/config-conventional": "^21.3.0", "@commitlint/format": "^21.3.0", "@commitlint/lint": "^21.3.0", "@commitlint/load": "^21.3.0", "@commitlint/read": "^21.3.0", "@commitlint/types": "^21.3.0", "tinyexec": "^1.0.0", "yargs": "^18.0.0" }, "bin": { "commitlint": "cli.js" } }, "sha512-64hJOwbVJJHG22QtHtJyyvksh9cvNN8fS6LhazEayjaR0vY20uug9RL5wMqyA7FV5sqfXC5PunyPMsxHqATRPA=="],
 

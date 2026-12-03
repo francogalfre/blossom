@@ -78,6 +78,9 @@
     "@blossom/qwen#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/zcode#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/vibe#build": {
       "outputs": ["build/**"]
     },

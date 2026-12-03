@@ -80,6 +80,9 @@
     },
     "adapters/qwen": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/zcode": {
+      "entry": ["source/main.ts"]
     }
   }
 }
