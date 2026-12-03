@@ -91,8 +91,10 @@ T3 Code runs fx as `fx acp` (*source*: `packages/provider-fx/src/server/acpSuppo
 
 ## Decisions for the maintainer
 
-1. Whether to build an adapter on the hooks of fx before fx documents them, or wait for a page of hooks in its documentation or an entry in its changelog. Recommended: wait.
+Decided on 3 December 2026: fx is set aside until its hooks are documented. Nothing below is built before that, starting its sessions through ACP included. When a page of hooks appears in the documentation of fx or in its changelog, this page is the place to start from.
+
+1. Whether to build an adapter on the hooks of fx before fx documents them, or wait for a page of hooks in its documentation or an entry in its changelog. **Decided: wait.**
 2. If it is built: whether connecting fx writes `experimental.hooks: true` into `~/.fx/settings.json`, or asks the user to turn it on.
-3. Whether the guard of the hooks of Claude Code should also skip `AI_AGENT=fx`, at the cost of a Repair for every user of Claude Code.
-4. Whether starting sessions through ACP is built as a piece of the SDK with an adapter per agent, as recommended, or as an adapter of fx alone.
+3. Whether the guard of the hooks of Claude Code should also skip `AI_AGENT=fx`, at the cost of a Repair for every user of Claude Code. **Decided: yes, but not alone:** it goes in with the next change that already asks every user to repair, such as the one in [orca.md](orca.md).
+4. Whether starting sessions through ACP is built as a piece of the SDK with an adapter per agent, as recommended, or as an adapter of fx alone. **Set aside** with the rest.
 5. Whether the two approvals of the panel may both map to `ask` for fx, and how the panel says that they are the same.

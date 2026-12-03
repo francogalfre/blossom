@@ -70,6 +70,6 @@ The steps are in [checks.md](checks.md#59-t3-code-and-orca).
 
 ## Decisions for the maintainer
 
-1. Whether to capture `ORCA_TERMINAL_HANDLE` and add the step of `orca terminal switch`, at the cost of a Repair of every connected agent; alone or with the next change of the capture.
+1. Whether to capture `ORCA_TERMINAL_HANDLE` and add the step of `orca terminal switch`, at the cost of a Repair of every connected agent; alone or with the next change of the capture. **Decided on 3 December 2026: with the next change that already asks every user to repair, not alone.** The guard of [fx.md](fx.md) goes in the same change.
 2. Whether "In Orca" in detail is the right place and words.
 3. The same question as for T3 Code about the permission requests of a chat: held by Blossom, as today, or left to Orca.

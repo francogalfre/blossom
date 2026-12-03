@@ -74,7 +74,7 @@ In order. A phase is ready when its file says what done means. A phase that wait
 | 46. Twenty-seventh real adapter | Connect MiMoCode | built from its source, observing, through a plugin of Blossom's own, since its server keeps its password in memory; not run against a real MiMoCode | [mimo.md](mimo.md) |
 | 47. DeepSeek Harness | Connect DeepSeek Harness | researched, not built: a module or its bridge of hooks would both need a row in a patch list of the user that every profile reads, and the bridge is experimental | [dsh.md](dsh.md) |
 | 48. Apps that run agents | Show the sessions T3 Code and Orca run, say in which app each runs, and go there | built from their source: their sessions already show through the hooks of the agents they run, the core names the app from the terminal and detail says it, and the jump brings the app forward; going to a terminal inside Orca needs one more variable in the shared capture and waits for the maintainer; not tried with a real T3 Code or Orca | [t3.md](t3.md), [orca.md](orca.md) |
-| 49. fx | Show fx, and start its sessions from the notch | researched, not built: fx can be observed only through hooks that are experimental, off by default and undocumented; starting its sessions through `fx acp` is recommended as a client of ACP in the SDK with an adapter per agent | [fx.md](fx.md) |
+| 49. fx | Show fx, and start its sessions from the notch | researched, not built: fx can be observed only through hooks that are experimental, off by default and undocumented; set aside by the maintainer until fx documents its hooks | [fx.md](fx.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
