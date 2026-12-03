@@ -37,6 +37,7 @@ fn what_is_installed_and_connected_is_found_through_the_path_of_the_login_shell(
     let tools = home.0.join("tools");
     program(&tools.join("claude"));
     program(&home.0.join(".opencode/bin/opencode"));
+    program(&home.0.join(".mimocode/bin/mimo"));
     write(&home.0.join(".codex/hooks.json"), "// mine\n{}");
     let (connections, reports) = started(&home.0, &tools);
 
@@ -54,6 +55,10 @@ fn what_is_installed_and_connected_is_found_through_the_path_of_the_login_shell(
     assert_eq!(
         inspection(&inspected, IncludedAdapter::OpenCode),
         (Installation::Found, Hooks::NotNeeded)
+    );
+    assert_eq!(
+        inspection(&inspected, IncludedAdapter::Mimo),
+        (Installation::Found, Hooks::Absent)
     );
     drop(connections);
 }
@@ -711,10 +716,25 @@ fn hermes_is_found_and_its_entries_join_the_hooks_of_the_user_and_leave_again() 
 }
 
 #[test]
-fn pi_and_oh_my_pi_get_a_module_of_blossom_that_repair_replaces_and_disconnect_deletes() {
-    for (adapter, folder) in [
-        (IncludedAdapter::Pi, ".pi/agent/extensions"),
-        (IncludedAdapter::Omp, ".omp/agent/extensions"),
+fn every_agent_of_a_module_gets_one_of_blossom_that_repair_replaces_and_disconnect_deletes() {
+    for (adapter, folder, template) in [
+        (IncludedAdapter::Pi, ".pi/agent/extensions", "extension.ts"),
+        (
+            IncludedAdapter::Omp,
+            ".omp/agent/extensions",
+            "extension.ts",
+        ),
+        (
+            IncludedAdapter::Gjc,
+            ".gjc/agent/extensions",
+            "extension.ts",
+        ),
+        (IncludedAdapter::Amp, ".config/amp/plugins", "plugin.ts"),
+        (
+            IncludedAdapter::Mimo,
+            ".config/mimocode/plugins",
+            "plugin.ts",
+        ),
     ] {
         let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
         program(&home.0.join(".local/bin").join(adapter.name()));
@@ -737,8 +757,7 @@ fn pi_and_oh_my_pi_get_a_module_of_blossom_that_repair_replaces_and_disconnect_d
             }
         );
         let module = home.0.join(folder).join("blossom.ts");
-        let template =
-            fs::read_to_string(adapters().join(adapter.name()).join("extension.ts")).unwrap();
+        let template = fs::read_to_string(adapters().join(adapter.name()).join(template)).unwrap();
         assert_eq!(fs::read_to_string(&module).unwrap(), template);
         assert_eq!(
             fs::metadata(&module).unwrap().permissions().mode() & 0o777,
@@ -1384,6 +1403,15 @@ impl AdapterPackages for Packages {
             "omp" => (
                 "omp",
                 &[("extension.ts", ".omp/agent/extensions/blossom.ts")],
+            ),
+            "gjc" => (
+                "gjc",
+                &[("extension.ts", ".gjc/agent/extensions/blossom.ts")],
+            ),
+            "amp" => ("amp", &[("plugin.ts", ".config/amp/plugins/blossom.ts")]),
+            "mimo" => (
+                "mimo",
+                &[("plugin.ts", ".config/mimocode/plugins/blossom.ts")],
             ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

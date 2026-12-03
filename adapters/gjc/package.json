@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/gjc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of Gajae-Code: its status, the tool in use, its folder and its steps.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/module.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Gajae-Code",
+      "tool": {
+        "displayName": "Gajae-Code",
+        "program": "gjc"
+      },
+      "hooks": [
+        {
+          "template": "extension.ts",
+          "target": ".gjc/agent/extensions/blossom.ts"
+        }
+      ]
+    }
+  }
+}

@@ -79,6 +79,9 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 52 | QwenWork | high | The five checks of its guide, the same as those of QoderWork; nobody has run them yet |
 | 53 | Pi | high | The nine checks of its guide, starting with the module loaded without an error, a dialog of an extension, a reload and Pi without Blossom; nobody has run them yet |
 | 54 | Oh My Pi | high | The nine checks of its guide, starting with the module loaded, an approval, a plan approved and sent back from the notch, and Oh My Pi without Blossom; nobody has run them yet |
+| 55 | Gajae-Code | high | The eight checks of its guide, starting with the module loaded, `ask` shown as needing you, a turn that compacts its context and Gajae-Code without Blossom; nobody has run them yet |
+| 56 | Amp | high | The seven checks of its guide, starting with the plugin listed, a turn with no step, two threads and Amp without Blossom; nobody has run them yet |
+| 57 | MiMoCode | high | The eight checks of its guide, starting with the plugin loaded, a step shown once, a permission shown as needing you, a subagent and MiMoCode without Blossom; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -835,6 +838,18 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 ### 54. Oh My Pi
 
 "Checks by hand" in [`../../adapters/omp/README.md`](../../adapters/omp/README.md#checks-by-hand), nine steps. The adapter and its module were written from the documentation and the source of Oh My Pi and have not been run against a real one. The checks need Oh My Pi connected, which writes `~/.omp/agent/extensions/blossom.ts`: the module listed and on in `/extensions`, a turn, a tool, `ask` and an approval in `always-ask` shown as needing you, a plan approved from the notch, sent back with a note, and answered in Oh My Pi, which must withdraw the panel, `/new` and the end, Oh My Pi without Blossom, and Disconnect. Write down the release of Oh My Pi.
+
+### 55. Gajae-Code
+
+"Checks by hand" in [`../../adapters/gjc/README.md`](../../adapters/gjc/README.md#checks-by-hand), eight steps. The adapter and its module were written from the documentation and the source of Gajae-Code and have not been run against a real one: the module was loaded into a double of its API of extensions. The checks need Gajae-Code connected, which writes `~/.gjc/agent/extensions/blossom.ts`: the module listed in `/extensions`, a turn and a tool, `ask` shown as needing you, a turn that compacts its context and stays working, `/new` and the end, Gajae-Code without Blossom, and Disconnect. Write down the release of Gajae-Code.
+
+### 56. Amp
+
+"Checks by hand" in [`../../adapters/amp/README.md`](../../adapters/amp/README.md#checks-by-hand), seven steps. The adapter and its plugin were written from the documentation of Amp, which is closed, and have not been run against a real one: the plugin was loaded into a double of its plugin API written from its documentation and its published types. The checks need Amp connected, which writes `~/.config/amp/plugins/blossom.ts`: the plugin listed by `amp plugins list` with its two events, a turn, a tool that runs as without Blossom and shows no step, two threads, quitting Amp, Amp without Blossom, and Disconnect. Write down the version of Amp, and whether the process of the plugin holds the terminal of `amp`, which the jump to the terminal needs.
+
+### 57. MiMoCode
+
+"Checks by hand" in [`../../adapters/mimo/README.md`](../../adapters/mimo/README.md#checks-by-hand), eight steps. The adapter and its plugin were written from the source of MiMoCode and have not been run against a real one: the plugin was loaded into a double of its plugin API. The checks need MiMoCode connected, which writes `~/.config/mimocode/plugins/blossom.ts`: it starts with no error, a turn, a tool shown as one step, a permission shown as needing you, a subagent with no tile of its own, quitting it, MiMoCode without Blossom, and Disconnect. Write down the release of MiMoCode and how it was installed.
 
 ## Afterwards
 

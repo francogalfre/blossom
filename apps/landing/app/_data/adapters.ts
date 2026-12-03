@@ -50,6 +50,9 @@ const identities: Readonly<Record<string, Identity>> = {
   qwenwork: agent("qwen", { background: "#6950ef", foreground: "#ffffff" }),
   pi: agent("pi"),
   omp: agent(undefined),
+  gjc: agent(undefined),
+  amp: agent(undefined),
+  mimo: agent(undefined),
   actions: {
     kind: "Pipelines",
     logo: "actions",

@@ -64,7 +64,7 @@ enum AdapterSentences {
     case .omp:
       "While Blossom is connected, Oh My Pi starts the subagents of a batch only once their call ends."
     case .openCode, .copilot, .antigravity, .grok, .kiro, .kimi, .vibe, .qoder, .qwen, .zCode,
-      .devin, .droid, .codewhale, .pi,
+      .devin, .droid, .codewhale, .pi, .gjc, .amp, .mimo,
       .actions:
       nil
     }
