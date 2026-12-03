@@ -258,6 +258,24 @@ mod tests {
     }
 
     #[test]
+    fn a_template_is_written_in_json_or_in_toml() {
+        let fixture = Fixture::new("package-formats");
+        let folder = fixture.install(PackageOrigin::Included, "claude", "0.1.0");
+        for (name, resolves) in [
+            ("hooks.toml", true),
+            ("hooks.yaml", false),
+            ("hooks.txt", false),
+            ("hooks", false),
+        ] {
+            fs::write(folder.join("hooks").join(name), TEMPLATE).unwrap();
+            let mut changed = manifest("claude", "0.1.0", ENTRY);
+            *changed.pointer_mut("/hooks/0/path").unwrap() = json!(format!("hooks/{name}"));
+            write_manifest(&folder, &changed);
+            assert_eq!(resolved(&fixture, "claude").is_some(), resolves, "{name}");
+        }
+    }
+
+    #[test]
     fn a_link_in_place_of_a_package_or_of_one_of_its_files_is_never_followed() {
         let fixture = Fixture::new("package-links");
         let elsewhere = fixture.install(PackageOrigin::Included, "codex", "0.1.0");

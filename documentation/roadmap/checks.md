@@ -58,6 +58,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 31 | Kiro CLI | high | The fifteen checks of its guide, starting with the payloads, the process of a hook and what the terminal shows while a permission waits; nobody has run them yet |
 | 32 | Plan limits | high | Codex's from a real transcript, Claude Code's `get_usage` run for the first time, the switch off starting nothing, the toast once per window |
 | 33 | What a request would do | medium, until a screen draws it | The requests of the mock, nothing of them outside the request panel, the switch, About, and Claude Code's plans, questions and terminals |
+| 35 | Kimi Code | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the order of the ends of a subagent; and its `config.toml` kept byte for byte; nobody has run them yet |
+| 36 | Mistral Vibe | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the identifiers of a subagent; and its `hooks.toml` kept byte for byte; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -172,6 +174,8 @@ BLOSSOM_CONFIGURATION="$dir/configuration.json" apps/macos/build/Build/Products/
 7. **Antigravity CLI.** `~/.gemini/config/hooks.json` holds your hooks as before, byte for byte, with the key `blossom` of `adapters/antigravity/hooks.json` after them, `~/.gemini/settings.json` does not change, and `backups/antigravity/` holds the file as it was. Start `agy` in a new folder and ask `hi`. *Does the tile appear?* Disconnect, and compare with the backup: `cmp` says they are the same.
 8. **Grok Build.** `~/.grok/hooks/blossom.json` is created with the twelve hooks of `adapters/grok/hooks.json` alone, and nothing else under `~/.grok` changes. Start `grok` in a new folder and ask `hi`. *Does the tile appear?* Disconnect: the file holds `{}`, `backups/grok/` holds it as it was, and *does `/hooks` in `grok` show no error about the file?*
 9. **GitHub Actions.** With `gh` signed in, turn on its row in Settings > Agents: your repositories are listed. Check one and click "Watch": the adapter starts with it, and "Checks by hand" of [`../../adapters/actions/README.md`](../../adapters/actions/README.md#checks-by-hand) applies. With `GH_CONFIG_DIR` set to an empty folder before the app, the row says that `gh` is not signed in.
+10. **Kimi Code.** `~/.kimi-code/config.toml` holds your settings as before, byte for byte, comments included, with the twelve entries of `adapters/kimi/hooks.toml` after your last `[[hooks]]`, and `backups/kimi/` holds the file as it was. Start `kimi` in a new folder and ask `hi`. *Does the tile appear?* Sign out and in again in `kimi`, which writes the file, and open the Agents pane. *Does the row still say the hooks are in place?* Disconnect, and compare with the backup: `cmp` says they are the same.
+11. **Mistral Vibe.** `~/.vibe/hooks.toml` holds your hooks as before, byte for byte, with the seven entries of `adapters/vibe/hooks.toml` after them, and `backups/vibe/` holds the file as it was; without a file before, it holds the seven entries alone. Start `vibe` in a new folder and ask `hi`. *Does the tile appear, with no warning about a hook?* Open `/hooks` in `vibe`. *Does it list the entries named `blossom-` without a problem?* Disconnect, and compare with the backup.
 
 **Files Blossom leaves alone.** On a copy, never on your only file:
 
@@ -678,6 +682,14 @@ The tests mount peek in a real window and click and type in it, but nobody has o
 6. **Renaming.** Select a session row and press `R`. *Does its title become a field holding the title alone, the footer showing `↩ save` and `esc cancel`?* Type a name and press `↩`: *does the row, detail, the command bar and live use it, `<project> · <name>`?* Press `R`, empty the field and press `↩`: *does the title of the adapter come back?* Press `R`, type, press `esc`: *is nothing changed and peek still open?*
 7. **Typing with the pointer away.** Press `R`, move the pointer off peek and keep typing: *do the letters go to the field and not to the app in front, and does peek stay open?* Press `↩`: *does peek close, the name saved?* Again, then click in another app instead: *is the name saved and does the click reach that app?*
 8. **A non-Latin layout.** With a Cyrillic or Greek layout, `G` and `R` by the keys of the Latin letters: *do they switch and rename?*
+
+### 35. Kimi Code
+
+"Checks by hand" in [`../../adapters/kimi/README.md`](../../adapters/kimi/README.md#checks-by-hand), sixteen steps. The adapter was written from the documentation and the source of Kimi Code at commit `701c7d60` and has not been run against a real one. The first seven log the raw payloads of a session with a logger in a folder of its own, through `KIMI_CODE_HOME`: the prompt as a list of parts, the process of a hook, the permission events, and in which order a subagent sends its `Stop` and its `SubagentStop`. Write down the release of `kimi`. What the research could not see is "Not verified" in [kimi.md](kimi.md#not-verified).
+
+### 36. Mistral Vibe
+
+"Checks by hand" in [`../../adapters/vibe/README.md`](../../adapters/vibe/README.md#checks-by-hand), sixteen steps. The adapter was written from the documentation and the source of Vibe at commit `4f1f29be` and has not been run against a real one. The first seven log the raw payloads of a session with a logger in a trusted folder: the full names of the tools, the process of a hook, the session a notification names and the identifiers of a subagent. Check 13 confirms that an interrupt sends nothing. Write down the release of `vibe`. What the research could not see is "Not verified" in [vibe.md](vibe.md#not-verified).
 
 ## Afterwards
 

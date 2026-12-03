@@ -33,6 +33,8 @@ The Grok Build adapter follows them too, with `~/Library/Application Support/Blo
 
 The Kiro CLI adapter follows the same rules, with `~/Library/Application Support/Blossom/kiro/socket`. Its hooks post the payload whole, as Kiro CLI gives it on standard input; all but one send what they write to `/dev/null`, because Kiro CLI adds what a prompt hook prints to the context of the agent. The `PermissionRequest` hook prints the answer of the adapter, held sixty seconds at most, with `--fail`, so an error prints nothing and Kiro CLI shows its prompt. See [../roadmap/kiro.md](../roadmap/kiro.md).
 
+The Kimi Code and Mistral Vibe adapters follow the same rules, with `~/Library/Application Support/Blossom/kimi/socket` and `~/Library/Application Support/Blossom/vibe/socket`, and the commands of Grok Build: both agents read what some of their hooks print as a decision, and a hook of the prompt also finds the terminal of the session with the shell of the SDK. See [../roadmap/kimi.md](../roadmap/kimi.md) and [../roadmap/vibe.md](../roadmap/vibe.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

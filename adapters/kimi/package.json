@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/kimi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of Kimi Code: its status, the tool in use, its folder, its steps and its subagents.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/payload.ts ./tests/tracker.ts ./tests/liveness.ts ./tests/server.ts ./tests/hooks.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Kimi Code",
+      "tool": {
+        "displayName": "Kimi Code",
+        "program": "kimi"
+      },
+      "hooks": [
+        {
+          "template": "hooks.toml",
+          "target": ".kimi-code/config.toml"
+        }
+      ]
+    }
+  }
+}
