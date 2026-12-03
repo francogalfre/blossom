@@ -135,6 +135,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/pi": {
+      "name": "@blossom/pi",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/qoder": {
       "name": "@blossom/qoder",
       "version": "0.1.0",
@@ -791,6 +798,8 @@
     "@blossom/outdated": ["@blossom/outdated@workspace:plugins/outdated"],
 
     "@blossom/parity": ["@blossom/parity@workspace:sdks/parity"],
+
+    "@blossom/pi": ["@blossom/pi@workspace:adapters/pi"],
 
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 

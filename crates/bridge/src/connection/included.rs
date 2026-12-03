@@ -21,6 +21,7 @@ pub enum IncludedAdapter {
     Droid,
     Codewhale,
     Hermes,
+    Pi,
     Actions,
 }
 
@@ -46,6 +47,7 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Droid => Self::Droid,
             connection::IncludedAdapter::Codewhale => Self::Codewhale,
             connection::IncludedAdapter::Hermes => Self::Hermes,
+            connection::IncludedAdapter::Pi => Self::Pi,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -73,6 +75,7 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Droid => Self::Droid,
             IncludedAdapter::Codewhale => Self::Codewhale,
             IncludedAdapter::Hermes => Self::Hermes,
+            IncludedAdapter::Pi => Self::Pi,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

@@ -56,7 +56,7 @@ enum AdapterSentences {
     case .hermes:
       "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them."
     case .openCode, .copilot, .antigravity, .grok, .kiro, .kimi, .vibe, .qoder, .qwen, .zCode,
-      .devin, .droid, .codewhale,
+      .devin, .droid, .codewhale, .pi,
       .actions:
       nil
     }

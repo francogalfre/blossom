@@ -99,6 +99,9 @@
     },
     "adapters/hermes": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/pi": {
+      "entry": ["source/main.ts", "extension.ts"]
     }
   }
 }

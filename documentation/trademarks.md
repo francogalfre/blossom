@@ -58,6 +58,7 @@ The file draws the mark in the middle of a box of 716, about half as wide as the
 | `codex` | Codex | not in Simple Icons at that version | <https://openai.com/brand/> | none | <https://openai.com/brand/> |
 | `kimi` | Kimi Code | `kimi`, Kimi | <https://moonshotai.github.io/Branding-Guide> | none | <https://moonshotai.github.io/Branding-Guide> |
 | `codebuddy` | CodeBuddy Code | `codebuddy`, CodeBuddy | <https://www.codebuddy.cn> | none | none |
+| `pi` | Pi | `pi`, Pi | <https://pi.dev> | none | none |
 | `github` | GitHub | `github`, GitHub | <https://github.com/logos> | none | <https://github.com/logos> |
 | `actions` | GitHub Actions | `githubactions`, GitHub Actions | <https://github.com/features/actions> | none | none |
 | `gitlab` | GitLab CI | `gitlab`, GitLab | <https://about.gitlab.com/press/press-kit/> | none | <https://about.gitlab.com/handbook/marketing/corporate-marketing/brand-activation/trademark-guidelines/> |
