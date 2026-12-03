@@ -59,7 +59,7 @@ struct RequestPanelView: View {
         }
         .transition(transition)
       }
-      RequestFooterView(scrolls: hasContent, goesBack: goesBack(draft)) {
+      RequestFooterView(scrolls: hasContent && !draft.isTyping, goesBack: goesBack(draft)) {
         if goesBack(draft) {
           model.stepBack()
         } else {
