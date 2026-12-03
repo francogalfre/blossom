@@ -221,7 +221,10 @@ fn the_hooks_file_of_vibe_with_the_entries_of_blossom_alone_is_left_empty() {
 
 #[test]
 fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_alone() {
-    for (adapter, target) in [(IncludedAdapter::Qoder, ".qoder/settings.json")] {
+    for (adapter, target) in [
+        (IncludedAdapter::Qoder, ".qoder/settings.json"),
+        (IncludedAdapter::Qwen, ".qwen/settings.json"),
+    ] {
         let home = TemporaryFolder::new(&format!("uninstallation-{}", adapter.name()));
         let folder = data(&home.0, "Blossom");
         let settings = home.0.join(target);

@@ -24,6 +24,7 @@
     "@blossom/kiro": "workspace:*",
     "@blossom/opencode": "workspace:*",
     "@blossom/qoder": "workspace:*",
+    "@blossom/qwen": "workspace:*",
     "@blossom/vibe": "workspace:*"
   },
   "devDependencies": {

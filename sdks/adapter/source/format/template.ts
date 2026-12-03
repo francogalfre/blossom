@@ -12,6 +12,7 @@ export interface HookOfAnEvent {
   awaitsADecision?: boolean;
   findsTheTerminal?: boolean;
   ignoresTermination?: boolean;
+  isRunOutsideTheAgent?: boolean;
 }
 
 interface CommandHook {
@@ -47,9 +48,18 @@ function hookCommandOf(commands: HookCommands, hook: HookOfAnEvent): string {
     ? `--silent --fail --max-time ${commands.secondsADecisionIsAwaited}`
     : "--silent --output /dev/null --max-time 1";
   const socket = `"$HOME/Library/Application Support/Blossom/${commands.socket}/socket"`;
-  const headers = hook.findsTheTerminal
-    ? `--header "Blossom-Process: \${process-}" ${terminalHeaders}`
-    : '--header "Blossom-Process: ${process-}"';
-  const post = `/usr/bin/curl -q ${bounds} --unix-socket ${socket} ${headers} --json @- http://localhost/`;
-  return `${trap}${commands.guard}{ ${commands.process}${capture}${post}; } || /usr/bin/true`;
+  const process = hook.isRunOutsideTheAgent ? "" : commands.process;
+  const headers = [
+    ...(hook.isRunOutsideTheAgent ? [] : ['--header "Blossom-Process: ${process-}"']),
+    ...(hook.findsTheTerminal ? [terminalHeaders] : []),
+  ];
+  const post = [
+    "/usr/bin/curl -q",
+    bounds,
+    "--unix-socket",
+    socket,
+    ...headers,
+    "--json @- http://localhost/",
+  ].join(" ");
+  return `${trap}${commands.guard}{ ${process}${capture}${post}; } || /usr/bin/true`;
 }
