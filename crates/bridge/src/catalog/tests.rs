@@ -57,6 +57,7 @@ fn installed(digest: &str, asked: &[&str]) -> Vec<Event> {
             outcome: Ok(PluginDescription {
                 contract_version: 1,
                 asks_for_alerts: false,
+                links: Default::default(),
                 display_name: "Status".to_owned(),
                 logo: None,
                 digest: digest.to_owned(),

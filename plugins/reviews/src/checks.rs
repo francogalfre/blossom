@@ -1,4 +1,4 @@
-use blossom_plugin::StageStatus;
+use blossom_second::StageStatus;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Checks {

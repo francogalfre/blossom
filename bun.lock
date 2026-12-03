@@ -322,7 +322,7 @@
     "plugins/reviews": {
       "name": "@blossom/reviews",
       "dependencies": {
-        "@blossom/plugin": "workspace:*",
+        "@blossom/second": "workspace:*",
       },
       "devDependencies": {
         "@blossom/harness": "workspace:*",
@@ -375,7 +375,7 @@
     "plugins/vercel": {
       "name": "@blossom/vercel",
       "dependencies": {
-        "@blossom/plugin": "workspace:*",
+        "@blossom/second": "workspace:*",
       },
       "devDependencies": {
         "@blossom/harness": "workspace:*",

@@ -31,10 +31,9 @@ fn it_reads_and_sends_to_the_api_with_a_bearer_token_and_only_links_to_the_pages
     let description = reviews.description();
 
     assert_eq!(description.display_name, "Reviews");
-    assert_eq!(
-        description.asks.hosts,
-        BTreeSet::from([HOST.to_owned(), PAGES.to_owned()])
-    );
+    assert_eq!(description.contract_version, 2);
+    assert_eq!(description.asks.hosts, BTreeSet::from([HOST.to_owned()]));
+    assert_eq!(description.links, BTreeSet::from([PAGES.to_owned()]));
     assert_eq!(description.asks.sends, BTreeSet::from([HOST.to_owned()]));
     assert_eq!(
         description.asks.sends_with_credential,
@@ -42,16 +41,10 @@ fn it_reads_and_sends_to_the_api_with_a_bearer_token_and_only_links_to_the_pages
     );
     assert_eq!(
         description.credentials,
-        [
-            Credential {
-                host: HOST.to_owned(),
-                kind: CredentialKind::Bearer,
-            },
-            Credential {
-                host: PAGES.to_owned(),
-                kind: CredentialKind::Bearer,
-            },
-        ]
+        [Credential {
+            host: HOST.to_owned(),
+            kind: CredentialKind::Bearer,
+        }]
     );
     assert!(description.asks.paths.is_empty());
     assert_eq!(description.settings.len(), 1);
@@ -461,13 +454,10 @@ fn loaded(status: u16, body: &str) -> (TemporaryFolder, LoadedPlugin, Arc<Record
 
 fn trusted() -> Access {
     Access {
-        hosts: BTreeSet::from([HOST.to_owned(), PAGES.to_owned()]),
+        hosts: BTreeSet::from([HOST.to_owned()]),
         sends: BTreeSet::from([HOST.to_owned()]),
         sends_with_credential: BTreeSet::from([HOST.to_owned()]),
-        credentials: BTreeMap::from([
-            (HOST.to_owned(), CredentialKind::Bearer),
-            (PAGES.to_owned(), CredentialKind::Bearer),
-        ]),
+        credentials: BTreeMap::from([(HOST.to_owned(), CredentialKind::Bearer)]),
         ..Access::default()
     }
 }

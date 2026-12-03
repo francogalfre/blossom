@@ -18,6 +18,7 @@ pub struct PluginDescription {
     pub settings: Vec<Setting>,
     pub credentials: Vec<Credential>,
     pub asks_for_alerts: bool,
+    pub links: BTreeSet<String>,
 }
 
 impl PluginDescription {
@@ -51,6 +52,14 @@ impl PluginDescription {
             .filter(|credential| chosen.contains(&credential.host))
             .map(|credential| (credential.host.clone(), credential.kind))
             .collect()
+    }
+
+    pub fn opens(&self, granted: &Access) -> BTreeSet<String> {
+        if self.allows(granted).hosts.is_empty() {
+            BTreeSet::new()
+        } else {
+            self.links.clone()
+        }
     }
 
     pub fn allows(&self, granted: &Access) -> Access {

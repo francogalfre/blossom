@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
     ALERTS_PER_HOUR, AN_HOUR, Access, AlarmChange, Alert, Answer, Capability, Changes,
@@ -128,6 +128,10 @@ impl PluginRegistry {
                 .get(identifier)
                 .map(|record| record.kept.clone())
                 .unwrap_or_default(),
+            links: match (self.description(identifier), self.settings.get(identifier)) {
+                (Some(description), Some(settings)) => description.opens(&settings.granted),
+                _ => BTreeSet::new(),
+            },
         }
     }
 

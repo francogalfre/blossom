@@ -321,8 +321,12 @@ fn short_line(text: String, role: &str) -> Result<String, String> {
 }
 
 fn describe(manifest: second::PluginManifest) -> Result<PluginDescription, String> {
-    let asks_for_alerts =
-        manifest.permissions.alerts && manifest.contract_version >= second::CONTRACT_VERSION;
+    let is_second = manifest.contract_version >= second::CONTRACT_VERSION;
+    let asks_for_alerts = manifest.permissions.alerts && is_second;
+    let links = match is_second {
+        true => links(manifest.permissions.links.clone())?,
+        false => BTreeSet::new(),
+    };
     Ok(PluginDescription {
         contract_version: manifest.contract_version,
         asks_for_alerts,
@@ -346,7 +350,21 @@ fn describe(manifest: second::PluginManifest) -> Result<PluginDescription, Strin
         )?,
         asks: asks(manifest.permissions)?,
         settings: settings(manifest.settings)?,
+        links,
     })
+}
+
+fn links(hosts: Vec<String>) -> Result<BTreeSet<String>, String> {
+    if let Some(host) = hosts
+        .iter()
+        .find(|host| !is_host_name(host) || is_the_machine_or_a_number(host))
+    {
+        return Err(format!(
+            "it links to `{}`, which is not the plain name of a host outside the machine",
+            flattened(host, MAXIMUM_TEXT_LENGTH)
+        ));
+    }
+    scope(hosts, "hosts it links to")
 }
 
 fn credentials(declared: Vec<plugin::CredentialPermission>) -> Result<Vec<Credential>, String> {
@@ -580,6 +598,7 @@ mod tests {
             Ok(PluginDescription {
                 contract_version: 1,
                 asks_for_alerts: false,
+                links: Default::default(),
                 display_name: "Tally".to_owned(),
                 logo: None,
                 digest: String::new(),
@@ -1161,6 +1180,47 @@ mod tests {
 
         assert_eq!(asking(1), Ok((1, false)));
         assert_eq!(asking(2), Ok((2, true)));
+    }
+
+    #[test]
+    fn a_manifest_of_the_second_version_names_hosts_it_links_to_and_never_the_machine() {
+        let linking = |version: u32, hosts: &str| {
+            described(&format!(
+                r#"{{"contractVersion":{version},"displayName":"Reviews","permissions":{{"network":{{"hosts":["api.example.com"],"credentials":[{{"host":"api.example.com","kind":"bearer"}}]}},"links":[{hosts}]}}}}"#
+            ))
+            .map(|description| (description.links, description.credentials.len()))
+        };
+
+        assert_eq!(
+            linking(2, r#""example.com""#),
+            Ok((BTreeSet::from(["example.com".to_owned()]), 1))
+        );
+        assert_eq!(linking(1, r#""example.com""#), Ok((BTreeSet::new(), 1)));
+        for host in [
+            r#""localhost""#,
+            r#""app.localhost""#,
+            r#""127.0.0.1""#,
+            r#""0x7f.1""#,
+            r#""https://example.com""#,
+            r#""*.example.com""#,
+            r#""Example.com""#,
+            &[r#""example.com""#; 33].join(","),
+        ] {
+            assert!(
+                matches!(linking(2, host), Err(PluginFailure::Invalid(_))),
+                "{host}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_link_opens_a_host_it_links_to_as_one_it_reaches() {
+        let opened = BTreeSet::from(["api.example.com".to_owned(), "example.com".to_owned()]);
+        let opening = |url: &str| panel(panel_answer(&links(url)).as_bytes(), &opened, 2);
+
+        assert!(opening("https://example.com/pulls/1").is_ok());
+        assert!(opening("http://example.com/pulls/1").is_err());
+        assert!(opening("https://other.example.com/").is_err());
     }
 
     #[test]
