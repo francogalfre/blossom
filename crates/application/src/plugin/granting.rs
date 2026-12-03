@@ -40,6 +40,38 @@ fn a_grant_covers_one_capability_and_a_revocation_takes_it_back() {
 }
 
 #[test]
+fn a_plugin_links_to_the_hosts_it_names_only_while_its_network_is_granted() {
+    let linking = PluginDescription {
+        contract_version: 2,
+        links: BTreeSet::from(["example.com".to_owned()]),
+        ..description(["api.example.com"], ["~/.config/weather"])
+    };
+    let state = [
+        Event::PluginReported(PluginReport::Found(vec![weather()])),
+        Event::PluginReported(PluginReport::Described {
+            identifier: weather(),
+            outcome: Ok(linking),
+        }),
+        manage(PluginIntent::Enable(weather())),
+    ]
+    .into_iter()
+    .fold(NotchState::default(), reduce);
+    let links = |state: &NotchState| state.plugins.situation(&weather()).links;
+
+    assert!(links(&state).is_empty());
+    let files = reduce(state, grant(Capability::Files));
+    assert!(links(&files).is_empty());
+    let network = reduce(files, grant(Capability::Network));
+    assert_eq!(links(&network), BTreeSet::from(["example.com".to_owned()]));
+    assert_eq!(
+        asked_with(&network).hosts,
+        ["api.example.com".to_owned()].into()
+    );
+    let revoked = reduce(network, revoke(Capability::Network));
+    assert!(links(&revoked).is_empty());
+}
+
+#[test]
 fn a_grant_or_a_revocation_throws_away_the_thread_of_the_old_scope() {
     let state = with_weather(["api.example.com"], []);
 
@@ -710,6 +742,7 @@ fn description<const HOSTS: usize, const PATHS: usize>(
     PluginDescription {
         contract_version: 1,
         asks_for_alerts: false,
+        links: Default::default(),
         display_name: "Weather".to_owned(),
         logo: None,
         digest: String::new(),

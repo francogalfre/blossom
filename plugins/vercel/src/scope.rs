@@ -1,4 +1,4 @@
-use blossom_plugin::settings;
+use blossom_second::settings;
 
 pub(crate) const HOST: &str = "api.vercel.com";
 pub(crate) const PAGES: &str = "vercel.com";

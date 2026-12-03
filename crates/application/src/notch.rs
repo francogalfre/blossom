@@ -1069,6 +1069,7 @@ mod tests {
                     outcome: Ok(PluginDescription {
                         contract_version: 1,
                         asks_for_alerts: false,
+                        links: Default::default(),
                         display_name: "Weather".to_owned(),
                         logo: None,
                         digest: String::new(),

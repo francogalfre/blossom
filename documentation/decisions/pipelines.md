@@ -15,6 +15,7 @@ Blossom shows pipelines and does not drive them: re-running or cancelling opens 
 ## Consequences
 
 - The reducer, the priority, the badge, peek, detail, toast and live work for pipelines with one addition, the stages.
+- Live works for pipelines with one more rule: a session of an agent is live before a run, whichever worked longest, and a run is not live while a session of an agent needs you, so a run in the background never takes the place of an agent at work or the tile beside the amber badge. A session counts as a run once it carries stages.
 - Stage bars use the text color. Only the status icon carries state.
 - Agents and services compete for three tiles; the count absorbs the rest.
 - Rejected: a separate pipelines area in the ear, and pipelines visible only inside peek.

@@ -6,7 +6,7 @@ use std::process::Command;
 use blossom_application::plugin::PluginKind;
 use blossom_harness::TemporaryFolder;
 use blossom_infrastructure::catalog::{MARKER, encoded};
-use blossom_protocol::catalog::{CatalogEntry, CatalogKind};
+use blossom_protocol::catalog::{CatalogEntry, CatalogIndex, CatalogKind};
 use ring::signature::Ed25519KeyPair;
 
 use crate::assembly::assemble;
@@ -409,6 +409,54 @@ fn a_build_that_changes_nothing_published_publishes_nothing() {
         )
     ));
     assert!(!is_unchanged(&first, &next(Vec::new(), Vec::new())));
+}
+
+#[test]
+fn an_entry_published_before_alerts_is_kept_without_them_and_a_new_version_says_them() {
+    let first = assemble(
+        vec![
+            entry("status", "0.1.0", b"status"),
+            entry("focus", "0.1.0", b"focus"),
+        ],
+        Vec::new(),
+        None,
+        Vec::new(),
+        COMMIT.to_owned(),
+    )
+    .unwrap();
+    let published = serde_json::to_vec_pretty(&first).unwrap();
+    let read: CatalogIndex = serde_json::from_slice(&published).unwrap();
+    let next = assemble(
+        vec![
+            read.plugins[0].clone(),
+            CatalogEntry {
+                alerts: Some(true),
+                ..entry("focus", "0.2.0", b"focus two")
+            },
+        ],
+        Vec::new(),
+        Some(&read),
+        Vec::new(),
+        "89abcdef0123456789abcdef0123456789abcdef".to_owned(),
+    )
+    .unwrap();
+
+    let before: serde_json::Value = serde_json::from_slice(&published).unwrap();
+    let after = serde_json::to_value(&next).unwrap();
+    assert_eq!(after["plugins"][0], before["plugins"][0]);
+    assert!(before["plugins"][1].get("alerts").is_none());
+    assert_eq!(after["plugins"][1]["alerts"], serde_json::json!(true));
+    assert!(is_unchanged(
+        &read,
+        &assemble(
+            read.plugins.clone(),
+            Vec::new(),
+            Some(&read),
+            Vec::new(),
+            COMMIT.to_owned()
+        )
+        .unwrap()
+    ));
 }
 
 #[test]

@@ -145,6 +145,10 @@ fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
                 .filter(move |value| before.is_none_or(|before| !before.contains(value)))
                 .map(move |value| format!("  asks for {role} {value}"))
         })
+        .chain(
+            (entry.alerts == Some(true) && old.is_none_or(|old| old.alerts != Some(true)))
+                .then(|| "  asks for alerts".to_owned()),
+        )
         .collect()
 }
 
@@ -171,6 +175,7 @@ mod tests {
         .unwrap();
         let mut changed = entry("status", "0.2.0", b"two");
         changed.network.push("api.github.com".to_owned());
+        changed.alerts = Some(true);
         let next = assemble(
             vec![changed, entry("todos", "0.1.0", b"todos")],
             Vec::new(),
@@ -188,6 +193,7 @@ mod tests {
                 format!("Sequence 2, built from commit {COMMIT}."),
                 "Changes status from 0.1.0 to 0.2.0.".to_owned(),
                 "  asks for the host api.github.com".to_owned(),
+                "  asks for alerts".to_owned(),
                 "Adds todos 0.1.0.".to_owned(),
                 "  asks for the host www.githubstatus.com".to_owned(),
                 "Removes news 0.1.0.".to_owned(),

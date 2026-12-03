@@ -1,4 +1,4 @@
-use blossom_plugin::{Link, MAXIMUM_LINK_LENGTH, MAXIMUM_TEXT_LENGTH, Row, text};
+use blossom_second::{Link, MAXIMUM_LINK_LENGTH, MAXIMUM_TEXT_LENGTH, Row, text};
 
 use crate::answer::Listed;
 use crate::scope::PAGES;

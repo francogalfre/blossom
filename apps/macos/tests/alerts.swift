@@ -81,6 +81,51 @@ struct AlertWindowTests {
     #expect(reported.contains(.toastElapsed(toastIdentifier: 3)))
   }
 
+  @Test func anEntryOfTheCatalogThatAsksForAlertsSaysSoBeforeItIsAdded() {
+    let model = SettingsModel(
+      version: "0.1.0",
+      send: { _ in },
+      record: { _ in },
+      revealConfiguration: {},
+      pickPlugin: { _ in },
+      keepCredential: { _, _, _ in },
+      pickFolder: { _ in },
+      copy: { _ in },
+      checkUpdates: {}
+    )
+    let heights = [false, true].map { asksForAlerts in
+      let entry = CatalogPlugin(
+        identifier: "focus",
+        tile: Self.tile,
+        version: "0.2.0",
+        description: "A pomodoro timer.",
+        network: ["api.example.com"],
+        sends: [],
+        tokens: [],
+        sendsWithToken: [],
+        files: [],
+        folders: [],
+        settings: [],
+        hidden: [],
+        asksForAlerts: asksForAlerts,
+        hasIndicator: true,
+        commands: [],
+        hasPanel: false,
+        hasPassed: true,
+        size: 2048,
+        readme: "https://github.com/galfrevn/blossom/blob/main/plugins/focus/README.md",
+        standing: .available
+      )
+      let view = NSHostingView(
+        rootView: CatalogEntryView(model: model, entry: entry, isAdding: false, isBusy: false)
+          .frame(width: 520)
+      )
+      return view.fittingSize.height
+    }
+
+    #expect(heights[1] > heights[0] + ThemeSpacing.pluginPermission)
+  }
+
   @Test func theSwitchOfAlertsGrantsThemAndThenRevokesThem() async throws {
     var sent: [Intent] = []
     let model = SettingsModel(

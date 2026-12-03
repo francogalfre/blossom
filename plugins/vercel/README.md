@@ -11,10 +11,10 @@ A failed deployment counts in the indicator only while it is the latest of its p
 
 ## What it asks for
 
-The network to two hosts, and a token of the kind `bearer` for each, since a plugin that keeps a token may ask for no host without one:
+The network to one host, with a token of the kind `bearer`, and one host it links to. It speaks version 2 of the plugin contract, which names a host a plugin only links to apart from the hosts it reaches, so a Blossom that does not speak version 2 does not load it:
 
 - `api.vercel.com`, which it reads. Blossom adds `Authorization: Bearer <token>` to each request to it, and the plugin never reads the token. This is the token to keep.
-- `vercel.com`, only so that Blossom opens the links of its panel, which must be on a host the plugin may reach. The plugin sends no request to it. Leave its token empty: kept there, it would go with a request to `vercel.com`, and the plugin makes none.
+- `vercel.com` only as a host it links to, under `links`, which version 2 of the contract adds, so that Blossom opens the links of its panel. It gives no access to the network: the plugin sends no request there and keeps no token for it, and a link opens only while the network of the plugin is on, after you click it, with its whole address shown under it.
 
 It sends nothing: no `POST`, so "Sending with its token" is never asked for. No file and no folder.
 
@@ -76,7 +76,7 @@ In a build of Blossom signed with a team, since the Keychain refuses a build sig
 
 1. In Vercel, open the Account Tokens page under the settings of your account, `vercel.com/account/tokens`, and create a token. Choose the narrowest scope that holds the deployments you want: one project, or one team with All Projects, rather than Full Account, and a short expiration. Vercel offers no token that can only read, so the scope is what limits it.
 2. Add the plugin. Hover the ear: the chip says `Needs the network`.
-3. Turn on its network: the chip says `Needs its token`, and the pane lists `api.vercel.com` and `vercel.com`. Under "Token for api.vercel.com", paste the token and press Keep: "A token is kept" shows in the field. Leave "Token for vercel.com" empty.
+3. Turn on its network: the chip says `Needs its token`, and the pane lists `api.vercel.com` alone. Under "Token for api.vercel.com", the one field of a token it has, paste the token and press Keep: "A token is kept" shows in the field.
 4. Open peek: the chip says what is building, queued or failed, or the state of the newest deployment. Open its panel from the command bar and compare it with the Deployments tab of the dashboard: the same projects, branches, commits and states, newest first. Click a link: the page of that deployment opens in the browser.
 5. With a token of the whole account and a team, type the ID or the slug of the team under Team: the panel shows the deployments of that team. Type `a/b`: the chip says `Check its team`. Type `3` under Deployments: three rows.
 6. Push a commit and look while it builds: `1 building`. Make a build fail: `1 failed`, until a newer deployment of that project is ready.

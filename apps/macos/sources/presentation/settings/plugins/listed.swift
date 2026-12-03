@@ -96,6 +96,9 @@ struct CatalogEntryView: View {
       if !entry.settings.isEmpty {
         asked("Settings you fill in", entry.settings, sends: [])
       }
+      if entry.asksForAlerts {
+        alerts
+      }
       if asksForNothing {
         note("Asks for nothing")
       }
@@ -140,6 +143,19 @@ struct CatalogEntryView: View {
     }
   }
 
+  private var alerts: some View {
+    VStack(alignment: .leading, spacing: ThemeSpacing.adapterLine) {
+      Text("Alerts")
+        .font(ThemeTypography.body)
+        .foregroundStyle(ThemeWindowColors.text)
+      Text("Lets it wake at a time it sets and show a short message as a toast, at most 6 an hour.")
+        .font(ThemeTypography.caption)
+        .foregroundStyle(ThemeWindowColors.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .accessibilityElement(children: .combine)
+  }
+
   private func asked(_ title: LocalizedStringKey, _ entries: [String], sends: [String])
     -> some View
   {
@@ -182,7 +198,7 @@ struct CatalogEntryView: View {
 
   private var asksForNothing: Bool {
     entry.network.isEmpty && entry.files.isEmpty && entry.folders.isEmpty
-      && entry.settings.isEmpty
+      && entry.settings.isEmpty && !entry.asksForAlerts
   }
 
   private var canSendWhatItReads: Bool {

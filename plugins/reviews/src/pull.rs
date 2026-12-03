@@ -1,4 +1,4 @@
-use blossom_plugin::{Link, MAXIMUM_TEXT_LENGTH, Row, text};
+use blossom_second::{Link, MAXIMUM_TEXT_LENGTH, Row, text};
 
 use crate::age;
 use crate::answer::Node;

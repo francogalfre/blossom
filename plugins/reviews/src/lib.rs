@@ -11,7 +11,7 @@ mod reading;
 mod review;
 mod scope;
 
-use blossom_plugin::{
+use blossom_second::{
     Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, CredentialKind,
     CredentialPermission, Indicator, NetworkPermission, Panel, Permissions, Plugin, PluginManifest,
     Setting, clock,
@@ -53,18 +53,16 @@ impl Plugin for Reviews {
             },
             permissions: Permissions {
                 network: Some(NetworkPermission {
-                    hosts: vec![HOST.to_owned(), PAGES.to_owned()],
+                    hosts: vec![HOST.to_owned()],
                     sends: vec![HOST.to_owned()],
-                    credentials: [HOST, PAGES]
-                        .into_iter()
-                        .map(|host| CredentialPermission {
-                            host: host.to_owned(),
-                            kind: CredentialKind::Bearer,
-                        })
-                        .collect(),
+                    credentials: vec![CredentialPermission {
+                        host: HOST.to_owned(),
+                        kind: CredentialKind::Bearer,
+                    }],
                     sends_with_credential: vec![HOST.to_owned()],
                 }),
-                files: None,
+                links: vec![PAGES.to_owned()],
+                ..Permissions::default()
             },
             settings: vec![Setting {
                 key: WITHIN.to_owned(),
@@ -79,6 +77,7 @@ impl Plugin for Reviews {
         Some(Indicator {
             label: NAME.to_owned(),
             value: self.read().summary(),
+            timer: None,
         })
     }
 
@@ -214,4 +213,4 @@ fn chips(label: &str) -> Block {
     }
 }
 
-blossom_plugin::plugin!(Reviews);
+blossom_second::plugin!(Reviews);
