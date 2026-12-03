@@ -60,6 +60,7 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
             can_be_disconnected: false,
             connection: None,
             is_working: false,
+            acting: Vec::new(),
         }
     );
     assert!(launches(&starting.adapters, &running.adapters).is_empty());

@@ -4,6 +4,7 @@ use super::detail::SessionDetail;
 use super::introduction::Introduction;
 use super::menu::EarMenu;
 use super::peek::Peek;
+use super::reply::ShownReply;
 use super::request::ShownRequest;
 use crate::plugin::PluginPanel;
 
@@ -15,6 +16,7 @@ pub enum Panel {
     Menu { menu: EarMenu },
     Introduction { introduction: Introduction },
     Plugin { panel: Box<PluginPanel> },
+    Reply { reply: Box<ShownReply> },
 }
 
 impl From<mode::Panel> for Panel {
@@ -33,6 +35,9 @@ impl From<mode::Panel> for Panel {
             },
             mode::Panel::Plugin(panel) => Self::Plugin {
                 panel: Box::new((*panel).into()),
+            },
+            mode::Panel::Reply(reply) => Self::Reply {
+                reply: Box::new((*reply).into()),
             },
         }
     }

@@ -1,5 +1,8 @@
 use blossom_domain::agent::AgentIdentity;
 
+use crate::acting::ActingAgent;
+use crate::acting::changes::acting_agents;
+
 use super::{Adapter, AdapterActivity, AdapterIdentifier, AdapterOrigin, AdapterStatus};
 use crate::configuration::AdapterSource;
 use crate::connection::{AgentConnection, IncludedAdapter};
@@ -20,6 +23,7 @@ pub struct AdapterSummary {
     pub can_be_disconnected: bool,
     pub connection: Option<AgentConnection>,
     pub is_working: bool,
+    pub acting: Vec<ActingAgent>,
 }
 
 impl AdapterSummary {
@@ -62,6 +66,7 @@ impl AdapterSummary {
                 && included.is_some_and(|included| !state.connections.is_working(included)),
             connection: included.map(|included| state.connections.of(included)),
             is_working: included.is_some_and(|included| state.connections.is_working(included)),
+            acting: acting_agents(state, adapter),
         }
     }
 }

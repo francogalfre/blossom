@@ -11,4 +11,5 @@ pub enum PanelForm {
     Menu,
     Command(CommandSearch),
     Plugin(PluginIdentifier),
+    Reply(SessionIdentifier),
 }

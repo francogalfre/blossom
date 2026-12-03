@@ -72,4 +72,6 @@ pub enum Intent {
     ManageCatalog(CatalogIntent),
     ManageConnection(ConnectionIntent),
     Act(ActingIntent),
+    OpenReply(SessionIdentifier),
+    CloseReply,
 }

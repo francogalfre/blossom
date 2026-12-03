@@ -8,6 +8,7 @@ mod panel;
 mod peek;
 mod preview;
 mod progress;
+mod reply;
 mod request;
 mod toast;
 

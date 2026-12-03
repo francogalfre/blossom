@@ -104,6 +104,10 @@ pub enum Intent {
     Act {
         intent: ActingIntent,
     },
+    OpenReply {
+        session_identifier: String,
+    },
+    CloseReply,
 }
 
 impl From<Intent> for intent::Intent {
@@ -195,6 +199,10 @@ impl From<Intent> for intent::Intent {
             Intent::ManageCatalog { intent } => Self::ManageCatalog(intent.into()),
             Intent::ManageConnection { intent } => Self::ManageConnection(intent.into()),
             Intent::Act { intent } => Self::Act(intent.into()),
+            Intent::OpenReply { session_identifier } => {
+                Self::OpenReply(SessionIdentifier(session_identifier))
+            }
+            Intent::CloseReply => Self::CloseReply,
         }
     }
 }

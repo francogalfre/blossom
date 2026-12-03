@@ -20,6 +20,10 @@ pub enum ActingIntent {
         session_identifier: String,
         prompt: String,
     },
+    Unqueue {
+        session_identifier: String,
+        prompt: String,
+    },
     Cancel {
         session_identifier: String,
     },
@@ -53,6 +57,13 @@ impl From<ActingIntent> for acting::ActingIntent {
                 session_identifier,
                 prompt,
             } => Self::Reply {
+                session_identifier: SessionIdentifier(session_identifier),
+                prompt,
+            },
+            ActingIntent::Unqueue {
+                session_identifier,
+                prompt,
+            } => Self::Unqueue {
                 session_identifier: SessionIdentifier(session_identifier),
                 prompt,
             },

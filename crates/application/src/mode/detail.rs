@@ -3,6 +3,7 @@ use blossom_domain::agent::AgentIdentity;
 use blossom_domain::session::{SessionIdentifier, Step};
 
 use super::{SessionRow, ShownLimit};
+use crate::acting::changes::can_reply;
 use crate::jump::can_jump_to_the_terminal_of;
 use crate::state::{NotchState, PendingRequest};
 
@@ -17,6 +18,7 @@ pub struct SessionDetail {
     pub steps: Vec<Step>,
     pub output: Vec<String>,
     pub limits: Vec<ShownLimit>,
+    pub can_reply: bool,
 }
 
 impl SessionDetail {
@@ -33,6 +35,7 @@ impl SessionDetail {
             steps: session.steps.clone(),
             output: session.output.lines(),
             limits: ShownLimit::of(state, &session.agent_identifier),
+            can_reply: can_reply(state, session_identifier),
         })
     }
 }

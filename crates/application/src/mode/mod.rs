@@ -8,6 +8,7 @@ mod menu;
 mod panel;
 mod peek;
 mod plugin;
+mod reply;
 mod request;
 mod stage;
 mod summary;
@@ -28,6 +29,7 @@ pub use peek::{
     SessionRow, ShownRenaming,
 };
 pub use plugin::ShownPluginPanel;
+pub use reply::ShownReply;
 pub use request::ShownRequest;
 pub use stage::CurrentStage;
 pub use summary::ProjectSummary;
