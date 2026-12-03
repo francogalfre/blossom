@@ -14,15 +14,24 @@ export interface Turn {
   beats: Beat[];
 }
 
-export function narrate(host: Host, turn: Turn): void {
+export function narrate(host: Host, turn: Turn, cancellation: AbortSignal): void {
   if (turn.context !== undefined) {
     host.reportContext(turn.sessionId, turn.context);
   }
-  for (const beat of turn.beats) {
+  const timers = turn.beats.map((beat) =>
     setTimeout(() => {
       play(host, turn.sessionId, beat);
-    }, beat.afterMilliseconds);
-  }
+    }, beat.afterMilliseconds),
+  );
+  cancellation.addEventListener(
+    "abort",
+    () => {
+      for (const timer of timers) {
+        clearTimeout(timer);
+      }
+    },
+    { once: true },
+  );
 }
 
 function play(host: Host, sessionId: string, beat: Beat): void {

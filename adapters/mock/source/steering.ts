@@ -9,6 +9,7 @@ import {
   type Sessions,
   SessionRefusal,
   type StopReason,
+  type TurnCancellation,
   titleOfPrompt,
 } from "@blossom/adapter";
 
@@ -24,11 +25,18 @@ interface Owned {
 
 export class Steering implements Sessions {
   readonly #owned = new Map<string, Owned>();
+  readonly #working = new Map<string, AbortController>();
   #host: Host | undefined;
   #startedCount = 0;
 
   attach(host: Host): void {
     this.#host = host;
+  }
+
+  working(sessionId: string): AbortSignal {
+    const work = new AbortController();
+    this.#working.set(sessionId, work);
+    return work.signal;
   }
 
   newSession(request: NewSession): Promise<string> {
@@ -86,11 +94,30 @@ export class Steering implements Sessions {
     return "end_turn";
   }
 
+  cancelTurn(cancellation: TurnCancellation): Promise<void> {
+    const { sessionId, isPromptAborted } = cancellation;
+    if (isPromptAborted) {
+      return Promise.resolve();
+    }
+    this.#working.get(sessionId)?.abort();
+    this.#working.delete(sessionId);
+    this.#connected().updateSession(sessionId, "completed");
+    return Promise.resolve();
+  }
+
   closeSession(sessionId: string): Promise<void> {
     if (!this.#owned.delete(sessionId)) {
       return Promise.reject(new SessionRefusal("unknown", `No session ${sessionId}`));
     }
     this.#connected().closeSession(sessionId);
+    return Promise.resolve();
+  }
+
+  stop(): Promise<void> {
+    for (const sessionId of this.#owned.keys()) {
+      this.#connected().closeSession(sessionId);
+    }
+    this.#owned.clear();
     return Promise.resolve();
   }
 
