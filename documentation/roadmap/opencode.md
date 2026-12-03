@@ -99,7 +99,7 @@ A subagent is a session of its own whose `parentID` is the session that started 
 
 ## Acting on sessions
 
-Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt` and `session/close`. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. OpenCode was not run; the adapter was tested against a server in the tests that speaks what the source says.
+Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt` and `session/close`, on the branch `opencode/acting`. **The branch waits:** it is merged only once checks 14 to 20 of [the adapter's guide](../../adapters/opencode/README.md#checks-by-hand), which cover checks 12 and 13 of [acting.md](acting.md#not-verified), have been run against a real OpenCode, as surface 30 of [checks.md](checks.md) asks before an adapter declares a capability. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. OpenCode was not run; the adapter was tested against a server in the tests that speaks what the source says.
 
 ### What was read
 
@@ -129,7 +129,7 @@ Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/ne
 
 The rules of a new session, for `shell` with "commands" and for `shell` and `edit` with "every edit": `{action, resource: "*", effect: "ask"}`, then every rule of the default agent whose action matches, with that action, its resource, and `ask` in place of `allow`. Evaluated last, they give, for those actions, what the agent's own rules give, with nothing allowed that did not ask. They are computed once, for the default agent: if the user switches the session to another agent, these rules still apply over it for `shell` and `edit`.
 
-The capabilities are `start` and `prompt`. `cancel` is not: the SDK hands a cancel to the adapter only as the signal of a prompt of Blossom's that waits, and the host also cancels a session that works without one, such as a turn started in OpenCode's terminal, which the adapter would never hear of. A prompt to a session open in the terminal is accepted, as decision 3 of [acting.md](acting.md) says for OpenCode: it is never refused with `-32010`. With no service the adapter refuses with a plain error, which the host counts as refused; it never starts OpenCode.
+With `main` today, the reply panel sends `session/prompt` from the toast of done and from detail, once the user turns on "Let Blossom act on the sessions of OpenCode" in Settings > Agents; no screen sends `session/new` or `session/close` yet. The capabilities are `start` and `prompt`, so the steering form of an OpenCode session shows Queue and no Stop or Interrupt. `cancel` is not declared: the SDK hands a cancel to the adapter only as the signal of a prompt of Blossom's that waits, and the host also cancels a session that works without one, such as a turn started in OpenCode's terminal, which the adapter would never hear of. A prompt to a session open in the terminal is accepted, as decision 3 of [acting.md](acting.md) says for OpenCode: it is never refused with `-32010`. With no service the adapter refuses with a plain error, which the host counts as refused; it never starts OpenCode.
 
 ## Scope
 
@@ -155,7 +155,7 @@ Each of these needs OpenCode 2.x running with a provider. The checks are under "
 2. That a permission answered in Blossom withdraws the prompt of the terminal, and one answered in the terminal reaches the adapter as `permission.replied`.
 3. That a failed turn ends with `session.execution.failed` and nothing after it.
 4. What `resources` hold for the commands of a pipeline.
-5. That the rules of a session Blossom starts ask before a command, and before an edit with "every edit", and keep a `deny` of the user's configuration; checks 14 to 16.
-6. That the terminal shows a message sent to its session through the service, and its turn; check 17 and check 12 of [acting.md](acting.md#not-verified).
-7. That an interrupt publishes `session.execution.interrupted`, and that an archived session leaves the lists of the terminal; checks 18 and 19.
-8. That the query `location[directory]` reaches `GET /api/agent` as OpenCode's own client sends it.
+5. That the rules of a session Blossom starts ask before a command, and before an edit with "every edit", and keep a `deny` of the user's configuration, and that `location[directory]` reaches `GET /api/agent` as OpenCode's own client sends it; check 19.
+6. That the terminal shows a message sent to its session through the service, and its turn; check 15, and check 12 of [acting.md](acting.md#not-verified).
+7. That the queue of Blossom leaves only once the turn ends, and that an interrupt in the terminal publishes `session.execution.interrupted`; checks 17 and 18.
+8. That an archived session keeps its messages and leaves the lists of the terminal, and that with no service nothing starts OpenCode; checks 19 and 20.

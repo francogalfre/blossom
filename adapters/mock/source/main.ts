@@ -6,6 +6,7 @@ import {
   type QuestionRequest,
   type QuestionsRequest,
   type SessionTerminal,
+  type StageStatus,
   serve,
 } from "@blossom/adapter";
 import { MockLimits } from "./limits.ts";
@@ -65,6 +66,22 @@ const agents: AgentManifest[] = [
 
 const opening = new Opening(process.argv.slice(2));
 const announcedAgents = agents.slice(0, opening.agentCount);
+const waitingService: AgentManifest = {
+  agentId: "nimbus",
+  displayName: "Nimbus CI",
+  colors: { background: "#1f2328", foreground: "#ffffff" },
+};
+const waitingStages = ["Build", "Test", "Package", "Deploy"];
+const waitingSessions = [
+  { sessionId: "borealis-session", agentId: "borealis", title: "Fix the flaky notch tests" },
+  { sessionId: "aurora-endpoint", agentId: "aurora", title: "Add the usage endpoint" },
+  { sessionId: "aurora-session", agentId: "aurora", title: "Refactor the reducer" },
+  { sessionId: "aurora-changelog", agentId: "aurora", title: "Write the changelog" },
+  { sessionId: "borealis-review", agentId: "borealis", title: "Review the settings pane" },
+];
+const waitingProjects: Record<string, string> = {
+  "aurora-endpoint": "api",
+};
 
 const testSuitePermission: PermissionRequest = {
   sessionId: "borealis-session",
@@ -458,6 +475,31 @@ function play(host: Host): void {
   }
 }
 
+function leaveSeveralWaiting(host: Host): void {
+  for (const { sessionId, agentId, title } of waitingSessions) {
+    host.startSession({ sessionId, agentId });
+    host.nameSession(sessionId, title, undefined, waitingProjects[sessionId] ?? "blossom");
+  }
+  host.startSession({ sessionId: "nimbus-site", agentId: waitingService.agentId });
+  host.nameSession("nimbus-site", "Deploy", "main", "website");
+  reportStages(host, ["completed", "completed", "in_progress", "pending"]);
+
+  setTimeout(() => {
+    host.updateSession("aurora-session", "completed");
+    reportStages(host, ["completed", "completed", "failed", "skipped"]);
+    host.updateSession("nimbus-site", "failed");
+    void askAQuestion(host, { ...databaseQuestion, sessionId: "aurora-endpoint" });
+    void ask(host, testSuitePermission);
+  }, opening.waitingDelayMilliseconds);
+}
+
+function reportStages(host: Host, statuses: StageStatus[]): void {
+  host.updateStages(
+    "nimbus-site",
+    waitingStages.map((name, index) => ({ name, status: statuses[index] ?? "pending" })),
+  );
+}
+
 function planOf(
   steps: string[],
   working: number,
@@ -548,10 +590,17 @@ const steering = new Steering();
 const limits = new MockLimits(Date.now());
 
 await serve(
-  { displayName: "Mock", agents: announcedAgents },
+  {
+    displayName: "Mock",
+    agents: opening.leavesSeveralWaiting ? [...announcedAgents, waitingService] : announcedAgents,
+  },
   (host) => {
     steering.attach(host);
-    play(host);
+    if (opening.leavesSeveralWaiting) {
+      leaveSeveralWaiting(host);
+    } else {
+      play(host);
+    }
   },
   {
     newSession: (request) => steering.newSession(request),

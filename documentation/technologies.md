@@ -48,6 +48,18 @@ The app targets macOS 14 Sonoma or later.
 
 Use `bun install`, `bun run` and `bunx`. Never npm, npx, pnpm or yarn.
 
+## Landing
+
+| Technology | Role | Why | Configured in |
+|---|---|---|---|
+| Next.js, React | The website, prerendered as static HTML | The App Router keeps the files of a page next to it, and a page with nothing to read at request time costs no server work | `apps/landing/next.config.ts` |
+| Tailwind CSS | Styles | Runs at build time, through its Turbopack loader, and ships only the classes used | `apps/landing/app/globals.css`, `apps/landing/next.config.ts` |
+| React Compiler | Memoizes components at build time | No `useMemo` or `useCallback` written by hand in a page made of animations | `apps/landing/next.config.ts` |
+| UI SDK | Behavior of the tabs and of the control of the color scheme, without styles | Keyboard, focus and ARIA come done, and the look stays in the tokens of the landing | `apps/landing/app/_scheme`, `apps/landing/app/agents/section.tsx` |
+| Inter, Geist Mono | Typefaces | Served by `next/font` from the build, with no request to another host | `apps/landing/app/layout.tsx` |
+
+See [decisions/landing.md](decisions/landing.md).
+
 ## Tooling
 
 | Technology | Role | Configured in |

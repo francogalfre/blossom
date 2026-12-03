@@ -15,12 +15,14 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Path data** | The shape of a logo: the commands and numbers SVG writes in the `d` attribute of a path, for a 24 by 24 box. |
 | **Catalog** | The logos Blossom ships, so the adapter of a well-known product only has to name one. |
 | **Mode** | What the notch is showing: `hidden`, `idle`, `live`, `toast`, `panel` or `command`. |
-| **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered; the panel of a plugin and the introduction are two more. |
+| **Panel** | The surface below the notch. It has three forms: peek, request and detail. The context menu of the ear is a fourth one for the core, drawn under the ear and not centered; the panel of a plugin, the introduction and the inbox are three more. |
 | **Peek** | The panel that lists the sessions, grouped by agent or by project, when the pointer rests on the ear. |
 | **Grouping** | How peek groups its sessions: by agent, the default, or by project, every agent mixed. A preference, switched in peek with its segmented control or `G`. |
-| **Attention** | The order in which what asks for the user comes first: needs you, then working, then failed, then done. Peek grouped by project sorts its projects and their sessions by it. |
+| **Attention** | The order in which what asks for the user comes first: needs you, then working, then failed, then done. Peek grouped by project sorts its projects and their sessions by it, and the inbox its rows. |
 | **Plan limit** | How much of the usage a plan allows in a window has been used: Claude Code's five hour and weekly windows, Codex's primary and secondary ones. Peek shows them by the group of the agent, and a toast says when one passes the threshold the user chose. |
 | **Window** | One limit of a plan: its bucket, its length in minutes, the share used and when it resets. Two readings of the same bucket and length whose resets are within a minute are the same window. |
+| **Inbox** | The panel that lists, in one place and in the order of attention, everything that needs the user: pending requests, sessions that wait for them, and sessions or runs that finished or failed and were not seen. It opens by itself in place of the request panel when two or more things are listed, and answers a short request in its row. The user sees it as "Needs you". |
+| **Seen** | Said of a session that finished or failed once its detail opened or it was put aside with later in the inbox; it leaves the inbox until its state changes again. |
 | **Detail** | The panel of one session: its header, its context, the steps of its turn and its output, or the stages of a run. |
 | **Live** | The mode that shows a working session on both sides of the notch: what it is doing and for how long, and how many more work when there are several. |
 | **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself after the time the core gives its kind, stays while the pointer is over it, and takes neither the mouse nor the keys. |
@@ -30,7 +32,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Chip** | A short label with a border. A state chip takes a state color. |
 | **Keycap** | The drawing of the key that triggers a control, shown next to its label. |
 | **Cue** | The sound and the trackpad tap that go with a toast or with a request that arrives. The core says when; the preferences say whether. Approving a request, and the pointer that opens peek, tap too, but that tap is counted apart and is not a cue: no hold applies to it. |
-| **Later** | Putting a request off: the panel closes and the request stays pending. |
+| **Later** | Putting a request off: the panel closes and the request stays pending. In the inbox, `⌫` takes a row out of the list until something new happens in its session, and answers nothing. |
 | **Step back** | What `esc` does wherever the notch has the keyboard: detail returns to peek, a request is put off with later, and any other panel closes. It never answers anything. |
 | **Canvas** | The fixed, transparent area of the notch window. The notch, the ear and the panels are drawn inside it. |
 | **Interactive region** | The rectangle the pointer can act on: the ear, the whole shape of live, the column of the context menu, or the rectangle of a panel as it is drawn. A toast has none. The window takes the mouse only while the pointer is inside it and has moved there. |
@@ -113,7 +115,10 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Prompt** | The text the user sends to an agent from Blossom, by a reply or a new session. It leaves only from an intent of the user. |
 | **Reply** | The intent that sends a prompt to a session. It leaves at once when the session finished its turn and waits in the queue otherwise. |
 | **Queue** | The prompts that wait for a session to stop, in order, in the core and in memory. Interrupt is a cancel followed by a reply. |
-| **Cancel** | The intent that stops the turn a session works on. The session stays. |
+| **Cancel** | The intent that stops the turn a session works on. The session stays. The reply panel calls it Stop, and asks for it twice. |
+| **Interrupt** | A cancel followed by a reply: the turn stops and what the user typed is sent once the session stops, after what already waited in the queue. |
+| **Reply panel** | The panel where the user writes to one session: a reply to a session that finished, or, while it works, a prompt to queue, an interrupt or a stop. It opens from detail or from the toast of done, only for an agent the user turned acting on for. |
+| **Quick reply** | A fixed sentence of the app, such as "Run the tests", that the user can put in the field of the reply panel. It is sent only with `↩`, like what the user types. |
 | **Approval preset** | How a session Blossom starts asks before acting: before commands, or before every edit. There is none that asks nothing. |
 | **Action** | A request Blossom sent to an adapter on a session, a start, a prompt or a close, while it waits for the answer. Not something the user does: that is an intent. |
 | **Port** | A trait the application defines for something it needs from outside. |
@@ -128,8 +133,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Origin** | Where an adapter comes from: included with Blossom, installed from the catalog, both as packages, or the user's own command. |
 | **Runtime** | The Bun executable the app brings, inside it, in which every package runs. Not the engine, which runs scripts. |
 | **Hook template** | A file of hooks a package carries for one file of one tool, merged into that file when its hooks are installed. |
-| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code and Mistral Vibe install hooks that post each event to a socket in the user's folder, where the adapter listens. |
-| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI and Qwen Code install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
 | **Own adapter** | An adapter the user adds by its command. Blossom downloads nothing for it. |
 | **Connect** | What the user does to have Blossom watch an agent: Blossom adds the included adapter, starts it and puts its hooks in the agent's configuration. Only an action of the user connects. |
 | **Disconnect** | Taking out exactly what connecting put in: the adapter from Blossom's configuration and Blossom's hooks from the agent's file. |

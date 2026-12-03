@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/qwen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of Qwen Code and lets you answer its permission requests from Blossom.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/template.ts ./tests/tracker.ts ./tests/permission.ts ./tests/hooks.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Qwen Code",
+      "tool": {
+        "displayName": "Qwen Code",
+        "program": "qwen"
+      },
+      "hooks": [
+        {
+          "template": "settings.json",
+          "target": ".qwen/settings.json"
+        }
+      ]
+    }
+  }
+}

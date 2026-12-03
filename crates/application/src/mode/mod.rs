@@ -1,6 +1,7 @@
 mod command;
 mod content;
 mod detail;
+mod inbox;
 mod introduction;
 mod limit;
 mod live;
@@ -8,6 +9,7 @@ mod menu;
 mod panel;
 mod peek;
 mod plugin;
+mod reply;
 mod request;
 mod stage;
 mod summary;
@@ -18,6 +20,7 @@ mod toast;
 pub use command::{CommandBar, CommandGroup, CommandGroupKind, CommandResult};
 pub use content::ToastContent;
 pub use detail::SessionDetail;
+pub use inbox::{Inbox, InboxMatter, InboxRow};
 pub use introduction::{IntroducedAgent, Introduction};
 pub use limit::ShownLimit;
 pub use live::LiveSession;
@@ -28,6 +31,7 @@ pub use peek::{
     SessionRow, ShownRenaming,
 };
 pub use plugin::ShownPluginPanel;
+pub use reply::ShownReply;
 pub use request::ShownRequest;
 pub use stage::CurrentStage;
 pub use summary::ProjectSummary;

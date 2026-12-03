@@ -287,6 +287,10 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Context menu, motion | the spring and the content fade of peek | |
 | Context menu, selected item | the raised fill and a 2 point border in the accent, as the selected row | The design draws only the item under the pointer |
 | Command bar, results at their tallest | 320 | Past it the results scroll, as in peek |
+| Inbox, list at its tallest | 320 | Past it the list scrolls and follows the selection, as peek |
+| Inbox, option of a row | 28 tall, the height of a button out of a request, radius 6; the design draws them 6 by 8 around the label | So the options of a row read as a smaller version of the answers of the request panel |
+| Inbox, what a row would run | Geist Mono at code size, 11, on the raised fill, radius 6, 6 by 8 | The values of the design |
+| Inbox, reason or title of an open row | three lines at most | The design shows none |
 | Command bar, the input | the `magnifyingglass` symbol at title size in secondary, 8 before the text, 12 from the edges; the placeholder "Search" in tertiary | The design gives the height, the icon and the size of the text |
 | Command bar, groups and rows | the paddings of a list; the caption of a group at caption size, 8 from the edge; a row of the list, 32 tall, a tile at 20 or a symbol in secondary at body size in a box of 20 | The design gives the captions, the row and their order |
 | Command bar, icons of Blossom's actions | `xmark.circle` to dismiss, `gearshape` for settings, `eye.slash` to hide, `power` to quit | The design says a tile or an icon |
@@ -392,3 +396,9 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Toast of a plugin, its time | 4 s, given by the core | A title and a detail take longer to read than the line of a session |
 | Plugins, alerts | the switch "Alerts" with "Lets it wake at a time it sets and show a short message as a toast, at most 6 an hour." under it, off until the user turns it on; "By permission" lists it as "Alerts" with "Wakes at a time it sets and shows a short message"; the catalog says "Alerts: it can wake at a time it sets and show a short message", and a newer version that asks for them "This version also asks for alerts"; the summary under the name adds "and for alerts"; a plugin that keeps text says "Keeps 312 bytes of its own, removed with it" | The design has no words for the pane |
 | Command bar, the group of a plugin | its caption is the name of the plugin; each result has the tile of the plugin at 20 and the title of its command, or "Open its panel" | The design names the group after the plugin and gives each result its tile |
+| Reply, the field | 68 tall in the reply form and 52 in the steering form, the text 10 from its sides and 9 from its top, radius 10, a border of 1.5 in the accent (`fieldBorder`) | The design draws a text area of three and two lines with these paddings; the radius is the one of the code block |
+| Reply, steps and queue | three steps, 84 tall, before they scroll; the queue 76 tall before it scrolls, each prompt 4 above and below, 10 before and 6 after, its remove button 28 square | The panel stays inside the canvas of 480 with eight prompts in the queue |
+| Reply, quick replies | label size, 4 by 8 padding, radius 5, 6 apart, on the raised fill | The design's chips, kept on one line |
+| Reply, Stop, Interrupt and Queue | 28 tall, 9 at the sides, a symbol at caption size 6 before the word: `stop.fill`, `bolt.fill`, `text.append` | The maintainer asked for icons and for the three buttons on one line |
+| Reply, Stop asks again | 3 s (`stopConfirmation`) | Long enough to press again on purpose, short enough that a later press starts over |
+| Reply, the icon | `arrowshape.turn.up.left`, in detail and on a toast of done | |

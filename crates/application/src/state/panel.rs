@@ -7,8 +7,10 @@ use crate::plugin::PluginIdentifier;
 pub enum PanelForm {
     Peek,
     Request,
+    Inbox,
     Detail(SessionIdentifier),
     Menu,
     Command(CommandSearch),
     Plugin(PluginIdentifier),
+    Reply(SessionIdentifier),
 }

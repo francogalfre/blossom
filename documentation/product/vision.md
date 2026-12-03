@@ -24,7 +24,7 @@ The finished product does all of this.
 ### In the notch
 
 - Shows every running agent session as a tile next to the notch, with one badge for the most urgent thing.
-- Moves through its modes on its own or on request: `hidden`, `idle`, `live`, `toast`, `panel` (peek, request, detail) and `command`. See [notch.md](notch.md).
+- Moves through its modes on its own or on request: `hidden`, `idle`, `live`, `toast`, `panel` (peek, request, detail, reply) and `command`. See [notch.md](notch.md).
 - Lets the user answer a permission request or a question from the panel, with the keyboard or the pointer.
 - Lets the user reply to a session, queue a message for when it stops, interrupt or stop it, and start a new one, for the agents where the user turned that on.
 - Offers a command bar to act on agents and pipelines without leaving the current app.

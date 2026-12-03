@@ -1,9 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { allow, type HookDecision } from "../source/hook/decision.ts";
-import type { HookEvent } from "../source/hook/event.ts";
-import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
+import { allow, type HookDecision, type HookEvent, listenForHookEvents } from "@blossom/adapter";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";
@@ -40,7 +38,8 @@ class Scene {
   #stopListening: (() => void) | undefined;
 
   async listen(listener: Listener, millisecondsAHookIsHeld = longerThanAnyTest): Promise<void> {
-    this.#stopListening = await listenForClaudeCodeHooks(
+    this.#stopListening = await listenForHookEvents(
+      "claude",
       listener,
       this.socketPath,
       millisecondsAHookIsHeld,

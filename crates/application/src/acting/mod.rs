@@ -1,4 +1,5 @@
 mod action;
+mod agent;
 mod answer;
 mod approval;
 mod call;
@@ -18,6 +19,7 @@ mod task;
 mod tests;
 
 pub use action::Action;
+pub use agent::ActingAgent;
 pub use answer::ActionAnswer;
 pub use approval::Approval;
 pub use call::SessionCall;

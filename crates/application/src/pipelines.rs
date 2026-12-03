@@ -448,12 +448,14 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
             is_run: true,
             worked: None,
         },
+        reply: None,
     })
 }
 
 fn approval(session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier("approval".to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: identifier(session_identifier),
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("Run deploy of release on main"),

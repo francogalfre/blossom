@@ -150,11 +150,13 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `kiro` | `hooks/hooks.json` | `.kiro/hooks/blossom.json`, a file of Blossom's own in the global hooks folder of Kiro CLI, whose `hooks` is a list |
 | `kimi` | `hooks/hooks.toml` | `.kimi-code/config.toml`, the configuration file of Kimi Code, where its entries `[[hooks]]` follow the user's |
 | `vibe` | `hooks/hooks.toml` | `.vibe/hooks.toml`, the hooks file of Mistral Vibe, where its entries `[[hooks]]` follow the user's |
+| `qoder` | `hooks/settings.json` | `.qoder/settings.json`, the settings of the user of Qoder CLI |
+| `qwen` | `hooks/settings.json` | `.qwen/settings.json`, the settings of the user of Qwen Code |
 | `opencode`, `actions` | none | |
 
 The hook of a prompt of every template, and the hook of `SessionStart` of `antigravity`, which has no event of a prompt, also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). No other hook runs it. `SessionPlaces` of the SDK sends the terminal of a session when it changes, and forgets it when the session closes.
 
-Codex, Gemini CLI, Copilot CLI, Grok Build, Kiro CLI, Kimi Code and Mistral Vibe move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME` and `VIBE_HOME`; the target is where it is without them.
+Codex, Gemini CLI, Copilot CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe and Qoder CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME`, `VIBE_HOME` and `QODER_CONFIG_DIR`, and Qwen Code is supposed to with `QWEN_HOME`; the target is where it is without them.
 
 ## Building a package
 

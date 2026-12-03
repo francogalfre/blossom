@@ -9,6 +9,7 @@ use crate::connection::ConnectionIntent;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 use crate::project::{Project, ProjectName};
+use crate::state::InboxSubject;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
@@ -35,6 +36,9 @@ pub enum Intent {
     ClosePeek,
     ShowNextRequest(RequestIdentifier),
     PutOffRequest,
+    OpenInbox,
+    SelectInboxRow(InboxSubject),
+    PutAside(InboxSubject),
     OpenSession(SessionIdentifier),
     ChooseSelectedRow,
     ShowSessions,
@@ -72,4 +76,6 @@ pub enum Intent {
     ManageCatalog(CatalogIntent),
     ManageConnection(ConnectionIntent),
     Act(ActingIntent),
+    OpenReply(SessionIdentifier),
+    CloseReply,
 }

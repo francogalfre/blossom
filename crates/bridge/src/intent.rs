@@ -7,6 +7,7 @@ use crate::acting::ActingIntent;
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
 use crate::connection::ConnectionIntent;
+use crate::mode::InboxSubject;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 use crate::project::{Project, ProjectName};
@@ -39,6 +40,13 @@ pub enum Intent {
         request_identifier: String,
     },
     PutOffRequest,
+    OpenInbox,
+    SelectInboxRow {
+        subject: InboxSubject,
+    },
+    PutAside {
+        subject: InboxSubject,
+    },
     RestPointer,
     MovePointerAway,
     OpenPeek,
@@ -104,6 +112,10 @@ pub enum Intent {
     Act {
         intent: ActingIntent,
     },
+    OpenReply {
+        session_identifier: String,
+    },
+    CloseReply,
 }
 
 impl From<Intent> for intent::Intent {
@@ -142,6 +154,9 @@ impl From<Intent> for intent::Intent {
                 Self::ShowNextRequest(RequestIdentifier(request_identifier))
             }
             Intent::PutOffRequest => Self::PutOffRequest,
+            Intent::OpenInbox => Self::OpenInbox,
+            Intent::SelectInboxRow { subject } => Self::SelectInboxRow(subject.into()),
+            Intent::PutAside { subject } => Self::PutAside(subject.into()),
             Intent::RestPointer => Self::RestPointer,
             Intent::MovePointerAway => Self::MovePointerAway,
             Intent::OpenPeek => Self::OpenPeek,
@@ -195,6 +210,10 @@ impl From<Intent> for intent::Intent {
             Intent::ManageCatalog { intent } => Self::ManageCatalog(intent.into()),
             Intent::ManageConnection { intent } => Self::ManageConnection(intent.into()),
             Intent::Act { intent } => Self::Act(intent.into()),
+            Intent::OpenReply { session_identifier } => {
+                Self::OpenReply(SessionIdentifier(session_identifier))
+            }
+            Intent::CloseReply => Self::CloseReply,
         }
     }
 }

@@ -10,7 +10,28 @@
     "%@ %lld%%" : {
       "extractionState" : "manual"
     },
+    "%@ asks %lld questions" : {
+      "extractionState" : "manual"
+    },
+    "%@ asks to follow a plan" : {
+      "extractionState" : "manual"
+    },
     "%@ can send what you type here to these hosts." : {
+      "extractionState" : "manual"
+    },
+    "%@ cannot work in that folder." : {
+      "extractionState" : "manual"
+    },
+    "%@ did not answer within 30 seconds." : {
+      "extractionState" : "manual"
+    },
+    "%@ failed on %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ finished" : {
+      "extractionState" : "manual"
+    },
+    "%@ is waiting for you" : {
       "extractionState" : "manual"
     },
     "%@ limit, %lld percent used, resets in %@" : {
@@ -22,7 +43,16 @@
     "%@ used %lld%% of its %@ limit" : {
       "extractionState" : "manual"
     },
+    "%@ wants to change files" : {
+      "extractionState" : "manual"
+    },
+    "%@ wants to run a command" : {
+      "extractionState" : "manual"
+    },
     "%@ was not installed: it is not what the catalog says it is." : {
+      "extractionState" : "manual"
+    },
+    "%@ · %@" : {
       "extractionState" : "manual"
     },
     "%@ · %lld" : {
@@ -61,6 +91,9 @@
     "%@: the copies of the files of your tools from before each time Blossom wrote them. Delete it yourself, or run this again with --remove-backups." : {
       "extractionState" : "manual"
     },
+    "%lld choices" : {
+      "extractionState" : "manual"
+    },
     "%lld d" : {
       "extractionState" : "manual"
     },
@@ -95,6 +128,9 @@
           }
         }
       }
+    },
+    "%lld sessions work without you. Peek lists them." : {
+      "extractionState" : "manual"
     },
     "%lld weeks" : {
       "extractionState" : "manual"
@@ -151,6 +187,9 @@
       "extractionState" : "manual"
     },
     "Blossom keeps %@ until %@ starts, and goes back to it if it does not." : {
+      "extractionState" : "manual"
+    },
+    "Blossom sends what you type in the notch to %@, and can stop its turn. %@ still asks you before what it asked before." : {
       "extractionState" : "manual"
     },
     "Blossom will remove:" : {
@@ -237,7 +276,13 @@
     "Codex runs these hooks once you trust them: open /hooks in Codex." : {
       "extractionState" : "manual"
     },
+    "Commit this" : {
+      "extractionState" : "manual"
+    },
     "Connect %@ again" : {
+      "extractionState" : "manual"
+    },
+    "Continues this session in the background. Its requests come here." : {
       "extractionState" : "manual"
     },
     "Control" : {
@@ -302,7 +347,13 @@
         }
       }
     },
+    "Done in %@" : {
+      "extractionState" : "manual"
+    },
     "done yesterday" : {
+      "extractionState" : "manual"
+    },
+    "Failed after %@" : {
       "extractionState" : "manual"
     },
     "Folders you choose" : {
@@ -335,37 +386,148 @@
     "Grouped by" : {
       "extractionState" : "manual"
     },
+    "Interrupt" : {
+      "extractionState" : "manual"
+    },
+    "interrupt" : {
+      "extractionState" : "manual"
+    },
     "It resets in %@" : {
       "extractionState" : "manual"
     },
     "Leave empty for the automatic name" : {
       "extractionState" : "manual"
     },
+    "Let Blossom act on the sessions of %@" : {
+      "extractionState" : "manual"
+    },
+    "line" : {
+      "extractionState" : "manual"
+    },
+    "Needs you · %lld" : {
+      "extractionState" : "manual"
+    },
     "No project" : {
+      "extractionState" : "manual"
+    },
+    "Not sent: %@ cannot take a prompt for this session." : {
+      "extractionState" : "manual"
+    },
+    "Not sent: %@ does not know this session any more." : {
+      "extractionState" : "manual"
+    },
+    "Not sent: %@ refused it." : {
+      "extractionState" : "manual"
+    },
+    "Not sent: 8 prompts already wait. Remove one first." : {
+      "extractionState" : "manual"
+    },
+    "Not sent: another process holds this session, such as the terminal it is open in. Reply there." : {
+      "extractionState" : "manual"
+    },
+    "Not sent: write something, 64 KiB at most." : {
+      "extractionState" : "manual"
+    },
+    "now" : {
+      "extractionState" : "manual"
+    },
+    "Oldest last" : {
+      "extractionState" : "manual"
+    },
+    "One session works without you. Peek lists it." : {
+      "extractionState" : "manual"
+    },
+    "open to answer" : {
+      "extractionState" : "manual"
+    },
+    "Opens a field to reply" : {
       "extractionState" : "manual"
     },
     "Plan limits" : {
       "extractionState" : "manual"
     },
+    "Press again to stop" : {
+      "extractionState" : "manual"
+    },
     "Project" : {
+      "extractionState" : "manual"
+    },
+    "Puts it in the field. Return sends it." : {
+      "extractionState" : "manual"
+    },
+    "Queue" : {
+      "extractionState" : "manual"
+    },
+    "queue" : {
+      "extractionState" : "manual"
+    },
+    "Queue the next instruction, or interrupt with it" : {
       "extractionState" : "manual"
     },
     "R" : {
       "extractionState" : "manual"
     },
+    "Remove from the queue" : {
+      "extractionState" : "manual"
+    },
     "rename" : {
+      "extractionState" : "manual"
+    },
+    "Reply" : {
+      "extractionState" : "manual"
+    },
+    "Reply to %@" : {
+      "extractionState" : "manual"
+    },
+    "Run the tests" : {
       "extractionState" : "manual"
     },
     "save" : {
       "extractionState" : "manual"
     },
+    "Say something to %@" : {
+      "extractionState" : "manual"
+    },
+    "send" : {
+      "extractionState" : "manual"
+    },
+    "Sends what you typed when the turn ends" : {
+      "extractionState" : "manual"
+    },
+    "Sent when it stops · %lld" : {
+      "extractionState" : "manual"
+    },
     "Session name" : {
+      "extractionState" : "manual"
+    },
+    "Show what needs you" : {
       "extractionState" : "manual"
     },
     "Start command lines to read limits" : {
       "extractionState" : "manual"
     },
+    "Stop" : {
+      "extractionState" : "manual"
+    },
+    "stop" : {
+      "extractionState" : "manual"
+    },
+    "stopped at %@, %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "Stops the turn after a second press" : {
+      "extractionState" : "manual"
+    },
+    "Stops the turn and sends what you typed" : {
+      "extractionState" : "manual"
+    },
+    "The adapter of %@ stopped before it answered. Nothing is sent again." : {
+      "extractionState" : "manual"
+    },
     "Typing a name" : {
+      "extractionState" : "manual"
+    },
+    "Undo it" : {
       "extractionState" : "manual"
     },
     "Warn when a plan limit passes" : {
@@ -755,6 +917,9 @@
     "Welcome" : {
       "extractionState" : "manual"
     },
+    "What should it do next?" : {
+      "extractionState" : "manual"
+    },
     "What you granted, and the plugins that hold it." : {
       "extractionState" : "manual"
     },
@@ -798,6 +963,15 @@
       "extractionState" : "manual"
     },
     "↩" : {
+      "extractionState" : "manual"
+    },
+    "⇧↩" : {
+      "extractionState" : "manual"
+    },
+    "⌘." : {
+      "extractionState" : "manual"
+    },
+    "⌘↩" : {
       "extractionState" : "manual"
     },
     "⌫" : {

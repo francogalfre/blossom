@@ -21,6 +21,7 @@ public enum ThemeSizes {
   static let selectedSwatchRing: CGFloat = 2
   static let pressedToggleBorder: CGFloat = 1.5
   static let focusRing: CGFloat = 2
+  static let fieldBorder: CGFloat = 1.5
   static let aboutMark: CGFloat = 44
   static let introductionMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
@@ -68,8 +69,14 @@ public enum ThemeSizes {
   static let readingTolerance: CGFloat = 1
   static let questionOptionLineLimit = 2
   static let waitingRow: CGFloat = 36
+  static let inboxRing: CGFloat = 1.5
+  static let inboxReasonLineLimit = 3
   static let checkbox: CGFloat = 14
   static let repositoriesLimit: CGFloat = 160
   static let checkboxBorder: CGFloat = 1
   static let largeKeycap: CGFloat = 24
+  static let replyField: CGFloat = 68
+  static let steerField: CGFloat = 52
+  static let replyStepsLimit: CGFloat = 84
+  static let replyQueueLimit: CGFloat = 76
 }

@@ -21,12 +21,14 @@ pub use question::{Answer, MOST_QUESTIONS, Question, QuestionOption, QuestionReq
 pub use typed::{MOST_TYPED_BYTES, can_be_sent};
 
 use crate::session::SessionIdentifier;
+use crate::time::EpochMilliseconds;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
     pub identifier: RequestIdentifier,
     pub session_identifier: SessionIdentifier,
     pub kind: RequestKind,
+    pub asked_at: EpochMilliseconds,
 }
 
 impl Request {

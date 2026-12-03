@@ -13,6 +13,8 @@ Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rust
 
 `bun run dev` runs the app with the mock adapter. Blossom writes what you change in settings into the configuration file it started with, so `dev` starts from `adapters/mock/local.json`, a copy of `adapters/mock/configuration.json` that git ignores and that it makes the first time. Delete the copy to start again from the file of the repository.
 
+`bun run landing` runs the landing page of `apps/landing` at `localhost:3000`; see [decisions/landing.md](decisions/landing.md).
+
 A Debug build, which `bun run build`, `bun run dev` and the tests make, has an identity of its own, so it runs next to an installed Blossom without either touching what the other keeps. `apps/macos/project.yml` sets it per configuration:
 
 | | Debug | Release |
@@ -74,6 +76,10 @@ The Kiro CLI adapter runs the same way with `adapters/kiro/configuration.json`. 
 The Kimi Code adapter runs the same way with `adapters/kimi/configuration.json`. A session of `kimi` started with `KIMI_CODE_HOME` set to a folder whose `config.toml` is a copy of `adapters/kimi/hooks.toml` shows up with its first prompt; see [`../adapters/kimi/README.md`](../adapters/kimi/README.md).
 
 The Mistral Vibe adapter runs the same way with `adapters/vibe/configuration.json`. A session of `vibe` in a trusted folder whose `.vibe/hooks.toml` is a copy of `adapters/vibe/hooks.toml` shows up with its first prompt; see [`../adapters/vibe/README.md`](../adapters/vibe/README.md).
+
+The Qoder CLI and Qwen Code adapters run the same way with `adapters/qoder/configuration.json` and `adapters/qwen/configuration.json`. A session of `qoder --settings <absolute path to adapters/qoder/settings.json>` shows up with its first prompt; Qwen Code reads only its own settings, so connect it; see [`../adapters/qoder/README.md`](../adapters/qoder/README.md) and [`../adapters/qwen/README.md`](../adapters/qwen/README.md).
+
+An agent whose hooks follow the format of Claude Code, its payload, its `settings.json` grouped by event and the answer of `PermissionRequest` in `hookSpecificOutput.decision`, needs little code of its own. Copy `adapters/qwen`: `source/agent.ts` is a `HookAgent`, the identifier and the names of its tools that run a command, edit or write a file and the words of their steps, and `questionTools` for the tools that ask; `source/main.ts` starts `HookSessionTracker` and `listenForHookEvents` of the SDK. The template is written by `hookTemplate` of the SDK from its socket, the guard and the process its hooks name, the events and the seconds a permission is held, and `tests/template.ts` compares the file with it byte for byte. Put in the tool map only the fields of a tool the documentation or the source of the agent shows, and the content of a request only for them.
 
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 

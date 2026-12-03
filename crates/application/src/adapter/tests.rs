@@ -60,6 +60,7 @@ fn a_manifest_makes_a_starting_adapter_run_under_its_name() {
             can_be_disconnected: false,
             connection: None,
             is_working: false,
+            acting: Vec::new(),
         }
     );
     assert!(launches(&starting.adapters, &running.adapters).is_empty());
@@ -571,6 +572,7 @@ fn agent(identifier: &str) -> AgentIdentity {
 fn request(identifier: &str, session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier(identifier.to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("run the tests"),

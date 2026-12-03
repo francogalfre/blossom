@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
-import type { HookDecision } from "../source/hook/decision.ts";
-import { processExists } from "@blossom/adapter";
+import { type HookDecision, processExists } from "@blossom/adapter";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";

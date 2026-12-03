@@ -10,6 +10,7 @@ enum ThemeSymbols {
   static let check = "checkmark"
   static let search = "magnifyingglass"
   static let dismissal = "xmark.circle"
+  static let inbox = "tray"
   static let hiding = "eye.slash"
   static let quitting = "power"
   static let add = "plus"
@@ -21,4 +22,9 @@ enum ThemeSymbols {
   static let note = "square.and.pencil"
   static let doneTask = "checkmark.square"
   static let openTask = "square"
+  static let reply = "arrowshape.turn.up.left"
+  static let stop = "stop.fill"
+  static let interrupt = "bolt.fill"
+  static let queue = "text.append"
+  static let unqueue = "xmark"
 }

@@ -12,6 +12,8 @@ pub struct Toast {
     pub hold_milliseconds: u64,
     pub is_held: bool,
     pub content: ToastContent,
+    #[uniffi(default = None)]
+    pub reply_session_identifier: Option<String>,
 }
 
 #[derive(uniffi::Enum)]
@@ -77,6 +79,7 @@ impl From<mode::ShownToast> for Toast {
             hold_milliseconds: u64::try_from(toast.hold.as_millis()).unwrap_or(u64::MAX),
             is_held: toast.is_held,
             content,
+            reply_session_identifier: toast.reply.map(|session_identifier| session_identifier.0),
         }
     }
 }

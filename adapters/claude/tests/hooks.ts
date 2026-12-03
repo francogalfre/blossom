@@ -1,9 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { terminalCapture, terminalHeaders } from "@blossom/adapter";
-import type { HookEvent } from "../source/hook/event.ts";
-import { listenForClaudeCodeHooks } from "../source/hook/server.ts";
+import {
+  type HookEvent,
+  listenForHookEvents,
+  terminalCapture,
+  terminalHeaders,
+} from "@blossom/adapter";
 import { hook } from "./payload.ts";
 
 interface HookSettings {
@@ -331,7 +334,8 @@ test("the adapter keeps the process a hook names only when it is a process ident
   const keep = (event: HookEvent): void => {
     kept.push(event.processIdentifier);
   };
-  const stopListening = await listenForClaudeCodeHooks(
+  const stopListening = await listenForHookEvents(
+    "claude",
     {
       observe: keep,
       decide: (event) => {
@@ -368,7 +372,8 @@ test("the adapter keeps the process a hook names only when it is a process ident
 test("the adapter reads the terminal the hook of a prompt found, and no other hook finds one", async () => {
   const surroundings = hostileSurroundings("terminal");
   const found: HookEvent[] = [];
-  const stopListening = await listenForClaudeCodeHooks(
+  const stopListening = await listenForHookEvents(
+    "claude",
     {
       observe: (event) => found.push(event),
       decide: (event) => {

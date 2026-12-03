@@ -9,6 +9,7 @@ pub(super) struct Location {
     pub(super) folders: &'static [&'static str],
     pub(super) target: Option<&'static str>,
     pub(super) shape: Shape,
+    pub(super) switch: Option<&'static str>,
 }
 
 impl Location {
@@ -38,11 +39,14 @@ impl Location {
                 Shape::Flat,
             ),
             IncludedAdapter::Vibe => (&[], Some(".vibe/hooks.toml"), Shape::Flat),
+            IncludedAdapter::Qoder => (&[], Some(".qoder/settings.json"), Shape::Grouped),
+            IncludedAdapter::Qwen => (&[], Some(".qwen/settings.json"), Shape::Grouped),
         };
         Self {
             folders,
             target,
             shape,
+            switch: (adapter == IncludedAdapter::Qwen).then_some("disableAllHooks"),
         }
     }
 

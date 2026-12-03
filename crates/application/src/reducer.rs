@@ -5,6 +5,7 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus, Step};
 use blossom_domain::text::one_line;
+use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting;
 use crate::adapter::{AdapterStatus, changes, packaged};
@@ -13,6 +14,7 @@ use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
 use crate::connection;
 use crate::event::Event;
+use crate::inbox;
 use crate::intent::Intent;
 use crate::jump::can_jump_to_the_terminal_of;
 use crate::limits::{self, LimitWindow};
@@ -23,8 +25,8 @@ use crate::preferences::{PeekGrouping, PreferenceChange};
 use crate::project::{Project, ProjectName};
 use crate::signal::Signal;
 use crate::state::{
-    Cue, Ear, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, Renaming,
-    Toast, ToastIdentifier, ToastKind, ToastSubject,
+    Cue, Ear, InboxSubject, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest,
+    PutAside, Renaming, Toast, ToastIdentifier, ToastKind, ToastSubject,
 };
 
 const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
@@ -58,6 +60,7 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::RestPointer | Intent::OpenPeek)
     );
     let was_peeking = state.panel == Some(PanelForm::Peek);
+    let was_answering = state.panel == Some(PanelForm::Request);
 
     let mut state = settle(advance(state, event));
     if state.is_pointer_over_the_toast && !matches!(Mode::from(&state), Mode::Toast(_)) {
@@ -70,6 +73,13 @@ pub fn reduce(state: NotchState, event: Event) -> NotchState {
             state.has_panel_opened_by_itself = false;
         } else if !is_from_the_user {
             state.has_panel_opened_by_itself = true;
+        }
+    }
+    if was_answering && !is_from_the_user && state.panel == Some(PanelForm::Inbox) {
+        state.has_panel_opened_by_itself = true;
+        if !inbox::stays_open(&state) {
+            state.panel = None;
+            state.inbox_selection = None;
         }
     }
     if is_from_the_user && !was_peeking && state.panel == Some(PanelForm::Peek) {
@@ -146,6 +156,9 @@ fn is_news(state: &NotchState, request: &Request) -> bool {
 }
 
 fn advance(mut state: NotchState, event: Event) -> NotchState {
+    if let Some(moment) = moment_of(&event) {
+        state.latest_moment = state.latest_moment.max(moment);
+    }
     match event {
         Event::AgentAnnounced(agent) => {
             limits::changes::withdraw(&mut state, &agent.identifier);
@@ -329,14 +342,20 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             bring_back(&mut state, &request.session_identifier);
             if state.session(&request.session_identifier).is_some() {
                 let can_be_shown = PendingRequest::project(&state, &request).is_some();
-                if can_be_shown && state.panel.is_none() {
+                let opens_a_panel = can_be_shown && state.panel.is_none();
+                if opens_a_panel {
                     state.shown_request = Some(request.identifier.clone());
                     state.panel = Some(PanelForm::Request);
                     state.has_panel_opened_by_itself = true;
-                } else if can_be_shown && state.panel != Some(PanelForm::Request) {
+                } else if can_be_shown
+                    && !matches!(state.panel, Some(PanelForm::Request | PanelForm::Inbox))
+                {
                     state.waiting_requests.push(request.identifier.clone());
                 }
                 state.requests.push(request);
+                if opens_a_panel && inbox::holds_several(&state) {
+                    open_inbox(&mut state, true);
+                }
             }
         }
         Event::RequestWithdrawn(request_identifier) => {
@@ -539,7 +558,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 renaming.has_pointer_left = false;
             }
             if state.panel.is_none() && state.shown_request.is_some() && !is_introducing(&state) {
-                state.panel = Some(PanelForm::Request);
+                if inbox::holds_several(&state) {
+                    open_inbox(&mut state, false);
+                } else {
+                    state.panel = Some(PanelForm::Request);
+                }
             }
         }
         Event::IntentReceived(Intent::RestPointer) => {
@@ -562,6 +585,8 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::MovePointerAway) => {
             if let Some(renaming) = &mut state.renaming {
                 renaming.has_pointer_left = true;
+            } else if state.panel == Some(PanelForm::Inbox) && !inbox::asks(&state) {
+                state.panel = None;
             } else if matches!(
                 state.panel,
                 Some(
@@ -581,7 +606,25 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         }
         Event::IntentReceived(Intent::PutOffRequest) => {
             if state.panel == Some(PanelForm::Request) {
-                state.panel = None;
+                leave_the_request(&mut state);
+            }
+        }
+        Event::IntentReceived(Intent::OpenInbox) => {
+            if state.panel == Some(PanelForm::Request) && !inbox::items(&state).is_empty() {
+                open_inbox(&mut state, false);
+            }
+        }
+        Event::IntentReceived(Intent::SelectInboxRow(subject)) => {
+            if state.panel == Some(PanelForm::Inbox) && inbox::lists(&state, &subject) {
+                state.inbox_selection = Some(subject);
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::PutAside(subject)) => {
+            let is_selected = state.inbox_selection.as_ref() == Some(&subject);
+            if state.panel == Some(PanelForm::Inbox) && is_selected {
+                put_aside(&mut state, &subject);
+                state.has_panel_opened_by_itself = false;
             }
         }
         Event::IntentReceived(Intent::OpenSession(session_identifier)) => {
@@ -603,12 +646,13 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::OpenMenu) => {
-            let is_answering = state.panel == Some(PanelForm::Request);
+            let is_answering = matches!(state.panel, Some(PanelForm::Request | PanelForm::Inbox));
             let is_on_the_ear = matches!(Mode::from(&state), Mode::Idle | Mode::Live(_))
                 || state.panel == Some(PanelForm::Peek);
             if (is_on_the_ear || is_answering) && !Ear::from(&state).tiles.is_empty() {
                 if is_answering {
                     state.waiting_requests = requests_from_the_shown_one(&state);
+                    state.covered_by_the_menu = state.panel.take();
                 }
                 state.panel = Some(PanelForm::Menu);
                 state.has_panel_opened_by_itself = false;
@@ -641,7 +685,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::ChooseSelectedRow) => {
-            if is_browsing_peek(&state) {
+            if state.panel == Some(PanelForm::Inbox) {
+                open_the_selected_inbox_row(&mut state);
+            } else if is_browsing_peek(&state) {
                 match state.peek_selection.clone() {
                     Some(PeekSelection::Session(session_identifier)) => {
                         open_session(&mut state, session_identifier);
@@ -705,6 +751,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::StepBack) => step_back(&mut state),
+        Event::IntentReceived(Intent::OpenReply(session_identifier)) => {
+            open_reply(&mut state, session_identifier);
+        }
+        Event::IntentReceived(Intent::CloseReply) => {
+            if matches!(state.panel, Some(PanelForm::Reply(_))) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
         Event::IntentReceived(Intent::SearchCommands(query)) => {
             if let Some(PanelForm::Command(search)) = &mut state.panel {
                 search.query = query;
@@ -788,12 +842,96 @@ fn requests_from_the_shown_one(state: &NotchState) -> Vec<RequestIdentifier> {
 }
 
 fn close_to_the_waiting_request(state: &mut NotchState) {
+    let covered = state
+        .covered_by_the_menu
+        .take()
+        .filter(|_| state.panel == Some(PanelForm::Menu));
     let waiting = std::mem::take(&mut state.waiting_requests);
     state.panel = waiting.into_iter().next().map(|request_identifier| {
         state.shown_request = Some(request_identifier);
         PanelForm::Request
     });
     state.has_panel_opened_by_itself = true;
+    let opens_the_inbox = match covered {
+        Some(PanelForm::Inbox) => true,
+        Some(_) => false,
+        None => state.panel.is_some() && inbox::holds_several(state),
+    };
+    if opens_the_inbox {
+        open_inbox(state, true);
+    }
+}
+
+fn open_inbox(state: &mut NotchState, has_opened_by_itself: bool) {
+    state.panel = Some(PanelForm::Inbox);
+    state.has_panel_opened_by_itself = has_opened_by_itself;
+    state.returns_to_the_inbox = false;
+    state.inbox_selection = inbox::items(state)
+        .into_iter()
+        .next()
+        .map(|item| item.subject);
+}
+
+fn leave_the_request(state: &mut NotchState) {
+    if state.returns_to_the_inbox && !inbox::items(state).is_empty() {
+        open_inbox(state, false);
+    } else {
+        state.panel = None;
+    }
+}
+
+fn open_the_selected_inbox_row(state: &mut NotchState) {
+    match state.inbox_selection.clone() {
+        Some(InboxSubject::Request(request_identifier)) => {
+            state.shown_request = Some(request_identifier);
+            state.panel = Some(PanelForm::Request);
+            state.has_panel_opened_by_itself = false;
+            state.returns_to_the_inbox = true;
+        }
+        Some(InboxSubject::Session(session_identifier)) => {
+            open_session(state, session_identifier);
+        }
+        None => {}
+    }
+}
+
+fn put_aside(state: &mut NotchState, subject: &InboxSubject) {
+    let session_identifier = match subject {
+        InboxSubject::Session(session_identifier) => Some(session_identifier.clone()),
+        InboxSubject::Request(request_identifier) => state
+            .requests
+            .iter()
+            .find(|request| &request.identifier == request_identifier)
+            .map(|request| request.session_identifier.clone()),
+    };
+    if let Some(session_identifier) = session_identifier {
+        remember_put_aside(state, &session_identifier);
+    }
+}
+
+fn remember_put_aside(state: &mut NotchState, session_identifier: &SessionIdentifier) {
+    let Some(aside) = state
+        .session(session_identifier)
+        .map(|session| PutAside::of(state, session))
+    else {
+        return;
+    };
+    state
+        .put_aside
+        .retain(|kept| &kept.session_identifier != session_identifier);
+    state.put_aside.push(aside);
+}
+
+fn moment_of(event: &Event) -> Option<EpochMilliseconds> {
+    match event {
+        Event::SessionStarted(session) => Some(session.since),
+        Event::SessionUpdated { at, .. }
+        | Event::SessionPlanned { at, .. }
+        | Event::LimitsRead { at, .. }
+        | Event::SignalReceived(Signal::AlarmRang { at }) => Some(*at),
+        Event::RequestRaised(request) => Some(request.asked_at),
+        _ => None,
+    }
 }
 
 fn show_sessions(state: &mut NotchState, session_identifier: SessionIdentifier) {
@@ -828,7 +966,11 @@ fn step_back(state: &mut NotchState) {
     }
     match state.panel.clone() {
         Some(PanelForm::Detail(session_identifier)) => show_sessions(state, session_identifier),
-        Some(PanelForm::Request) => state.panel = None,
+        Some(PanelForm::Reply(session_identifier)) => {
+            state.panel = Some(PanelForm::Detail(session_identifier));
+        }
+        Some(PanelForm::Request) => leave_the_request(state),
+        Some(PanelForm::Inbox) => state.panel = None,
         Some(PanelForm::Plugin(_)) => {
             state.plugins.manage(PluginIntent::ClosePanel);
             follow_the_plugin_panel(state, false);
@@ -898,8 +1040,30 @@ fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
             state.shown_request = Some(request.identifier);
             state.panel = Some(PanelForm::Request);
         }
-        None => state.panel = Some(PanelForm::Detail(session_identifier)),
+        None => {
+            remember_put_aside(state, &session_identifier);
+            state.panel = Some(PanelForm::Detail(session_identifier));
+        }
     }
+    state.has_panel_opened_by_itself = false;
+}
+
+fn open_reply(state: &mut NotchState, session_identifier: SessionIdentifier) {
+    let is_offered = match Mode::from(&*state) {
+        Mode::Toast(toast) => toast.reply.as_ref() == Some(&session_identifier),
+        Mode::Panel(Panel::Detail(detail)) => {
+            detail.row.identifier == session_identifier && detail.can_reply
+        }
+        _ => false,
+    };
+    if !is_offered {
+        return;
+    }
+    let subject = ToastSubject::Session(session_identifier.clone());
+    state.toasts.retain(|toast| toast.subject != subject);
+    remember_put_aside(state, &session_identifier);
+    state.acting.failure = None;
+    state.panel = Some(PanelForm::Reply(session_identifier));
     state.has_panel_opened_by_itself = false;
 }
 
@@ -918,6 +1082,10 @@ fn end_renaming(state: &mut NotchState) {
 }
 
 fn select_row(state: &mut NotchState, step: isize) {
+    if state.panel == Some(PanelForm::Inbox) {
+        select_inbox_row(state, step);
+        return;
+    }
     if !is_browsing_peek(state) {
         return;
     }
@@ -934,6 +1102,23 @@ fn select_row(state: &mut NotchState, step: isize) {
         None => rows.len().saturating_sub(1),
     };
     state.peek_selection = rows.into_iter().nth(next).map(|(selection, _)| selection);
+}
+
+fn select_inbox_row(state: &mut NotchState, step: isize) {
+    let subjects: Vec<InboxSubject> = inbox::items(state)
+        .into_iter()
+        .map(|item| item.subject)
+        .collect();
+    let selected = subjects
+        .iter()
+        .position(|subject| state.inbox_selection.as_ref() == Some(subject));
+    let next = selected.map_or(0, |index| {
+        index
+            .saturating_add_signed(step)
+            .min(subjects.len().saturating_sub(1))
+    });
+    state.inbox_selection = subjects.into_iter().nth(next);
+    state.has_panel_opened_by_itself = false;
 }
 
 fn toggle_project(state: &mut NotchState, project: Project) {
@@ -985,6 +1170,10 @@ fn run_command(state: &mut NotchState, command: Command) {
         return;
     }
     match command {
+        Command::OpenInbox => {
+            open_inbox(state, false);
+            state.has_panel_opened_from_the_command_bar = true;
+        }
         Command::ShowRequest(request_identifier) => {
             state.shown_request = Some(request_identifier);
             state.panel = Some(PanelForm::Request);
@@ -1102,6 +1291,21 @@ fn settle(mut state: NotchState) -> NotchState {
     let is_shown_request_pending = pending
         .iter()
         .any(|request| Some(&request.identifier) == state.shown_request.as_ref());
+    let put_aside = std::mem::take(&mut state.put_aside);
+    state.put_aside = put_aside
+        .into_iter()
+        .filter(|aside| {
+            state
+                .session(&aside.session_identifier)
+                .is_some_and(|session| aside.covers(&state, session))
+        })
+        .collect();
+    if state.returns_to_the_inbox
+        && state.panel == Some(PanelForm::Request)
+        && !is_shown_request_pending
+    {
+        state.panel = Some(PanelForm::Inbox);
+    }
     if !is_shown_request_pending {
         state.shown_request = pending.first().map(|request| request.identifier.clone());
     }
@@ -1118,7 +1322,8 @@ fn settle(mut state: NotchState) -> NotchState {
         PanelForm::Command(search) => Some(PanelForm::Command(keep_offered(&state, search))),
         _ if is_concealed && !state.has_panel_opened_from_the_command_bar => None,
         PanelForm::Request => state.shown_request.is_some().then_some(form),
-        PanelForm::Detail(ref session_identifier)
+        PanelForm::Inbox => inbox::stays_open(&state).then_some(form),
+        PanelForm::Detail(ref session_identifier) | PanelForm::Reply(ref session_identifier)
             if state.session(session_identifier).is_some() =>
         {
             Some(form)
@@ -1128,7 +1333,9 @@ fn settle(mut state: NotchState) -> NotchState {
             .plugins
             .shows_the_panel_of(plugin_identifier)
             .then_some(form),
-        PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
+        PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Reply(_) => {
+            has_an_ear.then_some(PanelForm::Peek)
+        }
     });
     let shows_the_open_plugin_panel = matches!(
         &state.panel,
@@ -1141,12 +1348,36 @@ fn settle(mut state: NotchState) -> NotchState {
     state.has_panel_opened_by_itself = state.has_panel_opened_by_itself && state.panel.is_some();
     state.has_panel_opened_from_the_command_bar =
         state.has_panel_opened_from_the_command_bar && state.panel.is_some();
-    let is_under_another_panel = state.panel.is_some() && state.panel != Some(PanelForm::Request);
+    state.returns_to_the_inbox &= state.panel == Some(PanelForm::Request);
+    if state.panel != Some(PanelForm::Menu) {
+        state.covered_by_the_menu = None;
+    }
+    let is_in_the_inbox = state.panel == Some(PanelForm::Inbox);
+    let listed = inbox::items(&state);
+    let selection = state
+        .inbox_selection
+        .take()
+        .filter(|selected| is_in_the_inbox && listed.iter().any(|item| &item.subject == selected));
+    state.inbox_selection = selection.or_else(|| {
+        listed
+            .into_iter()
+            .next()
+            .filter(|_| is_in_the_inbox)
+            .map(|item| item.subject)
+    });
+    let is_under_another_panel = !matches!(
+        state.panel,
+        None | Some(PanelForm::Request | PanelForm::Inbox)
+    );
     state.waiting_requests.retain(|waiting| {
         is_under_another_panel && pending.iter().any(|request| &request.identifier == waiting)
     });
     let is_peeking = state.panel == Some(PanelForm::Peek);
-    let keeps_open_projects = is_peeking || matches!(state.panel, Some(PanelForm::Detail(_)));
+    let keeps_open_projects = is_peeking
+        || matches!(
+            state.panel,
+            Some(PanelForm::Detail(_) | PanelForm::Reply(_))
+        );
     let open_projects = std::mem::take(&mut state.open_projects);
     state.open_projects = open_projects
         .into_iter()
@@ -1945,6 +2176,7 @@ mod tests {
             Event::SessionStarted(session("first", "aurora")),
             Event::RequestRaised(Request {
                 identifier: RequestIdentifier("tests".to_owned()),
+                asked_at: EpochMilliseconds(0),
                 session_identifier: SessionIdentifier("first".to_owned()),
                 kind: RequestKind::Permission(PermissionRequest {
                     description: Description::read("run the tests"),
@@ -2297,6 +2529,7 @@ mod tests {
     fn request_with_two_options(identifier: &str, session_identifier: &str) -> Request {
         Request {
             identifier: RequestIdentifier(identifier.to_owned()),
+            asked_at: EpochMilliseconds(0),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
                 description: Description::read("run the tests"),
@@ -2353,6 +2586,7 @@ mod tests {
     fn request(identifier: &str, session_identifier: &str) -> Request {
         Request {
             identifier: RequestIdentifier(identifier.to_owned()),
+            asked_at: EpochMilliseconds(0),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
                 description: Description::read("run the tests"),
@@ -2382,6 +2616,7 @@ mod tests {
             .collect();
         Request {
             identifier: RequestIdentifier(identifier.to_owned()),
+            asked_at: EpochMilliseconds(0),
             session_identifier: SessionIdentifier(session_identifier.to_owned()),
             kind: RequestKind::Question(
                 Question::new("Which database should I use?".to_owned(), options, false)

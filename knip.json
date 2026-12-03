@@ -1,7 +1,8 @@
 {
   "$schema": "./node_modules/knip/schema.json",
   "ignoreWorkspaces": [
-    "apps/*",
+    "apps/catalog",
+    "apps/macos",
     "crates/*",
     "sdks/assemblyscript/examples/*",
     "sdks/assemblyscript/fixtures/*",
@@ -73,6 +74,12 @@
       "entry": ["source/main.ts"]
     },
     "adapters/vibe": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qoder": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qwen": {
       "entry": ["source/main.ts"]
     }
   }

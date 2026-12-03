@@ -9,7 +9,7 @@ Every number and color here is a theme token. None of them appears as a literal 
 | [tokens.md](tokens.md) | Color, type, spacing, sizes, radii, motion |
 | [components.md](components.md) | Tile, stack, badge, ring, chip, button, keycap, code, switch, rows |
 | [notch.md](notch.md) | Idle, live, toast, hidden and the context menu |
-| [panels.md](panels.md) | Peek, request, detail, command and first launch |
+| [panels.md](panels.md) | Peek, request, inbox, detail, command and first launch |
 | [settings.md](settings.md) | The settings window |
 | [icon.md](icon.md) | The app icon and the in-app mark |
 | [logos.md](logos.md) | Where logos appear, where they come from, and the catalog Blossom ships |
