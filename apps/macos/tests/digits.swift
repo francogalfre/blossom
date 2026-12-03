@@ -54,18 +54,18 @@ struct RollingDigitsTests {
     ProgressCountView(
       progress: SessionProgress(completed: completed, total: 999, fraction: 0.5)
     )
-    .font(ThemeTypography.live)
+    .font(ThemeTypography.body)
   }
 
   private func clock(seconds: TimeInterval) -> some View {
     Text(verbatim: ElapsedView.clock(from: beginning, to: beginning + seconds))
-      .font(ThemeTypography.live)
+      .font(ThemeTypography.body)
       .rollingDigits(seconds)
   }
 
   private func bare(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(ThemeTypography.live)
+      .font(ThemeTypography.body)
   }
 
   private func width(of view: some View) -> CGFloat {

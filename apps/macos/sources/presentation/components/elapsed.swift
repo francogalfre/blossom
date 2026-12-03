@@ -4,6 +4,7 @@ struct ElapsedView: View {
   private static let second: TimeInterval = 1
   private static let secondsInAMinute: Int64 = 60
   private static let anHour = Duration.seconds(3600)
+  static let widestBeforeAnHour = clock(of: anHour - .seconds(second))
 
   let beginning: Date
   let rollsOnlyMinutes: Bool
@@ -21,10 +22,7 @@ struct ElapsedView: View {
   }
 
   static func clock(from beginning: Date, to end: Date) -> String {
-    let elapsed = elapsed(from: beginning, to: end)
-    let pattern: Duration.TimeFormatStyle.Pattern =
-      elapsed < anHour ? .minuteSecond : .hourMinuteSecond
-    return elapsed.formatted(.time(pattern: pattern))
+    clock(of: elapsed(from: beginning, to: end))
   }
 
   static func rolled(from beginning: Date, to end: Date, rollsOnlyMinutes: Bool) -> Double {
@@ -35,6 +33,12 @@ struct ElapsedView: View {
   static func spoken(from beginning: Date, to end: Date) -> String {
     elapsed(from: beginning, to: end)
       .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+  }
+
+  private static func clock(of elapsed: Duration) -> String {
+    let pattern: Duration.TimeFormatStyle.Pattern =
+      elapsed < anHour ? .minuteSecond : .hourMinuteSecond
+    return elapsed.formatted(.time(pattern: pattern))
   }
 
   private static func elapsed(from beginning: Date, to end: Date) -> Duration {

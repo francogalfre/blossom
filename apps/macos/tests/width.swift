@@ -5,10 +5,10 @@ import Testing
 @testable import Presentation
 
 @MainActor
-struct LiveTimeWidthTests {
+struct ClockWidthTests {
   private let beginning = Date(timeIntervalSinceReferenceDate: 0)
 
-  @Test func theTimeOfLiveKeepsItsWidthUntilItGainsADigit() {
+  @Test func theClockKeepsItsWidthUntilItGainsADigit() {
     let sameDigits = [61, 75, 119, 342, 599].map { width(after: $0) }
     let moreDigits = width(after: 600)
 
