@@ -84,6 +84,9 @@
     "@blossom/codewhale#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/hermes#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/landing#build": {
       "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]

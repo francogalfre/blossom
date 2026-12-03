@@ -42,6 +42,7 @@ impl Location {
             IncludedAdapter::Qoder => (&[], Some(".qoder/settings.json"), Shape::Grouped),
             IncludedAdapter::Qwen => (&[], Some(".qwen/settings.json"), Shape::Grouped),
             IncludedAdapter::Codewhale => (&[], Some(".codewhale/config.toml"), Shape::Flat),
+            IncludedAdapter::Hermes => (&[], Some(".hermes/config.yaml"), Shape::Flat),
         };
         Self {
             folders,

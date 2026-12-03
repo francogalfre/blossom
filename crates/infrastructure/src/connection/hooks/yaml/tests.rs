@@ -312,6 +312,33 @@ fn a_template_that_holds_anything_but_hooks_of_blossom_is_refused() {
     }
 }
 
+#[test]
+fn the_template_of_hermes_is_read_and_written_whole_and_joins_a_file_as_hermes_writes_it() {
+    let text = include_str!("../../../../../../adapters/hermes/hooks.yaml");
+    let layout = layout();
+    let template = Template::read(text, &layout).unwrap();
+    let theirs = "_config_version: 23\nmodel:\n  default: anthropic/claude-sonnet-4.6\nhooks:\n  post_tool_call:\n    - matcher: write_file|patch\n      command: ~/.hermes/agent-hooks/auto-format.sh\n  outbound:\n    - name: ci-notify\n      url: https://ci.example.com/hermes-events\n      events:\n        - on_session_end\nhooks_auto_accept: false\n";
+
+    assert_eq!(installed("", &template, &layout), Ok(Some(text.to_owned())));
+    assert_eq!(inspect(text, &template, &layout), Hooks::Complete);
+    assert_eq!(removed(text, &layout, None), Ok(Some(String::new())));
+    let written = installed(theirs, &template, &layout).unwrap().unwrap();
+    assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
+    assert!(written.contains(
+        "      command: ~/.hermes/agent-hooks/auto-format.sh\n    - command: '/bin/sh -c ''"
+    ));
+    assert!(
+        written
+            .contains("        - on_session_end\n  pre_llm_call:\n    - command: '/bin/sh -c ''")
+    );
+    assert!(written.ends_with("2>&1'''\nhooks_auto_accept: false\n"));
+    assert_eq!(written.matches("Blossom/hermes/socket").count(), 9);
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(theirs.to_owned()))
+    );
+}
+
 fn hermes() -> (Template, Layout) {
     let layout = layout();
     (Template::read(HERMES, &layout).unwrap(), layout)

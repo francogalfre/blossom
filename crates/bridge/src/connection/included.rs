@@ -16,6 +16,7 @@ pub enum IncludedAdapter {
     Qoder,
     Qwen,
     Codewhale,
+    Hermes,
     Actions,
 }
 
@@ -36,6 +37,7 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Qoder => Self::Qoder,
             connection::IncludedAdapter::Qwen => Self::Qwen,
             connection::IncludedAdapter::Codewhale => Self::Codewhale,
+            connection::IncludedAdapter::Hermes => Self::Hermes,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -58,6 +60,7 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Qoder => Self::Qoder,
             IncludedAdapter::Qwen => Self::Qwen,
             IncludedAdapter::Codewhale => Self::Codewhale,
+            IncludedAdapter::Hermes => Self::Hermes,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

@@ -80,6 +80,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/hermes": {
+      "name": "@blossom/hermes",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/kimi": {
       "name": "@blossom/kimi",
       "version": "0.1.0",
@@ -169,6 +176,7 @@
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
+        "@blossom/hermes": "workspace:*",
         "@blossom/kimi": "workspace:*",
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
@@ -693,6 +701,8 @@
     "@blossom/grok": ["@blossom/grok@workspace:adapters/grok"],
 
     "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
+
+    "@blossom/hermes": ["@blossom/hermes@workspace:adapters/hermes"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 
