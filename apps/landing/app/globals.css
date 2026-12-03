@@ -54,6 +54,8 @@
   --color-ink-muted: light-dark(#71717a, #a1a1aa);
   --color-ink-faint: light-dark(#a1a1aa, #6d6d78);
 
+  --color-focus: light-dark(#e0489e, #ee6fb5);
+
   --color-action: light-dark(#07070b0d, #f9f9fb0d);
   --color-action-strong: light-dark(#07070b1a, #f9f9fb1a);
 
@@ -299,7 +301,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-bloom-400);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
