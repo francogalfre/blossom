@@ -12,14 +12,3 @@ export const mark: SpriteArt = {
     e: "var(--color-bloom-600)",
   },
 };
-
-export const silhouette: SpriteArt = {
-  rows,
-  palette: {
-    a: "currentColor",
-    b: "currentColor",
-    c: "currentColor",
-    d: "currentColor",
-    e: "currentColor",
-  },
-};

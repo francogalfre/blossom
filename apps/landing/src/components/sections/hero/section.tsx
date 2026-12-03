@@ -1,42 +1,99 @@
-import { Flipbook } from "@/components/ui/flipbook";
-import { Sprite } from "@/components/ui/sprite";
-import { flower } from "@/lib/sprites/flower";
-import { chevron } from "@/lib/sprites/icons";
-import { mark } from "@/lib/sprites/mark";
-import { HeroAnimation } from "./animation";
+"use client";
 
-const word = "inline-block animate-rise";
+import { motion, MotionConfig } from "motion/react";
+import { ButtonLink } from "@/components/ui/button";
+import { Flipbook } from "@/components/ui/flipbook";
+import { Logo } from "@/components/ui/logo";
+import { Sprite } from "@/components/ui/sprite";
+import { adapters } from "@/lib/data/adapters";
+import { repository } from "@/lib/links";
+import { flower } from "@/lib/sprites/flower";
+import { mark } from "@/lib/sprites/mark";
+
+const named = ["claude", "codex", "gemini"].map((identifier) =>
+  adapters.find((adapter) => adapter.identifier === identifier),
+);
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+const container = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
+};
+
+const item = {
+  hidden: { opacity: 0, y: 24, filter: "blur(8px)" },
+  visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease } },
+};
+
+const wordClass = "inline-block";
 
 export function HeroSection() {
   return (
-    <section id="top" className="relative overflow-hidden">
-      <div className="relative mx-auto flex h-160 max-w-432 flex-col items-center justify-center gap-4 border-x border-line pt-(--navigation-height) md:min-h-[calc(100dvh-12.5rem)]">
-        <HeroAnimation />
-        <h1 className="relative z-10 px-4 text-center text-display lg:px-10">
-          <span className="sr-only">Blossom is the notch for devs.</span>
-          <span aria-hidden="true" className="stagger block">
-            <span className={word}>Blossom</span>{" "}
-            <Flipbook
-              frames={flower}
-              className={`${word} w-[0.8em] -translate-y-[0.08em] align-middle`}
-            />{" "}
-            <span className={word}>is the</span>
-            <br />
-            <span className={word}>notch</span> <span className={word}>for</span>{" "}
-            <span className={word}>devs.</span>
-          </span>
-        </h1>
-        <a
-          href="#install"
-          className="relative z-10 flex items-center gap-3 rounded-xl border border-line bg-surface p-1 pr-3 transition-colors hover:bg-surface-secondary lg:absolute lg:bottom-10"
+    <MotionConfig reducedMotion="user">
+      <section id="top" className="mx-auto w-full max-w-5xl px-6 pt-16 pb-16 lg:pt-24">
+        <motion.div
+          variants={container}
+          initial="hidden"
+          animate="visible"
+          className="flex flex-col items-center gap-6 text-center"
         >
-          <span className="grid size-10 place-content-center rounded-lg border border-surface bg-black">
-            <Sprite art={mark} className="w-5" />
-          </span>
-          <span className="text-h6">Blossom for macOS</span>
-          <Sprite art={chevron} className="w-1.5" />
-        </a>
-      </div>
-    </section>
+          <h1 className="text-display">
+            <span className="sr-only">Your agents, in the notch.</span>
+            <span aria-hidden="true" className="block">
+              <motion.span variants={item} className={wordClass}>
+                Your
+              </motion.span>{" "}
+              <motion.span variants={item} className={wordClass}>
+                agents,
+              </motion.span>{" "}
+              <motion.span variants={item} className={`${wordClass} align-middle`}>
+                <Flipbook frames={flower} className="w-[0.8em] -translate-y-[0.08em]" />
+              </motion.span>
+              <br />
+              <motion.span variants={item} className={wordClass}>
+                in
+              </motion.span>{" "}
+              <motion.span variants={item} className={wordClass}>
+                the
+              </motion.span>{" "}
+              <motion.span variants={item} className={wordClass}>
+                notch.
+              </motion.span>
+            </span>
+          </h1>
+          <motion.p variants={item} className="max-w-xl text-body-base text-ink-muted">
+            {named.map((adapter) =>
+              adapter === undefined ? null : (
+                <span
+                  key={adapter.identifier}
+                  className="mr-[0.3em] inline-flex items-center gap-[0.3em] align-bottom whitespace-nowrap"
+                >
+                  <Logo
+                    name={adapter.logo}
+                    colors={adapter.colors}
+                    className="size-[1.1em] rounded"
+                  />
+                  {adapter.name},
+                </span>
+              ),
+            )}
+            and your CI wait for you in the MacBook notch. Answer without leaving your editor.
+          </motion.p>
+          <motion.div variants={item} className="flex flex-wrap items-center justify-center gap-3">
+            <ButtonLink
+              href="#install"
+              variant="primary"
+              leading={<Sprite art={mark} className="w-4" />}
+            >
+              Get Blossom
+            </ButtonLink>
+            <ButtonLink href={repository} variant="secondary">
+              Star on GitHub
+            </ButtonLink>
+          </motion.div>
+        </motion.div>
+      </section>
+    </MotionConfig>
   );
 }

@@ -123,67 +123,10 @@
   --text-eyebrow-small--letter-spacing: 0;
   --text-eyebrow-small--font-weight: 400;
 
-  --animate-rise: rise 0.7s ease-out both;
-  --animate-fall: fall 0.5s ease-in backwards;
-  --animate-pop: pop 0.5s ease-in backwards;
-  --animate-marquee: marquee 48s linear infinite;
   --animate-flip: flip 1s steps(1) infinite;
   --animate-blink: blink 2s linear infinite;
   --animate-fly: fly 28s linear infinite;
   --animate-hover: hover 1.2s ease-in-out infinite alternate;
-  --animate-fill: fill 6s linear infinite;
-  --animate-flow: flow 1s linear infinite;
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(0.4em);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes fall {
-    0% {
-      opacity: 0;
-      transform: translateY(-300px);
-    }
-    50% {
-      opacity: 1;
-      transform: translateY(0) scaleY(1);
-    }
-    65% {
-      opacity: 1;
-      transform: translateY(0) scaleY(0.95);
-    }
-    80% {
-      opacity: 1;
-      transform: translateY(0) scaleY(1.02);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0) scaleY(1);
-    }
-  }
-
-  @keyframes pop {
-    from {
-      opacity: 0;
-      transform: scale(0);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes marquee {
-    to {
-      transform: translateX(-50%);
-    }
-  }
 
   @keyframes flip {
     0% {
@@ -222,28 +165,9 @@
       transform: translateY(0.125rem);
     }
   }
-
-  @keyframes flow {
-    to {
-      stroke-dashoffset: -12;
-    }
-  }
-
-  @keyframes fill {
-    0%,
-    10% {
-      transform: scaleX(0);
-    }
-    80%,
-    100% {
-      transform: scaleX(1);
-    }
-  }
 }
 
 :root {
-  --navigation-height: 3rem;
-  --cell: 3.75rem;
   color-scheme: light dark;
 }
 
@@ -257,10 +181,8 @@
 
 @media (width >= 64rem) {
   :root {
-    --cell: 7.5rem;
-
-    --text-display: 6rem;
-    --text-display--line-height: 6rem;
+    --text-display: 4.5rem;
+    --text-display--line-height: 4.5rem;
 
     --text-h3: 2.75rem;
     --text-h3--line-height: 3.25rem;
@@ -281,7 +203,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: var(--navigation-height);
+    scroll-padding-top: 1rem;
   }
 
   body {
@@ -290,6 +212,22 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  a,
+  button,
+  input,
+  [role="switch"],
+  [role="option"] {
+    transition-property: color, background-color, border-color, opacity, translate, scale, rotate;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  button:enabled,
+  [role="switch"],
+  [role="option"] {
+    cursor: pointer;
   }
 
   ::selection {
@@ -303,27 +241,10 @@
   }
 }
 
-@utility stagger {
-  & > :nth-child(2) {
-    animation-delay: 80ms;
-  }
-  & > :nth-child(3) {
-    animation-delay: 160ms;
-  }
-  & > :nth-child(4) {
-    animation-delay: 240ms;
-  }
-  & > :nth-child(5) {
-    animation-delay: 320ms;
-  }
-  & > :nth-child(6) {
-    animation-delay: 400ms;
-  }
-  & > :nth-child(7) {
-    animation-delay: 480ms;
-  }
-  & > :nth-child(8) {
-    animation-delay: 560ms;
+@utility scrollbare {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 

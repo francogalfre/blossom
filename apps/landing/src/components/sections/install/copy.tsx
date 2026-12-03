@@ -22,7 +22,7 @@ export function CopyButton({ text }: { text: string }) {
         await navigator.clipboard.writeText(text);
         setHasCopied(true);
       }}
-      className="h-8 shrink-0 rounded-md bg-action px-3 text-button-small transition-colors hover:bg-action-strong"
+      className="h-8 shrink-0 rounded-full bg-surface px-4 text-button-small text-ink transition duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-97 hover:opacity-70"
     >
       <span aria-live="polite">{hasCopied ? "Copied" : "Copy"}</span>
     </button>

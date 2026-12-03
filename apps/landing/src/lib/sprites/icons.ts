@@ -5,16 +5,6 @@ const palette = {
   o: "var(--color-bloom-400)",
 };
 
-export const chevron: SpriteArt = {
-  palette,
-  rows: ["x..", ".x.", "..x", ".x.", "x.."],
-};
-
-export const arrow: SpriteArt = {
-  palette,
-  rows: ["....x..", ".....x.", "xxxxxxx", ".....x.", "....x.."],
-};
-
 export const screen: SpriteArt = {
   palette,
   rows: ["xxxxxxxxx", "x.......x", "x.......x", "x.......x", "xxxxxxxxx", "...xxx...", "..xxxxx.."],
@@ -49,51 +39,9 @@ export const moon: SpriteArt = {
   ],
 };
 
-export const terminal: SpriteArt = {
-  palette,
-  rows: [
-    "xxxxxxxxxxx",
-    "x.........x",
-    "x.o.......x",
-    "x..o......x",
-    "x.o..ooo..x",
-    "x.........x",
-    "xxxxxxxxxxx",
-  ],
-};
-
 export const check: SpriteArt = {
   palette,
   rows: ["........o", ".......o.", "o.....o..", ".o...o...", "..o.o....", "...o....."],
-};
-
-export const plug: SpriteArt = {
-  palette,
-  rows: [
-    "..x...x..",
-    "..x...x..",
-    ".xxxxxxx.",
-    ".xxxoxxx.",
-    ".xxxxxxx.",
-    "..xxxxx..",
-    "...xxx...",
-    "....x....",
-    "....x....",
-  ],
-};
-
-export const block: SpriteArt = {
-  palette,
-  rows: [
-    "...ooo...",
-    "...ooo...",
-    "xxxxxxxxx",
-    "xxxxxxxxx",
-    "xxxxxxx..",
-    "xxxxxxx..",
-    "xxxxxxxxx",
-    "xxxxxxxxx",
-  ],
 };
 
 export const question: SpriteArt = {
@@ -108,35 +56,5 @@ export const question: SpriteArt = {
     "x...o...x",
     ".xxxxxxx.",
     "..x......",
-  ],
-};
-
-export const pointer: SpriteArt = {
-  palette,
-  rows: [
-    "x......",
-    "xx.....",
-    "xxx....",
-    "xxxx...",
-    "xxxxx..",
-    "xxxxxx.",
-    "xxxx...",
-    "x..xx..",
-    "...xx..",
-    "....x..",
-  ],
-};
-
-export const lock: SpriteArt = {
-  palette,
-  rows: [
-    "..xxxxx..",
-    ".x.....x.",
-    ".x.....x.",
-    "xxxxxxxxx",
-    "xxxxxxxxx",
-    "xxxxoxxxx",
-    "xxxxoxxxx",
-    "xxxxxxxxx",
   ],
 };
