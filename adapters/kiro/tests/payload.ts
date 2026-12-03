@@ -20,6 +20,7 @@ test("a payload gives its session, its event, its tool and the process", () => {
     folder: "/Users/someone/blossom",
     promptTitle: undefined,
     processIdentifier: 4821,
+    terminal: undefined,
   });
 });
 

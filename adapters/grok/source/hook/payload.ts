@@ -1,4 +1,4 @@
-import { isRecord, titleOfPrompt } from "@blossom/adapter";
+import { isRecord, type SessionTerminal, titleOfPrompt } from "@blossom/adapter";
 import { labelOfToolCall } from "../session/label.ts";
 import type { HookEvent } from "./event.ts";
 
@@ -16,6 +16,7 @@ const longestFolder = 4096;
 export function readHookEvent(
   body: unknown,
   processIdentifier: number | undefined,
+  terminal?: SessionTerminal,
 ): HookEvent | undefined {
   if (!isHookBody(body)) {
     return undefined;
@@ -42,6 +43,7 @@ export function readHookEvent(
       textWithin(payload.subagentType, longestToolName) !== undefined,
     reason: textWithin(payload.reason, longestWord),
     processIdentifier,
+    terminal,
   };
 }
 

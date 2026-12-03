@@ -1,6 +1,7 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { terminalCapture, terminalHeaders } from "@blossom/adapter";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForCursorHooks } from "../source/hook/server.ts";
 
@@ -218,13 +219,17 @@ test("the hooks file holds the six events the adapter translates, one command ea
     "sessionEnd",
   ]);
   for (const { eventName, command } of commands) {
+    const findsTheTerminal = eventName === "beforeSubmitPrompt";
+    const capture = findsTheTerminal ? `${terminalCapture} ` : "";
+    const headers = findsTheTerminal ? ` ${terminalHeaders}` : "";
     expect(hooksFile.hooks[eventName]).toHaveLength(1);
     expect(command).toStartWith(
       "{ blossom_body=$(/usr/bin/head -c 1048576 | LC_ALL=C /usr/bin/sed -n -E -e '",
     );
     expect(command).toContain(
-      '/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/cursor/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true;;',
+      `*) ${capture}/usr/bin/printf '%s' "$blossom_body" | /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/cursor/socket" --header "Blossom-Process: \${PPID-}"${headers} --json @- http://localhost/ || /usr/bin/true;;`,
     );
+    expect(command.includes(terminalCapture)).toBe(findsTheTerminal);
     expect(command).toEndWith(" } >/dev/null 2>&1");
     expect(command.split(`"hook_event_name":"${eventName}"`).length).toBeGreaterThanOrEqual(3);
   }
@@ -557,4 +562,38 @@ test("a listener that never answers costs a hook one second, and the hook prints
   expect(hookRun).toEqual(quiet);
   expect(elapsed).toBeGreaterThan(900);
   expect(elapsed).toBeLessThan(10_000);
+});
+
+test("only the hook of a prompt finds the terminal, in hostile surroundings, and the adapter reads it", async () => {
+  for (const shell of shells) {
+    const home = homeNamed(`terminal-${shell}`);
+    const observed = await adapterIn(home);
+    const surroundings = {
+      ...hostileSurroundings(home),
+      TERM_PROGRAM: "Apple_Terminal",
+      __CFBundleIdentifier: "com.apple.Terminal",
+      TMUX_PANE: "%3\r\nBlossom-Process: 1",
+    };
+
+    for (const hook of commands) {
+      expect(await run(hook, payloadOf(hook.eventName, "first"), surroundings, shell)).toEqual(
+        quiet,
+      );
+    }
+    await Bun.sleep(10);
+
+    expect(observed.map((event) => event.name)).toEqual(commands.map(({ eventName }) => eventName));
+    for (const event of observed) {
+      if (event.name === "beforeSubmitPrompt") {
+        expect(event.terminal).toMatchObject({
+          program: "Apple_Terminal",
+          bundleIdentifier: "com.apple.Terminal",
+        });
+        expect(event.terminal?.processes?.[0]).toBe(process.pid);
+        expect(event.terminal?.tmuxPane).toBeUndefined();
+      } else {
+        expect(event.terminal).toBeUndefined();
+      }
+    }
+  }
 });
