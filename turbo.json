@@ -100,12 +100,22 @@
       "outputs": ["build/**"]
     },
     "@blossom/landing#build": {
-      "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../macos/resources/logos/catalog.json",
+        "../../README.md",
+        "../../adapters/*/package.json"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "@blossom/landing#lint": {
       "dependsOn": ["@blossom/landing#build"],
-      "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../macos/resources/logos/catalog.json",
+        "../../README.md",
+        "../../adapters/*/package.json"
+      ]
     },
     "@blossom/landing#dev": {
       "dependsOn": [],

@@ -54,6 +54,8 @@
   --color-ink-muted: light-dark(#71717a, #a1a1aa);
   --color-ink-faint: light-dark(#a1a1aa, #6d6d78);
 
+  --color-focus: light-dark(#e0489e, #ee6fb5);
+
   --color-action: light-dark(#07070b0d, #f9f9fb0d);
   --color-action-strong: light-dark(#07070b1a, #f9f9fb1a);
 
@@ -127,6 +129,7 @@
   --animate-fall: fall 0.5s ease-in backwards;
   --animate-pop: pop 0.5s ease-in backwards;
   --animate-marquee: marquee 48s linear infinite;
+  --animate-parade: marquee 120s linear infinite;
   --animate-flip: flip 1s steps(1) infinite;
   --animate-blink: blink 2s linear infinite;
   --animate-fly: fly 28s linear infinite;
@@ -298,7 +301,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-bloom-400);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
