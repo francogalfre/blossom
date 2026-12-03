@@ -66,7 +66,7 @@ Read the rest when the task touches it.
 | [forks.md](forks.md) | What may a fork do with the name and the icon of Blossom, and what must it change? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, where does each shape come from, and how does a holder ask for one to be taken out? |
 | [media/README.md](media/README.md) | Where do the images of the README come from, and how are they made again? |
-| [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
+| [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, install or remove its hooks, and start sessions of it from the notch? |
 | [`../adapters/codex/README.md`](../adapters/codex/README.md) | How do I show Codex in the notch, and install, trust or remove its hooks? |
 | [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
 | [`../adapters/cursor/README.md`](../adapters/cursor/README.md) | How do I show the Cursor CLI in the notch, and install or remove its hooks? |

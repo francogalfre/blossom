@@ -77,6 +77,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 50 | Trae | high | The six checks of its guide, starting with the sandbox, a confirmation shown as needing you and the imported hooks of Claude Code; nobody has run them yet |
 | 51 | QoderWork | high | The five checks of its guide, starting with a permission shown as needing you and never held, a subagent and the restart; nobody has run them yet |
 | 52 | QwenWork | high | The five checks of its guide, the same as those of QoderWork; nobody has run them yet |
+| 53 | Acting on Claude Code | high, before the branch `claude/acting` is merged | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply and the queue, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -825,6 +826,10 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 ### 52. QwenWork
 
 "Checks by hand" in [`../../adapters/qwenwork/README.md`](../../adapters/qwenwork/README.md#checks-by-hand), five steps, those of QoderWork with QwenWork connected and opened again. Write down the release of QwenWork and whether it is the English or the Chinese one. What the documentation does not show is "Not verified" in [qwenwork.md](qwenwork.md#not-verified).
+
+### 53. Acting on Claude Code
+
+"Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), steps 23 to 37. They exist on the branch `claude/acting`, whose adapter declares `start` for Claude Code, and the branch waits for them, run against a real Claude Code, before it is merged: an adapter of a real agent declares nothing on `main` before its checks pass, as surface 30 says. Steps 23 to 33 and 35 to 37 use the app, Settings > Agents, the new session panel, the reply panel and the steering form; 34 drives the adapter over its standard input, since no screen closes a session. Each prompt draws on the plan of whoever runs them. They cover checks 1 to 3 and 19 of [acting.md](acting.md#not-verified) for what the adapter uses: two writers on one session are avoided rather than tried, `--permission-prompt-tool stdio` is tried in 25, and `SIGINT` is not used. What each step finds that differs belongs in the pull request of the branch; a request that never reaches the notch in 25, or the hooks of the folder running in 31, mean the adapter must not declare `start`.
 
 ## Afterwards
 
