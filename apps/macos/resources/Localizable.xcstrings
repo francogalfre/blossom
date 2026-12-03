@@ -242,6 +242,27 @@
     "95%" : {
       "extractionState" : "manual"
     },
+    "A name needs letters or digits." : {
+      "extractionState" : "manual"
+    },
+    "A new worktree" : {
+      "extractionState" : "manual"
+    },
+    "A new worktree is not offered: %@" : {
+      "extractionState" : "manual"
+    },
+    "A new worktree is not offered: a merge, rebase or bisect is under way." : {
+      "extractionState" : "manual"
+    },
+    "A new worktree is not offered: the repository has no commit yet." : {
+      "extractionState" : "manual"
+    },
+    "A new worktree is not offered: the repository is bare." : {
+      "extractionState" : "manual"
+    },
+    "A session works in it" : {
+      "extractionState" : "manual"
+    },
     "A token is kept" : {
       "extractionState" : "manual"
     },
@@ -314,6 +335,9 @@
     "Blossom never takes your keyboard by itself. This shortcut is how you hand it over, from any app." : {
       "extractionState" : "manual"
     },
+    "Branch" : {
+      "extractionState" : "manual"
+    },
     "Bring your own agent" : {
       "extractionState" : "manual"
     },
@@ -321,6 +345,113 @@
       "extractionState" : "manual"
     },
     "By permission" : {
+      "extractionState" : "manual"
+    },
+    "Checking…" : {
+      "extractionState" : "manual"
+    },
+    "Chooses it as the folder of a new session" : {
+      "extractionState" : "manual"
+    },
+    "From %@ at %@, in %@" : {
+      "extractionState" : "manual"
+    },
+    "From %@, in %@" : {
+      "extractionState" : "manual"
+    },
+    "Ignored files such as .env and submodules stay behind." : {
+      "extractionState" : "manual"
+    },
+    "Ignored files such as .env stay behind." : {
+      "extractionState" : "manual"
+    },
+    "In the worktree %@" : {
+      "extractionState" : "manual"
+    },
+    "Kept: %lld commits only here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept: %lld commit only here"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept: %lld commits only here"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Kept: a stash" : {
+      "extractionState" : "manual"
+    },
+    "Kept: it has submodules" : {
+      "extractionState" : "manual"
+    },
+    "Kept: locked" : {
+      "extractionState" : "manual"
+    },
+    "Kept: uncommitted changes" : {
+      "extractionState" : "manual"
+    },
+    "Making the worktree…" : {
+      "extractionState" : "manual"
+    },
+    "Name of the worktree" : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@" : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ already exists. Choose another name." : {
+      "extractionState" : "manual"
+    },
+    "Not started: a new worktree is not offered for this folder." : {
+      "extractionState" : "manual"
+    },
+    "Not started: the branch %@ already exists. Choose another name." : {
+      "extractionState" : "manual"
+    },
+    "Not started: the name needs letters or digits." : {
+      "extractionState" : "manual"
+    },
+    "Press again to remove" : {
+      "extractionState" : "manual"
+    },
+    "Removed %@ and its branch." : {
+      "extractionState" : "manual"
+    },
+    "Removed %@. Its branch %@ stays." : {
+      "extractionState" : "manual"
+    },
+    "Removes the folder and a merged branch after a second press" : {
+      "extractionState" : "manual"
+    },
+    "Removing…" : {
+      "extractionState" : "manual"
+    },
+    "The folder" : {
+      "extractionState" : "manual"
+    },
+    "Uncommitted changes and ignored files such as .env stay behind." : {
+      "extractionState" : "manual"
+    },
+    "Uncommitted changes, ignored files and submodules stay behind." : {
+      "extractionState" : "manual"
+    },
+    "Works in" : {
+      "extractionState" : "manual"
+    },
+    "Worktrees Blossom made" : {
       "extractionState" : "manual"
     },
     "cancel" : {
@@ -503,6 +634,15 @@
       "extractionState" : "manual"
     },
     "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them." : {
+      "extractionState" : "manual"
+    },
+    "git said: %@" : {
+      "extractionState" : "manual"
+    },
+    "git took too long." : {
+      "extractionState" : "manual"
+    },
+    "git was not found." : {
       "extractionState" : "manual"
     },
     "group" : {

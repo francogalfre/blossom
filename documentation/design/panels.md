@@ -142,17 +142,22 @@ Footer, with no hint: `↩` send, `⇧↩` line and `esc` back in the reply form
 
 ## New session
 
-Built from the approved design "Start a session from the notch". The standard frame, 380 wide, where the design is 440: with "Works in" not built, "Asks you before" takes a line of its own and the rest fits. Caption: "New session"; the stack and the badge of the ear on the right, as in every panel. The content has the margins of the frame and 12 between blocks; each block has its label at label size in secondary, 6 above what it names.
+Built from the approved design "Start a session from the notch". The standard frame, 380 wide, where the design is 440: "Asks you before" takes a line of its own, and "Works in" moves to the line of the label of Project, so the panel with a new worktree still fits the 480 of the window. Caption: "New session"; the stack and the badge of the ear on the right, as in every panel. The content has the margins of the frame and 12 between blocks; each block has its label at label size in secondary, 6 above what it names.
 
 1. **What should it do:** the field of the reply form, 68 tall on the raised fill with radius 10 and a border of 1.5 in the accent, the text at body size, scrolling inside once it is longer. No placeholder: the label says what goes in it.
 2. **Agent:** one button per agent, 6 apart, wrapping: the tile at 20, 6, the name at body size medium in the text color; 5 above, below and before, 9 after; the raised fill and radius 6; the chosen one with a border of 1.5 in the accent.
 3. **Project:** one row per folder, 2 apart, then "Choose a folder…" at body size in secondary. A row is a button with 7 above and below and 8 at the sides: the name of the folder at body size medium, and under it, 2 below, its path with `~` for the home folder at caption size in secondary, cut in its middle, followed by "· 2 sessions now" while Blossom started sessions there that are open. The chosen row has the raised fill, radius 6, and a `checkmark` at caption size at its trailing edge. A remembered folder has, last, an `xmark` at caption size in tertiary in a square of 28: "Forget this folder" for the tooltip, "Forget <folder>" for VoiceOver. The list is as tall as its rows up to 138 and then scrolls inside; when the window is short it gives way first, down to 44.
-4. **Asks you before:** on one line, the label on the left and, at the trailing edge, the segmented control of peek's "Grouped by" with Commands and Every edit.
-5. **Under everything:** at caption size, the line of what did not start in the text color, then "Runs in the background. Its requests come to the notch." in secondary, or "Starting…" while the agent has not answered. In the design the sentence sits in the footer as its hint; beside the keys it does not fit 380, so it closes the content, as the line of the reply form does.
+4. **Works in:** only for a folder that can take a worktree, the segmented control of "Grouped by" with The folder and A new worktree at the trailing edge of the line of "Project", which is then as tall as the control; "Works in" is its name for VoiceOver. With A new worktree, below Project and 12 under it: "Branch" at label size in secondary, 8, and on the raised fill with radius 10, 8 at the sides and 3 above and below, `blossom/` at body size in tertiary followed by the field of one line, whose placeholder is the proposed name in tertiary; then, 6 below, at caption size in secondary, 2 apart, where it starts and goes, on one line cut in its middle, and what stays behind, wrapped, which gives its place to the line of what did not start while one shows. A folder that cannot take one shows only the line that says why, at caption size in secondary.
+5. **Asks you before:** on one line, the label on the left and, at the trailing edge, the segmented control of peek's "Grouped by" with Commands and Every edit.
+6. **Under everything:** at caption size, the line of what did not start in the text color, then "Runs in the background. Its requests come to the notch." in secondary, or "Starting…" while the agent has not answered, "Making the worktree…" before that. In the design the sentence sits in the footer as its hint; beside the keys it does not fit 380, so it closes the content, as the line of the reply form does.
 
 Footer, with no hint: `⌘↩` start and `esc` close, both buttons.
 
-Not built: "Works in" with "The folder" and "A new worktree", and the branch beside the path of a folder; see [../roadmap/acting.md](../roadmap/acting.md).
+Worktrees Blossom made close the list of Project, inside its scroll: the label "Worktrees Blossom made" at label size in secondary, 6 above it, then a row per worktree like a row of a folder, its name and under it the repository, " · " and its folder; at its trailing edge, 8 in, "Remove" at caption size in the text color as a button, or why it stays at caption size in tertiary, on one line with the whole sentence as its tooltip. The line of a removal, at caption size in secondary, follows the rows.
+
+Detail of a session Blossom started in a worktree it made has, under its context, "In the worktree ~/…" at caption size in secondary, on one line cut in its middle.
+
+Not built: the branch beside the path of a folder; see [../roadmap/acting.md](../roadmap/acting.md).
 
 ## Command
 

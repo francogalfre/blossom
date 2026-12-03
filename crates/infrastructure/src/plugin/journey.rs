@@ -18,9 +18,10 @@ use blossom_application::plugin::{
     Block, Capability, CommandIdentifier, FolderName, FolderRefusal, Indicator, InstalledPlugin,
     PanelContent, PluginFailure, PluginIntent, PluginKind, PluginStatus,
 };
-use blossom_application::ports::{AdapterHost, Connections, EventSink};
+use blossom_application::ports::{AdapterHost, Connections, EventSink, Worktrees};
 use blossom_application::signal::Signal;
 use blossom_application::state::{NotchState, PanelForm};
+use blossom_application::worktree::WorktreeTask;
 use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
@@ -73,6 +74,7 @@ fn the_sample_plugin_goes_from_a_file_to_its_three_contributions_through_the_cor
         Arc::new(HttpsCatalog::new(None, &[], 0)),
         Arc::new(Unconnected),
         Arc::new(packages(&temporary)),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -169,6 +171,7 @@ fn a_plugin_reaches_the_network_only_while_the_user_grants_it_through_the_core()
         Arc::new(HttpsCatalog::new(None, &[], 0)),
         Arc::new(Unconnected),
         Arc::new(packages(&temporary)),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -245,6 +248,7 @@ fn a_folder_the_user_chooses_is_read_by_its_name_until_it_is_forgotten() {
         Arc::new(HttpsCatalog::new(None, &[], 0)),
         Arc::new(Unconnected),
         Arc::new(packages(&temporary)),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
     let states = States::of(&notch);
@@ -346,6 +350,7 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
             Arc::new(HttpsCatalog::new(Some(&server.base()), &[&signer.key()], 0)),
             Arc::new(Unconnected),
             Arc::new(packages(&temporary)),
+            Arc::new(NoWorktrees),
         )
         .unwrap()
     };
@@ -426,6 +431,14 @@ fn the_catalog_adds_a_plugin_off_and_refuses_what_its_signature_or_its_entry_do_
             served: 3
         })
     );
+}
+
+struct NoWorktrees;
+
+impl Worktrees for NoWorktrees {
+    fn start(&self, _sink: EventSink) {}
+
+    fn perform(&self, _task: WorktreeTask) {}
 }
 
 struct Unconnected;

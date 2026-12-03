@@ -14,6 +14,7 @@ use crate::limits::{LimitsReading, LimitsSource};
 use crate::package::PackageReport;
 use crate::plugin::PluginReport;
 use crate::signal::Signal;
+use crate::worktree::WorktreeReport;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
@@ -116,6 +117,7 @@ pub enum Event {
     CatalogReported(CatalogReport),
     ConnectionReported(ConnectionReport),
     PackageReported(PackageReport),
+    WorktreeReported(WorktreeReport),
     IntentReceived(Intent),
     SignalReceived(Signal),
 }

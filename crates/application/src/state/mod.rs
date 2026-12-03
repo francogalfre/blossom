@@ -34,12 +34,14 @@ use crate::acting::ActingState;
 use crate::adapter::Adapter;
 use crate::catalog::CatalogState;
 use crate::connection::ConnectionState;
+use crate::fresh::NewSessionForm;
 use crate::limits::AgentLimits;
 use crate::package::{PackageState, PackageTrust};
 use crate::plugin::PluginRegistry;
 use crate::preferences::Preferences;
 use crate::project::{Project, ProjectName};
 use crate::updates::UpdateConditions;
+use crate::worktree::WorktreeState;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NotchState {
@@ -83,6 +85,7 @@ pub struct NotchState {
     pub packages: PackageState,
     pub update_conditions: Option<UpdateConditions>,
     pub acting: ActingState,
+    pub worktrees: WorktreeState,
     pub limits: Vec<AgentLimits>,
     pub change_readers: Vec<AgentIdentifier>,
 }
@@ -106,6 +109,13 @@ impl NotchState {
         self.requests
             .iter()
             .any(|request| &request.identifier == request_identifier)
+    }
+
+    pub fn new_session_form(&self) -> Option<&NewSessionForm> {
+        match &self.panel {
+            Some(PanelForm::NewSession(form)) => Some(form),
+            _ => None,
+        }
     }
 
     pub fn session(&self, session_identifier: &SessionIdentifier) -> Option<&Session> {

@@ -113,4 +113,6 @@ enum ThemeSpacing {
   static let agentChoiceLeading: CGFloat = 5
   static let agentChoiceTrailing: CGFloat = 9
   static let folderRowVertical: CGFloat = 7
+  static let worktreeNameEdge: CGFloat = 8
+  static let worktreeNameVertical: CGFloat = 3
 }

@@ -20,6 +20,13 @@ struct DetailView: View {
         if detail.agentApplication != nil || !detail.context.isEmpty {
           ContextView(application: detail.agentApplication, labels: detail.context)
         }
+        if let worktree = detail.worktree {
+          Text("In the worktree \((worktree as NSString).abbreviatingWithTildeInPath)")
+            .font(ThemeTypography.caption)
+            .foregroundStyle(ThemeColors.textSecondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+        }
         if let changes = detail.changes {
           ChangesTallyView(changes: changes)
         }

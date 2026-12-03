@@ -8,8 +8,10 @@ pub mod plugin;
 pub mod selftest;
 pub mod storage;
 pub mod uninstallation;
+pub mod worktree;
 
 mod bounded;
+mod git;
 mod logo;
 mod stage;
 #[cfg(test)]

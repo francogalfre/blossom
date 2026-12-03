@@ -23,6 +23,8 @@ pub struct SessionDetail {
     #[uniffi(default = false)]
     pub can_reply: bool,
     #[uniffi(default = None)]
+    pub worktree: Option<String>,
+    #[uniffi(default = None)]
     pub changes: Option<SessionChanges>,
 }
 
@@ -42,6 +44,7 @@ impl From<mode::SessionDetail> for SessionDetail {
             output: detail.output,
             limits: detail.limits.into_iter().map(PlanLimit::from).collect(),
             can_reply: detail.can_reply,
+            worktree: detail.worktree,
             changes: detail.changes.map(SessionChanges::from),
         }
     }

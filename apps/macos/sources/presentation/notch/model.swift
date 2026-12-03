@@ -32,6 +32,9 @@ public final class NotchModel {
   private var stopAskedInstant = -TimeInterval.infinity
   private var renamedSessionIdentifier: String?
   private(set) var newSessionDraft = ""
+  private(set) var worktreeNameDraft = ""
+  private var removalAskedPath: String?
+  private var removalAskedInstant = -TimeInterval.infinity
   private(set) var isChoosingAFolder = false
   public var folderChooser: (any FolderChooser)?
   private let isArmed: (String) -> Bool
@@ -207,8 +210,9 @@ public final class NotchModel {
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
     pauseWhenTheInboxMoves()
-    if shownNewSession == nil, !newSessionDraft.isEmpty {
+    if shownNewSession == nil, !newSessionDraft.isEmpty || !worktreeNameDraft.isEmpty {
       newSessionDraft = ""
+      worktreeNameDraft = ""
     }
     let renaming = shownPeek?.renaming
     if renaming?.sessionIdentifier != renamedSessionIdentifier {
@@ -766,7 +770,8 @@ public final class NotchModel {
           agentIdentifier: agent.tile.identifier,
           folder: folder.path,
           approval: form.approval,
-          prompt: newSessionDraft
+          prompt: newSessionDraft,
+          worktreeName: worktreeNameDraft
         )
       )
     )
@@ -786,6 +791,46 @@ public final class NotchModel {
   func choose(_ approval: Approval) {
     guard canAnswer(Self.newSessionSubject) else { return }
     send(.chooseForNewSession(choice: .approval(approval: approval)))
+  }
+
+  func choose(_ place: WorkPlace) {
+    guard canAnswer(Self.newSessionSubject) else { return }
+    send(.chooseForNewSession(choice: .workPlace(place: place)))
+  }
+
+  func choose(_ made: ShownMadeWorktree) {
+    guard canAnswer(Self.newSessionSubject) else { return }
+    send(.chooseForNewSession(choice: .folder(folder: made.path)))
+  }
+
+  func typeWorktreeName(_ text: String) {
+    worktreeNameDraft = text
+  }
+
+  var worktreeNaming: WorktreeNaming? {
+    Bridge.worktreeNaming(prompt: newSessionDraft, typed: worktreeNameDraft)
+  }
+
+  func isRemovalAsked(of made: ShownMadeWorktree) -> Bool {
+    removalAskedPath == made.path
+  }
+
+  func remove(_ made: ShownMadeWorktree) {
+    guard case .removable = made.check, !made.isInUse, canAnswer(Self.newSessionSubject) else {
+      return
+    }
+    let instant = uptime()
+    if isRemovalAsked(of: made), instant - removalAskedInstant < ThemeMotion.stopConfirmation {
+      removalAskedPath = nil
+      send(.removeWorktree(folder: made.path))
+    } else {
+      removalAskedPath = made.path
+      removalAskedInstant = instant
+    }
+  }
+
+  func forgetRemoval() {
+    removalAskedPath = nil
   }
 
   func forget(_ folder: OfferedFolder) {

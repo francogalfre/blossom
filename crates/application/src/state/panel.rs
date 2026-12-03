@@ -14,5 +14,5 @@ pub enum PanelForm {
     Command(CommandSearch),
     Plugin(PluginIdentifier),
     Reply(SessionIdentifier),
-    NewSession(NewSessionForm),
+    NewSession(Box<NewSessionForm>),
 }

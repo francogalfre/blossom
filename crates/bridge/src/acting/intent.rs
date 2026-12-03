@@ -15,6 +15,7 @@ pub enum ActingIntent {
         folder: String,
         approval: Approval,
         prompt: String,
+        worktree_name: String,
     },
     Reply {
         session_identifier: String,
@@ -50,11 +51,13 @@ impl From<ActingIntent> for acting::ActingIntent {
                 folder,
                 approval,
                 prompt,
+                worktree_name,
             } => Self::Start {
                 agent_identifier: AgentIdentifier(agent_identifier),
                 folder,
                 approval: approval.into(),
                 prompt,
+                worktree_name,
             },
             ActingIntent::Reply {
                 session_identifier,

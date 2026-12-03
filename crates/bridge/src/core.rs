@@ -8,6 +8,7 @@ use blossom_infrastructure::connection::HookConnections;
 use blossom_infrastructure::package::{FolderPackages, PackageFolders};
 use blossom_infrastructure::plugin::{ExtismPluginHost, KINDS, extension};
 use blossom_infrastructure::storage::FileConfigurationStore;
+use blossom_infrastructure::worktree::GitWorktrees;
 
 use blossom_application::plugin::PluginIdentifier;
 
@@ -60,6 +61,7 @@ impl Core {
             .ok()
             .or_else(|| CATALOG_ADDRESS.map(str::to_owned));
         let catalog_source = HttpsCatalog::new(catalog_address.as_deref(), &KEYS, LOWEST_SEQUENCE);
+        let worktrees = GitWorktrees::new(home.clone());
         let connections = HookConnections::new(
             home,
             std::env::var_os(SHELL_VARIABLE)
@@ -77,6 +79,7 @@ impl Core {
             Arc::new(catalog_source),
             Arc::new(connections),
             Arc::new(installer),
+            Arc::new(worktrees),
         )?;
         Ok(Arc::new(Self { notch, credentials }))
     }

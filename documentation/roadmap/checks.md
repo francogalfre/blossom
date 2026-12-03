@@ -85,6 +85,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 58 | Acting on Claude Code | high, when Claude Code or the adapter changes | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply, the queue, Stop and Interrupt, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; the maintainer tried acting by hand against a real Claude Code, and it worked |
 | 59 | T3 Code and Orca | medium | A thread of Claude Code and one of Codex in T3 Code, an agent in a terminal of Orca and a chat of Orca: each shows once, detail says where it runs, the jump brings the app forward, and what a permission request does in a thread that asks; nobody has run them yet |
 | 60 | What a session changed | high | Claude Code and Codex in a repository of their own: the files after a turn, a new file without a count, a commit, a clean tree, the preference off, a hostile repository; nobody has run them yet |
+| 61 | A new worktree | high | In dev with the mock, in scratch repositories only: Works in drawn only for a repository, the proposed name and the one typed, what does not travel, the worktree made next to the repository on `blossom/<name>`, the session stacked under its repository, each reason a worktree is kept, Remove on a second press, a worktree removed by hand, a post-checkout hook and Git LFS, keyboard and VoiceOver; the panel was seen only in the window of a test |
 
 ### 1. Requests and the keyboard
 
@@ -882,6 +883,22 @@ With "Show what a session changed" on in Settings > General, in a new repository
 6. **Off.** Turn "Show what a session changed" off and end a turn. *Is there no block, and does Activity Monitor show no `git` started by the adapter?*
 7. **Codex.** Steps 1 to 4 with Codex.
 8. **A hostile repository.** In a repository whose `.git/config` sets `core.fsmonitor` to `touch /tmp/blossom-witness` and whose `.gitattributes` names a filter whose `clean` does the same, end a turn after editing a file. *Is there no `/tmp/blossom-witness`?*
+
+### 61. A new worktree
+
+In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.json`. Use only scratch repositories, never one of yours: `mkdir -p /tmp/scratch && cd /tmp/scratch && git init probe && cd probe && echo one > notes.md && git add notes.md && git commit -m start`. The panel was drawn only in the window of a test; nobody has opened it with a hand, and no real agent has started in a worktree Blossom made.
+
+1. **Offered.** Open the new session panel and choose `/tmp/scratch` with "Choose a folder…". *Is there no "Works in"?* Choose `/tmp/scratch/probe`. *Does "Works in" appear with The folder chosen?* In another terminal, `git -C /tmp/scratch/probe merge --no-ff HEAD` is harmless; instead make a conflict on a branch and leave the merge open, choose the folder again: *does it say "A new worktree is not offered: a merge, rebase or bisect is under way."?* `git merge --abort`.
+2. **The name.** Choose A new worktree and type `Fix the flaky notch tests and open a pull request`. *Does the branch read `blossom/` and the placeholder `fix-the-flaky-notch-tests`, with "From main at <hash>, in /tmp/scratch/probe.worktrees/fix-the-flaky-notch-tests" under it, the hash of `git rev-parse --short HEAD`?* Did the field of the prompt keep the keys while you typed? Click the name field and type `--Release Notes`: *does the line under it end in `probe.worktrees/release-notes`?* Clear it.
+3. **What does not travel.** `echo two >> notes.md` in the terminal, choose the folder again. *Does it say "Uncommitted changes and ignored files such as .env stay behind."?*
+4. **Starting.** `⌘↩`. *Does "Making the worktree…" show, then the panel close?* `git -C /tmp/scratch/probe worktree list` and `git -C /tmp/scratch/probe branch`: *is there `/tmp/scratch/probe.worktrees/fix-the-flaky-notch-tests` on `blossom/fix-the-flaky-notch-tests`, at the commit of `main`, without the change to `notes.md`?* *Does peek stack the session under `probe` with that branch, and its detail say "In the worktree …"?* *Is `/tmp/scratch/probe` still listed as a folder, and the worktree not?*
+5. **Taken.** Start again with the same prompt: *is the second worktree `fix-the-flaky-notch-tests-2`?* Start with the typed name `fix-the-flaky-notch-tests`: *does it say the branch already exists, keeping what was typed?*
+6. **Kept.** Open the panel again: *are both listed under "Worktrees Blossom made", the first with "A session works in it" while the mock's session lives?* Write a file in the second, open the panel again: *"Kept: uncommitted changes"?* Commit it there: *"Kept: 1 commit only here"?* `git stash` something in it: *"Kept: a stash"?* `git worktree lock` it: *"Kept: locked"?*
+7. **Removing.** Undo each, so the second is clean and its commit merged into `main`. *Does Remove show?* Press it once: *"Press again to remove", and back to Remove after three seconds?* Press twice: *is the folder gone, `blossom/…-2` deleted, and "Removed … and its branch." shown?*
+8. **By hand.** `rm -rf` the first worktree in the terminal, open the panel again: *is it no longer listed, and does `git worktree list` still show it as prunable, untouched by Blossom?*
+9. **Hooks and LFS.** In the probe, `printf '#!/bin/sh\ntouch /tmp/scratch/hooked\n' > .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout`, start in a new worktree: *is there no `/tmp/scratch/hooked`?* With Git LFS installed and a file tracked by it, start in a new worktree: *is the file there with its content, not a pointer?*
+10. **No git.** Not to be tried on a Mac with git installed: the tests cover it.
+11. **Keyboard and VoiceOver.** *Does "Works in" read as a picker, the name field as "Name of the worktree", and each Remove as "Remove <name>" with its hint?*
 
 ## Afterwards
 

@@ -25,12 +25,13 @@ use crate::package::{PackageState, PackageTask, package_tasks};
 use crate::plugin::{PluginIdentifier, PluginRegistry, PluginReport, PluginTask, Secret, tasks};
 use crate::ports::{
     AdapterHost, CatalogSource, ConfigurationStore, Connections, EventSink, PackageInstaller,
-    PluginHost, StorageError, Terminals,
+    PluginHost, StorageError, Terminals, Worktrees,
 };
 use crate::preferences::Preferences;
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{IntroductionStep, NotchState};
+use crate::worktree::{WorktreeState, WorktreeTask, kept, worktree_tasks};
 
 pub type Observer = Box<dyn Fn(&NotchState) + Send + Sync>;
 
@@ -55,6 +56,7 @@ struct Shared {
     catalog_source: Arc<dyn CatalogSource>,
     connections: Arc<dyn Connections>,
     installer: Arc<dyn PackageInstaller>,
+    worktrees: Arc<dyn Worktrees>,
     terminals: Option<Arc<dyn Terminals>>,
 }
 
@@ -72,6 +74,7 @@ struct Effects {
     alarm: Option<Option<EpochMilliseconds>>,
     calls: Vec<(LaunchNumber, SessionCall)>,
     jumps: Vec<JumpPlan>,
+    worktree_tasks: Vec<WorktreeTask>,
 }
 
 struct Start {
@@ -94,6 +97,7 @@ impl Effects {
         self.alarm = later.alarm.or(self.alarm);
         self.calls.extend(later.calls);
         self.jumps.extend(later.jumps);
+        self.worktree_tasks.extend(later.worktree_tasks);
     }
 }
 
@@ -105,6 +109,7 @@ impl Notch {
         catalog_source: Arc<dyn CatalogSource>,
         connections: Arc<dyn Connections>,
         installer: Arc<dyn PackageInstaller>,
+        worktrees: Arc<dyn Worktrees>,
     ) -> Result<Self, StorageError> {
         let configuration = configuration_store.load()?;
         let introduction = configuration
@@ -146,6 +151,10 @@ impl Notch {
                     folders: remembered(configuration.folders),
                     ..ActingState::default()
                 },
+                worktrees: WorktreeState {
+                    made: kept(configuration.worktrees),
+                    ..WorktreeState::default()
+                },
                 ..NotchState::default()
             }),
             has_news: false,
@@ -157,6 +166,7 @@ impl Notch {
             catalog_source: Arc::clone(&catalog_source),
             connections: Arc::clone(&connections),
             installer: Arc::clone(&installer),
+            worktrees: Arc::clone(&worktrees),
             terminals: None,
         };
         let effects = shared.launch_what_changed(&[]);
@@ -172,6 +182,7 @@ impl Notch {
         plugin_host.start(weak_sink(&notch.running, &notch.adapter_host));
         catalog_source.start(weak_sink(&notch.running, &notch.adapter_host));
         connections.start(weak_sink(&notch.running, &notch.adapter_host));
+        worktrees.start(weak_sink(&notch.running, &notch.adapter_host));
         Ok(notch)
     }
 
@@ -259,6 +270,7 @@ impl Shared {
                 })
                 .collect(),
             jumps: plan_to_jump(&event, &self.state).into_iter().collect(),
+            worktree_tasks: worktree_tasks(&previous_state, &self.state),
             ..self.launch_what_changed(&previous_state.adapters)
         }
     }
@@ -276,6 +288,11 @@ impl Shared {
             let _ = self
                 .configuration_store
                 .save_folders(&self.state.acting.folders);
+        }
+        if self.state.worktrees.made != previous.worktrees.made {
+            let _ = self
+                .configuration_store
+                .save_worktrees(&self.state.worktrees.made);
         }
         if !have_preferences_changed
             && !have_adapters_changed
@@ -513,6 +530,12 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
             installer.perform(task);
         }
     }
+    if !effects.worktree_tasks.is_empty() {
+        let worktrees = Arc::clone(&lock(running).worktrees);
+        for task in effects.worktree_tasks {
+            worktrees.perform(task);
+        }
+    }
     notify(running);
 }
 
@@ -637,6 +660,7 @@ mod tests {
     use crate::ports::NotSaved;
     use crate::preferences::{Accent, PreferenceChange, Preferences, Scheme};
     use crate::state::PendingRequest;
+    use crate::worktree::MadeWorktree;
 
     type Answer = (RequestIdentifier, Outcome);
 
@@ -714,6 +738,7 @@ mod tests {
                 catalog: CatalogRecord::default(),
                 introduction: self.introduction,
                 folders: Vec::new(),
+                worktrees: Vec::new(),
             })
         }
 
@@ -763,6 +788,10 @@ mod tests {
 
         fn save_folders(&self, _folders: &[Folder]) -> Result<(), NotSaved> {
             self.saved("folders")
+        }
+
+        fn save_worktrees(&self, _worktrees: &[MadeWorktree]) -> Result<(), NotSaved> {
+            self.saved("worktrees")
         }
     }
 
@@ -819,6 +848,14 @@ mod tests {
         fn start(&self, _sink: EventSink) {}
 
         fn perform(&self, _task: CatalogTask) {}
+    }
+
+    struct NoWorktrees;
+
+    impl Worktrees for NoWorktrees {
+        fn start(&self, _sink: EventSink) {}
+
+        fn perform(&self, _task: WorktreeTask) {}
     }
 
     struct NoConnections;
@@ -1019,6 +1056,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let sink = host.sink(0);
@@ -1120,6 +1158,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let sink = plugins.sink.lock().unwrap().clone().unwrap();
@@ -1180,6 +1219,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -1225,6 +1265,7 @@ mod tests {
                     Arc::new(NoCatalog),
                     Arc::new(NoConnections),
                     Arc::new(NoPackages),
+                    Arc::new(NoWorktrees),
                 )
                 .unwrap(),
             );
@@ -1255,6 +1296,7 @@ mod tests {
                 Arc::new(NoCatalog),
                 Arc::new(NoConnections),
                 Arc::new(NoPackages),
+                Arc::new(NoWorktrees),
             )
             .unwrap(),
         );
@@ -1308,6 +1350,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
 
@@ -1331,6 +1374,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
 
@@ -1348,6 +1392,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         assert!(lock(&notch.running).state.has_unsaved_configuration());
@@ -1370,6 +1415,7 @@ mod tests {
             Arc::new(NoCatalog),
             connections.clone(),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         assert_eq!(
@@ -1410,6 +1456,7 @@ mod tests {
             Arc::new(NoCatalog),
             connections_after.clone(),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
 
@@ -1431,6 +1478,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         assert_eq!(lock(&afterwards.running).state.introduction, None);
@@ -1447,6 +1495,7 @@ mod tests {
             Arc::new(NoCatalog),
             connections.clone(),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
 
@@ -1470,6 +1519,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -1521,6 +1571,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let is_unsaved = || lock(&notch.running).state.has_unsaved_configuration();
@@ -1565,6 +1616,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
 
@@ -1594,6 +1646,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let sink = host.sink(0);
@@ -1675,6 +1728,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let (owner, intruder) = (host.sink(0), host.sink(1));
@@ -1769,6 +1823,7 @@ mod tests {
                 Arc::new(NoCatalog),
                 Arc::new(NoConnections),
                 Arc::new(NoPackages),
+                Arc::new(NoWorktrees),
             )
             .unwrap();
             for (index, (agent, adapter_name)) in [(&codex, "Codex"), (second, second_name)]
@@ -2020,6 +2075,7 @@ mod tests {
                 Arc::new(NoCatalog),
                 Arc::new(NoConnections),
                 Arc::new(NoPackages),
+                Arc::new(NoWorktrees),
             )
             .unwrap(),
         );
@@ -2078,6 +2134,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
 
@@ -2176,6 +2233,7 @@ mod tests {
             Arc::new(NoCatalog),
             Arc::new(NoConnections),
             Arc::new(NoPackages),
+            Arc::new(NoWorktrees),
         )
         .unwrap();
         let sink = host.sink(0);

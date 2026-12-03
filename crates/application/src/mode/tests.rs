@@ -2496,6 +2496,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         output: Vec::new(),
         limits: Vec::new(),
         can_reply: false,
+        worktree: None,
         changes: None,
     })))
 }

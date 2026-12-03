@@ -57,7 +57,7 @@ struct OwnershipTests {
       intent: .act(
         intent: .start(
           agentIdentifier: "1/aurora", folder: project.path, approval: .askBeforeCommands,
-          prompt: "Write the tests")))
+          prompt: "Write the tests", worktreeName: "")))
     try await Eventually.wait { hasReceived(#""method":"session/prompt""#) }
     var replies: [String: ShownReply] = [:]
     for session in ["1/owned", "1/watched"] {

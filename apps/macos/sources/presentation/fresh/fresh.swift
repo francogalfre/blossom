@@ -11,7 +11,8 @@ struct NewSessionPanelView: View {
       VStack(alignment: .leading, spacing: ThemeSpacing.panelBlock) {
         prompt
         NewSessionStartersView(model: model, agents: form.agents)
-        NewSessionPlacesView(model: model, folders: form.folders)
+        NewSessionPlacesView(model: model, form: form)
+        NewSessionWorktreeView(model: model, form: form)
         NewSessionApprovalsView(model: model, approval: form.approval)
         VStack(alignment: .leading, spacing: ThemeSpacing.replyBlock) {
           if let sentence {
@@ -19,8 +20,10 @@ struct NewSessionPanelView: View {
               .foregroundStyle(ThemeColors.text)
           }
           Text(
-            form.isStarting
-              ? "Starting…" : "Runs in the background. Its requests come to the notch."
+            form.isMakingAWorktree
+              ? "Making the worktree…"
+              : form.isStarting
+                ? "Starting…" : "Runs in the background. Its requests come to the notch."
           )
           .foregroundStyle(ThemeColors.textSecondary)
         }
@@ -53,6 +56,9 @@ struct NewSessionPanelView: View {
       .buttonStyle(.plain)
     }
     .onChange(of: form.refusal) {
+      refusal = nil
+    }
+    .onChange(of: form.worktreeFailure) {
       refusal = nil
     }
   }
@@ -89,6 +95,9 @@ struct NewSessionPanelView: View {
   private var sentence: String? {
     if let refusal {
       return refusal
+    }
+    if let failure = form.worktreeFailure {
+      return GitSentences.sentence(of: failure)
     }
     let agent = form.agents.first(where: \.isChosen) ?? form.agents.first
     return form.refusal.map {

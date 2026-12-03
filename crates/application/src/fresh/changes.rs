@@ -1,6 +1,6 @@
 use blossom_domain::agent::AgentIdentity;
 
-use super::NewSessionChoice;
+use super::{NewSessionChoice, WorkPlace};
 use crate::acting::{ActionAnswer, ActionIdentifier, Folder, Refusal};
 use crate::adapter::AdapterStatus;
 use crate::project::ProjectName;
@@ -61,12 +61,18 @@ pub(crate) fn choose(state: &mut NotchState, choice: NewSessionChoice) {
         NewSessionChoice::Agent(agent_identifier) => offered_agents(state)
             .iter()
             .any(|agent| &agent.identifier == agent_identifier),
-        NewSessionChoice::Folder(_) | NewSessionChoice::Approval(_) => true,
+        NewSessionChoice::Folder(_)
+        | NewSessionChoice::Approval(_)
+        | NewSessionChoice::WorkPlace(_) => true,
     };
     let Some(PanelForm::NewSession(form)) = &mut state.panel else {
         return;
     };
+    if form.making.is_some() {
+        return;
+    }
     form.refusal = None;
+    form.worktree_failure = None;
     match choice {
         NewSessionChoice::Agent(agent_identifier) => {
             if is_offered {
@@ -74,10 +80,20 @@ pub(crate) fn choose(state: &mut NotchState, choice: NewSessionChoice) {
             }
         }
         NewSessionChoice::Folder(path) => match Folder::chosen(&path) {
-            Some(folder) => form.folder = Some(folder),
+            Some(folder) if form.folder.as_ref() != Some(&folder) => {
+                form.folder = Some(folder);
+                form.inspection = None;
+                form.work_place = WorkPlace::Folder;
+            }
+            Some(_) => {}
             None => form.refusal = Some(Refusal::UnusableFolder),
         },
         NewSessionChoice::Approval(approval) => form.approval = approval,
+        NewSessionChoice::WorkPlace(work_place) => {
+            if work_place == WorkPlace::Folder || form.base().is_some() {
+                form.work_place = work_place;
+            }
+        }
     }
 }
 
@@ -87,6 +103,7 @@ pub(crate) fn follow_the_start(state: &mut NotchState, started: Result<ActionIde
     };
     form.starting = started.ok();
     form.refusal = started.err();
+    form.worktree_failure = None;
 }
 
 pub(crate) fn has_started(

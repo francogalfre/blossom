@@ -17,11 +17,12 @@ use crate::outcome::Outcome;
 use crate::package::{PackageTask, PackageTrust};
 use crate::ports::{
     AdapterHost, CatalogSource, ConfigurationStore, Connections, EventSink, NotSaved,
-    PackageInstaller, PluginHost, StorageError,
+    PackageInstaller, PluginHost, StorageError, Worktrees,
 };
 use crate::preferences::{PreferenceChange, Preferences};
 use crate::reducer::reduce;
 use crate::state::{IntroductionStep, NotchState};
+use crate::worktree::{MadeWorktree, WorktreeTask};
 
 type Settings = BTreeMap<PluginIdentifier, PluginSettings>;
 
@@ -266,6 +267,7 @@ fn the_notch_starts_the_host_with_the_stored_settings_and_saves_what_changes() {
         Arc::new(NoCatalog),
         Arc::new(NoConnections),
         Arc::new(NoPackages),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -316,6 +318,7 @@ fn a_credential_is_kept_through_the_host_only_for_a_host_the_plugin_declares_and
         Arc::new(NoCatalog),
         Arc::new(NoConnections),
         Arc::new(NoPackages),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -391,6 +394,7 @@ fn settings_that_cannot_be_saved_are_said_and_saved_with_the_next_change() {
         Arc::new(NoCatalog),
         Arc::new(NoConnections),
         Arc::new(NoPackages),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -521,6 +525,7 @@ fn a_report_that_arrives_after_the_notch_is_gone_is_dropped() {
         Arc::new(NoCatalog),
         Arc::new(NoConnections),
         Arc::new(NoPackages),
+        Arc::new(NoWorktrees),
     )
     .unwrap();
 
@@ -592,6 +597,10 @@ impl ConfigurationStore for Store {
     fn save_folders(&self, _folders: &[acting::Folder]) -> Result<(), NotSaved> {
         Ok(())
     }
+
+    fn save_worktrees(&self, _worktrees: &[MadeWorktree]) -> Result<(), NotSaved> {
+        Ok(())
+    }
 }
 
 struct NoPackages;
@@ -608,6 +617,14 @@ impl CatalogSource for NoCatalog {
     fn start(&self, _sink: EventSink) {}
 
     fn perform(&self, _task: CatalogTask) {}
+}
+
+struct NoWorktrees;
+
+impl Worktrees for NoWorktrees {
+    fn start(&self, _sink: EventSink) {}
+
+    fn perform(&self, _task: WorktreeTask) {}
 }
 
 struct NoConnections;

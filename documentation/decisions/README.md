@@ -64,6 +64,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [changes.md](changes.md) | When a turn ends, Blossom may say which files the repository of the session holds uncommitted and their lines, never their content, in the reply panel, detail and as a count in the inbox. |
 | [git.md](git.md) | Blossom runs `git` from four fixed places, with an environment of its own, and lets no repository run a program. |
 | [acting.md](acting.md) | Blossom may ask an agent to continue, stop or start, per agent, off by default, and only what its adapter declares. |
+| [worktree.md](worktree.md) | Blossom makes a new worktree itself, next to the repository on a branch `blossom/<name>`, for every agent, and removes one only on a second press when nothing would be lost. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
 | [sessions.md](sessions.md) | Done means it is the user's turn; a subagent belongs to its session. |

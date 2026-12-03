@@ -39,3 +39,4 @@ pub mod state;
 #[cfg(test)]
 mod turns;
 pub mod updates;
+pub mod worktree;

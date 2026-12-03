@@ -21,7 +21,7 @@ mod toast;
 pub use command::{CommandBar, CommandGroup, CommandGroupKind, CommandResult};
 pub use content::ToastContent;
 pub use detail::SessionDetail;
-pub use fresh::{OfferedAgent, OfferedFolder, ShownNewSession};
+pub use fresh::{OfferedAgent, OfferedFolder, ShownMadeWorktree, ShownNewSession};
 pub use inbox::{Inbox, InboxMatter, InboxRow};
 pub use introduction::{IntroducedAgent, Introduction};
 pub use limit::ShownLimit;

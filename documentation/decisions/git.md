@@ -62,8 +62,36 @@ The tests run a real `git` on repositories each test creates in a temporary fold
 
 What no test holds: `git` itself is trusted, as the user's own program; a flaw of `git` in reading a hostile repository is a flaw of `git`. The configuration of the repository is still read: what it sets that runs no program, such as `core.excludesFile`, `core.attributesFile` or `core.worktree`, still shapes the answer, and a `core.worktree` that points far makes the reading pass its time and say nothing.
 
+## Commands that write
+
+Only for a new worktree of the new session panel, from the core, `crates/infrastructure/src/worktree`, when the user chooses a folder, starts a session in a new worktree, opens the panel or presses Remove twice; the rules of the worktree are [worktree.md](worktree.md). Ten seconds for a command that reads and two minutes for `worktree add` and `worktree remove`; 64 KiB of output; what `git` said, 4 KiB at most, cleaned to one line of 300 characters, reaches the panel and is never parsed.
+
+What changes from the common rules, and nothing else:
+
+- **The configuration of the user and of the machine is read.** `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL` and `GIT_ATTR_NOSYSTEM` are left out, for every command of a worktree, the checks included, so the checkout and the check see the repository as the user's own `git` does: the filters of Git LFS, `core.autocrlf` and `core.excludesFile` live there. Without them a checkout leaves pointers of LFS instead of files, and a check counts as new what the user ignores everywhere. They are the user's and the machine's, not the repository's.
+- **Filters: the user's run, the repository's do not.** In place of blanking every filter, Blossom reads, without running anything, `git config --local --includes --null --get-regexp '^filter\.'`, and the same with `--worktree`, `--global` and `--system`; for each `clean`, `smudge`, `process` or `required` the local configuration sets, it passes `-c` with the value of the global or system configuration, or with nothing, and `required=false` where it blanks a `process`, since an empty `process` is still a process to `git`. A filter the repository defines, or one it defines again under the name of the user's, never runs. A name with `=` stops the command. `.gitattributes` still chooses which of the user's filters a file goes through, as for the user's own checkout.
+- **Hooks stay off when writing.** `core.hooksPath=/dev/null` holds for `worktree add`, so no `post-checkout` runs, of the repository or of the user; a user who prepares a checkout with one gets the files and not the preparation.
+- **`--no-optional-locks` and `GIT_OPTIONAL_LOCKS=0` stay**: they skip only the optional refresh of the index; `worktree add` and `worktree remove` take the locks they need all the same. The check reads with `status --porcelain -z`, `stash list`, `worktree list --porcelain -z`, `show-ref` and `rev-list`, never `diff`, and a test shows the index is left as it was.
+- **Submodules are never read**, `--ignore-submodules=all`, and a worktree with a `.gitmodules` is kept rather than read inside.
+
+| Command | Why |
+|---|---|
+| `git rev-parse --is-bare-repository --is-inside-work-tree`, then `--path-format=absolute --git-dir --git-common-dir --show-toplevel --show-prefix` | Whether the folder can take a worktree, where the main checkout is, and the folder below its top |
+| `git rev-parse --verify --quiet HEAD^{commit}`, `git symbolic-ref --quiet --short HEAD` | The commit shown and its branch; none means a repository without a commit |
+| `git status --porcelain -z --untracked-files=… --ignore-submodules=all` | Whether the folder has changes that stay behind, and whether a worktree is clean |
+| `git show-ref --verify --quiet refs/heads/blossom/<name>` | Whether a branch is taken |
+| `git worktree add -b blossom/<name> -- <folder> <commit>` | Making it; `-b` refuses a branch that exists |
+| `git worktree list --porcelain -z`, `git stash list --format=%gs`, `git rev-list --count HEAD … --not --exclude=blossom/<name> --branches --tags --remotes` | Nothing to lose |
+| `git worktree remove -- <folder>`, `git branch -d -- blossom/<name>` | Removing it, never with `--force`; the branch only when merged |
+
+The tests run a real `git` in repositories each test makes in a temporary folder; they are listed with their threats in [worktree.md](worktree.md#threats-and-the-test-of-each).
+
+## Two implementations
+
+The rules live in two places, which must not drift: the SDK of the adapters, `sdks/adapter/source/git/command.ts`, which imports `rules.json`, and the core, `crates/infrastructure/src/git/mod.rs`, which keeps them as constants. `the_rules_are_those_of_the_sdk_but_for_the_configuration_writing_reads` in `crates/infrastructure/src/git/tests.rs` reads `rules.json` when it is compiled and fails unless the programs and the options are equal and the environment is the file's without exactly the three variables above. Both add `HOME` and `GIT_CEILING_DIRECTORIES`, the home folder, and both take a program only when it is a regular, executable file of root or of the user that nobody else may write. Rejected: making worktrees in an adapter with the SDK's runner, which would need requests from the host to inspect a folder and remove a worktree, and would leave a worktree impossible to remove while the adapter that made it does not run.
+
 ## Consequences
 
 - Blossom runs a program it did not ship and the user did not name for this, in the folder of a session, when a turn ends. [../permissions.md](../permissions.md) and [../privacy.md](../privacy.md) say when and for what.
 - A user whose `git` lives elsewhere, such as in a folder of Nix or MacPorts, gets no reading. Rejected: the `PATH` of the login shell, which [commands.md](commands.md) uses to find agents, because a reading runs on content Blossom does not trust and the shell's `PATH` can be anything; `/usr/bin/git`, above.
-- Rejected: reading `.git` by hand, which cannot count lines without reimplementing the index, the packs and the conversions; a library of Git, a dependency that would read the same hostile configuration with rules of its own; running with the global configuration of the user, which brings the user's filters and pager back.
+- Rejected: reading `.git` by hand, which cannot count lines without reimplementing the index, the packs and the conversions; a library of Git, a dependency that would read the same hostile configuration with rules of its own; reading with the global configuration of the user, which brings the user's filters and pager back. Writing a worktree reads it, for the reason in "Commands that write".

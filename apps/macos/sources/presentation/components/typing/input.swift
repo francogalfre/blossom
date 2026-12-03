@@ -6,6 +6,7 @@ struct LineFieldView: NSViewRepresentable {
   let placeholder: String
   let label: String
   let font: NSFont
+  var isFocusedWhenShown = true
   let change: (String) -> Void
   let selectNext: () -> Void
   let selectPrevious: () -> Void
@@ -52,6 +53,7 @@ struct LineFieldView: NSViewRepresentable {
 
   func makeNSView(context: Context) -> LineTextField {
     let textField = LineTextField()
+    textField.isFocusedWhenShown = isFocusedWhenShown
     textField.stringValue = text
     textField.delegate = context.coordinator
     textField.isBordered = false
@@ -61,18 +63,23 @@ struct LineFieldView: NSViewRepresentable {
     textField.textColor = NSColor(ThemeColors.text)
     textField.cell?.isScrollable = true
     textField.cell?.wraps = false
-    textField.placeholderAttributedString = NSAttributedString(
-      string: placeholder,
-      attributes: [
-        .font: font,
-        .foregroundColor: NSColor(ThemeColors.textTertiary.resolve(in: context.environment)),
-      ]
-    )
+    textField.placeholderAttributedString = placeholderText(in: context.environment)
     textField.setAccessibilityLabel(label)
     return textField
   }
 
   func updateNSView(_ textField: LineTextField, context: Context) {
     context.coordinator.field = self
+    textField.placeholderAttributedString = placeholderText(in: context.environment)
+  }
+
+  private func placeholderText(in environment: EnvironmentValues) -> NSAttributedString {
+    NSAttributedString(
+      string: placeholder,
+      attributes: [
+        .font: font,
+        .foregroundColor: NSColor(ThemeColors.textTertiary.resolve(in: environment)),
+      ]
+    )
   }
 }

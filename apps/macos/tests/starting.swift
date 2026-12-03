@@ -180,7 +180,13 @@ final class NewSessionBench {
     approval: Approval = .askBeforeEdits,
     remembered: [String] = [],
     isStarting: Bool = false,
-    refusal: ActingRefusal? = nil
+    refusal: ActingRefusal? = nil,
+    inspection: FolderInspection? = nil,
+    workPlace: WorkPlace = .folder,
+    isMakingAWorktree: Bool = false,
+    worktreeFailure: WorktreeFailure? = nil,
+    made: [ShownMadeWorktree] = [],
+    removed: RemovedWorktree? = nil
   ) -> ShownNewSession {
     let picked = folder.flatMap { remembered.contains($0) ? nil : [$0] } ?? []
     return ShownNewSession(
@@ -197,8 +203,18 @@ final class NewSessionBench {
         )
       },
       approval: approval,
-      isStarting: isStarting,
-      refusal: refusal
+      inspection: inspection,
+      worktreePlace: {
+        if case .offered = inspection { return blossom + ".worktrees" }
+        return nil
+      }(),
+      workPlace: workPlace,
+      isStarting: isStarting || isMakingAWorktree,
+      isMakingAWorktree: isMakingAWorktree,
+      refusal: refusal,
+      worktreeFailure: worktreeFailure,
+      made: made,
+      removed: removed
     )
   }
 }
@@ -220,7 +236,7 @@ struct StartingTests {
         .act(
           intent: .start(
             agentIdentifier: "aurora", folder: NewSessionBench.blossom,
-            approval: .askBeforeEdits, prompt: "Fix the tests"))
+            approval: .askBeforeEdits, prompt: "Fix the tests", worktreeName: ""))
       ])
   }
 
@@ -249,7 +265,7 @@ struct StartingTests {
         .act(
           intent: .start(
             agentIdentifier: "borealis", folder: NewSessionBench.blossom,
-            approval: .askBeforeCommands, prompt: "Write the release notes"))
+            approval: .askBeforeCommands, prompt: "Write the release notes", worktreeName: ""))
       ])
   }
 
@@ -382,6 +398,24 @@ struct StartingTests {
     let remembered = (1...8).map { "/Users/you/projects/repository\($0)" }
     try await bench.show(
       NewSessionBench.form(folder: remembered[0], remembered: remembered, refusal: .crowded))
+    #expect(bench.height > 0)
+    #expect(bench.height <= ThemeSizes.canvas.height)
+
+    bench.update(
+      NewSessionBench.form(
+        folder: remembered[0], remembered: remembered,
+        inspection: .offered(
+          branch: "main", commit: "1a2b3c4", hasChanges: true, hasSubmodules: true),
+        workPlace: .newWorktree,
+        worktreeFailure: .git(fault: .failed(said: String(repeating: "fatal: no ", count: 30))),
+        made: (1...16).map {
+          ShownMadeWorktree(
+            path: "/Users/you/projects/repository.worktrees/worktree\($0)", name: "worktree\($0)",
+            branch: "blossom/worktree\($0)", repository: "repository",
+            check: .kept(keeping: .changes), isInUse: false)
+        },
+        removed: RemovedWorktree(name: "old", branch: "blossom/old", isBranchKept: true)))
+    try await bench.untilDrawn { bench.model.shownNewSession?.made.count == 16 }
 
     #expect(bench.height > 0)
     #expect(bench.height <= ThemeSizes.canvas.height)

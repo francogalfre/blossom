@@ -58,7 +58,7 @@ The screens of replying and steering are built over the mock, screens 1 and 3 of
 | The switch per agent | "Let Blossom act on the sessions of <agent>" in Settings > Agents, for each agent of a running adapter that declares a capability, off by default |
 | A prompt that is not sent | Its reason under the field, and the text kept: blank or longer than 64 KiB, a full queue, held by another process, unknown, unable, refused, or the adapter stopping first |
 | What changed, open the diff, open in the editor | What changed is built for Claude Code and Codex, against `HEAD` and named as not committed, see [../decisions/changes.md](../decisions/changes.md), and the control of the editor is the jump of detail. Open the diff is not built: Blossom shows no content of a file outside a request |
-| A worktree in "Working · worktree <name>" | The branch: the core does not know whether a folder is a worktree |
+| A worktree in "Working · worktree <name>" | The branch; detail of a session Blossom started in a worktree it made says "In the worktree" and where |
 
 Screen 2, the new session, is built over the mock too, from the command bar and with `N` in peek; see [../product/notch.md](../product/notch.md#new-session) and [../decisions/acting.md](../decisions/acting.md#the-new-session-panel).
 
@@ -67,14 +67,13 @@ Screen 2, the new session, is built over the mock too, from the command bar and 
 | "What should it do" | The field of the reply, three lines; `⌘↩` starts and `↩` breaks the line |
 | "Agent" | A button per agent that can start: its adapter runs, it declares `start`, acting is on for it. With none, neither the command bar nor peek offers the panel |
 | "Project" with its folder, branch and sessions | The folders the user started a session in from the panel, eight at most, kept in `state.json`, with "N sessions now" for the sessions Blossom started there, and "Choose a folder…", the folder panel of macOS. No branch: the core reads nothing in the folder |
-| "Works in: the folder / a new worktree" | The folder only; no control is drawn |
+| "Works in: the folder / a new worktree" | Both, drawn only for a folder the core read as a repository that can take a worktree; Blossom makes it next to the repository on a branch `blossom/<name>` and starts the agent in it, see [../decisions/worktree.md](../decisions/worktree.md) |
 | "Asks you before: commands / every edit" | Both, Every edit chosen when it opens, where the design chooses Commands |
 | "Runs in the background. Its requests come to the notch." | The last line of the content; the footer has `⌘↩` start and `esc` close |
 | What fails | Said under the panel, which stays open with everything typed and chosen |
 
 What screen 2 still lacks, each needing a decision or data first:
 
-- **A new worktree.** Decision 7 says the core makes it with `git worktree add`, the same for every agent, and leaves open where. To build it: where it goes (next to the repository, under `.git`, or in Blossom's folder), which branch it takes (a new one named after the prompt, or the current one detached), and who removes it and when (with the session, by hand, or never), with what happens to work left in it. Blossom would then run `git` in the user's repository and write there, which needs its own line in [../privacy.md](../privacy.md).
 - **Projects with their folder.** Peek by project and the list of the panel would name the folder of every project, not only the ones the user started a session in, if an adapter sent the folder of each session. The protocol carries `project`, a name, and `cwd` only from the host in `session/new`; an adapter would need to send the folder of a session it observes, a field of `session_info_update` within version `1`, with its own line in [../privacy.md](../privacy.md). Until then, `N` in peek chooses a folder only for a project Blossom started a session of.
 - **The branch of a folder.** The design writes `~/Documents/ideas/blossom · main`. The core would read `HEAD` of the folder, as the adapters already do for names.
 - **Real agents.** The adapters of OpenCode and Claude Code declare `start`; the panel assumes nothing of the mock and offers any agent that declares it.
@@ -337,7 +336,7 @@ Decisions 1 and 2 are taken, see [../decisions/acting.md](../decisions/acting.md
 4. **The life of an owned session.** Recommendation: it lives as long as its adapter, so it ends when Blossom quits, and quitting while one works asks first. Surviving Blossom would need processes outside the adapter's group.
 5. **The protocol.** Recommendation: the ACP names above, as additions within version `1`, gated by the capabilities of each agent in the manifest; `session/fork` only if decision 3 accepts copies.
 6. **The approval presets.** Recommendation: two, "commands" and "every edit", mapped by each adapter; no preset that asks nothing.
-7. **Worktrees.** Recommendation: made by the core with `git worktree add`, in one place for every agent; where that place is, next to the repository or under Blossom's folder, is open.
+7. **Worktrees.** Recommendation: made by the core with `git worktree add`, in one place for every agent; where that place is, next to the repository or under Blossom's folder, is open. Decided: next to the repository, `<repository>.worktrees/<name>` on a branch `blossom/<name>` from the commit the folder is on, removed only from the notch, on a second press, when nothing would be lost, the branch only when merged; see [../decisions/worktree.md](../decisions/worktree.md).
 8. **What changed.** Recommendation: the diff against `HEAD` first, named as uncommitted changes; per-turn snapshots later and only for owned sessions, kept by a reference under `refs/blossom/` that Blossom removes with the session. *Built:* the first half, names and counts only, see [../decisions/changes.md](../decisions/changes.md).
 9. **Answering hooks with text.** Delivering a queued message at the stop hook makes Blossom's hooks act, not only observe. Recommendation: only the stop hook, only with a message the user queued, behind a setting; no injected context in `PostToolUse`.
 10. **Claude Code's route.** The official TypeScript SDK as a dependency of the adapter, `claude -p` with JSON lines driven by the adapter itself, or claude-agent-acp. Recommendation: `claude -p` driven by the adapter, with the user's program, since the wire is the SDK's own and adds no dependency; behind a check of the version.

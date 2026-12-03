@@ -82,4 +82,5 @@ pub enum Intent {
     OpenNewSession,
     CloseNewSession,
     ChooseForNewSession(NewSessionChoice),
+    RemoveWorktree(String),
 }

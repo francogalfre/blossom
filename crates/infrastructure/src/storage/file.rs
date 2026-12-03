@@ -10,6 +10,7 @@ use blossom_application::plugin::{PluginIdentifier, PluginRecord, PluginSettings
 use blossom_application::ports::{ConfigurationStore, NotSaved, StorageError};
 use blossom_application::preferences::Preferences;
 use blossom_application::state::IntroductionStep;
+use blossom_application::worktree::MadeWorktree;
 use serde_json::{Map, Value};
 
 use super::catalog::CatalogDocument;
@@ -19,6 +20,7 @@ use super::plugins;
 use super::preferences::PreferencesDocument;
 use super::records;
 use super::state::StateDocument;
+use super::worktrees::WorktreeDocument;
 
 const ADAPTERS_KEY: &str = "adapters";
 const ACTING_KEY: &str = "acting";
@@ -27,6 +29,7 @@ const PLUGINS_KEY: &str = "plugins";
 const CATALOG_KEY: &str = "catalog";
 const INTRODUCTION_KEY: &str = "introduction";
 const FOLDERS_KEY: &str = "folders";
+const WORKTREES_KEY: &str = "worktrees";
 const TEMPORARY_EXTENSION: &str = "temporary";
 const STATE_FILE: &str = "state.json";
 
@@ -70,6 +73,14 @@ impl ConfigurationStore for FileConfigurationStore {
             .iter()
             .filter_map(|path| Folder::chosen(path))
             .collect();
+        let worktrees: Vec<MadeWorktree> = state
+            .as_mut()
+            .map(|state| std::mem::take(&mut state.worktrees))
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|value| serde_json::from_value::<WorktreeDocument>(value).ok())
+            .filter_map(|document| document.made())
+            .collect();
         let kept = state.and_then(|state| state.catalog);
         let Some(text) = read(&self.path).map_err(|error| failure(error.to_string()))? else {
             if kept.is_none() {
@@ -80,6 +91,7 @@ impl ConfigurationStore for FileConfigurationStore {
                 catalog: kept.unwrap_or_default().into(),
                 plugin_records,
                 folders,
+                worktrees,
                 ..Configuration::default()
             });
         };
@@ -113,6 +125,7 @@ impl ConfigurationStore for FileConfigurationStore {
                 .or(document.introduction)
                 .map(IntroductionStep::from),
             folders,
+            worktrees,
         })
     }
 
@@ -244,6 +257,20 @@ impl ConfigurationStore for FileConfigurationStore {
         })
         .map_err(|_| NotSaved)
     }
+
+    fn save_worktrees(&self, worktrees: &[MadeWorktree]) -> Result<(), NotSaved> {
+        update(&self.state_path(), |document| {
+            if worktrees.is_empty() {
+                document.remove(WORKTREES_KEY);
+            } else {
+                let documents: Vec<WorktreeDocument> =
+                    worktrees.iter().map(WorktreeDocument::of).collect();
+                document.insert(WORKTREES_KEY.to_owned(), serde_json::to_value(documents)?);
+            }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
+    }
 }
 
 impl FileConfigurationStore {
@@ -360,7 +387,9 @@ mod tests {
     use blossom_application::preferences::{
         Accent, DoneThreshold, LimitThreshold, PeekGrouping, Scheme, Screen, Shortcut,
     };
+    use blossom_application::worktree::WorktreeName;
     use blossom_domain::agent::AgentIdentifier;
+    use blossom_domain::time::EpochMilliseconds;
 
     use super::*;
     use crate::temporary::TemporaryFolder;
@@ -437,6 +466,7 @@ mod tests {
                 catalog: CatalogRecord::default(),
                 introduction: None,
                 folders: Vec::new(),
+                worktrees: Vec::new(),
             }
         );
     }
@@ -548,6 +578,7 @@ mod tests {
                 catalog: CatalogRecord::default(),
                 introduction: None,
                 folders: Vec::new(),
+                worktrees: Vec::new(),
             }
         );
     }
@@ -596,6 +627,7 @@ mod tests {
                 catalog: CatalogRecord::default(),
                 introduction: None,
                 folders: Vec::new(),
+                worktrees: Vec::new(),
             }
         );
         assert!(!folder.file().with_extension(TEMPORARY_EXTENSION).exists());
@@ -718,6 +750,7 @@ mod tests {
                 catalog: CatalogRecord::default(),
                 introduction: None,
                 folders: Vec::new(),
+                worktrees: Vec::new(),
             }
         );
     }
@@ -1126,6 +1159,51 @@ mod tests {
                 .contains("folders")
         );
         assert!(store.load().unwrap().folders.is_empty());
+    }
+
+    #[test]
+    fn made_worktrees_live_in_the_state_and_only_a_folder_next_to_its_repository_is_read_back() {
+        let folder = TemporaryFolder::new("worktrees");
+        folder.write(r#"{ "preferences": {} }"#);
+        let store = folder.store();
+        let repository = Folder::chosen("/Users/you/blossom").unwrap();
+        let name = WorktreeName::of("fix tests").unwrap();
+        let made = MadeWorktree {
+            folder: MadeWorktree::folder_of(&repository, &name).unwrap(),
+            name,
+            repository,
+            made_at: EpochMilliseconds(42),
+        };
+
+        store.save_worktrees(std::slice::from_ref(&made)).unwrap();
+
+        assert_eq!(store.load().unwrap().worktrees, [made]);
+        assert_eq!(
+            folder.document(&folder.state())["worktrees"],
+            serde_json::json!([{
+                "folder": "/Users/you/blossom.worktrees/fix-tests",
+                "branch": "blossom/fix-tests",
+                "repository": "/Users/you/blossom",
+                "madeAt": 42
+            }])
+        );
+        fs::write(
+            folder.state(),
+            r#"{ "worktrees": [
+                { "folder": "/Users/you", "branch": "blossom/you", "repository": "/Users", "madeAt": 1 },
+                { "folder": "/Users/you/blossom.worktrees/x", "branch": "main", "repository": "/Users/you/blossom", "madeAt": 1 },
+                { "folder": "/etc", "branch": "blossom/etc", "repository": "/Users/you/blossom", "madeAt": 1 },
+                "nonsense"
+            ] }"#,
+        )
+        .unwrap();
+        assert!(store.load().unwrap().worktrees.is_empty());
+        store.save_worktrees(&[]).unwrap();
+        assert!(
+            !fs::read_to_string(folder.state())
+                .unwrap()
+                .contains("worktrees")
+        );
     }
 
     #[test]
