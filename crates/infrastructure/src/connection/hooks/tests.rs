@@ -11,6 +11,7 @@ const COPILOT: &str = include_str!("../../../../../adapters/copilot/hooks.json")
 const ANTIGRAVITY: &str = include_str!("../../../../../adapters/antigravity/hooks.json");
 const GROK: &str = include_str!("../../../../../adapters/grok/hooks.json");
 const KIRO: &str = include_str!("../../../../../adapters/kiro/hooks.json");
+const ZCODE: &str = include_str!("../../../../../adapters/zcode/config.json");
 
 const THEIRS: &str = r#"{
   "model": "opus",
@@ -577,6 +578,136 @@ fn kiro_hooks_that_changed_are_outdated_those_missing_partial_and_connecting_rep
 }
 
 #[test]
+fn zcode_hooks_nest_under_events_turned_on_and_a_file_without_hooks_comes_back_byte_for_byte() {
+    let (template, layout) = zcode();
+    let original = "{\n  \"model\": \"glm\"\n}\n";
+
+    assert_eq!(
+        installed("", &template, &layout),
+        Ok(Some(ZCODE.to_owned()))
+    );
+    assert_eq!(inspect(ZCODE, &template, &layout), Hooks::Complete);
+    let written = installed(original, &template, &layout).unwrap().unwrap();
+    assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
+    let mut expected = parsed(original);
+    expected["hooks"] = parsed(ZCODE)["hooks"].clone();
+    assert_eq!(parsed(&written), expected);
+    assert!(written.starts_with("{\n  \"model\": \"glm\",\n  \"hooks\": {\n    \"enabled\": true,\n    \"events\": {\n      \"UserPromptSubmit\": [\n        {\n"));
+    assert_eq!(installed(&written, &template, &layout), Ok(None));
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
+    assert_eq!(removed(ZCODE, &layout, None), Ok(Some("{}\n".to_owned())));
+    assert_eq!(removed(original, &layout, None), Ok(None));
+}
+
+#[test]
+fn zcode_hooks_of_the_user_and_their_settings_stay_and_the_switch_stays_while_they_need_it() {
+    let (template, layout) = zcode();
+    let original = r#"{
+  "hooks": {
+    "enabled": true,
+    "timeoutMs": 60000,
+    "events": {
+      "PreToolUse": [
+        {
+          "matcher": "Write|Edit",
+          "hooks": [
+            {
+              "type": "process",
+              "command": "node",
+              "args": ["scripts/check-write.mjs"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+"#;
+
+    let written = installed(original, &template, &layout).unwrap().unwrap();
+
+    assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
+    let events = parsed(&written)["hooks"]["events"].clone();
+    assert_eq!(events["PreToolUse"][0]["hooks"][0]["command"], "node");
+    assert_eq!(
+        events["PreToolUse"][1],
+        parsed(ZCODE)["hooks"]["events"]["PreToolUse"][0]
+    );
+    assert_eq!(parsed(&written)["hooks"]["timeoutMs"], 60000);
+    assert_eq!(
+        removed(&written, &layout, None),
+        Ok(Some(original.to_owned()))
+    );
+}
+
+#[test]
+fn zcode_hooks_without_the_switch_get_it_and_lose_it_only_when_nothing_else_is_left() {
+    let (template, layout) = zcode();
+    let settings_alone = "{\"hooks\": {\"timeoutMs\": 30000}}";
+    let events_alone = "{\"hooks\": {\"events\": {}}}";
+
+    assert_eq!(inspect(settings_alone, &template, &layout), Hooks::Absent);
+    let written = installed(settings_alone, &template, &layout)
+        .unwrap()
+        .unwrap();
+    assert_eq!(parsed(&written)["hooks"]["enabled"], true);
+    assert_eq!(parsed(&written)["hooks"]["timeoutMs"], 30000);
+    assert_eq!(inspect(&written, &template, &layout), Hooks::Complete);
+    let mut without_switch = parsed(&written);
+    without_switch["hooks"]
+        .as_object_mut()
+        .unwrap()
+        .remove("enabled");
+    assert_eq!(
+        inspect(&without_switch.to_string(), &template, &layout),
+        Hooks::Partial
+    );
+    assert_eq!(
+        parsed(&removed(&written, &layout, None).unwrap().unwrap()),
+        parsed("{\"hooks\": {\"timeoutMs\": 30000, \"enabled\": true}}")
+    );
+    let emptied = removed(
+        &installed(events_alone, &template, &layout)
+            .unwrap()
+            .unwrap(),
+        &layout,
+        None,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(parsed(&emptied), parsed("{}"));
+}
+
+#[test]
+fn zcode_hooks_the_user_turned_off_are_left_alone_and_still_taken_out() {
+    let (template, layout) = zcode();
+    let turned_off = ZCODE.replacen("\"enabled\": true", "\"enabled\": false", 1);
+
+    assert_eq!(
+        inspect(&turned_off, &template, &layout),
+        Hooks::LeftAlone(HooksFault::TurnedOff)
+    );
+    assert_eq!(
+        installed("{\"hooks\": {\"enabled\": false}}", &template, &layout),
+        Err(HooksFault::TurnedOff)
+    );
+    assert_eq!(
+        parsed(&removed(&turned_off, &layout, None).unwrap().unwrap()),
+        parsed("{\"hooks\": {\"enabled\": false}}")
+    );
+    assert_eq!(
+        inspect("{\"hooks\": []}", &template, &layout),
+        Hooks::LeftAlone(HooksFault::NotUnderstood)
+    );
+    assert!(Template::read(CLAUDE, &layout).is_none());
+    assert!(Template::read(ZCODE, &grouped("zcode")).is_none());
+    assert!(Template::read(&turned_off, &layout).is_none());
+}
+
+#[test]
 fn a_template_that_holds_a_hook_of_someone_else_is_refused() {
     let layout = grouped("claude");
 
@@ -588,6 +719,15 @@ fn a_template_that_holds_a_hook_of_someone_else_is_refused() {
 fn claude() -> (Template, Layout) {
     let layout = grouped("claude");
     (Template::read(CLAUDE, &layout).unwrap(), layout)
+}
+
+fn zcode() -> (Template, Layout) {
+    let layout = Layout {
+        marker: marker("zcode"),
+        shape: Shape::Nested,
+        format: Format::Json,
+    };
+    (Template::read(ZCODE, &layout).unwrap(), layout)
 }
 
 fn grouped(name: &str) -> Layout {
