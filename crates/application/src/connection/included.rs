@@ -29,11 +29,12 @@ pub enum IncludedAdapter {
     Omp,
     Gjc,
     Amp,
+    Mimo,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -60,10 +61,11 @@ impl IncludedAdapter {
         Self::Omp,
         Self::Gjc,
         Self::Amp,
+        Self::Mimo,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 26] = [
+    pub const AGENTS: [Self; 27] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -90,6 +92,7 @@ impl IncludedAdapter {
         Self::Omp,
         Self::Gjc,
         Self::Amp,
+        Self::Mimo,
     ];
 
     pub fn name(self) -> &'static str {
@@ -120,6 +123,7 @@ impl IncludedAdapter {
             Self::Omp => "omp",
             Self::Gjc => "gjc",
             Self::Amp => "amp",
+            Self::Mimo => "mimo",
             Self::Actions => "actions",
         }
     }
@@ -156,6 +160,7 @@ impl IncludedAdapter {
             Self::Omp => "Oh My Pi",
             Self::Gjc => "Gajae-Code",
             Self::Amp => "Amp",
+            Self::Mimo => "MiMoCode",
             Self::Actions => "GitHub Actions",
         }
     }
@@ -193,7 +198,8 @@ impl IncludedAdapter {
             | Self::Pi
             | Self::Omp
             | Self::Gjc
-            | Self::Amp => (0x00f2_f2f0, 0x0000_0000),
+            | Self::Amp
+            | Self::Mimo => (0x00f2_f2f0, 0x0000_0000),
             Self::Vibe => (0x00fa_520f, 0x0000_0000),
             Self::Qwen | Self::QwenWork => (0x0069_50ef, 0x00ff_ffff),
             Self::CodeBuddy => (0x006c_4dff, 0x00ff_ffff),

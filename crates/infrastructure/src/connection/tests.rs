@@ -37,6 +37,7 @@ fn what_is_installed_and_connected_is_found_through_the_path_of_the_login_shell(
     let tools = home.0.join("tools");
     program(&tools.join("claude"));
     program(&home.0.join(".opencode/bin/opencode"));
+    program(&home.0.join(".mimocode/bin/mimo"));
     write(&home.0.join(".codex/hooks.json"), "// mine\n{}");
     let (connections, reports) = started(&home.0, &tools);
 
@@ -54,6 +55,10 @@ fn what_is_installed_and_connected_is_found_through_the_path_of_the_login_shell(
     assert_eq!(
         inspection(&inspected, IncludedAdapter::OpenCode),
         (Installation::Found, Hooks::NotNeeded)
+    );
+    assert_eq!(
+        inspection(&inspected, IncludedAdapter::Mimo),
+        (Installation::Found, Hooks::Absent)
     );
     drop(connections);
 }
@@ -725,6 +730,11 @@ fn every_agent_of_a_module_gets_one_of_blossom_that_repair_replaces_and_disconne
             "extension.ts",
         ),
         (IncludedAdapter::Amp, ".config/amp/plugins", "plugin.ts"),
+        (
+            IncludedAdapter::Mimo,
+            ".config/mimocode/plugins",
+            "plugin.ts",
+        ),
     ] {
         let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
         program(&home.0.join(".local/bin").join(adapter.name()));
@@ -1399,6 +1409,10 @@ impl AdapterPackages for Packages {
                 &[("extension.ts", ".gjc/agent/extensions/blossom.ts")],
             ),
             "amp" => ("amp", &[("plugin.ts", ".config/amp/plugins/blossom.ts")]),
+            "mimo" => (
+                "mimo",
+                &[("plugin.ts", ".config/mimocode/plugins/blossom.ts")],
+            ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

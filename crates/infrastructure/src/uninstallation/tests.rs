@@ -281,6 +281,7 @@ fn the_modules_of_blossom_are_deleted_and_those_of_the_user_stay() {
         (IncludedAdapter::Omp, ".omp/agent/extensions"),
         (IncludedAdapter::Gjc, ".gjc/agent/extensions"),
         (IncludedAdapter::Amp, ".config/amp/plugins"),
+        (IncludedAdapter::Mimo, ".config/mimocode/plugins"),
     ] {
         let module = home.0.join(extensions).join("blossom.ts");
         write(

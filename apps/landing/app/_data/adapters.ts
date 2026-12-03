@@ -52,6 +52,7 @@ const identities: Readonly<Record<string, Identity>> = {
   omp: agent(undefined),
   gjc: agent(undefined),
   amp: agent(undefined),
+  mimo: agent(undefined),
   actions: {
     kind: "Pipelines",
     logo: "actions",

@@ -120,6 +120,9 @@
     },
     "adapters/amp": {
       "entry": ["source/main.ts", "plugin.ts"]
+    },
+    "adapters/mimo": {
+      "entry": ["source/main.ts", "plugin.ts"]
     }
   }
 }

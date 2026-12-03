@@ -136,6 +136,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/mimo": {
+      "name": "@blossom/mimo",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/mock": {
       "name": "@blossom/mock",
       "dependencies": {
@@ -261,6 +268,7 @@
         "@blossom/hermes": "workspace:*",
         "@blossom/kimi": "workspace:*",
         "@blossom/kiro": "workspace:*",
+        "@blossom/mimo": "workspace:*",
         "@blossom/omp": "workspace:*",
         "@blossom/opencode": "workspace:*",
         "@blossom/pi": "workspace:*",
@@ -841,6 +849,8 @@
     "@blossom/macos": ["@blossom/macos@workspace:apps/macos"],
 
     "@blossom/manifest": ["@blossom/manifest@workspace:plugins/manifest"],
+
+    "@blossom/mimo": ["@blossom/mimo@workspace:adapters/mimo"],
 
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
 

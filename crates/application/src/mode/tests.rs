@@ -2037,7 +2037,8 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Pi",
             "Oh My Pi",
             "Gajae-Code",
-            "Amp"
+            "Amp",
+            "MiMoCode"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));
