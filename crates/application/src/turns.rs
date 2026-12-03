@@ -233,6 +233,7 @@ fn started(session_identifier: &str) -> Event {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     })

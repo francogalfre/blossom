@@ -6,6 +6,7 @@ use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting::SessionCall;
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
+use crate::changed::ChangesRead;
 use crate::configuration::AdapterSource;
 use crate::event::Event;
 use crate::outcome::Outcome;
@@ -31,6 +32,7 @@ pub trait AdapterHost: Send + Sync {
 
     fn act(&self, launch_number: LaunchNumber, call: SessionCall);
     fn read_limits(&self, launch_number: LaunchNumber, agent_identifier: &AgentIdentifier);
+    fn read_changes(&self, launch_number: LaunchNumber, read: &ChangesRead);
 
     fn schedule_limits(&self, at: Option<EpochMilliseconds>, sink: EventSink);
 }

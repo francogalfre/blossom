@@ -411,6 +411,7 @@ fn session() -> Session {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
         terminal: None,

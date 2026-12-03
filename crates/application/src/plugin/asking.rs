@@ -89,6 +89,7 @@ fn peek_that_opens_without_the_user_asks_nothing() {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     });
@@ -129,6 +130,7 @@ fn peek_the_user_goes_back_to_from_detail_asks_stale_indicators() {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     });
@@ -1063,6 +1065,7 @@ fn with_plugins() -> NotchState {
             context: Vec::new(),
             given_title: None,
             running_subagents: 0,
+            changes: None,
             steps: Vec::new(),
             output: Output::default(),
         }),

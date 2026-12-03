@@ -507,6 +507,7 @@ fn started(session_identifier: &str, agent_identifier: &str, since: u64) -> Even
         terminal: None,
         context: Vec::new(),
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     })

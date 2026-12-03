@@ -45,10 +45,14 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
         | Event::SessionPrinted {
             session_identifier, ..
         }
+        | Event::ChangesRead {
+            session_identifier, ..
+        }
         | Event::SessionClosed(session_identifier) => own(&mut session_identifier.0),
         Event::LimitsOffered {
             agent_identifier, ..
         }
+        | Event::ChangesOffered { agent_identifier }
         | Event::LimitsRead {
             agent_identifier, ..
         } => own(&mut agent_identifier.0),
