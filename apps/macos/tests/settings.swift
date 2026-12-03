@@ -30,6 +30,7 @@ struct SettingsModelTests {
     commandShortcut: SettingsModelTests.optionSpace,
     checksForUpdates: false,
     showsWhatRequestsWouldDo: true,
+    showsWhatSessionsChanged: true,
     peekGrouping: .agent
   )
 

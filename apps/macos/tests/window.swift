@@ -34,6 +34,7 @@ struct SettingsWindowTests {
     ),
     checksForUpdates: false,
     showsWhatRequestsWouldDo: true,
+    showsWhatSessionsChanged: true,
     peekGrouping: .agent
   )
 

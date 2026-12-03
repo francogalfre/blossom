@@ -739,6 +739,11 @@ public final class NotchModel {
     stopAskedSessionIdentifier = nil
   }
 
+  func jumpToTerminal(from reply: ShownReply) {
+    guard reply.detail.canJumpToTerminal, answers(reply) else { return }
+    send(.jumpToTerminal(sessionIdentifier: reply.detail.row.identifier))
+  }
+
   func unqueue(_ prompt: String, in reply: ShownReply) {
     guard answers(reply) else { return }
     send(.act(intent: .unqueue(sessionIdentifier: reply.detail.row.identifier, prompt: prompt)))
