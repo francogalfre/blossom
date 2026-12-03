@@ -1,3 +1,4 @@
+mod activity;
 mod entry;
 mod group;
 mod limits;
