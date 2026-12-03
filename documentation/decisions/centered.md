@@ -10,7 +10,7 @@ Live was drawn as a longer ear: the notch grew only to the right. Toasts, panels
 
 Every shape that grows from the notch is centered on it. Live grows to both sides and keeps the height of the menu bar. Toast text is centered as well.
 
-Live first took the same width on both sides, the width of the longer one. With a long activity that left the side of the tile mostly empty, and the maintainer saw that empty stretch twice and rejected it. Each side of live is now as wide as what it holds: the tile on one, the words and the time on the other. The content is still laid out evenly around the notch, so nothing moves when the shape is drawn narrower on one side.
+Live first took the same width on both sides, the width of the longer one. With a long activity that left the side of the tile mostly empty, and the maintainer saw that empty stretch twice and rejected it. Each side of live is now as wide as what it holds: the tile on one, the time on the other. The content is still laid out evenly around the notch, so nothing moves when the shape is drawn narrower on one side. Since live stopped drawing the activity, either side can be the wider, so the shape is cut at the outer edge of both.
 
 The idle ear is the one exception: it holds a few tiles and stays on the right, as small as it can be.
 

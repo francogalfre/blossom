@@ -49,6 +49,20 @@ fn a_run_advances_through_its_stages() {
 }
 
 #[test]
+fn live_speaks_the_stage_of_a_run_and_not_its_name() {
+    let titled = apply([
+        started("run", "pipeline"),
+        Event::SessionTitled {
+            session_identifier: identifier("run"),
+            title: "CI".to_owned(),
+        },
+        stages("run", [StageStatus::Working; 4]),
+    ]);
+
+    assert_eq!(Mode::from(&titled), live(Some(current("build", 1))));
+}
+
+#[test]
 fn a_run_that_finishes_is_done_like_an_agent() {
     let finished = apply([
         started("run", "pipeline"),
@@ -490,7 +504,7 @@ fn current(name: &str, position: usize) -> CurrentStage {
 fn live(stage: Option<CurrentStage>) -> Mode {
     Mode::Live(LiveSession {
         agent: service(),
-        activity: None,
+        spoken_activity: None,
         progress: None,
         since: EpochMilliseconds(0),
         stage,
