@@ -32,6 +32,12 @@ impl Location {
                 Shape::Grouped,
             ),
             IncludedAdapter::Kiro => (&[], Some(".kiro/hooks/blossom.json"), Shape::Listed),
+            IncludedAdapter::Kimi => (
+                &[".kimi-code/bin"],
+                Some(".kimi-code/config.toml"),
+                Shape::Flat,
+            ),
+            IncludedAdapter::Vibe => (&[], Some(".vibe/hooks.toml"), Shape::Flat),
         };
         Self {
             folders,

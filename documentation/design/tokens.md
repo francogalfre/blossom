@@ -237,7 +237,7 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | First launch, panel content | 14 top, 16 sides, 16 bottom; 14 between blocks; 6 between a title and its text | The design draws it. Wider than the 10 by 12 of other panels |
 | First launch, body text | 12, with 4 between lines | The design gives a line of 18 for text of 12 |
 | First launch, primary button | 32 high with 12 at the sides on the welcome; 28 high with 10 in a footer; 8 from the label to its keycap | As drawn |
-| First launch, list of agents | 6 top, 8 sides, 8 bottom; rows of 42, 2 apart, 8 inner side padding, 10 between the tile, the text and the checkbox | As drawn |
+| First launch, list of agents | 6 top, 8 sides, 8 bottom; rows of 42, 2 apart, 8 inner side padding, 10 between the tile, the text and the checkbox; at its tallest 372, `introductionListLimit`, eight rows and half of the ninth | As drawn. Past 372 the list scrolls, as in peek, so the panel stays inside the window of 480 under the tallest notch, 38; with the eleven agents Blossom includes the whole list was 496, and the footer fell out of the window. The half row shows there is more |
 | First launch, footer | a hairline above, 10 top, 16 sides, 12 bottom; links at caption size, secondary, underlined, primary under the pointer | As drawn |
 | Checkbox | 14, radius 4; checked, the accent with a white check; not checked, a 1 point border of white at 28% | The design draws the system's checkbox in the accent. A system control in a panel that is never the main window draws as inactive, without the accent |
 | Large keycap | 13, 24 high, 8 at the sides, radius 6, a border of white at 28%; 6 between "Press" and the keycaps | As drawn |

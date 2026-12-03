@@ -20,7 +20,7 @@ pub const MANIFEST: &str = "manifest.json";
 const FORMAT_VERSION: u32 = 1;
 pub(super) const ENTRY: &str = "main.js";
 const HOOK_FOLDER: &str = "hooks";
-const HOOK_EXTENSION: &str = ".json";
+const HOOK_EXTENSIONS: [&str; 2] = [".json", ".toml"];
 const MOST_HOOKS: usize = 8;
 pub(super) const LARGEST_FILE: u64 = 4 << 20;
 pub(super) const LARGEST_MANIFEST: u64 = 64 << 10;
@@ -139,12 +139,14 @@ impl NamedFile {
 
 impl HookDocument {
     fn template(&self, folder: &Path) -> Option<HookTemplate> {
-        let name = self
+        let file = self
             .file
             .path
             .strip_prefix(HOOK_FOLDER)?
-            .strip_prefix('/')?
-            .strip_suffix(HOOK_EXTENSION)?;
+            .strip_prefix('/')?;
+        let name = HOOK_EXTENSIONS
+            .iter()
+            .find_map(|extension| file.strip_suffix(extension))?;
         let is_one_word = !name.is_empty()
             && name
                 .bytes()

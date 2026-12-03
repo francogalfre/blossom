@@ -73,6 +73,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/kimi": {
+      "name": "@blossom/kimi",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/kiro": {
       "name": "@blossom/kiro",
       "version": "0.1.0",
@@ -89,6 +96,13 @@
     "adapters/opencode": {
       "name": "@blossom/opencode",
       "version": "0.2.1",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/vibe": {
+      "name": "@blossom/vibe",
+      "version": "0.1.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -115,8 +129,10 @@
         "@blossom/cursor": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
+        "@blossom/kimi": "workspace:*",
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
+        "@blossom/vibe": "workspace:*",
       },
       "devDependencies": {
         "@blossom/mock": "workspace:*",
@@ -654,6 +670,8 @@
 
     "@blossom/javascript-throwing": ["@blossom/javascript-throwing@workspace:sdks/javascript/fixtures/throwing"],
 
+    "@blossom/kimi": ["@blossom/kimi@workspace:adapters/kimi"],
+
     "@blossom/kiro": ["@blossom/kiro@workspace:adapters/kiro"],
 
     "@blossom/ledger": ["@blossom/ledger@workspace:sdks/ledger"],
@@ -705,6 +723,8 @@
     "@blossom/usage": ["@blossom/usage@workspace:plugins/usage"],
 
     "@blossom/vercel": ["@blossom/vercel@workspace:plugins/vercel"],
+
+    "@blossom/vibe": ["@blossom/vibe@workspace:adapters/vibe"],
 
     "@blossom/weather": ["@blossom/weather@workspace:plugins/weather"],
 
