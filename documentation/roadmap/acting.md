@@ -45,7 +45,7 @@ For Claude Code, step 3 and its part of step 4 are built on the branch `claude/a
 | A new session, `claude -p` with JSON lines in and out | `start`: one `claude --print --verbose --input-format stream-json --output-format stream-json --permission-prompt-tool stdio --permission-mode <mode> --setting-sources=user --session-id=<uuid>` per session, without a shell, kept open between turns, four at most |
 | The approval presets | Every edit is `default`, commands is `acceptEdits`, which also lets `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp` and `sed` in the folder through |
 | Permissions as `can_use_tool` | As recommended, shown and answered as the requests of the hook, questions and plans included; the hook installed does not change |
-| Steer an owned session: queue, `interrupt`, stop | The queue of the core only: no `cancel`, since the core would send it to sessions of the terminal too, where nothing documented stops a turn |
+| Steer an owned session: queue, `interrupt`, stop | Queue, Interrupt and Stop for the sessions Blossom started, which the core of `main` now stops under `start`: the control request `interrupt`, once per turn. No `cancel`, since the core would send it to sessions of the terminal too, where nothing documented stops a turn |
 | The settings of the folder | Not read: `-p` runs the hooks and the MCP servers of a folder never trusted, so the adapter passes `--setting-sources=user` |
 | The account source on the screen | Not built: the core has no place for it; the guide, [../privacy.md](../privacy.md) and [../permissions.md](../permissions.md) say that each prompt draws on the user's plan or key |
 
@@ -79,7 +79,7 @@ What screen 2 still lacks, each needing a decision or data first:
 - **The branch of a folder.** The design writes `~/Documents/ideas/blossom · main`. The core would read `HEAD` of the folder, as the adapters already do for names.
 - **Real agents.** No adapter of a real agent declares `start` on `main`. The branches `opencode/acting` and `claude/acting` make OpenCode and Claude Code the first; the panel assumes nothing of the mock and offers any agent that declares it.
 
-Still to build: the adapters of the real agents, step 3 on, starting with OpenCode and Claude Code, each waiting on its branch for its checks; for Claude Code, a cancel that reaches only the sessions Blossom started and a place for the account source, both of the core; "What changed", with its decision; and screens 4 and 5.
+Still to build: the adapters of the real agents, step 3 on, starting with OpenCode and Claude Code, each waiting on its branch for its checks; for Claude Code, a place for the account source, in the core; "What changed", with its decision; and screens 4 and 5.
 
 Phase 25 built what the plan with an approval and the reply to a request need, with no screen: a permission request may carry what it would do, so the plan of `ExitPlanMode` reaches the notch as Markdown, and an option may take a note, so "Keep planning" tells the agent why; a question may hold up to four questions and take typed answers; and a session may say which terminal it runs in, so the notch can take the user there. The Claude Code adapter answers its plans and its questions this way, through the hook of `PermissionRequest`. See [../decisions/content.md](../decisions/content.md) and [../decisions/place.md](../decisions/place.md).
 

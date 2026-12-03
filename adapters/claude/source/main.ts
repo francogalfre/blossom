@@ -103,7 +103,8 @@ function runAfter(milliseconds: number, callback: () => void): () => void {
 await serve(manifest, (host) => void track(host), {
   readLimits: () => probe.read(),
   newSession: (request) => owned.newSession(request),
-  prompt: (prompt) => owned.prompt(prompt),
+  prompt: (prompt, cancellation) => owned.prompt(prompt, cancellation),
+  cancelTurn: (cancellation) => owned.cancelTurn(cancellation),
   closeSession: (sessionId) => owned.closeSession(sessionId),
   stop: () => {
     probe.stop();

@@ -9,6 +9,7 @@ import {
   SessionRefusal,
   type Sessions,
   type StopReason,
+  type TurnCancellation,
 } from "@blossom/adapter";
 import { environmentOutsideASession } from "../process/environment.ts";
 import { argumentsOf } from "./arguments.ts";
@@ -40,6 +41,7 @@ interface Owned {
   reading: StreamReading;
   process: StreamProcess | undefined;
   turn: Turn | undefined;
+  isInterrupted: boolean;
   isEnding: boolean;
 }
 
@@ -73,6 +75,7 @@ export class OwnedSessions implements Sessions {
       reading: new StreamReading(),
       process: undefined,
       turn: undefined,
+      isInterrupted: false,
       isEnding: false,
     };
     await this.#launch(sessionIdentifier, owned, false);
@@ -81,7 +84,7 @@ export class OwnedSessions implements Sessions {
     return sessionIdentifier;
   }
 
-  async prompt(prompt: Prompt): Promise<StopReason> {
+  async prompt(prompt: Prompt, cancellation: AbortSignal): Promise<StopReason> {
     const { sessionId, text } = prompt;
     const owned = this.#owned.get(sessionId);
     if (owned === undefined) {
@@ -98,11 +101,17 @@ export class OwnedSessions implements Sessions {
     const ended = Promise.withResolvers<StopReason>();
     ended.promise.catch(() => undefined);
     owned.turn = { end: ended.resolve, fail: ended.reject };
+    const interrupt = (): void => this.#interrupt(owned);
     try {
       const streamProcess =
         owned.process?.isRunning === true
           ? owned.process
           : await this.#launch(sessionId, owned, true);
+      if (cancellation.aborted) {
+        return "cancelled";
+      }
+      owned.isInterrupted = false;
+      cancellation.addEventListener("abort", interrupt, { once: true });
       this.#observe(sessionId, owned, { hook_event_name: "UserPromptSubmit", prompt: text });
       streamProcess.send({
         type: "user",
@@ -112,8 +121,17 @@ export class OwnedSessions implements Sessions {
       });
       return await ended.promise;
     } finally {
+      cancellation.removeEventListener("abort", interrupt);
       owned.turn = undefined;
     }
+  }
+
+  cancelTurn(cancellation: TurnCancellation): Promise<void> {
+    const owned = this.#owned.get(cancellation.sessionId);
+    if (owned !== undefined && !cancellation.isPromptAborted) {
+      this.#interrupt(owned);
+    }
+    return Promise.resolve();
   }
 
   async closeSession(sessionId: string): Promise<void> {
@@ -172,11 +190,17 @@ export class OwnedSessions implements Sessions {
   }
 
   #hear(sessionIdentifier: string, owned: Owned, message: Record<string, unknown>): void {
+    const isCancelled = owned.isInterrupted || owned.isEnding;
     for (const fields of owned.reading.hookFieldsOf(message)) {
-      this.#observe(sessionIdentifier, owned, fields);
+      const isAFailureOfTheCancel = isCancelled && fields.hook_event_name === "StopFailure";
+      this.#observe(
+        sessionIdentifier,
+        owned,
+        isAFailureOfTheCancel ? { hook_event_name: "Stop" } : fields,
+      );
     }
     if (isTheEndOfATurn(message)) {
-      owned.turn?.end(owned.isEnding ? "cancelled" : "end_turn");
+      owned.turn?.end(isCancelled ? "cancelled" : "end_turn");
     }
   }
 
@@ -200,7 +224,7 @@ export class OwnedSessions implements Sessions {
     if (owned.turn === undefined) {
       return;
     }
-    if (owned.isEnding) {
+    if (owned.isEnding || owned.isInterrupted) {
       owned.turn.end("cancelled");
       return;
     }
@@ -209,13 +233,16 @@ export class OwnedSessions implements Sessions {
   }
 
   async #end(owned: Owned): Promise<void> {
+    this.#interrupt(owned);
     owned.isEnding = true;
-    const streamProcess = owned.process;
-    if (streamProcess === undefined) {
-      return;
+    await owned.process?.end(this.#options.graceInMilliseconds);
+  }
+
+  #interrupt(owned: Owned): void {
+    if (owned.process?.isRunning === true && !owned.isInterrupted && !owned.isEnding) {
+      owned.isInterrupted = true;
+      owned.process.interrupt();
     }
-    streamProcess.interrupt();
-    await streamProcess.end(this.#options.graceInMilliseconds);
   }
 
   #observe(sessionIdentifier: string, owned: Owned, fields: HookFields): void {

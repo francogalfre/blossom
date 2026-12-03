@@ -82,7 +82,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 55 | Gajae-Code | high | The eight checks of its guide, starting with the module loaded, `ask` shown as needing you, a turn that compacts its context and Gajae-Code without Blossom; nobody has run them yet |
 | 56 | Amp | high | The seven checks of its guide, starting with the plugin listed, a turn with no step, two threads and Amp without Blossom; nobody has run them yet |
 | 57 | MiMoCode | high | The eight checks of its guide, starting with the plugin loaded, a step shown once, a permission shown as needing you, a subagent and MiMoCode without Blossom; nobody has run them yet |
-| 58 | Acting on Claude Code | high, before the branch `claude/acting` is merged | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply and the queue, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; nobody has run them yet |
+| 58 | Acting on Claude Code | high, before the branch `claude/acting` is merged | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply, the queue, Stop and Interrupt, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 

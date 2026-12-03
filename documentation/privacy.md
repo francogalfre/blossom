@@ -118,7 +118,7 @@ To report sessions, the adapters of Claude Code, Codex, Gemini CLI, the Cursor C
 
 ## Acting on a session
 
-Blossom can ask an agent to act: continue a session with what you typed, stop the turn it works on, start a session in a folder you chose, or close a session Blossom started. It does it only for an agent whose adapter declares it can, and only after you turn acting on for that agent, with "Let Blossom act on the sessions of" it in Settings > Agents; it is off for every agent until you do. Of the adapters of this repository for a real agent, only Claude Code's declares it: starting a session and going on with the sessions it started, not replying to a session of your terminal and not stopping a turn.
+Blossom can ask an agent to act: continue a session with what you typed, stop the turn it works on, start a session in a folder you chose, or close a session Blossom started. It does it only for an agent whose adapter declares it can, and only after you turn acting on for that agent, with "Let Blossom act on the sessions of" it in Settings > Agents; it is off for every agent until you do. Of the adapters of this repository for a real agent, only Claude Code's declares it: starting a session, going on with the sessions it started and stopping their turns, not replying to a session of your terminal or stopping its turn.
 
 When it is on:
 

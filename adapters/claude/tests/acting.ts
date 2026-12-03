@@ -60,7 +60,12 @@ async function turn() {
     return;
   }
   const input = { command: "touch probe.txt", description: "Touch it" };
+  working = () => {
+    write({ type: "control_cancel_request", request_id: "ask-call-1" });
+    result("error_during_execution");
+  };
   const answer = await ask("call-1", input);
+  working = undefined;
   note("decided " + JSON.stringify(answer));
   const isAllowed = answer.behavior === "allow";
   write({
@@ -156,8 +161,13 @@ class Scene {
     return this.sessions.newSession({ agentId: "claude", cwd: project, approval });
   }
 
-  prompt(sessionId: string, text: string) {
-    return this.sessions.prompt({ sessionId, text });
+  prompt(sessionId: string, text: string, cancellation = new AbortController().signal) {
+    return this.sessions.prompt({ sessionId, text }, cancellation);
+  }
+
+  async stop(sessionId: string, cancellation: AbortController): Promise<void> {
+    cancellation.abort();
+    await this.sessions.cancelTurn({ sessionId, isPromptAborted: true });
   }
 }
 
@@ -448,4 +458,88 @@ test("what is typed never reaches standard error, the host's words or an error",
   ].join("\n");
   expect(everything).not.toContain(secret);
   errors.mockRestore();
+});
+
+async function interrupts(): Promise<number> {
+  return (await recorded()).filter((line) => line === "control interrupt").length;
+}
+
+test("stopping a turn of a session Blossom started interrupts it once and answers cancelled", async () => {
+  const scene = new Scene("long");
+  const sessionId = await scene.start();
+  const cancellation = new AbortController();
+
+  const turn = scene.prompt(sessionId, "Count slowly", cancellation.signal);
+  await until(async () => (await sentMessages()).length === 1);
+  await scene.stop(sessionId, cancellation);
+
+  expect(await turn).toBe("cancelled");
+  expect(await interrupts()).toBe(1);
+  expect(scene.host.calls.at(-1)).toBe(`completed ${sessionId}`);
+  await scene.sessions.stop();
+  expect(await interrupts()).toBe(1);
+});
+
+test("a cancel of a turn no prompt of Blossom sent interrupts it once too", async () => {
+  const scene = new Scene("long");
+  const sessionId = await scene.start();
+
+  const turn = scene.prompt(sessionId, "Count slowly");
+  await until(async () => (await sentMessages()).length === 1);
+  await scene.sessions.cancelTurn({ sessionId, isPromptAborted: false });
+  await scene.sessions.cancelTurn({ sessionId, isPromptAborted: false });
+
+  expect(await turn).toBe("cancelled");
+  expect(await interrupts()).toBe(1);
+  await scene.sessions.stop();
+});
+
+test("interrupting cancels the turn and leaves the next prompt running", async () => {
+  const scene = new Scene("long");
+  const sessionId = await scene.start();
+  const cancellation = new AbortController();
+
+  const first = scene.prompt(sessionId, "Count slowly", cancellation.signal);
+  await until(async () => (await sentMessages()).length === 1);
+  await scene.stop(sessionId, cancellation);
+  expect(await first).toBe("cancelled");
+  let hasEnded = false;
+  const second = scene.prompt(sessionId, "Then count backwards").then((stopReason) => {
+    hasEnded = true;
+    return stopReason;
+  });
+  await until(async () => (await sentMessages()).length === 2);
+  await Bun.sleep(100);
+
+  expect(hasEnded).toBe(false);
+  expect(scene.host.calls.at(-1)).toBe(`working ${sessionId}`);
+  expect((await recorded()).filter((line) => line.startsWith("arguments "))).toHaveLength(1);
+  await scene.sessions.stop();
+  expect(await second).toBe("cancelled");
+});
+
+test("stopping a turn withdraws the permission it waits on and answers nothing for it", async () => {
+  const scene = new Scene("work");
+  const sessionId = await scene.start();
+  const cancellation = new AbortController();
+
+  const turn = scene.prompt(sessionId, "Touch a file", cancellation.signal);
+  await until(() => scene.host.raised.length === 1);
+  await scene.stop(sessionId, cancellation);
+
+  expect(await turn).toBe("cancelled");
+  expect(scene.host.withdrawn()).toEqual([true]);
+  expect((await recorded()).some((line) => line.startsWith("decided "))).toBe(false);
+  expect(await interrupts()).toBe(1);
+  await scene.sessions.stop();
+});
+
+test("a cancel of a session Blossom did not start changes nothing", async () => {
+  const scene = new Scene("quiet");
+  scene.observed.add("terminal-session");
+
+  await scene.sessions.cancelTurn({ sessionId: "terminal-session", isPromptAborted: false });
+
+  expect(await recorded()).toEqual([]);
+  expect(scene.host.calls).toEqual([]);
 });
