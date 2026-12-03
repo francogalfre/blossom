@@ -2,13 +2,11 @@ import { homedir } from "node:os";
 import { basename, isAbsolute, resolve } from "node:path";
 import { type Repository, readRepository } from "../git/repository.ts";
 import type { Host } from "../host.ts";
-import type { SessionTerminal } from "../protocol/session.ts";
 import { withEveryCharacterVisible } from "../text/visible.ts";
 
 interface SessionPlace {
   folder?: string | undefined;
   promptTitle?: string | undefined;
-  terminal?: SessionTerminal | undefined;
 }
 
 interface Naming {
@@ -24,7 +22,6 @@ interface NamedSession {
   repository: Repository | undefined;
   readAt: number | undefined;
   sent: Naming;
-  placed: string | undefined;
 }
 
 const millisecondsBetweenReads = 5000;
@@ -53,14 +50,12 @@ export class SessionNames {
       repository: known?.repository,
       readAt: known?.readAt,
       sent: known?.sent ?? nothingSent,
-      placed: known?.placed,
     };
     if (session.folder !== undefined && this.#isDueForARead(session.readAt)) {
       session.repository = readRepository(session.folder) ?? session.repository;
       session.readAt = this.#now();
     }
     session.sent = this.#sendChanges(sessionId, session.sent, namingOf(session));
-    session.placed = this.#place(sessionId, session.placed, place.terminal);
     this.#sessions.set(sessionId, session);
   }
 
@@ -70,21 +65,6 @@ export class SessionNames {
 
   #isDueForARead(readAt: number | undefined): boolean {
     return readAt === undefined || this.#now() - readAt >= millisecondsBetweenReads;
-  }
-
-  #place(
-    sessionId: string,
-    placed: string | undefined,
-    terminal: SessionTerminal | undefined,
-  ): string | undefined {
-    if (terminal === undefined) {
-      return placed;
-    }
-    const wanted = JSON.stringify(terminal);
-    if (wanted !== placed) {
-      this.#host.placeSession?.(sessionId, terminal);
-    }
-    return wanted;
   }
 
   #sendChanges(sessionId: string, sent: Naming, naming: Naming): Naming {

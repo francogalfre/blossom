@@ -36,6 +36,7 @@ export type {
 } from "./protocol/session.ts";
 export { serve } from "./serve.ts";
 export { SessionNames } from "./session/names.ts";
+export { SessionPlaces } from "./session/places.ts";
 export { titleOfPrompt } from "./session/prompt.ts";
 export { labelOfTool } from "./session/tool.ts";
 export { processExists } from "./system/process.ts";
