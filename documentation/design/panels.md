@@ -126,7 +126,7 @@ A session the user can reply to adds `R` and the reply icon, `arrowshape.turn.up
 
 ## Reply
 
-Built from the approved designs "Reply to a finished session" and "Steer a session that works", with the changes the maintainer asked for: icons with short words instead of long buttons, three quick replies at most and on one line, and the three buttons of the steering form on one line. One panel, 380 wide, in two forms; when each shows is in [../product/notch.md](../product/notch.md#reply). Caption of the first strip: as detail, the agent and the project.
+Built from the approved designs "Reply to a finished session" and "Steer a session that works", with the changes the maintainer asked for: icons with short words instead of long buttons, three quick replies at most and on one line, and the three buttons of the steering form on one line. One panel, 380 wide, in two forms; when each shows is in [../product/notch.md](../product/notch.md#reply). The first strip has no caption: the tile of the agent and the badge stay at its right end.
 
 1. **Header:** no tile, since the strip has it. The session at title size, and under it at caption size in secondary "Done in 12 min · main", "Failed after 12 min · main", "Working · main" or "Needs you · main". At the trailing edge the state chip, Done or Failed, or while it works the time it has been working, at title size in secondary with tabular figures.
 2. **Steps:** in the steering form only, the rows of detail, 28 tall, three before they scroll, opened at the step in progress.

@@ -140,6 +140,14 @@ final class ReplyBench {
     }
   }
 
+  func settle(until isDone: () -> Bool) async throws {
+    var waited = 0
+    while !isDone(), waited < 30 {
+      try await Task.sleep(for: .milliseconds(100))
+      waited += 1
+    }
+  }
+
   var height: CGFloat {
     region?.frame.height ?? 0
   }
@@ -254,7 +262,7 @@ struct ReplyingTests {
     _ = try #require(bench.editor)
     bench.type("Add tests")
     bench.press(kVK_Return, "\r")
-    try await Task.sleep(for: .milliseconds(100))
+    try await bench.settle { bench.editor?.string == "" }
 
     #expect(
       bench.sent == [
@@ -336,7 +344,7 @@ struct ReplyingTests {
 
     bench.type("Run the tests")
     bench.press(kVK_Return, "\r")
-    try await Task.sleep(for: .milliseconds(100))
+    try await bench.settle { bench.editor?.string == "" }
     #expect(bench.editor?.string == "")
     let height = bench.height
 
