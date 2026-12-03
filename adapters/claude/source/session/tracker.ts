@@ -5,8 +5,7 @@ import {
   type Host,
   type SessionStatus,
 } from "@blossom/adapter";
-import { toolsOfClaudeCode } from "../hook/tools.ts";
-import { requestAskedIn, toolsThatAsk } from "../request/asked.ts";
+import { claudeCodeAgent } from "../hook/agent.ts";
 import type { TranscriptEnd } from "../transcript/end.ts";
 
 interface WatchedTranscript {
@@ -39,12 +38,7 @@ export class SessionTracker {
   ) {
     this.#tracker = new HookSessionTracker(
       host,
-      {
-        identifier: agentIdentifier,
-        tools: toolsOfClaudeCode,
-        questionTools: toolsThatAsk,
-        requestIn: (event) => requestAskedIn(host, event),
-      },
+      claudeCodeAgent(host, agentIdentifier),
       processExists,
       millisecondsACompletionWaits,
       runAfter,
@@ -60,6 +54,10 @@ export class SessionTracker {
     const decision = this.#tracker.decide(event, abandoned);
     this.#watchAfter(event);
     return decision;
+  }
+
+  isTracking(sessionIdentifier: string): boolean {
+    return this.#tracker.statusOf(sessionIdentifier) !== undefined;
   }
 
   closeSessionsWhoseProcessIsGone(): void {
