@@ -47,6 +47,8 @@ The Trae, QoderWork and QwenWork adapters follow the same rules, with `~/Library
 
 The Pi and Oh My Pi adapters follow the same rules, with `~/Library/Application Support/Blossom/pi/socket` and `omp/socket`. No hook posts there: a module of Blossom's own, loaded by the agent into its own process, posts with `node:http` one line of JSON per event, a few fields of it, one post at a time, and swallows every error, see [module.md](module.md). Nothing it receives is printed or returned to the agent, except the answer to a plan review of Oh My Pi, which the module checks, `execute`, or `refine` with a note, before it hands it to Oh My Pi. See [../roadmap/pi.md](../roadmap/pi.md) and [../roadmap/omp.md](../roadmap/omp.md).
 
+The Gajae-Code, Amp and MiMoCode adapters follow the same rules, with `~/Library/Application Support/Blossom/gjc/socket`, `amp/socket` and `mimo/socket`, and the same kind of module: a module in the folder of extensions of Gajae-Code, and a plugin in the folder of plugins of Amp and of MiMoCode. None of them answers anything; the plugin of Amp returns at once to the two requests it listens to the answers that change nothing, before it posts. See [../roadmap/gjc.md](../roadmap/gjc.md), [../roadmap/amp.md](../roadmap/amp.md) and [../roadmap/mimo.md](../roadmap/mimo.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

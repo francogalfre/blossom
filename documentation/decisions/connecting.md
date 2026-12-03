@@ -8,7 +8,7 @@ Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity 
 
 The file is the user's. It holds their own hooks and, for Claude Code, Gemini CLI, Kimi Code, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, QoderWork and QwenWork, every other setting, sometimes secrets. Qoder CLI shares its file with the IDE, the plugin and the desktop app of Qoder. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
 
-Pi and Oh My Pi have no hooks: they load modules into their own process. For them Blossom writes one module of its own, a file no one else writes, by the rules below; what the module may do is decided in [module.md](module.md).
+Pi, Oh My Pi, Gajae-Code, Amp and MiMoCode have no hooks: they load modules or plugins into a process of their own. For them Blossom writes one module of its own, a file no one else writes, by the rules below; what the module may do is decided in [module.md](module.md).
 
 This replaces the rule "Blossom never edits that file" of the adapter READMEs and "Blossom writes nothing" of [../roadmap/adapter.md](../roadmap/adapter.md).
 
@@ -54,6 +54,9 @@ The template comes from the package the adapter host would run for that agent, c
 | QwenWork | `~/.qwenwork/settings.json` | The `hooks` of the template of the `qwenwork` package, `adapters/qwenwork/settings.json` in this repository, merged after the user's as for Claude Code. QwenWork documents no other file of hooks |
 | Pi | `~/.pi/agent/extensions/blossom.ts` | The module of the `pi` package, `adapters/pi/extension.ts` in this repository, whole: a file of Blossom's own, which Pi loads with the other files of its global folder of extensions, so no file of the user is merged. `PI_CODING_AGENT_DIR` is not followed |
 | Oh My Pi | `~/.omp/agent/extensions/blossom.ts` | The module of the `omp` package, `adapters/omp/extension.ts` in this repository, whole, the same way. `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR` and the profiles of Oh My Pi are not followed |
+| Gajae-Code | `~/.gjc/agent/extensions/blossom.ts` | The module of the `gjc` package, `adapters/gjc/extension.ts` in this repository, whole, the same way. Its folder of hooks, `~/.gjc/agent/hooks`, is never touched. `GJC_CODING_AGENT_DIR`, `GJC_CONFIG_DIR`, `PI_CODING_AGENT_DIR` and `PI_CONFIG_DIR` are not followed |
+| Amp | `~/.config/amp/plugins/blossom.ts` | The plugin of the `amp` package, `adapters/amp/plugin.ts` in this repository, whole, a file of Blossom's own in the folder of system plugins of Amp. The plugins of a project, `.amp/plugins`, and the personal and workspace plugins of its settings are never touched. `XDG_CONFIG_HOME` is not followed |
+| MiMoCode | `~/.config/mimocode/plugins/blossom.ts` | The plugin of the `mimo` package, `adapters/mimo/plugin.ts` in this repository, whole, a file of Blossom's own in the global folder of plugins of MiMoCode. Its configuration and the plugins of a project are never touched. `MIMOCODE_HOME`, `XDG_CONFIG_HOME` and `MIMOCODE_CONFIG_DIR` are not followed |
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
 
@@ -73,7 +76,7 @@ A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Ap
 - **In TOML** (Kimi Code, Mistral Vibe, Codewhale): the shape is the template's, see [Files in TOML and YAML](#files-in-toml-and-yaml). Kimi Code and Mistral Vibe keep their hooks in one array of tables at the root, `[[hooks]]`, and Codewhale in `[[hooks.hooks]]`, beside its switch `enabled` under `[hooks]`; each entry names its command in `command`.
 - **In YAML** (Hermes Agent): the shape is the template's too: `hooks:` holds the events, each a list of entries naming their command in `command`. `hooks:` may also hold `outbound` and `output_spill`, which Blossom leaves as they are.
 
-- **A module** (Pi, Oh My Pi): the whole file is Blossom's when it names `Library/Application Support/Blossom/<name>/socket`, where `<name>` is `pi` or `omp`, see [Modules](#modules).
+- **A module** (Pi, Oh My Pi, Gajae-Code, Amp, MiMoCode): the whole file is Blossom's when it names `Library/Application Support/Blossom/<name>/socket`, where `<name>` is `pi`, `omp`, `gjc`, `amp` or `mimo`, see [Modules](#modules).
 
 So Disconnect removes Blossom's entries also after the user edited one, as long as it still names the socket.
 
@@ -108,7 +111,7 @@ Undoing a connection is Disconnect. The backups hold every version Blossom repla
 
 ### Modules
 
-Pi and Oh My Pi get a file of Blossom's own, the module of their package, written whole; [module.md](module.md) says what it does. The guarantees above hold for it: the owner, the size, the links, the copy before each write and the atomic write.
+Pi, Oh My Pi, Gajae-Code, Amp and MiMoCode get a file of Blossom's own, the module of their package, written whole; [module.md](module.md) says what it does. The guarantees above hold for it: the owner, the size, the links, the copy before each write and the atomic write.
 
 - **Connect** writes the template when the file is missing or blank, with the mode `0600` and its missing folders `0700`, and nothing when the file is the template already.
 - **Inspect** says complete when the file is the template byte for byte, outdated when it names the socket and differs, an earlier version or an edit of the user alike, and absent when it is missing or blank. Repair writes the template over an outdated module after its copy, named `<stamp>.ts`.
@@ -149,7 +152,7 @@ It is said in the row of the agent in Settings, never in the introduction:
 - Codewhale reads its hooks when it starts, runs them in its terminal interface only, and in `codewhale exec` only with `--hooks`. The row says nothing of it, see [../roadmap/codewhale.md](../roadmap/codewhale.md).
 - Hermes Agent runs a hook only once the user allowed that event and that exact command, which only a `hermes chat` in the foreground of a terminal asks; its row says to allow them there, see [../roadmap/hermes.md](../roadmap/hermes.md).
 - Trae runs a hook in its sandbox or outside it, as the user chose in its Settings > Hooks, and the sandbox may keep a hook from the socket; its global hooks also have a switch there. Its row says to turn them on and to choose Run Automatically Locally, see [../roadmap/trae.md](../roadmap/trae.md).
-- Pi and Oh My Pi load their extensions when a session starts, so a session open while Blossom connects reports from its next start, or after `/reload` in Pi. The row says nothing of it, see [../roadmap/pi.md](../roadmap/pi.md) and [../roadmap/omp.md](../roadmap/omp.md).
+- Pi, Oh My Pi and Gajae-Code load their extensions when a session starts, and Amp and MiMoCode their plugins when they start, so a session open while Blossom connects reports from its next start, or after `/reload` in Pi and `plugins: reload` in Amp. The row says nothing of it, see [../roadmap/pi.md](../roadmap/pi.md), [../roadmap/omp.md](../roadmap/omp.md), [../roadmap/gjc.md](../roadmap/gjc.md), [../roadmap/amp.md](../roadmap/amp.md) and [../roadmap/mimo.md](../roadmap/mimo.md).
 - QoderWork and QwenWork read their hooks only when they start. Their rows say to quit and open them again, see [../roadmap/qoderwork.md](../roadmap/qoderwork.md) and [../roadmap/qwenwork.md](../roadmap/qwenwork.md).
 
 ### Finding the agents
@@ -157,15 +160,15 @@ It is said in the row of the agent in Settings, never in the introduction:
 The core looks for each agent when it starts and whenever the Agents pane opens.
 
 - **The path of the user.** The login shell, `$SHELL -l -c`, or `/bin/zsh` without one, is asked for its `PATH` once per launch, with `HOME` and the path of the system, for 3 seconds at most; one that takes longer is killed with its process group and gives nothing.
-- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`, for Kimi Code `~/.kimi-code/bin`. Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, Pi and Oh My Pi are looked for in the usual folders, where their install scripts, npm and Homebrew put them.
+- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`, for Kimi Code `~/.kimi-code/bin`, for MiMoCode `~/.mimocode/bin`. Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, Pi, Oh My Pi, Gajae-Code and Amp are looked for in the usual folders, where their install scripts, npm and Homebrew put them.
 - **Applications.** Trae, QoderWork and QwenWork are apps with no program in the `PATH`: their packages name `Trae.app`, `QoderWork.app` and `QwenWork.app`, and an agent is found when `~/Applications` or `/Applications` holds a folder by that name. Only that the folder exists is read; nothing inside it, and nothing is opened.
-- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli`, `kimi`, `vibe`, `qoder`, `qwen`, `zcode`, `devin`, `codebuddy`, `droid`, `codewhale`, `hermes`, `pi`, `omp` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
+- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli`, `kimi`, `vibe`, `qoder`, `qwen`, `zcode`, `devin`, `codebuddy`, `droid`, `codewhale`, `hermes`, `pi`, `omp`, `gjc`, `amp`, `mimo` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
 
 ## Consequences
 
 - A fresh install connects its agents from the introduction, without a file edited by hand.
 - A user who keeps comments in the settings of Gemini CLI or in `hooks.json` of Cursor connects by hand, as the adapter README says, or takes the comments out.
-- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME`, `VIBE_HOME`, `QODER_CONFIG_DIR`, `QWEN_HOME`, `CODEWHALE_HOME`, `HERMES_HOME`, `PI_CODING_AGENT_DIR` or `PI_CONFIG_DIR` connects by hand: Blossom writes the default folder, which the agent then does not read.
+- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME`, `VIBE_HOME`, `QODER_CONFIG_DIR`, `QWEN_HOME`, `CODEWHALE_HOME`, `HERMES_HOME`, `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, `GJC_CODING_AGENT_DIR`, `GJC_CONFIG_DIR` or `MIMOCODE_HOME`, or `XDG_CONFIG_HOME` for Amp and MiMoCode, connects by hand: Blossom writes the default folder, which the agent then does not read.
 - Formatting outside Blossom's entries is kept. Blossom's entries are appended with the separator that came before the last entry of the list.
 - A write of the agent itself between the second reading and the rename is lost. The window is the time of one rename; the backup holds the version before.
 - The file Blossom puts in place is a new file: its extended attributes, its access control list and flags such as hidden are not carried over, and its group is the one of its folder.
