@@ -2,6 +2,7 @@ import { documentation, file, repository } from "@/lib/links";
 import { SchemeSwitcher } from "@/components/scheme/switcher";
 import { mark } from "@/lib/sprites/mark";
 import { Sprite } from "@/components/ui/sprite";
+import { Reveal } from "@/components/ui/reveal";
 import { Garden } from "./garden";
 
 const columns = [
@@ -38,7 +39,7 @@ export function Footer() {
   return (
     <footer>
       <div className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="flex flex-col items-start gap-4">
+        <Reveal className="flex flex-col items-start gap-4">
           <span className="flex items-center gap-2">
             <Sprite art={mark} className="w-5" />
             <span className="text-xl font-medium tracking-tight">Blossom</span>
@@ -47,9 +48,9 @@ export function Footer() {
             Open source under the MIT license.
           </p>
           <SchemeSwitcher />
-        </div>
-        {columns.map((column) => (
-          <div key={column.title}>
+        </Reveal>
+        {columns.map((column, index) => (
+          <Reveal key={column.title} delay={(index + 1) * 0.05}>
             <h2 className="text-body-small text-ink-faint">{column.title}</h2>
             <ul className="mt-4 flex flex-col gap-1.5 text-body-small">
               {column.links.map((link) => (
@@ -63,10 +64,12 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </Reveal>
         ))}
       </div>
-      <Garden />
+      <Reveal delay={0.06}>
+        <Garden />
+      </Reveal>
     </footer>
   );
 }

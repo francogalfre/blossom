@@ -50,33 +50,35 @@ const questions = [
 export function QuestionsSection() {
   return (
     <section id="questions" className="py-28 lg:py-40">
-      <Reveal className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-6">
-        <div className="flex flex-col items-start gap-4">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-6">
+        <Reveal className="flex flex-col items-start gap-4">
           <h2 className="text-h3">Questions.</h2>
           <p className="text-body-base text-ink-muted">Short answers, checked against the code.</p>
-        </div>
+        </Reveal>
         <div className="grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-stretch">
-          <div className="relative isolate flex min-h-80 flex-col items-start justify-end gap-5 overflow-hidden rounded-3xl bg-bloom-100 p-8 text-steel-950">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 mask-b-from-30% mask-b-to-80%"
-            >
-              <Checker seed={4} pattern="blocks" />
+          <Reveal from="grow" className="grid">
+            <div className="relative isolate flex min-h-80 flex-col items-start justify-end gap-5 overflow-hidden rounded-3xl bg-bloom-100 p-8 text-steel-950">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 mask-b-from-30% mask-b-to-80%"
+              >
+                <Checker seed={4} pattern="blocks" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-h4">Still stuck?</p>
+                <p className="text-body-base text-steel-700">Open an issue and ask in the open.</p>
+              </div>
+              <a
+                href={`${repository}/issues`}
+                className="rounded-full bg-steel-950 px-5 py-2.5 text-button-small text-white transition duration-200 ease-out hover:-translate-y-px hover:bg-bloom-700 active:translate-y-0 active:scale-97"
+              >
+                Ask on GitHub
+              </a>
             </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-h4">Still stuck?</p>
-              <p className="text-body-base text-steel-700">Open an issue and ask in the open.</p>
-            </div>
-            <a
-              href={`${repository}/issues`}
-              className="rounded-full bg-steel-950 px-5 py-2.5 text-button-small text-white transition duration-200 ease-out hover:-translate-y-px hover:bg-bloom-700 active:translate-y-0 active:scale-97"
-            >
-              Ask on GitHub
-            </a>
-          </div>
+          </Reveal>
           <Accordion defaultValue={["free"]} className="flex w-full flex-col gap-3">
             {questions.map((item, index) => (
-              <Reveal key={item.value} delay={index * 0.06}>
+              <Reveal key={item.value} delay={index * 0.05}>
                 <AccordionItem
                   value={item.value}
                   className="rounded-2xl bg-surface-secondary px-5 transition duration-200 hover:bg-line"
@@ -107,7 +109,7 @@ export function QuestionsSection() {
             ))}
           </Accordion>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

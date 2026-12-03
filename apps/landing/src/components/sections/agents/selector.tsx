@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { Logo } from "@/components/ui/logo";
+import { Reveal } from "@/components/ui/reveal";
 import { adapters } from "@/lib/data/adapters";
 import { documentation } from "@/lib/links";
 
@@ -21,10 +22,10 @@ export function Selector({
 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {adapters.map((adapter) => {
+      {adapters.map((adapter, index) => {
         const isActive = adapter.identifier === activeIdentifier;
         return (
-          <li key={adapter.identifier}>
+          <Reveal element="li" key={adapter.identifier} delay={index * 0.035}>
             <button
               type="button"
               aria-pressed={isActive}
@@ -52,10 +53,10 @@ export function Selector({
                 />
               ) : null}
             </button>
-          </li>
+          </Reveal>
         );
       })}
-      <li>
+      <Reveal element="li" delay={adapters.length * 0.035}>
         <a
           href={documentation("architecture/protocol.md")}
           className={`${tile} text-ink hover:bg-line`}
@@ -68,7 +69,7 @@ export function Selector({
           </span>
           <span className="min-w-0 leading-tight">Your own harness</span>
         </a>
-      </li>
+      </Reveal>
     </ul>
   );
 }

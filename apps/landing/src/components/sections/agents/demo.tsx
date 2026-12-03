@@ -1,6 +1,6 @@
 "use client";
 
-import { MotionConfig, useInView, useReducedMotion } from "motion/react";
+import { useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Scene } from "@/components/ui/scene";
 import { adapters } from "@/lib/data/adapters";
@@ -78,30 +78,28 @@ export function AgentsDemo() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-3">
-        <div ref={sceneReference}>
-          <Scene tone="rose" backdrop="arch" className="h-104 px-4 sm:h-112">
-            <AgentsPanel
-              adapter={adapter}
-              script={script}
-              frame={frame}
-              run={playback.run}
-              choice={playback.choice}
-              isPlaying={isPlaying}
-              onSelect={select}
-              onAnswer={answer}
-              onHold={setIsHeld}
-            />
-          </Scene>
-        </div>
-        <Selector
-          activeIdentifier={adapter.identifier}
-          progress={isPlaying && !isPinned ? (frameIndex + 1) / script.frames.length : null}
-          duration={frame.duration}
-          onSelect={select}
-        />
+    <div className="flex flex-col gap-3">
+      <div ref={sceneReference}>
+        <Scene tone="rose" backdrop="arch" className="h-104 px-4 sm:h-112">
+          <AgentsPanel
+            adapter={adapter}
+            script={script}
+            frame={frame}
+            run={playback.run}
+            choice={playback.choice}
+            isPlaying={isPlaying}
+            onSelect={select}
+            onAnswer={answer}
+            onHold={setIsHeld}
+          />
+        </Scene>
       </div>
-    </MotionConfig>
+      <Selector
+        activeIdentifier={adapter.identifier}
+        progress={isPlaying && !isPinned ? (frameIndex + 1) / script.frames.length : null}
+        duration={frame.duration}
+        onSelect={select}
+      />
+    </div>
   );
 }

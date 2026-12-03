@@ -11,7 +11,7 @@ export function AgentsSection() {
             Pick one and watch what it does in the notch.
           </p>
         </Reveal>
-        <Reveal delay={0.08}>
+        <Reveal from="grow" delay={0.08}>
           <AgentsDemo />
         </Reveal>
       </div>

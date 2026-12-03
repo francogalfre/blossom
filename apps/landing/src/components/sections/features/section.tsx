@@ -43,7 +43,7 @@ export function FeaturesSection() {
             body="Every plugin runs in a sandbox. Network and files stay off until you say."
             tone="mint"
             seed={3}
-            delay={0.16}
+            delay={0}
           >
             <PluginsDemo />
           </FeatureCard>
@@ -53,7 +53,7 @@ export function FeaturesSection() {
             body="Press ⌥ Space in any app to search requests, sessions and plugin commands."
             tone="violet"
             seed={4}
-            delay={0.24}
+            delay={0.08}
           >
             <CommandDemo />
           </FeatureCard>

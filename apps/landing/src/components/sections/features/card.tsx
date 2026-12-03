@@ -20,7 +20,7 @@ export function FeatureCard({
   children: ReactNode;
 }) {
   return (
-    <Reveal delay={delay} className="min-w-0">
+    <Reveal from="grow" delay={delay} className="min-w-0">
       <article id={identifier} className="rounded-4xl bg-surface-secondary p-3">
         <div className="px-5 pt-5 pb-6">
           <h3 className="text-h6 font-medium">{title}</h3>
