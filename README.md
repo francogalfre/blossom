@@ -13,7 +13,9 @@ Blossom turns the MacBook notch into a control center for your coding agents, yo
 
 ### Your agents, and what they ask
 
-The agents that run sit as tiles next to the notch, with a badge for the most urgent state, and a toast says when a session is done, fails or needs you. A permission request or a question opens its panel without taking the keyboard: answer with a click, or with a key once the pointer has been there. Peek lists the sessions under the pointer; detail shows the steps of a turn and what the agent prints.
+The agents that run sit as tiles next to the notch, with a badge for the most urgent state, and a toast says when a session is done, fails or needs you. A permission request or a question opens its panel without taking the keyboard: answer with a click, or with a key once the pointer has been there. A request can show what it would do: the diff of each file it changes, the command it would run or the plan to approve; the guide of each adapter says what it sends. When two or more things need you, one list opens instead: the requests and questions, the sessions that wait or failed, and the runs that failed, what needs you first.
+
+Peek lists the sessions under the pointer, grouped by agent or by project, and beside Claude Code and Codex how much of the usage limits of their plan they used, Claude Code's only once you turn that on. Detail shows the steps of a turn and what the agent prints, and takes you to the terminal the session runs in: its tab in Terminal, iTerm2 or Ghostty, its pane in tmux, Zellij, WezTerm or kitty, or the window of its folder in an editor. The limits and the jump to the terminal were not tried with the real tools.
 
 <img src="documentation/media/request.png" width="400" alt="A permission request in the notch: Borealis asks to run the test suite, with Allow and Reject, and a second agent waiting"> <img src="documentation/media/detail.png" width="400" alt="The detail of a session in the notch: its title, its context, four steps with their times and the last lines it printed">
 
@@ -25,7 +27,7 @@ Runs of GitHub Actions appear next to the agents, with their jobs as stages. Liv
 
 ### Plugins
 
-A plugin is a WebAssembly module in a sandbox. It adds an indicator at the foot of peek, commands to the command bar and a panel of its own. It reaches the network or your files only once you turn that on in settings.
+A plugin is a WebAssembly module in a sandbox. It adds an indicator at the foot of peek, commands to the command bar and a panel of its own, and once you turn on its alerts it can say something in a toast at a time it sets: focus counts down pomodoros, and breaks reminds you to stand up or rest your eyes. It reaches the network or your files only once you turn that on in settings.
 
 <img src="documentation/media/peek.png" width="400" alt="Peek in the notch: two agents and their sessions, and the indicator of the Releases plugin under them"> <picture><source media="(prefers-color-scheme: dark)" srcset="documentation/media/dark/plugins.png"><img src="documentation/media/plugins.png" width="400" alt="The Plugins pane of settings: Releases and Status with the hosts they may reach, and Tally, each with its switch"></picture>
 
@@ -67,7 +69,7 @@ The tile of each of these tools shows its logo, to identify it. The logos are tr
 
 ## Plugins
 
-The repository ships [status](plugins/status/README.md), [branch](plugins/branch/README.md), [todos](plugins/todos/README.md), [usage](plugins/usage/README.md), [manifest](plugins/manifest/README.md), [releases](plugins/releases/README.md), [news](plugins/news/README.md), [outdated](plugins/outdated/README.md), [linear](plugins/linear/README.md) and [reviews](plugins/reviews/README.md), with what each asks for in [plugins/README.md](plugins/README.md), and `plugins/tally` as the sample.
+The repository ships [status](plugins/status/README.md), [branch](plugins/branch/README.md), [todos](plugins/todos/README.md), [usage](plugins/usage/README.md), [manifest](plugins/manifest/README.md), [releases](plugins/releases/README.md), [news](plugins/news/README.md), [outdated](plugins/outdated/README.md), [linear](plugins/linear/README.md), [reviews](plugins/reviews/README.md), [vercel](plugins/vercel/README.md), [rollouts](plugins/rollouts/README.md), [coins](plugins/coins/README.md), [weather](plugins/weather/README.md), [clocks](plugins/clocks/README.md), [countdown](plugins/countdown/README.md), [focus](plugins/focus/README.md) and [breaks](plugins/breaks/README.md), with what each asks for in [plugins/README.md](plugins/README.md), and `plugins/tally` as the sample.
 
 To write your own, `bun run plugin <name>` starts one in `plugins/<name>` from the template, and [the guide](documentation/plugins.md) goes from that command to a module added in settings. A plugin is a Rust crate built for `wasm32-unknown-unknown`, a package in AssemblyScript, the syntax of TypeScript compiled to WebAssembly, which `bun run plugin <name> assemblyscript` starts, or one file of JavaScript, written in TypeScript or JavaScript and run by the engine Blossom brings, which `bun run plugin <name> javascript` starts.
 
