@@ -170,6 +170,8 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 
 The hook of a prompt of every template but `hermes`, whose hooks run in the gateway of Hermes, which no terminal holds, and the hook of `SessionStart` of `antigravity`, which has no event of a prompt, also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). No other hook runs it. `SessionPlaces` of the SDK sends the terminal of a session when it changes, and forgets it when the session closes.
 
+An app that runs agents for the user, such as T3 Code or Orca, has no adapter: the agents it starts run their own hooks, so its sessions arrive through the adapter of each agent, and the core names the app from the terminal of the session, see [../roadmap/t3.md](../roadmap/t3.md) and [../roadmap/orca.md](../roadmap/orca.md).
+
 Codex, Gemini CLI, Copilot CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe and Qoder CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME`, `VIBE_HOME` and `QODER_CONFIG_DIR`, Codewhale with `CODEWHALE_HOME` and Hermes Agent with `HERMES_HOME`, and Qwen Code is supposed to with `QWEN_HOME`; Pi with `PI_CODING_AGENT_DIR`, and Oh My Pi with it, `PI_CONFIG_DIR` and its profiles; Gajae-Code with `GJC_CODING_AGENT_DIR` and `GJC_CONFIG_DIR`, Amp with `XDG_CONFIG_HOME`, and MiMoCode with `MIMOCODE_HOME` and `XDG_CONFIG_HOME`; the target is where it is without them.
 
 ## Adapters by module

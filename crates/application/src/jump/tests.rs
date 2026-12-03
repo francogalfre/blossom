@@ -279,6 +279,94 @@ fn any_other_terminal_only_comes_forward() {
 }
 
 #[test]
+fn an_agent_application_only_comes_forward_by_its_bundle_or_its_terminal_program() {
+    let agent_applications = [
+        ("com.t3tools.t3code", "t3code"),
+        ("com.stablyai.orca", "Orca"),
+    ];
+
+    for (bundle_identifier, program) in agent_applications {
+        let only_the_program = Terminal {
+            program: Some(program.to_owned()),
+            processes: vec![4821],
+            ..terminal(None)
+        };
+        let headless = Terminal {
+            device: None,
+            processes: vec![4821, 4790],
+            ..terminal(Some(bundle_identifier))
+        };
+        let expected = Some(JumpPlan {
+            steps: Vec::new(),
+            targets: vec![application(bundle_identifier)],
+        });
+
+        assert_eq!(JumpPlan::of(&only_the_program), expected, "{program}");
+        assert_eq!(JumpPlan::of(&headless), expected, "{bundle_identifier}");
+    }
+}
+
+#[test]
+fn the_agent_application_of_a_session_is_known_only_by_its_bundle_or_its_terminal_program() {
+    let of = |terminal: Terminal| AgentApplication::of(&terminal);
+
+    assert_eq!(
+        of(terminal(Some("com.t3tools.t3code"))),
+        Some(AgentApplication::T3Code)
+    );
+    assert_eq!(
+        of(terminal(Some("com.stablyai.orca"))),
+        Some(AgentApplication::Orca)
+    );
+    assert_eq!(
+        of(Terminal {
+            program: Some("Orca".to_owned()),
+            ..terminal(None)
+        }),
+        Some(AgentApplication::Orca)
+    );
+    assert_eq!(
+        of(Terminal {
+            program: Some("t3code".to_owned()),
+            ..terminal(Some("com.googlecode.iterm2"))
+        }),
+        None
+    );
+    for other in [
+        Terminal {
+            program: Some("orca".to_owned()),
+            ..terminal(None)
+        },
+        terminal(Some("com.stablyai.orca.helper")),
+        terminal(Some("com.apple.Terminal")),
+        terminal(None),
+    ] {
+        assert_eq!(of(other.clone()), None, "{other:?}");
+    }
+}
+
+#[test]
+fn the_detail_of_a_session_says_which_agent_application_it_runs_in() {
+    let agent_application = |terminal: Terminal| {
+        SessionDetail::project(&placed_in(terminal), &SessionIdentifier("first".to_owned()))
+            .and_then(|detail| detail.agent_application)
+    };
+
+    assert_eq!(
+        agent_application(terminal(Some("com.t3tools.t3code"))),
+        Some(AgentApplication::T3Code)
+    );
+    assert_eq!(
+        agent_application(terminal(Some("com.stablyai.orca"))),
+        Some(AgentApplication::Orca)
+    );
+    assert_eq!(
+        agent_application(terminal(Some("com.apple.Terminal"))),
+        None
+    );
+}
+
+#[test]
 fn without_a_known_application_the_first_application_above_the_agent_comes_forward() {
     let unknown = Terminal {
         processes: vec![4821, 4790, 611],

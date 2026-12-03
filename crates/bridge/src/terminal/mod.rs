@@ -1,8 +1,10 @@
+mod agent;
 mod jumper;
 mod plan;
 
 use std::sync::Arc;
 
+pub use agent::AgentApplication;
 use blossom_application::jump;
 use blossom_application::ports::Terminals;
 pub use jumper::TerminalJumper;

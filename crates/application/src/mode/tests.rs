@@ -2417,6 +2417,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         can_be_dismissed: false,
         web_address: None,
         can_jump_to_terminal: false,
+        agent_application: None,
         context: Vec::new(),
         steps: Vec::new(),
         output: Vec::new(),

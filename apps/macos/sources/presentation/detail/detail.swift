@@ -17,8 +17,8 @@ struct DetailView: View {
             .lineLimit(ThemeSizes.detailReasonLineLimit)
             .fixedSize(horizontal: false, vertical: true)
         }
-        if !detail.context.isEmpty {
-          ContextView(labels: detail.context)
+        if detail.agentApplication != nil || !detail.context.isEmpty {
+          ContextView(application: detail.agentApplication, labels: detail.context)
         }
         if !detail.limits.isEmpty {
           DetailLimitsView(limits: detail.limits)
