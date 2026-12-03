@@ -39,6 +39,9 @@ struct AdapterRowView: View {
       .padding(.horizontal, ThemeSpacing.rowEdge)
       .frame(height: ThemeSizes.adapterRow)
       notice
+      ForEach(adapter.acting, id: \.identifier) { agent in
+        ActingSwitchView(model: model, agent: agent)
+      }
     }
   }
 

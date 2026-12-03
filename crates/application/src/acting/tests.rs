@@ -1,4 +1,6 @@
-use blossom_domain::agent::AgentIdentifier;
+use std::time::Duration;
+
+use blossom_domain::agent::{AgentAppearance, AgentIdentifier, AgentIdentity, Color};
 use blossom_domain::request::{
     Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
     Request, RequestIdentifier, RequestKind,
@@ -8,14 +10,16 @@ use blossom_domain::time::EpochMilliseconds;
 
 use super::limits::{MOST_OWNED_SESSIONS, MOST_QUEUED_PROMPTS};
 use super::*;
-use crate::adapter::{Adapter, AdapterIdentifier, StopReason};
+use crate::adapter::{Adapter, AdapterIdentifier, AdapterSummary, StopReason};
 use crate::configuration::{AdapterCommand, AdapterSource, ConfiguredAdapter};
 use crate::event::Event;
+use crate::inbox::items;
 use crate::intent::Intent;
+use crate::mode::{Mode, Panel, ShownReply};
 use crate::outcome::{Outcome, outcomes};
 use crate::plugin::{PluginIdentifier, PluginReport};
 use crate::reducer::reduce;
-use crate::state::NotchState;
+use crate::state::{NotchState, PanelForm};
 
 const ALL: Capabilities = Capabilities {
     can_start: true,
@@ -360,11 +364,13 @@ fn a_prompt_leaves_only_from_an_intent_of_the_user() {
             )])),
             answered(7, ActionAnswer::Started(session("observed"))),
             answered(8, ActionAnswer::Ended),
+            answered(9, ActionAnswer::Refused(Refusal::Held)),
             updated("observed", SessionStatus::Completed),
         ],
     );
 
     assert!(told.acting.awaited.is_empty());
+    assert_eq!(told.acting.failure, None);
     assert!(!told.acting.is_owned(&session("observed")));
     assert!(calls(&before, &told).is_empty());
 
@@ -419,6 +425,161 @@ fn a_session_that_closes_takes_what_was_kept_for_it() {
 
     assert!(!state.acting.is_owned(&session("owned")));
     assert!(state.acting.queues.is_empty());
+}
+
+#[test]
+fn a_queued_prompt_is_taken_back_by_its_text_before_it_leaves() {
+    let queued = after(
+        allowed(ALL),
+        [
+            started("working", SessionStatus::Working),
+            claimed("working"),
+            act(reply("working", "Run the tests")),
+            act(reply("working", "Then commit")),
+            act(reply("working", "Run the tests")),
+        ],
+    );
+    let taken = after(
+        queued,
+        [
+            act(unqueue("working", "Run the tests")),
+            act(unqueue("working", "Never queued")),
+        ],
+    );
+    assert_eq!(
+        texts(taken.acting.queued(&session("working"))),
+        ["Then commit", "Run the tests"]
+    );
+
+    let emptied = after(
+        taken,
+        [
+            act(unqueue("working", "Then commit")),
+            act(unqueue("working", "Run the tests")),
+        ],
+    );
+    assert!(emptied.acting.queues.is_empty());
+    let stopped = after(
+        emptied.clone(),
+        [updated("working", SessionStatus::Completed)],
+    );
+    assert!(prompts_sent(&emptied, &stopped).is_empty());
+}
+
+#[test]
+fn a_done_toast_and_the_detail_open_the_reply_only_for_an_agent_acting_is_on_for() {
+    let finishing = [
+        Event::AgentAnnounced(identity()),
+        started("done", SessionStatus::Working),
+        claimed("done"),
+        updated_at("done", SessionStatus::Completed, 60_000),
+    ];
+    let off = after(declared(ALL), finishing.clone());
+    let Mode::Toast(toast) = Mode::from(&off) else {
+        panic!("a toast was expected");
+    };
+    assert_eq!(toast.reply, None);
+    assert_eq!(after(off, [open_reply("done")]).panel, None);
+
+    let on = after(allowed(ALL), finishing);
+    let Mode::Toast(toast) = Mode::from(&on) else {
+        panic!("a toast was expected");
+    };
+    assert_eq!(toast.reply, Some(session("done")));
+    assert_eq!(after(on.clone(), [open_reply("other")]).panel, None);
+
+    assert!(!items(&on).is_empty());
+    let replying = after(on, [open_reply("done")]);
+    assert_eq!(replying.panel, Some(PanelForm::Reply(session("done"))));
+    assert!(replying.toasts.is_empty());
+    assert!(items(&replying).is_empty());
+    let shown = shown_reply(&replying);
+    assert!(!shown.is_working && shown.can_reply && shown.can_interrupt);
+    assert_eq!(shown.worked, Some(Duration::from_secs(60)));
+
+    let back = after(replying, [intent(Intent::StepBack)]);
+    assert_eq!(back.panel, Some(PanelForm::Detail(session("done"))));
+    let Mode::Panel(Panel::Detail(detail)) = Mode::from(&back) else {
+        panic!("the detail was expected");
+    };
+    assert!(detail.can_reply);
+
+    let again = after(back, [open_reply("done")]);
+    assert_eq!(again.panel, Some(PanelForm::Reply(session("done"))));
+    let closed = after(again, [intent(Intent::CloseReply)]);
+    assert_eq!(closed.panel, None);
+}
+
+#[test]
+fn the_reply_panel_follows_the_turn_and_keeps_what_failed_with_the_text_the_user_typed() {
+    let mut detailed = after(
+        allowed(Capabilities {
+            can_prompt: true,
+            ..Capabilities::default()
+        }),
+        [
+            Event::AgentAnnounced(identity()),
+            started("held", SessionStatus::Completed),
+            claimed("held"),
+        ],
+    );
+    detailed.panel = Some(PanelForm::Detail(session("held")));
+    let replying = after(
+        detailed,
+        [open_reply("held"), act(reply("held", "Run the tests"))],
+    );
+    let shown = shown_reply(&replying);
+    assert!(shown.is_working && !shown.can_interrupt);
+
+    let refused = after(
+        replying,
+        [answered(1, ActionAnswer::Refused(Refusal::Held))],
+    );
+    let shown = shown_reply(&refused);
+    assert!(!shown.is_working);
+    assert_eq!(shown.failure, Some(Refusal::Held));
+    assert_eq!(shown.failed_prompt.as_deref(), Some("Run the tests"));
+
+    let tried_again = after(refused, [act(reply("held", "Then commit"))]);
+    assert_eq!(shown_reply(&tried_again).failure, None);
+}
+
+#[test]
+fn the_reply_panel_of_a_working_session_shows_its_queue_and_whether_it_has_room() {
+    let mut events = vec![
+        Event::AgentAnnounced(identity()),
+        started("working", SessionStatus::Working),
+        claimed("working"),
+    ];
+    events.extend((1..MOST_QUEUED_PROMPTS).map(|_| act(reply("working", "Again"))));
+    let mut state = after(allowed(ALL), events);
+    state.panel = Some(PanelForm::Reply(session("working")));
+
+    let shown = shown_reply(&state);
+    assert!(shown.is_working && shown.has_room_in_the_queue);
+    assert_eq!(shown.queued.len(), MOST_QUEUED_PROMPTS - 1);
+
+    let full = after(state, [act(reply("working", "Last"))]);
+    let shown = shown_reply(&full);
+    assert!(!shown.has_room_in_the_queue);
+    assert_eq!(shown.queued.last().map(String::as_str), Some("Last"));
+}
+
+#[test]
+fn settings_list_the_agents_that_declare_they_can_act_with_whether_acting_is_on() {
+    let undeclared = after(running(), [Event::AgentAnnounced(identity())]);
+    assert!(AdapterSummary::all(&undeclared)[0].acting.is_empty());
+
+    let declared = after(declared(ALL), [Event::AgentAnnounced(identity())]);
+    assert_eq!(
+        AdapterSummary::all(&declared)[0].acting,
+        [ActingAgent {
+            agent: identity(),
+            is_allowed: false
+        }]
+    );
+    let allowed = after(declared, [allow(true)]);
+    assert!(AdapterSummary::all(&allowed)[0].acting[0].is_allowed);
 }
 
 fn owned_session() -> NotchState {
@@ -533,8 +694,47 @@ fn reply(session_identifier: &str, prompt: &str) -> ActingIntent {
     }
 }
 
+fn unqueue(session_identifier: &str, prompt: &str) -> ActingIntent {
+    ActingIntent::Unqueue {
+        session_identifier: session(session_identifier),
+        prompt: prompt.to_owned(),
+    }
+}
+
 fn act(intent: ActingIntent) -> Event {
     Event::IntentReceived(Intent::Act(intent))
+}
+
+fn intent(intent: Intent) -> Event {
+    Event::IntentReceived(intent)
+}
+
+fn open_reply(session_identifier: &str) -> Event {
+    intent(Intent::OpenReply(session(session_identifier)))
+}
+
+fn shown_reply(state: &NotchState) -> ShownReply {
+    let Mode::Panel(Panel::Reply(reply)) = Mode::from(state) else {
+        panic!("the reply panel was expected");
+    };
+    *reply
+}
+
+fn identity() -> AgentIdentity {
+    let color = Color {
+        red: 0,
+        green: 0,
+        blue: 0,
+    };
+    AgentIdentity {
+        identifier: agent(),
+        display_name: "Aurora Code".to_owned(),
+        appearance: AgentAppearance {
+            background: color,
+            foreground: color,
+        },
+        logo: None,
+    }
 }
 
 fn answered(action_identifier: u64, answer: ActionAnswer) -> Event {
@@ -575,11 +775,15 @@ fn claimed(identifier: &str) -> Event {
 }
 
 fn updated(identifier: &str, status: SessionStatus) -> Event {
+    updated_at(identifier, status, 0)
+}
+
+fn updated_at(identifier: &str, status: SessionStatus, at: u64) -> Event {
     Event::SessionUpdated {
         session_identifier: session(identifier),
         status,
         reason: None,
-        at: EpochMilliseconds(0),
+        at: EpochMilliseconds(at),
     }
 }
 

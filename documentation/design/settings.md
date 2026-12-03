@@ -63,6 +63,8 @@ An agent says more in an inset block inside its own row, with a faint fill: one 
 3. Its hooks need repair: "Its hooks are not in place, so its sessions do not reach Blossom.", "Some of its hooks are missing." or "Its hooks are not the ones this Blossom installs.", and "Repair".
 4. While it is on and Idle, what the agent needs that Blossom cannot do: that Claude Code and Gemini CLI run hooks only in folders the user trusted, that Codex runs them once trusted in `/hooks`, or that the Cursor CLI may read hooks only from a project. No action.
 
+Besides that block, an agent whose adapter declares that it can act on sessions has one more inset block per agent of that adapter that declares it, after the first: "Let Blossom act on the sessions of <agent>" at body size, under it at caption size in secondary "Blossom sends what you type in the notch to <agent>, and can stop its turn. <agent> still asks you before what it asked before.", and a switch at the trailing edge, off by default. VoiceOver reads the switch by the first sentence. It shows only while the adapter runs, since an adapter declares what it can do when it starts; the choice is kept while it does not. See [../decisions/acting.md](../decisions/acting.md).
+
 An agent that is off shows its tile at half strength.
 
 Footer: the tertiary sentence "An agent is any program that speaks the adapter protocol." and the links "Write your own" and "Edit the configuration file".

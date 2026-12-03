@@ -9,6 +9,21 @@ struct ToastMessageView: View {
   let toast: Toast
 
   var body: some View {
+    if toast.replySessionIdentifier != nil {
+      Button {
+        model.openReply(from: toast)
+      } label: {
+        message
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.pressing)
+      .accessibilityHint(Text("Opens a field to reply"))
+    } else {
+      message
+    }
+  }
+
+  private var message: some View {
     content
       .lineLimit(1)
       .frame(maxWidth: .infinity)
@@ -32,9 +47,16 @@ struct ToastMessageView: View {
     switch toast.content {
     case .session, .limit, .automation:
       VStack(spacing: ThemeSpacing.toastLine) {
-        Text(verbatim: Self.title(of: toast))
-          .font(ThemeTypography.title)
-          .foregroundStyle(ThemeColors.text)
+        HStack(spacing: ThemeSpacing.controlItem) {
+          Text(verbatim: Self.title(of: toast))
+            .font(ThemeTypography.title)
+            .foregroundStyle(ThemeColors.text)
+          if toast.replySessionIdentifier != nil {
+            Image(systemName: ThemeSymbols.reply)
+              .font(ThemeTypography.caption)
+              .foregroundStyle(ThemeColors.textSecondary)
+          }
+        }
         Text(verbatim: Self.line(of: toast))
           .font(ThemeTypography.caption)
           .foregroundStyle(ThemeColors.textSecondary)

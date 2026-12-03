@@ -66,10 +66,11 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 39 | Qoder CLI | high | The seven checks of its guide, starting with a permission answered from Blossom and the IDE of Qoder; nobody has run them yet |
 | 40 | Qwen Code | high | The eight checks of its guide, starting with a permission and an edit answered from Blossom, and a file that turns hooks off; nobody has run them yet |
 | 41 | The inbox | medium | Opening by itself with several things waiting, answering in a row, `⌫`, `↩` to the request panel and back, a row arriving above the selection, with a hand, a trackpad and VoiceOver; seen only in captures of the mock |
-| 42 | ZCode | high | The five checks of its guide, starting with a permission answered from Blossom and the end of a session; nobody has run them yet |
-| 43 | Devin CLI | high | The six checks of its guide, starting with a permission answered from Blossom and a session counted once with Claude Code connected; nobody has run them yet |
-| 44 | CodeBuddy Code | high | The five checks of its guide, starting with a permission prompt shown as needing you; nobody has run them yet |
-| 45 | Droid | high | The five checks of its guide, starting with a permission prompt shown as needing you and a subagent; nobody has run them yet |
+| 42 | Replying and steering | medium | The switch, the toast and detail that open it, the field and its keys, the queue, Interrupt and Stop asked twice, Borealis refusing, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 43 | ZCode | high | The five checks of its guide, starting with a permission answered from Blossom and the end of a session; nobody has run them yet |
+| 44 | Devin CLI | high | The six checks of its guide, starting with a permission answered from Blossom and a session counted once with Claude Code connected; nobody has run them yet |
+| 45 | CodeBuddy Code | high | The five checks of its guide, starting with a permission prompt shown as needing you; nobody has run them yet |
+| 46 | Droid | high | The five checks of its guide, starting with a permission prompt shown as needing you and a subagent; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -753,19 +754,34 @@ The window tests in `apps/macos/tests/inbox.swift` click and press keys in a rea
 7. **The pointer.** A row opens under the pointer after a click; click again at once on the option that appeared there. *Does the second click answer nothing?*
 8. **VoiceOver.** Move with the arrows. *Is each row said by its sentence and its project?*
 
-### 42. ZCode
+### 42. Replying to and steering a session
+
+The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `offering.swift` type and click into a real window, and the app was run with the mock and its window captured; the panel itself opens only from a click or a key, so it was seen only in the window of a test, never by hand. Run dev with a configuration of your own whose mock entry carries `"acting": ["aurora", "borealis"]`, as [the README of the mock](../../adapters/mock/README.md#acting) says.
+
+1. **The switch.** Settings > Agents: under the mock, "Let Blossom act on the sessions of Aurora Code" and of Borealis, off, and none for the other agents of the mock. Turn Borealis off and Aurora on. *Is it written under `acting` of the mock's entry, and gone when turned off?*
+2. **The toast.** Aurora completes after four seconds. *Does its toast carry the reply icon after its title, and does a click on it open the reply, while a click on the toast of a session of an agent left off still reaches the app below?*
+3. **Typing.** In the reply: type two lines with `⇧↩`, then `↩`. *Does the panel turn into the steering form, with Working and the steps of the mock, and come back to Done when its turn ends?* Type in another app first, with the pointer away: nothing lands in the field until a click opens it.
+4. **Quick replies.** Click "Undo it". *Is it only in the field, sent by nothing until `↩`?*
+5. **The queue.** While the turn works, type and press `↩` twice. *Does "Sent when it stops · 2" list both, does the cross take one out, and does the other leave when the turn ends?*
+6. **Interrupt and Stop.** `⌘↩` with text: *does the turn stop and the text leave?* `⌘.` once: *does Stop say "Press again to stop" and nothing stop, and does a second press stop the turn?* Wait three seconds between them: *does it ask again?*
+7. **Borealis.** Turn Borealis on and reply to its session once it is done. *Does "Not sent: another process holds this session" show under the field, with the text back in it?*
+8. **Off.** Turn Aurora off: *do detail and the toast look as before, with no reply icon?*
+9. **VoiceOver.** The field says what it is for; the quick replies say they only fill it; Stop says it asks twice; the cross says "Remove from the queue".
+10. **Dictation and input methods.** Type with a Japanese or Chinese input method: `↩` that commits the composition must not send.
+
+### 43. ZCode
 
 "Checks by hand" in [`../../adapters/zcode/README.md`](../../adapters/zcode/README.md#checks-by-hand), five steps. The adapter was written from the documentation of ZCode and has not been run against a real one. The checks need ZCode connected: a turn, a permission answered with Allow and Reject in Blossom, one left past fifty seconds, the end of a session, and the hooks turned off in ZCode read by the row. Write down the release of ZCode. What the documentation does not show is "Not verified" in [zcode.md](zcode.md#not-verified).
 
-### 43. Devin CLI
+### 44. Devin CLI
 
 "Checks by hand" in [`../../adapters/devin/README.md`](../../adapters/devin/README.md#checks-by-hand), six steps. The adapter was written from the documentation of Devin CLI and has not been run against a real one. The checks need Devin CLI connected: a turn, a permission answered with Allow and Reject in Blossom, one left a minute, a question, a session counted once with Claude Code connected too, and a kill. Write down the release of `devin`. What the documentation does not show is "Not verified" in [devin.md](devin.md#not-verified).
 
-### 44. CodeBuddy Code
+### 45. CodeBuddy Code
 
 "Checks by hand" in [`../../adapters/codebuddy/README.md`](../../adapters/codebuddy/README.md#checks-by-hand), five steps. The adapter was written from the documentation of CodeBuddy Code and has not been run against a real one. The checks need CodeBuddy Code connected and its hooks reviewed in `/hooks`: a turn, a permission prompt shown as needing you, a minute of waiting, a failed call and a kill. Write down the release of `codebuddy`. What the documentation does not show is "Not verified" in [codebuddy.md](codebuddy.md#not-verified).
 
-### 45. Droid
+### 46. Droid
 
 "Checks by hand" in [`../../adapters/droid/README.md`](../../adapters/droid/README.md#checks-by-hand), five steps. The adapter was written from the documentation of Droid and has not been run against a real one. The checks start `droid --settings` with the template, so nothing of the user changes: a turn, a permission prompt shown as needing you, a turn stopped, a subagent and a kill. Write down the release of `droid`. What the documentation does not show is "Not verified" in [droid.md](droid.md#not-verified).
 

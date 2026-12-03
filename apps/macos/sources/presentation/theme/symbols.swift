@@ -22,4 +22,9 @@ enum ThemeSymbols {
   static let note = "square.and.pencil"
   static let doneTask = "checkmark.square"
   static let openTask = "square"
+  static let reply = "arrowshape.turn.up.left"
+  static let stop = "stop.fill"
+  static let interrupt = "bolt.fill"
+  static let queue = "text.append"
+  static let unqueue = "xmark"
 }

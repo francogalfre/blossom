@@ -5,13 +5,14 @@ use blossom_domain::session::SessionIdentifier;
 
 use super::limits::{MOST_OWNED_SESSIONS, MOST_QUEUED_PROMPTS};
 use super::{
-    ActingFailure, ActingIntent, Action, ActionAnswer, ActionIdentifier, ActionRequest, Approval,
-    Capabilities, Folder, Prompt, Refusal,
+    ActingAgent, ActingFailure, ActingIntent, Action, ActionAnswer, ActionIdentifier,
+    ActionRequest, Approval, Capabilities, Folder, Prompt, Refusal,
 };
 use crate::adapter::{Adapter, AdapterIdentifier, AdapterStatus};
 use crate::state::NotchState;
 
 pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
+    state.acting.failure = None;
     match intent {
         ActingIntent::Allow {
             agent_identifier,
@@ -36,9 +37,39 @@ pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
                 reply(state, session_identifier, prompt);
             }
         }
+        ActingIntent::Unqueue {
+            session_identifier,
+            prompt,
+        } => unqueue(state, &session_identifier, &prompt),
         ActingIntent::Cancel(session_identifier) => cancel(state, session_identifier),
         ActingIntent::Close(session_identifier) => close(state, &session_identifier),
     }
+}
+
+pub(crate) fn can_reply(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
+    can_prompt(state, session_identifier)
+}
+
+pub(crate) fn can_interrupt(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
+    reachable(state, session_identifier).is_some_and(|(_, capabilities)| capabilities.can_cancel)
+}
+
+pub(crate) fn acting_agents(state: &NotchState, adapter: &Adapter) -> Vec<ActingAgent> {
+    adapter
+        .agent_identifiers
+        .iter()
+        .filter(|agent_identifier| !state.acting.capabilities_of(agent_identifier).is_none())
+        .filter_map(|agent_identifier| {
+            let agent = state
+                .agents
+                .iter()
+                .find(|agent| &agent.identifier == agent_identifier)?;
+            Some(ActingAgent {
+                agent: agent.clone(),
+                is_allowed: adapter.acting_agents.contains(agent_identifier),
+            })
+        })
+        .collect()
 }
 
 pub(crate) fn declare(
@@ -237,6 +268,15 @@ fn reply(state: &mut NotchState, session_identifier: SessionIdentifier, prompt: 
     let queue = state.acting.queues.entry(session_identifier).or_default();
     if queue.len() < MOST_QUEUED_PROMPTS {
         queue.push(prompt);
+    }
+}
+
+fn unqueue(state: &mut NotchState, session_identifier: &SessionIdentifier, prompt: &str) {
+    let Some(prompts) = state.acting.queues.get_mut(session_identifier) else {
+        return;
+    };
+    if let Some(position) = prompts.iter().position(|queued| queued.text() == prompt) {
+        prompts.remove(position);
     }
 }
 

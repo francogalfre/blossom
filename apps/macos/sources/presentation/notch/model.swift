@@ -27,6 +27,8 @@ public final class NotchModel {
   private var draft: AnswerDraft?
   private var inboxArrangement: [InboxSubject]?
   private(set) var nameDraft = ""
+  private var stopAskedSessionIdentifier: String?
+  private var stopAskedInstant = -TimeInterval.infinity
   private var renamedSessionIdentifier: String?
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
@@ -124,6 +126,19 @@ public final class NotchModel {
   var shownDetail: SessionDetail? {
     guard case .panel(.detail(let detail)) = mode else { return nil }
     return detail
+  }
+
+  var shownReply: ShownReply? {
+    guard case .panel(.reply(let reply)) = mode else { return nil }
+    return reply
+  }
+
+  var isWritingAReply: Bool {
+    shownReply?.canReply == true
+  }
+
+  var replySubject: String? {
+    shownReply.map(subject(of:))
   }
 
   var shownIntroduction: Introduction? {
@@ -265,6 +280,9 @@ public final class NotchModel {
   public func keyboardLost() {
     closeCommandBar()
     saveName()
+    if shownReply != nil {
+      send(.closeReply)
+    }
     if let request = shownRequest?.request {
       leaveTyping(in: request)
     }
@@ -307,7 +325,9 @@ public final class NotchModel {
   }
 
   public func goBack() -> Bool {
-    guard shownCommandBar == nil, !isRenaming, !isTypingAnAnswer else { return false }
+    guard shownCommandBar == nil, shownReply == nil, !isRenaming, !isTypingAnAnswer else {
+      return false
+    }
     if let request = shownRequest?.request, previousQuestion(of: request) {
       return true
     }
@@ -376,6 +396,10 @@ public final class NotchModel {
   public func press(_ keystroke: Keystroke) -> Bool {
     if shownInbox != nil, Self.deletion == keystroke.typed, !keystroke.holdsAnotherModifier {
       putAsideTheSelectedRow()
+      return true
+    }
+    if let reply = shownReply, keystroke.holdsAnotherModifier, keystroke.typed == "." {
+      stop(reply)
       return true
     }
     guard let key = answerKey(keystroke: keystroke) else { return false }
@@ -635,6 +659,61 @@ public final class NotchModel {
     send(.closeCommandBar)
   }
 
+  func openReply(to detail: SessionDetail) {
+    guard detail.canReply, canAnswer(detail.row.identifier) else { return }
+    send(.openReply(sessionIdentifier: detail.row.identifier))
+  }
+
+  func openReply(from toast: Toast) {
+    guard let sessionIdentifier = toast.replySessionIdentifier else { return }
+    send(.openReply(sessionIdentifier: sessionIdentifier))
+  }
+
+  func submit(_ text: String, to reply: ShownReply) -> ReplyOutcome {
+    let outcome = outcome(of: text, in: reply)
+    if outcome == .sent {
+      send(.act(intent: .reply(sessionIdentifier: reply.detail.row.identifier, prompt: text)))
+    }
+    return outcome
+  }
+
+  func interrupt(with text: String, in reply: ShownReply) -> ReplyOutcome {
+    guard reply.canInterrupt else { return .paused }
+    let outcome = outcome(of: text, in: reply)
+    if outcome == .sent {
+      let sessionIdentifier = reply.detail.row.identifier
+      send(.act(intent: .cancel(sessionIdentifier: sessionIdentifier)))
+      send(.act(intent: .reply(sessionIdentifier: sessionIdentifier, prompt: text)))
+    }
+    return outcome
+  }
+
+  func isStopAsked(in reply: ShownReply) -> Bool {
+    stopAskedSessionIdentifier == reply.detail.row.identifier
+  }
+
+  func stop(_ reply: ShownReply) {
+    guard reply.canInterrupt, answers(reply) else { return }
+    let instant = ProcessInfo.processInfo.systemUptime
+    let sessionIdentifier = reply.detail.row.identifier
+    if isStopAsked(in: reply), instant - stopAskedInstant < ThemeMotion.stopConfirmation {
+      stopAskedSessionIdentifier = nil
+      send(.act(intent: .cancel(sessionIdentifier: sessionIdentifier)))
+    } else {
+      stopAskedSessionIdentifier = sessionIdentifier
+      stopAskedInstant = instant
+    }
+  }
+
+  func forgetStop() {
+    stopAskedSessionIdentifier = nil
+  }
+
+  func unqueue(_ prompt: String, in reply: ShownReply) {
+    guard answers(reply) else { return }
+    send(.act(intent: .unqueue(sessionIdentifier: reply.detail.row.identifier, prompt: prompt)))
+  }
+
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
   }
@@ -717,6 +796,21 @@ public final class NotchModel {
     if let request = selectedInboxRequest {
       change(request) { $0.changedAt = ProcessInfo.processInfo.systemUptime }
     }
+  }
+
+  private func answers(_ reply: ShownReply) -> Bool {
+    canAnswer(subject(of: reply))
+  }
+
+  private func subject(of reply: ShownReply) -> String {
+    "reply \(reply.detail.row.identifier)"
+  }
+
+  private func outcome(of text: String, in reply: ShownReply) -> ReplyOutcome {
+    guard reply.canReply, answers(reply) else { return .paused }
+    guard canBePrompted(typed: text) else { return .unwritten }
+    guard reply.hasRoomInTheQueue else { return .full }
+    return .sent
   }
 
   private func record(_ answer: QuestionAnswer, in request: PendingRequest) {

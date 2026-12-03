@@ -1,6 +1,9 @@
 use std::time::Duration;
 
+use blossom_domain::session::SessionIdentifier;
+
 use super::{ShownLimit, ToastContent};
+use crate::acting::changes::can_reply;
 use crate::state::{NotchState, ToastIdentifier, ToastKind, ToastSubject};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,6 +14,7 @@ pub struct ShownToast {
     pub hold: Duration,
     pub is_held: bool,
     pub content: ToastContent,
+    pub reply: Option<SessionIdentifier>,
 }
 
 impl ShownToast {
@@ -54,6 +58,15 @@ impl ShownToast {
             ToastSubject::Automation => ToastContent::Automation,
         };
 
+        let reply = match &toast.subject {
+            ToastSubject::Session(session_identifier)
+                if toast.kind == ToastKind::Done && can_reply(state, session_identifier) =>
+            {
+                Some(session_identifier.clone())
+            }
+            _ => None,
+        };
+
         Some(Self {
             identifier: toast.identifier,
             arrival: toast.arrival,
@@ -61,6 +74,7 @@ impl ShownToast {
             hold: toast.kind.hold(),
             is_held: state.is_pointer_over_the_toast,
             content,
+            reply,
         })
     }
 }

@@ -107,11 +107,12 @@ To report sessions, the adapters of Claude Code, Codex, Gemini CLI, the Cursor C
 
 ## Acting on a session
 
-Blossom can ask an agent to act: continue a session with what you typed, stop the turn it works on, start a session in a folder you chose, or close a session Blossom started. It does it only for an agent whose adapter declares it can, and only after you turn acting on for that agent; it is off for every agent until you do. None of the adapters of this repository for a real agent declares it yet, so today only the mock adapter can be acted on.
+Blossom can ask an agent to act: continue a session with what you typed, stop the turn it works on, start a session in a folder you chose, or close a session Blossom started. It does it only for an agent whose adapter declares it can, and only after you turn acting on for that agent, with "Let Blossom act on the sessions of" it in Settings > Agents; it is off for every agent until you do. None of the adapters of this repository for a real agent declares it yet, so today only the mock adapter can be acted on.
 
 When it is on:
 
-- A prompt leaves Blossom only from what you type or pick in the notch. The text of a plugin, a run of CI, another adapter or what an agent printed never becomes a prompt by itself.
+- A prompt leaves Blossom only from what you type in the reply panel of the notch, and only when you press `↩` or click send, Queue or Interrupt. A quick reply is a fixed sentence of Blossom that only fills the field. The text of a plugin, a run of CI, another adapter or what an agent printed never fills the field and never becomes a prompt by itself.
+- What you type there, and the prompts that wait in the queue of a session, live in memory: in the field, in the queue and in the last failure, which gives a refused prompt back to its field. They are never written to `configuration.json`, `state.json` or a file of their own, never shown in a toast, in peek or in live, never put in the diagnostic of About, and gone when Blossom quits. The field turns off spelling and grammar checks, completion, substitutions and suggestions, as every field of the notch does.
 - A new session starts only in a folder you chose, after Blossom checks that it exists and is neither `/` nor your home folder.
 - What you type goes to the adapter of that agent, and from there to the agent, which sends it to its vendor as you, with your sign-in, plan or keys. Each reply and each new session costs what the agent costs you. Blossom repeats nothing by itself.
 - Blossom never reads, passes or keeps a credential of an agent. It asks the program you signed in to.
