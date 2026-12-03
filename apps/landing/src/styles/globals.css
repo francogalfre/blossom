@@ -12,14 +12,8 @@
   --color-white: #fff;
 
   --color-steel-300: #ccccd1;
-  --color-steel-400: #a1a1aa;
-  --color-steel-500: #6d6d78;
   --color-steel-700: #3d3d43;
-  --color-steel-900: #1a1a1e;
   --color-steel-950: #101013;
-
-  --color-cream-50: #fafaf4;
-  --color-cream-200: #e4e2d6;
 
   --color-bloom-100: #ffdcef;
   --color-bloom-200: #fbc4e4;
@@ -35,7 +29,6 @@
   --color-sky-500: #3b82f6;
 
   --color-mint-500: #46c28a;
-  --color-mint-700: #2a8f62;
 
   --color-sun-300: #ffdd73;
   --color-sun-500: #f5b544;
@@ -47,14 +40,11 @@
   --color-surface-invert: light-dark(#151524, #fafaf4);
 
   --color-line: light-dark(#e4e3de, #31313a);
-  --color-line-strong: light-dark(#c9c9c4, #474754);
 
   --color-ink: light-dark(#18181b, #fafaf4);
-  --color-ink-secondary: light-dark(#27272a, #f2f1e8);
   --color-ink-muted: light-dark(#71717a, #a1a1aa);
   --color-ink-faint: light-dark(#a1a1aa, #6d6d78);
 
-  --color-action: light-dark(#07070b0d, #f9f9fb0d);
   --color-action-strong: light-dark(#07070b1a, #f9f9fb1a);
 
   --color-notch: #000;
@@ -78,20 +68,10 @@
   --text-h4--letter-spacing: 0;
   --text-h4--font-weight: 500;
 
-  --text-h5: 1.5rem;
-  --text-h5--line-height: 2rem;
-  --text-h5--letter-spacing: 0;
-  --text-h5--font-weight: 500;
-
   --text-h6: 1rem;
   --text-h6--line-height: 1.5rem;
   --text-h6--letter-spacing: 0;
   --text-h6--font-weight: 500;
-
-  --text-body-large: 1rem;
-  --text-body-large--line-height: 1.5rem;
-  --text-body-large--letter-spacing: -0.02em;
-  --text-body-large--font-weight: 400;
 
   --text-body-base: 1rem;
   --text-body-base--line-height: 1.5rem;
@@ -102,11 +82,6 @@
   --text-body-small--line-height: 1.25rem;
   --text-body-small--letter-spacing: 0;
   --text-body-small--font-weight: 400;
-
-  --text-button-large: 1rem;
-  --text-button-large--line-height: 1.5rem;
-  --text-button-large--letter-spacing: 0.01em;
-  --text-button-large--font-weight: 500;
 
   --text-button-small: 0.8125rem;
   --text-button-small--line-height: 1.25rem;
@@ -226,9 +201,6 @@
 
     --text-h4: 2rem;
     --text-h4--line-height: 2.5rem;
-
-    --text-body-large: 1.25rem;
-    --text-body-large--line-height: 1.75rem;
 
     --text-button-small: 0.875rem;
 
