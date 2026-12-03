@@ -177,6 +177,7 @@ fn what_a_plugin_keeps_reaches_its_next_question_and_goes_with_it() {
             contract_version: 2,
             is_alerting: true,
             kept: KEPT.to_owned(),
+            links: Default::default(),
         }
     );
 
@@ -322,6 +323,7 @@ fn described(name: &str, asks_for_alerts: bool) -> Event {
         outcome: Ok(PluginDescription {
             contract_version: 2,
             asks_for_alerts,
+            links: Default::default(),
             display_name: display_name.to_owned(),
             logo: None,
             digest: String::new(),

@@ -24,6 +24,8 @@ pub struct CatalogEntry {
     pub folders: Vec<String>,
     pub settings: Vec<String>,
     pub hidden: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alerts: Option<bool>,
     pub indicator: bool,
     pub commands: Vec<CatalogCommand>,
     pub panel: bool,

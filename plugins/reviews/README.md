@@ -10,10 +10,10 @@ A Blossom plugin that shows the pull requests of GitHub that matter to you now: 
 
 ## What it asks for
 
-The network, with two hosts:
+The network, to one host, and one host it links to. It speaks version 2 of the plugin contract, which names a host a plugin only links to apart from the hosts it reaches, so a Blossom that does not speak version 2 does not load it:
 
 - `api.github.com`, which it reads, sends to, and keeps a token for, of the kind `bearer`: Blossom adds `Authorization: Bearer <token>` to its requests. It asks to send with that token, since its one request is a `POST`; see below why.
-- `github.com`, which it never reads, sends nothing to, and only links to: a link may open only a page of a host the plugin was granted, and every link of the panel is `https://github.com/<owner>/<name>/pull/<number>`. Blossom asks a plugin that keeps a token for one host to keep one for every host it asks for, so a token a host echoes has nowhere else to go; so `github.com` is declared with a credential too, and its field in the Plugins pane stays empty. The plugin sends no request to `github.com`, with or without a token.
+- `github.com` only as a host it links to, under `links`, which version 2 of the contract adds: every link of the panel is `https://github.com/<owner>/<name>/pull/<number>`. It gives no access to the network: the plugin sends no request there and keeps no token for it, and a link opens only while the network of the plugin is on, after you click it, with its whole address shown under it.
 
 It asks for no file. Until the network is on it reaches nothing and says `Needs the network`; without a token kept for `api.github.com`, or with the switch "Sending with its token" off, GitHub refuses its request with a 401 and it says `Needs its token`.
 
@@ -98,7 +98,7 @@ The Keychain is reached only by a signed build of Blossom: a development build t
 In a signed build:
 
 1. On GitHub, create a fine-grained personal access token with `Pull requests: Read-only` and `Commit statuses: Read-only` for the owner you want. Add the plugin and hover the ear: the chip says `Needs the network`.
-2. Turn on its network. Under "Token for api.github.com", paste the token and press Keep; leave the field of `github.com` empty. The chip says `Needs its token`, since the query is a `POST`.
+2. Turn on its network. Under "Token for api.github.com", the one field of a token it has, paste the token and press Keep. The chip says `Needs its token`, since the query is a `POST`.
 3. Read the sentence under "Sending with its token", then turn it on. Open peek: the chip says how many pull requests wait for your review. Open its panel and compare both groups with `is:pr is:open review-requested:@me` and `is:pr is:open author:@me` in the search of GitHub; open a link.
 4. Push a commit that fails its checks to one of your pull requests: once its checks fail, the chip adds `1 failing` and its row shows the red cross.
 5. Set "Only within" to one repository: only its pull requests remain. Set it to `../..`: the chip says `Check its setting`.

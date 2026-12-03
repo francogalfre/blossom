@@ -8,7 +8,7 @@
     "test": "cargo test --package blossom-vercel -- --test-threads=1"
   },
   "dependencies": {
-    "@blossom/plugin": "workspace:*"
+    "@blossom/second": "workspace:*"
   },
   "devDependencies": {
     "@blossom/harness": "workspace:*"

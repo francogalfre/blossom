@@ -7,7 +7,7 @@ mod reading;
 mod scope;
 mod state;
 
-use blossom_plugin::{
+use blossom_second::{
     Block, Button, CONTRACT_VERSION, Chip, Command, Contributions, CredentialKind,
     CredentialPermission, Indicator, Link, NetworkPermission, Panel, Permissions, Plugin,
     PluginManifest, Setting, clock,
@@ -42,18 +42,16 @@ impl Plugin for Vercel {
             },
             permissions: Permissions {
                 network: Some(NetworkPermission {
-                    hosts: vec![HOST.to_owned(), PAGES.to_owned()],
+                    hosts: vec![HOST.to_owned()],
                     sends: Vec::new(),
-                    credentials: [HOST, PAGES]
-                        .into_iter()
-                        .map(|host| CredentialPermission {
-                            host: host.to_owned(),
-                            kind: CredentialKind::Bearer,
-                        })
-                        .collect(),
+                    credentials: vec![CredentialPermission {
+                        host: HOST.to_owned(),
+                        kind: CredentialKind::Bearer,
+                    }],
                     sends_with_credential: Vec::new(),
                 }),
-                files: None,
+                links: vec![PAGES.to_owned()],
+                ..Permissions::default()
             },
             settings: vec![
                 Setting {
@@ -80,6 +78,7 @@ impl Plugin for Vercel {
         Some(Indicator {
             label: NAME.to_owned(),
             value: reading.summary(),
+            timer: None,
         })
     }
 
@@ -170,4 +169,4 @@ fn chips(label: &str) -> Block {
     }
 }
 
-blossom_plugin::plugin!(Vercel);
+blossom_second::plugin!(Vercel);

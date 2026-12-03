@@ -331,6 +331,7 @@ fn entry(plugin: &Listed, version: &str, kind: PluginKind, module: &[u8]) -> Cat
         folders: listed.folders.clone(),
         settings: listed.settings.clone(),
         hidden: listed.hidden.clone(),
+        alerts: Some(listed.alerts),
         indicator: listed.indicator,
         commands: listed
             .commands

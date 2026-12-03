@@ -175,6 +175,7 @@ fn a_script_from_the_catalog_is_stored_as_a_script_once_it_is_what_its_entry_say
         folders: Vec::new(),
         settings: Vec::new(),
         hidden: Vec::new(),
+        asks_for_alerts: None,
         contributions: Contributions {
             has_indicator: true,
             commands: Vec::new(),

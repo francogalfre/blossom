@@ -255,6 +255,7 @@ fn entry(entry: catalog::CatalogEntry) -> Result<CatalogEntry, String> {
         folders: folders.into_iter().map(FolderName).collect(),
         settings: settings.into_iter().map(SettingKey).collect(),
         hidden,
+        asks_for_alerts: entry.alerts,
         contributions: Contributions {
             has_indicator: entry.indicator,
             commands,

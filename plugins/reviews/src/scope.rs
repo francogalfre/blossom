@@ -1,4 +1,4 @@
-use blossom_plugin::settings;
+use blossom_second::settings;
 
 pub(crate) const WITHIN: &str = "within";
 const MAXIMUM_ENTRIES: usize = 5;

@@ -212,6 +212,7 @@ struct PluginsPaneTests {
       folders: [],
       settings: [],
       hidden: [],
+      asksForAlerts: false,
       hasIndicator: true,
       commands: [],
       hasPanel: false,

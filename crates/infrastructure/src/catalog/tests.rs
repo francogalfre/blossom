@@ -33,6 +33,7 @@ fn entry(identifier: &str) -> CatalogEntry {
         folders: vec!["repository".to_owned()],
         settings: vec!["repositories".to_owned()],
         hidden: vec![".git/HEAD".to_owned()],
+        alerts: None,
         indicator: true,
         commands: vec![CatalogCommand {
             identifier: "refresh".to_owned(),
@@ -222,6 +223,44 @@ fn what_an_entry_asks_for_is_written_the_way_a_manifest_writes_it() {
     for change in changes {
         assert!(matches!(refused(change), CatalogFailure::Malformed(_)));
     }
+}
+
+#[test]
+fn a_key_an_entry_carries_that_this_blossom_does_not_know_is_read_past() {
+    let signer = Signer::new();
+    let mut written = serde_json::to_value(index()).unwrap();
+    written["plugins"][0]["askedTomorrow"] = serde_json::json!(["a.example.com"]);
+    written["adapters"][0]["askedTomorrow"] = serde_json::json!(true);
+    written["askedTomorrow"] = serde_json::json!(1);
+
+    let catalog = signed(&signer, &serde_json::to_vec(&written).unwrap()).unwrap();
+
+    assert_eq!(catalog.entries.len(), 2);
+    assert_eq!(catalog.adapters.len(), 1);
+}
+
+#[test]
+fn an_entry_says_whether_it_asks_for_alerts_and_one_published_before_says_nothing() {
+    let signer = Signer::new();
+    let mut index = index();
+    index.plugins[0].alerts = Some(true);
+    index.plugins[1].alerts = Some(false);
+    let written = serde_json::to_vec(&index).unwrap();
+    let catalog = signed(&signer, &written).unwrap();
+
+    assert_eq!(catalog.entries[0].asks_for_alerts, Some(true));
+    assert_eq!(catalog.entries[1].asks_for_alerts, Some(false));
+
+    let mut published = serde_json::to_value(&index).unwrap();
+    for entry in published["plugins"].as_array_mut().unwrap() {
+        entry.as_object_mut().unwrap().remove("alerts");
+    }
+    let catalog = signed(&signer, &serde_json::to_vec(&published).unwrap()).unwrap();
+    assert_eq!(catalog.entries[0].asks_for_alerts, None);
+
+    index.plugins[0].alerts = None;
+    let written = String::from_utf8(serde_json::to_vec(&index).unwrap()).unwrap();
+    assert_eq!(written.matches("\"alerts\"").count(), 1);
 }
 
 #[test]
