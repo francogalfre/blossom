@@ -92,7 +92,7 @@ Every file is opened without following a link in its last part and without waiti
 
 ## Acting on sessions
 
-The manifest an adapter answers `initialize` with may declare, for each agent, what the adapter can do for it: start a session, continue one, cancel a turn; see [protocol.md](protocol.md#acting-on-a-session). A package is no different from an own adapter there: what it declares is all the host may ask of it, and only after the user turns acting on for that agent. None of the packages of this repository declares a capability yet; the mock adapter does, to build and test against.
+The manifest an adapter answers `initialize` with may declare, for each agent, what the adapter can do for it: start a session, continue one, cancel a turn; see [protocol.md](protocol.md#acting-on-a-session). A package is no different from an own adapter there: what it declares is all the host may ask of it, and only after the user turns acting on for that agent. None of the packages of this repository declares a capability yet; the mock adapter does, to build and test against. An adapter of the SDK that declares `cancel` takes it with `cancelTurn`, for any session that works, or only for the prompts of Blossom through the signal of `prompt`, and declares nothing it cannot keep: with neither, it does not start. When the host closes its input, the SDK gives its `stop` one second to end what it started, within the two seconds the host waits; see [protocol.md](protocol.md#typescript-sdk).
 
 ## Running a package
 

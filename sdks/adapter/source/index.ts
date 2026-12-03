@@ -1,6 +1,6 @@
 export type { Handlers } from "./handlers.ts";
 export type { Host } from "./host.ts";
-export type { NewSession, Prompt, Sessions } from "./acting/sessions.ts";
+export type { NewSession, Prompt, Sessions, TurnCancellation } from "./acting/sessions.ts";
 export { SessionRefusal } from "./acting/refusal.ts";
 export type { AskedRequest, HookAgent } from "./format/agent.ts";
 export { allow, allowWithInput, deny, type HookDecision } from "./format/decision.ts";
