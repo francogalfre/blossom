@@ -11,6 +11,8 @@ pub enum IncludedAdapter {
     Antigravity,
     Grok,
     Kiro,
+    Kimi,
+    Vibe,
     Actions,
 }
 
@@ -26,6 +28,8 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Antigravity => Self::Antigravity,
             connection::IncludedAdapter::Grok => Self::Grok,
             connection::IncludedAdapter::Kiro => Self::Kiro,
+            connection::IncludedAdapter::Kimi => Self::Kimi,
+            connection::IncludedAdapter::Vibe => Self::Vibe,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -43,6 +47,8 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Antigravity => Self::Antigravity,
             IncludedAdapter::Grok => Self::Grok,
             IncludedAdapter::Kiro => Self::Kiro,
+            IncludedAdapter::Kimi => Self::Kimi,
+            IncludedAdapter::Vibe => Self::Vibe,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

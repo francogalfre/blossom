@@ -20,8 +20,10 @@
     "@blossom/cursor": "workspace:*",
     "@blossom/gemini": "workspace:*",
     "@blossom/grok": "workspace:*",
+    "@blossom/kimi": "workspace:*",
     "@blossom/kiro": "workspace:*",
-    "@blossom/opencode": "workspace:*"
+    "@blossom/opencode": "workspace:*",
+    "@blossom/vibe": "workspace:*"
   },
   "devDependencies": {
     "@blossom/mock": "workspace:*"

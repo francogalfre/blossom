@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, normalize } from "node:path";
+import { extname, isAbsolute, join, normalize } from "node:path";
 
 const formatVersion = 1;
 const entrySource = "source/main.ts";
@@ -12,7 +12,7 @@ const largestFile = 4 * 1024 * 1024;
 const mostHooks = 8;
 const identifierPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const versionPattern = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
-const templatePattern = /^[a-z0-9]+\.json$/;
+const templatePattern = /^[a-z0-9]+\.(json|toml)$/;
 const printablePattern = /^[\x20-\x7e]+$/;
 const longestName = 128;
 const largestVersionPart = 2n ** 64n - 1n;
@@ -88,7 +88,10 @@ function plain(text: unknown, what: string): string {
 function checkedHook(hook: Hook): Hook {
   const target = normalize(plain(hook.target, "the target of a template"));
   if (!templatePattern.test(hook.template)) {
-    fail(`the template ${hook.template} must be one lowercase word with .json`);
+    fail(`the template ${hook.template} must be one lowercase word with .json or .toml`);
+  }
+  if (extname(hook.template) !== extname(target)) {
+    fail(`the template ${hook.template} must be in the format of its target ${hook.target}`);
   }
   if (isAbsolute(target) || target.startsWith("..") || target !== hook.target) {
     fail(`the target ${hook.target} must be a path inside the home folder`);

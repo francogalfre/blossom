@@ -71,6 +71,10 @@ The Grok Build adapter runs the same way with `adapters/grok/configuration.json`
 
 The Kiro CLI adapter runs the same way with `adapters/kiro/configuration.json`. A session of `kiro-cli` 3.4.0 or later in a folder whose `.kiro/hooks/blossom.json` is a copy of `adapters/kiro/hooks.json` shows up with its first prompt, and its permission prompts reach the notch; see [`../adapters/kiro/README.md`](../adapters/kiro/README.md).
 
+The Kimi Code adapter runs the same way with `adapters/kimi/configuration.json`. A session of `kimi` started with `KIMI_CODE_HOME` set to a folder whose `config.toml` is a copy of `adapters/kimi/hooks.toml` shows up with its first prompt; see [`../adapters/kimi/README.md`](../adapters/kimi/README.md).
+
+The Mistral Vibe adapter runs the same way with `adapters/vibe/configuration.json`. A session of `vibe` in a trusted folder whose `.vibe/hooks.toml` is a copy of `adapters/vibe/hooks.toml` shows up with its first prompt; see [`../adapters/vibe/README.md`](../adapters/vibe/README.md).
+
 The OpenCode adapter runs the same way with `adapters/opencode/configuration.json`. It finds the background service of OpenCode 2 by itself, so any session of `opencode` shows up while it works; see [`../adapters/opencode/README.md`](../adapters/opencode/README.md).
 
 Those configurations run each adapter from its source with your Bun, as a command of your own. To run the packages the app includes instead, the way a user's Blossom does, name them by identifier, `{ "adapters": [{ "package": "claude" }] }`; `bun run build` builds every package and puts them, with the Bun of `package.json`, inside the app. See [architecture/adapters.md](architecture/adapters.md).
