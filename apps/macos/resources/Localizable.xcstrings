@@ -1018,6 +1018,9 @@
     "What you granted, and the plugins that hold it." : {
       "extractionState" : "manual"
     },
+    "While Blossom is connected, Oh My Pi starts the subagents of a batch only once their call ends." : {
+      "extractionState" : "manual"
+    },
     "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch." : {
       "extractionState" : "manual"
     },

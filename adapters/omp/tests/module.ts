@@ -275,6 +275,35 @@ test("a plan review answered in oh my pi withdraws the request and answers nothi
   expect(context.resolved).toEqual([]);
 });
 
+test("a plan review left when blossom quits answers nothing, and the posts that follow arrive", async () => {
+  const first = await listening();
+  const ohMyPi = loaded();
+  const context = new ContextDouble("first");
+  first.host.answer = () => new Promise(() => undefined);
+  ohMyPi.emit("input", { text: "Plan", source: "interactive" }, context);
+  ohMyPi.emit(
+    "plan_review_requested",
+    {
+      reviewId: "r1",
+      sessionId: "first",
+      title: "Plan",
+      planFilePath: "local://plan.md",
+      planContent: "# Plan",
+      options: [],
+    },
+    context,
+  );
+  await eventually(() => first.host.requests.length === 1);
+
+  await first.stop();
+  const second = await listening();
+  ohMyPi.emit("input", { text: "Again", source: "interactive" }, context);
+
+  await eventually(() => second.host.calls.includes("started first omp"));
+  await second.stop();
+  expect(context.resolved).toEqual([]);
+});
+
 test("without blossom, oh my pi notices nothing: no handler throws, waits or returns a promise", async () => {
   rmSync(socketPath, { force: true });
   mkdirSync(dirname(socketPath), { recursive: true });
