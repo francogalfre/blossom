@@ -1993,6 +1993,12 @@
     },
     "System Settings › Privacy & Security › Automation" : {
       "extractionState" : "manual"
+    },
+    "In T3 Code" : {
+      "extractionState" : "manual"
+    },
+    "In Orca" : {
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

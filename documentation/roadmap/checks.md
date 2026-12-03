@@ -83,6 +83,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 56 | Amp | high | The seven checks of its guide, starting with the plugin listed, a turn with no step, two threads and Amp without Blossom; nobody has run them yet |
 | 57 | MiMoCode | high | The eight checks of its guide, starting with the plugin loaded, a step shown once, a permission shown as needing you, a subagent and MiMoCode without Blossom; nobody has run them yet |
 | 58 | Acting on Claude Code | high, when Claude Code or the adapter changes | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply, the queue, Stop and Interrupt, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; the maintainer tried acting by hand against a real Claude Code, and it worked |
+| 59 | T3 Code and Orca | medium | A thread of Claude Code and one of Codex in T3 Code, an agent in a terminal of Orca and a chat of Orca: each shows once, detail says where it runs, the jump brings the app forward, and what a permission request does in a thread that asks; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -855,6 +856,18 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 ### 58. Acting on Claude Code
 
 "Checks by hand" in [`../../adapters/claude/README.md`](../../adapters/claude/README.md#checks-by-hand), steps 23 to 37, for the adapter that declares `start` for Claude Code. The maintainer tried it by hand against a real Claude Code on 3 December 2026, and it worked: a new session started, asked its permissions in the notch, and could be continued and stopped. As surface 30 asks of every adapter of a real agent, that came before the capability reached `main`; the steps are the list to run again when Claude Code or the adapter changes. Steps 23 to 33 and 35 to 37 use the app, Settings > Agents, the new session panel, the reply panel and the steering form; 34 drives the adapter over its standard input, since no screen closes a session. Each prompt draws on the plan of whoever runs them. They cover checks 1 to 3 and 19 of [acting.md](acting.md#not-verified) for what the adapter uses: two writers on one session are avoided rather than tried, `--permission-prompt-tool stdio` is tried in 25, and `SIGINT` is not used. What a step finds that differs belongs in an issue or a pull request; a request that never reaches the notch in 25, or the hooks of the folder running in 31, mean the adapter must stop declaring `start` until it is fixed.
+
+### 59. T3 Code and Orca
+
+Neither app has an adapter: their sessions come through the hooks of Claude Code and Codex, so connect both in Blossom first, and trust the hooks of Codex. Nothing of this was tried with a real T3 Code or Orca; what rests on their source is in [t3.md](t3.md) and [orca.md](orca.md). Use a new, empty repository, and write down the version of each app.
+
+1. **A thread of Claude Code in T3 Code.** In the desktop app, with Claude Code and no home of its own set for it, start a thread in the repository and ask `hi`. *Does the session show in the notch once, as a session of Claude Code with the repository and the prompt? Does its detail say "In T3 Code"? Does `↩` in detail bring T3 Code forward?*
+2. **A thread of Codex in T3 Code.** The same with Codex. *Does it show once, say "In T3 Code", and leave the notch when the thread is archived, or only after Codex says it is idle?*
+3. **No double.** Ask T3 Code to write a commit message for a change. *Does nothing new show in the notch?*
+4. **A permission in T3 Code.** Set the thread to ask before acting, the mode T3 Code calls approval required, and ask `run the bash command touch probe.txt`. *Does the request show in the notch, in T3 Code, or both, and does the one of T3 Code wait while Blossom holds it?* Write down which answer wins.
+5. **An agent in a terminal of Orca.** Open the repository in Orca, start Claude Code in one of its terminals and ask `hi`. *Does it show once, say "In Orca", and does `↩` bring Orca forward?*
+6. **A chat of Orca.** Start a chat of Claude Code in Orca and ask `hi`. *Does it show once and say "In Orca"?* Then step 4 in that chat.
+7. **A home of its own.** In either app, point Claude Code at another home folder and ask `hi`. *Does nothing show?* That is expected: the hooks are not in that folder.
 
 ## Afterwards
 

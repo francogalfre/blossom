@@ -3,6 +3,7 @@ use blossom_application::mode;
 use super::limit::PlanLimit;
 use super::peek::SessionRow;
 use crate::step::Step;
+use crate::terminal::AgentApplication;
 use crate::tile::Tile;
 
 #[derive(uniffi::Record)]
@@ -12,6 +13,8 @@ pub struct SessionDetail {
     pub can_be_dismissed: bool,
     pub web_address: Option<String>,
     pub can_jump_to_terminal: bool,
+    #[uniffi(default = None)]
+    pub agent_application: Option<AgentApplication>,
     pub context: Vec<String>,
     pub steps: Vec<Step>,
     pub output: Vec<String>,
@@ -30,6 +33,7 @@ impl From<mode::SessionDetail> for SessionDetail {
                 .web_address
                 .map(|web_address| web_address.text().to_owned()),
             can_jump_to_terminal: detail.can_jump_to_terminal,
+            agent_application: detail.agent_application.map(AgentApplication::from),
             context: detail.context,
             steps: detail.steps.into_iter().map(Step::from).collect(),
             output: detail.output,

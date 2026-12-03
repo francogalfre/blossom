@@ -68,6 +68,49 @@ struct GoingToTheTerminalTests {
     #expect(sent.count == 1)
   }
 
+  @Test func theDetailShowsTheAgentApplicationOnlyWhenTheCoreNamesOne() async throws {
+    var regions: [CGRect?] = []
+    let model = NotchModel(
+      isArmed: { _ in true },
+      canAnswer: { _ in true },
+      canBeChosen: { _ in true },
+      send: { _ in },
+      report: { _ in },
+      play: { _ in },
+      showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
+      terminate: {}
+    )
+    model.notchSize = CGSize(width: 185, height: 32)
+    let window = NSWindow(
+      contentRect: canvas, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = NSHostingView(
+      rootView: ShellView(model: model) { region in
+        regions.append(region?.frame)
+      } onToastRegionChange: { _ in
+      }
+    )
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    model.show(snapshot(in: .idle))
+    try await Eventually.wait { (regions.last ?? nil) != nil }
+    model.show(snapshot(in: .panel(panel: .detail(detail: detail(canJump: true)))))
+    try await Eventually.wait { (regions.last ?? nil)?.width == ThemeSizes.panelWidth }
+    let withoutApplication = try #require(regions.last ?? nil)
+
+    var inOrca = detail(canJump: true)
+    inOrca.agentApplication = .orca
+    model.show(snapshot(in: .panel(panel: .detail(detail: inOrca))))
+    try await Eventually.wait {
+      ((regions.last ?? nil)?.height ?? 0) > withoutApplication.height
+    }
+
+    model.show(snapshot(in: .panel(panel: .detail(detail: detail(canJump: true)))))
+    try await Eventually.wait { (regions.last ?? nil)?.height == withoutApplication.height }
+  }
+
   private func detail(canJump: Bool) -> SessionDetail {
     SessionDetail(
       agent: Self.tile,
