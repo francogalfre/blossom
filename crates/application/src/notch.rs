@@ -3,7 +3,6 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
-use blossom_domain::session::Terminal;
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting::{SessionCall, session_calls};
@@ -17,7 +16,7 @@ use crate::connection::{ConnectionTask, connection_tasks};
 use crate::diagnostic::{DiagnosticContext, diagnostic};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::jump::terminal_to_jump_to;
+use crate::jump::{JumpPlan, plan_to_jump};
 use crate::limits::{limit_reads, next_alarm};
 use crate::outcome::{Outcome, outcomes};
 use crate::package::{PackageState, PackageTask, package_tasks};
@@ -69,7 +68,7 @@ struct Effects {
     limit_reads: Vec<(LaunchNumber, AgentIdentifier)>,
     alarm: Option<Option<EpochMilliseconds>>,
     calls: Vec<(LaunchNumber, SessionCall)>,
-    jumps: Vec<Terminal>,
+    jumps: Vec<JumpPlan>,
 }
 
 struct Start {
@@ -250,9 +249,7 @@ impl Shared {
                     Some((*launch_number, call))
                 })
                 .collect(),
-            jumps: terminal_to_jump_to(&event, &self.state)
-                .into_iter()
-                .collect(),
+            jumps: plan_to_jump(&event, &self.state).into_iter().collect(),
             ..self.launch_what_changed(&previous_state.adapters)
         }
     }
@@ -462,9 +459,9 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
     }
     if !effects.jumps.is_empty() {
         let terminals = lock(running).terminals.clone();
-        for terminal in effects.jumps {
+        for plan in effects.jumps {
             if let Some(terminals) = &terminals {
-                terminals.jump(&terminal);
+                terminals.jump(&plan);
             }
         }
     }

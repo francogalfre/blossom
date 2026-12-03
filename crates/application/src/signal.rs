@@ -13,4 +13,5 @@ pub enum Signal {
     IndicatorsAged { round: u64 },
     UpdateConditionsReported(UpdateConditions),
     AlarmRang { at: EpochMilliseconds },
+    AutomationRefused(String),
 }

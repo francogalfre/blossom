@@ -667,7 +667,7 @@ Nobody has seen these on screen: the app does not draw the diff, the plan, the n
 4. **About.** Copy the text of Settings > About while a request waits. *Does it hold nothing of the plan, the files, the command or a terminal?*
 5. **Claude Code, a plan.** With Claude Code connected, start it in plan mode with `claude --permission-mode plan` and ask it to plan a small change. *Does the request panel open on "Leave plan mode and start on this plan" while the terminal shows its own dialog?* Answer in the terminal and note what Claude Code does. Ask again and answer Approve in Blossom: *does Claude Code leave plan mode and start, and in which mode?* Ask a third time and answer Keep planning in Blossom: *does Claude Code stay in plan mode and say that the plan was not approved?*
 6. **Claude Code, two questions.** Ask `use the AskUserQuestion tool to ask me two questions at once: which database, Postgres or SQLite, and which cache, Redis or none`. *Does one request hold both?* Answer them in the terminal; Blossom cannot take a typed answer until the panel has a field.
-7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. A jump has no button yet; a test of the core does it. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
+7. **Claude Code, the terminal.** Send a prompt from Terminal, then one from iTerm, inside and outside tmux. The jump itself is checked in section 37. *Does the first prompt of each session take about 50 ms longer than before, and no more?*
 8. **Grok Build.** With Grok Build installed, run a session in a folder with Claude Code's hooks. *Does Grok Build note no failed hook of Claude Code in its scrollback?*
 
 ### 34. Peek by project and names by hand
@@ -690,6 +690,23 @@ The tests mount peek in a real window and click and type in it, but nobody has o
 ### 36. Mistral Vibe
 
 "Checks by hand" in [`../../adapters/vibe/README.md`](../../adapters/vibe/README.md#checks-by-hand), sixteen steps. The adapter was written from the documentation and the source of Vibe at commit `4f1f29be` and has not been run against a real one. The first seven log the raw payloads of a session with a logger in a trusted folder: the full names of the tools, the process of a hook, the session a notification names and the identifiers of a subagent. Check 13 confirms that an interrupt sends nothing. Write down the release of `vibe`. What the research could not see is "Not verified" in [vibe.md](vibe.md#not-verified).
+
+### 37. Going to the terminal
+
+Nobody has done any of these: the tests only check which script, which arguments and which command line Blossom would use, and that the scripts compile. Each step needs a real Claude Code session, connected, with a prompt sent from where the step says, since the hook of a prompt is what finds the terminal. Open the detail of that session from peek, click inside it, and press `↩` or click the icon of a terminal in its footer. Before each terminal, move another window over it, so its coming forward shows. To see the dialog again, remove Blossom from System Settings › Privacy & Security › Automation; never with `tccutil` on a Mac that is not yours to reset.
+
+1. **The mock.** Run `bun run dev` and open the detail of Aurora's first session. *Is the icon of a terminal there, beside `↩`, and does VoiceOver read "Go to the terminal"?* Pressing it closes the notch; Aurora's terminal is made up, so nothing else should happen, unless Terminal runs and a tab of it is `/dev/ttys004`.
+2. **Terminal.** Two windows, three tabs in the second, Claude Code in the middle one, the first window in front. *Does macOS ask once whether Blossom may control Terminal, with the sentence of Blossom? Allowed, does the second window come in front with the middle tab selected?* Jump again: no dialog.
+3. **Refused.** Remove the permission and jump again, choosing Don't Allow. *Does Terminal come forward without changing tab, and does a toast say "Allow Blossom to control the terminal" with "System Settings › Privacy & Security › Automation", once?* A second jump shows no toast until Blossom starts again.
+4. **iTerm2.** Two windows, a tab with two panes, Claude Code in the right pane of the second tab of the second window. *Do the window, the tab and the pane come in front?*
+5. **Ghostty 1.4.0 or later.** The same as Terminal, with a split. *Does the split of the session get the focus?* With an older Ghostty, or with `macos-applescript = false` in its configuration: *does Ghostty only come forward?*
+6. **tmux inside Terminal and iTerm2.** Two sessions of tmux, attached from two tabs, Claude Code in the second window of one of them, another window selected. *Does the tab of that client come forward, on the window and the pane of the session?* Detach every client and jump: *does only the application come forward?*
+7. **Zellij 0.44.1 or later, inside Ghostty.** Claude Code in one of two panes, the other focused. *Does the pane of the session get the focus and Ghostty come forward?* With an older Zellij, only Ghostty comes forward.
+8. **WezTerm.** Two tabs, Claude Code in the second, the first active. *Does the second become active and WezTerm come forward?* With two windows, note which window comes in front.
+9. **kitty.** First without `allow_remote_control`: *does kitty only come forward?* Then with `allow_remote_control socket-only` and `listen_on unix:/tmp/kitty` in `kitty.conf`, restarted, Claude Code in the second window of a tab: *does that window get the focus?*
+10. **VS Code, Cursor, Windsurf, Antigravity and Zed.** Two windows of the editor on two folders, Claude Code in the terminal of the one behind. *Does the window of that folder come in front?* No new window should open. The terminal panel itself is not picked.
+11. **Warp, Alacritty, cmux.** *Does the application come forward, and nothing more?* Quit it first: *does the jump start nothing?*
+12. **No permission elsewhere.** After steps 6 to 11, System Settings › Privacy & Security lists Blossom under Automation only for Terminal, iTerm2 and Ghostty, and nowhere under Accessibility.
 
 ## Afterwards
 

@@ -300,6 +300,11 @@ public final class NotchModel {
     send(.dismissSession(sessionIdentifier: detail.row.identifier))
   }
 
+  func jumpToTerminal(_ detail: SessionDetail) {
+    guard detail.canJumpToTerminal, canAnswer(detail.row.identifier) else { return }
+    send(.jumpToTerminal(sessionIdentifier: detail.row.identifier))
+  }
+
   func openInBrowser(_ detail: SessionDetail, with open: (URL) -> Void) {
     guard canAnswer(detail.row.identifier),
       let address = detail.webAddress.flatMap(URL.init(string:))

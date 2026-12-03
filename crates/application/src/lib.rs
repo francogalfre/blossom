@@ -13,7 +13,7 @@ pub mod event;
 #[cfg(test)]
 mod grouping;
 pub mod intent;
-mod jump;
+pub mod jump;
 pub mod keys;
 pub mod limits;
 pub mod mode;

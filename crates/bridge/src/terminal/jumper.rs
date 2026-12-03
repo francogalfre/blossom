@@ -1,6 +1,6 @@
-use super::SessionTerminal;
+use super::JumpPlan;
 
 #[uniffi::export(with_foreign)]
 pub trait TerminalJumper: Send + Sync {
-    fn jump(&self, terminal: SessionTerminal);
+    fn jump(&self, plan: JumpPlan);
 }

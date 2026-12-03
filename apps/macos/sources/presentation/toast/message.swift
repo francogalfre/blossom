@@ -30,7 +30,7 @@ struct ToastMessageView: View {
 
   @ViewBuilder private var content: some View {
     switch toast.content {
-    case .session, .limit:
+    case .session, .limit, .automation:
       VStack(spacing: ThemeSpacing.toastLine) {
         Text(verbatim: Self.title(of: toast))
           .font(ThemeTypography.title)
@@ -67,6 +67,8 @@ struct ToastMessageView: View {
         localized:
           "\(agent.displayName) used \(Int(limit.usedPercent))% of its \(PlanLimitPhrases.window(of: limit)) limit"
       )
+    case .automation:
+      String(localized: "Allow Blossom to control the terminal")
     }
   }
 
@@ -105,6 +107,9 @@ struct ToastMessageView: View {
       return detail ?? ""
     case .limit(_, let limit):
       return String(localized: "It resets in \(PlanLimitPhrases.reset(of: limit))")
+    case .automation:
+      return String(
+        localized: "System Settings › Privacy & Security › Automation")
     }
   }
 }

@@ -34,6 +34,7 @@ pub enum ToastContent {
         agent: Tile,
         limit: PlanLimit,
     },
+    Automation,
 }
 
 impl From<mode::ShownToast> for Toast {
@@ -68,6 +69,7 @@ impl From<mode::ShownToast> for Toast {
                 agent: agent.into(),
                 limit: limit.into(),
             },
+            mode::ToastContent::Automation => ToastContent::Automation,
         };
         Self {
             identifier: toast.identifier.0,
