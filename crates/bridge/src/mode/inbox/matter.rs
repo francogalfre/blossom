@@ -6,7 +6,7 @@ use crate::stage::CurrentStage;
 #[derive(uniffi::Enum)]
 pub enum InboxMatter {
     Request {
-        request: PendingRequest,
+        request: Box<PendingRequest>,
         answers_in_place: bool,
     },
     Waiting {
@@ -26,7 +26,7 @@ impl From<mode::InboxMatter> for InboxMatter {
                 request,
                 answers_in_place,
             } => Self::Request {
-                request: (*request).into(),
+                request: Box::new((*request).into()),
                 answers_in_place,
             },
             mode::InboxMatter::Waiting { reason } => Self::Waiting { reason },
