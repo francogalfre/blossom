@@ -1,4 +1,5 @@
 import { documentation, file, repository } from "@/lib/links";
+import { author } from "@/lib/seo/site";
 import { SchemeSwitcher } from "@/components/scheme/switcher";
 import { mark } from "@/lib/sprites/mark";
 import { Sprite } from "@/components/ui/sprite";
@@ -48,6 +49,12 @@ export function Footer() {
             Open source under the MIT license.
           </p>
           <SchemeSwitcher />
+          <p className="text-eyebrow text-ink-faint">
+            Made by{" "}
+            <a href={author.url} className="text-ink-muted underline hover:text-ink">
+              {author.name}
+            </a>
+          </p>
         </Reveal>
         {columns.map((column, index) => (
           <Reveal key={column.title} delay={(index + 1) * 0.05}>
