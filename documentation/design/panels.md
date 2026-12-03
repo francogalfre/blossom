@@ -136,7 +136,7 @@ Built from the approved designs "Reply to a finished session" and "Steer a sessi
 6. **Steering form, under the field:** one line, 6 apart, each button 28 tall with radius 6, a symbol at caption size and a word at body size, medium, 9 at its sides: Stop on the left, `stop.fill`, its word and symbol in the failed color with the border of the failed chip and no fill, "Press again to stop" after a first press; then at the trailing edge Interrupt, `bolt.fill`, secondary; and Queue, `text.append`, primary.
 7. **Not sent:** a line at caption size in secondary under everything else, wrapping.
 
-Footer, with no hint: `↩` send, `⇧↩` line and `esc` back in the reply form; `↩` queue, `⌘↩` interrupt, `⌘.` stop and `esc` back in the steering form, without the two in the middle for an agent that cannot cancel. `↩` and `esc` are buttons. Without acting, the panel shows its header and what failed, with no field, no buttons and only `esc` back.
+Footer, with no hint: `↩` send, `⇧↩` line and `esc` back in the reply form; `↩` queue, `⌘↩` interrupt, `⌘.` stop and `esc` back in the steering form, without the two in the middle for a session the core cannot cancel. `↩` and `esc` are buttons. Without acting, the panel shows its header and what failed, with no field, no buttons and only `esc` back.
 
 The design's "What changed" block, the files with `+48 −12`, "3 files · not committed" and the two icons to open the diff and the editor, is not built: see [../roadmap/acting.md](../roadmap/acting.md). Neither is the hint "Opened from its toast": the panel opens from the toast and from detail, and the core does not keep which.
 

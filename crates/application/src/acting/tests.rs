@@ -255,6 +255,92 @@ fn a_finished_session_has_no_turn_to_cancel() {
 }
 
 #[test]
+fn an_agent_that_only_starts_cancels_the_sessions_blossom_started_and_no_other() {
+    let only_starts = Capabilities {
+        can_start: true,
+        can_prompt: true,
+        ..Capabilities::default()
+    };
+    let mut before = after(
+        allowed(only_starts),
+        [
+            Event::AgentAnnounced(identity()),
+            act(start("/Users/you/blossom", "Write the tests")),
+            started("owned", SessionStatus::Working),
+            claimed("owned"),
+            answered(1, ActionAnswer::Started(session("owned"))),
+            started("observed", SessionStatus::Working),
+            claimed("observed"),
+            Event::RequestRaised(permission("owned-tests", "owned")),
+            Event::RequestRaised(permission("observed-tests", "observed")),
+        ],
+    );
+
+    before.panel = Some(PanelForm::Reply(session("observed")));
+    assert!(!shown_reply(&before).can_interrupt);
+    let observed = after(
+        before.clone(),
+        [act(ActingIntent::Cancel(session("observed")))],
+    );
+    assert!(calls(&before, &observed).is_empty());
+    assert!(observed.acting.cancelling.is_empty());
+    assert_eq!(observed.requests, before.requests);
+
+    before.panel = Some(PanelForm::Reply(session("owned")));
+    assert!(shown_reply(&before).can_interrupt);
+    let owned = after(
+        before.clone(),
+        [act(ActingIntent::Cancel(session("owned")))],
+    );
+    assert_eq!(
+        calls(&before, &owned),
+        [SessionCall::Cancel {
+            session_identifier: "owned".to_owned(),
+        }]
+    );
+    assert_eq!(
+        outcomes(
+            &before.requests,
+            &act(ActingIntent::Cancel(session("owned"))),
+            &owned
+        ),
+        [(
+            RequestIdentifier("owned-tests".to_owned()),
+            Outcome::Cancelled
+        )]
+    );
+}
+
+#[test]
+fn an_agent_that_declares_cancel_cancels_a_session_blossom_did_not_start() {
+    let only_cancels = Capabilities {
+        can_cancel: true,
+        ..Capabilities::default()
+    };
+    let mut before = after(
+        allowed(only_cancels),
+        [
+            Event::AgentAnnounced(identity()),
+            started("observed", SessionStatus::Working),
+            claimed("observed"),
+        ],
+    );
+    before.panel = Some(PanelForm::Reply(session("observed")));
+
+    assert!(shown_reply(&before).can_interrupt);
+    let cancelled = after(
+        before.clone(),
+        [act(ActingIntent::Cancel(session("observed")))],
+    );
+    assert_eq!(
+        calls(&before, &cancelled),
+        [SessionCall::Cancel {
+            session_identifier: "observed".to_owned(),
+        }]
+    );
+}
+
+#[test]
 fn only_a_session_blossom_started_can_be_closed() {
     let observed = after(
         allowed(ALL),

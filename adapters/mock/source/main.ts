@@ -29,13 +29,14 @@ const questionsDelayMilliseconds = 26_000;
 const borealisMark =
   "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 
+const opening = new Opening(process.argv.slice(2));
 const agents: AgentManifest[] = [
   {
     agentId: "aurora",
     displayName: "Aurora Code",
     colors: { background: "#d97757", foreground: "#ffffff" },
     logo: { catalog: "jenkins" },
-    capabilities: { start: true, prompt: true, cancel: true },
+    capabilities: { start: true, prompt: true, cancel: opening.declaresCancel },
     limits: "files",
   },
   {
@@ -63,7 +64,6 @@ const agents: AgentManifest[] = [
   },
 ];
 
-const opening = new Opening(process.argv.slice(2));
 const announcedAgents = agents.slice(0, opening.agentCount);
 const waitingService: AgentManifest = {
   agentId: "nimbus",

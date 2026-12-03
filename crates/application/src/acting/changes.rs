@@ -55,7 +55,10 @@ pub(crate) fn can_reply(state: &NotchState, session_identifier: &SessionIdentifi
 }
 
 pub(crate) fn can_interrupt(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    reachable(state, session_identifier).is_some_and(|(_, capabilities)| capabilities.can_cancel)
+    let is_owned = state.acting.is_owned(session_identifier);
+    reachable(state, session_identifier).is_some_and(|(_, capabilities)| {
+        capabilities.can_cancel || (is_owned && capabilities.can_start)
+    })
 }
 
 pub(crate) fn acting_agents(state: &NotchState, adapter: &Adapter) -> Vec<ActingAgent> {
@@ -306,9 +309,10 @@ fn cancel(state: &mut NotchState, session_identifier: SessionIdentifier) {
         || state
             .session(&session_identifier)
             .is_some_and(|session| !session.status.is_finished());
-    let can_cancel = reachable(state, &session_identifier)
-        .is_some_and(|(_, capabilities)| capabilities.can_cancel);
-    if !is_busy || !can_cancel || state.acting.cancelling.contains(&session_identifier) {
+    if !is_busy
+        || !can_interrupt(state, &session_identifier)
+        || state.acting.cancelling.contains(&session_identifier)
+    {
         return;
     }
     state
