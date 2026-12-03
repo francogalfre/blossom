@@ -28,7 +28,7 @@ So Blossom's hooks are one key, `blossom`, and the code that connects the other 
 
 | Event | When | Used |
 |---|---|---|
-| `SessionStart` | Once, "when a new conversation session starts, before the first model invocation" | No: it may come before any prompt |
+| `SessionStart` | Once, "when a new conversation session starts, before the first model invocation" | Only to find the terminal; it starts nothing, since it may come before any prompt |
 | `PreInvocation` | Before each call to the model | Starts the session and names it; a new turn after the end of one |
 | `PostInvocation` | After each call to the model | No |
 | `PreToolUse` | Before a tool runs | A step starts; `ask_question` needs you |
@@ -59,9 +59,10 @@ A question is a call of the tool `ask_question`, with `questions`, each with `qu
 
 ## Shape of the adapter
 
-- A hooks adapter like those of [copilot.md](copilot.md), [cursor.md](cursor.md) and [gemini.md](gemini.md): the template `adapters/antigravity/hooks.json` holds `{"blossom": {...}}` with `PreToolUse` and `PostToolUse` under the matcher `"*"`, and `PreInvocation` and `Stop`. Each handler posts `{"event":"<its event>","payload":<the payload>}` to `~/Library/Application Support/Blossom/antigravity/socket` with the commands of the Copilot CLI hooks, and prints nothing.
+- A hooks adapter like those of [copilot.md](copilot.md), [cursor.md](cursor.md) and [gemini.md](gemini.md): the template `adapters/antigravity/hooks.json` holds `{"blossom": {...}}` with `SessionStart`, `PreToolUse` and `PostToolUse` under the matcher `"*"`, and `PreInvocation` and `Stop`. Each handler posts `{"event":"<its event>","payload":<the payload>}` to `~/Library/Application Support/Blossom/antigravity/socket` with the commands of the Copilot CLI hooks, and prints nothing.
 - Connecting merges that key into `~/.gemini/config/hooks.json`, the file the user shares with Blossom, with the code of the other agents: a third shape, `Named` in `crates/infrastructure/src/connection/hooks/layout.rs`, whose events live under the member `blossom` of the root instead of `hooks`, and whose items are groups when they hold `hooks` and handlers when they do not. Everything else of the file, the other hooks first, is kept byte for byte; an emptied `blossom` is removed, so Disconnect gives the file back, and a file that held only Blossom's hook becomes `{}`.
 - The session starts at the first `PreInvocation`, its title is the first line of its `lastUserInput`, and it closes when its process is gone, since no event ends it; sixty-four at most, as for the other adapters.
+- Antigravity has no event of a prompt, and `PreInvocation` runs before every call to the model, about once a tool, so the hook of `SessionStart`, once a conversation, runs `terminalCapture` of the SDK and sends what it finds with `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). The adapter keeps it, sixty-four conversations at most, until the first `PreInvocation` starts the session, and then places the session. A resumed conversation that fires no `SessionStart` is not placed, and `/bin/ps` or the variables may not reach a hook: neither the shell, nor the environment, nor a sandbox of a hook is documented.
 - The tile is named "Antigravity CLI" on `#f2f2f0` with a black foreground, and shows initials: Simple Icons 16.39.0, the version of the catalog, has no mark of Antigravity.
 
 ## What was built
@@ -93,4 +94,5 @@ Each needs `agy` signed in. The checks of [../../adapters/antigravity/README.md]
 5. What the hooks show around a permission prompt and a question.
 6. What `Stop` carries after `esc`, and whether a subagent has a conversation of its own.
 7. Whether the app and the IDE run the hooks of `~/.gemini/config/hooks.json`, and whether a file changed while `agy` runs is read again.
+8. That the hook of `SessionStart` finds the terminal of the conversation, and whether a resumed conversation fires it.
 8. That `agy` accepts `{}` as Disconnect may leave the file.

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { terminalCapture, terminalHeaders } from "@blossom/adapter";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForAntigravityHooks } from "../source/hook/server.ts";
 
@@ -196,9 +197,10 @@ async function until(holds: () => boolean): Promise<void> {
   }
 }
 
-test("the hooks file is one hook named blossom with the four events the adapter translates", () => {
+test("the hooks file is one hook named blossom with the five events the adapter translates", () => {
   expect(Object.keys(hooksFile)).toEqual(["blossom"]);
   expect(Object.keys(hooksFile.blossom)).toEqual([
+    "SessionStart",
     "PreToolUse",
     "PostToolUse",
     "PreInvocation",
@@ -212,7 +214,7 @@ test("the hooks file is one hook named blossom with the four events the adapter 
   expect(commands.map(({ eventName }) => eventName)).toEqual(Object.keys(hooksFile.blossom));
   for (const { eventName, command } of commands) {
     expect(command).toBe(
-      `{ { /usr/bin/printf '{"event":"${eventName}","payload":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket ${socketOfTheUser} --header "Blossom-Process: \${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1`,
+      `{ ${eventName === "SessionStart" ? `${terminalCapture} ` : ""}{ /usr/bin/printf '{"event":"${eventName}","payload":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl -q --silent --max-time 1 --unix-socket ${socketOfTheUser} --header "Blossom-Process: \${PPID-}"${eventName === "SessionStart" ? ` ${terminalHeaders}` : ""} --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1`,
     );
   }
   for (const handler of Object.values(hooksFile.blossom).flatMap((entries) =>
@@ -424,4 +426,49 @@ test("a listener that never answers costs a hook one second, and the hook prints
   expect(hookRun).toEqual(quiet);
   expect(elapsed).toBeGreaterThan(900);
   expect(elapsed).toBeLessThan(10_000);
+});
+
+test("only the hook of a prompt finds the terminal, in hostile surroundings, and the adapter reads it", async () => {
+  for (const shell of shells) {
+    const home = homeNamed(`terminal-${shell.replaceAll("/", "")}`);
+    const observed = await adapterIn(home);
+    const surroundings = {
+      ...hostileSurroundings(home),
+      TERM_PROGRAM: "Apple_Terminal",
+      __CFBundleIdentifier: "com.apple.Terminal",
+      TMUX_PANE: "%3\r\nBlossom-Process: 1",
+    };
+
+    for (const hook of commands) {
+      expect(await run(hook, payloadOf(hook.eventName, "first"), surroundings, shell)).toEqual(
+        quiet,
+      );
+    }
+    await until(() => observed.length === commands.length);
+
+    expect(observed.map((event) => event.name)).toEqual(commands.map(({ eventName }) => eventName));
+    for (const event of observed) {
+      if (event.name === "SessionStart") {
+        expect(event.terminal).toMatchObject({
+          program: "Apple_Terminal",
+          bundleIdentifier: "com.apple.Terminal",
+        });
+        expect(event.terminal?.processes?.[0]).toBe(process.pid);
+        expect(event.terminal?.tmuxPane).toBeUndefined();
+      } else {
+        expect(event.terminal).toBeUndefined();
+      }
+    }
+    for (const stop of stops.splice(0)) {
+      stop();
+    }
+  }
+});
+
+test("the only variable a hook names without a default is HOME", () => {
+  const variables = /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/gu;
+  for (const command of commands.map((hook) => hook.command)) {
+    const named = [...command.matchAll(variables)].map((match) => match[1] ?? match[2]);
+    expect(named).toEqual(["HOME"]);
+  }
 });
