@@ -141,8 +141,9 @@ Built as drawn. The differences, each listed in [../roadmap/README.md](../roadma
 
 - The keycap on a light button keeps the color of the label, as on the request panel, not the grey of the design.
 - The tile of Gemini CLI takes the colors its adapter announces, `#8E75B2`, not the blue of the design.
-- The agents step has nine rows: OpenCode, Copilot CLI, Antigravity CLI, Grok Build and Kiro CLI join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
+- The agents step has eleven rows: OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code and Mistral Vibe join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
 - Until Blossom has looked, a row says "Looking on this Mac" and cannot be checked.
+- Past eight rows and a half the list scrolls, so the footer stays in the window; a test of the app measures the step with every agent Blossom includes.
 - The ring stands still under Reduce Motion.
 
 Sound and haptics are not asked here. They keep their defaults and live in settings. Opening at login is not asked either; it is in the General pane, see [../decisions/login.md](../decisions/login.md).

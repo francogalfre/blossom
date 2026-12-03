@@ -4,9 +4,9 @@
 
 ## Context
 
-Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build and Kiro CLI report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
+Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code and Mistral Vibe report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
 
-The file is the user's. It holds their own hooks and, for Claude Code and Gemini CLI, every other setting, sometimes secrets. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
+The file is the user's. It holds their own hooks and, for Claude Code, Gemini CLI and Kimi Code, every other setting, sometimes secrets. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
 
 This replaces the rule "Blossom never edits that file" of the adapter READMEs and "Blossom writes nothing" of [../roadmap/adapter.md](../roadmap/adapter.md).
 
@@ -23,7 +23,7 @@ Only after an explicit action of the user:
 
 Nothing else writes: not a launch, not an inspection, not opening a pane, not an update from the catalog. Inspecting reads.
 
-The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog. A package written by hand in the folder of the catalog is never used. When the version chosen is revoked, connecting writes nothing and the host does not start it either; Disconnect still takes Blossom's entries out. Whatever a package declares, Blossom writes only into the file of the table below for its agent, only a template whose bytes match the digest of its manifest, and only a template whose root holds `hooks`, or for Antigravity `blossom`, and `version`, which the Cursor CLI, Copilot CLI and Kiro CLI need; anything else is refused as a missing template. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
+The template comes from the package the adapter host would run for that agent, chosen with the same trust: the one Blossom includes, or a newer one installed from the signed catalog. A package written by hand in the folder of the catalog is never used. When the version chosen is revoked, connecting writes nothing and the host does not start it either; Disconnect still takes Blossom's entries out. Whatever a package declares, Blossom writes only into the file of the table below for its agent, only a template whose bytes match the digest of its manifest, and only a template whose root holds `hooks`, or for Antigravity `blossom`, and `version`, which the Cursor CLI, Copilot CLI and Kiro CLI need, or for a file in TOML only entries of Blossom's; anything else is refused as a missing template. When an update brings other templates, the next inspection finds the hooks outdated and the row offers **Repair**, which writes those of the version that runs.
 
 ### What it writes, and where
 
@@ -37,6 +37,8 @@ The template comes from the package the adapter host would run for that agent, c
 | Antigravity CLI | `~/.gemini/config/hooks.json` | The key `blossom` of the template of the `antigravity` package, `adapters/antigravity/hooks.json` in this repository: the keys of that file are names of hooks, each holding its events, so Blossom's hooks are the one key named after it, added after the hooks of the user. It is not the file of Gemini CLI, `~/.gemini/settings.json`, and each keeps its backups apart |
 | Grok Build | `~/.grok/hooks/blossom.json` | The `hooks` of the template of the `grok` package, `adapters/grok/hooks.json` in this repository: a file of Blossom's own, which Grok Build loads with the other files of `~/.grok/hooks`, always trusted, so no file of the user is merged. `GROK_HOME` is not followed |
 | Kiro CLI | `~/.kiro/hooks/blossom.json` | The `hooks` of the template of the `kiro` package, `adapters/kiro/hooks.json` in this repository: a file of Blossom's own, which Kiro CLI V3 loads with the other files of `~/.kiro/hooks`, so no file of the user is merged. `KIRO_HOME` is not followed |
+| Kimi Code | `~/.kimi-code/config.toml` | The entries `[[hooks]]` of the template of the `kimi` package, `adapters/kimi/hooks.toml` in this repository, after the last entry `[[hooks]]` of the user, in the one configuration file of Kimi Code, which has no file of hooks of its own and no folder of them. `KIMI_CODE_HOME` is not followed |
+| Mistral Vibe | `~/.vibe/hooks.toml` | The entries `[[hooks]]` of the template of the `vibe` package, `adapters/vibe/hooks.toml` in this repository, after the last entry of the user. The hooks file of a project, `./.vibe/hooks.toml`, is never touched. `VIBE_HOME` is not followed |
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
 
@@ -46,12 +48,13 @@ Connecting also adds the adapter to Blossom's own configuration, as `{ "package"
 
 ### What is Blossom's
 
-A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity`, `grok` or `kiro`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
+A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity`, `grok`, `kiro`, `kimi` or `vibe`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
 
 - **Grouped shape** (Claude Code, Codex, Gemini CLI, Grok Build): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
 - **Flat shape** (Cursor CLI, Copilot CLI): an event holds hooks; each one is Blossom's or not.
 - **Named shape** (Antigravity CLI): the events are under the key `blossom` of the root, not under `hooks`, and every other key of the root is a hook of the user, kept whole. An item of an event that holds `hooks` is a group, as in the grouped shape, and any other item a hook, as in the flat shape. What the user adds inside `blossom`, `"enabled": false` among it, stays theirs.
 - **Listed shape** (Kiro CLI): `hooks` is a list of hooks, each naming its event in `trigger` and its command in `action.command`; each one is Blossom's or not. What the other shapes do for each event, this one does for the list.
+- **In TOML** (Kimi Code, Mistral Vibe): the shape is the template's, see [Files in TOML and YAML](#files-in-toml-and-yaml). Both keep their hooks in one array of tables at the root, `[[hooks]]`, each entry naming its command in `command`.
 
 So Disconnect removes Blossom's entries also after the user edited one, as long as it still names the socket.
 
@@ -79,13 +82,13 @@ Connecting makes Blossom's hooks equal to the template of the adapter.
 
 ### Disconnecting
 
-Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks`, or `blossom`, that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried. The file of Grok Build keeps `{}` and is not deleted; Grok Build reads a file without `hooks` as one with no hooks, as its source says. The file of Kiro CLI keeps its `version` and an empty list, `{"version": "v1", "hooks": []}`, since its schema requires `hooks`; that Kiro CLI loads it without a complaint is supposed, not tried.
+Disconnect removes the adapter from Blossom's configuration at once, then takes Blossom's entries out of the file, with the same copy and the same atomic write. Events and `hooks`, or `blossom`, that this leaves empty are removed, so an event that held an empty list before connecting comes back without its key; the agents read both the same way. The file of Copilot CLI, which holds only Blossom's hooks, keeps `{"version": 1}` and is not deleted; that Copilot CLI reads such a file as one without hooks is supposed, not tried. The file of Grok Build keeps `{}` and is not deleted; Grok Build reads a file without `hooks` as one with no hooks, as its source says. The file of Kiro CLI keeps its `version` and an empty list, `{"version": "v1", "hooks": []}`, since its schema requires `hooks`; that Kiro CLI loads it without a complaint is supposed, not tried. The files of Kimi Code and Mistral Vibe come back as they were before connecting; one Blossom created comes back empty and stays, which both agents read as a file without hooks, as their source says, not tried.
 
 Undoing a connection is Disconnect. The backups hold every version Blossom replaced.
 
 ### Files in TOML and YAML
 
-No agent Blossom includes keeps its hooks in TOML or YAML yet. The core can already connect one, with the guarantees above: the copy before each write, the atomic write, the links, the owner, the size and the refusals of the file, and Disconnect that gives back the bytes of before. An agent is added by naming its file, whose extension gives the format, and by shipping a template in that format: the entries of the template, in the places the template puts them, are the shape of the agent.
+Kimi Code and Mistral Vibe keep their hooks in TOML; no agent Blossom includes keeps them in YAML yet. The core connects one, with the guarantees above: the copy before each write, the atomic write, the links, the owner, the size and the refusals of the file, and Disconnect that gives back the bytes of before. An agent is added by naming its file, whose extension gives the format, and by shipping a template in that format: the entries of the template, in the places the template puts them, are the shape of the agent.
 
 - **TOML** is read with `toml_edit`, which keeps where each table, key and value is in the text. An entry is a table of an array of tables, such as `[[hooks]]` or `[[hooks.hooks]]`, and it is Blossom's when its `command` holds the socket of the adapter. The template holds only such entries, each one Blossom's, and the key and values of the tables above them that the hooks need to run, such as `enabled = true` under `[hooks]`; nothing at the root.
 - **YAML** is read with `saphyr-parser`, which gives where each node starts and ends. An entry is an item of a list in block style, and it is Blossom's when it is a mapping whose `command` holds the socket. The template is a mapping of mappings whose leaves are lists of entries, all of them Blossom's, such as `hooks:` with events under it.
@@ -110,20 +113,21 @@ It is said in the row of the agent in Settings, never in the introduction:
 - Antigravity CLI writes no requirement in its documentation. Whether its hooks run inside its terminal sandbox, where the socket may be out of reach, is not documented; the row says nothing of it until a check by hand does, see [../roadmap/antigravity.md](../roadmap/antigravity.md).
 - Grok Build runs the hooks of `~/.grok/hooks` in every folder, and skips them where an organization sets `allow_managed_hooks_only`. It also runs the hooks Blossom writes for Claude Code and the Cursor CLI, see [../roadmap/grok.md](../roadmap/grok.md). The row says nothing of it.
 - Kiro CLI reads `~/.kiro/hooks` only in its V3 sessions, the default since 3.0.0, and asks the permission hook only from 3.4.0. The row says nothing of it until a check by hand does, see [../roadmap/kiro.md](../roadmap/kiro.md).
+- Kimi Code and Mistral Vibe read their hooks when a session starts, so a session open while Blossom connects reports from its next start. Kimi Code skips them where a managed policy allows managed hooks only. The row says nothing of it, see [../roadmap/kimi.md](../roadmap/kimi.md) and [../roadmap/vibe.md](../roadmap/vibe.md).
 
 ### Finding the agents
 
 The core looks for each agent when it starts and whenever the Agents pane opens.
 
 - **The path of the user.** The login shell, `$SHELL -l -c`, or `/bin/zsh` without one, is asked for its `PATH` once per launch, with `HOME` and the path of the system, for 3 seconds at most; one that takes longer is killed with its process group and gives nothing.
-- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`.
-- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
+- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`, for Kimi Code `~/.kimi-code/bin`.
+- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli`, `kimi`, `vibe` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
 
 ## Consequences
 
 - A fresh install connects its agents from the introduction, without a file edited by hand.
 - A user who keeps comments in the settings of Gemini CLI or in `hooks.json` of Cursor connects by hand, as the adapter README says, or takes the comments out.
-- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME` or `KIRO_HOME` connects by hand: Blossom writes the default folder, which the agent then does not read.
+- A user who sets `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME` or `VIBE_HOME` connects by hand: Blossom writes the default folder, which the agent then does not read.
 - Formatting outside Blossom's entries is kept. Blossom's entries are appended with the separator that came before the last entry of the list.
 - A write of the agent itself between the second reading and the rename is lost. The window is the time of one rename; the backup holds the version before.
 - The file Blossom puts in place is a new file: its extended attributes, its access control list and flags such as hidden are not carried over, and its group is the one of its folder.
@@ -132,7 +136,7 @@ The core looks for each agent when it starts and whenever the Agents pane opens.
 - The temporary file lives next to the agent's file for the time of the write.
 - In TOML, Blossom's entries go after the last entry of the user in the same array of tables and before the tables that follow it, so the array stays in one piece. A comment between the user's last entry and the next table ends up after Blossom's entries; Disconnect puts the bytes back as they were.
 - In TOML and YAML, Disconnect after Connect gives back the bytes of before, except that a `hooks`, an event, a table or a list the user had left empty and Blossom filled comes back without its key, and a file that held only Blossom's entries comes back empty. The agents read both the same way.
-- A key a template needs, such as `enabled = true`, also turns on the hooks of the user under the same table. `Blossom --uninstall`, which does not read the templates, takes out the entries and leaves such a key.
+- A key a template needs, such as `enabled = true`, also turns on the hooks of the user under the same table. `Blossom --uninstall`, which does not read the templates, takes out the entries and leaves such a key. The templates of Kimi Code and Mistral Vibe need no such key, so `--uninstall` leaves nothing of Blossom's in their files, as a test of the uninstaller checks.
 - Rejected: showing what is written, as a diff or a confirmation, in the introduction. The maintainer rejected it: users do not want to review files. The documentation says what is written and where.
 - Rejected: reading the file into a JSON value and writing it again. It changes the formatting, the order of keys and the text of numbers and escapes of the user's own entries.
 - Rejected: editing TOML through the document of `toml_edit`, which keeps most of the formatting but ties the comments before a table to it and places new tables by its own rules; and for YAML, every library that writes YAML again, since none keeps comments. Both formats are edited by lines at the positions their parsers give, and checked by reading the result again.
