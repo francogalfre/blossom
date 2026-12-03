@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   Host,
@@ -13,6 +13,7 @@ import { narrate } from "../source/turn.ts";
 
 class RecordingHost implements Host {
   readonly sent: string[] = [];
+  readonly named: string[] = [];
 
   startSession(session: SessionStarted): void {
     this.sent.push(`started ${session.sessionId}`);
@@ -22,7 +23,9 @@ class RecordingHost implements Host {
     this.sent.push(`${status} ${sessionId}`);
   }
 
-  nameSession(): void {}
+  nameSession(sessionId: string, title?: string, branch?: string, project?: string): void {
+    this.named.push(`${sessionId} ${project ?? "-"} ${branch ?? "-"} ${title ?? "-"}`);
+  }
 
   reportActivity(): void {}
 
@@ -87,6 +90,26 @@ describe("cancelling a turn", () => {
 
     expect(host.sent).toEqual([]);
   });
+});
+
+test("a session started in a worktree is named after its repository and its branch", async () => {
+  const { steering, host } = steered();
+  const root = mkdtempSync("/tmp/blossom");
+  const repository = join(root, "code", "blossom");
+  const gitFolder = join(repository, ".git");
+  const linked = join(gitFolder, "worktrees", "fix-the-tests");
+  const worktree = join(root, "code", "blossom.worktrees", "fix-the-tests");
+  mkdirSync(linked, { recursive: true });
+  mkdirSync(worktree, { recursive: true });
+  writeFileSync(join(gitFolder, "HEAD"), "ref: refs/heads/main\n");
+  writeFileSync(join(linked, "HEAD"), "ref: refs/heads/blossom/fix-the-tests\n");
+  writeFileSync(join(linked, "commondir"), "../..\n");
+  writeFileSync(join(worktree, ".git"), `gitdir: ${linked}\n`);
+
+  await steering.newSession({ agentId: "aurora", cwd: worktree, approval: "ask_before_edits" });
+  rmSync(root, { recursive: true });
+
+  expect(host.named).toEqual(["aurora-owned-1 blossom - blossom/fix-the-tests"]);
 });
 
 test("stopping closes the sessions the mock started", async () => {

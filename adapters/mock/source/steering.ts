@@ -1,4 +1,3 @@
-import { basename } from "node:path";
 import {
   type Approval,
   type Host,
@@ -6,6 +5,7 @@ import {
   type PermissionRequest,
   type PlanEntry,
   type Prompt,
+  SessionNames,
   type Sessions,
   SessionRefusal,
   type StopReason,
@@ -27,10 +27,12 @@ export class Steering implements Sessions {
   readonly #owned = new Map<string, Owned>();
   readonly #working = new Map<string, AbortController>();
   #host: Host | undefined;
+  #names: SessionNames | undefined;
   #startedCount = 0;
 
   attach(host: Host): void {
     this.#host = host;
+    this.#names = new SessionNames(host);
   }
 
   working(sessionId: string): AbortSignal {
@@ -44,8 +46,7 @@ export class Steering implements Sessions {
     this.#startedCount += 1;
     const sessionId = `${request.agentId}-owned-${this.#startedCount}`;
     host.startSession({ sessionId, agentId: request.agentId });
-    host.nameSession(sessionId, undefined, undefined, basename(request.cwd));
-    host.reportContext(sessionId, [basename(request.cwd)]);
+    this.#names?.observe(sessionId, { folder: request.cwd });
     this.#owned.set(sessionId, { approval: request.approval, turns: 0 });
     return Promise.resolve(sessionId);
   }
@@ -66,7 +67,7 @@ export class Steering implements Sessions {
     }
     const title = isFirstTurn ? titleOfPrompt(prompt.text) : undefined;
     if (title !== undefined) {
-      host.nameSession(sessionId, title);
+      this.#names?.observe(sessionId, { promptTitle: title });
     }
     host.updateSession(sessionId, "working");
     host.reportActivity(sessionId, prompt.text);
@@ -109,12 +110,14 @@ export class Steering implements Sessions {
     if (!this.#owned.delete(sessionId)) {
       return Promise.reject(new SessionRefusal("unknown", `No session ${sessionId}`));
     }
+    this.#names?.forget(sessionId);
     this.#connected().closeSession(sessionId);
     return Promise.resolve();
   }
 
   stop(): Promise<void> {
     for (const sessionId of this.#owned.keys()) {
+      this.#names?.forget(sessionId);
       this.#connected().closeSession(sessionId);
     }
     this.#owned.clear();
