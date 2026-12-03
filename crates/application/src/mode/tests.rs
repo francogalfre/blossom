@@ -12,13 +12,13 @@ use blossom_domain::session::{
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{
-    IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, PeekEntry, PeekGroup,
-    SessionDetail, SessionRow, ShownRequest, ShownToast, ToastContent,
+    ActivityLine, IntroducedAgent, Introduction, LiveSession, Menu, Mode, Panel, Peek, PeekEntry,
+    PeekGroup, SessionDetail, SessionRow, ShownRequest, ShownToast, ToastContent,
 };
 use crate::connection::{IncludedAdapter, Installation};
 use crate::event::Event;
 use crate::intent::Intent;
-use crate::preferences::{PreferenceChange, Shortcut};
+use crate::preferences::{PeekGrouping, PreferenceChange, Shortcut};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{
@@ -644,10 +644,9 @@ fn peek_lists_the_sessions_under_their_agents_in_the_order_they_came() {
             PeekGroup {
                 agent: agent("aurora"),
                 session_count: 1,
-                entries: vec![PeekEntry::Session(row(
+                entries: vec![PeekEntry::Session(working(
                     "second",
-                    Some("Refactor the reducer"),
-                    Priority::Routine
+                    Some("Refactor the reducer")
                 ))],
                 limits: Vec::new(),
             },
@@ -692,11 +691,84 @@ fn a_row_says_why_only_when_its_session_needs_you_or_failed() {
 
     assert_eq!(
         rows(&peek.listing.agent_groups()[0]),
-        [
-            row("first", None, Priority::Done),
-            row("second", None, Priority::Routine)
-        ]
+        [row("first", None, Priority::Done), working("second", None)]
     );
+}
+
+#[test]
+fn only_a_row_that_works_says_what_its_session_does_and_keeps_its_line_without_it() {
+    let acted = |session_identifier: &str, description: Option<&str>| Event::SessionActed {
+        session_identifier: SessionIdentifier(session_identifier.to_owned()),
+        activity: description.map(|description| Activity {
+            description: description.to_owned(),
+            progress: None,
+        }),
+    };
+    let state = apply([
+        started("reading", "aurora"),
+        started("between", "aurora"),
+        started("finished", "aurora"),
+        started("broken", "aurora"),
+        started("waiting", "aurora"),
+        started("asking", "borealis"),
+        acted("reading", Some("Reading the reducer")),
+        acted("between", Some("Run the tests")),
+        acted("between", None),
+        acted("finished", Some("Edit notes.md")),
+        updated("finished", SessionStatus::Completed),
+        acted("broken", Some("Build the app")),
+        updated("broken", SessionStatus::Failed),
+        updated("waiting", SessionStatus::Waiting),
+        acted("asking", Some("Edit reducer.rs")),
+        Event::RequestRaised(request("tests", "asking")),
+    ]);
+    let activities = |listed: Vec<SessionRow>| {
+        listed
+            .into_iter()
+            .map(|row| (row.identifier.0, row.activity))
+            .collect::<Vec<_>>()
+    };
+    let expected = [
+        (
+            "reading".to_owned(),
+            Some(ActivityLine::Known("Reading the reducer".to_owned())),
+        ),
+        ("between".to_owned(), Some(ActivityLine::Unknown)),
+        ("finished".to_owned(), None),
+        ("broken".to_owned(), None),
+        ("waiting".to_owned(), None),
+        ("asking".to_owned(), None),
+    ];
+
+    let by_agent = Peek::project(&state)
+        .listing
+        .agent_groups()
+        .iter()
+        .flat_map(rows)
+        .collect();
+    assert_eq!(activities(by_agent), expected);
+
+    let by_project = after(
+        state,
+        [intent(Intent::ChangePreference(
+            PreferenceChange::PeekGrouping(PeekGrouping::Project),
+        ))],
+    );
+    let mut listed = activities(
+        Peek::project(&by_project)
+            .listing
+            .projects()
+            .into_iter()
+            .flat_map(|project| project.members)
+            .map(|member| member.row)
+            .collect(),
+    );
+    listed.sort_by_key(|(identifier, _)| {
+        expected
+            .iter()
+            .position(|(expected, _)| expected == identifier)
+    });
+    assert_eq!(listed, expected);
 }
 
 #[test]
@@ -2413,7 +2485,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         } else {
             "aurora"
         }),
-        row: row(&session_identifier.0, None, Priority::Routine),
+        row: working(&session_identifier.0, None),
         can_be_dismissed: false,
         web_address: None,
         can_jump_to_terminal: false,
@@ -2444,12 +2516,20 @@ fn row(identifier: &str, title: Option<&str>, priority: Priority) -> SessionRow 
         branch: None,
         priority,
         reason: None,
+        activity: None,
         since: EpochMilliseconds(0),
         progress: None,
         subagents: None,
         stages: Vec::new(),
         stage: None,
         is_selected: false,
+    }
+}
+
+fn working(identifier: &str, title: Option<&str>) -> SessionRow {
+    SessionRow {
+        activity: Some(ActivityLine::Unknown),
+        ..row(identifier, title, Priority::Routine)
     }
 }
 

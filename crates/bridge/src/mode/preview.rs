@@ -34,6 +34,7 @@ pub fn appearance_preview() -> AppearancePreview {
             branch: None,
             priority: Priority::Done,
             reason: None,
+            activity: None,
             since: EpochMilliseconds(0),
             progress: None,
             subagents: None,
