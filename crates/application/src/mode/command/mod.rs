@@ -11,6 +11,7 @@ pub use result::CommandResult;
 
 use super::{Menu, ProjectSummary};
 use crate::command::{Command, CommandSearch};
+use crate::fresh::changes::is_offered;
 use crate::inbox;
 use crate::project::Listing;
 use crate::state::{NotchState, PanelForm, PendingRequest};
@@ -180,8 +181,12 @@ impl CommandBar {
             )
         });
 
-        dismissal
+        let new_session = is_offered(state)
+            .then(|| Candidate::of_blossom("new session start", Command::NewSession, None, false));
+
+        new_session
             .into_iter()
+            .chain(dismissal)
             .chain([
                 Candidate::of_blossom("settings preferences", Command::OpenSettings, None, false),
                 Candidate::of_blossom(

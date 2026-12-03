@@ -19,6 +19,8 @@ pub struct Peek {
     pub session_count: u32,
     pub renaming: Option<ShownRenaming>,
     pub has_opened_by_itself: bool,
+    #[uniffi(default = false)]
+    pub offers_a_new_session: bool,
 }
 
 impl From<mode::Peek> for Peek {
@@ -28,6 +30,7 @@ impl From<mode::Peek> for Peek {
             session_count: u32::try_from(peek.session_count).unwrap_or(u32::MAX),
             renaming: peek.renaming.map(ShownRenaming::from),
             has_opened_by_itself: peek.has_opened_by_itself,
+            offers_a_new_session: peek.offers_a_new_session,
         }
     }
 }

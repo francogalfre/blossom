@@ -6,6 +6,7 @@ use crate::adapter::AdapterIdentifier;
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
 use crate::connection::ConnectionIntent;
+use crate::fresh::NewSessionChoice;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
 use crate::project::{Project, ProjectName};
@@ -78,4 +79,7 @@ pub enum Intent {
     Act(ActingIntent),
     OpenReply(SessionIdentifier),
     CloseReply,
+    OpenNewSession,
+    CloseNewSession,
+    ChooseForNewSession(NewSessionChoice),
 }

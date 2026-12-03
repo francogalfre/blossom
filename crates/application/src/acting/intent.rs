@@ -25,4 +25,5 @@ pub enum ActingIntent {
     },
     Cancel(SessionIdentifier),
     Close(SessionIdentifier),
+    Forget(String),
 }

@@ -4,12 +4,13 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
 use super::limits::MOST_QUEUED_PROMPTS;
-use super::{ActingFailure, Action, ActionRequest, Capabilities, Prompt};
+use super::{ActingFailure, Action, ActionRequest, Capabilities, Folder, Prompt};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ActingState {
     pub capabilities: HashMap<AgentIdentifier, Capabilities>,
-    pub owned: HashSet<SessionIdentifier>,
+    pub owned: HashMap<SessionIdentifier, Folder>,
+    pub folders: Vec<Folder>,
     pub queues: HashMap<SessionIdentifier, Vec<Prompt>>,
     pub awaited: Vec<Action>,
     pub cancelling: HashSet<SessionIdentifier>,
@@ -26,7 +27,7 @@ impl ActingState {
     }
 
     pub fn is_owned(&self, session_identifier: &SessionIdentifier) -> bool {
-        self.owned.contains(session_identifier)
+        self.owned.contains_key(session_identifier)
     }
 
     pub fn is_prompting(&self, session_identifier: &SessionIdentifier) -> bool {

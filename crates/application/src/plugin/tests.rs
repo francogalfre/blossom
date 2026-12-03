@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use blossom_domain::request::RequestIdentifier;
 
 use super::*;
-use crate::acting::SessionCall;
+use crate::acting::{self, SessionCall};
 use crate::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
 use crate::catalog::{CatalogRecord, CatalogTask};
 use crate::configuration::{AdapterSource, Configuration, ConfiguredAdapter};
@@ -586,6 +586,10 @@ impl ConfigurationStore for Store {
     }
 
     fn save_introduction(&self, _introduction: Option<IntroductionStep>) -> Result<(), NotSaved> {
+        Ok(())
+    }
+
+    fn save_folders(&self, _folders: &[acting::Folder]) -> Result<(), NotSaved> {
         Ok(())
     }
 }

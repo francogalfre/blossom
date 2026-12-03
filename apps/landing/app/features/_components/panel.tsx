@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Checker } from "../../_components/checker";
 
-export type PanelTone = "bloom" | "sky" | "mint" | "violet";
+export type PanelTone = "bloom" | "sun" | "sky" | "mint" | "violet";
 
 const tones: Record<PanelTone, string> = {
   bloom: "bg-bloom-500",
+  sun: "bg-sun-500",
   sky: "bg-sky-500",
   mint: "bg-mint-500",
   violet: "bg-violet-500",

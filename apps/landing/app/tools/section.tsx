@@ -12,10 +12,13 @@ const kind = "font-mono text-eyebrow text-ink-faint uppercase";
 
 function Track({ isHidden }: { isHidden: boolean }) {
   return (
-    <ul aria-hidden={isHidden} className="flex shrink-0">
+    <ul
+      aria-hidden={isHidden}
+      className={`flex shrink-0 ${isHidden ? "motion-reduce:hidden" : ""}`}
+    >
       {adapters.map((adapter) => (
         <li key={adapter.identifier} className={cell}>
-          <Logo name={adapter.logo} colors={adapter.colors} className={tile} />
+          <Logo name={adapter.name} logo={adapter.logo} colors={adapter.colors} className={tile} />
           <span className="text-h5">{adapter.name}</span>
           <span className={kind}>{adapter.kind}</span>
         </li>
@@ -33,8 +36,11 @@ function Track({ isHidden }: { isHidden: boolean }) {
 
 export function ToolsSection() {
   return (
-    <section aria-label="Tools Blossom shows" className="overflow-hidden">
-      <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
+    <section
+      aria-label="Tools Blossom shows"
+      className="overflow-hidden motion-reduce:overflow-x-auto"
+    >
+      <div className="flex w-max animate-parade hover:[animation-play-state:paused]">
         <Track isHidden={false} />
         <Track isHidden={true} />
       </div>
