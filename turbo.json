@@ -99,6 +99,9 @@
     "@blossom/hermes#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/trae#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/landing#build": {
       "inputs": [
         "$TURBO_DEFAULT$",

@@ -149,6 +149,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/trae": {
+      "name": "@blossom/trae",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/vibe": {
       "name": "@blossom/vibe",
       "version": "0.1.0",
@@ -444,7 +451,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },
@@ -823,6 +830,8 @@
     "@blossom/template-javascript": ["@blossom/template-javascript@workspace:sdks/javascript/template"],
 
     "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
+
+    "@blossom/trae": ["@blossom/trae@workspace:adapters/trae"],
 
     "@blossom/usage": ["@blossom/usage@workspace:plugins/usage"],
 

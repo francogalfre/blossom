@@ -392,6 +392,9 @@
     "Grouped by" : {
       "extractionState" : "manual"
     },
+    "In Trae, open Settings > Hooks, turn its global hooks on and choose Run Automatically Locally: in its sandbox they may not reach Blossom." : {
+      "extractionState" : "manual"
+    },
     "Interrupt" : {
       "extractionState" : "manual"
     },
