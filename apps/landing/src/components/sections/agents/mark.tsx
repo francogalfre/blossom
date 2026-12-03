@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 
-export type Progress = "done" | "failed" | "running" | "pending";
+type Progress = "done" | "failed" | "running";
 
 const paths = {
   done: { path: "m4 8.5 2.6 2.6L12 5.5", color: "text-mint-500" },
@@ -17,15 +17,6 @@ export function Mark({ progress }: MarkProps) {
       <span
         aria-hidden="true"
         className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-notch-line border-t-notch-ink"
-      />
-    );
-  }
-
-  if (progress === "pending") {
-    return (
-      <span
-        aria-hidden="true"
-        className="size-3.5 shrink-0 rounded-full border border-notch-line"
       />
     );
   }

@@ -27,11 +27,7 @@ export function RequestPrompt({ request, onAnswer }: RequestPromptProps) {
         </div>
       </div>
       {request.changes === undefined ? (
-        <p
-          className={`rounded-lg bg-notch-raised px-3 py-2 text-body-small ${request.isCommand ? "font-mono" : ""}`}
-        >
-          {request.prompt}
-        </p>
+        <p className="rounded-lg bg-notch-raised px-3 py-2 text-body-small">{request.prompt}</p>
       ) : (
         <RequestDiff file={request.prompt} changes={request.changes} />
       )}

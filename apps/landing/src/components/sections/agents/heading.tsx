@@ -40,6 +40,7 @@ export function AgentHeading({
             name={adapter.name}
             logo={adapter.logo}
             colors={adapter.colors}
+            picture={adapter.picture}
             className="size-9 rounded-xl"
           />
           <div className="min-w-0">

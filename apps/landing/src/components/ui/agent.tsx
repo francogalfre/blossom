@@ -14,6 +14,12 @@ export function AgentIcon({ identifier, className }: AgentIconProps) {
   }
 
   return (
-    <Logo name={adapter.name} logo={adapter.logo} colors={adapter.colors} className={className} />
+    <Logo
+      name={adapter.name}
+      logo={adapter.logo}
+      colors={adapter.colors}
+      picture={adapter.picture}
+      className={className}
+    />
   );
 }

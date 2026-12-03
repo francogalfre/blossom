@@ -20,6 +20,7 @@ export function Sessions({ adapter, sessions }: SessionsProps) {
             name={adapter.name}
             logo={adapter.logo}
             colors={adapter.colors}
+            picture={adapter.picture}
             className="size-6 rounded-md"
           />
           <span className="min-w-0 flex-1 truncate">{session.title}</span>

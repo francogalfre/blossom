@@ -1,4 +1,4 @@
-export type Status = "working" | "waiting" | "done" | "failed";
+export type Status = "working" | "waiting" | "done";
 
 export type Step = { label: string; time: string };
 
@@ -13,16 +13,13 @@ type View =
   | { kind: "sessions"; other: { title: string; status: Status } }
   | { kind: "waiting"; title: string; detail: string }
   | { kind: "request"; request: Request }
-  | { kind: "answer"; request: Request }
-  | { kind: "stages"; finished: number };
+  | { kind: "answer"; request: Request };
 
 export type Frame = {
   duration: number;
   status: Status;
   note: string;
   view: View;
-  title?: string;
-  branch?: string;
 };
 
 export type Script = {
@@ -51,12 +48,6 @@ const opencodeRequest: Request = {
   title: "OpenCode 2 needs permission",
   subject: "shell git push origin main",
   replies: decisions,
-};
-
-const reviewRequest: Request = {
-  title: "A run waits for your review",
-  subject: "blossom · release",
-  replies: { "Review in GitHub": "Opened in your browser" },
 };
 
 const codexOther = { title: "website · Update the docs", status: "done" } as const;
@@ -320,60 +311,40 @@ export const scripts: Readonly<Record<string, Script>> = {
       },
     ],
   },
-  actions: {
-    title: "blossom · ci",
-    branch: "main",
+  pi: {
+    title: "blossom · docs/guide",
+    branch: "docs/guide",
     steps: [
-      { label: "lint", time: "0:41" },
-      { label: "test", time: "2:08" },
-      { label: "build", time: "3:15" },
+      { label: "Reading a file", time: "0:02" },
+      { label: "Editing a file", time: "0:04" },
+      { label: "Running a command", time: "0:06" },
+      { label: "Editing a file", time: "0:02" },
     ],
-    keyFrameIndex: 5,
+    keyFrameIndex: 2,
     frames: [
       {
-        duration: 1300,
+        duration: 1600,
         status: "working",
-        note: "The jobs of a run are its stages.",
-        view: { kind: "stages", finished: 0 },
+        note: "Pi asks for no permission.",
+        view: { kind: "steps", finished: 0 },
       },
       {
-        duration: 1300,
+        duration: 1800,
         status: "working",
-        note: "The jobs of a run are its stages.",
-        view: { kind: "stages", finished: 1 },
-      },
-      {
-        duration: 1300,
-        status: "working",
-        note: "The jobs of a run are its stages.",
-        view: { kind: "stages", finished: 2 },
-      },
-      {
-        duration: 2200,
-        status: "done",
-        note: "GitHub Actions is done.",
-        view: { kind: "stages", finished: 3 },
-      },
-      {
-        duration: 2600,
-        status: "failed",
-        note: "GitHub Actions failed at test.",
-        title: "blossom · nightly",
-        view: { kind: "stages", finished: 1 },
+        note: "One step per tool it uses.",
+        view: { kind: "steps", finished: 2 },
       },
       {
         duration: 3600,
         status: "waiting",
-        note: "Approving happens on GitHub.",
-        title: "blossom · release",
-        view: { kind: "request", request: reviewRequest },
+        note: "Dialogs are answered in Pi.",
+        view: { kind: "waiting", title: "A dialog waits for you", detail: "Answer it in Pi." },
       },
       {
-        duration: 2000,
-        status: "waiting",
-        note: "Blossom only shows the run.",
-        title: "blossom · release",
-        view: { kind: "answer", request: reviewRequest },
+        duration: 2600,
+        status: "done",
+        note: "The badge turns green when the turn ends.",
+        view: { kind: "steps", finished: 4 },
       },
     ],
   },

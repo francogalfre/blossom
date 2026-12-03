@@ -3,11 +3,8 @@
 import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Scene } from "@/components/ui/scene";
-import { findAdapter } from "@/lib/data/adapters";
-import type { Facts } from "@/lib/data/included";
+import { featured, findAdapter } from "@/lib/data/adapters";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { FactsPanel } from "./facts";
-import { featured } from "./featured";
 import { AgentsPanel } from "./panel";
 import { scripts } from "./script";
 import { Selector } from "./selector";
@@ -27,11 +24,7 @@ function following(identifier: string): string {
   return featured[(index + 1) % featured.length]?.identifier ?? identifier;
 }
 
-type AgentsDemoProps = {
-  facts: Readonly<Record<string, Facts>>;
-};
-
-export function AgentsDemo({ facts }: AgentsDemoProps) {
+export function AgentsDemo() {
   const sceneReference = useRef<HTMLDivElement>(null);
   const isInView = useInView(sceneReference, { amount: 0.4 });
   const isStill = usePrefersReducedMotion();
@@ -68,7 +61,7 @@ export function AgentsDemo({ facts }: AgentsDemoProps) {
     return () => clearTimeout(timer);
   }, [isPlaying, isPinned, script, frame, frameIndex]);
 
-  if (!adapter) {
+  if (!adapter || !script || !frame) {
     return null;
   }
 
@@ -92,27 +85,23 @@ export function AgentsDemo({ facts }: AgentsDemoProps) {
     <div className="flex flex-col gap-3">
       <div ref={sceneReference}>
         <Scene tone="rose" backdrop="arch" className="h-92 px-3 sm:h-96 sm:px-4">
-          {script && frame ? (
-            <AgentsPanel
-              adapter={adapter}
-              script={script}
-              frame={frame}
-              run={playback.run}
-              choice={playback.choice}
-              isPlaying={isPlaying}
-              onSelect={select}
-              onAnswer={answer}
-              onHold={setIsHeld}
-            />
-          ) : (
-            <FactsPanel adapter={adapter} facts={facts[adapter.identifier]} onSelect={select} />
-          )}
+          <AgentsPanel
+            adapter={adapter}
+            script={script}
+            frame={frame}
+            run={playback.run}
+            choice={playback.choice}
+            isPlaying={isPlaying}
+            onSelect={select}
+            onAnswer={answer}
+            onHold={setIsHeld}
+          />
         </Scene>
       </div>
       <Selector
         activeIdentifier={adapter.identifier}
-        progress={isPlaying && !isPinned && script ? (frameIndex + 1) / script.frames.length : null}
-        duration={frame?.duration ?? 0}
+        progress={isPlaying && !isPinned ? (frameIndex + 1) / script.frames.length : null}
+        duration={frame.duration}
         onSelect={select}
       />
     </div>

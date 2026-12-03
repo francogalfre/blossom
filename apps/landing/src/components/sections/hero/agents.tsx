@@ -20,6 +20,7 @@ export function NamedAgents() {
             name={adapter.name}
             logo={adapter.logo}
             colors={adapter.colors}
+            picture={adapter.picture}
             className="size-[1.1em] rounded"
           />
           {adapter.name},

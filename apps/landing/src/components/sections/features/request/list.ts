@@ -9,7 +9,6 @@ export type Request = {
   title: string;
   detail: string;
   prompt: string;
-  isCommand: boolean;
   changes?: readonly Change[];
   choices: readonly [string, string];
   answers: readonly [string, string];
@@ -24,7 +23,6 @@ export const requests: readonly [Request, Request] = [
     title: "needs permission",
     detail: "To edit a file of your project",
     prompt: "reducer.rs",
-    isCommand: false,
     changes: [
       { sign: "−", text: "let count = 0;" },
       { sign: "+", text: "let count = sessions.len();" },
@@ -39,7 +37,6 @@ export const requests: readonly [Request, Request] = [
     title: "has a question",
     detail: "Pick one to continue",
     prompt: "Which database do I use?",
-    isCommand: false,
     choices: ["Postgres", "SQLite"],
     answers: ["Postgres", "SQLite"],
   },

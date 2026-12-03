@@ -2,7 +2,6 @@ import type { Adapter } from "@/lib/data/adapters";
 import { Permission } from "./permission";
 import type { Frame, Script } from "./script";
 import { Sessions } from "./sessions";
-import { Stages } from "./stages";
 import { Steps } from "./steps";
 import { Waiting } from "./waiting";
 
@@ -37,7 +36,5 @@ export function FrameView({ adapter, script, frame, choice, onAnswer }: FrameVie
 
       return <Permission request={view.request} reply={reply} onAnswer={onAnswer} />;
     }
-    case "stages":
-      return <Stages stages={script.steps} finished={view.finished} status={frame.status} />;
   }
 }

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useId } from "react";
 import type catalog from "../../../../macos/resources/logos/catalog.json";
 
@@ -28,10 +29,11 @@ type LogoProps = {
   name: string;
   logo: LogoName | undefined;
   colors: TileColors;
+  picture?: string | undefined;
   className?: string;
 };
 
-export function Logo({ name, logo, colors, className }: LogoProps) {
+export function Logo({ name, logo, colors, picture, className }: LogoProps) {
   const gradientIdentifier = useId();
   const hasGradient = colors.gradient !== undefined;
 
@@ -41,7 +43,16 @@ export function Logo({ name, logo, colors, className }: LogoProps) {
       className={`grid shrink-0 place-items-center ring-1 ring-black/10 ring-inset ${className ?? ""}`}
       style={{ backgroundColor: colors.background, color: colors.foreground }}
     >
-      {logo === undefined ? (
+      {picture !== undefined ? (
+        <Image
+          src={`/logos/${picture}.svg`}
+          alt=""
+          width={24}
+          height={24}
+          unoptimized
+          className="size-3/5"
+        />
+      ) : logo === undefined ? (
         <svg viewBox="0 0 24 24" fill="currentColor" className="size-full font-semibold">
           <text x="12" y="12" fontSize="10" textAnchor="middle" dominantBaseline="central">
             {initialsOf(name)}

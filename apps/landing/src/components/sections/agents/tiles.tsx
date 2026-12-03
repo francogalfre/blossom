@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { Logo } from "@/components/ui/logo";
-import { adapters } from "@/lib/data/adapters";
+import { featured } from "@/lib/data/adapters";
 import { spring } from "./spring";
 
 type AgentTilesProps = {
@@ -9,19 +9,10 @@ type AgentTilesProps = {
   onSelect: (identifier: string) => void;
 };
 
-const pageSize = 7;
-
-function pageAround(identifier: string) {
-  const index = adapters.findIndex((adapter) => adapter.identifier === identifier);
-  const start = Math.min(index - (index % pageSize), adapters.length - pageSize);
-
-  return adapters.slice(start, start + pageSize);
-}
-
 export function AgentTiles({ activeIdentifier, dot, onSelect }: AgentTilesProps) {
   return (
     <ul className="flex justify-between px-3 pt-4 pb-3 sm:px-4">
-      {pageAround(activeIdentifier).map((candidate, index) => {
+      {featured.map((candidate, index) => {
         const isActive = candidate.identifier === activeIdentifier;
 
         return (
@@ -44,6 +35,7 @@ export function AgentTiles({ activeIdentifier, dot, onSelect }: AgentTilesProps)
                 name={candidate.name}
                 logo={candidate.logo}
                 colors={candidate.colors}
+                picture={candidate.picture}
                 className="size-6 rounded-md sm:size-7"
               />
             </button>

@@ -32,7 +32,6 @@ export function AgentsPanel({
   onHold,
 }: AgentsPanelProps) {
   const group = frame.view.kind === "answer" ? "request" : frame.view.kind;
-  const title = frame.title ?? script.title;
 
   return (
     <Notch>
@@ -43,7 +42,7 @@ export function AgentsPanel({
       />
       <AgentHeading
         adapter={adapter}
-        title={title}
+        title={script.title}
         branch={script.branch}
         status={frame.status}
         run={run}
@@ -58,7 +57,7 @@ export function AgentsPanel({
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={`${run}-${group}-${title}`}
+            key={`${run}-${group}`}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}

@@ -1,4 +1,4 @@
-import { adapters } from "@/lib/data/adapters";
+import { listings } from "@/lib/data/adapters";
 import { documentation } from "@/lib/links";
 
 export type Question = {
@@ -8,7 +8,7 @@ export type Question = {
   source?: { href: string; label: string };
 };
 
-const agentNames = adapters.map((adapter) => adapter.name).join(", ");
+const agentNames = listings.map((listing) => listing.name).join(", ");
 
 export const questions: readonly Question[] = [
   {

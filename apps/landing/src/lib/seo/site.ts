@@ -7,7 +7,7 @@ export const siteTitle = "Blossom: your AI coding agents in the MacBook notch";
 export const siteDescription =
   "Open source macOS app that turns the MacBook notch into a control center for Claude Code, Codex and other AI coding agents, CI pipelines and plugins.";
 
-export const author = { name: "galfrevn", url: "https://github.com/galfrevn" };
+export const author = { name: "galfrevn", url: "https://x.com/galfrevn" };
 
 export const socialImage = {
   url: "/opengraph.png",

@@ -1,11 +1,15 @@
 import type { LogoName, TileColors } from "@/components/ui/logo";
 
-export type Adapter = {
+export type Listing = {
   identifier: string;
   name: string;
+};
+
+export type Adapter = Listing & {
   kind: "Agent" | "Pipelines";
   logo: LogoName | undefined;
   colors: TileColors;
+  picture?: string;
 };
 
 const neutral: TileColors = { background: "#ffffff", foreground: "#000000" };
@@ -18,13 +22,12 @@ const claude: Adapter = {
   colors: { background: "#d97757", foreground: "#ffffff" },
 };
 
-function agent(
-  identifier: string,
-  name: string,
-  logo?: LogoName,
-  colors: TileColors = neutral,
-): Adapter {
-  return { identifier, name, kind: "Agent", logo, colors };
+function agent(identifier: string, name: string, logo?: LogoName): Adapter {
+  return { identifier, name, kind: "Agent", logo, colors: neutral };
+}
+
+function pictured(identifier: string, name: string): Adapter {
+  return { ...agent(identifier, name), picture: identifier };
 }
 
 export const adapters: readonly Adapter[] = [
@@ -64,38 +67,43 @@ export const adapters: readonly Adapter[] = [
     logo: "opencode",
     colors: neutral,
   },
-  agent("antigravity", "Antigravity CLI"),
-  agent("grok", "Grok Build"),
-  agent("kiro", "Kiro CLI"),
-  agent("kimi", "Kimi Code", "kimi"),
-  agent("vibe", "Mistral Vibe", "mistral", { background: "#fa520f", foreground: "#000000" }),
-  agent("qoder", "Qoder CLI"),
-  agent("qwen", "Qwen Code", "qwen", { background: "#6950ef", foreground: "#ffffff" }),
-  agent("zcode", "ZCode"),
-  agent("devin", "Devin CLI"),
-  agent("codebuddy", "CodeBuddy Code", "codebuddy", {
-    background: "#6c4dff",
-    foreground: "#ffffff",
-  }),
-  agent("droid", "Droid"),
-  agent("codewhale", "Codewhale"),
-  agent("hermes", "Hermes Agent"),
-  agent("trae", "Trae", "trae", { background: "#32f08c", foreground: "#000000" }),
-  agent("qoderwork", "QoderWork"),
-  agent("qwenwork", "QwenWork", "qwen", { background: "#6950ef", foreground: "#ffffff" }),
   agent("pi", "Pi", "pi"),
-  agent("omp", "Oh My Pi"),
-  agent("gjc", "Gajae-Code"),
-  agent("amp", "Amp"),
-  agent("mimo", "MiMoCode"),
   {
     identifier: "actions",
     name: "GitHub Actions",
     kind: "Pipelines",
-    logo: "actions",
-    colors: { background: "#2088ff", foreground: "#ffffff" },
+    logo: undefined,
+    colors: neutral,
+    picture: "actions",
   },
+  pictured("hermes", "Hermes Agent"),
+  pictured("vibe", "Mistral Vibe"),
+  pictured("qwen", "Qwen Code"),
+  pictured("kimi", "Kimi Code"),
 ];
+
+const unshownAdapters: readonly Listing[] = [
+  { identifier: "antigravity", name: "Antigravity CLI" },
+  { identifier: "grok", name: "Grok Build" },
+  { identifier: "kiro", name: "Kiro CLI" },
+  { identifier: "qoder", name: "Qoder CLI" },
+  { identifier: "zcode", name: "ZCode" },
+  { identifier: "devin", name: "Devin CLI" },
+  { identifier: "codebuddy", name: "CodeBuddy Code" },
+  { identifier: "droid", name: "Droid" },
+  { identifier: "codewhale", name: "Codewhale" },
+  { identifier: "trae", name: "Trae" },
+  { identifier: "qoderwork", name: "QoderWork" },
+  { identifier: "qwenwork", name: "QwenWork" },
+  { identifier: "omp", name: "Oh My Pi" },
+  { identifier: "gjc", name: "Gajae-Code" },
+  { identifier: "amp", name: "Amp" },
+  { identifier: "mimo", name: "MiMoCode" },
+];
+
+export const featured = adapters.slice(0, 7);
+
+export const listings: readonly Listing[] = [...adapters, ...unshownAdapters];
 
 export function findAdapter(identifier: string): Adapter | undefined {
   return adapters.find((adapter) => adapter.identifier === identifier);

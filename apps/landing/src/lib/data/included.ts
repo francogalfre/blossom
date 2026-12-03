@@ -1,11 +1,4 @@
-import { adapters } from "./adapters";
-
-export type Facts = {
-  shows: string;
-  answers: string;
-  state: string;
-  guide: string;
-};
+import { listings } from "./adapters";
 
 type Manifest = {
   blossom?: { adapter?: unknown };
@@ -20,18 +13,10 @@ const manifests = import.meta.glob<Manifest>("../../../../../adapters/*/package.
   import: "default",
 });
 
-const row =
-  /^\| \[[^\]]+\]\(adapters\/(?<identifier>[a-z]+)\/README\.md\) \| (?<shows>[^|]+) \| (?<answers>[^|]+) \| (?<state>[^|]+) \|$/gm;
+const row = /^\| \[[^\]]+\]\(adapters\/(?<identifier>[a-z]+)\/README\.md\) \|/gm;
 
-function rowsOfTheReadme(): Record<string, Facts> {
-  return Object.fromEntries(
-    [...readme.matchAll(row)].map((match) => {
-      const { identifier = "", shows = "", answers = "", state = "" } = match.groups ?? {};
-      const guide = `adapters/${identifier}/README.md`;
-
-      return [identifier, { shows, answers, state, guide }];
-    }),
-  );
+function rowsOfTheReadme(): string[] {
+  return [...readme.matchAll(row)].map((match) => match.groups?.identifier ?? "");
 }
 
 function includedAdapters(): string[] {
@@ -40,38 +25,37 @@ function includedAdapters(): string[] {
     .map(([path]) => path.split("/").at(-2) ?? path);
 }
 
-function checked(rows: Record<string, Facts>): Record<string, Facts> {
-  const listed = adapters.map((adapter) => adapter.identifier);
-  const written = Object.keys(rows);
+function missing(identifiers: readonly string[], others: readonly string[]): string[] {
+  return identifiers.filter((identifier) => !others.includes(identifier));
+}
+
+export function checkIncludedAdapters() {
+  const written = rowsOfTheReadme();
   const included = includedAdapters();
+  const listed = listings.map((listing) => listing.identifier);
   const disagreements = [
     {
       reason: "adapters missing from the table of the README",
-      identifiers: included.filter((identifier) => !written.includes(identifier)),
+      identifiers: missing(included, written),
+    },
+    { reason: "rows of the README without an adapter", identifiers: missing(written, included) },
+    {
+      reason: "rows of the README missing from the landing",
+      identifiers: missing(written, listed),
     },
     {
-      reason: "rows of the README without an adapter",
-      identifiers: written.filter((identifier) => !included.includes(identifier)),
-    },
-    {
-      reason: "rows of the README without a tile in the landing",
-      identifiers: written.filter((identifier) => !listed.includes(identifier)),
-    },
-    {
-      reason: "tiles of the landing without a row in the README",
-      identifiers: listed.filter((identifier) => !written.includes(identifier)),
+      reason: "agents of the landing without a row in the README",
+      identifiers: missing(listed, written),
     },
   ].filter((disagreement) => disagreement.identifiers.length > 0);
 
-  if (disagreements.length > 0) {
-    throw new Error(
-      disagreements
-        .map((disagreement) => `${disagreement.reason}: ${disagreement.identifiers.join(", ")}`)
-        .join("; "),
-    );
+  if (disagreements.length === 0) {
+    return;
   }
 
-  return rows;
+  throw new Error(
+    disagreements
+      .map((disagreement) => `${disagreement.reason}: ${disagreement.identifiers.join(", ")}`)
+      .join("; "),
+  );
 }
-
-export const facts: Readonly<Record<string, Facts>> = checked(rowsOfTheReadme());
