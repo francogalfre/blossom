@@ -555,7 +555,7 @@ Stop the turn a session is working on, as ACP. A notification, with no answer:
 { "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": "aurora-owned-1" } }
 ```
 
-The adapter ends the turn and answers the pending `session/prompt`, if one is, with `stopReason: "cancelled"`. As ACP asks of a client, the host answers `cancelled` to every permission request and `cancel` to every question of that session still pending, at once. The session stays: a cancel ends a turn, not a session.
+The host sends it for any session of the agent that is working, whether or not a `session/prompt` of its own is pending: a turn the user started in a terminal is cancelled the same way. The adapter ends the turn and answers the pending `session/prompt`, if one is, with `stopReason: "cancelled"`. As ACP asks of a client, the host answers `cancelled` to every permission request and `cancel` to every question of that session still pending, at once. The session stays: a cancel ends a turn, not a session.
 
 #### session/close
 
@@ -656,13 +656,15 @@ await serve(manifest, (host) => {
 
 `withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
-An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared; an adapter that offers the limits of a plan passes `readLimits` in the same object:
+An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared; an adapter that offers the limits of a plan passes `readLimits` in the same object, and one that has something to tidy before it exits passes `stop`:
 
 ```ts
 await serve(manifest, onReady, {
   newSession: async ({ agentId, cwd, approval }) => "aurora-owned-1",
   prompt: async ({ sessionId, text }, cancellation) => "end_turn",
+  cancelTurn: async ({ sessionId, isPromptAborted }) => {},
   closeSession: async (sessionId) => {},
+  stop: async () => {},
 });
 ```
 
@@ -670,10 +672,12 @@ await serve(manifest, onReady, {
 |---|---|---|
 | `newSession(request)` | `session/new`, with the identifier it resolves with | Call `host.startSession` for it before resolving |
 | `prompt(prompt, cancellation)` | `session/prompt`, with the `stopReason` it resolves with | `text` joins the text blocks of the prompt. `cancellation` aborts when the host sends `session/cancel` for that session; resolve with `"cancelled"` then |
+| `cancelTurn(cancellation)` | Nothing: `session/cancel` is a notification | Called for every `session/cancel`, with the `sessionId` and `isPromptAborted`. Stop the turn of that session, whoever started it. When a `prompt` of that session is in flight, the SDK aborts its `cancellation` first, synchronously, and then calls `cancelTurn` with `isPromptAborted: true`, so an adapter whose `prompt` already stops the turn on abort does nothing more. A promise that rejects, or a throw, is written on standard error and changes nothing else |
 | `closeSession(sessionId)` | `session/close`, with an empty result once it resolves | Call `host.closeSession` for it before resolving |
 | `readLimits(agentId)` | `limits/read`, with the reading it resolves with | For an agent that offers `limits`. A promise that rejects answers `failed`, and an adapter without it answers `unavailable` |
+| `stop()` | Nothing | Called once, when the host closes standard input, before the adapter exits: interrupt the turns of the sessions the adapter started, end a process it started. `serve` waits one second at most, under the two seconds the host waits before it kills the adapter, then exits whatever the promise does; a promise that rejects or does not settle in time is written on standard error. A handler that blocks the thread is killed by the host |
 
-A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. `adapters/mock/source/steering.ts` implements all three.
+A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. An agent that declares `cancel` needs `cancelTurn` or `prompt`: with neither, `serve` throws before it reads anything, and the adapter does not start. With `prompt` alone, a cancel reaches only a turn that a prompt of Blossom started. `adapters/mock/source/steering.ts` implements every handler of acting and `stop`.
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 

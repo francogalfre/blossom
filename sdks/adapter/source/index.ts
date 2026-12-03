@@ -1,6 +1,6 @@
 export type { Handlers } from "./handlers.ts";
 export type { Host } from "./host.ts";
-export type { NewSession, Prompt, Sessions } from "./acting/sessions.ts";
+export type { NewSession, Prompt, Sessions, TurnCancellation } from "./acting/sessions.ts";
 export { SessionRefusal } from "./acting/refusal.ts";
 export { listenForExtensionEvents } from "./extension/server.ts";
 export type { ExtensionTools } from "./extension/tools.ts";
