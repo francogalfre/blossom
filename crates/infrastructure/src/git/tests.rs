@@ -16,9 +16,15 @@ fn git_is_taken_only_from_the_fixed_folders_as_a_regular_program() {
     fs::create_dir_all(&directory).unwrap();
     let plain = folder.0.join("plain");
     fs::write(&plain, "").unwrap();
+    let shared = fake(&folder.0, "shared", "exit 0\n");
+    fs::set_permissions(&shared, fs::Permissions::from_mode(0o777)).unwrap();
     let program = fake(&folder.0, "program", "exit 0\n");
 
-    let found = Git::among(&[missing, directory, plain, program.clone()], &folder.0).unwrap();
+    let found = Git::among(
+        &[missing, directory, plain, shared, program.clone()],
+        &folder.0,
+    )
+    .unwrap();
 
     assert_eq!(found.program, program);
     assert!(PROGRAMS.iter().all(|path| path.ends_with("/git")));
@@ -58,7 +64,10 @@ fn git_runs_with_an_environment_built_from_nothing_and_the_options_before_the_or
     let mut expected: Vec<String> = ENVIRONMENT
         .iter()
         .map(|(name, value)| format!("{name}={value}"))
-        .chain([format!("HOME={}", folder.0.display())])
+        .chain([
+            format!("HOME={}", folder.0.display()),
+            format!("GIT_CEILING_DIRECTORIES={}", folder.0.display()),
+        ])
         .collect();
     expected.sort();
     assert_eq!(variables, expected);
@@ -101,9 +110,10 @@ fn what_git_says_when_it_fails_is_kept_short_and_without_control_characters() {
     );
     let git = Git::among(&[program], &folder.0).unwrap();
 
-    let Err(GitFault::Failed(said)) = git.succeed(&folder.0, &[], PATIENCE) else {
-        panic!("a failure was expected");
-    };
+    let ran = git.run(&folder.0, &[], PATIENCE).unwrap();
+    let said = ran.said();
+    assert!(!ran.is_success);
+    assert_eq!(ran.code, Some(128));
 
     assert!(said.starts_with("fatal: [31mbad [0m reversed b"), "{said}");
     assert!(

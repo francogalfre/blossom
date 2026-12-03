@@ -3,11 +3,13 @@ use std::path::Path;
 
 use blossom_application::worktree::{GitFault, Keeping, MadeWorktree, WorktreeCheck};
 
-use super::{READING, arguments};
+use super::READING;
+use super::guard::Guarded;
 use crate::git::Git;
 
 const RECORD_OF_A_WORKTREE: &str = "worktree ";
 const LOCKED: &str = "locked";
+const SUBMODULES: &str = ".gitmodules";
 
 pub(super) fn check(git: &Git, made: &MadeWorktree) -> Option<WorktreeCheck> {
     let folder = Path::new(made.folder.path());
@@ -15,7 +17,10 @@ pub(super) fn check(git: &Git, made: &MadeWorktree) -> Option<WorktreeCheck> {
     if fs::symlink_metadata(folder).is_err() {
         return None;
     }
-    match kept(git, made, folder, repository) {
+    let checked = Guarded::open(git, repository)
+        .map_err(Some)
+        .and_then(|guarded| kept(&guarded, made, folder, repository));
+    match checked {
         Ok(Some(keeping)) => Some(WorktreeCheck::Kept(keeping)),
         Ok(None) => Some(WorktreeCheck::Removable),
         Err(Some(fault)) => Some(WorktreeCheck::Unreadable(fault)),
@@ -26,15 +31,15 @@ pub(super) fn check(git: &Git, made: &MadeWorktree) -> Option<WorktreeCheck> {
 type Checked<Value> = Result<Value, Option<GitFault>>;
 
 fn kept(
-    git: &Git,
+    guarded: &Guarded,
     made: &MadeWorktree,
     folder: &Path,
     repository: &Path,
 ) -> Checked<Option<Keeping>> {
-    let listed = git
+    let listed = guarded
         .succeed(
             repository,
-            &arguments(&["worktree", "list", "--porcelain", "-z"]),
+            &["worktree", "list", "--porcelain", "-z"],
             READING,
         )
         .map_err(Some)?;
@@ -42,16 +47,19 @@ fn kept(
     if is_locked {
         return Ok(Some(Keeping::Locked));
     }
-    let status = git
+    if fs::symlink_metadata(folder.join(SUBMODULES)).is_ok() {
+        return Ok(Some(Keeping::Submodules));
+    }
+    let status = guarded
         .succeed(
             folder,
-            &arguments(&[
+            &[
                 "status",
                 "--porcelain",
                 "-z",
                 "--untracked-files=all",
-                "--ignore-submodules=none",
-            ]),
+                "--ignore-submodules=all",
+            ],
             READING,
         )
         .map_err(Some)?;
@@ -59,12 +67,8 @@ fn kept(
         return Ok(Some(Keeping::Changes));
     }
     let branch = made.name.branch();
-    let stashes = git
-        .succeed(
-            repository,
-            &arguments(&["stash", "list", "--format=%gs"]),
-            READING,
-        )
+    let stashes = guarded
+        .succeed(repository, &["stash", "list", "--format=%gs"], READING)
         .map_err(Some)?;
     let marks = [format!("WIP on {branch}:"), format!("On {branch}:")];
     if String::from_utf8_lossy(&stashes)
@@ -74,10 +78,10 @@ fn kept(
         return Ok(Some(Keeping::Stash));
     }
     let reference = format!("refs/heads/{branch}");
-    let has_branch = git
+    let has_branch = guarded
         .run(
             repository,
-            &arguments(&["show-ref", "--verify", "--quiet", &reference]),
+            &["show-ref", "--verify", "--quiet", &reference],
             READING,
         )
         .map_err(Some)?
@@ -88,9 +92,7 @@ fn kept(
         counted.push(&reference);
     }
     counted.extend(["--not", &excluded, "--branches", "--tags", "--remotes"]);
-    let count = git
-        .succeed(folder, &arguments(&counted), READING)
-        .map_err(Some)?;
+    let count = guarded.succeed(folder, &counted, READING).map_err(Some)?;
     let count: u32 = String::from_utf8_lossy(&count)
         .trim()
         .parse()

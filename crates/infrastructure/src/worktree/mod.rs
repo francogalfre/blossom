@@ -1,11 +1,11 @@
 mod checking;
+mod guard;
 mod inspection;
 mod making;
 mod removal;
 #[cfg(test)]
 mod tests;
 
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, PoisonError};
@@ -109,8 +109,4 @@ fn now() -> EpochMilliseconds {
             .map(|elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
             .unwrap_or_default(),
     )
-}
-
-fn arguments<'text>(texts: &[&'text str]) -> Vec<&'text OsStr> {
-    texts.iter().map(|text| OsStr::new(*text)).collect()
 }

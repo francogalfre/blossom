@@ -6,6 +6,7 @@ pub enum Keeping {
     Stash,
     Commits { count: u32 },
     Locked,
+    Submodules,
 }
 
 impl From<worktree::Keeping> for Keeping {
@@ -15,6 +16,7 @@ impl From<worktree::Keeping> for Keeping {
             worktree::Keeping::Stash => Self::Stash,
             worktree::Keeping::Commits(count) => Self::Commits { count },
             worktree::Keeping::Locked => Self::Locked,
+            worktree::Keeping::Submodules => Self::Submodules,
         }
     }
 }

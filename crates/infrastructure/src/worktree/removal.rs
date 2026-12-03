@@ -1,8 +1,8 @@
-use std::ffi::OsStr;
 use std::path::Path;
 
 use blossom_application::worktree::{MadeWorktree, WorktreeCheck, WorktreeReport};
 
+use super::guard::Guarded;
 use super::{READING, WRITING, checking};
 use crate::git::Git;
 
@@ -18,34 +18,26 @@ pub(super) fn remove(git: &Git, made: MadeWorktree) -> WorktreeReport {
         }
     }
     let repository = Path::new(made.repository.path());
-    let removed = git.succeed(
-        repository,
-        &[
-            OsStr::new("worktree"),
-            OsStr::new("remove"),
-            OsStr::new("--"),
-            OsStr::new(made.folder.path()),
-        ],
-        WRITING,
-    );
-    if let Err(fault) = removed {
-        return WorktreeReport::Checked {
-            folder: made.folder,
-            check: WorktreeCheck::Unreadable(fault),
-        };
-    }
-    let branch = made.name.branch();
-    let is_branch_kept = !git
-        .run(
+    let removed = Guarded::open(git, repository).and_then(|guarded| {
+        guarded.succeed(
             repository,
-            &[
-                OsStr::new("branch"),
-                OsStr::new("-d"),
-                OsStr::new("--"),
-                OsStr::new(&branch),
-            ],
-            READING,
-        )
+            &["worktree", "remove", "--", made.folder.path()],
+            WRITING,
+        )?;
+        Ok(guarded)
+    });
+    let guarded = match removed {
+        Ok(guarded) => guarded,
+        Err(fault) => {
+            return WorktreeReport::Checked {
+                folder: made.folder,
+                check: WorktreeCheck::Unreadable(fault),
+            };
+        }
+    };
+    let branch = made.name.branch();
+    let is_branch_kept = !guarded
+        .run(repository, &["branch", "-d", "--", &branch], READING)
         .is_ok_and(|ran| ran.is_success);
     WorktreeReport::Removed {
         folder: made.folder,

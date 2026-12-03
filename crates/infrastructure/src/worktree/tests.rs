@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -9,7 +10,7 @@ use blossom_application::worktree::{
 };
 use blossom_domain::time::EpochMilliseconds;
 
-use super::{READING, arguments, checking, inspection, making, perform, removal};
+use super::{READING, checking, inspection, making, perform, removal};
 use crate::git::Git;
 use crate::temporary::TemporaryFolder;
 
@@ -54,11 +55,12 @@ impl Scene {
             "user.email=blossom@example.com",
         ];
         every.extend(texts);
-        let output = self
+        let ran = self
             .git
-            .succeed(folder, &arguments(&every), READING)
+            .run(folder, &arguments(&every), READING)
             .unwrap_or_else(|fault| panic!("{texts:?}: {fault:?}"));
-        String::from_utf8(output).unwrap().trim().to_owned()
+        assert!(ran.is_success, "{texts:?}: {}", ran.said());
+        String::from_utf8(ran.output).unwrap().trim().to_owned()
     }
 
     fn write(&self, name: &str, text: &str) {
@@ -136,6 +138,10 @@ impl Scene {
         fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
         (script, witness)
     }
+}
+
+fn arguments<'text>(texts: &[&'text str]) -> Vec<&'text OsStr> {
+    texts.iter().map(|text| OsStr::new(*text)).collect()
 }
 
 fn folder(path: &Path) -> Folder {
@@ -414,6 +420,22 @@ fn every_kind_of_work_keeps_a_worktree() {
         scene.check(&orphaned),
         Some(WorktreeCheck::Kept(Keeping::Commits(1)))
     );
+
+    let with_submodules = scene.make("with submodules");
+    fs::write(
+        Path::new(with_submodules.folder.path()).join(".gitmodules"),
+        "",
+    )
+    .unwrap();
+    scene.commit_in(Path::new(with_submodules.folder.path()), "Submodules");
+    scene.run(
+        &scene.repository,
+        &["merge", "--quiet", "--ff-only", "blossom/with-submodules"],
+    );
+    assert_eq!(
+        scene.check(&with_submodules),
+        Some(WorktreeCheck::Kept(Keeping::Submodules))
+    );
 }
 
 #[test]
@@ -444,6 +466,51 @@ fn commits_found_on_another_branch_or_remote_leave_nothing_to_lose() {
     );
     scene.run(&scene.repository, &["branch", "-D", "blossom/deleted"]);
     assert_eq!(scene.check(&deleted), Some(WorktreeCheck::Removable));
+}
+
+#[test]
+fn reading_a_folder_and_checking_a_worktree_leave_the_index_as_it_was() {
+    let scene = Scene::new("index");
+    let made = scene.make("index");
+    let worktree = Path::new(made.folder.path());
+    let index = scene.run(
+        worktree,
+        &["rev-parse", "--path-format=absolute", "--git-path", "index"],
+    );
+    fs::write(scene.repository.join("README.md"), "Blossom\n").unwrap();
+    fs::write(worktree.join("README.md"), "Blossom\n").unwrap();
+    let before = [
+        fs::read(scene.repository.join(".git/index")).unwrap(),
+        fs::read(&index).unwrap(),
+    ];
+    let modified = [
+        fs::metadata(scene.repository.join(".git/index"))
+            .unwrap()
+            .modified()
+            .unwrap(),
+        fs::metadata(&index).unwrap().modified().unwrap(),
+    ];
+
+    offered(scene.inspect(&scene.repository));
+    assert_eq!(scene.check(&made), Some(WorktreeCheck::Removable));
+
+    assert_eq!(
+        [
+            fs::read(scene.repository.join(".git/index")).unwrap(),
+            fs::read(&index).unwrap(),
+        ],
+        before
+    );
+    assert_eq!(
+        [
+            fs::metadata(scene.repository.join(".git/index"))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            fs::metadata(&index).unwrap().modified().unwrap(),
+        ],
+        modified
+    );
 }
 
 #[test]
@@ -512,18 +579,26 @@ fn nothing_the_repository_configures_runs_but_the_filters_a_checkout_needs() {
     let (external, diffed) = scene.witness("external");
     let (global, globally_filtered) = scene.witness("global-filter");
     let (local, locally_filtered) = scene.witness("local-filter");
+    let (impostor, impersonated) = scene.witness("impostor");
     let hooks = scene.folder.0.join("hooks");
     fs::create_dir_all(&hooks).unwrap();
     for name in ["post-checkout", "pre-commit", "reference-transaction"] {
         fs::copy(&hook, hooks.join(name)).unwrap();
         fs::copy(&hook, scene.repository.join(".git/hooks").join(name)).unwrap();
     }
-    scene.write(".gitattributes", "*.txt filter=global\n*.md filter=local\n");
+    scene.write(
+        ".gitattributes",
+        "*.txt filter=global\n*.md filter=local\n*.json filter=Global\n",
+    );
+    scene.write("data.json", "{}\n");
     scene.write("notes.txt", "notes\n");
     scene.commit("Attributes");
     fs::write(
         scene.home.join(".gitconfig"),
-        format!("[filter \"global\"]\n\tsmudge = {}\n", global.display()),
+        format!(
+            "[filter \"global\"]\n\tsmudge = {}\n\tclean = cat\n\trequired = true\n",
+            global.display()
+        ),
     )
     .unwrap();
     for (key, value) in [
@@ -531,6 +606,10 @@ fn nothing_the_repository_configures_runs_but_the_filters_a_checkout_needs() {
         ("core.hooksPath", hooks.display().to_string()),
         ("diff.external", external.display().to_string()),
         ("filter.local.smudge", local.display().to_string()),
+        ("filter.local.process", local.display().to_string()),
+        ("filter.local.required", "true".to_owned()),
+        ("filter.global.smudge", impostor.display().to_string()),
+        ("filter.Global.smudge", impostor.display().to_string()),
     ] {
         scene.run(&scene.repository, &["config", "--local", key, &value]);
     }
@@ -549,5 +628,6 @@ fn nothing_the_repository_configures_runs_but_the_filters_a_checkout_needs() {
     assert!(!hooked.exists());
     assert!(!diffed.exists());
     assert!(globally_filtered.exists());
-    assert!(locally_filtered.exists());
+    assert!(!locally_filtered.exists());
+    assert!(!impersonated.exists());
 }

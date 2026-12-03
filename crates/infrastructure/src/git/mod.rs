@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Read;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -45,6 +45,8 @@ const LONGEST_SAID: u64 = 4 * 1024;
 const MOST_SAID_CHARACTERS: usize = 300;
 const POLL: Duration = Duration::from_millis(10);
 const ANYONE_RUNS: u32 = 0o111;
+const OTHERS_WRITE: u32 = 0o022;
+const ROOT: u32 = 0;
 
 pub(crate) struct Git {
     program: PathBuf,
@@ -53,8 +55,15 @@ pub(crate) struct Git {
 
 pub(crate) struct Ran {
     pub(crate) is_success: bool,
+    pub(crate) code: Option<i32>,
     pub(crate) output: Vec<u8>,
     said: String,
+}
+
+impl Ran {
+    pub(crate) fn said(&self) -> &str {
+        &self.said
+    }
 }
 
 impl Git {
@@ -85,6 +94,7 @@ impl Git {
             .current_dir(folder)
             .env_clear()
             .env("HOME", &self.home)
+            .env("GIT_CEILING_DIRECTORIES", &self.home)
             .envs(ENVIRONMENT)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -115,23 +125,10 @@ impl Git {
         };
         Ok(Ran {
             is_success: status.success(),
+            code: status.code(),
             output: output.join().unwrap_or_default(),
             said: said(&said_aloud.join().unwrap_or_default()),
         })
-    }
-
-    pub(crate) fn succeed(
-        &self,
-        folder: &Path,
-        arguments: &[&OsStr],
-        patience: Duration,
-    ) -> Result<Vec<u8>, GitFault> {
-        let ran = self.run(folder, arguments, patience)?;
-        if ran.is_success {
-            Ok(ran.output)
-        } else {
-            Err(GitFault::Failed(ran.said))
-        }
     }
 }
 
@@ -172,10 +169,15 @@ fn is_hidden(character: char) -> bool {
 }
 
 fn is_a_program(path: &Path) -> bool {
+    let user = unsafe { libc::getuid() };
     fs::canonicalize(path)
         .and_then(fs::metadata)
         .is_ok_and(|metadata| {
-            metadata.is_file() && metadata.permissions().mode() & ANYONE_RUNS != 0
+            let mode = metadata.permissions().mode();
+            metadata.is_file()
+                && mode & ANYONE_RUNS != 0
+                && mode & OTHERS_WRITE == 0
+                && (metadata.uid() == ROOT || metadata.uid() == user)
         })
 }
 

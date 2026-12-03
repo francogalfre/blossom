@@ -4,4 +4,5 @@ pub enum Keeping {
     Stash,
     Commits(u32),
     Locked,
+    Submodules,
 }

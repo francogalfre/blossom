@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use blossom_application::acting::Folder;
 use blossom_application::worktree::{FolderInspection, GitFault, WorktreeBase};
 
-use super::{READING, arguments};
+use super::READING;
+use super::guard::Guarded;
 use crate::git::Git;
 
 const NAME_OF_THE_GIT_FOLDER: &str = ".git";
@@ -22,30 +23,35 @@ pub(super) fn inspect(git: &Git, folder: &Path, home: &Path) -> FolderInspection
     if !is_below_a_repository(folder, home) {
         return FolderInspection::NotARepository;
     }
-    match described(git, folder, home) {
-        Ok(inspection) | Err(inspection) => inspection,
+    match Guarded::open(git, folder).map(|guarded| described(&guarded, folder, home)) {
+        Ok(Ok(inspection) | Err(inspection)) => inspection,
+        Err(fault) => FolderInspection::Unreadable(fault),
     }
 }
 
-fn described(git: &Git, folder: &Path, home: &Path) -> Result<FolderInspection, FolderInspection> {
-    let kind = lines(git.succeed(
+fn described(
+    guarded: &Guarded,
+    folder: &Path,
+    home: &Path,
+) -> Result<FolderInspection, FolderInspection> {
+    let kind = lines(guarded.succeed(
         folder,
-        &arguments(&["rev-parse", "--is-bare-repository", "--is-inside-work-tree"]),
+        &["rev-parse", "--is-bare-repository", "--is-inside-work-tree"],
         READING,
     ))?;
     if kind != ["false", "true"] {
         return Ok(FolderInspection::Bare);
     }
-    let places = lines(git.succeed(
+    let places = lines(guarded.succeed(
         folder,
-        &arguments(&[
+        &[
             "rev-parse",
             "--path-format=absolute",
             "--git-dir",
             "--git-common-dir",
             "--show-toplevel",
             "--show-prefix",
-        ]),
+        ],
         READING,
     ))?;
     let [git_folder, common_folder, top, within] = places.as_slice() else {
@@ -66,33 +72,33 @@ fn described(git: &Git, folder: &Path, home: &Path) -> Result<FolderInspection, 
     {
         return Ok(FolderInspection::Midway);
     }
-    let commit = git
+    let commit = guarded
         .run(
             folder,
-            &arguments(&["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]),
+            &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
             READING,
         )
         .map_err(FolderInspection::Unreadable)?;
     if !commit.is_success {
         return Ok(FolderInspection::Unborn);
     }
-    let branch = git
+    let branch = guarded
         .run(
             folder,
-            &arguments(&["symbolic-ref", "--quiet", "--short", "HEAD"]),
+            &["symbolic-ref", "--quiet", "--short", "HEAD"],
             READING,
         )
         .map_err(FolderInspection::Unreadable)?;
-    let status = git
+    let status = guarded
         .succeed(
             folder,
-            &arguments(&[
+            &[
                 "status",
                 "--porcelain",
                 "-z",
                 "--untracked-files=normal",
-                "--ignore-submodules=none",
-            ]),
+                "--ignore-submodules=all",
+            ],
             READING,
         )
         .map_err(FolderInspection::Unreadable)?;

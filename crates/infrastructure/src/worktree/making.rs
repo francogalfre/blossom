@@ -1,4 +1,3 @@
-use std::ffi::OsStr;
 use std::fs;
 use std::iter;
 use std::path::Path;
@@ -7,7 +6,8 @@ use blossom_application::worktree::limits::MOST_NUMBERED_NAMES;
 use blossom_application::worktree::{MadeWorktree, WorktreeFailure, WorktreeName, WorktreeOrder};
 use blossom_domain::time::EpochMilliseconds;
 
-use super::{READING, WRITING, arguments};
+use super::guard::Guarded;
+use super::{READING, WRITING};
 use crate::git::Git;
 
 pub(super) fn make(
@@ -16,6 +16,7 @@ pub(super) fn make(
     made_at: EpochMilliseconds,
 ) -> Result<MadeWorktree, WorktreeFailure> {
     let repository = Path::new(order.repository.path());
+    let guarded = Guarded::open(git, repository).map_err(WorktreeFailure::Git)?;
     let names: Vec<WorktreeName> = if order.is_typed {
         vec![order.name.clone()]
     } else {
@@ -33,10 +34,10 @@ pub(super) fn make(
             continue;
         }
         let reference = format!("refs/heads/{branch}");
-        let known = git
+        let known = guarded
             .run(
                 repository,
-                &arguments(&["show-ref", "--verify", "--quiet", &reference]),
+                &["show-ref", "--verify", "--quiet", &reference],
                 READING,
             )
             .map_err(WorktreeFailure::Git)?;
@@ -44,20 +45,21 @@ pub(super) fn make(
             taken = WorktreeFailure::BranchTaken(branch);
             continue;
         }
-        git.succeed(
-            Path::new(order.folder.path()),
-            &[
-                OsStr::new("worktree"),
-                OsStr::new("add"),
-                OsStr::new("-b"),
-                OsStr::new(&branch),
-                OsStr::new("--"),
-                OsStr::new(folder.path()),
-                OsStr::new(&order.commit),
-            ],
-            WRITING,
-        )
-        .map_err(WorktreeFailure::Git)?;
+        guarded
+            .succeed(
+                Path::new(order.folder.path()),
+                &[
+                    "worktree",
+                    "add",
+                    "-b",
+                    &branch,
+                    "--",
+                    folder.path(),
+                    &order.commit,
+                ],
+                WRITING,
+            )
+            .map_err(WorktreeFailure::Git)?;
         return Ok(MadeWorktree {
             folder,
             name,
