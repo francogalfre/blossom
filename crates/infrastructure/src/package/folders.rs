@@ -258,12 +258,13 @@ mod tests {
     }
 
     #[test]
-    fn a_template_is_written_in_json_or_in_toml() {
+    fn a_template_is_written_in_json_in_toml_or_in_yaml() {
         let fixture = Fixture::new("package-formats");
         let folder = fixture.install(PackageOrigin::Included, "claude", "0.1.0");
         for (name, resolves) in [
             ("hooks.toml", true),
-            ("hooks.yaml", false),
+            ("hooks.yaml", true),
+            ("hooks.yml", false),
             ("hooks.txt", false),
             ("hooks", false),
         ] {

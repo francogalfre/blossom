@@ -1,0 +1,57 @@
+[hooks]
+enabled = true
+
+[[hooks.hooks]]
+name = "blossom-message-submit"
+event = "message_submit"
+command = "{ blossom_keep() { case ${1-} in *[!A-Za-z0-9._:/%@,+=_-]*) blossom_kept=;; *) case ${#1} in ?|??|1??|2[0-4]?|25[0-6]) blossom_kept=${1-};; *) blossom_kept=;; esac;; esac; }; blossom_process=${PPID-}; blossom_terminal_device=; blossom_terminal_processes=; blossom_depth=; while case ${blossom_process-}:${blossom_depth-} in :*|0:*|1:*|*[!0-9:x]*|*:xxxxxxxxxxxxxxxx*) /usr/bin/false;; esac; do blossom_terminal_processes=\"${blossom_terminal_processes-} ${blossom_process-}\"; blossom_line=$(/bin/ps -o ppid= -o tty= -p \"${blossom_process-}\" 2>/dev/null); blossom_line=${blossom_line#\"${blossom_line%%[! ]*}\"}; blossom_line=${blossom_line%\"${blossom_line##*[! ]}\"}; case ${blossom_terminal_device-}:${blossom_line##* } in :tty*) blossom_terminal_device=${blossom_line##* };; esac; blossom_process=${blossom_line%% *}; blossom_depth=${blossom_depth-}x; done; blossom_keep \"${TERM_PROGRAM-}\"; blossom_terminal_program=${blossom_kept-}; blossom_keep \"${__CFBundleIdentifier-}\"; blossom_terminal_bundle=${blossom_kept-}; blossom_keep \"${ITERM_SESSION_ID-}\"; blossom_iterm_session=${blossom_kept-}; blossom_keep \"${TMUX-}\"; blossom_tmux=${blossom_kept-}; blossom_keep \"${TMUX_PANE-}\"; blossom_tmux_pane=${blossom_kept-}; blossom_keep \"${WEZTERM_PANE-}\"; blossom_wezterm_pane=${blossom_kept-}; blossom_keep \"${WEZTERM_UNIX_SOCKET-}\"; blossom_wezterm_socket=${blossom_kept-}; blossom_keep \"${KITTY_WINDOW_ID-}\"; blossom_kitty_window=${blossom_kept-}; blossom_keep \"${KITTY_LISTEN_ON-}\"; blossom_kitty_socket=${blossom_kept-}; blossom_keep \"${ZELLIJ-}\"; blossom_zellij=${blossom_kept-}; blossom_keep \"${ZELLIJ_SESSION_NAME-}\"; blossom_zellij_session=${blossom_kept-}; blossom_keep \"${ZELLIJ_PANE_ID-}\"; blossom_zellij_pane=${blossom_kept-}; blossom_keep \"${CMUX_SURFACE_ID-}\"; blossom_cmux_surface=${blossom_kept-}; blossom_keep \"${ZED_TERM-}\"; blossom_zed=${blossom_kept-}; /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --header \"Blossom-Terminal-Device: ${blossom_terminal_device-}\" --header \"Blossom-Terminal-Processes: ${blossom_terminal_processes-}\" --header \"Blossom-Terminal-Program: ${blossom_terminal_program-}\" --header \"Blossom-Terminal-Bundle: ${blossom_terminal_bundle-}\" --header \"Blossom-Iterm-Session: ${blossom_iterm_session-}\" --header \"Blossom-Tmux: ${blossom_tmux-}\" --header \"Blossom-Tmux-Pane: ${blossom_tmux_pane-}\" --header \"Blossom-Wezterm-Pane: ${blossom_wezterm_pane-}\" --header \"Blossom-Wezterm-Socket: ${blossom_wezterm_socket-}\" --header \"Blossom-Kitty-Window: ${blossom_kitty_window-}\" --header \"Blossom-Kitty-Socket: ${blossom_kitty_socket-}\" --header \"Blossom-Zellij: ${blossom_zellij-}\" --header \"Blossom-Zellij-Session: ${blossom_zellij_session-}\" --header \"Blossom-Zellij-Pane: ${blossom_zellij_pane-}\" --header \"Blossom-Cmux-Surface: ${blossom_cmux_surface-}\" --header \"Blossom-Zed: ${blossom_zed-}\" --data-urlencode \"event=message_submit\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"message=${DEEPSEEK_MESSAGE-}\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-tool-call-before"
+event = "tool_call_before"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=tool_call_before\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"tool=${DEEPSEEK_TOOL_NAME-}\" --data-urlencode \"call=${DEEPSEEK_TOOL_CALL_ID-}\" --data-urlencode \"arguments=${DEEPSEEK_TOOL_ARGS-}\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-tool-call-after"
+event = "tool_call_after"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=tool_call_after\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"tool=${DEEPSEEK_TOOL_NAME-}\" --data-urlencode \"call=${DEEPSEEK_TOOL_CALL_ID-}\" --data-urlencode \"success=${DEEPSEEK_TOOL_SUCCESS-}\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-waiting-for-user"
+event = "waiting_for_user"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=waiting_for_user\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"input@-\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-session-busy"
+event = "session_busy"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=session_busy\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-subagent-spawn"
+event = "subagent_spawn"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=subagent_spawn\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"input@-\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-subagent-complete"
+event = "subagent_complete"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=subagent_complete\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"input@-\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-turn-end"
+event = "turn_end"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=turn_end\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"input@-\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-session-idle"
+event = "session_idle"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=session_idle\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" --data-urlencode \"input@-\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-session-error"
+event = "session_error"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=session_error\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
+
+[[hooks.hooks]]
+name = "blossom-session-end"
+event = "session_end"
+command = "{ /usr/bin/curl -q --silent --max-time 1 --unix-socket \"$HOME/Library/Application Support/Blossom/codewhale/socket\" --header \"Blossom-Process: ${PPID-}\" --data-urlencode \"event=session_end\" --data-urlencode \"session=${DEEPSEEK_SESSION_ID-}\" --data-urlencode \"workspace=${DEEPSEEK_WORKSPACE-}\" http://localhost/ || /usr/bin/true; } >/dev/null 2>&1"
