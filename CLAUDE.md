@@ -19,6 +19,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - **WASM plugins** run in process inside an Extism sandbox, with network and file access off until the user grants it. The contract is `crates/protocol/src/plugin`; see `documentation/architecture/plugins.md` and the guide in `documentation/plugins.md`.
 - **Plugins in JavaScript** are one ES module run by the QuickJS engine Blossom embeds, pinned by hash in `crates/infrastructure/src/plugin/script/engine.rs`. Plugins can also be written in Rust (`sdks/plugin`) and in AssemblyScript (`sdks/assemblyscript`); see `documentation/decisions/javascript.md`.
 - **Catalog.** Plugins of this repository are published as a signed index (`apps/catalog`, `crates/*/src/catalog`). Blossom trusts only the keys in `crates/infrastructure/src/catalog/keys.rs`; see `documentation/decisions/catalog.md`.
+- **Landing.** `apps/landing` is the website of Blossom, a Next.js app that shares no code with the core or the app. A component, a hook or any other file of a page lives next to it, in a folder Next.js keeps out of the routes: `app/_components/navbar.tsx`, `app/hero/_components/animation.tsx`. Its visual values are the tokens of `apps/landing/app/globals.css`, and its interactive parts take their behavior from UI SDK; see `documentation/decisions/landing.md`.
 - **Generated code** (`generated/`, `*.xcodeproj`) is never edited or committed. `project.yml` is the source of the Xcode project.
 
 ## Code rules
@@ -30,7 +31,8 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
    - Good: `notch/panel/window.swift`, `session/status.rs`, `transport/stdio.ts`.
    - Bad: `NotchPanelWindow.swift`, `session_status.rs`, `stdio-transport.ts`.
    - Types inside files keep their language conventions (`NotchPanelWindow` in Swift, `SessionStatus` in Rust); the folder path carries the context the short file name leaves out.
-   - **Exceptions, only for files whose name is mandated by a tool:** `package.json`, `bun.lock`, `bunfig.toml`, `turbo.json`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `Package.swift`, `project.yml`, `lefthook.yml`, `commitlint.config.ts`, `README.md`, `LICENSE`, `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `.gitignore`, `.editorconfig`, `.oxlintrc.json`, `.oxfmtrc.json`, `skills-lock.json`, `Localizable.xcstrings`, and files inside `.github/` and `.claude/` that a tool requires. Package or crate names (for example `blossom-domain`) are not file names and may use hyphens.
+   - **Exceptions, only for files whose name is mandated by a tool:** `package.json`, `bun.lock`, `bunfig.toml`, `turbo.json`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `Package.swift`, `project.yml`, `lefthook.yml`, `commitlint.config.ts`, `next.config.ts`, `README.md`, `LICENSE`, `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `.gitignore`, `.editorconfig`, `.oxlintrc.json`, `.oxfmtrc.json`, `skills-lock.json`, `Localizable.xcstrings`, and files inside `.github/` and `.claude/` that a tool requires. Package or crate names (for example `blossom-domain`) are not file names and may use hyphens.
+   - **Exception for folders, only under `apps/landing/app`:** one leading underscore, which Next.js requires to keep a folder out of the routes: `_components`, `_hooks`. The rest of the name is still one lowercase word.
 3. One primary type per file. If a file grows a second important type, give it its own file in the same folder.
 
 ### Clean architecture
@@ -84,6 +86,7 @@ Everything runs through `bun run` scripts. They call `turbo`, except the two tha
 | `bun run format` | rustfmt, oxfmt and swift-format |
 | `bun run test` | Rust, Swift and adapter tests |
 | `bun run dev` | Runs the app with the mock adapter. A Debug build has its own identity, Blossom Development; see `documentation/contributing.md` |
+| `bun run landing` | Runs the landing page of `apps/landing` at `localhost:3000` |
 | `bun run plugin <name> [assemblyscript \| javascript]` | Starts a plugin in `plugins/<name>` from the template of that language, Rust by default |
 | `bun run index` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests |
 | `bun run catalog build\|sign --key <path>\|verify\|key --private <path>` | Builds, signs and checks the catalog of plugins in `apps/catalog`; signing is the maintainer's, on their Mac |
@@ -103,7 +106,7 @@ Checked by commitlint in the `commit-msg` hook.
 
 - Conventional Commits: `type(scope): subject`. English only. Everything lowercase: type, scope, subject and body.
 - Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `claude`, `actions`, `codex`, `gemini`, `cursor`, `opencode`, `copilot`, `theme`, `documentation`, `repo`, `ci`. Optional for repository-wide changes.
+- Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `claude`, `actions`, `codex`, `gemini`, `cursor`, `opencode`, `copilot`, `landing`, `theme`, `documentation`, `repo`, `ci`. Optional for repository-wide changes.
 - Header of 72 characters at most, no trailing period, imperative mood (`add`, not `added`), ASCII letters only.
 - **Never credit a co-author.** No `Co-Authored-By` trailer, for people or for agents.
 - The body justifies every dependency the commit adds.
@@ -131,6 +134,7 @@ Project skills live in `.claude/skills/`. Install more with `bunx skills add <so
 | `codebase-design` | Designing a module interface or deciding where a seam goes |
 | `domain-modeling` | Naming domain concepts or recording a decision. The glossary is `documentation/product/glossary.md` and decisions go in `documentation/decisions/` |
 | `git-guardrails-claude-code` | Setting up a hook that blocks dangerous git commands |
+| `ui-sdk` | Adding or changing an interactive component of the landing |
 | `find-skills` | Looking for a skill that covers a new need |
 
 ## Definition of done

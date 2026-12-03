@@ -4,6 +4,8 @@ target/
 build/
 declarations/
 .turbo/
+.next/
+next-env.d.ts
 
 generated/
 *.xcodeproj/
