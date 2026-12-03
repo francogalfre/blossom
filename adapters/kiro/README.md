@@ -10,7 +10,7 @@ You need:
 
 - Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Kiro CLI 3.4.0 or later, signed in, running its V3 sessions, the default since 3.0.0. The global hooks folder is read only by V3, and the permission hook needs 3.4.0. The hooks follow [Hooks](https://kiro.dev/docs/hooks/) and [Hook types](https://kiro.dev/docs/hooks/types/) as they read on 2 December 2026.
-- `curl`, which every hook runs by its full path, `/usr/bin/curl`, and a POSIX shell. macOS ships both. Which shell Kiro CLI runs a hook with is not documented; the hooks were tested with `sh`, `bash` and `zsh`.
+- `curl`, which every hook runs by its full path, `/usr/bin/curl`, `ps`, which the hook of a prompt runs as `/bin/ps`, and a POSIX shell. macOS ships them. Which shell Kiro CLI runs a hook with is not documented; the hooks were tested with `sh`, `bash` and `zsh`.
 
 ## Connect from Blossom
 
@@ -80,6 +80,7 @@ If `jq` prints `false`, someone added a hook of their own to the file: take out 
 ## What to know
 
 - **A permission is answered in Blossom first.** Kiro CLI runs the `PermissionRequest` hook after its permission policy and just before it would show a prompt, and only then: a call your rules allow or deny never reaches Blossom. The hook waits for your answer for sixty seconds at most; Kiro CLI gives it sixty-five. Allow lets the call run without the prompt; Reject blocks it and tells the agent `Rejected in Blossom.`. Each answer is for that one call; Kiro CLI keeps no rule from it.
+- **A request shows its title, and nothing of what it would do.** Kiro documents the input of no tool but `read_file`, and says only that the `permission` of the payload carries "whichever of `capability`, `resource`, `command`, and `paths` apply", not what each holds. So the request carries no command and no change of a file for the panel, and "Show what a request would do" changes nothing for Kiro CLI.
 - **A minute to answer, then the terminal.** A request not answered in Blossom within sixty seconds leaves the panel, the hook ends without a decision, and Kiro CLI shows its prompt as usual. The session then needs you until its next event. That the terminal shows nothing while the hook waits is supposed, not seen.
 - **Answering in the terminal.** If Kiro CLI shows its prompt while the hook waits, and you answer there, the request leaves the panel when the tool finishes, at the end of the turn or the next prompt, or after sixty seconds at the latest.
 - **What Blossom cannot answer.** Kiro CLI does not ask the hook about a policy deny, a protected path, or a prompt of your organization or its administrators; those wait for you in the terminal, and the session does not show that it needs you.
@@ -90,6 +91,7 @@ If `jq` prints `false`, someone added a hook of their own to the file: take out 
 - **An interrupted turn.** What Kiro CLI sends when you interrupt a turn is not documented. If no `Stop` comes, the session stays working until its next prompt or its end.
 - **The hooks send the whole payload, and the adapter keeps a few fields.** Each hook sends its payload as it came, with your prompt, the input and the output of tools. The adapter keeps the identifier of the session, the event, the title taken from the first line of the prompt, the name and the input of the tool, whether it failed and the folder; the input of a tool is kept only to pair a request with the call that ran, and dropped when the turn ends. The title of a permission request shows the command or the file it is for, since that is what you allow. Nothing else of your prompt or of a tool is kept, logged or sent to Blossom.
 - **Only the permission hook prints, and every hook succeeds.** Kiro CLI adds what a hook of `UserPromptSubmit` prints to the context of the agent, and reads what other hooks print as a decision. Every hook but that of a permission sends everything to `/dev/null`, and every hook ends with `|| /usr/bin/true`, so with Blossom closed every tool still runs and nothing reaches the agent. The permission hook prints only what the adapter answers, with `--fail`, so an error prints nothing and Kiro CLI shows its prompt.
+- **The hook of a prompt finds the terminal of its session.** Before it posts, the hook of `UserPromptSubmit` walks up its processes with `/bin/ps`, sixteen at most, for the terminal device and the processes above it, and reads the variables terminal programs and multiplexers set, such as `TERM_PROGRAM`, `__CFBundleIdentifier`, `TMUX_PANE` and `KITTY_WINDOW_ID`. Which shell and which environment Kiro CLI gives a hook are not documented: if the environment is not the one Kiro CLI started with, only the device and the processes arrive. Every variable is named with a default, so a shell that refuses unset variables runs it. It sends each value in a header only when it is short and of plain characters, and Blossom keeps it in memory, shows it nowhere, and uses it to bring that terminal forward when you ask. It adds about 50 ms to a prompt, and to no other hook. Hooks connected before this version need Repair in Settings > Agents.
 - **The hooks ignore your curl configuration.** `-q` keeps `curl` from reading `~/.curlrc` and its siblings.
 - **Without Blossom, Kiro CLI works as before.** With Blossom closed nothing listens on the socket: each hook gives up at once, prints nothing and ends without an error. When the adapter is alive but does not answer, every event waits one second and a permission request sixty, with no decision at the end.
 - **A session whose `kiro-cli` was killed leaves within seconds, if the process is the one supposed.** Every hook names the process that started its shell, in the header `Blossom-Process`. The adapter watches a process only once two events in a row name it, and every five seconds asks the system whether it still exists. That this process is `kiro-cli` for the whole session is supposed, not seen.
@@ -111,6 +113,7 @@ Written from the documentation, never seen in a run:
 8. That Kiro CLI reads `{"version": "v1", "hooks": []}`, as Disconnect leaves the file, without a complaint.
 9. That the local command sandbox of Kiro, which wraps the commands of the agent, leaves hooks out, so they reach the socket.
 10. Where the install script puts `kiro-cli` on macOS. Blossom looks in `~/.local/bin`, where it goes on Linux, in `/opt/homebrew/bin`, where Homebrew links it, and in the `PATH` of your login shell.
+11. That the environment of a hook holds the variables of the terminal `kiro-cli` runs in.
 
 ## Checks by hand
 
@@ -142,3 +145,4 @@ Then run Blossom with the adapter and connect Kiro CLI, which writes `~/.kiro/ho
 13. **The end.** Quit `kiro-cli`. *Does the tile leave at once?* Start it again, ask `hi`, and `kill -9` its process from another terminal. *Does the tile leave within about five seconds?*
 14. **Quitting Blossom.** Quit Blossom, ask `hi`, then `read the file /etc/hosts`. *Does the answer carry nothing from a hook, and does the prompt show in the terminal at once?*
 15. **Disconnect.** Disconnect Kiro CLI in Settings > Agents. *Does `~/.kiro/hooks/blossom.json` hold `{"version": "v1", "hooks": []}`, does a new session no longer show, and does `/hooks` in Kiro CLI show no error for the file?*
+16. **The terminal of a session.** Send a prompt from Terminal, one from iTerm and one inside tmux. *Does each prompt start as quickly as before, with no hook warning?*
