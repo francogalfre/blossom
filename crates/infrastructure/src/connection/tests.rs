@@ -496,6 +496,16 @@ fn qoderwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_
 }
 
 #[test]
+fn qwenwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::QwenWork,
+        "QwenWork.app",
+        ".qwenwork/settings.json",
+        THEIRS,
+    );
+}
+
+#[test]
 fn hooks_droid_was_told_to_turn_off_are_left_as_they_are() {
     let home = TemporaryFolder::new("connections-droid-off");
     program(&home.0.join(".local/bin/droid"));
@@ -1233,6 +1243,10 @@ impl AdapterPackages for Packages {
             "qoderwork" => (
                 "QoderWork.app",
                 &[("settings.json", ".qoderwork/settings.json")],
+            ),
+            "qwenwork" => (
+                "QwenWork.app",
+                &[("settings.json", ".qwenwork/settings.json")],
             ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

@@ -476,6 +476,9 @@
     "Queue the next instruction, or interrupt with it" : {
       "extractionState" : "manual"
     },
+    "QwenWork reads its hooks only when it starts: quit it and open it again." : {
+      "extractionState" : "manual"
+    },
     "R" : {
       "extractionState" : "manual"
     },

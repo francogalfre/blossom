@@ -52,7 +52,7 @@ The file draws the mark in the middle of a box of 716, about half as wide as the
 | `replit` | Replit Agent | `replit`, Replit | <https://repl.it> | none | none |
 | `opencode` | OpenCode | `opencode`, OpenCode | <https://github.com/anomalyco/opencode/blob/1251a870cb384543c150c4a72fb101b55eec971b/packages/identity/mark.svg> | none | none |
 | `warp` | Warp | `warp`, Warp | <https://warp.dev> | none | none |
-| `qwen` | Qwen Code | `qwen`, QWen | <https://qwen.ai> | none | none |
+| `qwen` | Qwen Code, QwenWork | `qwen`, QWen | <https://qwen.ai> | none | none |
 | `mistral` | Mistral, Mistral Vibe | `mistralai`, Mistral AI | <https://chat.mistral.ai> | none | none |
 | `v0` | v0 | `v0`, v0 | <https://v0.dev> | none | none |
 | `codex` | Codex | not in Simple Icons at that version | <https://openai.com/brand/> | none | <https://openai.com/brand/> |

@@ -23,6 +23,7 @@ pub enum IncludedAdapter {
     Hermes,
     Trae,
     QoderWork,
+    QwenWork,
     Actions,
 }
 
@@ -50,6 +51,7 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Hermes => Self::Hermes,
             connection::IncludedAdapter::Trae => Self::Trae,
             connection::IncludedAdapter::QoderWork => Self::QoderWork,
+            connection::IncludedAdapter::QwenWork => Self::QwenWork,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -79,6 +81,7 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Hermes => Self::Hermes,
             IncludedAdapter::Trae => Self::Trae,
             IncludedAdapter::QoderWork => Self::QoderWork,
+            IncludedAdapter::QwenWork => Self::QwenWork,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

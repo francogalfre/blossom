@@ -31,6 +31,7 @@
     "@blossom/qoder": "workspace:*",
     "@blossom/qoderwork": "workspace:*",
     "@blossom/qwen": "workspace:*",
+    "@blossom/qwenwork": "workspace:*",
     "@blossom/trae": "workspace:*",
     "@blossom/vibe": "workspace:*",
     "@blossom/zcode": "workspace:*"

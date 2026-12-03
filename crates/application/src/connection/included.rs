@@ -24,11 +24,12 @@ pub enum IncludedAdapter {
     Hermes,
     Trae,
     QoderWork,
+    QwenWork,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -50,10 +51,11 @@ impl IncludedAdapter {
         Self::Hermes,
         Self::Trae,
         Self::QoderWork,
+        Self::QwenWork,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 21] = [
+    pub const AGENTS: [Self; 22] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -75,6 +77,7 @@ impl IncludedAdapter {
         Self::Hermes,
         Self::Trae,
         Self::QoderWork,
+        Self::QwenWork,
     ];
 
     pub fn name(self) -> &'static str {
@@ -100,6 +103,7 @@ impl IncludedAdapter {
             Self::Hermes => "hermes",
             Self::Trae => "trae",
             Self::QoderWork => "qoderwork",
+            Self::QwenWork => "qwenwork",
             Self::Actions => "actions",
         }
     }
@@ -131,6 +135,7 @@ impl IncludedAdapter {
             Self::Hermes => "Hermes Agent",
             Self::Trae => "Trae",
             Self::QoderWork => "QoderWork",
+            Self::QwenWork => "QwenWork",
             Self::Actions => "GitHub Actions",
         }
     }
@@ -138,6 +143,7 @@ impl IncludedAdapter {
     fn logo_name(self) -> &'static str {
         match self {
             Self::Vibe => "mistral",
+            Self::QwenWork => "qwen",
             _ => self.name(),
         }
     }
@@ -165,7 +171,7 @@ impl IncludedAdapter {
             | Self::Hermes
             | Self::QoderWork => (0x00f2_f2f0, 0x0000_0000),
             Self::Vibe => (0x00fa_520f, 0x0000_0000),
-            Self::Qwen => (0x0069_50ef, 0x00ff_ffff),
+            Self::Qwen | Self::QwenWork => (0x0069_50ef, 0x00ff_ffff),
             Self::CodeBuddy => (0x006c_4dff, 0x00ff_ffff),
             Self::Trae => (0x0032_f08c, 0x0000_0000),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
