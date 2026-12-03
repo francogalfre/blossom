@@ -3,6 +3,7 @@
 pub mod acting;
 pub mod cancellation;
 pub mod catalog;
+pub mod changes;
 pub mod elicitation;
 pub mod envelope;
 pub mod initialize;
