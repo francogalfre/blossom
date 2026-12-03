@@ -1,0 +1,87 @@
+# An agent without hooks of the shell is connected by one module of Blossom's own, which only reports
+
+**Status:** accepted. Provisional, for the maintainer to confirm: see "A module inside an agent" in [Provisional decisions](../roadmap/README.md#provisional-decisions).
+
+## Context
+
+Every agent Blossom connected until now reports through hooks of the shell, entries of a file of the agent that run `curl` towards the socket of the adapter, or, for OpenCode, through its background service, see [connecting.md](connecting.md) and [socket.md](socket.md). Pi and its fork Oh My Pi have neither: they are extended by modules in TypeScript that they load into their own process, from a folder of extensions, and that receive their events. Pi runs on Node 22 or later, or as a binary built with Bun; Oh My Pi runs on Bun only.
+
+Code that runs inside the process of another program can do everything that program can: read every file the agent reads, see every prompt and every answer, call every tool, change what the agent does. A hook is a separate process that receives one payload and ends; a module stays for the whole session, and its errors and its waits are the agent's. Installing one is a step further than writing a hook.
+
+## Decision
+
+### What Blossom installs, and where
+
+One file per agent, of Blossom's own, named `blossom.ts`, in the global folder of extensions of the agent: `~/.pi/agent/extensions/blossom.ts` for Pi and `~/.omp/agent/extensions/blossom.ts` for Oh My Pi. Both agents load every `.ts` file of that folder at the start of a session, without a step of trust, and neither merges it with a file of the user. The file is the template of the package, `adapters/pi/extension.ts` or `adapters/omp/extension.ts` in this repository, written byte for byte. `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR` and the profiles of Oh My Pi are not followed, as `CODEX_HOME` is not.
+
+It fits the model of [connecting.md](connecting.md) with one more format, chosen by the extension of the target as the others are: `.ts` is a **module**, and its template is the whole file.
+
+- **Blossom's.** The file is Blossom's when it names the socket of its adapter, `Library/Application Support/Blossom/pi/socket` or `…/omp/socket`, the way a hook is Blossom's when its command names it. Another file at that path is the user's: Blossom does not write it, does not delete it, and its row says the file has a shape Blossom does not know.
+- **Connect** writes the template when the file is missing or blank, with the mode `0600` and the folders it creates `0700`. When the file is the template already, nothing is written.
+- **Inspect** says `Complete` when the file is the template byte for byte, `Outdated` when it is Blossom's and differs, `Absent` when it is missing or blank.
+- **A file that changed.** A module of an earlier version of Blossom and a module the user edited are both Blossom's and both differ: the row says "Its hooks are not the ones this Blossom installs" and offers Repair, as for a hook the user changed. Nothing is written until the user presses it. Repair keeps a dated copy of the file first, in `~/Library/Application Support/Blossom/backups/<agent>/<stamp>.ts`, and then writes the template with the atomic write of the hooks.
+- **Disconnect and `--uninstall`** delete the file when it is Blossom's, after the same copy, and only when its bytes are still those read. They touch nothing else of the folder: the other modules of the user stay. A link at that path is removed, not the file it leads to. A file that is not Blossom's stays.
+- **An update.** A Blossom with another template finds the installed module `Outdated`, as it finds hooks, and Repair writes the new one.
+- **The package.** The packager of the SDK and the manifest of a package accept a template ending in `.ts`, which they refused; the template still goes in `hooks/` of the package, under the digest of its manifest. A Blossom that does not know `.ts` refuses such a package from the catalog and runs the one it includes.
+
+### What the module does, and what it does not
+
+The module registers handlers for the events it reports and for nothing else, and each handler does only this: it reads the identifier of the session and the folder from the context the agent gives, picks a few fields of the event, and puts one line of JSON in a queue. The queue posts each line with `node:http` to the socket of the adapter, the same Unix socket of the user that the hooks post to, one after the other, so the adapter reads them in the order they happened, each with the process of the agent in the header `Blossom-Process`.
+
+- **It never blocks the agent.** Every handler returns at once, with nothing, never a promise: both agents wait for the promise a handler returns. A post waits one second at most, a plan review sixteen minutes at most, and then gives up. The queue holds 256 lines at most and drops the oldest. Each post opens its own connection: a connection kept open across posts stalled the queue in Bun once the adapter started again, and a test holds it.
+- **It swallows every error.** Every handler, every callback and every timer runs inside `try`, and an error of the connection is ignored: with Blossom closed, the agent notices nothing. A raw callback that throws would end the session of Oh My Pi.
+- **It reads no file, reaches no network, starts no program and logs nothing.** It imports `node:http` and nothing else, which both runtimes bring; no package of the agent, not even its types, which the module writes for itself.
+- **It changes nothing.** It never listens to `tool_call` or `tool_result`, whose handlers can block or rewrite a call, and a `tool_call` handler that throws blocks the tool in both agents. Its handlers return nothing, so no event is changed. The one thing it answers is a plan review of Oh My Pi, with `ctx.resolvePlanReview`, and only with what the user picked in the notch.
+- **In what it runs.** The agents load the file as TypeScript without compiling it: Pi with `jiti`, Oh My Pi with the transpiler of Bun. The module uses only syntax both take, and types of its own.
+
+Each agent gets a file of its own, because the installed module must stand alone, without an import of Blossom, and name its own socket; the events also differ, see each roadmap. What the two agents share on the side of the adapter, reading what a module posts and following its sessions, lives once, in the SDK, `sdks/adapter/source/extension`.
+
+### What it sends
+
+The module runs where everything is: the prompts, the arguments and the output of every tool, the whole conversation. It sends only a list of fields, so the socket never carries what a tool printed, a command, the content of a file or an answer of the model:
+
+| Event | Sent |
+|---|---|
+| Every event | Its name, the identifier of the session, the folder of the session, the process of the agent |
+| `input` | The first 4096 characters of the prompt, the most the title reads; the values of the 14 variables a terminal sets that [place.md](place.md) names, and the process of the agent and its parent |
+| `tool_execution_start` | The identifier of the call, the name of the tool, and `path` of its arguments when it is a text |
+| `tool_execution_end` | The identifier of the call, the name of the tool, whether it failed |
+| `tool_approval_requested`, `tool_approval_resolved` | The identifier of the call and the name of the tool |
+| `agent_end` | Whether the agent continues by itself |
+| `session_shutdown` | Its reason, for Pi |
+| `plan_review_requested` | The identifier of the review and the text of the plan |
+| `plan_review_resolved` | The identifier of the review |
+
+The filter is in the module, not in the adapter: sending less keeps the rest off the socket, where a process of the user that listened in Blossom's place would read it. The adapter keeps less again, as every adapter: the title, from the first line of the first prompt; the label of a step, the name of a tool, or the verb and the name of a file without its folder; the folder, to read the repository and the branch; the terminal; and, while a review waits, the plan, shown only in its panel, see [content.md](content.md).
+
+### The terminal
+
+The module runs in the process of the agent, which holds the terminal and its environment. With each prompt it sends the variables [place.md](place.md) names, as the hook of a prompt does, and the processes of the agent and of its parent. The adapter reads the terminal device of the agent with `/bin/ps -o tty= -p <process>`, with no shell and an empty environment, and gives both to `terminalOfEnvironment` of the SDK, which checks every value with the same rules as `terminalOf` checks the headers of a hook.
+
+### Threats and the test of each
+
+| Threat | What holds it | Test |
+|---|---|---|
+| Blossom is closed, or the adapter does not answer, and the agent waits or fails | Handlers return at once with nothing; posts give up; errors are swallowed | "without blossom, pi notices nothing" and "an adapter that never answers costs pi nothing" in `adapters/pi/tests/module.ts`; "without blossom, oh my pi notices nothing" in `adapters/omp/tests/module.ts` |
+| The context of a runtime that was replaced throws when it is read | The read is inside `try` | The same tests, with a context that throws |
+| The module changes what the agent does | No `tool_call`, no `tool_result`, nothing returned; a review answered only with the choice of the user | "the module listens to the events it reports …" in both, which lists every event it listens to |
+| The module reads files, reaches the network, starts programs or logs | One import, `node:http`, and none of those calls | "the module is one file that imports node:http alone …" in both |
+| A prompt, a command, a content or the output of a tool reaches the socket | A list of fields per event | "the module sends a few fields of each event and never what a tool printed or ran" |
+| Events arrive out of order and a step ends before it starts | One queue, one post at a time | "a turn of pi reaches the notch through its module, in order" |
+| A stale connection stops every post after Blossom restarts | A connection per post | "an adapter that restarts gets the posts that follow" |
+| A hostile variable of the environment forges a terminal | The checks of `terminalOf`, now shared | "the terminal a module sends passes the checks of a hook …" in `sdks/adapter/tests/extension.ts` |
+| Blossom overwrites or deletes a module of the user | Only a file that names the socket is Blossom's | `a_module_of_the_user_where_blossom_puts_its_own_is_left_as_it_is` in `crates/infrastructure/src/connection/tests.rs` |
+| An edited or older module is replaced without a word | `Outdated`, and only Repair writes, after a dated copy | `pi_and_oh_my_pi_get_a_module_of_blossom_that_repair_replaces_and_disconnect_deletes` |
+| Disconnect or the uninstaller leaves the module, or takes a module of the user | The file of Blossom's alone is deleted | The same test, and `the_modules_of_blossom_in_pi_and_oh_my_pi_are_deleted_and_those_of_the_user_stay` in `crates/infrastructure/src/uninstallation/tests.rs` |
+| A plan is approved without the user | Only the option the user picked, sent back on the request of that review; a review answered in the agent withdraws the panel | "a plan review is approved, or sent back …" and "a plan review answered in oh my pi withdraws the request …" |
+
+What no test holds: neither agent was installed or run. The module was loaded into doubles of their extension API, written from their source; that the real agents load it, call its handlers with those fields, and let `node:http` reach a Unix socket from Bun and from Node is supposed. A process that runs as the user can post to the socket and answer a plan review, as it can answer a permission of Claude Code, see [socket.md](socket.md).
+
+## Consequences
+
+- Pi and Oh My Pi connect with one click, like the agents with hooks, and Disconnect takes out one file.
+- The module runs as the agent, in every session, with the rights of the agent; what it does is one file of about two hundred lines, readable in the folder of extensions.
+- Oh My Pi starts the batches of subagents of `task` only when the call ends, never while it streams, as long as a module listens to `tool_approval_requested`: its documentation turns that speculative launch off for any extension with handlers of approvals.
+- A session open when Blossom connects reports from its next start, or after `/reload` in Pi.
+- A user who edits the module sees it as outdated, and Repair puts the template back, keeping the edit in the backups.
+- Rejected: one module for both agents, which would need to tell them apart at run time to name its socket. Rejected: a module that imports the SDK, which would need a package installed beside it. Rejected: filtering in the adapter only, which leaves the whole event on the socket. Rejected: an empty file on Disconnect, which both agents would load and report as a module without a factory.
