@@ -61,8 +61,10 @@ enum AdapterSentences {
       "QoderWork reads its hooks only when it starts: quit it and open it again."
     case .qwenWork:
       "QwenWork reads its hooks only when it starts: quit it and open it again."
+    case .omp:
+      "While Blossom is connected, Oh My Pi starts the subagents of a batch only once their call ends."
     case .openCode, .copilot, .antigravity, .grok, .kiro, .kimi, .vibe, .qoder, .qwen, .zCode,
-      .devin, .droid, .codewhale,
+      .devin, .droid, .codewhale, .pi,
       .actions:
       nil
     }

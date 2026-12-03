@@ -113,6 +113,35 @@ pub(super) fn write(
     }
 }
 
+pub(super) fn delete(
+    path: &Path,
+    contents: &Contents,
+    backups: &Backups,
+) -> Result<(), HooksFault> {
+    let Contents::Present {
+        real,
+        text: original,
+        mode,
+    } = contents
+    else {
+        return Ok(());
+    };
+    if mode & OWNER_WRITES == 0 {
+        return Err(HooksFault::ReadOnly);
+    }
+    backups
+        .keep(original.as_bytes())
+        .map_err(|_| HooksFault::NotWritten)?;
+    if !fs::read(real).is_ok_and(|current| current == original.as_bytes()) {
+        return Err(HooksFault::ChangedMeanwhile);
+    }
+    fs::remove_file(path).map_err(|_| HooksFault::NotWritten)?;
+    if let Some(folder) = path.parent().and_then(|folder| File::open(folder).ok()) {
+        let _ = folder.sync_all();
+    }
+    Ok(())
+}
+
 fn temporary_beside(destination: &Path, mode: u32, text: &str) -> Result<PathBuf, HooksFault> {
     let folder = destination.parent().ok_or(HooksFault::NotWritten)?;
     let name = destination

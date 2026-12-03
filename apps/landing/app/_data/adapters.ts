@@ -48,6 +48,8 @@ const identities: Readonly<Record<string, Identity>> = {
   trae: agent("trae", { background: "#32f08c", foreground: "#000000" }),
   qoderwork: agent(undefined),
   qwenwork: agent("qwen", { background: "#6950ef", foreground: "#ffffff" }),
+  pi: agent("pi"),
+  omp: agent(undefined),
   actions: {
     kind: "Pipelines",
     logo: "actions",

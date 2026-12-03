@@ -69,6 +69,7 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `kimi` | Kimi Code | `kimi` | `#F2F2F0` |
 | `codebuddy` | CodeBuddy Code | `codebuddy` | `#6C4DFF` |
 | `trae` | Trae | `trae` | `#32F08C` |
+| `pi` | Pi | `pi` | `#F2F2F0` |
 
 ### Pipelines
 

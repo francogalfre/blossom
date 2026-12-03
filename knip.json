@@ -108,6 +108,12 @@
     },
     "adapters/qwenwork": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/pi": {
+      "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/omp": {
+      "entry": ["source/main.ts", "extension.ts"]
     }
   }
 }

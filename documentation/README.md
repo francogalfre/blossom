@@ -52,6 +52,8 @@ Read the rest when the task touches it.
 | [roadmap/qwenwork.md](roadmap/qwenwork.md) | How does QwenWork connect through the hooks QoderWork documents too, why does it have an adapter of its own, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real QwenWork |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
+| [roadmap/pi.md](roadmap/pi.md) | How does Pi, which has no hooks of the shell, connect through a module of Blossom's own loaded in its process, and what of it rests on its documentation and its source alone? Answered: built from its extensions, observing, not yet run against a real Pi |
+| [roadmap/omp.md](roadmap/omp.md) | How does Oh My Pi connect through the same kind of module, how are its plan reviews answered from the notch, and what of it rests on its documentation and its source alone? Answered: built from its extensions, not yet run against a real Oh My Pi |
 | [roadmap/remote.md](roadmap/remote.md) | Can Blossom show and answer the sessions of agents on another machine reached with SSH, without a server of its own, and what could a hostile machine do through it? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
@@ -87,6 +89,8 @@ Read the rest when the task touches it.
 | [`../adapters/trae/README.md`](../adapters/trae/README.md) | How do I show Trae in the notch, let its hooks reach Blossom, and install or remove them? |
 | [`../adapters/qoderwork/README.md`](../adapters/qoderwork/README.md) | How do I show QoderWork in the notch, and install or remove its hooks? |
 | [`../adapters/qwenwork/README.md`](../adapters/qwenwork/README.md) | How do I show QwenWork in the notch, and install or remove its hooks? |
+| [`../adapters/pi/README.md`](../adapters/pi/README.md) | How do I show Pi in the notch, and install or remove the module of Blossom? |
+| [`../adapters/omp/README.md`](../adapters/omp/README.md) | How do I show Oh My Pi in the notch, answer its plan reviews, and install or remove the module of Blossom? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 

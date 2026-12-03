@@ -108,6 +108,12 @@
     "@blossom/qwenwork#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/pi#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/omp#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/landing#build": {
       "inputs": [
         "$TURBO_DEFAULT$",
