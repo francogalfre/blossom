@@ -109,4 +109,8 @@ enum ThemeSpacing {
   static let queuedLeading: CGFloat = 10
   static let queuedTrailing: CGFloat = 6
   static let steeringHorizontal: CGFloat = 9
+  static let agentChoiceVertical: CGFloat = 5
+  static let agentChoiceLeading: CGFloat = 5
+  static let agentChoiceTrailing: CGFloat = 9
+  static let folderRowVertical: CGFloat = 7
 }
