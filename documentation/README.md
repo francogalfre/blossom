@@ -54,6 +54,10 @@ Read the rest when the task touches it.
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
 | [roadmap/pi.md](roadmap/pi.md) | How does Pi, which has no hooks of the shell, connect through a module of Blossom's own loaded in its process, and what of it rests on its documentation and its source alone? Answered: built from its extensions, observing, not yet run against a real Pi |
 | [roadmap/omp.md](roadmap/omp.md) | How does Oh My Pi connect through the same kind of module, how are its plan reviews answered from the notch, and what of it rests on its documentation and its source alone? Answered: built from its extensions, not yet run against a real Oh My Pi |
+| [roadmap/gjc.md](roadmap/gjc.md) | How does Gajae-Code, a fork of Oh My Pi, connect through the module of Blossom in its folder of extensions rather than its folder of hooks, and what of it rests on its documentation and its source alone? Answered: built from its extensions, observing, not yet run against a real Gajae-Code |
+| [roadmap/amp.md](roadmap/amp.md) | How does Amp, which is closed, connect through a plugin of Blossom's own, why does it show no steps, and what of it rests on its documentation alone? Answered: built from its plugins, observing turns only, not yet run against a real Amp |
+| [roadmap/mimo.md](roadmap/mimo.md) | How does MiMoCode, a fork of OpenCode 1, connect through a plugin of Blossom's own rather than as a client of its server, and what of it rests on its source alone? Answered: built from its plugins, observing, not yet run against a real MiMoCode |
+| [roadmap/dsh.md](roadmap/dsh.md) | Can DeepSeek Harness connect through a module or through its bridge of hooks of Claude Code, and what would it take? Answered: not built; both need a row in a patch list every profile reads, and the bridge is experimental |
 | [roadmap/remote.md](roadmap/remote.md) | Can Blossom show and answer the sessions of agents on another machine reached with SSH, without a server of its own, and what could a hostile machine do through it? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
@@ -91,6 +95,9 @@ Read the rest when the task touches it.
 | [`../adapters/qwenwork/README.md`](../adapters/qwenwork/README.md) | How do I show QwenWork in the notch, and install or remove its hooks? |
 | [`../adapters/pi/README.md`](../adapters/pi/README.md) | How do I show Pi in the notch, and install or remove the module of Blossom? |
 | [`../adapters/omp/README.md`](../adapters/omp/README.md) | How do I show Oh My Pi in the notch, answer its plan reviews, and install or remove the module of Blossom? |
+| [`../adapters/gjc/README.md`](../adapters/gjc/README.md) | How do I show Gajae-Code in the notch, and install or remove the module of Blossom? |
+| [`../adapters/amp/README.md`](../adapters/amp/README.md) | How do I show Amp in the notch, why does it show no steps, and how do I install or remove the plugin of Blossom? |
+| [`../adapters/mimo/README.md`](../adapters/mimo/README.md) | How do I show MiMoCode in the notch, and install or remove the plugin of Blossom? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 
