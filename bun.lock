@@ -128,6 +128,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/omp": {
+      "name": "@blossom/omp",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/opencode": {
       "name": "@blossom/opencode",
       "version": "0.2.1",
@@ -792,6 +799,8 @@
     "@blossom/mock": ["@blossom/mock@workspace:adapters/mock"],
 
     "@blossom/news": ["@blossom/news@workspace:plugins/news"],
+
+    "@blossom/omp": ["@blossom/omp@workspace:adapters/omp"],
 
     "@blossom/opencode": ["@blossom/opencode@workspace:adapters/opencode"],
 

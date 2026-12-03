@@ -102,6 +102,9 @@
     },
     "adapters/pi": {
       "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/omp": {
+      "entry": ["source/main.ts", "extension.ts"]
     }
   }
 }

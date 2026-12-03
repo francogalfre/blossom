@@ -681,8 +681,11 @@ fn hermes_is_found_and_its_entries_join_the_hooks_of_the_user_and_leave_again() 
 }
 
 #[test]
-fn pi_gets_a_module_of_blossom_that_repair_replaces_and_disconnect_deletes() {
-    for (adapter, folder) in [(IncludedAdapter::Pi, ".pi/agent/extensions")] {
+fn pi_and_oh_my_pi_get_a_module_of_blossom_that_repair_replaces_and_disconnect_deletes() {
+    for (adapter, folder) in [
+        (IncludedAdapter::Pi, ".pi/agent/extensions"),
+        (IncludedAdapter::Omp, ".omp/agent/extensions"),
+    ] {
         let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
         program(&home.0.join(".local/bin").join(adapter.name()));
         let (connections, reports) = started(&home.0, &home.0.join("tools"));
@@ -1286,6 +1289,10 @@ impl AdapterPackages for Packages {
             "codewhale" => ("codewhale", &[("hooks.toml", ".codewhale/config.toml")]),
             "hermes" => ("hermes", &[("hooks.yaml", ".hermes/config.yaml")]),
             "pi" => ("pi", &[("extension.ts", ".pi/agent/extensions/blossom.ts")]),
+            "omp" => (
+                "omp",
+                &[("extension.ts", ".omp/agent/extensions/blossom.ts")],
+            ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

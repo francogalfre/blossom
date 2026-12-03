@@ -48,6 +48,7 @@ impl Location {
             IncludedAdapter::Codewhale => (&[], Some(".codewhale/config.toml"), Shape::Flat),
             IncludedAdapter::Hermes => (&[], Some(".hermes/config.yaml"), Shape::Flat),
             IncludedAdapter::Pi => (&[], Some(".pi/agent/extensions/blossom.ts"), Shape::Flat),
+            IncludedAdapter::Omp => (&[], Some(".omp/agent/extensions/blossom.ts"), Shape::Flat),
         };
         Self {
             folders,
