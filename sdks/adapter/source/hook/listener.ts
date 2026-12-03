@@ -4,6 +4,7 @@ import { terminalOf } from "./terminal.ts";
 
 const headerOfTheProcess = "Blossom-Process";
 const headerOfTheFolder = "Blossom-Folder";
+const typeOfAForm = "application/x-www-form-urlencoded";
 const positiveInteger = /^[1-9]\d*$/;
 const longestFolder = 1024;
 const invisibleCharacter = /\p{C}/u;
@@ -35,7 +36,7 @@ export async function listenForHooks<Event>(
       unix: socketPath,
       async fetch(request) {
         const event = receiver.read(
-          parse(await request.text(), report),
+          bodyOf(request.headers.get("Content-Type"), await request.text(), report),
           processIdentifierOf(request),
           terminalOf(request.headers),
           folderOf(request),
@@ -81,6 +82,10 @@ function processIdentifierOf(request: Request): number | undefined {
   }
   const processIdentifier = Number(text);
   return Number.isSafeInteger(processIdentifier) ? processIdentifier : undefined;
+}
+
+function bodyOf(type: string | null, body: string, report: (problem: string) => void): unknown {
+  return type === typeOfAForm ? Object.fromEntries(new URLSearchParams(body)) : parse(body, report);
 }
 
 function folderOf(request: Request): string | undefined {

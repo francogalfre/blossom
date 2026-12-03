@@ -40,6 +40,7 @@ public final class NotchModel {
   let bringOwnAgent: () -> Void
   let useAnotherShortcut: () -> Void
   private let terminate: () -> Void
+  private let uptime: () -> TimeInterval
 
   public init(
     isArmed: @escaping (String) -> Bool,
@@ -51,7 +52,8 @@ public final class NotchModel {
     showSettings: @escaping () -> Void,
     bringOwnAgent: @escaping () -> Void,
     useAnotherShortcut: @escaping () -> Void,
-    terminate: @escaping () -> Void
+    terminate: @escaping () -> Void,
+    uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
   ) {
     self.isArmed = isArmed
     self.canAnswer = canAnswer
@@ -63,6 +65,7 @@ public final class NotchModel {
     self.bringOwnAgent = bringOwnAgent
     self.useAnotherShortcut = useAnotherShortcut
     self.terminate = terminate
+    self.uptime = uptime
   }
 
   var isHidden: Bool {
@@ -420,7 +423,7 @@ public final class NotchModel {
       answer(request, with: option)
     case .question(let questions):
       guard let question = self.question(of: request, in: questions) else { return false }
-      guard draft(of: request).hasPaused(at: ProcessInfo.processInfo.systemUptime) else {
+      guard draft(of: request).hasPaused(at: uptime()) else {
         return true
       }
       if key == question.typingKey {
@@ -493,14 +496,14 @@ public final class NotchModel {
       draft.answers.removeLast()
       draft.isTyping = false
       draft.typedText = ""
-      draft.changedAt = ProcessInfo.processInfo.systemUptime
+      draft.changedAt = uptime()
     }
     return true
   }
 
   func startTyping(in request: PendingRequest) {
     guard !draft(of: request).isTyping, canAnswer(request.identifier) else { return }
-    guard draft(of: request).hasPaused(at: ProcessInfo.processInfo.systemUptime) else { return }
+    guard draft(of: request).hasPaused(at: uptime()) else { return }
     change(request) { $0.isTyping = true }
   }
 
@@ -694,7 +697,7 @@ public final class NotchModel {
 
   func stop(_ reply: ShownReply) {
     guard reply.canInterrupt, answers(reply) else { return }
-    let instant = ProcessInfo.processInfo.systemUptime
+    let instant = uptime()
     let sessionIdentifier = reply.detail.row.identifier
     if isStopAsked(in: reply), instant - stopAskedInstant < ThemeMotion.stopConfirmation {
       stopAskedSessionIdentifier = nil
@@ -767,7 +770,7 @@ public final class NotchModel {
   }
 
   private func mayAnswerInPlace(_ request: PendingRequest) -> Bool {
-    let instant = ProcessInfo.processInfo.systemUptime
+    let instant = uptime()
     return selectedInboxRequest?.identifier == request.identifier
       && canAnswer(Self.inboxSubject) && draft(of: request).hasPaused(at: instant)
   }
@@ -794,7 +797,7 @@ public final class NotchModel {
     guard arrangement != inboxArrangement else { return }
     inboxArrangement = arrangement
     if let request = selectedInboxRequest {
-      change(request) { $0.changedAt = ProcessInfo.processInfo.systemUptime }
+      change(request) { $0.changedAt = uptime() }
     }
   }
 
@@ -817,7 +820,7 @@ public final class NotchModel {
     guard case .question(let questions) = request.kind, canAnswer(request.identifier) else {
       return
     }
-    let instant = ProcessInfo.processInfo.systemUptime
+    let instant = uptime()
     var recorded = draft(of: request)
     guard recorded.hasPaused(at: instant), recorded.answers.count < questions.count else { return }
     recorded.answers.append(answer)

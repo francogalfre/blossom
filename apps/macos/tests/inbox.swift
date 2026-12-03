@@ -17,13 +17,13 @@ struct InboxWindowTests {
     foreground: TileColor(red: 255, green: 255, blue: 255),
     logo: nil
   )
-  private static let pause = Duration.milliseconds(600)
+  private static let pause = ThemeMotion.requestAnswerPause
   private let canvas = CGRect(origin: .zero, size: ThemeSizes.canvas)
 
   @Test func aClickOnAnOptionOfTheOpenRowAnswersThatRequest() async throws {
     let bench = try await open([permission("tests", isSelected: true), finished("lint")])
     defer { bench.panel.orderOut(nil) }
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
 
     try await click(in: bench, at: 0.2) { $0.isAnAnswer }
 
@@ -33,7 +33,7 @@ struct InboxWindowTests {
   @Test func aRowThatArrivesAboveLeavesTheKeyOnItsRequestAfterAPause() async throws {
     let bench = try await open([permission("tests", isSelected: true), finished("lint")])
     defer { bench.panel.orderOut(nil) }
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
 
     bench.model.show(
       snapshot(rows: [
@@ -43,7 +43,7 @@ struct InboxWindowTests {
     press(kVK_ANSI_A, "a", in: bench)
     #expect(bench.sent.isEmpty, "a key during the pause answers nothing")
 
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
     press(kVK_ANSI_A, "a", in: bench)
 
     #expect(bench.sent == [answer("tests")])
@@ -52,7 +52,7 @@ struct InboxWindowTests {
   @Test func aKeyRightAfterTheSelectionMovesAnswersNothing() async throws {
     let bench = try await open([permission("tests", isSelected: true), finished("lint")])
     defer { bench.panel.orderOut(nil) }
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
 
     bench.model.show(
       snapshot(rows: [permission("tests", isSelected: false), finished("lint", isSelected: true)]))
@@ -66,7 +66,7 @@ struct InboxWindowTests {
   @Test func laterTakesTheRowOutAndAnswersNothing() async throws {
     let bench = try await open([permission("tests", isSelected: true), finished("lint")])
     defer { bench.panel.orderOut(nil) }
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
 
     press(kVK_Delete, "\u{7f}", in: bench)
 
@@ -76,7 +76,7 @@ struct InboxWindowTests {
   @Test func returnOnADiffOpensTheRequestPanelAndItsKeysAnswerNothingHere() async throws {
     let bench = try await open([edit("edit", isSelected: true), finished("lint")])
     defer { bench.panel.orderOut(nil) }
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
 
     press(kVK_ANSI_A, "a", in: bench)
     press(kVK_Return, "\r", in: bench)
@@ -90,13 +90,13 @@ struct InboxWindowTests {
       + [permission("last", isSelected: true)]
     let bench = try await open(rows)
     defer { bench.panel.orderOut(nil) }
-    let region = try #require(bench.region)
-    #expect(region.maxY <= canvas.height)
-    try await Task.sleep(for: Self.pause)
+    bench.instant += Self.pause
 
     try await click(in: bench, at: 0.2) { $0.isAnAnswer }
 
     #expect(bench.sent.filter(\.isAnAnswer) == [answer("last")])
+    let region = try #require(bench.region)
+    #expect(region.maxY <= canvas.height)
   }
 
   private func open(_ rows: [InboxRow]) async throws -> RequestBench {
@@ -132,7 +132,7 @@ struct InboxWindowTests {
     )
     panel.orderBack(nil)
     bench.model.show(snapshot(rows: rows))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { bench.region != nil }
     let region = try #require(bench.region)
     for (takesTheKeyboard, subject) in [(true, nil), (false, NotchModel.inboxSubject)]
       as [(Bool, String?)]
@@ -152,23 +152,11 @@ struct InboxWindowTests {
   private func click(
     in bench: RequestBench, at share: CGFloat, until isWanted: (Intent) -> Bool
   ) async throws {
-    let region = try #require(bench.region)
-    let column = region.minX + region.width * share
-    var depth = region.maxY - ThemeSpacing.footerBottom
-    while depth > region.minY, !bench.sent.contains(where: isWanted) {
-      let point = CGPoint(x: column, y: canvas.height - depth)
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        bench.panel.sendEvent(
-          try #require(
-            NSEvent.mouseEvent(
-              with: type, location: point, modifierFlags: [],
-              timestamp: ProcessInfo.processInfo.systemUptime,
-              windowNumber: bench.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-              pressure: 1)))
-      }
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    try await Eventually.click(
+      in: bench.panel, within: { bench.region },
+      along: { Eventually.up($0.minX + $0.width * share, of: $0) },
+      until: { bench.sent.contains(where: isWanted) }
+    )
   }
 
   private func press(_ keyCode: Int, _ characters: String, in bench: RequestBench) {

@@ -93,6 +93,12 @@
     },
     "adapters/droid": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/codewhale": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/hermes": {
+      "entry": ["source/main.ts"]
     }
   }
 }

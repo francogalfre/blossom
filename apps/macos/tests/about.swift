@@ -36,7 +36,9 @@ struct AboutPaneTests {
   )
 
   @Test func aClickOnTheButtonChecksForUpdatesWhenTheCoreAllowsIt() async throws {
-    let clicks = try await clickDownTheTrailingEdge(showing: .allowed(checksAutomatically: false))
+    let clicks = try await clickDownTheTrailingEdge(
+      showing: .allowed(checksAutomatically: false)
+    ) { $0.checks > 0 }
 
     #expect(clicks.checks == 1)
     #expect(clicks.sentBeforeTheFirstCheck.isEmpty)
@@ -44,14 +46,17 @@ struct AboutPaneTests {
 
   @Test func whereTheAppCannotBeReplacedTheSentenceTakesThePlaceOfTheButton() async throws {
     let clicks = try await clickDownTheTrailingEdge(
-      showing: .refused(refusal: .translocated))
+      showing: .refused(refusal: .translocated)
+    ) { $0.sent.contains(.changePreference(change: .checksForUpdates(checksForUpdates: true))) }
 
     #expect(clicks.checks == 0)
     #expect(
       clicks.sent.contains(.changePreference(change: .checksForUpdates(checksForUpdates: true))))
   }
 
-  private func clickDownTheTrailingEdge(showing updates: Updates) async throws -> Clicks {
+  private func clickDownTheTrailingEdge(
+    showing updates: Updates, until isDone: (Clicks) -> Bool
+  ) async throws -> Clicks {
     var clicks = Clicks()
     let model = SettingsModel(
       version: "0.1.0",
@@ -77,32 +82,16 @@ struct AboutPaneTests {
     window.setFrameOrigin(.zero)
     window.orderBack(nil)
     defer { window.orderOut(nil) }
-    try await Task.sleep(for: .milliseconds(300))
-
     let size = ThemeSizes.settingsWindow
-    let column =
-      size.width - ThemeSpacing.paneEdge - ThemeSpacing.rowEdge - ThemeSizes.switchTrack.width / 2
-    var depth: CGFloat = 0
-    while depth < size.height / 2 && clicks.checks == 0 {
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        let press = try #require(
-          NSEvent.mouseEvent(
-            with: type,
-            location: CGPoint(x: column, y: size.height - depth),
-            modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-          )
-        )
-        window.sendEvent(press)
-      }
-      try await Task.sleep(for: .milliseconds(20))
-      depth += 4
-    }
+    try await Eventually.click(
+      in: window, within: { CGRect(x: 0, y: 0, width: size.width, height: size.height / 2) },
+      along: {
+        Eventually.down(
+          size.width - ThemeSpacing.paneEdge - ThemeSpacing.rowEdge
+            - ThemeSizes.switchTrack.width / 2, of: $0)
+      },
+      until: { isDone(clicks) }
+    )
     return clicks
   }
 

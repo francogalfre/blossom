@@ -45,6 +45,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/codewhale": {
+      "name": "@blossom/codewhale",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/codex": {
       "name": "@blossom/codex",
       "version": "0.4.0",
@@ -90,6 +97,13 @@
     "adapters/grok": {
       "name": "@blossom/grok",
       "version": "0.2.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/hermes": {
+      "name": "@blossom/hermes",
+      "version": "0.1.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -185,6 +199,7 @@
         "@blossom/bridge": "workspace:*",
         "@blossom/claude": "workspace:*",
         "@blossom/codebuddy": "workspace:*",
+        "@blossom/codewhale": "workspace:*",
         "@blossom/codex": "workspace:*",
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
@@ -192,6 +207,7 @@
         "@blossom/droid": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
+        "@blossom/hermes": "workspace:*",
         "@blossom/kimi": "workspace:*",
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
@@ -696,6 +712,8 @@
 
     "@blossom/codebuddy": ["@blossom/codebuddy@workspace:adapters/codebuddy"],
 
+    "@blossom/codewhale": ["@blossom/codewhale@workspace:adapters/codewhale"],
+
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
     "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
@@ -721,6 +739,8 @@
     "@blossom/grok": ["@blossom/grok@workspace:adapters/grok"],
 
     "@blossom/harness": ["@blossom/harness@workspace:sdks/harness"],
+
+    "@blossom/hermes": ["@blossom/hermes@workspace:adapters/hermes"],
 
     "@blossom/infrastructure": ["@blossom/infrastructure@workspace:crates/infrastructure"],
 
