@@ -10,7 +10,22 @@
     "%@ %lld%%" : {
       "extractionState" : "manual"
     },
+    "%@ asks %lld questions" : {
+      "extractionState" : "manual"
+    },
+    "%@ asks to follow a plan" : {
+      "extractionState" : "manual"
+    },
     "%@ can send what you type here to these hosts." : {
+      "extractionState" : "manual"
+    },
+    "%@ failed on %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ finished" : {
+      "extractionState" : "manual"
+    },
+    "%@ is waiting for you" : {
       "extractionState" : "manual"
     },
     "%@ limit, %lld percent used, resets in %@" : {
@@ -20,6 +35,12 @@
       "extractionState" : "manual"
     },
     "%@ used %lld%% of its %@ limit" : {
+      "extractionState" : "manual"
+    },
+    "%@ wants to change files" : {
+      "extractionState" : "manual"
+    },
+    "%@ wants to run a command" : {
       "extractionState" : "manual"
     },
     "%@ was not installed: it is not what the catalog says it is." : {
@@ -61,6 +82,9 @@
     "%@: the copies of the files of your tools from before each time Blossom wrote them. Delete it yourself, or run this again with --remove-backups." : {
       "extractionState" : "manual"
     },
+    "%lld choices" : {
+      "extractionState" : "manual"
+    },
     "%lld d" : {
       "extractionState" : "manual"
     },
@@ -95,6 +119,9 @@
           }
         }
       }
+    },
+    "%lld sessions work without you. Peek lists them." : {
+      "extractionState" : "manual"
     },
     "%lld weeks" : {
       "extractionState" : "manual"
@@ -341,7 +368,22 @@
     "Leave empty for the automatic name" : {
       "extractionState" : "manual"
     },
+    "Needs you · %lld" : {
+      "extractionState" : "manual"
+    },
     "No project" : {
+      "extractionState" : "manual"
+    },
+    "now" : {
+      "extractionState" : "manual"
+    },
+    "Oldest last" : {
+      "extractionState" : "manual"
+    },
+    "One session works without you. Peek lists it." : {
+      "extractionState" : "manual"
+    },
+    "open to answer" : {
       "extractionState" : "manual"
     },
     "Plan limits" : {
@@ -362,7 +404,13 @@
     "Session name" : {
       "extractionState" : "manual"
     },
+    "Show what needs you" : {
+      "extractionState" : "manual"
+    },
     "Start command lines to read limits" : {
+      "extractionState" : "manual"
+    },
+    "stopped at %@, %lld of %lld" : {
       "extractionState" : "manual"
     },
     "Typing a name" : {

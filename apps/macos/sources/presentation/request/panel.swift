@@ -5,6 +5,7 @@ struct RequestPanelView: View {
   let model: NotchModel
   let request: PendingRequest
   let nextAgent: Tile?
+  let returnsToTheInbox: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -56,10 +57,15 @@ struct RequestPanelView: View {
       if let nextAgent {
         RequestWaitingView(agent: nextAgent, takesTab: !draft.isTyping) {
           model.showNextRequest(after: request)
+        } openInbox: {
+          model.openInbox()
         }
         .transition(transition)
       }
-      RequestFooterView(scrolls: hasContent && !draft.isTyping, goesBack: goesBack(draft)) {
+      RequestFooterView(
+        scrolls: hasContent && !draft.isTyping,
+        goesBack: goesBack(draft) || returnsToTheInbox
+      ) {
         if goesBack(draft) {
           model.stepBack()
         } else {

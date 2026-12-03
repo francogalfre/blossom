@@ -65,6 +65,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 38 | The request panel | medium | The diff, the command, the plan, a note, several questions and a typed answer, with a hand, a trackpad and VoiceOver; not seen with a real agent |
 | 39 | Qoder CLI | high | The seven checks of its guide, starting with a permission answered from Blossom and the IDE of Qoder; nobody has run them yet |
 | 40 | Qwen Code | high | The eight checks of its guide, starting with a permission and an edit answered from Blossom, and a file that turns hooks off; nobody has run them yet |
+| 41 | The inbox | medium | Opening by itself with several things waiting, answering in a row, `⌫`, `↩` to the request panel and back, a row arriving above the selection, with a hand, a trackpad and VoiceOver; seen only in captures of the mock |
 
 ### 1. Requests and the keyboard
 
@@ -734,6 +735,19 @@ The window tests in `apps/macos/tests/answering.swift` click and type into a rea
 ### 40. Qwen Code
 
 "Checks by hand" in [`../../adapters/qwen/README.md`](../../adapters/qwen/README.md#checks-by-hand), eight steps. The adapter was written from the documentation and the source of Qwen Code at commit `8bdcf178` and has not been run against a real one. Qwen Code reads no settings file named on its command line, so the checks need Qwen Code connected: a turn, a permission answered with Allow and Reject in Blossom, an edit with its change, one left past fifty seconds, a question, a subagent, a kill, and `"disableAllHooks": true` read by the row. Write down the release of `qwen`. What the source leaves open is "Not verified" in [qwen.md](qwen.md#not-verified).
+
+### 41. One list of what needs you
+
+The window tests in `apps/macos/tests/inbox.swift` click and press keys in a real window, and the app was run with the mock and its window captured; no one has used the inbox with a hand, a trackpad, VoiceOver or a real agent. Run dev with a configuration of your own whose mock arguments end with `--waiting`, see [`../../adapters/mock/README.md`](../../adapters/mock/README.md#several-things-waiting-at-once).
+
+1. **It opens by itself.** Three seconds in, with an editor in front and the pointer away: the inbox opens, "Needs you · 4", Borealis' command first with its two lines in the code font and Allow and Reject with `A` and `D`, then Aurora's question with "3 choices", the failed Deploy, "stopped at Package, 3 of 4", and Aurora finished. *Does typing in the editor go on undisturbed, and does no key land in the notch?*
+2. **Keys after a hover.** Move into the inbox and stay. `↓` selects the question, which opens with its options and `1` to `3`; press `2` at once and again after half a second. *Does only the second press answer, and does the list go on with the rest?*
+3. **A row that arrives.** Change the mock so a third request arrives five seconds in, while the command is selected; press `A` just as it arrives. *Does the key answer nothing, and does the selection stay on the command, under the new row?*
+4. **Later.** `⌫` on the failed run. *Does it leave the list, stay red in the ear and in peek, and come back only when the run starts again?*
+5. **The request panel.** With `--first=edit` and another session finished, `↩` on the edit opens the request panel with its diff; answer it. *Does the inbox come back with what is left?* Then `esc` there: *does it come back to the inbox too?*
+6. **The strip and the bar.** In the request panel with two requests, a click on "is also waiting" opens the inbox, `Tab` still shows the next one; the command bar lists "Show what needs you". *Do both work?*
+7. **The pointer.** A row opens under the pointer after a click; click again at once on the option that appeared there. *Does the second click answer nothing?*
+8. **VoiceOver.** Move with the arrows. *Is each row said by its sentence and its project?*
 
 ## Afterwards
 

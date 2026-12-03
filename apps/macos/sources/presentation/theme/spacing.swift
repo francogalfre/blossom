@@ -23,6 +23,14 @@ enum ThemeSpacing {
   static let answer: CGFloat = 6
   static let optionVertical: CGFloat = 6
   static let waitingItem: CGFloat = 8
+  static let inboxRow: CGFloat = 4
+  static let inboxRowEdge: CGFloat = 8
+  static let inboxRowBlock: CGFloat = 8
+  static let inboxListVertical: CGFloat = 8
+  static let inboxListHorizontal: CGFloat = 6
+  static let inboxTextVertical: CGFloat = 6
+  static let inboxTextHorizontal: CGFloat = 8
+  static let inboxWorkingBottom: CGFloat = 10
   static let footerTop: CGFloat = 8
   static let footerBottom: CGFloat = 10
   static let listVertical: CGFloat = 6

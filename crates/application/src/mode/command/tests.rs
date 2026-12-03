@@ -52,6 +52,7 @@ fn requests_come_first_then_sessions_then_blossom() {
     assert_eq!(
         commands(&bar(&open)),
         [
+            Command::OpenInbox,
             show_request("deploy"),
             show_request("tests"),
             open_session("first"),
@@ -63,7 +64,11 @@ fn requests_come_first_then_sessions_then_blossom() {
             Command::Quit,
         ]
     );
-    let waiting = &bar(&open).groups[0].results[0];
+    assert_eq!(
+        bar(&open).groups[0].results[0],
+        blossom(Command::OpenInbox, Some(3), false)
+    );
+    let waiting = &bar(&open).groups[0].results[1];
     assert_eq!(waiting.agent, Some(agent("borealis")));
     assert_eq!(waiting.title, Some("deploy to production".to_owned()));
     let session = &bar(&open).groups[1].results[1];
@@ -137,6 +142,7 @@ fn typing_or_a_result_that_leaves_drops_the_selection() {
         busy(),
         [
             intent(Intent::ToggleCommandBar),
+            intent(Intent::SelectNextCommand),
             intent(Intent::SelectNextCommand),
             intent(Intent::SelectNextCommand),
         ],
@@ -267,7 +273,7 @@ fn a_command_that_is_not_offered_does_nothing() {
 #[test]
 fn the_shortcut_again_or_closing_leaves_the_requests_put_off() {
     let shown = busy();
-    assert_eq!(shown.panel, Some(PanelForm::Request));
+    assert_eq!(shown.panel, Some(PanelForm::Inbox));
 
     let open = after(shown, [intent(Intent::ToggleCommandBar)]);
     assert!(matches!(Mode::from(&open), Mode::Command(_)));
@@ -532,6 +538,7 @@ fn session(identifier: &str, agent_identifier: &str) -> Session {
 fn request(identifier: &str, session_identifier: &str, description: &str) -> Request {
     Request {
         identifier: RequestIdentifier(identifier.to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read(description),

@@ -68,6 +68,8 @@ public enum ThemeSizes {
   static let readingTolerance: CGFloat = 1
   static let questionOptionLineLimit = 2
   static let waitingRow: CGFloat = 36
+  static let inboxRing: CGFloat = 1.5
+  static let inboxReasonLineLimit = 3
   static let checkbox: CGFloat = 14
   static let repositoriesLimit: CGFloat = 160
   static let checkboxBorder: CGFloat = 1

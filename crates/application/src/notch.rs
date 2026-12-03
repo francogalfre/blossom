@@ -2197,6 +2197,7 @@ mod tests {
     fn request(identifier: &str) -> Request {
         Request {
             identifier: RequestIdentifier(identifier.to_owned()),
+            asked_at: EpochMilliseconds(0),
             session_identifier: SessionIdentifier("session".to_owned()),
             kind: RequestKind::Permission(PermissionRequest {
                 description: Description::read("run the tests"),

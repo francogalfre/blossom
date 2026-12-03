@@ -72,9 +72,9 @@ Opens by itself when a request arrives, showing the request that arrived: after 
 
 An option that takes a note carries the `square.and.pencil` symbol at caption size between its label and its keycap. Choosing it puts a field in the place of the answers: 32 tall, the raised fill, a 2 point border in the accent, radius 6, 8 at the sides, the same symbol in secondary, the text at body size with "Tell the agent what to change" in tertiary until something is typed, and the `↩` keycap at the trailing edge. A note that was not sent says "Not sent: write something, 8 KiB at most." under it at caption size in secondary.
 
-With more requests pending, a 36 tall strip under a hairline shows the other agent's tile at 20, "<agent> is also waiting" in secondary, and the `Tab` keycap.
+With more requests pending, a 36 tall strip under a hairline shows the other agent's tile at 20, "<agent> is also waiting" in secondary, and the `Tab` keycap. `Tab` shows the next request; a click on the strip opens the inbox.
 
-Footer: "Keys answer only after you hover or click", then `↑↓` scroll while the request shows what it would do, and `esc` later, or `esc` back while a note is open or after the first of several questions.
+Footer: "Keys answer only after you hover or click", then `↑↓` scroll while the request shows what it would do, and `esc` later, or `esc` back while a note is open, after the first of several questions, or when the request was opened from the inbox.
 
 A hover arms the keys once the pointer has stayed inside the panel for 400 ms; a click arms them at once. When the shown request changes, answers pause for 500 ms: neither a key nor a click on a button answers, while `Tab` and `esc` keep working. A request that appears, the next one after an answer and the one `Tab` shows all start the pause. Nothing in the panel marks the dwell or the pause. Both durations are motion tokens in [tokens.md](tokens.md).
 
@@ -93,6 +93,18 @@ The same panel, frame, caption, waiting strip, footer and motion as a permission
 Several questions are asked one at a time. The header says "<agent> asks: <message>" at caption size in secondary, on two lines at most, over the question shown. Over its options, "Question 2 of 3" at caption size in tertiary, after a `chevron.left` in secondary that goes back from the second on, with the `←` keycap at the trailing edge.
 
 There is no code block. With Reduce Motion and without it, the content changes as it does for a permission.
+
+## Inbox
+
+Built from the approved design "One list of what needs you". The standard frame, 380 wide. Opens by itself with two or more things waiting, as a request does, and from the strip of the other requests and the command bar. Caption: "Needs you · 4", the number of rows; the stack and the badge of the ear on the right, as in every panel.
+
+- **List:** 8 above and below, 6 at the sides, rows 4 apart. Past 320 points it scrolls inside and follows the selection, as peek.
+- **Row:** 8 padding, radius 10, a border of 1.5. The tile at 20, aligned with the top; then the sentence at body size, medium, in the text color, and under it, 2 below, the project and the title at caption size in secondary, one line each; at the trailing edge how long ago at caption size in secondary: "now" under a minute, then "2 min", "1 hr 5 min", the words of the toast. Under the pointer: the raised fill. Selected: the raised fill and the border in the accent.
+- **Open row:** the selected row grows in place, 8 under its first line. A permission answered in the row shows the command, or its title, in Geist Mono at code size on the raised fill, radius 6, 6 by 8 padding, wrapping; under it, 8 below, its options on one line, 6 apart and sharing the width, each 28 tall, radius 6, its label at body size medium and its keycap at the trailing edge; Allow once is the light button and the others have the hairline border on the notch color. A question shows the question at body size and its options the same way with `1` to `4`. A request that opens in the request panel shows its title in secondary, three lines at most, and `↩` "open to answer" at caption size in tertiary. A session that waits or failed shows its reason in secondary, three lines at most.
+- **Working:** under the list, "2 sessions work without you. Peek lists them." at caption size in secondary, 12 at the sides and 10 below, while a session works.
+- **Footer:** "Oldest last", then `↑↓` move, `↩` open, `⌫` later and `esc` close.
+
+The design writes the keys `1` to `3` on the options of a permission, where the row keeps `A` and `D` of the request panel, and shows "finished, nothing committed · 3 files to review", which Blossom cannot know: a finished row says "Aurora Code finished". The content arrives as the content of a request does, and a row that opens grows with the spring of the panel.
 
 ## Detail
 

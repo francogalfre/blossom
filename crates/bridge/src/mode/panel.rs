@@ -1,6 +1,7 @@
 use blossom_application::mode;
 
 use super::detail::SessionDetail;
+use super::inbox::Inbox;
 use super::introduction::Introduction;
 use super::menu::EarMenu;
 use super::peek::Peek;
@@ -11,6 +12,7 @@ use crate::plugin::PluginPanel;
 pub enum Panel {
     Peek { peek: Peek },
     Request { request: Box<ShownRequest> },
+    Inbox { inbox: Inbox },
     Detail { detail: Box<SessionDetail> },
     Menu { menu: EarMenu },
     Introduction { introduction: Introduction },
@@ -23,6 +25,9 @@ impl From<mode::Panel> for Panel {
             mode::Panel::Peek(peek) => Self::Peek { peek: peek.into() },
             mode::Panel::Request(request) => Self::Request {
                 request: Box::new((*request).into()),
+            },
+            mode::Panel::Inbox(inbox) => Self::Inbox {
+                inbox: inbox.into(),
             },
             mode::Panel::Menu(menu) => Self::Menu { menu: menu.into() },
             mode::Panel::Introduction(introduction) => Self::Introduction {

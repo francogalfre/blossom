@@ -287,6 +287,10 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Context menu, motion | the spring and the content fade of peek | |
 | Context menu, selected item | the raised fill and a 2 point border in the accent, as the selected row | The design draws only the item under the pointer |
 | Command bar, results at their tallest | 320 | Past it the results scroll, as in peek |
+| Inbox, list at its tallest | 320 | Past it the list scrolls and follows the selection, as peek |
+| Inbox, option of a row | 28 tall, the height of a button out of a request, radius 6; the design draws them 6 by 8 around the label | So the options of a row read as a smaller version of the answers of the request panel |
+| Inbox, what a row would run | Geist Mono at code size, 11, on the raised fill, radius 6, 6 by 8 | The values of the design |
+| Inbox, reason or title of an open row | three lines at most | The design shows none |
 | Command bar, the input | the `magnifyingglass` symbol at title size in secondary, 8 before the text, 12 from the edges; the placeholder "Search" in tertiary | The design gives the height, the icon and the size of the text |
 | Command bar, groups and rows | the paddings of a list; the caption of a group at caption size, 8 from the edge; a row of the list, 32 tall, a tile at 20 or a symbol in secondary at body size in a box of 20 | The design gives the captions, the row and their order |
 | Command bar, icons of Blossom's actions | `xmark.circle` to dismiss, `gearshape` for settings, `eye.slash` to hide, `power` to quit | The design says a tile or an icon |
