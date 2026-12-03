@@ -15,4 +15,10 @@ enum ThemeSymbols {
   static let add = "plus"
   static let closedProject = "chevron.right"
   static let openProject = "chevron.down"
+  static let foldedFile = "chevron.right"
+  static let unfoldedFile = "chevron.down"
+  static let previousQuestion = "chevron.left"
+  static let note = "square.and.pencil"
+  static let doneTask = "checkmark.square"
+  static let openTask = "square"
 }

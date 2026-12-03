@@ -1,7 +1,10 @@
 mod change;
+mod line;
+mod plan;
 
 use blossom_domain::request;
 use change::FileChange;
+use plan::PlanBlock;
 
 #[derive(uniffi::Enum)]
 pub enum RequestContent {
@@ -14,7 +17,7 @@ pub enum RequestContent {
         is_cut: bool,
     },
     Plan {
-        markdown: String,
+        blocks: Vec<PlanBlock>,
         is_cut: bool,
     },
 }
@@ -28,7 +31,13 @@ impl From<request::RequestContent> for RequestContent {
                 is_cut,
             },
             request::ContentBody::Command(text) => Self::Command { text, is_cut },
-            request::ContentBody::Plan(markdown) => Self::Plan { markdown, is_cut },
+            request::ContentBody::Plan(markdown) => Self::Plan {
+                blocks: request::blocks_of(&markdown)
+                    .into_iter()
+                    .map(PlanBlock::from)
+                    .collect(),
+                is_cut,
+            },
         }
     }
 }

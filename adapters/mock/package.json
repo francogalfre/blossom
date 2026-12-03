@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "lint": "tsc --project tsconfig.json",
-    "test": "bun test ./tests/limits.ts"
+    "test": "bun test ./tests/limits.ts ./tests/opening.ts"
   },
   "dependencies": {
     "@blossom/adapter": "workspace:*"

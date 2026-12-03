@@ -1626,6 +1626,93 @@
     "Asks for alerts" : {
       "extractionState" : "manual"
     },
+    "Tell the agent what to change" : {
+      "extractionState" : "manual"
+    },
+    "Note sent with %@" : {
+      "extractionState" : "manual"
+    },
+    "Type an answer" : {
+      "extractionState" : "manual"
+    },
+    "Answer to %@" : {
+      "extractionState" : "manual"
+    },
+    "Not sent: write something, 8 KiB at most." : {
+      "extractionState" : "manual"
+    },
+    "Previous question" : {
+      "extractionState" : "manual"
+    },
+    "Question %lld of %lld" : {
+      "extractionState" : "manual"
+    },
+    "%lld unchanged lines" : {
+      "extractionState" : "manual"
+    },
+    "Unchanged: %@" : {
+      "extractionState" : "manual"
+    },
+    "Added: %@" : {
+      "extractionState" : "manual"
+    },
+    "Removed: %@" : {
+      "extractionState" : "manual"
+    },
+    "new" : {
+      "extractionState" : "manual"
+    },
+    "Folded" : {
+      "extractionState" : "manual"
+    },
+    "Unfolded" : {
+      "extractionState" : "manual"
+    },
+    "Folds or unfolds its lines" : {
+      "extractionState" : "manual"
+    },
+    "%lld lines added, %lld removed" : {
+      "extractionState" : "manual"
+    },
+    "%@, new" : {
+      "extractionState" : "manual"
+    },
+    "What the request would change" : {
+      "extractionState" : "manual"
+    },
+    "Item" : {
+      "extractionState" : "manual"
+    },
+    "Step %lld" : {
+      "extractionState" : "manual"
+    },
+    "To do" : {
+      "extractionState" : "manual"
+    },
+    "The plan" : {
+      "extractionState" : "manual"
+    },
+    "The command" : {
+      "extractionState" : "manual"
+    },
+    "Cut: the rest is in the terminal" : {
+      "extractionState" : "manual"
+    },
+    "Scroll down" : {
+      "extractionState" : "manual"
+    },
+    "Scroll up" : {
+      "extractionState" : "manual"
+    },
+    "scroll" : {
+      "extractionState" : "manual"
+    },
+    "%@ asks: %@" : {
+      "extractionState" : "manual"
+    },
+    "Opens a field to write a note for the agent" : {
+      "extractionState" : "manual"
+    },
     "Go to the terminal" : {
       "extractionState" : "manual"
     },

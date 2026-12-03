@@ -2,6 +2,16 @@
 
 The adapter `bun run dev` runs. It plays a scripted set of sessions so every surface of the notch can be seen without a real agent; what it plays, second by second, is in [the contributing guide](../../documentation/contributing.md). `source/pipeline.ts` is the mock CI/CD service, Nimbus CI.
 
+## Which request opens first
+
+An argument `--first=<request>` in the configuration asks that request three seconds after the mock starts, once both sessions run, instead of at its time, so its panel opens first without answering the ones before it: `question`, `command` for the test suite with its command, `plan` for the plan with Keep planning taking a note, `edit` for the diff of two files, or `questions` for the two questions, the second typed. The others keep their time and wait behind it. A number among the arguments is still how many agents it announces:
+
+```json
+{ "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts", "--first=edit"] }] }
+```
+
+`bun test ./tests/opening.ts` checks the arguments.
+
 ## Plan limits
 
 Aurora Code offers the limits of its plan as `files`, and Borealis as `command`, so both kinds can be seen; see [the study](../../documentation/roadmap/limits.md).
