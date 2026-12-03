@@ -62,6 +62,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [place.md](place.md) | A session may say which terminal it runs in, and Blossom uses it only to go there when asked. |
 | [jumping.md](jumping.md) | A jump follows a plan the core makes, and the app runs it with values it never puts into code. |
 | [acting.md](acting.md) | Blossom may ask an agent to continue, stop or start, per agent, off by default, and only what its adapter declares. |
+| [worktree.md](worktree.md) | Blossom makes a new worktree itself, next to the repository on a branch `blossom/<name>`, for every agent, and removes one only on a second press when nothing would be lost. |
 | [theme.md](theme.md) | Every visual value lives in the theme. |
 | [priority.md](priority.md) | Needs you outranks failed, which outranks done. |
 | [sessions.md](sessions.md) | Done means it is the user's turn; a subagent belongs to its session. |

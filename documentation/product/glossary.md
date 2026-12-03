@@ -122,6 +122,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Quick reply** | A fixed sentence of the app, such as "Run the tests", that the user can put in the field of the reply panel. It is sent only with `↩`, like what the user types. |
 | **Approval preset** | How a session Blossom starts asks before acting: before commands, or before every edit. There is none that asks nothing. |
 | **New session** | The panel where the user starts an owned session: what it should do, an agent that can start one, a folder and an approval preset, started with `⌘↩`. It opens from the command bar and with `N` in peek. |
+| **Made worktree** | A worktree Blossom made for a new session, `<repository>.worktrees/<name>` on a branch `blossom/<name>`, listed in the new session panel, sixteen at most, kept in `state.json`. Blossom removes one only on a second press and only when nothing would be lost; see [../decisions/worktree.md](../decisions/worktree.md). |
+| **Nothing to lose** | What a made worktree must hold for Blossom to remove it: it is listed by git and not locked, it has no submodules, its status is empty, no stash was made on its branch, and every commit of it is on another branch, a tag or a remote-tracking branch. Ignored files do not count. |
 | **Remembered folder** | A folder a session was started in from the new session panel, listed there again, the latest first, eight at most. Kept in `state.json` until the user forgets it. Not the chosen folder of a plugin. |
 | **Action** | A request Blossom sent to an adapter on a session, a start, a prompt or a close, while it waits for the answer. Not something the user does: that is an intent. |
 | **Port** | A trait the application defines for something it needs from outside. |
