@@ -3,7 +3,10 @@ import { claimSocketPath, createdForTheUserOnly, ownershipOf } from "./socket.ts
 import { terminalOf } from "./terminal.ts";
 
 const headerOfTheProcess = "Blossom-Process";
+const headerOfTheFolder = "Blossom-Folder";
 const positiveInteger = /^[1-9]\d*$/;
+const longestFolder = 1024;
+const invisibleCharacter = /\p{C}/u;
 
 export interface HookReceiver<Event> {
   readonly adapterName: string;
@@ -11,6 +14,7 @@ export interface HookReceiver<Event> {
     body: unknown,
     processIdentifier: number | undefined,
     terminal: SessionTerminal | undefined,
+    folder: string | undefined,
   ): Event | undefined;
   awaitsADecision(event: Event): boolean;
   observe(event: Event): void;
@@ -34,6 +38,7 @@ export async function listenForHooks<Event>(
           parse(await request.text(), report),
           processIdentifierOf(request),
           terminalOf(request.headers),
+          folderOf(request),
         );
         if (event === undefined) {
           return new Response();
@@ -76,6 +81,16 @@ function processIdentifierOf(request: Request): number | undefined {
   }
   const processIdentifier = Number(text);
   return Number.isSafeInteger(processIdentifier) ? processIdentifier : undefined;
+}
+
+function folderOf(request: Request): string | undefined {
+  const folder = request.headers.get(headerOfTheFolder)?.trim();
+  return folder !== undefined &&
+    folder.startsWith("/") &&
+    folder.length <= longestFolder &&
+    !invisibleCharacter.test(folder)
+    ? folder
+    : undefined;
 }
 
 function parse(body: string, report: (problem: string) => void): unknown {

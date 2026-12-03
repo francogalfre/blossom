@@ -81,6 +81,9 @@
     "@blossom/zcode#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/devin#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/vibe#build": {
       "outputs": ["build/**"]
     },

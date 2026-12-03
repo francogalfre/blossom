@@ -4,6 +4,7 @@ export interface HookCommands {
   socket: string;
   guard: string;
   process: string;
+  folder?: string;
   secondsADecisionIsAwaited: number;
 }
 
@@ -22,6 +23,7 @@ interface CommandHook {
 }
 
 const secondsTheAgentWaitsPastTheHook = 5;
+const headerOfTheFolder = '--header "Blossom-Folder: ${blossom_folder-}"';
 
 export function hookTemplate(commands: HookCommands, hooks: HookOfAnEvent[]): string {
   const events = Object.fromEntries(
@@ -49,8 +51,10 @@ function hookCommandOf(commands: HookCommands, hook: HookOfAnEvent): string {
     : "--silent --output /dev/null --max-time 1";
   const socket = `"$HOME/Library/Application Support/Blossom/${commands.socket}/socket"`;
   const process = hook.isRunOutsideTheAgent ? "" : commands.process;
+  const folder = commands.folder === undefined ? "" : folderCaptureOf(commands.folder);
   const headers = [
     ...(hook.isRunOutsideTheAgent ? [] : ['--header "Blossom-Process: ${process-}"']),
+    ...(commands.folder === undefined ? [] : [headerOfTheFolder]),
     ...(hook.findsTheTerminal ? [terminalHeaders] : []),
   ];
   const post = [
@@ -61,5 +65,14 @@ function hookCommandOf(commands: HookCommands, hook: HookOfAnEvent): string {
     ...headers,
     "--json @- http://localhost/",
   ].join(" ");
-  return `${trap}${commands.guard}{ ${process}${capture}${post}; } || /usr/bin/true`;
+  return `${trap}${commands.guard}{ ${process}${folder}${capture}${post}; } || /usr/bin/true`;
+}
+
+function folderCaptureOf(variable: string): string {
+  return [
+    `blossom_folder=\${${variable}-};`,
+    "case ${blossom_folder-} in /*) ;; *) blossom_folder=;; esac;",
+    "case ${blossom_folder-} in *[!A-Za-z0-9._/@,+=:%\\ _-]*) blossom_folder=;; esac;",
+    "case ${#blossom_folder} in ?|??|???|10[01]?|102[0-4]) ;; *) blossom_folder=;; esac; ",
+  ].join(" ");
 }

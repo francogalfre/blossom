@@ -42,6 +42,7 @@ impl Location {
             IncludedAdapter::Qoder => (&[], Some(".qoder/settings.json"), Shape::Grouped),
             IncludedAdapter::Qwen => (&[], Some(".qwen/settings.json"), Shape::Grouped),
             IncludedAdapter::ZCode => (&[], Some(".zcode/cli/config.json"), Shape::Nested),
+            IncludedAdapter::Devin => (&[], Some(".config/devin/config.json"), Shape::Grouped),
         };
         Self {
             folders,

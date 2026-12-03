@@ -421,6 +421,15 @@ fn hooks_qwen_code_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
 }
 
 #[test]
+fn devin_is_found_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_in_json(
+        IncludedAdapter::Devin,
+        ".local/bin/devin",
+        ".config/devin/config.json",
+    );
+}
+
+#[test]
 fn zcode_is_found_and_its_hooks_nest_turned_on_beside_those_of_the_user_and_leave_again() {
     let home = TemporaryFolder::new("connections-zcode");
     program(&home.0.join(".local/bin/zcode"));
@@ -960,6 +969,7 @@ impl AdapterPackages for Packages {
             "qoder" => ("qoder", &[("settings.json", ".qoder/settings.json")]),
             "qwen" => ("qwen", &[("settings.json", ".qwen/settings.json")]),
             "zcode" => ("zcode", &[("config.json", ".zcode/cli/config.json")]),
+            "devin" => ("devin", &[("config.json", ".config/devin/config.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

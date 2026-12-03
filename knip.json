@@ -84,6 +84,9 @@
     },
     "adapters/zcode": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/devin": {
+      "entry": ["source/main.ts"]
     }
   }
 }

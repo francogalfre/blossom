@@ -59,6 +59,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/devin": {
+      "name": "@blossom/devin",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/gemini": {
       "name": "@blossom/gemini",
       "version": "0.3.0",
@@ -166,6 +173,7 @@
         "@blossom/codex": "workspace:*",
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
+        "@blossom/devin": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
         "@blossom/kimi": "workspace:*",
@@ -404,7 +412,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },
@@ -681,6 +689,8 @@
     "@blossom/countdown": ["@blossom/countdown@workspace:plugins/countdown"],
 
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
+
+    "@blossom/devin": ["@blossom/devin@workspace:adapters/devin"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
 
