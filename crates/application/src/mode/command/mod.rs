@@ -11,6 +11,7 @@ pub use result::CommandResult;
 
 use super::{Menu, ProjectSummary};
 use crate::command::{Command, CommandSearch};
+use crate::inbox;
 use crate::project::Listing;
 use crate::state::{NotchState, PanelForm, PendingRequest};
 use candidate::Candidate;
@@ -75,17 +76,23 @@ impl CommandBar {
     }
 
     fn requests(state: &NotchState) -> Vec<Candidate> {
-        PendingRequest::all(state)
-            .into_iter()
-            .map(|request| {
-                let description = request.description();
-                Candidate::of_request(
-                    request.agent,
-                    description,
-                    Command::ShowRequest(request.identifier),
-                )
-            })
-            .collect()
+        let inbox = inbox::holds_several(state).then(|| {
+            Candidate::of_blossom(
+                "what needs you list",
+                Command::OpenInbox,
+                Some(inbox::items(state).len()),
+                false,
+            )
+        });
+        let requests = PendingRequest::all(state).into_iter().map(|request| {
+            let description = request.description();
+            Candidate::of_request(
+                request.agent,
+                description,
+                Command::ShowRequest(request.identifier),
+            )
+        });
+        inbox.into_iter().chain(requests).collect()
     }
 
     fn plugins(state: &NotchState) -> Vec<(CommandGroupKind, Vec<Candidate>)> {

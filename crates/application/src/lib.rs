@@ -12,6 +12,7 @@ pub mod diagnostic;
 pub mod event;
 #[cfg(test)]
 mod grouping;
+mod inbox;
 pub mod intent;
 pub mod jump;
 pub mod keys;

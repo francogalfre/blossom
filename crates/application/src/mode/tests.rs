@@ -22,8 +22,8 @@ use crate::preferences::{PreferenceChange, Shortcut};
 use crate::reducer::reduce;
 use crate::signal::Signal;
 use crate::state::{
-    IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest, RequestSource,
-    ToastIdentifier, ToastKind,
+    InboxSubject, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest,
+    RequestSource, ToastIdentifier, ToastKind,
 };
 
 #[test]
@@ -382,7 +382,7 @@ fn a_request_that_arrives_while_the_panel_is_open_leaves_the_shown_one() {
 }
 
 #[test]
-fn later_closes_the_panel_and_the_next_request_that_arrives_opens_it() {
+fn later_closes_the_panel_and_the_next_request_that_arrives_opens_the_inbox_on_it() {
     let put_off = apply([
         started("first", "aurora"),
         started("second", "borealis"),
@@ -400,14 +400,14 @@ fn later_closes_the_panel_and_the_next_request_that_arrives_opens_it() {
             Event::RequestRaised(request("migrate", "second")),
         ],
     );
+    assert_eq!(arrived.panel, Some(PanelForm::Inbox));
+    assert!(arrived.has_panel_opened_by_itself);
     assert_eq!(
-        Mode::from(&arrived),
-        shown(
-            pending("deploy", "second", "borealis"),
-            2,
-            3,
-            Some(pending("migrate", "second", "borealis"))
-        )
+        arrived.inbox_selection,
+        Some(InboxSubject::Request(RequestIdentifier(
+            "deploy".to_owned()
+        ))),
+        "the selection stays on the request that opened it"
     );
 }
 
@@ -454,7 +454,7 @@ fn the_next_request_follows_the_shown_one_and_the_first_follows_the_last() {
 }
 
 #[test]
-fn the_pointer_opens_the_panel_again_on_the_request_it_showed() {
+fn the_pointer_opens_again_the_request_it_showed_or_the_inbox_when_several_wait() {
     let put_off = apply([
         started("first", "aurora"),
         started("second", "borealis"),
@@ -468,15 +468,20 @@ fn the_pointer_opens_the_panel_again_on_the_request_it_showed() {
     ]);
     assert_eq!(Mode::from(&put_off), live("borealis"));
 
-    let opened = after(put_off, [intent(Intent::EngagePointer)]);
+    let listed = after(put_off.clone(), [intent(Intent::EngagePointer)]);
+    assert_eq!(listed.panel, Some(PanelForm::Inbox));
+    assert!(!listed.has_panel_opened_by_itself);
+
+    let one_left = after(
+        put_off,
+        [
+            Event::RequestWithdrawn(RequestIdentifier("tests".to_owned())),
+            intent(Intent::EngagePointer),
+        ],
+    );
     assert_eq!(
-        Mode::from(&opened),
-        opened_by_the_pointer(
-            pending("deploy", "second", "borealis"),
-            2,
-            2,
-            Some(pending("tests", "first", "aurora"))
-        )
+        Mode::from(&one_left),
+        opened_by_the_pointer(pending("deploy", "second", "borealis"), 1, 1, None)
     );
 }
 
@@ -1584,13 +1589,11 @@ fn a_request_that_takes_the_place_of_another_by_itself_opened_by_itself() {
         started("first", "aurora"),
         started("second", "aurora"),
         started("third", "aurora"),
-        intent(Intent::RestPointer),
-        intent(Intent::OpenSession(SessionIdentifier("first".to_owned()))),
         Event::RequestRaised(request("tests", "first")),
         Event::RequestRaised(request("deploy", "second")),
         Event::RequestRaised(request("release", "third")),
-        intent(Intent::MovePointerAway),
     ]);
+    assert!(answering.has_panel_opened_by_itself);
     let opened = after(
         answering,
         [intent(Intent::ShowNextRequest(RequestIdentifier(
@@ -1734,12 +1737,15 @@ fn a_request_that_waited_under_the_menu_opens_and_one_that_left_does_not() {
     );
 
     let arrived = after(put_off.clone(), [intent(Intent::CloseMenu)]);
-    let Mode::Panel(Panel::Request(shown)) = Mode::from(&arrived) else {
-        panic!("the request that arrived is not shown");
+    let Mode::Panel(Panel::Inbox(inbox)) = Mode::from(&arrived) else {
+        panic!("two requests that wait are not listed");
     };
+    assert!(inbox.has_opened_by_itself);
     assert_eq!(
-        shown.request.identifier,
-        RequestIdentifier("deploy".to_owned())
+        arrived.inbox_selection,
+        Some(InboxSubject::Request(RequestIdentifier(
+            "deploy".to_owned()
+        )))
     );
 
     let withdrawn = after(
@@ -1839,10 +1845,7 @@ fn hiding_until_needed_draws_nothing_until_a_session_needs_you_or_fails() {
         completed,
         [Event::RequestRaised(request("tests", "second"))],
     );
-    assert_eq!(
-        Mode::from(&asked),
-        shown(pending("tests", "second", "borealis"), 1, 1, None)
-    );
+    assert!(matches!(Mode::from(&asked), Mode::Panel(Panel::Inbox(_))));
 }
 
 #[test]
@@ -2376,6 +2379,7 @@ fn shown_by(
         count,
         next,
         has_opened_by_itself,
+        returns_to_the_inbox: false,
     })))
 }
 
@@ -2462,6 +2466,7 @@ fn agent(identifier: &str) -> AgentIdentity {
 fn request(identifier: &str, session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier(identifier.to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: SessionIdentifier(session_identifier.to_owned()),
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("run the tests"),

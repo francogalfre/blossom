@@ -1,3 +1,4 @@
+mod aside;
 mod cue;
 mod ear;
 mod introduction;
@@ -6,8 +7,10 @@ mod pending;
 mod renaming;
 mod selection;
 mod source;
+mod subject;
 mod toast;
 
+pub use aside::PutAside;
 pub use cue::Cue;
 pub use ear::Ear;
 pub use introduction::IntroductionStep;
@@ -16,6 +19,7 @@ pub use pending::PendingRequest;
 pub use renaming::Renaming;
 pub use selection::PeekSelection;
 pub use source::RequestSource;
+pub use subject::InboxSubject;
 pub use toast::{Toast, ToastIdentifier, ToastKind, ToastSubject};
 
 use std::sync::Arc;
@@ -24,6 +28,7 @@ use blossom_domain::agent::AgentIdentity;
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
+use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting::ActingState;
 use crate::adapter::Adapter;
@@ -60,6 +65,11 @@ pub struct NotchState {
     pub waiting_requests: Vec<RequestIdentifier>,
     pub shown_request: Option<RequestIdentifier>,
     pub peek_selection: Option<PeekSelection>,
+    pub inbox_selection: Option<InboxSubject>,
+    pub returns_to_the_inbox: bool,
+    pub covered_by_the_menu: Option<PanelForm>,
+    pub put_aside: Vec<PutAside>,
+    pub latest_moment: EpochMilliseconds,
     pub open_projects: Vec<Project>,
     pub unfolded_projects: Vec<ProjectName>,
     pub renaming: Option<Renaming>,

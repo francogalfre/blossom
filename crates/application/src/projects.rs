@@ -237,7 +237,11 @@ fn a_session_of_the_bar_says_whether_it_failed_is_done_or_still_works() {
         ],
     );
 
-    let priorities: Vec<Option<Priority>> = bar(&failed).groups[0]
+    let priorities: Vec<Option<Priority>> = bar(&failed)
+        .groups
+        .iter()
+        .find(|group| group.kind == CommandGroupKind::Sessions)
+        .expect("the sessions are listed")
         .results
         .iter()
         .map(|result| result.priority)
@@ -442,6 +446,7 @@ fn updated(session_identifier: &str, status: SessionStatus) -> Event {
 fn approval(session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier("approval".to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: identifier(session_identifier),
         kind: RequestKind::Permission(PermissionRequest {
             description: Description::read("Review the deployment"),

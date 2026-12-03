@@ -1,10 +1,11 @@
-use super::{Introduction, Menu, Peek, SessionDetail, ShownPluginPanel, ShownRequest};
+use super::{Inbox, Introduction, Menu, Peek, SessionDetail, ShownPluginPanel, ShownRequest};
 use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Panel {
     Peek(Peek),
     Request(Box<ShownRequest>),
+    Inbox(Inbox),
     Detail(Box<SessionDetail>),
     Menu(Menu),
     Introduction(Introduction),
@@ -21,6 +22,7 @@ impl Panel {
             PanelForm::Request => {
                 ShownRequest::project(state).map(|request| Self::Request(Box::new(request)))
             }
+            PanelForm::Inbox => Inbox::project(state).map(Self::Inbox),
             PanelForm::Menu => Some(Self::Menu(Menu::project(state))),
             PanelForm::Command(_) => None,
             PanelForm::Detail(session_identifier) => {
