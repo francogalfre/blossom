@@ -65,10 +65,6 @@ struct PeekView: View {
           KeycapView(key: "R", isOnPrimary: false)
           Text("rename")
         }
-        if peek.offersANewSession {
-          KeycapView(key: "N", isOnPrimary: false)
-          Text("new")
-        }
         KeycapView(key: "G", isOnPrimary: false)
         Text("group")
         KeycapView(key: "esc", isOnPrimary: false)

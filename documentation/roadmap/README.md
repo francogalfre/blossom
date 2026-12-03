@@ -329,7 +329,7 @@ The maintainer decided that Blossom acts on sessions, per agent and off by defau
 | Every edit, `ask_before_edits`, is chosen when the panel opens. | Commands, as the design draws it. | `NewSessionForm::new` in `crates/application/src/fresh/form.rs`. |
 | `⌘↩` starts, `↩` breaks the line, `esc` closes and keeps nothing; the keyboard going elsewhere closes the panel, except while the folder panel of macOS is open. | `↩` that starts, as in the reply; `↩` that does nothing. | `pressReturn: nil` in `apps/macos/sources/presentation/fresh/fresh.swift`, `keyboardLost` in `apps/macos/sources/presentation/notch/model.swift`. |
 | The panel is 380 wide like every panel, "Asks you before" takes a line of its own, and "Runs in the background. Its requests come to the notch." closes the content instead of being the hint of the footer; "Works in" is not drawn until a worktree is built. | The 440 of the design, wider than every other panel. | `NewSessionPanelView` and `NewSessionApprovalsView` in `apps/macos/sources/presentation/fresh`. |
-| `N new` sits in the footer of peek before `G`, while an agent can start a session. | Leaving `N` out of the footer, which the six keys still fit. | `PeekView` in `apps/macos/sources/presentation/peek/peek.swift`. |
+| `N` in peek opens the new session and is not written in the footer of peek, where the six keys need 391 points of 380; the command bar lists "New session". | Cutting the words of the other keys; `N new` only while no session row is selected, a footer that changes under the selection. | `pressInPeek` in `apps/macos/sources/presentation/notch/model.swift`. |
 
 ### Questions
 

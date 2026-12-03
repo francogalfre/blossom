@@ -97,7 +97,7 @@ struct NewSessionPanelView: View {
   }
 
   private func start() {
-    let outcome = model.startNewSession(form)
+    let outcome = model.startNewSession()
     if outcome != .paused {
       refusal = outcome.sentence
     }

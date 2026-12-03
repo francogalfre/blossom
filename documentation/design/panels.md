@@ -16,7 +16,7 @@ Sessions grouped by agent. Each group has a header and its rows. An agent that o
 
 Under the first strip, 6 below it and with the side margin of the panel, "Grouped by" at label size in secondary and, at the trailing edge, a segmented control with Agent and Project: the track in the raised fill, the selected item in the primary fill with dark text, as a light button is.
 
-Footer: `↑↓` move, `↩` open, `G` group and `esc` close, `R` rename after `↩` open while a session row is selected, and `N` new before `G` while an agent can start a session. The hint "Opened by hovering the ear" gave its place to the keys: with `G` the five keys and the hint do not fit the 380 of the panel. While a name is typed: "Typing a name", then `↩` save and `esc` cancel.
+Footer: `↑↓` move, `↩` open, `G` group and `esc` close, and `R` rename after `↩` open while a session row is selected. `N`, which opens the new session, is not in the footer: with `R` the six keys need 391 points and the panel has 380, so it is the one key the footer leaves out; see [../decisions/keys.md](../decisions/keys.md). The hint "Opened by hovering the ear" gave its place to the keys: with `G` the five keys and the hint do not fit the 380 of the panel. While a name is typed: "Typing a name", then `↩` save and `esc` cancel.
 
 ### Peek by project
 
@@ -27,7 +27,7 @@ Built from the approved design "Peek by project". Caption: `3 projects`, not cou
 - **Row:** the row of peek, with the tile of its agent at 20 in place of the status icon, the title of the session alone, its branch in secondary when it is not the one of the project, and the same trailing value: the time, the progress or the stage while it works, or the chip of its state.
 - **Folded project:** a row of 32 that is a button, a chevron in tertiary, the project semibold and `1 session, done yesterday` in secondary. It opens in place like the project row, its chevron turned down, and takes the raised fill and the accent border when selected. Times are written with the words of the catalog: `done 12 min ago`, `done yesterday`, `done 3 days ago`.
 - **No project:** the sessions without a project, under that name, last.
-- The folder of a project, drawn at the trailing edge of its header in the design, is not drawn: the core does not know it. "N new here" of the design is `N` new in the footer, with the other keys; it opens the new session, see below.
+- The folder of a project, drawn at the trailing edge of its header in the design, is not drawn: the core does not know it. "N new here" of the design is the key `N`, which opens the new session, see below; it is not in the footer, as said above.
 
 ### Renaming
 

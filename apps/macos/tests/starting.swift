@@ -60,6 +60,7 @@ final class NewSessionBench {
     model.folderChooser = chooser
     model.notchSize = CGSize(width: 185, height: 32)
     panel.setFrame(canvas, display: false)
+    panel.visibilityChanged(canBeSeen: false)
     panel.onKeyPressed = { [model] pressed in
       model.press(
         Keystroke(
@@ -94,6 +95,10 @@ final class NewSessionBench {
     panel.firstResponder as? NSTextView
   }
 
+  var field: CGRect? {
+    editor?.enclosingScrollView.map { $0.convert($0.bounds, to: nil) }
+  }
+
   var height: CGFloat {
     region?.frame.height ?? 0
   }
@@ -107,9 +112,11 @@ final class NewSessionBench {
 
   func show(_ form: ShownNewSession) async throws {
     model.show(ReplyBench.snapshot(in: .idle))
-    try await until { self.region?.subject == nil }
+    try await Eventually.wait(every: Eventually.drawing) {
+      self.region != nil && self.region?.subject == nil
+    }
     model.show(ReplyBench.snapshot(in: .panel(panel: .newSession(form: form))))
-    try await until {
+    try await Eventually.wait(every: Eventually.drawing) {
       self.region?.subject == NotchModel.newSessionSubject && self.editor != nil
         && self.panel.canAnswer(NotchModel.newSessionSubject) == (self.answerPause == 0)
     }
@@ -120,11 +127,14 @@ final class NewSessionBench {
   }
 
   @discardableResult
-  func until(_ isDone: @escaping () -> Bool) async throws -> Bool {
-    let deadline = ContinuousClock.now + .seconds(20)
-    while !isDone(), ContinuousClock.now < deadline {
-      try await Task.sleep(for: .milliseconds(20))
-    }
+  func until(_ isDone: () -> Bool) async throws -> Bool {
+    try await Eventually.wait(until: isDone)
+    return isDone()
+  }
+
+  @discardableResult
+  func untilDrawn(_ isDone: () -> Bool) async throws -> Bool {
+    try await Eventually.wait(every: Eventually.drawing, until: isDone)
     return isDone()
   }
 
@@ -154,26 +164,14 @@ final class NewSessionBench {
     try await until { self.sent.contains(.stepBack) }
   }
 
-  func click(at point: CGPoint) {
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: type, location: point, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
-        context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-      if let event {
-        panel.sendEvent(event)
-      }
-    }
-  }
-
   func clickUp(_ column: CGFloat, until isDone: () -> Bool) async throws {
-    let frame = try #require(region?.frame)
-    var depth = frame.maxY - ThemeSpacing.footerBottom
-    while depth > frame.minY, !isDone() {
-      click(at: CGPoint(x: frame.minX + column, y: canvas.height - depth))
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    let field = try #require(field)
+    try await Eventually.click(
+      in: panel, within: { self.region?.frame },
+      along: { Eventually.up($0.minX + column, of: $0) },
+      avoiding: { field },
+      until: isDone
+    )
   }
 
   static func form(
@@ -184,7 +182,7 @@ final class NewSessionBench {
     isStarting: Bool = false,
     refusal: ActingRefusal? = nil
   ) -> ShownNewSession {
-    let picked = folder.filter { !remembered.contains($0) }.map { [$0] } ?? []
+    let picked = folder.flatMap { remembered.contains($0) ? nil : [$0] } ?? []
     return ShownNewSession(
       agents: [ReplyBench.tile, borealis].map {
         OfferedAgent(tile: $0, isChosen: $0.identifier == agent)
@@ -241,7 +239,7 @@ struct StartingTests {
       ])
 
     bench.update(NewSessionBench.form(agent: "borealis", approval: .askBeforeCommands))
-    try await bench.until { bench.model.shownNewSession?.approval == .askBeforeCommands }
+    try await bench.untilDrawn { bench.model.shownNewSession?.approval == .askBeforeCommands }
     bench.type("Write the release notes")
     bench.start()
     try await bench.until { !bench.starts.isEmpty }
@@ -297,7 +295,7 @@ struct StartingTests {
     try await bench.until { bench.editor?.string.isEmpty == false }
     let height = bench.height
     bench.start()
-    let saysWhy = try await bench.until { bench.height > height }
+    let saysWhy = try await bench.untilDrawn { bench.height > height }
     try await bench.closeAndWait()
 
     #expect(saysWhy)
@@ -332,7 +330,7 @@ struct StartingTests {
     let height = bench.height
 
     bench.update(NewSessionBench.form(refusal: .unusableFolder))
-    let saysWhy = try await bench.until { bench.height > height }
+    let saysWhy = try await bench.untilDrawn { bench.height > height }
 
     #expect(saysWhy)
     #expect(bench.editor?.string == "Fix the tests")
@@ -353,13 +351,13 @@ struct StartingTests {
     }
     #expect(bench.chooser.asked.count == 1)
     #expect(bench.sent.isEmpty)
-    try await bench.until { bench.region?.takesTheKeyboard == false }
+    try await bench.untilDrawn { bench.region?.takesTheKeyboard == false }
 
     bench.model.keyboardLost()
     #expect(!bench.sent.contains(.closeNewSession))
 
     bench.chooser.asked.first?("/Users/you/website")
-    try await bench.until { bench.region?.takesTheKeyboard == true }
+    try await bench.untilDrawn { bench.region?.takesTheKeyboard == true }
 
     #expect(
       bench.sent.contains(.chooseForNewSession(choice: .folder(folder: "/Users/you/website"))))

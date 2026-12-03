@@ -790,7 +790,7 @@ The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `off
 
 In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.json`, and a scratch folder made for it, such as `mkdir -p /tmp/scratch/one /tmp/scratch/two`. The panel was drawn only in the window of a test; nobody has opened it with a hand.
 
-1. **Offered.** Open the command bar and type "new". *Is "New session" listed under Blossom, and gone once acting is off for Aurora in Settings > Agents?* Turn it on again. In peek, after a click, *does the footer show `N new` with every other key whole?*
+1. **Offered.** Open the command bar and type "new". *Is "New session" listed under Blossom, and gone once acting is off for Aurora in Settings > Agents?* Turn it on again. In peek, after a click, `N` opens it, though the footer does not list it.
 2. **Opening.** Run "New session". *Does the field take the keys at once, with Aurora chosen, no folder chosen and Every edit chosen?* Press `⌘↩` at once with text typed: nothing starts in the first half second.
 3. **Keys.** Type two lines with `↩`. *Does `↩` break the line and start nothing?* `⌘↩` without a folder: *does "Not started: choose a folder first." show, with the text kept?*
 4. **The folder panel.** Click "Choose a folder…". *Does the folder panel of macOS open in front, folders only, at the home folder, with no New Folder button, while the notch stays open with what you typed?* Pick `/tmp/scratch/one`. *Does it show chosen in the list, and do the keys go to the field again without a click?* Do it again and cancel: *is the notch still open and typing still works?* Pick `/`: *does it say the agent cannot work in that folder?*

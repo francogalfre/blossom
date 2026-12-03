@@ -748,8 +748,10 @@ public final class NotchModel {
     newSessionDraft = text
   }
 
-  func startNewSession(_ form: ShownNewSession) -> NewSessionOutcome {
-    guard !form.isStarting, canAnswer(Self.newSessionSubject) else { return .paused }
+  func startNewSession() -> NewSessionOutcome {
+    guard let form = shownNewSession, !form.isStarting, canAnswer(Self.newSessionSubject) else {
+      return .paused
+    }
     guard canBePrompted(typed: newSessionDraft) else { return .unwritten }
     guard let agent = form.agents.first(where: \.isChosen) else { return .agentless }
     guard let folder = form.folders.first(where: \.isChosen) else { return .folderless }
