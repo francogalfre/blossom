@@ -76,6 +76,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [introduction.md](introduction.md) | The core introduces Blossom once in three steps, connects the agents the user marks, and writes the first configuration to know it did. |
 | [logos.md](logos.md) | A logo is a one-color shape, sent by the adapter or named from the catalog. |
 | [monorepo.md](monorepo.md) | Bun workspaces and Turborepo drive all three languages. |
+| [landing.md](landing.md) | The landing page is a Next.js app in the monorepo, with the files of a page next to it. |
 | [project.md](project.md) | The Xcode project is generated and never committed. |
 | [naming.md](naming.md) | File and folder names are one lowercase word. |
 | [comments.md](comments.md) | Code carries no comments. |

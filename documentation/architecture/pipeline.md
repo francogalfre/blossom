@@ -18,7 +18,7 @@ Bun workspaces are declared in the root `package.json`. A Rust crate or the Swif
 | `lint` | Linters, format checks, unused-code checks, type checks and the naming check. |
 | `format` | Rewrites files with rustfmt, oxfmt and swift-format. |
 | `test` | Rust, Swift and adapter tests. |
-| `dev` | Runs the app with the mock adapter. |
+| `dev` | Runs the app with the mock adapter, from `bun run dev`, or the landing page, from `bun run landing`. Each root script names its workspace, so neither starts the other. |
 | `release` | Only `@blossom/macos`: builds the app in Release, arm64 alone, into `apps/macos/build/Build/Products/Release/Blossom.app`, after everything `build` needs. The release workflow runs it; see [../roadmap/distribution.md](../roadmap/distribution.md#release-builds). |
 
 The task graph is in `turbo.json`. Read it before changing a script.
@@ -99,6 +99,7 @@ Turbo caches a task by hashing the files of its workspace, its workspace depende
 - Cargo tasks declare no outputs: cargo keeps its own incremental cache in `target/`.
 - The build of an adapter caches its package, `build/`. The runtime is never in the cache of turbo: the app build copies it from the Bun that runs it.
 - The bridge caches its bindings and its xcframework.
+- The build of the landing caches `.next/`, without the cache and the development files Next.js keeps there. Its `lint` runs after its `build`, because both write the route types in `.next/`.
 - The Xcode build and tests are never cached. Xcode's incremental build is faster than restoring derived data.
 - The repository-wide lint is never cached, because its inputs are the whole repository.
 
