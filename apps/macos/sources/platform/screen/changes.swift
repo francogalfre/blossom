@@ -2,13 +2,17 @@ import AppKit
 
 @MainActor
 public final class ScreenChanges {
-  private static let settlingDelay: Duration = .milliseconds(100)
-
+  private let settlingDelay: Duration
   private let onSettled: () -> Void
   private var observation: Task<Void, Never>?
   private var pendingSettle: Task<Void, Never>?
 
-  public init(notificationCenter: NotificationCenter, onSettled: @escaping () -> Void) {
+  public init(
+    notificationCenter: NotificationCenter,
+    settlingDelay: Duration = .milliseconds(100),
+    onSettled: @escaping () -> Void
+  ) {
+    self.settlingDelay = settlingDelay
     self.onSettled = onSettled
     let changes = notificationCenter.notifications(
       named: NSApplication.didChangeScreenParametersNotification
@@ -27,8 +31,8 @@ public final class ScreenChanges {
 
   private func changed() {
     pendingSettle?.cancel()
-    pendingSettle = Task { [weak self] in
-      try? await Task.sleep(for: Self.settlingDelay)
+    pendingSettle = Task { [weak self, settlingDelay] in
+      try? await Task.sleep(for: settlingDelay)
       guard !Task.isCancelled else { return }
       self?.onSettled()
     }

@@ -65,34 +65,25 @@ struct ReachTests {
       hasOpenedByItself: false)
 
     model.show(snapshot(in: .idle))
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { (regions.last ?? nil) != nil }
     model.show(snapshot(in: .panel(panel: .peek(peek: peek))))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { (regions.last ?? nil)?.width == ThemeSizes.panelWidth }
 
+    try await Eventually.click(
+      in: window, within: { regions.last ?? nil },
+      along: { region in
+        [
+          CGPoint(
+            x: canvas.midX,
+            y: region.maxY
+              - (ThemeSpacing.footerTop + ThemeSizes.keycap + ThemeSpacing.footerBottom
+                + ThemeSpacing.listVertical + ThemeSizes.row / 2))
+        ]
+      },
+      until: { !opened.isEmpty }
+    )
     let reported: CGRect? = regions.last ?? nil
     let region = try #require(reported)
-    let lastRow =
-      region.maxY
-      - (ThemeSpacing.footerTop + ThemeSizes.keycap + ThemeSpacing.footerBottom
-        + ThemeSpacing.listVertical + ThemeSizes.row / 2)
-    let rowDepth = canvas.height - lastRow
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let press = try #require(
-        NSEvent.mouseEvent(
-          with: type,
-          location: CGPoint(x: canvas.midX, y: rowDepth),
-          modifierFlags: [],
-          timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber,
-          context: nil,
-          eventNumber: 0,
-          clickCount: 1,
-          pressure: 1
-        )
-      )
-      window.sendEvent(press)
-    }
-    try await Task.sleep(for: .milliseconds(100))
 
     #expect(region.height > model.notchSize.height * 3)
     #expect(opened.count == 1)
@@ -134,14 +125,17 @@ struct ReachTests {
       othersWorking: 0
     )
 
+    let tileSide = ThemeSpacing.earTrailing + ThemeSizes.tile + ThemeSpacing.earLeading
     model.show(snapshot(in: .live(session: session)))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait {
+      (regions.last ?? nil).map { abs(canvas.midX - notch.width / 2 - $0.minX - tileSide) < 1 }
+        ?? false
+    }
 
     let reported: CGRect? = regions.last ?? nil
     let region = try #require(reported)
     let leading = canvas.midX - notch.width / 2 - region.minX
     let trailing = region.maxX - canvas.midX - notch.width / 2
-    let tileSide = ThemeSpacing.earTrailing + ThemeSizes.tile + ThemeSpacing.earLeading
 
     #expect(abs(leading - tileSide) < 1)
     #expect(trailing > leading * 2)

@@ -24,13 +24,19 @@ struct ProjectTests {
     defer { window.close() }
 
     try await window.show(Self.peek(isOpen: false))
-    let region = try #require(window.region)
-    let lastRow =
-      region.maxY
-      - (ThemeSpacing.footerTop + ThemeSizes.keycap + ThemeSpacing.footerBottom
-        + ThemeSpacing.listVertical + ThemeSizes.row / 2)
-    window.click(atHeight: canvas.height - lastRow)
-    try await Task.sleep(for: .milliseconds(100))
+    try await Eventually.click(
+      in: window.surface, within: { window.region },
+      along: { region in
+        [
+          CGPoint(
+            x: region.midX,
+            y: region.maxY
+              - (ThemeSpacing.footerTop + ThemeSizes.keycap + ThemeSpacing.footerBottom
+                + ThemeSpacing.listVertical + ThemeSizes.row / 2))
+        ]
+      },
+      until: { !window.sent.isEmpty }
+    )
 
     #expect(window.sent == [.toggleProject(project: Self.project)])
   }
@@ -41,18 +47,19 @@ struct ProjectTests {
 
     try await window.show(Self.peek(isOpen: false))
     let closed = try #require(window.region)
-    try await window.show(Self.peek(isOpen: true))
+    try await window.update(Self.peek(isOpen: true)) {
+      ($0.region?.height ?? 0) > closed.height + ThemeSizes.tallRow * 2
+    }
     let open = try #require(window.region)
 
-    var depth = open.maxY - 1
-    while depth > open.minY, !window.sent.contains(where: { Self.opensASession($0) }) {
-      window.click(atHeight: canvas.height - depth)
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    let clicked = try await Eventually.click(
+      in: window.surface, within: { window.region },
+      along: { Eventually.up(canvas.midX, of: $0) },
+      until: { window.sent.contains(where: { Self.opensASession($0) }) }
+    )
 
     #expect(open.height > closed.height + ThemeSizes.tallRow * 2)
-    #expect(open.contains(CGPoint(x: canvas.midX, y: depth)))
+    #expect(open.contains(CGPoint(x: canvas.midX, y: canvas.height - (clicked?.y ?? 0))))
     #expect(
       window.sent.first(where: { Self.opensASession($0) })
         == .openSession(sessionIdentifier: "lint"))
