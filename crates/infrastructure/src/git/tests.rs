@@ -124,6 +124,49 @@ fn what_git_says_when_it_fails_is_kept_short_and_without_control_characters() {
     assert_eq!(said.chars().count(), MOST_SAID_CHARACTERS);
 }
 
+#[test]
+fn the_rules_are_those_of_the_sdk_but_for_the_configuration_writing_reads() {
+    let rules: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sdks/adapter/source/git/rules.json"
+    ))
+    .unwrap();
+    let texts = |key: &str| -> Vec<String> {
+        rules[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|text| text.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let mut environment: Vec<(String, String)> = rules["environment"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(name, _)| !READ_ONLY_ENVIRONMENT.contains(&name.as_str()))
+        .map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned()))
+        .collect();
+    let mut ours: Vec<(String, String)> = ENVIRONMENT
+        .iter()
+        .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+        .collect();
+    environment.sort_unstable();
+    ours.sort_unstable();
+
+    assert_eq!(texts("programs"), PROGRAMS);
+    assert_eq!(texts("options"), OPTIONS);
+    assert_eq!(environment, ours);
+    assert_eq!(
+        rules["environment"].as_object().unwrap().len(),
+        ENVIRONMENT.len() + READ_ONLY_ENVIRONMENT.len()
+    );
+}
+
+const READ_ONLY_ENVIRONMENT: [&str; 3] = [
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_ATTR_NOSYSTEM",
+];
+
 fn fake(folder: &Path, name: &str, body: &str) -> PathBuf {
     let path = folder.join(name);
     fs::write(&path, format!("#!/bin/sh\n{body}")).unwrap();
