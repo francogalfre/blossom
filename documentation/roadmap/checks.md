@@ -63,6 +63,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 36 | Mistral Vibe | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the identifiers of a subagent; and its `hooks.toml` kept byte for byte; nobody has run them yet |
 | 37 | Going to the terminal | high | Each terminal by hand, with Automation allowed and refused; nobody has done any of it yet |
 | 38 | The request panel | medium | The diff, the command, the plan, a note, several questions and a typed answer, with a hand, a trackpad and VoiceOver; not seen with a real agent |
+| 39 | Replying and steering | medium | The switch, the toast and detail that open it, the field and its keys, the queue, Interrupt and Stop asked twice, Borealis refusing, with a hand and VoiceOver; the panel was seen only in the window of a test |
 
 ### 1. Requests and the keyboard
 
@@ -724,6 +725,21 @@ The window tests in `apps/macos/tests/answering.swift` click and type into a rea
 7. **Typing elsewhere.** With a request open by itself and an editor in front, keep typing in the editor while the pointer rests away from the notch: nothing lands in a field of the panel. Then move the pointer onto the panel and keep typing: still nothing lands in a field until a click on it or its key. Open a note, move the pointer off the panel and type: the letters go to the note, not to the editor; click in the editor: the note closes and the keys go back.
 8. **VoiceOver.** Move through a diff: the name of a file says its counts, each line says "Added", "Removed" or "Unchanged" and its text; a plan reads its items with their number or "Done" and "To do"; a field says what it is for.
 9. **Dictation.** Note whether dictation and the writing tools of macOS offer themselves in the field, and whether that matters to the maintainer: the field turns off corrections, completions and predictions only.
+
+### 39. Replying to and steering a session
+
+The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `offering.swift` type and click into a real window, and the app was run with the mock and its window captured; the panel itself opens only from a click or a key, so it was seen only in the window of a test, never by hand. Run dev with a configuration of your own whose mock entry carries `"acting": ["aurora", "borealis"]`, as [the README of the mock](../../adapters/mock/README.md#acting) says.
+
+1. **The switch.** Settings > Agents: under the mock, "Let Blossom act on the sessions of Aurora Code" and of Borealis, off, and none for the other agents of the mock. Turn Borealis off and Aurora on. *Is it written under `acting` of the mock's entry, and gone when turned off?*
+2. **The toast.** Aurora completes after four seconds. *Does its toast carry the reply icon after its title, and does a click on it open the reply, while a click on the toast of a session of an agent left off still reaches the app below?*
+3. **Typing.** In the reply: type two lines with `⇧↩`, then `↩`. *Does the panel turn into the steering form, with Working and the steps of the mock, and come back to Done when its turn ends?* Type in another app first, with the pointer away: nothing lands in the field until a click opens it.
+4. **Quick replies.** Click "Undo it". *Is it only in the field, sent by nothing until `↩`?*
+5. **The queue.** While the turn works, type and press `↩` twice. *Does "Sent when it stops · 2" list both, does the cross take one out, and does the other leave when the turn ends?*
+6. **Interrupt and Stop.** `⌘↩` with text: *does the turn stop and the text leave?* `⌘.` once: *does Stop say "Press again to stop" and nothing stop, and does a second press stop the turn?* Wait three seconds between them: *does it ask again?*
+7. **Borealis.** Turn Borealis on and reply to its session once it is done. *Does "Not sent: another process holds this session" show under the field, with the text back in it?*
+8. **Off.** Turn Aurora off: *do detail and the toast look as before, with no reply icon?*
+9. **VoiceOver.** The field says what it is for; the quick replies say they only fill it; Stop says it asks twice; the cross says "Remove from the queue".
+10. **Dictation and input methods.** Type with a Japanese or Chinese input method: `↩` that commits the composition must not send.
 
 ## Afterwards
 

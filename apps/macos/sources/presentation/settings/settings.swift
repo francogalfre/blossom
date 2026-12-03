@@ -214,6 +214,10 @@ public final class SettingsModel {
     send(.switchAdapter(adapterIdentifier: adapter.identifier, isOn: isOn))
   }
 
+  func allowActing(_ agent: ActingAgent, isAllowed: Bool) {
+    send(.act(intent: .allow(agentIdentifier: agent.identifier, isAllowed: isAllowed)))
+  }
+
   func restartAdapter(_ adapter: Adapter) {
     send(.restartAdapter(adapterIdentifier: adapter.identifier))
   }

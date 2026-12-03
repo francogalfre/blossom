@@ -92,4 +92,13 @@ enum ThemeSpacing {
   static let planIndent: CGFloat = 14
   static let planMarker: CGFloat = 6
   static let tableCell: CGFloat = 8
+  static let replyBlock: CGFloat = 6
+  static let fieldInset = CGSize(width: 5, height: 9)
+  static let fieldTextEdge: CGFloat = 10
+  static let suggestionVertical: CGFloat = 4
+  static let suggestionHorizontal: CGFloat = 8
+  static let queuedVertical: CGFloat = 4
+  static let queuedLeading: CGFloat = 10
+  static let queuedTrailing: CGFloat = 6
+  static let steeringHorizontal: CGFloat = 9
 }

@@ -7,6 +7,7 @@ public enum ThemeMotion {
   public static let peekLeaveDelay = pointerPace.leaveDelay
   static let pointerPace = PointerPace.prompt
   static let pointedOutNoteHold: TimeInterval = 0.8
+  static let stopConfirmation: TimeInterval = 3
   static let cueHold: TimeInterval = 2
   static let pluginIndicatorInterval: TimeInterval = 60
   static let timerTick: TimeInterval = 1

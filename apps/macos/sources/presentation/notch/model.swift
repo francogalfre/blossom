@@ -114,6 +114,19 @@ public final class NotchModel {
     return detail
   }
 
+  var shownReply: ShownReply? {
+    guard case .panel(.reply(let reply)) = mode else { return nil }
+    return reply
+  }
+
+  var isWritingAReply: Bool {
+    shownReply?.canReply == true
+  }
+
+  var replySubject: String? {
+    shownReply.map(subject(of:))
+  }
+
   var shownIntroduction: Introduction? {
     guard case .panel(.introduction(let introduction)) = mode else { return nil }
     return introduction
@@ -252,6 +265,9 @@ public final class NotchModel {
   public func keyboardLost() {
     closeCommandBar()
     saveName()
+    if shownReply != nil {
+      send(.closeReply)
+    }
     if let request = shownRequest?.request {
       leaveTyping(in: request)
     }
@@ -294,7 +310,9 @@ public final class NotchModel {
   }
 
   public func goBack() -> Bool {
-    guard shownCommandBar == nil, !isRenaming, !isTypingAnAnswer else { return false }
+    guard shownCommandBar == nil, shownReply == nil, !isRenaming, !isTypingAnAnswer else {
+      return false
+    }
     if let request = shownRequest?.request, previousQuestion(of: request) {
       return true
     }
@@ -615,6 +633,49 @@ public final class NotchModel {
     send(.closeCommandBar)
   }
 
+  func openReply(to detail: SessionDetail) {
+    guard detail.canReply, canAnswer(detail.row.identifier) else { return }
+    send(.openReply(sessionIdentifier: detail.row.identifier))
+  }
+
+  func openReply(from toast: Toast) {
+    guard let sessionIdentifier = toast.replySessionIdentifier else { return }
+    send(.openReply(sessionIdentifier: sessionIdentifier))
+  }
+
+  func answers(_ reply: ShownReply) -> Bool {
+    canAnswer(subject(of: reply))
+  }
+
+  func submit(_ text: String, to reply: ShownReply) -> ReplyOutcome {
+    let outcome = outcome(of: text, in: reply)
+    if outcome == .sent {
+      send(.act(intent: .reply(sessionIdentifier: reply.detail.row.identifier, prompt: text)))
+    }
+    return outcome
+  }
+
+  func interrupt(with text: String, in reply: ShownReply) -> ReplyOutcome {
+    guard reply.canInterrupt else { return .paused }
+    let outcome = outcome(of: text, in: reply)
+    if outcome == .sent {
+      let sessionIdentifier = reply.detail.row.identifier
+      send(.act(intent: .cancel(sessionIdentifier: sessionIdentifier)))
+      send(.act(intent: .reply(sessionIdentifier: sessionIdentifier, prompt: text)))
+    }
+    return outcome
+  }
+
+  func stop(_ reply: ShownReply) {
+    guard reply.canInterrupt, answers(reply) else { return }
+    send(.act(intent: .cancel(sessionIdentifier: reply.detail.row.identifier)))
+  }
+
+  func unqueue(_ prompt: String, in reply: ShownReply) {
+    guard answers(reply) else { return }
+    send(.act(intent: .unqueue(sessionIdentifier: reply.detail.row.identifier, prompt: prompt)))
+  }
+
   func toastHeld(_ toast: Toast) {
     report(.toastElapsed(toastIdentifier: toast.identifier))
   }
@@ -625,6 +686,17 @@ public final class NotchModel {
 
   func cueHeld(_ number: UInt64) {
     report(.cueElapsed(number: number))
+  }
+
+  private func subject(of reply: ShownReply) -> String {
+    "reply \(reply.detail.row.identifier)"
+  }
+
+  private func outcome(of text: String, in reply: ShownReply) -> ReplyOutcome {
+    guard reply.canReply, answers(reply) else { return .paused }
+    guard canBePrompted(typed: text) else { return .unwritten }
+    guard reply.hasRoomInTheQueue else { return .full }
+    return .sent
   }
 
   private func record(_ answer: QuestionAnswer, in request: PendingRequest) {
