@@ -51,6 +51,7 @@ impl ShownToast {
                     .clone(),
                 limit: ShownLimit::shown(state, window.clone()),
             },
+            ToastSubject::Automation => ToastContent::Automation,
         };
 
         Some(Self {

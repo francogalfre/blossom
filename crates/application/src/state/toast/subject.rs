@@ -15,4 +15,5 @@ pub enum ToastSubject {
         agent_identifier: AgentIdentifier,
         window: LimitWindow,
     },
+    Automation,
 }

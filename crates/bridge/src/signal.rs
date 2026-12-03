@@ -12,6 +12,7 @@ pub enum Signal {
     PointerOverToastChanged { is_over: bool },
     PluginIndicatorsAged { round: u64 },
     UpdateConditionsReported { conditions: UpdateConditions },
+    AutomationRefused { bundle_identifier: String },
 }
 
 impl From<Signal> for signal::Signal {
@@ -31,6 +32,9 @@ impl From<Signal> for signal::Signal {
             Signal::PluginIndicatorsAged { round } => Self::IndicatorsAged { round },
             Signal::UpdateConditionsReported { conditions } => {
                 Self::UpdateConditionsReported(conditions.into())
+            }
+            Signal::AutomationRefused { bundle_identifier } => {
+                Self::AutomationRefused(bundle_identifier)
             }
         }
     }

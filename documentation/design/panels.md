@@ -104,7 +104,7 @@ Opens from a row in peek. Caption: a back chevron and "All sessions".
 3. **Steps:** rows 28 tall, each with a status icon, what happened, and its time. Finished steps are secondary; the current one is primary.
 4. **Output:** the latest lines in a code block, the newest in primary.
 
-Footer: "Opened from a row in peek", then `←` `esc` back and `⌫` dismiss.
+Footer: "Opened from a row in peek", then `←` `esc` back and `⌫` dismiss. A session the core can jump to adds, last, `↩` and the icon of a terminal, `apple.terminal` in the text color of the footer, with no word: VoiceOver and the tooltip read "Go to the terminal". It takes the place of `↩` open, which a session with a terminal does not show.
 
 The steps of a run are built from its stages, without their time. The steps of an agent are the plan of its turn: a step that has not started has no icon and no time, one in progress counts from when it began while the session works, and a finished one shows how long it took. The list shows four steps and the output four lines before they scroll, so that a detail with a long reason still fits the canvas; the output opens scrolled to its newest line. A context label that does not fit is cut in its middle.
 

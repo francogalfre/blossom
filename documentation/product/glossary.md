@@ -74,7 +74,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Diff** | How the request panel draws the change of a file: the lines it removes and adds, with a few unchanged lines around them and the rest folded. The core computes it from the text before and after. |
 | **Draft** | What the user has answered so far of a request of several questions, or the note being written. The app keeps it while that request stays the one shown, also through later, and drops it when another request is shown. |
 | **Terminal** (of a session) | Where a session runs: its terminal device, the processes above it and the identifiers its terminal program and multiplexer give it. Blossom keeps it in memory and never shows it; it uses it to go to that terminal. |
-| **Jump** | Going from the notch to the terminal of a session. Today it brings the application of that terminal forward. |
+| **Jump** | Going from the notch to the terminal of a session: to its tab or its pane where the terminal allows it, to the window of its folder in an editor, and otherwise to the application. The core makes the plan, the app runs it. |
 | **Option** | One of the answers an agent offers with a request: allow or reject in a permission, the agent's own choices in a question. |
 | **Priority** | How strongly something asks for attention: routine, done, failed, needs you. The notch surfaces the highest. |
 | **Pipeline** | A CI/CD run, shown as a session with stages. |

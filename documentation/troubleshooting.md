@@ -48,6 +48,14 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
 
+**Going to the terminal brings the application forward but not the tab.** For Terminal, iTerm2 and Ghostty, Blossom needs the permission of Automation for that terminal. If you chose Don't Allow, Blossom said so once in a toast; allow it in System Settings › Privacy & Security › Automation, under Blossom, and jump again. A Debug build is Blossom Development there, a permission of its own. The tab is found by the terminal device the hook of the last prompt read, so a session that has not had a prompt since Blossom started has none; send one. See [decisions/jumping.md](decisions/jumping.md).
+
+**Ghostty only comes forward.** Ghostty gives the terminal device of its panes to scripts from version 1.4.0, and answers no script at all with `macos-applescript = false` in its configuration. Update Ghostty, or take that line out.
+
+**kitty only comes forward.** Blossom picks the window of kitty with `kitten @`, which kitty answers only with `allow_remote_control` set to `socket-only`, `socket` or `yes` and a `listen_on` such as `unix:/tmp/kitty` in `kitty.conf`, after a restart of kitty. Without them nothing else happens.
+
+**tmux, Zellij or WezTerm do not move.** Blossom looks for `tmux`, `zellij` and `wezterm` only in `/opt/homebrew/bin`, `/usr/local/bin`, `/opt/local/bin`, `~/.local/bin`, `~/.cargo/bin` and `~/.nix-profile/bin`, and for `wezterm` and `kitten` inside their applications, never in the `PATH` of your shell, and runs only a file that is yours or the system's and that no one else can write. Zellij needs 0.44.1 or later. tmux moves only a client that is attached.
+
 **The build fails with `filename "model.swift" used twice`.** Swift wants every file of one target to have its own name, whatever folder it is in. `notch/model.swift` and `settings/model.swift` cannot both be in `Presentation`. Pick another word for the new file; the same name in another target is fine.
 
 **`xcodebuild test` fails under turbo with "Failed to create a bundle instance".** The test runner it spawns cannot open the bundle there. Use `bun run test`, which builds for testing and runs the bundle with `xcrun xctest`.
