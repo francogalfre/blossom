@@ -1,9 +1,9 @@
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::priority::Priority;
 use blossom_domain::session::{Progress, Session, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::CurrentStage;
+use crate::attention::Attention;
 use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,8 +51,7 @@ fn is_run(session: &Session) -> bool {
 }
 
 fn does_an_agent_need_you(state: &NotchState) -> bool {
-    state
-        .sessions
-        .iter()
-        .any(|session| !is_run(session) && state.priority_of(session) == Priority::NeedsYou)
+    state.sessions.iter().any(|session| {
+        !is_run(session) && Attention::from(state.priority_of(session)) == Attention::NeedsYou
+    })
 }
