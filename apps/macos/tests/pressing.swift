@@ -92,7 +92,8 @@ struct PressingTests {
       position: 1,
       count: 1,
       nextAgent: nil,
-      hasOpenedByItself: false
+      hasOpenedByItself: false,
+      returnsToTheInbox: false
     )
     model.show(
       Snapshot(

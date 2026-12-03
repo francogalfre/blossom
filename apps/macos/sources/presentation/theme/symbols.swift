@@ -10,6 +10,7 @@ enum ThemeSymbols {
   static let check = "checkmark"
   static let search = "magnifyingglass"
   static let dismissal = "xmark.circle"
+  static let inbox = "tray"
   static let hiding = "eye.slash"
   static let quitting = "power"
   static let add = "plus"

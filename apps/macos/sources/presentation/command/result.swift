@@ -53,6 +53,7 @@ struct CommandResultView: View {
 
   static func words(of result: CommandResult) -> String {
     switch result.command {
+    case .openInbox: String(localized: "Show what needs you")
     case .showRequest, .askPlugin: result.title ?? ""
     case .openSession: result.title ?? String(localized: "Untitled session")
     case .toggleProject: result.project.map { ProjectWords.spoken(of: $0) } ?? result.title ?? ""
@@ -87,6 +88,7 @@ struct CommandResultView: View {
   private var symbol: String? {
     switch result.command {
     case .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel: nil
+    case .openInbox: ThemeSymbols.inbox
     case .openSettings: ThemeSymbols.general
     case .dismissFinishedSessions: ThemeSymbols.dismissal
     case .hideUntilNeeded: ThemeSymbols.hiding
