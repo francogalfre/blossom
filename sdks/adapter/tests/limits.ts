@@ -5,7 +5,8 @@ import type { Message } from "../source/protocol/message.ts";
 
 function dispatching(handlers: Handlers): { dispatcher: Dispatcher; sent: Message[] } {
   const sent: Message[] = [];
-  return { dispatcher: new Dispatcher({ send: (message) => sent.push(message) }, handlers), sent };
+  const transport = { send: (message: Message) => sent.push(message) };
+  return { dispatcher: new Dispatcher(transport, handlers, () => {}), sent };
 }
 
 function read(id: number, agentId: string): Message {

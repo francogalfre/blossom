@@ -15,7 +15,6 @@ import { Steering } from "./steering.ts";
 import { type Turn, narrate } from "./turn.ts";
 
 const otherAgentsDelayMilliseconds = 2_000;
-const completionDelayMilliseconds = 4_000;
 const questionDelayMilliseconds = 6_000;
 const answeredQuestionWorkMilliseconds = 2_000;
 const permissionDelayMilliseconds = 8_000;
@@ -307,6 +306,7 @@ const auroraTurn: Turn = {
       plan: auroraSteps.map((step, index) => [step, index === 6 ? "failed" : "completed"]),
       output: "lint: one warning\n",
     },
+    { afterMilliseconds: 4_000, status: "completed" },
   ],
 };
 
@@ -386,7 +386,7 @@ function play(host: Host): void {
   if (firstAgent !== undefined) {
     start(host, firstAgent);
     host.reportActivity("aurora-session", "Reading the reducer");
-    narrate(host, auroraTurn);
+    narrate(host, auroraTurn, steering.working(auroraTurn.sessionId));
   }
 
   setTimeout(() => {
@@ -395,13 +395,9 @@ function play(host: Host): void {
     }
     if (isAnnounced("borealis")) {
       host.reportActivity("borealis-session", "Running the tests", { completed: 118, total: 240 });
-      narrate(host, borealisTurn);
+      narrate(host, borealisTurn, steering.working(borealisTurn.sessionId));
     }
   }, otherAgentsDelayMilliseconds);
-
-  setTimeout(() => {
-    host.updateSession("aurora-session", "completed");
-  }, completionDelayMilliseconds);
 
   if (firstAgent !== undefined) {
     setTimeout(
@@ -412,7 +408,7 @@ function play(host: Host): void {
     );
 
     setTimeout(() => {
-      narrate(host, auroraSecondTurn);
+      narrate(host, auroraSecondTurn, steering.working(auroraSecondTurn.sessionId));
     }, secondTurnDelayMilliseconds);
 
     setTimeout(
@@ -605,7 +601,9 @@ await serve(
   {
     newSession: (request) => steering.newSession(request),
     prompt: (prompt, cancellation) => steering.prompt(prompt, cancellation),
+    cancelTurn: (cancellation) => steering.cancelTurn(cancellation),
     closeSession: (sessionId) => steering.closeSession(sessionId),
     readLimits: (agentId) => Promise.resolve(limits.read(agentId, Date.now())),
+    stop: () => steering.stop(),
   },
 );

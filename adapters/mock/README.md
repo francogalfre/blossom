@@ -47,6 +47,7 @@ Aurora Code declares `start`, `prompt` and `cancel`, and Borealis only `prompt`;
 
 - A reply to Aurora's session, from the toast it raises when it completes after four seconds or from its detail with `R`, works three steps of 400 ms and completes, so the reply panel shows its steering form for a moment and comes back to done.
 - A reply to Borealis's session is refused as held by its terminal, so the panel says "Not sent: another process holds this session" and gives the text back to the field.
-- A turn that a reply started stops on a cancel. The scripted turns the mock plays by itself do not: Stop and Interrupt reach the mock, and what waits is sent once the script completes the session.
+- A turn stops on a cancel, whether a reply started it or the mock plays it by itself: Stop on Aurora's `Refactor the reducer` in its first four seconds ends its steps there and completes it, and Interrupt sends what was typed right after. A request or a question the script asks later still comes.
+- When Blossom quits or turns the mock off, the mock closes the sessions Blossom started before it exits.
 - A session Blossom starts asks a permission on its first turn, the command or the edit of its approval preset.
 - "New session" in the command bar, or `N` in peek, opens the new session for Aurora once acting is on for it: Borealis does not declare `start`, so it is not offered. Choose a folder, write what it should do and press `⌘↩`: the session the mock starts has the name of the folder as its project, is titled after the first line of what you wrote, and asks its permission in the notch. The folder is then listed first next time, in `state.json` next to the configuration.
