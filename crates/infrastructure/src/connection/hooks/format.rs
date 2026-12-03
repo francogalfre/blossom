@@ -7,6 +7,7 @@ pub(crate) enum Format {
     Json,
     Toml,
     Yaml,
+    Module,
 }
 
 impl Format {
@@ -15,6 +16,7 @@ impl Format {
             "json" => Some(Self::Json),
             "toml" => Some(Self::Toml),
             "yaml" | "yml" => Some(Self::Yaml),
+            "ts" => Some(Self::Module),
             _ => None,
         }
     }
@@ -24,6 +26,7 @@ impl Format {
             Self::Json => "json",
             Self::Toml => "toml",
             Self::Yaml => "yaml",
+            Self::Module => "ts",
         }
     }
 
@@ -32,6 +35,7 @@ impl Format {
             Self::Json => HooksFault::NotJson,
             Self::Toml => HooksFault::NotToml,
             Self::Yaml => HooksFault::NotYaml,
+            Self::Module => HooksFault::NotUnderstood,
         }
     }
 }

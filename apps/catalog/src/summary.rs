@@ -84,22 +84,36 @@ pub(crate) fn summary(previous: Option<&CatalogIndex>, next: &CatalogIndex) -> V
 }
 
 fn hooks(adapter: &CatalogAdapter, old: Option<&CatalogAdapter>) -> Vec<String> {
-    let installs = match old {
-        Some(_) => "installs other hooks into",
-        None => "installs hooks into",
-    };
     adapter
         .hooks
         .iter()
         .filter(|hook| old.is_none_or(|old| !old.hooks.contains(hook)))
-        .map(move |hook| format!("  {installs} ~/{}", hook.target))
+        .map(move |hook| {
+            let (new, other) = installed(&hook.target);
+            let what = if old.is_some() { other } else { new };
+            format!("  installs {what} into ~/{}", hook.target)
+        })
         .chain(
             old.map_or(&[][..], |old| &old.hooks)
                 .iter()
                 .filter(|hook| !adapter.hooks.iter().any(|kept| kept.target == hook.target))
-                .map(|hook| format!("  no longer installs hooks into ~/{}", hook.target)),
+                .map(|hook| {
+                    format!(
+                        "  no longer installs {} into ~/{}",
+                        installed(&hook.target).0,
+                        hook.target
+                    )
+                }),
         )
         .collect()
+}
+
+fn installed(target: &str) -> (&'static str, &'static str) {
+    if target.ends_with(".ts") {
+        ("a module", "another module")
+    } else {
+        ("hooks", "other hooks")
+    }
 }
 
 fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
@@ -222,6 +236,17 @@ mod tests {
                     .to_owned(),
                 "  installs hooks into ~/.codex/hooks.json".to_owned(),
             ]
+        );
+    }
+
+    #[test]
+    fn it_says_that_an_adapter_installs_a_module_into_its_agent() {
+        let pi = adapter("pi", "0.1.0", &[(".pi/agent/extensions/blossom.ts", "{}")]).entry;
+        let first = assemble(Vec::new(), vec![pi], None, Vec::new(), COMMIT.to_owned()).unwrap();
+
+        assert_eq!(
+            summary(None, &first)[2],
+            "  installs a module into ~/.pi/agent/extensions/blossom.ts"
         );
     }
 }

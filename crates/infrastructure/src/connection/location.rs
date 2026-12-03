@@ -61,13 +61,16 @@ impl Location {
     }
 
     pub(super) fn layout(&self, adapter: IncludedAdapter) -> Option<Layout> {
+        let format = Format::of(Path::new(self.target?))?;
+        let socket = format!("{SHARED_FOLDER}/{}/socket", adapter.name());
         Some(Layout {
-            marker: format!(
-                "--unix-socket \"$HOME/{SHARED_FOLDER}/{}/socket\"",
-                adapter.name()
-            ),
+            marker: if format == Format::Module {
+                socket
+            } else {
+                format!("--unix-socket \"$HOME/{socket}\"")
+            },
             shape: self.shape,
-            format: Format::of(Path::new(self.target?))?,
+            format,
         })
     }
 }
