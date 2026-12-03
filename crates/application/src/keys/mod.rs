@@ -2,7 +2,9 @@ mod keystroke;
 
 pub use keystroke::Keystroke;
 
-use blossom_domain::request::{PermissionOptionKind, PermissionRequest};
+use blossom_domain::request::{MOST_OPTIONS, PermissionOptionKind, PermissionRequest};
+
+const LAST_DIGIT: char = char::from_digit(MOST_OPTIONS as u32 + 1, 10).unwrap();
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AnswerKey {
@@ -24,14 +26,16 @@ impl AnswerKey {
                 holds_shift: keystroke.holds_shift,
             })
         };
-        let digit = ('1'..='4').zip(1..).find_map(|(character, position)| {
-            let is_typed = keystroke.typed == character.to_string();
-            let is_in_place = keystroke.digit_position == Some(position);
-            (is_typed || is_in_place).then_some(Self {
-                character,
-                holds_shift: false,
-            })
-        });
+        let digit = ('1'..=LAST_DIGIT)
+            .zip(1..)
+            .find_map(|(character, position)| {
+                let is_typed = keystroke.typed == character.to_string();
+                let is_in_place = keystroke.digit_position == Some(position);
+                (is_typed || is_in_place).then_some(Self {
+                    character,
+                    holds_shift: false,
+                })
+            });
         letter(&keystroke.typed)
             .or(digit)
             .or_else(|| keystroke.latin.as_deref().and_then(letter))
@@ -56,7 +60,7 @@ impl AnswerKey {
 
     pub fn of_question_option(index: usize) -> Option<Self> {
         let character = char::from_digit(u32::try_from(index + 1).ok()?, 10)?;
-        ('1'..='4').contains(&character).then_some(Self {
+        ('1'..=LAST_DIGIT).contains(&character).then_some(Self {
             character,
             holds_shift: false,
         })
@@ -152,7 +156,8 @@ mod tests {
             AnswerKey::pressed(&dvorak_programmer_four),
             Some(key('4', false))
         );
-        assert_eq!(AnswerKey::pressed(&in_place("5", 5)), None);
+        assert_eq!(AnswerKey::pressed(&in_place("5", 5)), Some(key('5', false)));
+        assert_eq!(AnswerKey::pressed(&in_place("6", 6)), None);
     }
 
     #[test]
@@ -209,8 +214,8 @@ mod tests {
     }
 
     #[test]
-    fn the_options_of_a_question_have_the_keys_one_to_four() {
-        let keys: Vec<_> = (0..5).map(AnswerKey::of_question_option).collect();
+    fn the_options_of_a_question_and_its_field_have_the_keys_one_to_five() {
+        let keys: Vec<_> = (0..6).map(AnswerKey::of_question_option).collect();
 
         assert_eq!(
             keys,
@@ -219,6 +224,7 @@ mod tests {
                 Some(key('2', false)),
                 Some(key('3', false)),
                 Some(key('4', false)),
+                Some(key('5', false)),
                 None
             ]
         );

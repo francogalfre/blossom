@@ -6,6 +6,7 @@ mod kind;
 mod option;
 mod question;
 mod source;
+mod typed;
 
 pub use answer::QuestionAnswer;
 use blossom_application::state;

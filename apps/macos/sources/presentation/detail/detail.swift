@@ -58,7 +58,20 @@ struct DetailView: View {
           }
           .keyboardShortcut(.delete, modifiers: [])
         }
-        if detail.webAddress != nil {
+        if detail.canJumpToTerminal {
+          Button {
+            model.jumpToTerminal(detail)
+          } label: {
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              KeycapView(key: "↩", isOnPrimary: false)
+              Image(systemName: ThemeSymbols.terminal)
+            }
+            .contentShape(Rectangle())
+          }
+          .keyboardShortcut(.return, modifiers: [])
+          .help(Text("Go to the terminal"))
+          .accessibilityLabel(Text("Go to the terminal"))
+        } else if detail.webAddress != nil {
           Button {
             model.openInBrowser(detail) { openURL($0) }
           } label: {

@@ -94,8 +94,13 @@ struct SpokenAnnouncementTests {
       agent: Self.tile,
       source: RequestSource(adapterName: "Aurora", position: 1, isLookalike: false),
       description: "Which database should I use?",
-      kind: .question(
-        options: [QuestionOption(identifier: "sqlite", name: "SQLite", key: nil)], questions: [])
+      kind: .question(questions: [
+        AskedQuestion(
+          text: "Which database should I use?",
+          options: [QuestionOption(identifier: "sqlite", name: "SQLite", key: nil)],
+          typingKey: nil
+        )
+      ])
     )
 
     let saidPermission = SpokenAnnouncement.sentence(

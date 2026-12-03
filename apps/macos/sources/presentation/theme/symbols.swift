@@ -6,6 +6,7 @@ enum ThemeSymbols {
   static let about = "info.circle"
   static let back = "chevron.left"
   static let opening = "arrow.up.right"
+  static let terminal = "apple.terminal"
   static let check = "checkmark"
   static let search = "magnifyingglass"
   static let dismissal = "xmark.circle"
@@ -14,4 +15,10 @@ enum ThemeSymbols {
   static let add = "plus"
   static let closedProject = "chevron.right"
   static let openProject = "chevron.down"
+  static let foldedFile = "chevron.right"
+  static let unfoldedFile = "chevron.down"
+  static let previousQuestion = "chevron.left"
+  static let note = "square.and.pencil"
+  static let doneTask = "checkmark.square"
+  static let openTask = "square"
 }

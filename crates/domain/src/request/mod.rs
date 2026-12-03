@@ -8,8 +8,9 @@ mod question;
 mod typed;
 
 pub use content::{
-    ContentBody, FileChange, LONGEST_CONTENT_LINE, MOST_CONTENT_CHARACTERS, MOST_CONTENT_LINES,
-    RequestContent,
+    BlockKind, ChangedLine, ContentBody, Difference, FileChange, ItemMarker, LONGEST_CONTENT_LINE,
+    MOST_CONTENT_CHARACTERS, MOST_CONTENT_LINES, PlanBlock, RequestContent, Span, SpanStyle,
+    blocks_of,
 };
 pub use description::{Description, DescriptionPart, PartKind};
 pub use identifier::RequestIdentifier;
@@ -17,7 +18,7 @@ pub use kind::RequestKind;
 pub use option::{MOST_OPTIONS, OptionIdentifier};
 pub use permission::{PermissionOption, PermissionOptionKind, PermissionRequest};
 pub use question::{Answer, MOST_QUESTIONS, Question, QuestionOption, QuestionRequest};
-pub use typed::MOST_TYPED_BYTES;
+pub use typed::{MOST_TYPED_BYTES, can_be_sent};
 
 use crate::session::SessionIdentifier;
 

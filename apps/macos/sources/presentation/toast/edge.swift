@@ -15,6 +15,8 @@ struct ToastEdgeView: View {
       case .limit(let agent, _):
         TileView(tile: agent, size: .regular)
         BadgeView(badge: .needsYou)
+      case .automation:
+        EmptyView()
       }
     }
     .padding(.trailing, ThemeSpacing.panelEdge)

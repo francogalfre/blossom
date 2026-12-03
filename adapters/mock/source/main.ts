@@ -9,6 +9,7 @@ import {
   serve,
 } from "@blossom/adapter";
 import { MockLimits } from "./limits.ts";
+import { Opening } from "./opening.ts";
 import { Steering } from "./steering.ts";
 import { type Turn, narrate } from "./turn.ts";
 
@@ -25,7 +26,6 @@ const closingDelayMilliseconds = 24_000;
 const planDelayMilliseconds = 16_000;
 const editDelayMilliseconds = 18_000;
 const questionsDelayMilliseconds = 26_000;
-const defaultAgentCount = 2;
 const borealisMark =
   "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 
@@ -63,7 +63,8 @@ const agents: AgentManifest[] = [
   },
 ];
 
-const announcedAgents = agents.slice(0, Number(process.argv[2] ?? defaultAgentCount));
+const opening = new Opening(process.argv.slice(2));
+const announcedAgents = agents.slice(0, opening.agentCount);
 
 const testSuitePermission: PermissionRequest = {
   sessionId: "borealis-session",
@@ -148,8 +149,33 @@ const editPermission: PermissionRequest = {
       {
         type: "diff",
         path: "/Users/you/blossom/apps/macos/tests/engagement.swift",
-        oldText: "    try await Task.sleep(for: .milliseconds(50))\n    #expect(model.isEngaged)",
-        newText: "    await model.settle()\n    #expect(model.isEngaged)",
+        oldText: [
+          "  @Test func theArmedPanelTakesTheKeys() async throws {",
+          "    let model = NotchModel.armed()",
+          "    let panel = NotchPanel.test(model: model)",
+          "",
+          "    panel.pointerEntered()",
+          "    try await Task.sleep(for: .milliseconds(50))",
+          "    #expect(model.isEngaged)",
+          "",
+          "    panel.pointerLeft()",
+          "    #expect(!model.isEngaged)",
+          "  }",
+        ].join("\n"),
+        newText: [
+          "  @Test func theArmedPanelTakesTheKeys() async throws {",
+          "    let model = NotchModel.armed()",
+          "    let panel = NotchPanel.test(model: model)",
+          "",
+          "    panel.pointerEntered()",
+          "    await model.settle()",
+          "    #expect(model.isEngaged)",
+          "    #expect(panel.isKeyWindow)",
+          "",
+          "    panel.pointerLeft()",
+          "    #expect(!model.isEngaged)",
+          "  }",
+        ].join("\n"),
       },
       {
         type: "diff",
@@ -361,32 +387,47 @@ function play(host: Host): void {
   }, completionDelayMilliseconds);
 
   if (firstAgent !== undefined) {
-    setTimeout(() => {
-      void askAQuestion(host, databaseQuestion);
-    }, questionDelayMilliseconds);
+    setTimeout(
+      () => {
+        void askAQuestion(host, databaseQuestion);
+      },
+      opening.delayOf("question", questionDelayMilliseconds),
+    );
 
     setTimeout(() => {
       narrate(host, auroraSecondTurn);
     }, secondTurnDelayMilliseconds);
 
-    setTimeout(() => {
-      void ask(host, planApproval);
-    }, planDelayMilliseconds);
+    setTimeout(
+      () => {
+        void ask(host, planApproval);
+      },
+      opening.delayOf("plan", planDelayMilliseconds),
+    );
 
-    setTimeout(() => {
-      void askQuestions(host, setupQuestions);
-    }, questionsDelayMilliseconds);
+    setTimeout(
+      () => {
+        void askQuestions(host, setupQuestions);
+      },
+      opening.delayOf("questions", questionsDelayMilliseconds),
+    );
   }
 
   if (isAnnounced("borealis")) {
-    setTimeout(() => {
-      void ask(host, editPermission);
-    }, editDelayMilliseconds);
+    setTimeout(
+      () => {
+        void ask(host, editPermission);
+      },
+      opening.delayOf("edit", editDelayMilliseconds),
+    );
   }
 
-  setTimeout(() => {
-    void ask(host, testSuitePermission);
-  }, permissionDelayMilliseconds);
+  setTimeout(
+    () => {
+      void ask(host, testSuitePermission);
+    },
+    opening.delayOf("command", permissionDelayMilliseconds),
+  );
 
   if (isAnnounced("cirrus")) {
     setTimeout(() => {
