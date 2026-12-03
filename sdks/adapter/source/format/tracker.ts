@@ -1,6 +1,7 @@
 import type { Host } from "../host.ts";
 import type { SessionStatus } from "../protocol/session.ts";
 import { SessionNames } from "../session/names.ts";
+import { SessionPlaces } from "../session/places.ts";
 import { toolInUseAfter } from "./activity.ts";
 import type { HookAgent } from "./agent.ts";
 import type { HookDecision } from "./decision.ts";
@@ -38,8 +39,8 @@ export class HookSessionTracker {
   readonly #names: SessionNames;
   readonly #requests: PendingRequests;
   readonly #processExists: (processIdentifier: number) => boolean;
+  readonly #places: SessionPlaces;
   readonly #completionsThatWait = new Map<string, () => void>();
-  readonly #placedTerminals = new Map<string, string>();
   readonly #millisecondsACompletionWaits: number;
   readonly #runAfter: RunAfter;
 
@@ -53,6 +54,7 @@ export class HookSessionTracker {
     this.#host = host;
     this.#agent = agent;
     this.#names = new SessionNames(host);
+    this.#places = new SessionPlaces(host);
     this.#requests = new PendingRequests(host, agent.tools);
     this.#processExists = processExists;
     this.#millisecondsACompletionWaits = millisecondsACompletionWaits;
@@ -74,7 +76,7 @@ export class HookSessionTracker {
       folder: event.subagentIdentifier === undefined ? event.workingDirectory : undefined,
       promptTitle: event.name === "UserPromptSubmit" ? event.promptTitle : undefined,
     });
-    this.#place(event);
+    this.#places.place(event.sessionIdentifier, event.terminal);
     const nextSession = sessionAfter(this.#agent, event, session);
     this.#sessions.set(event.sessionIdentifier, nextSession);
     if (nextSession.status !== session.status) {
@@ -187,21 +189,10 @@ export class HookSessionTracker {
     this.#completionsThatWait.delete(sessionIdentifier);
   }
 
-  #place(event: HookEvent): void {
-    if (event.terminal === undefined) {
-      return;
-    }
-    const placed = JSON.stringify(event.terminal);
-    if (this.#placedTerminals.get(event.sessionIdentifier) !== placed) {
-      this.#placedTerminals.set(event.sessionIdentifier, placed);
-      this.#host.placeSession?.(event.sessionIdentifier, event.terminal);
-    }
-  }
-
   #close(sessionIdentifier: string): void {
     this.#stopWaitingToComplete(sessionIdentifier);
     this.#names.forget(sessionIdentifier);
-    this.#placedTerminals.delete(sessionIdentifier);
+    this.#places.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }
