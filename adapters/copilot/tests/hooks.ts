@@ -464,3 +464,11 @@ test("only the hook of a prompt finds the terminal, in hostile surroundings, and
     }
   }
 });
+
+test("the only variable a hook names without a default is HOME", () => {
+  const variables = /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/gu;
+  for (const command of commands.map((hook) => hook.command)) {
+    const named = [...command.matchAll(variables)].map((match) => match[1] ?? match[2]);
+    expect(named).toEqual(["HOME"]);
+  }
+});
