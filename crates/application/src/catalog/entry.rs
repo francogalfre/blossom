@@ -22,6 +22,7 @@ pub struct CatalogEntry {
     pub folders: Vec<FolderName>,
     pub settings: Vec<SettingKey>,
     pub hidden: Vec<String>,
+    pub asks_for_alerts: Option<bool>,
     pub contributions: Contributions,
     pub has_passed: bool,
 }
@@ -77,6 +78,12 @@ impl CatalogEntry {
             .collect();
         if settings != self.settings.iter().collect() {
             return Err("its settings are not those of its entry".to_owned());
+        }
+        if self
+            .asks_for_alerts
+            .is_some_and(|asks_for_alerts| asks_for_alerts != described.asks_for_alerts)
+        {
+            return Err("whether it asks for alerts is not what its entry says".to_owned());
         }
         if described.contributions != self.contributions {
             return Err("what it contributes is not what its entry says".to_owned());

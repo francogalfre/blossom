@@ -42,6 +42,7 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
         folders: Vec::new(),
         settings: Vec::new(),
         hidden: Vec::new(),
+        asks_for_alerts: None,
         contributions: Contributions::default(),
         has_passed: true,
     }
@@ -409,6 +410,27 @@ fn a_module_is_admitted_only_when_it_is_what_its_entry_says() {
         title: "Repository".to_owned(),
     });
     assert!(listed.admits(&folder).is_err());
+}
+
+#[test]
+fn a_module_asks_for_alerts_only_as_its_entry_says_when_the_entry_says_it() {
+    let alerting = PluginDescription {
+        contract_version: 2,
+        asks_for_alerts: true,
+        ..description(DIGEST, &["status.example.com"])
+    };
+    let quiet = description(DIGEST, &["status.example.com"]);
+    let saying = |asks_for_alerts| CatalogEntry {
+        asks_for_alerts,
+        ..entry(DIGEST, &["status.example.com"])
+    };
+
+    assert_eq!(saying(Some(true)).admits(&alerting), Ok(()));
+    assert_eq!(saying(Some(false)).admits(&quiet), Ok(()));
+    assert!(saying(Some(false)).admits(&alerting).is_err());
+    assert!(saying(Some(true)).admits(&quiet).is_err());
+    assert_eq!(saying(None).admits(&alerting), Ok(()));
+    assert_eq!(saying(None).admits(&quiet), Ok(()));
 }
 
 #[test]

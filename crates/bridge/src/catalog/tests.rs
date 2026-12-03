@@ -43,6 +43,7 @@ fn entry(digest: &str, asked: &[&str]) -> CatalogEntry {
         folders: Vec::new(),
         settings: Vec::new(),
         hidden: Vec::new(),
+        asks_for_alerts: None,
         contributions: Contributions::default(),
         has_passed: true,
     }
@@ -126,6 +127,20 @@ fn a_listed_entry_carries_what_it_asks_for_its_readme_and_what_more_it_asks_than
         panic!("the installed plugin is not offered to be replaced");
     };
     assert_eq!(more_network, &["b.example.com"]);
+}
+
+#[test]
+fn a_listed_entry_says_it_asks_for_alerts_only_when_its_entry_says_so() {
+    let shown = [Some(true), Some(false), None].map(|asks_for_alerts| {
+        let entry = CatalogEntry {
+            asks_for_alerts,
+            ..entry("new", &[])
+        };
+        let state = listed(Vec::new(), vec![entry], Vec::new());
+        PluginCatalog::from(&state).entries[0].asks_for_alerts
+    });
+
+    assert_eq!(shown, [true, false, false]);
 }
 
 #[test]
