@@ -21,6 +21,7 @@ const mandatedFileNames = new Set([
   "lefthook.yml",
   "commitlint.config.ts",
   "next.config.ts",
+  "not-found.tsx",
   "README.md",
   "LICENSE",
   "CLAUDE.md",
@@ -42,10 +43,11 @@ const mandatedFolderNames = new Set([".github", ".claude", "ISSUE_TEMPLATE"]);
 
 const vendoredFolders = [".claude/skills"];
 
-const routedFolders = ["apps/landing/app"];
+const routedFolders = ["apps/landing/src/app"];
 
 const folderPattern = /^[a-z][a-z0-9]*$/;
 const privateFolderPattern = /^_[a-z][a-z0-9]*$/;
+const routeGroupPattern = /^\([a-z][a-z0-9]*\)$/;
 const filePattern = /^[a-z][a-z0-9]*(\.[a-z0-9]+)?$/;
 
 export function findNamingViolations(paths: readonly string[]): NamingViolation[] {
@@ -81,7 +83,7 @@ function isValidFolderName(name: string, parentPath: string): boolean {
   return (
     mandatedFolderNames.has(name) ||
     folderPattern.test(name) ||
-    (privateFolderPattern.test(name) && isRouted(parentPath))
+    ((privateFolderPattern.test(name) || routeGroupPattern.test(name)) && isRouted(parentPath))
   );
 }
 

@@ -1,3 +1,4 @@
+mod activity;
 mod entry;
 mod group;
 mod limits;
@@ -7,6 +8,7 @@ mod renaming;
 mod row;
 mod shared;
 
+pub use activity::ActivityLine;
 pub use entry::PeekEntry;
 pub use group::PeekGroup;
 pub use limits::PeekLimits;

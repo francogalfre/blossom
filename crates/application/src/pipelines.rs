@@ -6,7 +6,7 @@ use blossom_domain::request::{
     Request, RequestIdentifier, RequestKind,
 };
 use blossom_domain::session::{
-    Output, Session, SessionIdentifier, SessionStatus, Stage, StageStatus,
+    Activity, Output, Session, SessionIdentifier, SessionStatus, Stage, StageStatus,
 };
 use blossom_domain::time::EpochMilliseconds;
 
@@ -169,6 +169,13 @@ fn a_row_of_peek_carries_the_run_its_branch_and_where_it_is() {
             branch: "main".to_owned(),
         },
         stages("run", listed),
+        Event::SessionActed {
+            session_identifier: identifier("run"),
+            activity: Some(Activity {
+                description: "Run the tests".to_owned(),
+                progress: None,
+            }),
+        },
     ]);
 
     let row = row_of(running, "run");
@@ -177,6 +184,7 @@ fn a_row_of_peek_carries_the_run_its_branch_and_where_it_is() {
     assert_eq!(row.branch.as_deref(), Some("main"));
     assert_eq!(row.stages, named(listed));
     assert_eq!(row.stage, Some(current("test", 2)));
+    assert_eq!(row.activity, None);
 }
 
 #[test]

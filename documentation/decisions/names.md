@@ -50,7 +50,7 @@ Every file is opened without following a link in its last part and without waiti
 
 ### The steps and live
 
-A step, and the activity live shows, says what the call does in words the hook already carries, and nothing a tool holds:
+A step, and the activity peek shows on the row of a session that works, says what the call does in words the hook already carries, and nothing a tool holds:
 
 - **A command:** the description the agent wrote for it, such as the `description` of `Bash` in Claude Code, cleaned and cut to 80; without one, `Running a command`. Never the text of the command.
 - **A file:** the verb and the name of the file without its folder, `Edit reducer.rs`, `Read package.json`, `Write notes.md`. Never its content or its path.
