@@ -3,12 +3,14 @@ const defaultAgentCount = 2;
 const firstRequestDelayMilliseconds = 3_000;
 const firstFlag = "--first=";
 const waitingFlag = "--waiting";
+const withoutCancelFlag = "--without-cancel";
 
 type RequestName = (typeof requestNames)[number];
 
 export class Opening {
   readonly agentCount: number;
   readonly leavesSeveralWaiting: boolean;
+  readonly declaresCancel: boolean;
   readonly waitingDelayMilliseconds = firstRequestDelayMilliseconds;
   private readonly first: RequestName | undefined;
 
@@ -20,6 +22,7 @@ export class Opening {
       ?.slice(firstFlag.length);
     this.first = requestNames.find((name) => name === named);
     this.leavesSeveralWaiting = argumentList.includes(waitingFlag);
+    this.declaresCancel = !argumentList.includes(withoutCancelFlag);
   }
 
   delayOf(name: RequestName, scheduledMilliseconds: number): number {

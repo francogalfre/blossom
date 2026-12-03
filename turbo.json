@@ -114,6 +114,15 @@
     "@blossom/omp#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/gjc#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/amp#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/mimo#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/landing#build": {
       "inputs": [
         "$TURBO_DEFAULT$",

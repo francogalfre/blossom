@@ -105,7 +105,7 @@ Codex is not in this table: its shape is taken from OpenAI's official brand asse
 
 | Product | Note |
 |---|---|
-| Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok, Antigravity, Qoder, Droid, Codewhale | No entry |
+| Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok, Antigravity, Qoder, Droid, Codewhale, Gajae-Code, MiMoCode | No entry |
 | Hermes Agent | The entry `hermes` of Simple Icons is the logo of Hermes, the parcel service at myhermes.de, and `#0091CD` is its color. It is not the mark of Hermes Agent or of Nous Research, so it does not ship under that name |
 | ZCode | The entry `zdotai` of Simple Icons is the mark of Z.ai, the company that makes ZCode, not a mark of ZCode, so it does not ship under that name |
 | Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |

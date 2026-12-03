@@ -271,7 +271,7 @@ fn the_configuration_of_hermes_loses_the_entries_of_blossom_and_keeps_those_of_t
 }
 
 #[test]
-fn the_modules_of_blossom_in_pi_and_oh_my_pi_are_deleted_and_those_of_the_user_stay() {
+fn the_modules_of_blossom_are_deleted_and_those_of_the_user_stay() {
     let home = TemporaryFolder::new("uninstallation-modules");
     let folder = data(&home.0, "Blossom");
     write(&folder.join("configuration.json"), "{}");
@@ -279,6 +279,9 @@ fn the_modules_of_blossom_in_pi_and_oh_my_pi_are_deleted_and_those_of_the_user_s
     for (adapter, extensions) in [
         (IncludedAdapter::Pi, ".pi/agent/extensions"),
         (IncludedAdapter::Omp, ".omp/agent/extensions"),
+        (IncludedAdapter::Gjc, ".gjc/agent/extensions"),
+        (IncludedAdapter::Amp, ".config/amp/plugins"),
+        (IncludedAdapter::Mimo, ".config/mimocode/plugins"),
     ] {
         let module = home.0.join(extensions).join("blossom.ts");
         write(
