@@ -203,6 +203,8 @@ Each step can be built and tested without a remote machine; what needs one is sa
 
 ## Decisions for the maintainer
 
+Decided on 3 December 2026: this stays documented and is not built for now. The decisions below wait until it is taken up.
+
 1. **Whether Blossom shows sessions of other machines at all.** Recommended: yes, nothing until the user adds a machine, with "on <machine>" wherever such a session is named. Blocks everything below.
 2. **The transport.** Options: A, a forward in the user's connection; B, a connection of Blossom's own; C, a helper; D, the adapter on the machine. Recommended: B. Blocks step 4.
 3. **`~/.ssh/config`.** Options: Blossom never writes it; Blossom writes a file of its own that the user includes; Blossom writes lines in it. Recommended: never, and Blossom does not read it either; `ssh` does. Blocks nothing if B is taken.
