@@ -261,6 +261,9 @@
     "Claude Code runs its hooks only in folders you trusted in it." : {
       "extractionState" : "manual"
     },
+    "CodeBuddy Code runs changed hooks once you review them: open /hooks in CodeBuddy Code." : {
+      "extractionState" : "manual"
+    },
     "Codex runs these hooks once you trust them: open /hooks in Codex." : {
       "extractionState" : "manual"
     },

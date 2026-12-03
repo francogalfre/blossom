@@ -29,7 +29,7 @@ Nothing else changes. An adapter that names a logo the catalog no longer has kee
 
 ## Where the shapes come from
 
-Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 24 by 24 box. The SHA-256 of that file is `c28d45d1cfef7351fada8614a11fa5d75a19c8edc878be83142cc68e285f29d0`, and it changes with every change to the catalog.
+Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 24 by 24 box. The SHA-256 of that file is `0903b20d2705d592caf3dbe27e04937d4e147fc8c7c30c5fa84fca2d9284eec7`, and it changes with every change to the catalog.
 
 **Simple Icons.** All but one are copied, character for character, from [Simple Icons](https://simpleicons.org) version 16.39.0, the package `simple-icons-16.39.0.tgz` of the npm registry, whose SHA-256 is `8100207849683a5f4f7ae633283a67c4f8117a0810cda58492752f17d3b78234`. Simple Icons draws each mark in one color from the official assets of its brand, and releases its collection under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). CC0 waives copyright and no trademark right. Where an icon has a license of its own, or its brand publishes guidelines, the data file of the package records it; the table below repeats what that file records at the pinned version, and "none" means the file records nothing.
 
@@ -57,6 +57,7 @@ The file draws the mark in the middle of a box of 716, about half as wide as the
 | `v0` | v0 | `v0`, v0 | <https://v0.dev> | none | none |
 | `codex` | Codex | not in Simple Icons at that version | <https://openai.com/brand/> | none | <https://openai.com/brand/> |
 | `kimi` | Kimi Code | `kimi`, Kimi | <https://moonshotai.github.io/Branding-Guide> | none | <https://moonshotai.github.io/Branding-Guide> |
+| `codebuddy` | CodeBuddy Code | `codebuddy`, CodeBuddy | <https://www.codebuddy.cn> | none | none |
 | `github` | GitHub | `github`, GitHub | <https://github.com/logos> | none | <https://github.com/logos> |
 | `actions` | GitHub Actions | `githubactions`, GitHub Actions | <https://github.com/features/actions> | none | none |
 | `gitlab` | GitLab CI | `gitlab`, GitLab | <https://about.gitlab.com/press/press-kit/> | none | <https://about.gitlab.com/handbook/marketing/corporate-marketing/brand-activation/trademark-guidelines/> |

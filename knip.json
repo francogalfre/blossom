@@ -87,6 +87,9 @@
     },
     "adapters/devin": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/codebuddy": {
+      "entry": ["source/main.ts"]
     }
   }
 }

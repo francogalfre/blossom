@@ -430,6 +430,43 @@ fn devin_is_found_and_its_hooks_follow_those_of_the_user_and_leave_again() {
 }
 
 #[test]
+fn codebuddy_is_found_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_in_json(
+        IncludedAdapter::CodeBuddy,
+        ".local/bin/codebuddy",
+        ".codebuddy/settings.json",
+    );
+}
+
+#[test]
+fn hooks_codebuddy_code_was_told_to_turn_off_are_left_as_they_are() {
+    let home = TemporaryFolder::new("connections-codebuddy-off");
+    program(&home.0.join(".local/bin/codebuddy"));
+    let path = home.0.join(".codebuddy/settings.json");
+    let theirs = THEIRS.replacen('{', "{\n  \"disableAllHooks\": true,", 1);
+    write(&path, &theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::CodeBuddy),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::CodeBuddy,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::CodeBuddy,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+}
+
+#[test]
 fn zcode_is_found_and_its_hooks_nest_turned_on_beside_those_of_the_user_and_leave_again() {
     let home = TemporaryFolder::new("connections-zcode");
     program(&home.0.join(".local/bin/zcode"));
@@ -970,6 +1007,10 @@ impl AdapterPackages for Packages {
             "qwen" => ("qwen", &[("settings.json", ".qwen/settings.json")]),
             "zcode" => ("zcode", &[("config.json", ".zcode/cli/config.json")]),
             "devin" => ("devin", &[("config.json", ".config/devin/config.json")]),
+            "codebuddy" => (
+                "codebuddy",
+                &[("settings.json", ".codebuddy/settings.json")],
+            ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

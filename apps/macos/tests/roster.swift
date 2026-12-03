@@ -46,7 +46,7 @@ struct IntroductionRosterTests {
     hosting.layoutSubtreeIfNeeded()
     let height = hosting.fittingSize.height
 
-    #expect(agents.count == 15)
+    #expect(agents.count == 16)
     #expect(height > ThemeSizes.introductionListLimit)
     #expect(height + Self.tallestNotch <= ThemeSizes.canvas.height)
   }
