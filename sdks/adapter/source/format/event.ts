@@ -1,4 +1,4 @@
-import type { SessionTerminal } from "@blossom/adapter";
+import type { SessionTerminal } from "../protocol/session.ts";
 import type { SuggestedRule } from "./rule.ts";
 
 export interface HookEvent {

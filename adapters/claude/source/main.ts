@@ -1,7 +1,12 @@
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
-import { type AdapterManifest, type Host, processExists, serve } from "@blossom/adapter";
-import { listenForClaudeCodeHooks } from "./hook/server.ts";
+import {
+  type AdapterManifest,
+  type Host,
+  listenForHookEvents,
+  processExists,
+  serve,
+} from "@blossom/adapter";
 import { UsageProbe } from "./limits/probe.ts";
 import { SessionTracker } from "./session/tracker.ts";
 import { TranscriptReader } from "./transcript/reader.ts";
@@ -47,7 +52,8 @@ async function track(host: Host): Promise<void> {
     runAfter,
   );
   try {
-    const stopListening = await listenForClaudeCodeHooks(
+    const stopListening = await listenForHookEvents(
+      agentIdentifier,
       tracker,
       socketPath,
       millisecondsAHookIsHeld,

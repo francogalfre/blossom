@@ -72,6 +72,12 @@
     "@blossom/opencode#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/qoder#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/qwen#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/vibe#build": {
       "outputs": ["build/**"]
     },

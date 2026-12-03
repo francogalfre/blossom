@@ -1,6 +1,7 @@
-import type { PlanEntry, PlanEntryStatus } from "@blossom/adapter";
-import type { HookEvent } from "../hook/event.ts";
+import type { PlanEntry, PlanEntryStatus } from "../protocol/session.ts";
+import type { HookEvent } from "./event.ts";
 import { labelOfToolCall } from "./label.ts";
+import type { AgentTools } from "./tools.ts";
 
 export interface ToolStep {
   toolUseIdentifier: string | undefined;
@@ -13,6 +14,7 @@ const keptStepCount = 50;
 const eventsThatEndEveryCall = new Set(["PostToolBatch", "Stop", "StopFailure"]);
 
 export function stepsAfter(
+  tools: AgentTools,
   event: HookEvent,
   steps: readonly ToolStep[],
   isANewTurn: boolean,
@@ -27,7 +29,7 @@ export function stepsAfter(
     const started: ToolStep = {
       toolUseIdentifier: event.toolUseIdentifier,
       toolName: event.toolName,
-      label: labelOfToolCall(event.toolName, event.toolInput),
+      label: labelOfToolCall(tools, event.toolName, event.toolInput),
       status: "in_progress",
     };
     return [...steps, started].slice(-keptStepCount);

@@ -35,6 +35,8 @@ The Kiro CLI adapter follows the same rules, with `~/Library/Application Support
 
 The Kimi Code and Mistral Vibe adapters follow the same rules, with `~/Library/Application Support/Blossom/kimi/socket` and `~/Library/Application Support/Blossom/vibe/socket`, and the commands of Grok Build: both agents read what some of their hooks print as a decision, and a hook of the prompt also finds the terminal of the session with the shell of the SDK. See [../roadmap/kimi.md](../roadmap/kimi.md) and [../roadmap/vibe.md](../roadmap/vibe.md).
 
+The Qoder CLI and Qwen Code adapters follow the same rules, with `~/Library/Application Support/Blossom/qoder/socket` and `~/Library/Application Support/Blossom/qwen/socket`, and the commands of Claude Code, built by the same code of the SDK: each hook posts the payload whole, the hook of `PermissionRequest` prints the answer of the adapter with `--fail`, held sixty seconds for Qoder CLI and fifty for Qwen Code, which stops waiting at sixty, and the hook of a prompt also finds the terminal. The hooks of Qoder CLI end before they post when `QODER_CWD` has a value, which the IDE and the plugin of Qoder set. See [../roadmap/qoder.md](../roadmap/qoder.md) and [../roadmap/qwen.md](../roadmap/qwen.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

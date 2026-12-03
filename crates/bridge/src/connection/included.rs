@@ -13,6 +13,8 @@ pub enum IncludedAdapter {
     Kiro,
     Kimi,
     Vibe,
+    Qoder,
+    Qwen,
     Actions,
 }
 
@@ -30,6 +32,8 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Kiro => Self::Kiro,
             connection::IncludedAdapter::Kimi => Self::Kimi,
             connection::IncludedAdapter::Vibe => Self::Vibe,
+            connection::IncludedAdapter::Qoder => Self::Qoder,
+            connection::IncludedAdapter::Qwen => Self::Qwen,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -49,6 +53,8 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Kiro => Self::Kiro,
             IncludedAdapter::Kimi => Self::Kimi,
             IncludedAdapter::Vibe => Self::Vibe,
+            IncludedAdapter::Qoder => Self::Qoder,
+            IncludedAdapter::Qwen => Self::Qwen,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

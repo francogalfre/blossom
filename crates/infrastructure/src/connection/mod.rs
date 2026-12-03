@@ -101,11 +101,15 @@ struct HooksFile {
     template: Template,
     layout: Layout,
     path: PathBuf,
+    switch: Option<&'static str>,
 }
 
 impl HooksFile {
     fn connect(&self, home: &Path, name: &str) -> Result<(), HooksFault> {
         let contents = file::read(&self.path, self.layout.format)?;
+        if self.is_turned_off(contents.text()) {
+            return Err(HooksFault::TurnedOff);
+        }
         if let Some(text) = installed(contents.text(), &self.template, &self.layout)? {
             file::write(
                 &self.path,
@@ -119,6 +123,21 @@ impl HooksFile {
 
     fn disconnect(&self, home: &Path, name: &str) -> Result<(), HooksFault> {
         removal::take_out(home, name, &self.path, &self.layout, Some(&self.template))
+    }
+
+    fn inspect(&self, text: &str) -> Hooks {
+        if self.is_turned_off(text) {
+            Hooks::LeftAlone(HooksFault::TurnedOff)
+        } else {
+            inspect(text, &self.template, &self.layout)
+        }
+    }
+
+    fn is_turned_off(&self, text: &str) -> bool {
+        self.switch.is_some_and(|key| {
+            serde_json::from_str::<serde_json::Value>(text)
+                .is_ok_and(|root| root.get(key) == Some(&serde_json::Value::Bool(true)))
+        })
     }
 }
 
@@ -159,7 +178,7 @@ impl Worker {
         match self.hooks_file(adapter, self.running(adapter, trust)) {
             Ok(None) => Hooks::NotNeeded,
             Ok(Some(hooks)) => match file::read(&hooks.path, hooks.layout.format) {
-                Ok(contents) => inspect(contents.text(), &hooks.template, &hooks.layout),
+                Ok(contents) => hooks.inspect(contents.text()),
                 Err(fault) => Hooks::LeftAlone(fault),
             },
             Err(fault) => Hooks::LeftAlone(fault),
@@ -228,6 +247,7 @@ impl Worker {
             template,
             layout,
             path: self.home.join(&hook.target),
+            switch: location.switch,
         }))
     }
 

@@ -1,4 +1,6 @@
-import { isRecord, type SessionTerminal, titleOfPrompt } from "@blossom/adapter";
+import type { SessionTerminal } from "../protocol/session.ts";
+import { titleOfPrompt } from "../session/prompt.ts";
+import { isRecord } from "../value/record.ts";
 import type { HookEvent } from "./event.ts";
 import { readSuggestedRule } from "./rule.ts";
 
