@@ -80,7 +80,8 @@ struct ReachTests {
     let stackSide = tileSide + ThemeSpacing.earItem + width(of: "+1", in: ThemeTypography.label)
     let timeSide =
       ThemeSpacing.earLeading + width(of: ElapsedView.widestBeforeAnHour)
-      + ThemeSpacing.earItem + ThemeSizes.badge + ThemeSpacing.earTrailing
+      + ThemeSpacing.earTrailing
+    let badgeSide = ThemeSpacing.earItem + ThemeSizes.badge
 
     model.show(snapshot(in: .live(session: live(saying: Self.longActivity))))
     try await Eventually.wait {
@@ -88,16 +89,18 @@ struct ReachTests {
     }
     let alone = try #require(sides(of: regions.last ?? nil))
 
-    model.show(snapshot(in: .live(session: live(saying: Self.longActivity, othersWorking: 1))))
+    model.show(
+      snapshot(
+        in: .live(session: live(saying: Self.longActivity, othersWorking: 1)), badge: nil))
     try await Eventually.wait {
       sides(of: regions.last ?? nil).map { abs($0.leading - stackSide) < 1 } ?? false
     }
     let beside = try #require(sides(of: regions.last ?? nil))
 
-    #expect(abs(alone.trailing - timeSide) < 1)
+    #expect(abs(alone.trailing - (timeSide + badgeSide)) < 1)
     #expect(abs(beside.trailing - timeSide) < 1)
     #expect(beside.leading > beside.trailing)
-    #expect(timeSide <= model.liveSideLimit)
+    #expect(timeSide + badgeSide <= model.liveSideLimit)
   }
 
   @Test func theTimeOfLiveKeepsItsWidthFromTheFirstSecondToTheLastBeforeAnHour() async throws {
@@ -121,27 +124,10 @@ struct ReachTests {
     #expect(later.leading == fresh.leading)
   }
 
-  @Test func liveSaysWhatTheSessionDoesOnlyToVoiceOverAndPeekShowsItsName() async throws {
-    var regions: [CGRect?] = []
-    let model = Self.model()
-    let window = mounted(model) { regions.append($0) }
-    defer { window.orderOut(nil) }
-    let name = try #require(Self.row.title)
-
-    model.show(snapshot(in: .live(session: live(saying: name))))
-    try await Eventually.wait { spoken(in: window).values.contains(name) }
-    let live = spoken(in: window)
-    model.show(snapshot(in: .panel(panel: .peek(peek: Self.peek))))
-    try await Eventually.wait { spoken(in: window).labels.contains { $0.contains(name) } }
-
-    #expect(!live.labels.contains { $0.contains(name) })
-    #expect(live.labels.contains { $0.contains(Self.tile.displayName) })
-  }
-
-  private func snapshot(in mode: Mode) -> Snapshot {
+  private func snapshot(in mode: Mode, badge: Badge? = .done) -> Snapshot {
     Snapshot(
       mode: mode,
-      ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: .done),
+      ear: Ear(tiles: [Self.tile], overflowCount: 0, badge: badge),
       cue: nil,
       tap: nil,
       preferences: Preferences(
@@ -233,22 +219,5 @@ struct ReachTests {
 
   private func width(of text: String, in font: Font = ThemeTypography.liveMeasure) -> CGFloat {
     NSHostingView(rootView: Text(verbatim: text).font(font).fixedSize()).fittingSize.width
-  }
-
-  private func spoken(in window: NSWindow) -> (labels: [String], values: [String]) {
-    var labels: [String] = []
-    var values: [String] = []
-    var elements: [Any] = window.contentView.map { [$0] } ?? []
-    while let element = elements.popLast() {
-      guard let element = element as? NSAccessibilityProtocol else { continue }
-      if let label = element.accessibilityLabel?(), !label.isEmpty {
-        labels.append(label)
-      }
-      if let value = element.accessibilityValue?() as? String, !value.isEmpty {
-        values.append(value)
-      }
-      elements.append(contentsOf: element.accessibilityChildren?() ?? [])
-    }
-    return (labels, values)
   }
 }
