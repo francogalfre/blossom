@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Host } from "../source/host.ts";
+import type { SessionTerminal } from "../source/protocol/session.ts";
 import { SessionNames } from "../source/session/names.ts";
 import { titleOfPrompt } from "../source/session/prompt.ts";
 import { shortLine } from "../source/text/line.ts";
@@ -22,6 +23,10 @@ class NamingHost {
 
   reportContext(sessionId: string, context: string[]): void {
     this.names.push(`${sessionId} context=${context.join(",")}`);
+  }
+
+  placeSession(sessionId: string, terminal: SessionTerminal): void {
+    this.names.push(`${sessionId} in ${terminal.program} ${terminal.device}`);
   }
 }
 
@@ -195,6 +200,24 @@ test("a forgotten session is named again from the start", () => {
   expect(host.names).toEqual([
     "first title=One branch=undefined project=undefined",
     "first title=Two words branch=undefined project=undefined",
+  ]);
+});
+
+test("a session is placed in the terminal a hook found, once for each change and again once forgotten", () => {
+  const { host, names } = namesWith();
+  const terminal = { device: "/dev/ttys004", program: "Apple_Terminal" };
+
+  names.observe("first", { terminal });
+  names.observe("first", { terminal: { ...terminal } });
+  names.observe("first");
+  names.observe("first", { terminal: { ...terminal, program: "tmux" } });
+  names.forget("first");
+  names.observe("first", { terminal: { ...terminal, program: "tmux" } });
+
+  expect(host.names).toEqual([
+    "first in Apple_Terminal /dev/ttys004",
+    "first in tmux /dev/ttys004",
+    "first in tmux /dev/ttys004",
   ]);
 });
 
