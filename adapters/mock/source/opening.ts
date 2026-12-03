@@ -2,11 +2,14 @@ const requestNames = ["question", "command", "plan", "edit", "questions"] as con
 const defaultAgentCount = 2;
 const firstRequestDelayMilliseconds = 3_000;
 const firstFlag = "--first=";
+const waitingFlag = "--waiting";
 
 type RequestName = (typeof requestNames)[number];
 
 export class Opening {
   readonly agentCount: number;
+  readonly leavesSeveralWaiting: boolean;
+  readonly waitingDelayMilliseconds = firstRequestDelayMilliseconds;
   private readonly first: RequestName | undefined;
 
   constructor(argumentList: readonly string[]) {
@@ -16,6 +19,7 @@ export class Opening {
       .find((argument) => argument.startsWith(firstFlag))
       ?.slice(firstFlag.length);
     this.first = requestNames.find((name) => name === named);
+    this.leavesSeveralWaiting = argumentList.includes(waitingFlag);
   }
 
   delayOf(name: RequestName, scheduledMilliseconds: number): number {

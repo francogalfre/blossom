@@ -586,6 +586,7 @@ fn updated(identifier: &str, status: SessionStatus) -> Event {
 fn permission(identifier: &str, session_identifier: &str) -> Request {
     Request {
         identifier: RequestIdentifier(identifier.to_owned()),
+        asked_at: EpochMilliseconds(0),
         session_identifier: session(session_identifier),
         kind: RequestKind::Permission(
             PermissionRequest::new(

@@ -84,6 +84,19 @@
     "@blossom/vibe#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/landing#build": {
+      "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "@blossom/landing#lint": {
+      "dependsOn": ["@blossom/landing#build"],
+      "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"]
+    },
+    "@blossom/landing#dev": {
+      "dependsOn": [],
+      "cache": false,
+      "persistent": true
+    },
     "@blossom/scripts#lint": {
       "cache": false
     },

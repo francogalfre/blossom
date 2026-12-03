@@ -10,6 +10,7 @@ use crate::project::Project;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
+    OpenInbox,
     ShowRequest(RequestIdentifier),
     OpenSession(SessionIdentifier),
     ToggleProject(Project),
@@ -32,7 +33,8 @@ impl Command {
                 command: command.clone(),
             }),
             Self::OpenPluginPanel(plugin) => Some(PluginIntent::OpenPanel(plugin.clone())),
-            Self::ShowRequest(_)
+            Self::OpenInbox
+            | Self::ShowRequest(_)
             | Self::OpenSession(_)
             | Self::ToggleProject(_)
             | Self::DismissFinishedSessions

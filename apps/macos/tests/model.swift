@@ -79,7 +79,8 @@ struct NotchModelTests {
       position: 2,
       count: 3,
       nextAgent: Self.tile,
-      hasOpenedByItself: true
+      hasOpenedByItself: true,
+      returnsToTheInbox: false
     )
 
     model.show(snapshot(in: .panel(panel: .request(request: shown))))

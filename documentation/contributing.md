@@ -13,6 +13,8 @@ Requirements: macOS 14 or later, Xcode 16 or later, [Bun](https://bun.sh), [rust
 
 `bun run dev` runs the app with the mock adapter. Blossom writes what you change in settings into the configuration file it started with, so `dev` starts from `adapters/mock/local.json`, a copy of `adapters/mock/configuration.json` that git ignores and that it makes the first time. Delete the copy to start again from the file of the repository.
 
+`bun run landing` runs the landing page of `apps/landing` at `localhost:3000`; see [decisions/landing.md](decisions/landing.md).
+
 A Debug build, which `bun run build`, `bun run dev` and the tests make, has an identity of its own, so it runs next to an installed Blossom without either touching what the other keeps. `apps/macos/project.yml` sets it per configuration:
 
 | | Debug | Release |

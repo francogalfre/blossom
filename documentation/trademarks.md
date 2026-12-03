@@ -6,11 +6,13 @@ This file is the source. A shorter form of it ships inside the app, as `trademar
 
 ## Notice
 
-Blossom is an open source tool for the community of people who use coding agents and pipelines. It shows the logo of each tool it supports so that the user can tell at a glance which tool a session belongs to, next to the sessions of that tool and for nothing else.
+Blossom is an open source tool for the community of people who use coding agents and pipelines. It shows the logo of each tool it supports so that the user can tell at a glance which tool a session belongs to, next to the sessions of that tool. The website of Blossom shows the logos of the tools it includes an adapter for, in the same tile and next to the name of each tool, to say which tools Blossom works with. It shows them for nothing else.
 
 - Every logo, and the name it stands for, is a trademark of its holder.
 - Blossom is not affiliated with any of these holders, and showing a logo does not claim that the holder endorses or sponsors Blossom.
 - The MIT license of Blossom covers the code of Blossom. It grants no right to any of these marks.
+
+The website draws the shapes of the catalog of the app, so a logo taken out of the catalog leaves the website in the same change.
 
 One place uses a logo for something else. The mock adapter of this repository, a tool for development that is not part of the app, gives an invented agent the Jenkins logo, so that a tile with a logo of the catalog can be seen without a real agent.
 

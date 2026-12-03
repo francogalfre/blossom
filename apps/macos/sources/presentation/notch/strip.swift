@@ -104,6 +104,9 @@ struct StripView: View {
     if let request = model.shownRequest {
       return Text("Request \(Int(request.position)) of \(Int(request.count))")
     }
+    if let inbox = model.shownInbox {
+      return Text("Needs you · \(inbox.rows.count)")
+    }
     if let peek = model.shownPeek {
       return Self.caption(of: peek)
     }

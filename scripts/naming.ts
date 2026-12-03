@@ -20,6 +20,7 @@ const mandatedFileNames = new Set([
   "project.yml",
   "lefthook.yml",
   "commitlint.config.ts",
+  "next.config.ts",
   "README.md",
   "LICENSE",
   "CLAUDE.md",
@@ -41,7 +42,10 @@ const mandatedFolderNames = new Set([".github", ".claude", "ISSUE_TEMPLATE"]);
 
 const vendoredFolders = [".claude/skills"];
 
+const routedFolders = ["apps/landing/app"];
+
 const folderPattern = /^[a-z][a-z0-9]*$/;
+const privateFolderPattern = /^_[a-z][a-z0-9]*$/;
 const filePattern = /^[a-z][a-z0-9]*(\.[a-z0-9]+)?$/;
 
 export function findNamingViolations(paths: readonly string[]): NamingViolation[] {
@@ -58,7 +62,7 @@ export function findNamingViolations(paths: readonly string[]): NamingViolation[
       const isFile = position === segments.length - 1;
       const isValid = isFile
         ? mandatedFileNames.has(name) || filePattern.test(name)
-        : mandatedFolderNames.has(name) || folderPattern.test(name);
+        : isValidFolderName(name, segments.slice(0, position).join("/"));
       if (!isValid) {
         const violationPath = segments.slice(0, position + 1).join("/");
         violations.set(violationPath, { path: violationPath, name });
@@ -71,6 +75,20 @@ export function findNamingViolations(paths: readonly string[]): NamingViolation[
 
 export function describeNamingViolation(violation: NamingViolation): string {
   return `naming: "${violation.name}" in ${violation.path} must be one lowercase word (use folders to add context)`;
+}
+
+function isValidFolderName(name: string, parentPath: string): boolean {
+  return (
+    mandatedFolderNames.has(name) ||
+    folderPattern.test(name) ||
+    (privateFolderPattern.test(name) && isRouted(parentPath))
+  );
+}
+
+function isRouted(folderPath: string): boolean {
+  return routedFolders.some(
+    (folder) => folderPath === folder || folderPath.startsWith(`${folder}/`),
+  );
 }
 
 function isOutsideTheRule(relativePath: string): boolean {
