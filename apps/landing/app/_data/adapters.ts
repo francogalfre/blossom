@@ -46,6 +46,7 @@ const identities: Readonly<Record<string, Identity>> = {
   codewhale: agent(undefined),
   hermes: agent(undefined),
   trae: agent("trae", { background: "#32f08c", foreground: "#000000" }),
+  qoderwork: agent(undefined),
   actions: {
     kind: "Pipelines",
     logo: "actions",

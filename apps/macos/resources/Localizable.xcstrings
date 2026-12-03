@@ -464,6 +464,9 @@
     "Puts it in the field. Return sends it." : {
       "extractionState" : "manual"
     },
+    "QoderWork reads its hooks only when it starts: quit it and open it again." : {
+      "extractionState" : "manual"
+    },
     "Queue" : {
       "extractionState" : "manual"
     },

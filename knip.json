@@ -102,6 +102,9 @@
     },
     "adapters/trae": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/qoderwork": {
+      "entry": ["source/main.ts"]
     }
   }
 }

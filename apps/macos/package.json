@@ -29,6 +29,7 @@
     "@blossom/kiro": "workspace:*",
     "@blossom/opencode": "workspace:*",
     "@blossom/qoder": "workspace:*",
+    "@blossom/qoderwork": "workspace:*",
     "@blossom/qwen": "workspace:*",
     "@blossom/trae": "workspace:*",
     "@blossom/vibe": "workspace:*",

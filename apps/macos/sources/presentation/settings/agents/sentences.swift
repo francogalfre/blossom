@@ -57,6 +57,8 @@ enum AdapterSentences {
       "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them."
     case .trae:
       "In Trae, open Settings > Hooks, turn its global hooks on and choose Run Automatically Locally: in its sandbox they may not reach Blossom."
+    case .qoderWork:
+      "QoderWork reads its hooks only when it starts: quit it and open it again."
     case .openCode, .copilot, .antigravity, .grok, .kiro, .kimi, .vibe, .qoder, .qwen, .zCode,
       .devin, .droid, .codewhale,
       .actions:

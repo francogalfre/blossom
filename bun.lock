@@ -142,6 +142,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/qoderwork": {
+      "name": "@blossom/qoderwork",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/qwen": {
       "name": "@blossom/qwen",
       "version": "0.1.0",
@@ -220,6 +227,7 @@
         "@blossom/opencode": "workspace:*",
         "@blossom/qoder": "workspace:*",
         "@blossom/qwen": "workspace:*",
+        "@blossom/trae": "workspace:*",
         "@blossom/vibe": "workspace:*",
         "@blossom/zcode": "workspace:*",
       },
@@ -804,6 +812,8 @@
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
 
     "@blossom/qoder": ["@blossom/qoder@workspace:adapters/qoder"],
+
+    "@blossom/qoderwork": ["@blossom/qoderwork@workspace:adapters/qoderwork"],
 
     "@blossom/qwen": ["@blossom/qwen@workspace:adapters/qwen"],
 

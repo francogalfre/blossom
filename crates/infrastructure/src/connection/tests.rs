@@ -486,6 +486,16 @@ fn trae_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_l
 }
 
 #[test]
+fn qoderwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::QoderWork,
+        "QoderWork.app",
+        ".qoderwork/settings.json",
+        THEIRS,
+    );
+}
+
+#[test]
 fn hooks_droid_was_told_to_turn_off_are_left_as_they_are() {
     let home = TemporaryFolder::new("connections-droid-off");
     program(&home.0.join(".local/bin/droid"));
@@ -1220,6 +1230,10 @@ impl AdapterPackages for Packages {
             "codewhale" => ("codewhale", &[("hooks.toml", ".codewhale/config.toml")]),
             "hermes" => ("hermes", &[("hooks.yaml", ".hermes/config.yaml")]),
             "trae" => ("Trae.app", &[("hooks.json", ".trae/hooks.json")]),
+            "qoderwork" => (
+                "QoderWork.app",
+                &[("settings.json", ".qoderwork/settings.json")],
+            ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),
