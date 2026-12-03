@@ -23,6 +23,7 @@ pub(super) struct PreferencesDocument {
     command_shortcut: ShortcutDocument,
     checks_for_updates: bool,
     shows_what_requests_would_do: bool,
+    shows_what_sessions_changed: bool,
     peek_grouping: PeekGroupingDocument,
 }
 
@@ -158,6 +159,7 @@ impl From<&Preferences> for PreferencesDocument {
             },
             checks_for_updates: preferences.checks_for_updates,
             shows_what_requests_would_do: preferences.shows_what_requests_would_do,
+            shows_what_sessions_changed: preferences.shows_what_sessions_changed,
             peek_grouping: match preferences.peek_grouping {
                 PeekGrouping::Agent => PeekGroupingDocument::Agent,
                 PeekGrouping::Project => PeekGroupingDocument::Project,
@@ -204,6 +206,7 @@ impl From<PreferencesDocument> for Preferences {
             },
             checks_for_updates: document.checks_for_updates,
             shows_what_requests_would_do: document.shows_what_requests_would_do,
+            shows_what_sessions_changed: document.shows_what_sessions_changed,
             peek_grouping: match document.peek_grouping {
                 PeekGroupingDocument::Agent => PeekGrouping::Agent,
                 PeekGroupingDocument::Project => PeekGrouping::Project,

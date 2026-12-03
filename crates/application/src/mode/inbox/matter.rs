@@ -10,7 +10,10 @@ pub enum InboxMatter {
     Waiting {
         reason: Option<String>,
     },
-    Done,
+    Done {
+        uncommitted_files: u32,
+        commits: u32,
+    },
     Failed {
         reason: Option<String>,
         stage: Option<CurrentStage>,

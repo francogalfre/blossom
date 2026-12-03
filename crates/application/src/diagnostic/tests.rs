@@ -162,6 +162,7 @@ fn the_diagnostic_never_carries_a_session_its_title_its_steps_or_what_it_did() {
         context: vec!["private/context".to_owned()],
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: vec![Step {
             content: "Run the private tests".to_owned(),
             status: StepStatus::Working,

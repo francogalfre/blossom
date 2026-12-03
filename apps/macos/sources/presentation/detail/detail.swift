@@ -20,6 +20,9 @@ struct DetailView: View {
         if detail.agentApplication != nil || !detail.context.isEmpty {
           ContextView(application: detail.agentApplication, labels: detail.context)
         }
+        if let changes = detail.changes {
+          ChangesTallyView(changes: changes)
+        }
         if !detail.limits.isEmpty {
           DetailLimitsView(limits: detail.limits)
         }

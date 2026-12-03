@@ -1,6 +1,7 @@
 use schemars::{Schema, SchemaGenerator, json_schema};
 
 use crate::acting::{CloseSessionResult, NewSessionResult, PromptResult};
+use crate::changes::ChangesResult;
 use crate::elicitation::ElicitationResult;
 use crate::envelope::{Failure, Notification, Request, Response};
 use crate::limits::LimitsResult;
@@ -24,6 +25,7 @@ pub fn schema() -> Schema {
         generator.subschema_for::<Response<PromptResult>>(),
         generator.subschema_for::<Response<CloseSessionResult>>(),
         generator.subschema_for::<Response<LimitsResult>>(),
+        generator.subschema_for::<Response<ChangesResult>>(),
         generator.subschema_for::<Failure>(),
     ];
 

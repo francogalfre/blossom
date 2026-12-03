@@ -11,6 +11,7 @@ use crate::acting;
 use crate::adapter::{AdapterStatus, changes, packaged};
 use crate::answering;
 use crate::catalog::CatalogReport;
+use crate::changed;
 use crate::command::{Command, CommandSearch};
 use crate::connection;
 use crate::event::Event;
@@ -202,6 +203,9 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                     session.output = Output::default();
                     session.turn_began = at;
                 }
+                if !status.is_finished() {
+                    session.changes = None;
+                }
                 session.status = status;
                 session.reason = reason;
                 if has_changed {
@@ -338,6 +342,11 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 queue_limit_toast(&mut state, agent_identifier, window);
             }
         }
+        Event::ChangesOffered { agent_identifier } => changed::offer(&mut state, agent_identifier),
+        Event::ChangesRead {
+            session_identifier,
+            changes,
+        } => changed::record(&mut state, &session_identifier, changes),
         Event::RequestRaised(request) => {
             let request = answering::as_the_preferences_allow(&state.preferences, request);
             bring_back(&mut state, &request.session_identifier);
@@ -370,6 +379,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             agent_identifiers,
         } => {
             acting::changes::forget_capabilities(&mut state, &adapter_identifier);
+            changed::withdraw(&mut state, &adapter_identifier);
             changes::connect(
                 &mut state,
                 &adapter_identifier,
@@ -548,7 +558,12 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             let can_jump = state
                 .session(&session_identifier)
                 .is_some_and(can_jump_to_the_terminal_of);
-            if can_jump && matches!(state.panel, Some(PanelForm::Peek | PanelForm::Detail(_))) {
+            if can_jump
+                && matches!(
+                    state.panel,
+                    Some(PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Reply(_))
+                )
+            {
                 close_to_the_waiting_request(&mut state);
             }
         }
@@ -558,6 +573,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 .into_iter()
                 .map(|request| answering::as_the_preferences_allow(&state.preferences, request))
                 .collect();
+            changed::forget_unless_the_preferences_allow(&mut state);
         }
         Event::IntentReceived(Intent::EngagePointer) => {
             if let Some(renaming) = &mut state.renaming {
@@ -1987,6 +2003,7 @@ mod tests {
                 },
                 checks_for_updates: false,
                 shows_what_requests_would_do: true,
+                shows_what_sessions_changed: true,
                 peek_grouping: PeekGrouping::Agent,
             }
         );
@@ -2063,6 +2080,7 @@ mod tests {
                 command_shortcut: command_and_shift_with_k(),
                 checks_for_updates: true,
                 shows_what_requests_would_do: true,
+                shows_what_sessions_changed: true,
                 peek_grouping: PeekGrouping::Project,
             }
         );
@@ -2608,6 +2626,7 @@ mod tests {
             context: Vec::new(),
             given_title: None,
             running_subagents: 0,
+            changes: None,
             steps: Vec::new(),
             output: Output::default(),
         }

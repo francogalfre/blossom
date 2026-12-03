@@ -633,6 +633,7 @@ struct NotchModelTests {
       ),
       checksForUpdates: false,
       showsWhatRequestsWouldDo: true,
+      showsWhatSessionsChanged: true,
       peekGrouping: .agent
     )
   }

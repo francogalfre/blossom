@@ -37,6 +37,10 @@ The 5 h window resets 2 h 10 min after the mock starts, the weekly one 3 days an
 
 `bun test ./tests/limits.ts` checks the numbers.
 
+## What a session changed
+
+Aurora Code declares `changes`. When a turn of one of its sessions ends, the core asks the mock what changed, and the mock answers, without running `git`, three files: `reducer.rs` with +48 −12, `peek.rs` with +31 −19 and `projects.rs`, new, with +17; 96 lines added and 31 removed, not committed. The reply panel of a finished session of Aurora lists them, its detail says `3 files · +96 −31 · not committed`, and its row in the inbox, with `--waiting`, says "Aurora Code finished, 3 files not committed". Any other session answers nothing. With "Show what a session changed" off in Settings > General, the core does not ask. `bun test ./tests/changes.ts` checks the answer.
+
 ## Acting
 
 Aurora Code declares `start`, `prompt` and `cancel`, and Borealis only `prompt`; see [the study](../../documentation/roadmap/acting.md). Acting is off for both until it is turned on, in Settings > Agents or in the configuration, under `acting` of the mock's entry:

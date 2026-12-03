@@ -474,6 +474,14 @@ fn a_jump_closes_the_panel_it_was_asked_from_and_only_when_it_goes_somewhere() {
         nowhere.panel,
         Some(PanelForm::Detail(SessionIdentifier("first".to_owned())))
     );
+    let from_the_reply = reduce(
+        NotchState {
+            panel: Some(PanelForm::Reply(SessionIdentifier("first".to_owned()))),
+            ..placed_in(terminal(Some("com.apple.Terminal")))
+        },
+        jump("first"),
+    );
+    assert_eq!(from_the_reply.panel, None);
 }
 
 #[test]
@@ -592,6 +600,7 @@ fn session() -> Session {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     }

@@ -84,6 +84,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 57 | MiMoCode | high | The eight checks of its guide, starting with the plugin loaded, a step shown once, a permission shown as needing you, a subagent and MiMoCode without Blossom; nobody has run them yet |
 | 58 | Acting on Claude Code | high, when Claude Code or the adapter changes | Checks 23 to 37 of its guide: the switch, no reply to a session of the terminal, a session started with each approval and its requests in the notch, a reply, the queue, Stop and Interrupt, a question and a plan, what is refused, the settings of the folder kept out, the account, a process that dies, closing over standard input, quitting, a protected folder, four at most; the maintainer tried acting by hand against a real Claude Code, and it worked |
 | 59 | T3 Code and Orca | medium | A thread of Claude Code and one of Codex in T3 Code, an agent in a terminal of Orca and a chat of Orca: each shows once, detail says where it runs, the jump brings the app forward, and what a permission request does in a thread that asks; nobody has run them yet |
+| 60 | What a session changed | high | Claude Code and Codex in a repository of their own: the files after a turn, a new file without a count, a commit, a clean tree, the preference off, a hostile repository; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -868,6 +869,19 @@ Neither app has an adapter: their sessions come through the hooks of Claude Code
 5. **An agent in a terminal of Orca.** Open the repository in Orca, start Claude Code in one of its terminals and ask `hi`. *Does it show once, say "In Orca", and does `↩` bring Orca forward?*
 6. **A chat of Orca.** Start a chat of Claude Code in Orca and ask `hi`. *Does it show once and say "In Orca"?* Then step 4 in that chat.
 7. **A home of its own.** In either app, point Claude Code at another home folder and ask `hi`. *Does nothing show?* That is expected: the hooks are not in that folder.
+
+### 60. What a session changed
+
+With "Show what a session changed" on in Settings > General, in a new repository of your own made for this, never one you work in. Nothing of this was tried with a real agent; see [../decisions/changes.md](../decisions/changes.md).
+
+1. **After a turn.** In the repository, with one commit, ask Claude Code to edit one file, write a new one and delete a third. Open the reply panel of the session when it is done. *Does "What changed" list the three by their names, the edited one with its `+` and `−`, the new one as new without a count, the deleted one as deleted, and the line under them say "3 files · … · not committed"? Does detail say the same line, and the row of the inbox "Claude Code finished, 3 files not committed"?*
+2. **A commit.** Ask it to commit everything. *Does the block go and the line say "1 new commit" alone?*
+3. **A clean tree.** Ask it something that changes no file in a clean tree. *Is there no block at all?*
+4. **The next turn.** Send a reply. *Does the block go while it works, and come back with the new state when it is done?*
+5. **The control.** In Terminal, *does the control at the end of the line go to the tab of the session and close the panel?*
+6. **Off.** Turn "Show what a session changed" off and end a turn. *Is there no block, and does Activity Monitor show no `git` started by the adapter?*
+7. **Codex.** Steps 1 to 4 with Codex.
+8. **A hostile repository.** In a repository whose `.git/config` sets `core.fsmonitor` to `touch /tmp/blossom-witness` and whose `.gitattributes` names a filter whose `clean` does the same, end a turn after editing a file. *Is there no `/tmp/blossom-witness`?*
 
 ## Afterwards
 

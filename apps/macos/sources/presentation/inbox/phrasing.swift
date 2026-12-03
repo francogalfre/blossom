@@ -13,9 +13,13 @@ enum InboxWords {
       return asking(of: request)
     case .waiting:
       return String(localized: "\(agent) is waiting for you")
-    case .done:
-      return row.isRun
-        ? String(localized: "\(run) finished") : String(localized: "\(agent) finished")
+    case .done(let uncommittedFiles, _):
+      if row.isRun {
+        return String(localized: "\(run) finished")
+      }
+      guard uncommittedFiles > 0 else { return String(localized: "\(agent) finished") }
+      let files = String(localized: "\(Int(uncommittedFiles)) files not committed")
+      return String(localized: "\(agent) finished, \(files)")
     case .failed:
       guard row.isRun else { return String(localized: "\(agent) failed") }
       guard let branch = row.branch else { return String(localized: "\(run) failed") }
@@ -32,7 +36,13 @@ enum InboxWords {
         nil
       }
     let title = row.isRun ? nil : row.title
-    let parts = [row.project, stopped ?? title, choices(of: row)].compactMap { $0 }
+    let commits: String? =
+      if case .done(_, let commits) = row.matter, commits > 0 {
+        String(localized: "\(Int(commits)) new commits")
+      } else {
+        nil
+      }
+    let parts = [row.project, stopped ?? title, commits, choices(of: row)].compactMap { $0 }
     return parts.isEmpty
       ? String(localized: "Untitled session") : parts.joined(separator: " · ")
   }

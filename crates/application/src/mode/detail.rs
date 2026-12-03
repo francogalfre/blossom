@@ -1,6 +1,6 @@
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::session::{SessionIdentifier, Step};
+use blossom_domain::session::{Changes, SessionIdentifier, Step};
 
 use super::{SessionRow, ShownLimit};
 use crate::acting::changes::can_reply;
@@ -20,6 +20,7 @@ pub struct SessionDetail {
     pub output: Vec<String>,
     pub limits: Vec<ShownLimit>,
     pub can_reply: bool,
+    pub changes: Option<Changes>,
 }
 
 impl SessionDetail {
@@ -38,6 +39,7 @@ impl SessionDetail {
             output: session.output.lines(),
             limits: ShownLimit::of(state, &session.agent_identifier),
             can_reply: can_reply(state, session_identifier),
+            changes: session.changes.clone(),
         })
     }
 }

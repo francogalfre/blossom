@@ -40,7 +40,7 @@ So, with the repository `blossom` on the branch `plugin/clocks`:
 
 ### The repository
 
-`readRepository` reads files of `.git` and nothing else, and runs no program:
+`readRepository` reads files of `.git` and nothing else, and runs no program. Only what a session changed runs `git`, under [git.md](git.md):
 
 1. From the folder of the session up, the first `.git`, but not in the home folder or above it, so a repository of the home folder, such as one of dotfiles, names no session. A `.git` that is a link names nothing.
 2. A `.git` that is a file, of 4 KiB at most, holds `gitdir: <path>`, relative to the folder or absolute. When that folder has a `commondir`, it must be `<common folder>/worktrees/<name>` of that common folder, a linked worktree, and the repository is the folder of the common `.git`, or the name of a bare repository without `.git`. Without a `commondir`, as for a submodule, the repository is the folder of the `.git` file.

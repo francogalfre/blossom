@@ -31,6 +31,9 @@
     "%@ finished" : {
       "extractionState" : "manual"
     },
+    "%@ finished, %@" : {
+      "extractionState" : "manual"
+    },
     "%@ is waiting for you" : {
       "extractionState" : "manual"
     },
@@ -103,8 +106,77 @@
     "%lld failed" : {
       "extractionState" : "manual"
     },
+    "%lld files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files not committed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file not committed"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files not committed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld h" : {
       "extractionState" : "manual"
+    },
+    "%lld new commits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new commits"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld projects" : {
       "extractionState" : "manual",
@@ -186,6 +258,9 @@
       "extractionState" : "manual"
     },
     "An agent is any program that speaks the adapter protocol." : {
+      "extractionState" : "manual"
+    },
+    "and %lld more" : {
       "extractionState" : "manual"
     },
     "Asking gh for your repositories." : {
@@ -338,6 +413,9 @@
     "Delete the token of %@ for %@" : {
       "extractionState" : "manual"
     },
+    "deleted" : {
+      "extractionState" : "manual"
+    },
     "Diagnostics" : {
       "extractionState" : "manual"
     },
@@ -463,6 +541,9 @@
     "No project" : {
       "extractionState" : "manual"
     },
+    "not committed" : {
+      "extractionState" : "manual"
+    },
     "Not sent: %@ cannot take a prompt for this session." : {
       "extractionState" : "manual"
     },
@@ -584,6 +665,9 @@
       "extractionState" : "manual"
     },
     "Session name" : {
+      "extractionState" : "manual"
+    },
+    "Show what a session changed" : {
       "extractionState" : "manual"
     },
     "Show what needs you" : {
@@ -1007,6 +1091,9 @@
       "extractionState" : "manual"
     },
     "Welcome" : {
+      "extractionState" : "manual"
+    },
+    "What changed" : {
       "extractionState" : "manual"
     },
     "What should it do" : {

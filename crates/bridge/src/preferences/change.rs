@@ -55,6 +55,9 @@ pub enum PreferenceChange {
     ShowsWhatRequestsWouldDo {
         shows_what_requests_would_do: bool,
     },
+    ShowsWhatSessionsChanged {
+        shows_what_sessions_changed: bool,
+    },
     PeekGrouping {
         peek_grouping: PeekGrouping,
     },
@@ -104,6 +107,9 @@ impl From<PreferenceChange> for preferences::PreferenceChange {
             PreferenceChange::ShowsWhatRequestsWouldDo {
                 shows_what_requests_would_do,
             } => Self::ShowsWhatRequestsWouldDo(shows_what_requests_would_do),
+            PreferenceChange::ShowsWhatSessionsChanged {
+                shows_what_sessions_changed,
+            } => Self::ShowsWhatSessionsChanged(shows_what_sessions_changed),
             PreferenceChange::PeekGrouping { peek_grouping } => {
                 Self::PeekGrouping(peek_grouping.into())
             }

@@ -236,6 +236,7 @@ fn session(session_identifier: &str) -> Session {
         terminal: None,
         context: Vec::new(),
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     }

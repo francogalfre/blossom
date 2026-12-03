@@ -1,5 +1,5 @@
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::session::SessionStatus;
+use blossom_domain::session::{Changes, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::InboxMatter;
@@ -47,7 +47,14 @@ impl InboxRow {
                 SessionStatus::Waiting => InboxMatter::Waiting {
                     reason: session.reason.clone(),
                 },
-                SessionStatus::Completed => InboxMatter::Done,
+                SessionStatus::Completed => InboxMatter::Done {
+                    uncommitted_files: session.changes.as_ref().map_or(0, Changes::file_count),
+                    commits: session
+                        .changes
+                        .as_ref()
+                        .and_then(Changes::commits)
+                        .unwrap_or(0),
+                },
                 SessionStatus::Failed => InboxMatter::Failed {
                     reason: session.reason.clone(),
                     stage: CurrentStage::stopped(session),

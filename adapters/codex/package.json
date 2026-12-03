@@ -1,13 +1,13 @@
 {
   "name": "@blossom/codex",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Shows the sessions of Codex and lets you answer its approval requests from Blossom.",
   "type": "module",
   "scripts": {
     "build": "blossom-adapter",
     "lint": "tsc --project tsconfig.json",
-    "test": "bun test --timeout 60000 ./tests/limits.ts ./tests/tracker.ts ./tests/failure.ts ./tests/permission.ts ./tests/title.ts ./tests/server.ts ./tests/hooks.ts"
+    "test": "bun test --timeout 60000 ./tests/limits.ts ./tests/changes.ts ./tests/tracker.ts ./tests/failure.ts ./tests/permission.ts ./tests/title.ts ./tests/server.ts ./tests/hooks.ts"
   },
   "dependencies": {
     "@blossom/adapter": "workspace:*"

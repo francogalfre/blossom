@@ -5,6 +5,7 @@ pub mod adapter;
 mod answering;
 pub mod attention;
 pub mod catalog;
+pub mod changed;
 pub mod command;
 pub mod configuration;
 pub mod connection;

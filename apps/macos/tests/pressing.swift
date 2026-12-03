@@ -125,6 +125,7 @@ struct PressingTests {
           ),
           checksForUpdates: false,
           showsWhatRequestsWouldDo: true,
+          showsWhatSessionsChanged: true,
           peekGrouping: .agent
         ),
         adapters: [],

@@ -6,6 +6,7 @@ import {
   type Host,
   listenForHookEvents,
   processExists,
+  readChanges,
   serve,
 } from "@blossom/adapter";
 import { OwnedSessions } from "./acting/sessions.ts";
@@ -51,12 +52,15 @@ const manifest: AdapterManifest = {
       logo: { catalog: "claude" },
       limits: "command",
       capabilities: { start: true },
+      changes: true,
     },
   ],
 };
 
+let tracker: SessionTracker | undefined;
+
 async function track(host: Host): Promise<void> {
-  const tracker = new SessionTracker(
+  const observed = new SessionTracker(
     host,
     agentIdentifier,
     processExists,
@@ -71,12 +75,13 @@ async function track(host: Host): Promise<void> {
       millisecondsACompletionWaitsAfterASubagent,
       runAfter,
     ),
-    isObserved: (sessionIdentifier) => tracker.isTracking(sessionIdentifier),
+    isObserved: (sessionIdentifier) => observed.isTracking(sessionIdentifier),
   });
+  tracker = observed;
   try {
     const stopListening = await listenForHookEvents(
       agentIdentifier,
-      tracker,
+      observed,
       socketPath,
       millisecondsAHookIsHeld,
     );
@@ -86,8 +91,8 @@ async function track(host: Host): Promise<void> {
     process.exit(1);
   }
   setInterval(() => {
-    tracker.closeSessionsWhoseProcessIsGone();
-    tracker
+    observed.closeSessionsWhoseProcessIsGone();
+    observed
       .endTurnsTheUserInterrupted((sessionIdentifier, transcriptPath, sizeAtTheLastLook) =>
         transcripts.look(sessionIdentifier, transcriptPath, sizeAtTheLastLook),
       )
@@ -102,6 +107,8 @@ function runAfter(milliseconds: number, callback: () => void): () => void {
 
 await serve(manifest, (host) => void track(host), {
   readLimits: () => probe.read(),
+  readChanges: ({ sessionId, since }) =>
+    readChanges(tracker?.folderOf(sessionId) ?? owned.folderOf(sessionId), since),
   newSession: (request) => owned.newSession(request),
   prompt: (prompt, cancellation) => owned.prompt(prompt, cancellation),
   cancelTurn: (cancellation) => owned.cancelTurn(cancellation),

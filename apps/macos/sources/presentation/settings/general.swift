@@ -84,6 +84,15 @@ struct GeneralPaneView: View {
             }
           )
         }
+        RowSeparatorView()
+        SettingsRowView(label: "Show what a session changed") {
+          SwitchView(
+            label: Text("Show what a session changed"),
+            isOn: binding(preferences.showsWhatSessionsChanged) {
+              .showsWhatSessionsChanged(showsWhatSessionsChanged: $0)
+            }
+          )
+        }
       }
       SettingsGroupView(caption: "Appearance") {
         AppearancePreviewView(accent: preferences.accent)

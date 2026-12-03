@@ -67,6 +67,7 @@ pub(super) fn translate(
                         context: Vec::new(),
                         given_title: None,
                         running_subagents: 0,
+                        changes: None,
                         steps: Vec::new(),
                         output: Output::default(),
                     }),
@@ -243,6 +244,12 @@ fn announce(
             can_cancel: agent.capabilities.cancel,
         })
         .collect();
+    let offers: Vec<bool> = result
+        .manifest
+        .agents
+        .iter()
+        .map(|agent| agent.changes)
+        .collect();
     let agents = result
         .manifest
         .agents
@@ -269,6 +276,14 @@ fn announce(
             capabilities,
         })
         .collect();
+    let offered: Vec<Event> = agents
+        .iter()
+        .zip(offers)
+        .filter(|(_, offers)| *offers)
+        .map(|((_, agent), _)| Event::ChangesOffered {
+            agent_identifier: agent.identifier.clone(),
+        })
+        .collect();
     Ok(agents
         .into_iter()
         .flat_map(|(limits, agent)| {
@@ -283,6 +298,7 @@ fn announce(
         })
         .chain([connected])
         .chain(declarations)
+        .chain(offered)
         .collect())
 }
 
@@ -555,6 +571,7 @@ mod tests {
                 context: Vec::new(),
                 given_title: None,
                 running_subagents: 0,
+                changes: None,
                 steps: Vec::new(),
                 output: Output::default(),
             }))
@@ -1136,6 +1153,7 @@ mod tests {
                     context: Vec::new(),
                     given_title: None,
                     running_subagents: 0,
+                    changes: None,
                     steps: Vec::new(),
                     output: Output::default(),
                 }),

@@ -379,6 +379,19 @@ The maintainer decided that Blossom acts on sessions, per agent and off by defau
 | The Codex adapter sends the command of a shell command and the changes of a patch that only adds or updates files, one per hunk, read with the grammar of Codex; a patch that deletes or moves a file, or does not follow it, carries nothing. Kiro CLI and OpenCode, which answer permissions too, send nothing: Kiro documents no field of the input of its tools, and OpenCode gives parsed parts of a command and a diff its patch tool trims. | Reading guessed fields; showing part of a patch as all of it. | `adapters/codex/source/permission/content.ts` and `patch.ts`. |
 | The mock asks, with the first two agents, to approve a plan of its first session sixteen seconds after it starts, to edit two files of the second at eighteen, and two questions of the first at twenty-six; the test suite of the second carries its command. | Showing each only with more agents. | `adapters/mock/source/main.ts`. |
 
+### What a session changed
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| What a session changed is what the repository of its folder holds different from its last commit when a turn ends, the whole repository, with the commits whose date is after the turn began; said as "What changed" and "not committed", never as the work of the session. See [../decisions/changes.md](../decisions/changes.md). | A picture of the tree at the start of the turn subtracted from the end, which costs a reading on every prompt, still counts the work of others during the turn, and cannot subtract counts of lines without keeping content. | `readChanges` in `sdks/adapter/source/git/changes.ts`. |
+| A new file `git` does not track is listed as "new" without a count; a binary has none; a rename is a deletion and a new file. | Counting the lines of an untracked file with a limit of size, which opens content to show a number. | `changesOf` in `sdks/adapter/source/git/changes.ts`. |
+| Fifty files listed and the rest counted, a name of 120 characters on one line, three seconds and 1 MiB for the reading. | Larger limits; listing every file. | `Changes::MOST_LISTED_FILES`, `LONGEST_FILE_NAME` in `crates/infrastructure/src/adapter/changed.rs`, `reading` in the SDK. |
+| The core asks with `changes/read` when a session of an agent that offers it reaches done or failed, and the adapter reads; within version 1. | The adapter reading by itself and sending a field of `session_info_update`, which runs `git` even with the preference off. | `change_reads` in `crates/application/src/changed`. |
+| `git` runs from four fixed paths, never `/usr/bin/git`, with an environment of its own, the options of [../decisions/git.md](../decisions/git.md) and the filters of the repository emptied by name; `diff-index`, not `diff`, because `git diff` writes the index. | The `PATH` of the login shell; the user's configuration of Git; a library of Git. | `sdks/adapter/source/git/rules.json` and `command.ts`. |
+| It shows in the reply panel, as a block above the field, in detail as one line, and in the inbox as a count of files and of new commits; never in peek, live, a toast or the command bar. The control of the editor of the design is the jump of detail, "Go to the terminal", drawn only when the session can be reached; open the diff is not built. | Names in the inbox; a control that opens the folder in an editor of Blossom's choosing; showing a diff. | `ReplyChangesView`, `ChangesTallyView` and `InboxWords`. |
+| **The preference "Show what a session changed" is on by default.** Not the most conservative option: it runs `git` in the user's repositories when a turn ends. On because the approved design shows it, it shows only names and numbers, and the folders it reads are those the user runs an agent in. Off, the core asks no adapter, so `git` does not run for this, and every session drops what it held. | Off by default, which leaves the block of the design empty for every user until they find the switch. | `shows_what_sessions_changed` in `Preferences::default`. |
+| The words of the inbox are "Aurora Code finished, 3 files not committed" and "2 new commits" in the second line, in place of the design's "finished, nothing committed · 3 files to review", which reads as "it committed nothing" and says the files are the session's. | The words of the design. | `InboxWords.heading` and `detail`. |
+
 ### The inbox
 
 | Decided | Discarded | To revert |
@@ -971,6 +984,8 @@ Decided by the maintainer, with starting values he tunes by eye; [checks.md](che
 ## Known gaps
 
 Not phases, but things a task nearby should fix or at least not make worse.
+
+- What a session changed is read only by the adapters of Claude Code and Codex. The other adapters of the format of Claude Code, which take the folder of a session in `HookSessionTracker`, and the adapters with hooks or a module of their own, need `readChanges` passed with `folderOf`, `"changes": true` in their manifest and a new version each. OpenCode knows the diff of a session in its own service and could answer without `git`. Open the diff of the design is not built. None of it was seen with a real agent, see [checks.md](checks.md#60-what-a-session-changed).
 
 - A session of Claude Code that Blossom started does not say which account it draws on; `system/init` reports `apiKeySource`, and the core has no place for it. Opening it in a terminal with `claude --resume <identifier>` while Blossom runs it writes it from two processes.
 - The diff, the command, the plan, the note and the questions of several or typed answers are drawn; none was seen with a real Claude Code, see [checks.md](checks.md).

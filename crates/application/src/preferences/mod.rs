@@ -37,6 +37,7 @@ pub struct Preferences {
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
     pub shows_what_requests_would_do: bool,
+    pub shows_what_sessions_changed: bool,
     pub peek_grouping: PeekGrouping,
 }
 
@@ -60,6 +61,7 @@ impl Default for Preferences {
             command_shortcut: Shortcut::default(),
             checks_for_updates: false,
             shows_what_requests_would_do: true,
+            shows_what_sessions_changed: true,
             peek_grouping: PeekGrouping::default(),
         }
     }
@@ -117,6 +119,9 @@ impl Preferences {
             }
             PreferenceChange::ShowsWhatRequestsWouldDo(shows_what_requests_would_do) => {
                 self.shows_what_requests_would_do = shows_what_requests_would_do;
+            }
+            PreferenceChange::ShowsWhatSessionsChanged(shows_what_sessions_changed) => {
+                self.shows_what_sessions_changed = shows_what_sessions_changed;
             }
             PreferenceChange::PeekGrouping(peek_grouping) => self.peek_grouping = peek_grouping,
         }
