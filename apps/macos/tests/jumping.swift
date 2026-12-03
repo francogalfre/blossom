@@ -6,20 +6,15 @@ import Testing
 
 struct TerminalJumpTests {
   final class Automation: TerminalAutomation, @unchecked Sendable {
-    struct Run: Equatable {
-      let script: TerminalScript
-      let arguments: [String]
-    }
-
     private let outcome: AutomationOutcome
-    private(set) var runs: [Run] = []
+    private(set) var runs: [[String]] = []
 
     init(_ outcome: AutomationOutcome) {
       self.outcome = outcome
     }
 
     func run(_ script: TerminalScript, arguments: [String]) -> AutomationOutcome {
-      runs.append(Run(script: script, arguments: arguments))
+      runs.append(["\(script)"] + arguments)
       return outcome
     }
   }
@@ -94,7 +89,7 @@ struct TerminalJumpTests {
         ]))
 
     #expect(outcome.reached == .terminalTab(.session("/dev/ttys004")))
-    #expect(automation.runs == [.init(script: .terminal, arguments: ["/dev/ttys004"])])
+    #expect(automation.runs == [["terminal", "/dev/ttys004"]])
     #expect(workspace.broughtForward == ["com.apple.Terminal"])
   }
 
@@ -110,7 +105,7 @@ struct TerminalJumpTests {
           .application(bundleIdentifier: "com.googlecode.iterm2"),
         ]))
 
-    #expect(automation.runs == [.init(script: .iterm, arguments: ["/dev/ttys004", ""])])
+    #expect(automation.runs == [["iterm", "/dev/ttys004", ""]])
     #expect(outcome.reached == .application(bundleIdentifier: "com.googlecode.iterm2"))
     #expect(outcome.refusedApplications == ["com.googlecode.iterm2"])
   }
@@ -139,7 +134,7 @@ struct TerminalJumpTests {
         ["tmux", "-S", socket, "select-window", "-t", "%3"],
         ["tmux", "-S", socket, "select-pane", "-t", "%3"],
       ])
-    #expect(automation.runs == [.init(script: .iterm, arguments: ["/dev/ttys009", ""])])
+    #expect(automation.runs == [["iterm", "/dev/ttys009", ""]])
     #expect(outcome.reached == .itermSession(.tmuxClient, uniqueIdentifier: nil))
   }
 

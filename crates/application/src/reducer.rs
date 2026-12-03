@@ -522,7 +522,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::JumpToTerminal(session_identifier)) => {
             let can_jump = state
                 .session(&session_identifier)
-                .is_some_and(|session| can_jump_to_the_terminal_of(session));
+                .is_some_and(can_jump_to_the_terminal_of);
             if can_jump && matches!(state.panel, Some(PanelForm::Peek | PanelForm::Detail(_))) {
                 close_to_the_waiting_request(&mut state);
             }

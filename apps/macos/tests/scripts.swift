@@ -9,7 +9,9 @@ struct TerminalScriptTests {
     var error: NSDictionary?
     let compiled = try #require(NSAppleScript(source: script.source))
 
-    #expect(compiled.compileAndReturnError(&error), "\(String(describing: error))")
+    let isCompiled = compiled.compileAndReturnError(&error)
+
+    #expect(isCompiled, "\(String(describing: error))")
     #expect(script.source.contains("on \(script.handler)("))
     #expect(script.source.contains("application id \"\(script.bundleIdentifier)\""))
   }

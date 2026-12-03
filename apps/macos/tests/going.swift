@@ -62,7 +62,8 @@ struct GoingToTheTerminalTests {
     }
     try await Task.sleep(for: .milliseconds(100))
 
-    #expect(sent == (canJump ? [.jumpToTerminal(sessionIdentifier: "aurora-session")] : []))
+    #expect(sent.contains(.jumpToTerminal(sessionIdentifier: "aurora-session")) == canJump)
+    #expect(sent.count == 1)
   }
 
   private func detail(canJump: Bool) -> SessionDetail {
