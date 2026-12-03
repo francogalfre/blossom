@@ -8,6 +8,7 @@ const NEEDS_YOU_HOLD: Duration = Duration::from_secs(2);
 const FAILED_HOLD: Duration = Duration::from_secs(2);
 const ALERT_HOLD: Duration = Duration::from_secs(4);
 const LIMIT_HOLD: Duration = Duration::from_secs(4);
+const AUTOMATION_HOLD: Duration = Duration::from_secs(6);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {
@@ -16,6 +17,7 @@ pub enum ToastKind {
     NeedsYou,
     Alert,
     Limit,
+    Automation,
 }
 
 impl ToastKind {
@@ -29,12 +31,19 @@ impl ToastKind {
     }
 
     pub fn is_passing(self) -> bool {
-        matches!(self, Self::Done | Self::Alert | Self::Limit)
+        matches!(
+            self,
+            Self::Done | Self::Alert | Self::Limit | Self::Automation
+        )
+    }
+
+    pub fn raises_a_cue(self) -> bool {
+        self != Self::Automation
     }
 
     pub fn priority(self) -> Priority {
         match self {
-            Self::Done | Self::Alert | Self::Limit => Priority::Done,
+            Self::Done | Self::Alert | Self::Limit | Self::Automation => Priority::Done,
             Self::Failed => Priority::Failed,
             Self::NeedsYou => Priority::NeedsYou,
         }
@@ -47,6 +56,7 @@ impl ToastKind {
             Self::NeedsYou => NEEDS_YOU_HOLD,
             Self::Alert => ALERT_HOLD,
             Self::Limit => LIMIT_HOLD,
+            Self::Automation => AUTOMATION_HOLD,
         }
     }
 }

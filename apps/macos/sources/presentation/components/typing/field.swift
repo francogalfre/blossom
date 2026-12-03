@@ -11,7 +11,9 @@ final class LineTextField: NSTextField {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     window?.makeFirstResponder(self)
-    (currentEditor() as? NSTextView)?.insertionPointColor = NSColor(ThemeColors.text)
+    guard let editor = currentEditor() as? NSTextView else { return }
+    editor.insertionPointColor = NSColor(ThemeColors.text)
+    Self.typeOnlyWhatIsTyped(in: editor)
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -25,5 +27,18 @@ final class LineTextField: NSTextField {
       return super.performKeyEquivalent(with: event)
     }
     return NSApp.sendAction(action, to: editor, from: self)
+  }
+
+  private static func typeOnlyWhatIsTyped(in editor: NSTextView) {
+    editor.isAutomaticSpellingCorrectionEnabled = false
+    editor.isContinuousSpellCheckingEnabled = false
+    editor.isGrammarCheckingEnabled = false
+    editor.isAutomaticTextReplacementEnabled = false
+    editor.isAutomaticTextCompletionEnabled = false
+    editor.isAutomaticQuoteSubstitutionEnabled = false
+    editor.isAutomaticDashSubstitutionEnabled = false
+    editor.isAutomaticLinkDetectionEnabled = false
+    editor.isAutomaticDataDetectionEnabled = false
+    editor.inlinePredictionType = .no
   }
 }

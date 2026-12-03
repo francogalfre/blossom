@@ -42,6 +42,11 @@ enum ThemeColors {
   static let failedChipBorder = ContrastColor(standard: failed.opacity(0.5), increased: failed)
   static let done = Color(hexadecimal: 0x46C28A)
   static let doneChipBorder = ContrastColor(standard: done.opacity(0.5), increased: done)
+  static let addedLine = done
+  static let addedLineFill = done.opacity(0.12)
+  static let removedLine = failed
+  static let removedLineFill = failed.opacity(0.12)
+  static let inlineCodeFill = Color.white.opacity(0.10)
   static let statusTrack = Color.white.opacity(0.18)
   static let ringTrack = Color.white.opacity(0.14)
   static let stageFinished = text

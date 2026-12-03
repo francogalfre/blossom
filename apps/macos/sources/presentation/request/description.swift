@@ -24,8 +24,10 @@ struct RequestDescriptionView: View {
         }
     }
     .coordinateSpace(.named(Self.space))
-    .frame(maxHeight: ThemeSizes.requestCodeLimit)
-    .fixedSize(horizontal: false, vertical: true)
+    .frame(
+      minHeight: min(content.height, ThemeSizes.requestBlockLeast),
+      maxHeight: min(content.height, ThemeSizes.requestCodeLimit)
+    )
     .onGeometryChange(for: CGFloat.self) { geometry in
       geometry.size.height
     } action: { height in

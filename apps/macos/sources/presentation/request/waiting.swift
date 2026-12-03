@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RequestWaitingView: View {
   let agent: Tile
+  let takesTab: Bool
   let showNext: () -> Void
 
   var body: some View {
@@ -22,7 +23,7 @@ struct RequestWaitingView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .keyboardShortcut(.tab, modifiers: [])
+    .keyboardShortcut(takesTab ? KeyboardShortcut(.tab, modifiers: []) : nil)
     .accessibilityLabel(Text("Show the request of \(agent.displayName)"))
     .overlay(alignment: .top) {
       HairlineView()

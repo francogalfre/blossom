@@ -25,4 +25,5 @@ pub enum ToastContent {
         agent: AgentIdentity,
         limit: ShownLimit,
     },
+    Automation,
 }

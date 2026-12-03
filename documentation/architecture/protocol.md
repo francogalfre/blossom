@@ -201,7 +201,7 @@ Blossom adds an optional `branch` to it: the branch the session works on, or the
 | `cmuxSurface` | `CMUX_SURFACE_ID` | As `program` |
 | `zed` | Whether `ZED_TERM` is `true` | A boolean |
 
-A field that fails its check is dropped alone; a terminal with nothing left, or one that is not an object of these types, is dropped and the rest of the update stays. When the user asks to go to the terminal of a session, the host brings its application forward, by `bundleIdentifier`, and nothing else yet.
+A field that fails its check is dropped alone; a terminal with nothing left, or one that is not an object of these types, is dropped and the rest of the update stays. When the user asks to go to the terminal of a session, the host goes to its tab or its pane where it can, and otherwise brings its application forward; see [../decisions/jumping.md](../decisions/jumping.md).
 
 A session says what it is doing with a Blossom variant, `activity_update`:
 

@@ -1,8 +1,12 @@
 mod body;
 mod change;
+mod difference;
+mod plan;
 
 pub use body::ContentBody;
 pub use change::FileChange;
+pub use difference::{ChangedLine, Difference};
+pub use plan::{BlockKind, ItemMarker, PlanBlock, Span, SpanStyle, blocks_of};
 
 use crate::text::{hides_or_reorders, is_blank};
 

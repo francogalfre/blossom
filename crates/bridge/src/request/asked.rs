@@ -1,12 +1,14 @@
+use blossom_application::keys;
 use blossom_domain::request;
 
 use super::question::QuestionOption;
+use crate::keys::AnswerKey;
 
 #[derive(uniffi::Record)]
 pub struct AskedQuestion {
     pub text: String,
     pub options: Vec<QuestionOption>,
-    pub takes_text: bool,
+    pub typing_key: Option<AnswerKey>,
 }
 
 impl From<&request::Question> for AskedQuestion {
@@ -16,9 +18,14 @@ impl From<&request::Question> for AskedQuestion {
             options: question
                 .options()
                 .iter()
-                .map(QuestionOption::without_key)
+                .enumerate()
+                .map(|(index, option)| QuestionOption::of(option, index))
                 .collect(),
-            takes_text: question.takes_text(),
+            typing_key: question
+                .takes_text()
+                .then(|| keys::AnswerKey::of_question_option(question.options().len()))
+                .flatten()
+                .map(AnswerKey::from),
         }
     }
 }
